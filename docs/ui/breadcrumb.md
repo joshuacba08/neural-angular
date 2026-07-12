@@ -1,42 +1,56 @@
-# Breadcrumb
+# NBreadcrumb
 
-Status: Implementation complete.
+`NBreadcrumb` renders hierarchical navigation paths with optional icons, separators, disabled items, active styling, and item click events.
 
-`NBreadcrumb` is a navigation helper that renders hierarchical paths, supporting custom icons, dividers, and active gradients.
+## Status
+
+| Item             | Status                            |
+| ---------------- | --------------------------------- |
+| Package          | `@neuralangular/angular-ui@0.1.2` |
+| Public import    | Root package entry only           |
+| Component status | Shipped                           |
+| Source           | `packages/ui/src/breadcrumb`      |
 
 ## Import
 
 ```ts
-import { NBreadcrumb } from '@neural/angular-ui/breadcrumb';
+import { NBreadcrumb, type NBreadcrumbItem } from '@neuralangular/angular-ui';
 ```
 
 ## API
 
-```html
-<n-breadcrumb
-  [items]="breadcrumbItems"
-  separator="chevron"
-  [activeGradient]="true"
-></n-breadcrumb>
+| Input            | Type                            | Default     |
+| ---------------- | ------------------------------- | ----------- |
+| `items`          | `NBreadcrumbItem[]`             | Required    |
+| `separator`      | `'chevron' \| 'slash' \| 'dot'` | `'chevron'` |
+| `activeGradient` | `boolean`                       | `false`     |
+
+| Output      | Type                                                     |
+| ----------- | -------------------------------------------------------- |
+| `itemClick` | `{ item: NBreadcrumbItem; index: number; event: Event }` |
+
+```ts
+interface NBreadcrumbItem {
+  label?: string;
+  icon?: string;
+  url?: string;
+  disabled?: boolean;
+}
 ```
 
-### NBreadcrumb Component Inputs
+## Example
 
-* `items`: Array of `NBreadcrumbItem` objects (required)
-* `separator`: Divider icon: `'chevron' | 'slash'` (default: `'chevron'`)
-* `activeGradient`: Adds Gemini text gradient to the active last item (default: `false`)
+```html
+<n-breadcrumb
+  [items]="items"
+  separator="chevron"
+  [activeGradient]="true"
+  (itemClick)="handleBreadcrumbClick($event)"
+/>
+```
 
-### NBreadcrumbItem Interface
+## Related Components
 
-* `label`: Text node to show (optional)
-* `icon`: Icon name to show before text (optional)
-* `url`: Navigation anchor link path (optional)
-* `disabled`: Prevents cursor hover and link navigation (optional)
-
-## Theming
-
-Breadcrumb styling is customizable via unified tokens:
-* `--n-text-1` (active element)
-* `--n-text-3` (link path)
-* `--n-text-4` (divider)
-* `--n-gradient-gemini` (active gradient style)
+- `NIcon`
+- `NSidebarItem`
+- `NTabs`

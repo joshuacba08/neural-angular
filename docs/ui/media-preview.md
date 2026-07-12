@@ -1,46 +1,54 @@
 # NMediaPreview
 
-Status: MVP complete for HU-008.
+`NMediaPreview` renders image, video, audio, generic file, or empty preview states from URL strings.
 
-`NMediaPreview` renders a simple preview for image, video, audio, or generic file URLs.
+## Status
+
+| Item             | Status                                                     |
+| ---------------- | ---------------------------------------------------------- |
+| Package          | `@neuralangular/angular-ui@0.1.2`                          |
+| Public import    | Root package entry only                                    |
+| Component status | Shipped                                                    |
+| Source           | `packages/ui/src/media-preview/media-preview.component.ts` |
 
 ## Import
 
 ```ts
-import { NMediaPreview } from '@neural/angular-ui/media-preview';
+import { NMediaPreview } from '@neuralangular/angular-ui';
 ```
 
-## Basic Usage
+## API
+
+| Input              | Type                                                | Default                                | Description                           |
+| ------------------ | --------------------------------------------------- | -------------------------------------- | ------------------------------------- |
+| `src`              | `string \| undefined`                               | `undefined`                            | Media URL.                            |
+| `kind`             | `'auto' \| 'image' \| 'video' \| 'audio' \| 'file'` | `'auto'`                               | Preview kind.                         |
+| `alt`              | `string \| undefined`                               | `undefined`                            | Image alt text.                       |
+| `poster`           | `string \| undefined`                               | `undefined`                            | Video poster URL.                     |
+| `title`            | `string \| undefined`                               | `undefined`                            | Caption or file title.                |
+| `description`      | `string \| undefined`                               | `undefined`                            | Caption or fallback text.             |
+| `fit`              | `'contain' \| 'cover'`                              | `'contain'`                            | Object-fit behavior for visual media. |
+| `ratio`            | `'square' \| 'video' \| 'wide' \| 'auto'`           | `'video'`                              | Preview stage ratio.                  |
+| `controls`         | `boolean`                                           | `true`                                 | Native media controls.                |
+| `muted`            | `boolean`                                           | `false`                                | Video/audio muted state.              |
+| `autoplay`         | `boolean`                                           | `false`                                | Native autoplay state.                |
+| `loop`             | `boolean`                                           | `false`                                | Native loop state.                    |
+| `icon`             | `string`                                            | `'file-text'`                          | Fallback icon.                        |
+| `emptyTitle`       | `string`                                            | `'No preview available'`               | Empty-state title.                    |
+| `emptyDescription` | `string`                                            | `'Select a media file to preview it.'` | Empty-state description.              |
+
+## Example
 
 ```html
 <n-media-preview
   src="assets/demo/frame.jpg"
   kind="image"
-  alt="Video frame preview"
+  alt="Enhanced frame preview"
   title="Enhanced frame"
   description="Preview generated from the selected media."
 />
 ```
 
-## API
+## Limitations
 
-Inputs: `src`, `kind`, `alt`, `poster`, `title`, `description`, `fit`, `ratio`, `controls`, `muted`, `autoplay`, `loop`, `icon`, `emptyTitle`, and `emptyDescription`.
-
-Kinds: `auto`, `image`, `video`, `audio`, and `file`.
-
-Fits: `contain` and `cover`.
-
-Ratios: `square`, `video`, `wide`, and `auto`.
-
-## Accessibility
-
-Images use `alt`. Video and audio use native controls by default. Empty and file fallback states render readable text.
-
-## SSR Safety
-
-The component only renders by URL/string. It does not create object URLs, decode media, extract thumbnails, use Canvas, MediaSource, WebCodecs, or browser globals.
-
-## Known Limitations
-
-The component does not process files, generate previews from local `File` objects, or extract video frames.
-
+`NMediaPreview` does not create object URLs, decode media, extract thumbnails, use Canvas, use WebCodecs, or inspect local `File` objects.

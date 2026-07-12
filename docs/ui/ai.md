@@ -1,18 +1,26 @@
-# AI Interaction MVP
+# AI UI Primitives
 
-## Estado
+Neural Angular UI includes a small set of AI-oriented interface primitives. They provide UI surfaces only; model calls, streaming protocols, audio capture, persistence, and orchestration remain application concerns.
 
-Primer bloque AI-first implementado en `@neural/angular-ui`.
+## Package Status
 
-## Componentes incluidos
+| Item             | Status                            |
+| ---------------- | --------------------------------- |
+| Package          | `@neuralangular/angular-ui@0.1.2` |
+| Public import    | Root package entry only           |
+| Component status | Shipped UI primitives             |
 
-- `NPromptInput`
-- `NChat`
-- `NChatMessage`
-- `NStreamingText`
-- `NVoiceOrb`
-- `NAIPipeline`
-- `NAIPipelineStep`
+## Components
+
+| Component         | Purpose                                                          |
+| ----------------- | ---------------------------------------------------------------- |
+| `NPromptInput`    | Prompt composer with submit, clear, loading, and counter states. |
+| `NChat`           | Conversation log from `NAIMessage[]`.                            |
+| `NChatMessage`    | Individual role-based message.                                   |
+| `NStreamingText`  | Consumer-driven streaming text surface.                          |
+| `NVoiceOrb`       | Visual voice or agent state orb.                                 |
+| `NAIPipeline`     | Workflow and processing-step visualization.                      |
+| `NAIPipelineStep` | Individual pipeline step.                                        |
 
 ## Imports
 
@@ -23,42 +31,34 @@ import {
   NPromptInput,
   NStreamingText,
   NVoiceOrb,
-} from '@neural/angular-ui';
+  type NAIMessage,
+} from '@neuralangular/angular-ui';
 ```
 
-Tipos compartidos:
+## Shared Types
 
 ```ts
-import type {
-  NAIMessage,
-  NAIMessageRole,
-  NAIStatus,
-  NAIPipelineStep,
-} from '@neural/angular-ui/ai';
+type NAIMessageRole = 'user' | 'assistant' | 'system' | 'tool';
+
+type NAIStatus =
+  | 'idle'
+  | 'thinking'
+  | 'running'
+  | 'streaming'
+  | 'success'
+  | 'warning'
+  | 'error';
 ```
 
-## Alcance
+## Boundaries
 
-Este MVP cubre:
+The AI UI layer does not include:
 
-- prompt input con submit
-- conversación visual por roles
-- texto streaming con cursor CSS
-- estado visual de voz/agente
-- pipeline de procesamiento AI
-
-## SSR Safety
-
-Todos los componentes de esta HU:
-
-- evitan browser globals
-- no usan timers
-- no usan WebSocket/EventSource
-- no usan Canvas, GSAP ni Web Audio
-
-## Limitaciones conocidas
-
-- sin backend AI
-- sin Markdown
-- sin audio real
-- sin streaming real de red
+- model clients
+- WebSocket or EventSource clients
+- markdown rendering
+- syntax highlighting
+- microphone capture
+- speech-to-text or text-to-speech
+- job orchestration
+- persistence

@@ -13,7 +13,7 @@ Use `apps/playground` only as a compact integration surface.
 
 The playground should contain:
 
-- A small app shell that imports `@neural/angular-ui`.
+- A small app shell that imports `@neuralangular/angular-ui`.
 - Provider smoke checks for theme, icons and overlays.
 - One or two realistic product flows that combine several components.
 - No exhaustive component matrices.

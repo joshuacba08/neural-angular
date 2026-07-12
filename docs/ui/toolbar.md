@@ -1,35 +1,48 @@
 # NToolbar
 
-Status: MVP available.
+`NToolbar` is a responsive top bar with start, center, and end projection slots.
 
-`NToolbar` is a top application bar for search, actions, status, and user controls.
+## Status
+
+| Item             | Status                                         |
+| ---------------- | ---------------------------------------------- |
+| Package          | `@neuralangular/angular-ui@0.1.2`              |
+| Public import    | Root package entry only                        |
+| Component status | Shipped                                        |
+| Source           | `packages/ui/src/toolbar/toolbar.component.ts` |
 
 ## Import
 
 ```ts
-import { NToolbar } from '@neural/angular-ui/toolbar';
+import { NToolbar } from '@neuralangular/angular-ui';
 ```
 
 ## API
 
-- `density: 'comfortable' | 'compact' = 'comfortable'`
-- `bordered: boolean = true`
-- `sticky: boolean = false`
+| Input      | Type                         | Default         | Description                 |
+| ---------- | ---------------------------- | --------------- | --------------------------- |
+| `density`  | `'comfortable' \| 'compact'` | `'comfortable'` | Toolbar height.             |
+| `bordered` | `boolean`                    | `true`          | Adds a bottom border.       |
+| `sticky`   | `boolean`                    | `false`         | Applies sticky positioning. |
 
 ## Example
 
 ```html
-<n-toolbar>
+<n-toolbar [sticky]="true">
   <div nToolbarStart>
-    <n-badge variant="success" [dot]="true">Online</n-badge>
+    <n-button variant="ghost" size="sm">Back</n-button>
   </div>
 
+  <div nToolbarCenter>Workspace</div>
+
   <div nToolbarEnd>
-    <n-button variant="ghost" size="sm">Search</n-button>
+    <n-button size="sm">Save</n-button>
   </div>
 </n-toolbar>
 ```
 
-## Notes
+## Related Components
 
-The toolbar is layout-only and uses projected start, center, and end slots. It does not manage focus or menus.
+- `NShell`
+- `NSidebar`
+- `NCommandBar`

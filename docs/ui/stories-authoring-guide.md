@@ -27,16 +27,20 @@ import { NIcon } from '../icon/icon.component.js';
 // ─── Meta ────────────────────────────────────────────────────────────────────
 
 const meta: Meta<NComponent> = {
-  title: 'Components/ComponentName',   // Sidebar path
+  title: 'Components/ComponentName', // Sidebar path
   component: NComponent,
-  tags: ['!autodocs'],                 // Suppress auto-generated page
+  tags: ['!autodocs'], // Suppress auto-generated page
   decorators: [
     moduleMetadata({
-      imports: [NComponent, NIcon],    // All components used in templates
+      imports: [NComponent, NIcon], // All components used in templates
     }),
   ],
-  argTypes: { /* see below */ },
-  args: { /* default arg values */ },
+  argTypes: {
+    /* see below */
+  },
+  args: {
+    /* default arg values */
+  },
 };
 
 export default meta;
@@ -44,11 +48,21 @@ type Story = StoryObj<NComponent>;
 
 // ─── Stories ─────────────────────────────────────────────────────────────────
 
-export const Playground: Story = { /* ... */ };
-export const Basic: Story = { /* ... */ };
-export const Variants: Story = { /* ... */ };
-export const Sizes: Story = { /* ... */ };
-export const States: Story = { /* ... */ };
+export const Playground: Story = {
+  /* ... */
+};
+export const Basic: Story = {
+  /* ... */
+};
+export const Variants: Story = {
+  /* ... */
+};
+export const Sizes: Story = {
+  /* ... */
+};
+export const States: Story = {
+  /* ... */
+};
 ```
 
 ---
@@ -59,13 +73,13 @@ export const States: Story = { /* ... */ };
 
 Maps to the Storybook sidebar path. Use one of the established groups:
 
-| Group | Use for |
-|---|---|
-| `Components/Name` | General-purpose UI components |
-| `Forms/Name` | Input, Select, Textarea, etc. |
-| `Foundation/Name` | Tokens, Theme, Icons |
-| `App Patterns/Name` | Shell, Sidebar, AI Pipeline, etc. |
-| `Getting Started/Name` | Installation, Configuration |
+| Group                  | Use for                           |
+| ---------------------- | --------------------------------- |
+| `Components/Name`      | General-purpose UI components     |
+| `Forms/Name`           | Input, Select, Textarea, etc.     |
+| `Foundation/Name`      | Tokens, Theme, Icons              |
+| `App Patterns/Name`    | Shell, Sidebar, AI Pipeline, etc. |
+| `Getting Started/Name` | Installation, Configuration       |
 
 ### `tags: ['!autodocs']`
 
@@ -173,14 +187,14 @@ argTypes: {
 
 ### Category reference
 
-| Category | Input types |
-|---|---|
-| `Appearance` | `variant`, `size`, `color`, `shape`, `accent` |
-| `State` | `disabled`, `loading`, `active`, `selected`, `expanded` |
-| `Layout` | `fullWidth`, `iconOnly`, `orientation`, `align` |
-| `Behavior` | `type`, `debounce`, `trigger`, `closeOnSelect` |
-| `Content` | `placeholder`, `label`, `items`, `src`, `alt` |
-| `Accessibility` | `ariaLabel`, `role`, `ariaDescribedBy`, `ariaExpanded` |
+| Category        | Input types                                             |
+| --------------- | ------------------------------------------------------- |
+| `Appearance`    | `variant`, `size`, `color`, `shape`, `accent`           |
+| `State`         | `disabled`, `loading`, `active`, `selected`, `expanded` |
+| `Layout`        | `fullWidth`, `iconOnly`, `orientation`, `align`         |
+| `Behavior`      | `type`, `debounce`, `trigger`, `closeOnSelect`          |
+| `Content`       | `placeholder`, `label`, `items`, `src`, `alt`           |
+| `Accessibility` | `ariaLabel`, `role`, `ariaDescribedBy`, `ariaExpanded`  |
 
 ---
 
@@ -210,6 +224,7 @@ export const Playground: Story = {
 ```
 
 **Rules:**
+
 - Must be named `Playground` exactly.
 - The template must bind every input that appears in `argTypes`.
 - No hardcoded values in the template — all must come from `args`.
@@ -243,6 +258,7 @@ export const Basic: Story = {
 ```
 
 **Rules:**
+
 - Named `Basic`.
 - Args must be fully specified (no inherited defaults from meta).
 - The rendered output must be the simplest useful example of the component.
@@ -270,16 +286,16 @@ export const Variants: Story = {
 
 **Naming convention for showcase stories:**
 
-| Story name | Content |
-|---|---|
-| `Variants` | All visual variants in one row |
-| `Sizes` | All sizes side by side |
-| `States` | Loading, disabled, error states |
-| `WithIcon` | Component with icon projection |
-| `IconOnly` / `IconButtons` | Icon-only circular variant |
-| `FullWidthCtas` | Full-width usage |
-| `Composed` | Complex composition with subcomponents |
-| `InContext` | Component inside a realistic parent |
+| Story name                 | Content                                |
+| -------------------------- | -------------------------------------- |
+| `Variants`                 | All visual variants in one row         |
+| `Sizes`                    | All sizes side by side                 |
+| `States`                   | Loading, disabled, error states        |
+| `WithIcon`                 | Component with icon projection         |
+| `IconOnly` / `IconButtons` | Icon-only circular variant             |
+| `FullWidthCtas`            | Full-width usage                       |
+| `Composed`                 | Complex composition with subcomponents |
+| `InContext`                | Component inside a realistic parent    |
 
 ### 4. Utility classes for showcase layouts
 
@@ -287,19 +303,13 @@ Use these global CSS classes in showcase templates:
 
 ```html
 <!-- Horizontal row with gap -->
-<div class="n-story-row">
-  ...
-</div>
+<div class="n-story-row">...</div>
 
 <!-- Vertical stack with gap -->
-<div class="n-story-col">
-  ...
-</div>
+<div class="n-story-col">...</div>
 
 <!-- Panel with surface background (for outline/ghost variants) -->
-<section class="n-button-showcase n-button-showcase--panel">
-  ...
-</section>
+<section class="n-button-showcase n-button-showcase--panel">...</section>
 ```
 
 ---
@@ -365,9 +375,7 @@ const meta: Meta<NAlert> = {
   title: 'Components/Alert',
   component: NAlert,
   tags: ['!autodocs'],
-  decorators: [
-    moduleMetadata({ imports: [NAlert, NIcon] }),
-  ],
+  decorators: [moduleMetadata({ imports: [NAlert, NIcon] })],
   argTypes: {
     variant: {
       description: 'Alert severity level.',

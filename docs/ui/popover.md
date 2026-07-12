@@ -1,43 +1,58 @@
-# NPopover
+# NPopoverDirective
 
-Status: MVP complete for HU-007.
+`NPopoverDirective` shows string or template content in a positioned CDK overlay.
 
-`NPopover` is a contextual overlay directive for short string content or a small Angular template. It is backed by Angular CDK Overlay positioning.
+## Status
+
+| Item             | Status                            |
+| ---------------- | --------------------------------- |
+| Package          | `@neuralangular/angular-ui@0.1.2` |
+| Public import    | Root package entry only           |
+| Component status | Shipped                           |
+| Source           | `packages/ui/src/popover`         |
 
 ## Import
 
 ```ts
-import { NPopoverDirective } from '@neural/angular-ui/popover';
+import {
+  NPopoverDirective,
+  provideNeuralOverlay,
+} from '@neuralangular/angular-ui';
 ```
 
 ## API
 
-```html
-<n-button [nPopover]="projectMenu" nPopoverTrigger="click">
-  More actions
-</n-button>
+| Input alias        | Type                                     | Default    | Description                         |
+| ------------------ | ---------------------------------------- | ---------- | ----------------------------------- |
+| `nPopover`         | `TemplateRef<unknown> \| string`         | `''`       | Popover content.                    |
+| `nPopoverPosition` | `'top' \| 'bottom' \| 'left' \| 'right'` | `'bottom'` | Preferred position.                 |
+| `nPopoverDisabled` | `boolean`                                | `false`    | Disables popover behavior.          |
+| `nPopoverTrigger`  | `'click' \| 'hover' \| 'focus'`          | `'click'`  | Interaction that opens the popover. |
 
-<ng-template #projectMenu>
-  <div class="demo-popover-menu">
-    <n-button variant="ghost" size="sm">Edit</n-button>
-    <n-button variant="ghost" size="sm">Duplicate</n-button>
-    <n-button variant="danger" size="sm">Delete</n-button>
-  </div>
-</ng-template>
+## Examples
+
+```html
+<button type="button" [nPopover]="'Quick details'">Details</button>
 ```
 
-Positions: `top`, `bottom`, `left`, `right`.
+```html
+<ng-template #menu>
+  <div class="menu-content">Projected content</div>
+</ng-template>
 
-Triggers: `click`, `hover`, `focus`.
+<button type="button" [nPopover]="menu" nPopoverTrigger="click">
+  Open menu
+</button>
+```
 
-## Accessibility
+## Usage Notes
 
-The popover closes with ESC. Click-triggered popovers also close through the transparent CDK backdrop. The MVP does not claim full menu semantics or roving focus.
+- Click-triggered popovers close on transparent backdrop click or Escape.
+- Hover and focus popovers close when the trigger loses that interaction.
+- Use dialog or drawer for complex interactive workflows.
 
-## Known Limitations
+## Related Components
 
-Advanced menu behavior, nested popovers, focus roving, command palettes, and typeahead are intentionally out of scope.
-
-## Playground
-
-See the `Overlay / Feedback MVP` section in `apps/playground`.
+- `NTooltipDirective`
+- `NDialogService`
+- `provideNeuralOverlay`

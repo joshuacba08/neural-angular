@@ -10,16 +10,16 @@ The main token prefix is `--nn-*`. The file also maps selected values to Angular
 
 ## Backgrounds
 
-| Token | Value |
-|---|---|
-| `--nn-bg-canvas` | `#06060E` |
-| `--nn-bg-base` | `#0A0A15` |
-| `--nn-overlay` | `rgba(6,6,14,0.90)` |
+| Token            | Value               |
+| ---------------- | ------------------- |
+| `--nn-bg-canvas` | `#06060E`           |
+| `--nn-bg-base`   | `#0A0A15`           |
+| `--nn-overlay`   | `rgba(6,6,14,0.90)` |
 
 ## Surfaces
 
-| Token | Value |
-|---|---|
+| Token            | Value     |
+| ---------------- | --------- |
 | `--nn-surface-1` | `#0F0F1C` |
 | `--nn-surface-2` | `#141426` |
 | `--nn-surface-3` | `#1A1A2E` |
@@ -27,8 +27,8 @@ The main token prefix is `--nn-*`. The file also maps selected values to Angular
 
 ## Borders
 
-| Token | Value |
-|---|---|
+| Token     | Value                    |
+| --------- | ------------------------ |
 | `--nn-b0` | `rgba(255,255,255,0.04)` |
 | `--nn-b1` | `rgba(255,255,255,0.07)` |
 | `--nn-b2` | `rgba(255,255,255,0.12)` |
@@ -36,54 +36,54 @@ The main token prefix is `--nn-*`. The file also maps selected values to Angular
 
 ## Primary Colors
 
-| Token | Value |
-|---|---|
-| `--nn-blue-primary` | `#4285F4` |
-| `--nn-blue-bright` | `#669DF6` |
-| `--nn-blue-light` | `#8AB4F8` |
-| `--nn-blue-deep` | `#1A56C4` |
-| `--nn-blue-10` | originally `rgba(66,133,244,0.10)`, later redefined as `var(--nn-violet-10)` |
-| `--nn-blue-15` | `rgba(66,133,244,0.15)` |
-| `--nn-blue-20` | originally `rgba(66,133,244,0.20)`, later redefined as `var(--nn-violet-20)` |
+| Token               | Value                                                                        |
+| ------------------- | ---------------------------------------------------------------------------- |
+| `--nn-blue-primary` | `#4285F4`                                                                    |
+| `--nn-blue-bright`  | `#669DF6`                                                                    |
+| `--nn-blue-light`   | `#8AB4F8`                                                                    |
+| `--nn-blue-deep`    | `#1A56C4`                                                                    |
+| `--nn-blue-10`      | originally `rgba(66,133,244,0.10)`, later redefined as `var(--nn-violet-10)` |
+| `--nn-blue-15`      | `rgba(66,133,244,0.15)`                                                      |
+| `--nn-blue-20`      | originally `rgba(66,133,244,0.20)`, later redefined as `var(--nn-violet-20)` |
 
 ## Secondary Colors
 
-| Token | Value |
-|---|---|
-| `--nn-violet-primary` | `#7B5CF6` |
-| `--nn-violet-bright` | originally `#9D7BFF`, later redefined as `var(--nn-pink-bright)` |
-| `--nn-violet-deep` | `#5B3FCC` |
-| `--nn-violet-10` | originally `rgba(123,92,246,0.10)`, later redefined as `var(--nn-pink-10)` |
-| `--nn-violet-15` | `rgba(123,92,246,0.15)` |
-| `--nn-violet-20` | originally `rgba(123,92,246,0.20)`, later redefined as `rgba(217,70,239,0.20)` |
+| Token                 | Value                                                                          |
+| --------------------- | ------------------------------------------------------------------------------ |
+| `--nn-violet-primary` | `#7B5CF6`                                                                      |
+| `--nn-violet-bright`  | originally `#9D7BFF`, later redefined as `var(--nn-pink-bright)`               |
+| `--nn-violet-deep`    | `#5B3FCC`                                                                      |
+| `--nn-violet-10`      | originally `rgba(123,92,246,0.10)`, later redefined as `var(--nn-pink-10)`     |
+| `--nn-violet-15`      | `rgba(123,92,246,0.15)`                                                        |
+| `--nn-violet-20`      | originally `rgba(123,92,246,0.20)`, later redefined as `rgba(217,70,239,0.20)` |
 
 ## Tertiary Colors
 
-| Token | Value |
-|---|---|
-| `--nn-pink-primary` | `#D946EF` |
-| `--nn-pink-bright` | `#E879F9` |
-| `--nn-pink-deep` | `#A21CAF` |
-| `--nn-pink-10` | `rgba(217,70,239,0.10)` |
-| `--nn-pink-15` | `rgba(217,70,239,0.15)` |
+| Token               | Value                   |
+| ------------------- | ----------------------- |
+| `--nn-pink-primary` | `#D946EF`               |
+| `--nn-pink-bright`  | `#E879F9`               |
+| `--nn-pink-deep`    | `#A21CAF`               |
+| `--nn-pink-10`      | `rgba(217,70,239,0.10)` |
+| `--nn-pink-15`      | `rgba(217,70,239,0.15)` |
 
 ## Status Colors
 
-| Token | Value |
-|---|---|
-| `--nn-success` | `#34A853` |
-| `--nn-success-10` | `rgba(52,168,83,0.10)` |
-| `--nn-warning` | `#FBBC05` |
-| `--nn-warning-10` | `rgba(251,188,5,0.10)` |
-| `--nn-error` | `#EA4335` |
-| `--nn-error-10` | `rgba(234,67,53,0.10)` |
-| `--nn-info` | `#4285F4` |
-| `--nn-info-10` | `rgba(66,133,244,0.10)` |
+| Token             | Value                   |
+| ----------------- | ----------------------- |
+| `--nn-success`    | `#34A853`               |
+| `--nn-success-10` | `rgba(52,168,83,0.10)`  |
+| `--nn-warning`    | `#FBBC05`               |
+| `--nn-warning-10` | `rgba(251,188,5,0.10)`  |
+| `--nn-error`      | `#EA4335`               |
+| `--nn-error-10`   | `rgba(234,67,53,0.10)`  |
+| `--nn-info`       | `#4285F4`               |
+| `--nn-info-10`    | `rgba(66,133,244,0.10)` |
 
 ## Text Colors
 
-| Token | Value |
-|---|---|
+| Token     | Value                    |
+| --------- | ------------------------ |
 | `--nn-t1` | `rgba(255,255,255,0.92)` |
 | `--nn-t2` | `rgba(255,255,255,0.58)` |
 | `--nn-t3` | `rgba(255,255,255,0.34)` |
@@ -91,33 +91,33 @@ The main token prefix is `--nn-*`. The file also maps selected values to Angular
 
 ## Gradients
 
-| Token | Value |
-|---|---|
-| `--nn-grad-g` | Gemini four-stop gradient |
-| `--nn-grad-g-90` | 90-degree Gemini gradient |
-| `--nn-grad-g-soft` | translucent Gemini gradient |
-| `--nn-grad-blue-v` | blue to violet |
-| `--nn-grad-v-pink` | violet to pink |
-| `--nn-grad-blue-cyan` | blue to cyan |
-| `--nn-grad-surface` | subtle surface gradient |
-| `--nn-grad-surface-strong` | stronger surface gradient |
+| Token                      | Value                       |
+| -------------------------- | --------------------------- |
+| `--nn-grad-g`              | Gemini four-stop gradient   |
+| `--nn-grad-g-90`           | 90-degree Gemini gradient   |
+| `--nn-grad-g-soft`         | translucent Gemini gradient |
+| `--nn-grad-blue-v`         | blue to violet              |
+| `--nn-grad-v-pink`         | violet to pink              |
+| `--nn-grad-blue-cyan`      | blue to cyan                |
+| `--nn-grad-surface`        | subtle surface gradient     |
+| `--nn-grad-surface-strong` | stronger surface gradient   |
 
 ## Gradient Borders
 
-| Token | Usage |
-|---|---|
-| `--nn-border-grad` | general gradient border |
-| `--nn-border-grad-b` | blue/violet gradient border |
-| `--nn-border-grad-v` | violet/pink gradient border |
+| Token                | Usage                        |
+| -------------------- | ---------------------------- |
+| `--nn-border-grad`   | general gradient border      |
+| `--nn-border-grad-b` | blue/violet gradient border  |
+| `--nn-border-grad-v` | violet/pink gradient border  |
 | `--nn-border-subtle` | subtle white border gradient |
 
 ## Typography
 
-| Token | Value |
-|---|---|
+| Token         | Value                                     |
+| ------------- | ----------------------------------------- |
 | `--nn-font-d` | Plus Jakarta Sans, Google Sans, system UI |
 | `--nn-font-b` | Plus Jakarta Sans, Google Sans, system UI |
-| `--nn-font-m` | JetBrains Mono, Cascadia Code, monospace |
+| `--nn-font-m` | JetBrains Mono, Cascadia Code, monospace  |
 
 ## Type Scale
 
@@ -145,10 +145,10 @@ Glow tokens include `--nn-glow-teal-xs`, `--nn-glow-teal-sm`, `--nn-glow-teal-md
 
 ## Motion / Transitions
 
-| Token group | Tokens |
-|---|---|
-| Easing | `--nn-ease-std`, `--nn-ease-decel`, `--nn-ease-spring` |
-| Duration | `--nn-dur-sm`, `--nn-dur-md`, `--nn-dur-lg`, `--nn-dur-xl` |
+| Token group        | Tokens                                                       |
+| ------------------ | ------------------------------------------------------------ |
+| Easing             | `--nn-ease-std`, `--nn-ease-decel`, `--nn-ease-spring`       |
+| Duration           | `--nn-dur-sm`, `--nn-dur-md`, `--nn-dur-lg`, `--nn-dur-xl`   |
 | Transition aliases | `--nn-t-fast`, `--nn-t-base`, `--nn-t-slow`, `--nn-t-spring` |
 
 ## Z-index

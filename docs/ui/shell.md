@@ -1,33 +1,43 @@
 # NShell
 
-Status: MVP available.
+`NShell` is the app-frame primitive for composing a sidebar and main content area.
 
-`NShell` is the main app container for layouts with sidebar plus content or full-width content.
+## Status
+
+| Item             | Status                                     |
+| ---------------- | ------------------------------------------ |
+| Package          | `@neuralangular/angular-ui@0.1.2`          |
+| Public import    | Root package entry only                    |
+| Component status | Shipped                                    |
+| Source           | `packages/ui/src/shell/shell.component.ts` |
 
 ## Import
 
 ```ts
-import { NShell } from '@neural/angular-ui/shell';
+import { NShell } from '@neuralangular/angular-ui';
 ```
 
 ## API
 
-- `variant: 'default' | 'compact' = 'default'`
-- `sidebarMode: 'fixed' | 'inline' | 'none' = 'fixed'`
-- `contentMaxWidth: string = 'none'`
+| Input             | Type                            | Default     | Description                                           |
+| ----------------- | ------------------------------- | ----------- | ----------------------------------------------------- |
+| `variant`         | `'default' \| 'compact'`        | `'default'` | Controls sidebar column width.                        |
+| `sidebarMode`     | `'fixed' \| 'inline' \| 'none'` | `'fixed'`   | Controls whether the shell reserves a sidebar column. |
+| `contentMaxWidth` | `string`                        | `'none'`    | CSS max-width applied to shell content slots.         |
 
 ## Example
 
 ```html
-<n-shell>
-  <n-sidebar />
-
-  <div nShellContent>
-    App content
-  </div>
+<n-shell sidebarMode="fixed" contentMaxWidth="1180px">
+  <n-sidebar>...</n-sidebar>
+  <main nShellContent>...</main>
 </n-shell>
 ```
 
-## Notes
+`NShell` styles projected `[nShellContent]` and `[shell-content]` regions.
 
-The component is CSS-only and SSR-safe. It does not implement a mobile drawer yet.
+## Related Components
+
+- `NSidebar`
+- `NToolbar`
+- `NPageHeader`

@@ -1,8 +1,15 @@
 # NSidebar
 
-Status: MVP available.
+`NSidebar` provides a structured navigation rail with brand, sections, items, badges, active state, optional links, and an optional footer slot.
 
-`NSidebar`, `NSidebarSection`, and `NSidebarItem` provide vertical app navigation without router coupling.
+## Status
+
+| Item             | Status                                         |
+| ---------------- | ---------------------------------------------- |
+| Package          | `@neuralangular/angular-ui@0.1.2`              |
+| Public import    | Root package entry only                        |
+| Component status | Shipped                                        |
+| Source           | `packages/ui/src/sidebar/sidebar.component.ts` |
 
 ## Import
 
@@ -11,48 +18,69 @@ import {
   NSidebar,
   NSidebarItem,
   NSidebarSection,
-} from '@neural/angular-ui/sidebar';
+} from '@neuralangular/angular-ui';
 ```
 
 ## API
 
-`NSidebar`:
+### `NSidebar`
 
-- `variant: 'default' | 'floating' = 'default'`
-- `size: 'sm' | 'md' | 'lg' = 'md'`
-- `collapsed: boolean = false`
-- `ariaLabel: string = 'Main navigation'`
+| Input       | Type                      | Default             | Description                                |
+| ----------- | ------------------------- | ------------------- | ------------------------------------------ |
+| `variant`   | `'default' \| 'floating'` | `'default'`         | Standard edge rail or inset floating rail. |
+| `size`      | `'sm' \| 'md' \| 'lg'`    | `'md'`              | Sidebar width.                             |
+| `collapsed` | `boolean`                 | `false`             | Applies collapsed width.                   |
+| `ariaLabel` | `string`                  | `'Main navigation'` | Accessible nav label.                      |
 
-`NSidebarSection`:
+### `NSidebarSection`
 
-- `label?: string`
+| Input   | Type                  | Default     | Description             |
+| ------- | --------------------- | ----------- | ----------------------- |
+| `label` | `string \| undefined` | `undefined` | Optional section label. |
 
-`NSidebarItem`:
+### `NSidebarItem`
 
-- `icon?: string`
-- `label?: string`
-- `badge?: string`
-- `active: boolean = false`
-- `disabled: boolean = false`
-- `href?: string`
-- `itemClick: void`
+| Input      | Type                  | Default     | Description                                         |
+| ---------- | --------------------- | ----------- | --------------------------------------------------- |
+| `icon`     | `string \| undefined` | `undefined` | Optional Neural icon name.                          |
+| `label`    | `string`              | `''`        | Item label.                                         |
+| `badge`    | `string \| undefined` | `undefined` | Optional badge text.                                |
+| `active`   | `boolean`             | `false`     | Applies active state and `aria-current`.            |
+| `disabled` | `boolean`             | `false`     | Disables button items and prevents link navigation. |
+| `href`     | `string \| undefined` | `undefined` | Renders an anchor when provided and not disabled.   |
+
+| Output      | Type   | Description                         |
+| ----------- | ------ | ----------------------------------- |
+| `itemClick` | `void` | Emitted when the item is activated. |
 
 ## Example
 
 ```html
-<n-sidebar ariaLabel="Main navigation">
+<n-sidebar ariaLabel="Workspace navigation">
   <div nSidebarBrand>
-    <n-icon name="sparkles" />
-    <span>Neural Angular</span>
+    <strong>Neural</strong>
+    <small>Console</small>
   </div>
 
-  <n-sidebar-section label="Core">
-    <n-sidebar-item icon="home" label="Overview" [active]="true" />
-    <n-sidebar-item icon="cpu" label="Processing" badge="AI" />
+  <n-sidebar-section label="Main">
+    <n-sidebar-item
+      icon="layout-dashboard"
+      label="Dashboard"
+      href="/dashboard"
+      [active]="true"
+    />
+    <n-sidebar-item icon="sparkles" label="Pipelines" badge="New" />
   </n-sidebar-section>
+
+  <div nSidebarFooter>
+    <n-button size="sm" variant="ghost">Settings</n-button>
+  </div>
 </n-sidebar>
 ```
 
-## Accessibility
+## Related Components
 
-The sidebar renders a `nav` with `aria-label`. Items render as real buttons or anchors, and disabled items do not emit clicks.
+- `NShell`
+- `NToolbar`
+- `NBadge`
+- `NIcon`

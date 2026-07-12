@@ -2,45 +2,45 @@
 
 ## Source Files
 
-| Source file | Role |
-|---|---|
-| `docs/design_system/nn-tokens.css` | Token source and Angular Material mapping reference |
-| `docs/design_system/Neural Angular.html` | Foundation and design-system overview |
-| `docs/design_system/components.html` | Broad component reference |
-| `docs/design_system/ai-patterns.html` | AI pattern reference |
-| `docs/design_system/data-patterns.html` | Data UI pattern reference |
-| `docs/design_system/Oroya Components.html` | Product-specific Oroya Video components |
-| `docs/design_system/Oroya Video.html` | Oroya Video app prototype |
-| `docs/design_system/Oroya App.html` | AI app prototype |
+| Source file                                | Role                                                |
+| ------------------------------------------ | --------------------------------------------------- |
+| `docs/design_system/nn-tokens.css`         | Token source and Angular Material mapping reference |
+| `docs/design_system/Neural Angular.html`   | Foundation and design-system overview               |
+| `docs/design_system/components.html`       | Broad component reference                           |
+| `docs/design_system/ai-patterns.html`      | AI pattern reference                                |
+| `docs/design_system/data-patterns.html`    | Data UI pattern reference                           |
+| `docs/design_system/Oroya Components.html` | Product-specific Oroya Video components             |
+| `docs/design_system/Oroya Video.html`      | Oroya Video app prototype                           |
+| `docs/design_system/Oroya App.html`        | AI app prototype                                    |
 
 ## CSS Class Prefixes
 
-| Prefix | Meaning | Angular target |
-|---|---|---|
-| `.nn-*` | Neural UI component and utility styles | Candidate source for `@neural/angular-ui` |
-| `.ov-*` | Oroya Video product components | Keep outside core UI |
-| `.sb-*`, `.nav-*`, `.tb-*` | Shell, sidebar, nav, topbar prototype styles | Layout references for later shell components |
-| `.orb-*`, `.wave-*`, `.neural-*`, `.ai-*` | AI-specific visual patterns | Future AI pattern components |
-| `.stat-*`, `.chart-*`, `.tbl-*`, `.cal-*` | Data display prototypes | Future data display components |
+| Prefix                                    | Meaning                                      | Angular target                                   |
+| ----------------------------------------- | -------------------------------------------- | ------------------------------------------------ |
+| `.nn-*`                                   | Neural UI component and utility styles       | Candidate source for `@neuralangular/angular-ui` |
+| `.ov-*`                                   | Oroya Video product components               | Keep outside core UI                             |
+| `.sb-*`, `.nav-*`, `.tb-*`                | Shell, sidebar, nav, topbar prototype styles | Layout references for later shell components     |
+| `.orb-*`, `.wave-*`, `.neural-*`, `.ai-*` | AI-specific visual patterns                  | Future AI pattern components                     |
+| `.stat-*`, `.chart-*`, `.tbl-*`, `.cal-*` | Data display prototypes                      | Future data display components                   |
 
 ## Suggested Angular Prefixes
 
-| Source class/prefix | Meaning | Angular target |
-|---|---|---|
-| `.nn-btn` | Base button style | `NButton` |
-| `.nn-card` | Base card style | `NCard` |
-| `.nn-input` | Input field style | `NInput` or Material form-field theme |
-| `.nn-chip` | Chip style | `NChip` |
-| `.nn-badge` | Badge/status pill | `NBadge` |
-| `.nn-tabs` | Tab navigation | `NTabs` or Material tabs theme |
-| `.nn-table` | Table style | `NTable` or Material table theme |
-| `.nn-toast`, `.nn-msg` | Toast/message feedback | `NToast`, `NMessage` |
-| `.nn-dlg-*`, `.nn-dr-*` | Dialog and drawer | `NDialog`, `NDrawer`, likely CDK/Material based |
-| `.ov-*` | Oroya Video specific | Keep outside core UI |
+| Source class/prefix     | Meaning                | Angular target                                  |
+| ----------------------- | ---------------------- | ----------------------------------------------- |
+| `.nn-btn`               | Base button style      | `NButton`                                       |
+| `.nn-card`              | Base card style        | `NCard`                                         |
+| `.nn-input`             | Input field style      | `NInput` or Material form-field theme           |
+| `.nn-chip`              | Chip style             | `NChip`                                         |
+| `.nn-badge`             | Badge/status pill      | `NBadge`                                        |
+| `.nn-tabs`              | Tab navigation         | `NTabs` or Material tabs theme                  |
+| `.nn-table`             | Table style            | `NTable` or Material table theme                |
+| `.nn-toast`, `.nn-msg`  | Toast/message feedback | `NToast`, `NMessage`                            |
+| `.nn-dlg-*`, `.nn-dr-*` | Dialog and drawer      | `NDialog`, `NDrawer`, likely CDK/Material based |
+| `.ov-*`                 | Oroya Video specific   | Keep outside core UI                            |
 
 ## Mapping Rules
 
-- Use `nn-*` as visual inspiration for `@neural/angular-ui`.
+- Use `nn-*` as visual inspiration for `@neuralangular/angular-ui`.
 - Keep `ov-*` product-specific and outside the base UI package.
 - Convert class state names like `.on`, `.active`, `.done`, `.wait`, `.installed`, and `.avail` into typed inputs, signals, computed state, or router state.
 - Convert repeated prototype markup into Angular content projection and small component APIs.
@@ -49,25 +49,25 @@
 
 ## Examples
 
-| Prototype pattern | Angular migration |
-|---|---|
-| `<button class="nn-btn nn-btn-f">` | `<n-button variant="primary">` |
-| `<button class="nn-btn nn-btn-fg">` | `<n-button variant="gemini">` |
-| `<button class="nn-btn nn-btn-fv">` | `<n-button variant="accent">` |
-| `<button class="nn-btn nn-btn-fd">` | `<n-button variant="danger">` |
-| `<button class="nn-btn nn-btn-o">` | `<n-button variant="outline">` |
-| `<button class="nn-btn nn-btn-og">` | `<n-button variant="outline-gemini">` |
-| `<button class="nn-btn nn-btn-t">` | `<n-button variant="tonal">` |
-| `<button class="nn-btn nn-btn-tv">` | `<n-button variant="tonal-violet">` |
-| `<button class="nn-btn nn-btn-g">` | `<n-button variant="ghost">` |
-| `<button class="nn-btn nn-btn-gm">` | `<n-button variant="secondary">` |
-| `<button class="nn-btn nn-btn-ico">` | `<n-button [iconOnly]="true" ariaLabel="...">` |
-| `<button class="nn-btn nn-btn-full">` | `<n-button [fullWidth]="true">` |
-| `<div class="nn-card">` | `<n-card>` with projected header/content/footer |
-| `<span class="nn-badge">` | `<n-badge status="success">` or semantic inputs |
-| `<div class="nn-chip on">` | `<n-chip [selected]="true">` |
-| `<canvas class="wave-canvas">` | Browser-only waveform component with guarded rendering |
-| `<div class="ov-job">` | Oroya app component, not core UI |
+| Prototype pattern                     | Angular migration                                      |
+| ------------------------------------- | ------------------------------------------------------ |
+| `<button class="nn-btn nn-btn-f">`    | `<n-button variant="primary">`                         |
+| `<button class="nn-btn nn-btn-fg">`   | `<n-button variant="gemini">`                          |
+| `<button class="nn-btn nn-btn-fv">`   | `<n-button variant="accent">`                          |
+| `<button class="nn-btn nn-btn-fd">`   | `<n-button variant="danger">`                          |
+| `<button class="nn-btn nn-btn-o">`    | `<n-button variant="outline">`                         |
+| `<button class="nn-btn nn-btn-og">`   | `<n-button variant="outline-gemini">`                  |
+| `<button class="nn-btn nn-btn-t">`    | `<n-button variant="tonal">`                           |
+| `<button class="nn-btn nn-btn-tv">`   | `<n-button variant="tonal-violet">`                    |
+| `<button class="nn-btn nn-btn-g">`    | `<n-button variant="ghost">`                           |
+| `<button class="nn-btn nn-btn-gm">`   | `<n-button variant="secondary">`                       |
+| `<button class="nn-btn nn-btn-ico">`  | `<n-button [iconOnly]="true" ariaLabel="...">`         |
+| `<button class="nn-btn nn-btn-full">` | `<n-button [fullWidth]="true">`                        |
+| `<div class="nn-card">`               | `<n-card>` with projected header/content/footer        |
+| `<span class="nn-badge">`             | `<n-badge status="success">` or semantic inputs        |
+| `<div class="nn-chip on">`            | `<n-chip [selected]="true">`                           |
+| `<canvas class="wave-canvas">`        | Browser-only waveform component with guarded rendering |
+| `<div class="ov-job">`                | Oroya app component, not core UI                       |
 
 ## Browser-only Logic
 

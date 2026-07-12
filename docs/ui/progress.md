@@ -1,127 +1,81 @@
-# Progress & Loading
+# NProgress
 
-Status: implemented as Core UI feedback primitives.
+`NProgress` renders linear, indeterminate, and segmented progress indicators. It is CSS-driven, token-based, and safe to use in server-rendered Angular views.
 
-Neural Angular splits progress & loading into focused components that mirror the Claude design system: linear bars, circular rings, spinners and skeleton loaders — all pure CSS + SVG, no charting dependencies.
+## Status
 
-## Components
+| Item             | Status                                           |
+| ---------------- | ------------------------------------------------ |
+| Package          | `@neuralangular/angular-ui@0.1.2`                |
+| Public import    | Root package entry only                          |
+| Component status | Shipped                                          |
+| Storybook docs   | `packages/ui/src/progress/progress.docs.mdx`     |
+| Source           | `packages/ui/src/progress/progress.component.ts` |
 
-| Component | Purpose |
-| --- | --- |
-| `NProgress` | Linear determinate, indeterminate and segmented bars |
-| `NProgressRing` | Circular SVG progress with optional label |
-| `NSpinner` | Ring arc or bouncing dots |
-| `NSkeleton` | Shimmer placeholder blocks |
-
-## NProgress
+## Import
 
 ```ts
-import { NProgress } from '@neural/angular-ui';
-import { NProgress } from '@neural/angular-ui/progress';
+import { NProgress, NProgressRing } from '@neuralangular/angular-ui';
 ```
 
-| Input | Type | Default |
-| --- | --- | --- |
-| `value` | `number` | `0` |
-| `max` | `number` | `100` |
-| `variant` | `'gemini' \| 'gemini-full' \| 'primary' \| 'secondary' \| 'success' \| 'success-blue' \| 'warning' \| 'danger'` | `'primary'` |
-| `size` | `'xs' \| 'sm' \| 'md' \| 'lg'` | `'sm'` |
-| `indeterminate` | `boolean` | `false` |
-| `indeterminateMode` | `'fill' \| 'bar'` | `'fill'` |
-| `label` | `string` | — |
-| `showValue` | `boolean` | `false` |
-| `hint` | `string` | — |
-| `shimmer` | `boolean` | auto on `gemini` |
-| `step` | `number` | `0` |
-| `totalSteps` | `number` | `0` |
+This page covers `NProgress`. `NProgressRing` is exported from the same entry point for circular progress use cases.
 
-### Examples
+## API
 
-```html
-<!-- Gemini gradient with shimmer -->
-<n-progress
-  variant="gemini"
-  [value]="67"
-  label="Gemini Gradient · Determinate"
-  [showValue]="true"
-/>
+| Input               | Type                           | Default     | Description                                                    |
+| ------------------- | ------------------------------ | ----------- | -------------------------------------------------------------- |
+| `value`             | `number`                       | `0`         | Current progress value.                                        |
+| `max`               | `number`                       | `100`       | Maximum progress value.                                        |
+| `variant`           | `NProgressVariant`             | `'primary'` | Fill tone.                                                     |
+| `size`              | `'xs' \| 'sm' \| 'md' \| 'lg'` | `'sm'`      | Track height.                                                  |
+| `indeterminate`     | `boolean`                      | `false`     | Renders an animated loading indicator without value semantics. |
+| `indeterminateMode` | `'fill' \| 'bar'`              | `'fill'`    | Indeterminate animation style.                                 |
+| `label`             | `string \| undefined`          | `undefined` | Optional label and progressbar accessible name.                |
+| `showValue`         | `boolean`                      | `false`     | Shows computed percent when determinate.                       |
+| `hint`              | `string \| undefined`          | `undefined` | Footer hint text.                                              |
+| `shimmer`           | `boolean \| undefined`         | `undefined` | Overrides automatic shimmer behavior.                          |
+| `step`              | `number`                       | `0`         | Current filled segment when `totalSteps > 1`.                  |
+| `totalSteps`        | `number`                       | `0`         | Enables segmented progress when greater than `1`.              |
 
-<!-- Blue → Violet -->
-<n-progress variant="primary" [value]="42" label="Blue → Violet" />
-
-<!-- Indeterminate -->
-<n-progress variant="primary" [indeterminate]="true" label="Indeterminate · Running" />
-
-<!-- Segmented steps -->
-<n-progress variant="primary" [step]="3" [totalSteps]="5" label="Segmented · Step 3 / 5" />
-
-<!-- Thick download bar -->
-<n-progress
-  variant="gemini"
-  size="lg"
-  [value]="78"
-  label="Thick · Model download"
-  hint="Real-ESRGAN x4 · 1.8 GB / 2.3 GB"
-  [showValue]="true"
-/>
+```ts
+type NProgressVariant =
+  | 'gemini'
+  | 'gemini-full'
+  | 'primary'
+  | 'secondary'
+  | 'success'
+  | 'success-blue'
+  | 'warning'
+  | 'danger';
 ```
 
-## NProgressRing
-
-## NProgressRing
-
-| Input | Type | Default |
-| --- | --- | --- |
-| `value` | `number` | `0` |
-| `variant` | `'primary' \| 'secondary' \| 'gemini' \| 'success-blue' \| 'success'` | `'primary'` |
-| `size` | `'orbital' \| 'sm' \| 'md' \| 'lg'` | `'lg'` |
-| `metric` | `string` | — |
-| `caption` | `string` | — |
-
-### Orbital (AI Patterns)
+## Examples
 
 ```html
-<n-progress-ring size="orbital" variant="primary" [value]="75" metric="CPU" caption="Blue-Violet" />
-<n-progress-ring size="orbital" variant="secondary" [value]="50" metric="RAM" caption="Violet-Pink" />
-<n-progress-ring size="orbital" variant="gemini" [value]="90" metric="GPU" caption="Gemini Full" />
-<n-progress-ring size="orbital" variant="success-blue" [value]="20" metric="NET" caption="Success-Blue" />
+<n-progress label="Upload" [value]="68" [showValue]="true" />
+<n-progress variant="success" [value]="100" size="md" />
+<n-progress variant="gemini-full" [indeterminate]="true" />
 ```
 
-### AI gradient bars
-
 ```html
-<n-progress variant="gemini-full" [value]="78" label="Tokens procesados" [showValue]="true" />
-<n-progress variant="primary" size="md" [value]="54" label="Memoria del contexto" [showValue]="true" />
-<n-progress variant="secondary" size="xs" [value]="91" label="Capacidad del modelo" [showValue]="true" />
 <n-progress
-  variant="gemini-full"
-  [indeterminate]="true"
-  indeterminateMode="bar"
-  label="Cargando modelo…"
-  [showValue]="true"
+  label="Pipeline"
+  variant="secondary"
+  [step]="3"
+  [totalSteps]="5"
+  hint="Preparing render assets"
 />
 ```
 
-```html
-<n-progress-ring size="lg" variant="primary" [value]="67" caption="Ring · Blue" />
-<n-progress-ring size="md" variant="secondary" [value]="60" caption="Ring · Violet" />
-<n-progress-ring size="sm" variant="success" [value]="100" caption="Done" />
-<n-progress-ring [indeterminate]="true" caption="Spinner" />
-```
+## Accessibility Notes
 
-## NSpinner
+- Determinate progress sets `aria-valuemin`, `aria-valuemax`, and `aria-valuenow`.
+- Indeterminate progress omits value attributes.
+- `label` is reused as the progressbar accessible name.
+- Motion is disabled when `prefers-reduced-motion: reduce` is active.
 
-```html
-<n-spinner mode="ring" label="Loading" />
-<n-spinner mode="dots" label="Loading" />
-```
+## Related Components
 
-## NSkeleton
-
-```html
-<n-skeleton shape="text" width="55%" height="13px" />
-<n-skeleton shape="circle" width="34px" height="34px" />
-<n-skeleton width="100%" height="60px" radius="8px" />
-```
-
-Accessibility: linear and circular progress use `role="progressbar"` with ARIA values. Spinners expose `role="status"` when a `label` is provided.
+- `NProgressRing` for circular progress.
+- `NSpinner` for unknown-duration loading.
+- `NSkeleton` for placeholder loading.

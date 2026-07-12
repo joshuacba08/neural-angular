@@ -1,49 +1,65 @@
 # NBadge
 
-Status: implemented as a Core UI primitive.
+`NBadge` is a compact status label for counts, states, semantic labels, versions, and short metadata.
 
-`NBadge` is a standalone Angular component for compact status labels. It follows the Claude design system spec: mono typography, 20px default height, soft semantic fills without borders, and a Gemini gradient highlight variant.
+## Status
 
-## Imports
+| Item             | Status                                     |
+| ---------------- | ------------------------------------------ |
+| Package          | `@neuralangular/angular-ui@0.1.2`          |
+| Public import    | Root package entry only                    |
+| Component status | Shipped                                    |
+| Storybook docs   | `packages/ui/src/badge/badge.docs.mdx`     |
+| Source           | `packages/ui/src/badge/badge.component.ts` |
+
+## Import
 
 ```ts
-import { NBadge } from '@neural/angular-ui';
-```
-
-```ts
-import { NBadge } from '@neural/angular-ui/badge';
+import { NBadge } from '@neuralangular/angular-ui';
 ```
 
 ## API
 
-| Input | Type | Default |
-| --- | --- | --- |
-| `variant` | `'neutral' \| 'gradient' \| 'primary' \| 'secondary' \| 'tertiary' \| 'success' \| 'warning' \| 'danger' \| 'info'` | `'neutral'` |
-| `size` | `'sm' \| 'md'` | `'sm'` |
-| `shape` | `'pill' \| 'square'` | `'pill'` |
-| `dot` | `boolean` | `false` |
+| Input     | Type                 | Default     | Description                            |
+| --------- | -------------------- | ----------- | -------------------------------------- |
+| `variant` | `NBadgeVariant`      | `'neutral'` | Semantic or gradient visual tone.      |
+| `size`    | `'sm' \| 'md'`       | `'sm'`      | Badge height and text size.            |
+| `shape`   | `'pill' \| 'square'` | `'pill'`    | Fully rounded or softly squared shape. |
+| `dot`     | `boolean`            | `false`     | Adds a leading current-color dot.      |
 
-### Variant mapping (design system)
-
-| `variant` | Design class | Use |
-| --- | --- | --- |
-| `gradient` | `nb-g` | Highlight badge with Gemini gradient fill |
-| `primary` | `nb-bv` | Blue Violet status |
-| `tertiary` | `nb-vp` | Violet Pink status |
-| `success` | `nb-s` | Success / active |
-| `warning` | `nb-w` | Warning / beta / queued |
-| `danger` | `nb-e` | Error / failed |
-| `neutral` | — | Idle / queued neutral |
+```ts
+type NBadgeVariant =
+  | 'neutral'
+  | 'gradient'
+  | 'primary'
+  | 'secondary'
+  | 'tertiary'
+  | 'success'
+  | 'warning'
+  | 'danger'
+  | 'info';
+```
 
 ## Examples
 
 ```html
-<n-badge variant="gradient">✦ Gemini</n-badge>
-<n-badge variant="primary">Processing</n-badge>
-<n-badge variant="success">Activo</n-badge>
-<n-badge variant="success" [dot]="true">Running</n-badge>
+<n-badge>Idle</n-badge>
+<n-badge variant="gradient">Gemini</n-badge>
+<n-badge variant="success" [dot]="true">Active</n-badge>
 <n-badge variant="warning">Beta</n-badge>
-<n-badge variant="danger">Error</n-badge>
-<n-badge variant="neutral">Idle</n-badge>
-<n-badge variant="info" shape="square" size="sm">v22.0.1</n-badge>
+<n-badge variant="danger">Failed</n-badge>
+<n-badge variant="info" shape="square">v22.0.1</n-badge>
 ```
+
+## Usage Notes
+
+- Keep badge text short.
+- Use `dot` for presence-like state, not as the only source of meaning.
+- Prefer `shape="square"` for versions, counts, and compact technical metadata.
+- `NBadge` is display-only; use a button or chip when the label is interactive.
+
+## Related Components
+
+- `NChip` for selectable or removable labels.
+- `NStatusDot` for compact presence indicators.
+- `NAlert` for larger semantic messages.

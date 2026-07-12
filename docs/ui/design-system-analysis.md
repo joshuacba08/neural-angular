@@ -73,7 +73,7 @@ High-value base candidates for the first UI package are `NThemeProvider`, token 
 
 ## Oroya Video Specific Patterns
 
-`Oroya Components.html` uses `ov-*` classes for OVSplitCompare, OVVideoPreview, OVProcessingPipeline, OVGpuMonitor, OVModelCard, and OVJobProgress. These should be treated as product-specific examples for Oroya Video or a future app package, not as base `@neural/angular-ui` components.
+`Oroya Components.html` uses `ov-*` classes for OVSplitCompare, OVVideoPreview, OVProcessingPipeline, OVGpuMonitor, OVModelCard, and OVJobProgress. These should be treated as product-specific examples for Oroya Video or a future app package, not as base `@neuralangular/angular-ui` components.
 
 `Oroya Video.html` and `Oroya App.html` are app prototypes. They are useful for app shell, sidebar, topbar, workflow, modal, toast, processing, analytics, and AI product interaction references.
 
@@ -115,7 +115,7 @@ In Angular, these should become standalone components, signals, Angular event bi
 
 ## Recommended Next Steps
 
-1. Normalize the token foundation into a future `@neural/angular-ui` theme entry.
+1. Normalize the token foundation into a future `@neuralangular/angular-ui` theme entry.
 2. Decide which `--nn-*` names become public and which aliases remain private or legacy.
 3. Create only the package structure and token foundation next.
 4. After tokens are stable, implement `NButton` and `NCard` as the first component proof.

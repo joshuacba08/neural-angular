@@ -1,57 +1,48 @@
 # Overlay Foundation
 
-Status: MVP complete for HU-007.
+The overlay foundation exposes the shared provider and utility types used by dialog, drawer, toast, tooltip, popover, command palette, and speed dial primitives.
 
-The overlay foundation provides shared Angular CDK Overlay setup and small helpers used by `NDialog`, `NDrawer`, `NToast`, `NTooltip`, and `NPopover`.
+## Status
+
+| Item             | Status                            |
+| ---------------- | --------------------------------- |
+| Package          | `@neuralangular/angular-ui@0.1.2` |
+| Public import    | Root package entry only           |
+| Component status | Shipped                           |
+| Source           | `packages/ui/src/overlay`         |
 
 ## Import
 
 ```ts
-import { provideNeuralOverlay } from '@neural/angular-ui/overlay';
-```
-
-The root package also exports it:
-
-```ts
-import { provideNeuralOverlay } from '@neural/angular-ui';
+import { provideNeuralOverlay } from '@neuralangular/angular-ui';
 ```
 
 ## Provider
 
+Register the provider once when your app uses CDK overlay-backed Neural UI primitives:
+
 ```ts
 export const appConfig = {
-  providers: [
-    provideNeuralOverlay(),
-  ],
+  providers: [provideNeuralOverlay()],
 };
 ```
 
-The helper imports `OverlayModule` providers from Angular CDK. Overlay services remain `providedIn: 'root'`.
+`provideNeuralOverlay()` imports Angular CDK `OverlayModule`.
 
-## Tokens
+## Public Utilities
 
-The MVP adds minimal overlay tokens:
+| Symbol                                       | Purpose                                                                           |
+| -------------------------------------------- | --------------------------------------------------------------------------------- |
+| `provideNeuralOverlay()`                     | Registers the CDK overlay module as environment providers.                        |
+| `connectedPositions(position)`               | Returns fallback CDK connected positions for `top`, `bottom`, `left`, or `right`. |
+| `normalizePanelClass(baseClass, panelClass)` | Normalizes base and custom panel classes into an array.                           |
+| `NOverlayPosition`                           | `'top' \| 'bottom' \| 'left' \| 'right'`.                                         |
+| `NOverlayContentContext`                     | Template context shape used by overlay content APIs.                              |
 
-```css
---n-overlay-backdrop-bg
---n-overlay-panel-bg
---n-overlay-panel-border
---n-overlay-panel-shadow
---n-dialog-width-md
---n-drawer-width-md
---n-toast-bg
---n-tooltip-bg
---n-popover-bg
-```
+## Related Components
 
-## Accessibility
-
-Dialog and drawer use CDK focus trap. Tooltip and popover use CDK positioning. Toasts use status and alert roles by variant.
-
-## Known Limitations
-
-This is not a full overlay framework. Stacking strategy, advanced animations, nested overlay policies, and advanced menu semantics remain future work.
-
-## Playground
-
-See the `Overlay / Feedback MVP` section in `apps/playground`.
+- `NDialogService`
+- `NDrawerService`
+- `NToastService`
+- `NTooltipDirective`
+- `NPopoverDirective`

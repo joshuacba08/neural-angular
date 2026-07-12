@@ -1,49 +1,65 @@
-# NDrawer
+# NDrawerService
 
-Status: MVP complete for HU-007.
+`NDrawerService` opens Angular components or templates in a side or edge drawer.
 
-`NDrawer` is a modal side sheet primitive built with Angular CDK Overlay, Portal, and A11y focus trap. It is opened through `NDrawerService` and is intended for settings panels, filters, inspectors, and side workflows.
+## Status
+
+| Item             | Status                            |
+| ---------------- | --------------------------------- |
+| Package          | `@neuralangular/angular-ui@0.1.2` |
+| Public import    | Root package entry only           |
+| Component status | Shipped                           |
+| Source           | `packages/ui/src/drawer`          |
 
 ## Import
 
 ```ts
-import { NDrawerService } from '@neural/angular-ui/drawer';
+import {
+  NDrawerRef,
+  NDrawerService,
+  provideNeuralOverlay,
+} from '@neuralangular/angular-ui';
+```
+
+## Setup
+
+```ts
+export const appConfig = {
+  providers: [provideNeuralOverlay()],
+};
 ```
 
 ## API
 
 ```ts
-drawer.open(ComponentOrTemplate, {
-  title: 'Settings',
-  description: 'Adjust Neural Angular preferences.',
-  position: 'right',
-  size: 'md',
-});
+drawer.open(componentOrTemplate, config);
 ```
 
-Positions: `left`, `right`, `top`, `bottom`.
+| Config                 | Type                                     | Default     | Description                          |
+| ---------------------- | ---------------------------------------- | ----------- | ------------------------------------ |
+| `title`                | `string \| undefined`                    | `undefined` | Drawer title.                        |
+| `description`          | `string \| undefined`                    | `undefined` | Supporting description.              |
+| `data`                 | `TData \| undefined`                     | `undefined` | Data injected as `N_DRAWER_DATA`.    |
+| `position`             | `'left' \| 'right' \| 'top' \| 'bottom'` | `'right'`   | Drawer edge.                         |
+| `size`                 | `'sm' \| 'md' \| 'lg' \| 'xl'`           | `'md'`      | Drawer size.                         |
+| `closeOnBackdropClick` | `boolean`                                | `true`      | Closes on backdrop click.            |
+| `closeOnEscape`        | `boolean`                                | `true`      | Closes on Escape.                    |
+| `showCloseButton`      | `boolean`                                | `true`      | Shows the close button in the shell. |
+| `panelClass`           | `string \| string[]`                     | `undefined` | Additional overlay panel classes.    |
 
-Sizes: `sm`, `md`, `lg`, `xl`.
-
-The call returns `NDrawerRef<TResult>` with `close(result?)` and `afterClosed()`.
-
-## Basic Usage
+## Example
 
 ```ts
-this.drawer.open(SettingsDrawerComponent, {
-  title: 'Workspace settings',
+const ref = this.drawer.open(ProjectInspectorComponent, {
+  title: 'Project inspector',
   position: 'right',
+  size: 'lg',
+  data: { projectId },
 });
 ```
 
-## Accessibility
+## Related Components
 
-The drawer uses `role="dialog"`, `aria-modal="true"`, optional title and description associations, ESC close support, backdrop close support, and CDK focus trapping.
-
-## Known Limitations
-
-The MVP does not include nested drawers, router integration, gesture-driven mobile behavior, or custom animation configuration.
-
-## Playground
-
-See the `Overlay / Feedback MVP` section in `apps/playground`.
+- `NDialogService`
+- `NPopoverDirective`
+- `provideNeuralOverlay`

@@ -1,80 +1,66 @@
 # NAvatar
 
-Status: implemented in `@neural/angular-ui`, aligned with the avatar reference in `docs/design_system/components.html`.
+`NAvatar` renders user, agent, or entity identity through initials, images, variants, sizes, and optional presence status. `NAvatarGroup` provides a stacked group wrapper.
 
-`NAvatar` renders an image when `src` is provided, initials from `name`, or projected content such as `NIcon`. It supports four gradient/surface variants, five sizes, optional status dots, and stacks with `NAvatarGroup`.
+## Status
+
+| Item             | Status                                       |
+| ---------------- | -------------------------------------------- |
+| Package          | `@neuralangular/angular-ui@0.1.2`            |
+| Public import    | Root package entry only                      |
+| Component status | Shipped                                      |
+| Storybook docs   | `packages/ui/src/avatar/avatar.docs.mdx`     |
+| Source           | `packages/ui/src/avatar/avatar.component.ts` |
 
 ## Import
 
 ```ts
-import { NAvatar, NAvatarGroup } from '@neural/angular-ui';
-import { NAvatar, NAvatarGroup } from '@neural/angular-ui/avatar';
+import { NAvatar, NAvatarGroup } from '@neuralangular/angular-ui';
 ```
 
 ## API
 
-### NAvatar
+| Input     | Type                                                      | Default         | Description                                   |
+| --------- | --------------------------------------------------------- | --------------- | --------------------------------------------- |
+| `src`     | `string \| undefined`                                     | `undefined`     | Optional image URL.                           |
+| `alt`     | `string \| undefined`                                     | `undefined`     | Image alt text and accessible label fallback. |
+| `name`    | `string`                                                  | `''`            | Used for initials when `src` is not provided. |
+| `size`    | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'`                    | `'md'`          | Avatar dimensions.                            |
+| `variant` | `'blue-violet' \| 'violet-pink' \| 'gemini' \| 'surface'` | `'blue-violet'` | Background treatment when no image is used.   |
+| `shape`   | `'circle' \| 'rounded'`                                   | `'circle'`      | Shape treatment. `rounded` is deprecated.     |
+| `status`  | `NAvatarStatus`                                           | `null`          | Optional presence marker.                     |
 
-| Input | Type | Default |
-| --- | --- | --- |
-| `src` | `string \| undefined` | `undefined` |
-| `alt` | `string \| undefined` | `undefined` |
-| `name` | `string` | `''` |
-| `size` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | `'md'` |
-| `variant` | `'blue-violet' \| 'violet-pink' \| 'gemini' \| 'surface'` | `'blue-violet'` |
-| `status` | `'online' \| 'active' \| 'away' \| 'offline' \| null` | `null` |
-| `shape` | `'circle' \| 'rounded'` | `'circle'` |
+```ts
+type NAvatarStatus = 'online' | 'active' | 'away' | 'offline' | 'busy' | null;
+```
 
-### Sizes
-
-| `size` | Dimensions | Design reference |
-| --- | --- | --- |
-| `xs` | 24px | `.nn-av-xs` |
-| `sm` | 32px | `.nn-av-sm` |
-| `md` | 40px | `.nn-av-md` |
-| `lg` | 56px | `.nn-av-lg` |
-| `xl` | 72px | `.nn-av-xl` |
-
-### Variants
-
-| `variant` | Design reference | Description |
-| --- | --- | --- |
-| `blue-violet` | `.nn-av-bv` | Blue → violet gradient |
-| `violet-pink` | `.nn-av-vp` | Violet → pink gradient |
-| `gemini` | `.nn-av-gg` | Full Gemini gradient |
-| `surface` | `.nn-av-surf` | Neutral surface with border |
-
-### Status
-
-| `status` | Dot color | Notes |
-| --- | --- | --- |
-| `online` | Success green | |
-| `active` | Primary blue | |
-| `away` | Muted gray | Avatar opacity reduced |
-| `offline` | Muted gray | |
+`busy` is retained for compatibility and resolves to `active`.
 
 ## Examples
 
 ```html
-<n-avatar name="John Doe" />
-
-<n-avatar name="Maria R" variant="violet-pink" status="active" />
-
-<n-avatar variant="surface">
-  <n-icon name="user" size="sm" />
-</n-avatar>
-
-<n-avatar src="/avatar.png" alt="Anderson" status="online" />
+<n-avatar name="Ada Lovelace" />
+<n-avatar name="Grace Hopper" variant="gemini" status="online" />
+<n-avatar src="/assets/user.png" alt="Lin Chen" name="Lin Chen" />
 ```
-
-### Stacked group
 
 ```html
 <n-avatar-group>
-  <n-avatar name="+5" variant="surface" />
-  <n-avatar name="Grace H" />
-  <n-avatar name="Sam T" variant="gemini" />
-  <n-avatar name="Maria R" variant="violet-pink" />
-  <n-avatar name="John Doe" />
+  <n-avatar name="Ada Lovelace" size="sm" />
+  <n-avatar name="Grace Hopper" size="sm" variant="violet-pink" />
+  <n-avatar name="Lin Chen" size="sm" variant="surface" />
 </n-avatar-group>
 ```
+
+## Accessibility Notes
+
+- `alt || name` is used as the accessible label.
+- Initials are marked `aria-hidden` because the avatar already exposes a label.
+- Status dots are visual only; pair them with visible text when status is important.
+- Prefer `shape="circle"` for new UI.
+
+## Related Components
+
+- `NChip` for identity tags.
+- `NStatusDot` for standalone presence indicators.
+- `NCardRowAvatar` for compact row-card identities.

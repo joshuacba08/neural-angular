@@ -1,68 +1,72 @@
-# NAIPipeline y NAIPipelineStep
+# NAIPipeline
 
-## Estado
+`NAIPipeline` and `NAIPipelineStep` render AI workflow stages, processing steps, and job progress.
 
-MVP implementado.
+## Status
+
+| Item             | Status                            |
+| ---------------- | --------------------------------- |
+| Package          | `@neuralangular/angular-ui@0.1.2` |
+| Public import    | Root package entry only           |
+| Component status | Shipped                           |
+| Source           | `packages/ui/src/ai-pipeline`     |
 
 ## Import
 
 ```ts
-import { NAIPipeline, NAIPipelineStep } from '@neural/angular-ui/ai-pipeline';
+import {
+  NAIPipeline,
+  NAIPipelineStep,
+  type NAIPipelineStep as NAIPipelineStepModel,
+} from '@neuralangular/angular-ui';
 ```
 
 ## API
 
-`NAIPipeline`:
+### `NAIPipeline`
 
-- `steps`
-- `orientation`
-- `density`
-- `showProgress`
+| Input          | Type                              | Default         |
+| -------------- | --------------------------------- | --------------- |
+| `label`        | `string \| undefined`             | `undefined`     |
+| `steps`        | `readonly NAIPipelineStepModel[]` | `[]`            |
+| `orientation`  | `'vertical' \| 'horizontal'`      | `'vertical'`    |
+| `density`      | `'comfortable' \| 'compact'`      | `'comfortable'` |
+| `showProgress` | `boolean`                         | `true`          |
+| `showStatus`   | `boolean`                         | `true`          |
 
-`NAIPipelineStep`:
+### `NAIPipelineStep`
 
-- `title`
-- `description`
-- `icon`
-- `status`
-- `progress`
-- `metadata`
-- `active`
+| Input           | Type                                                                       | Default         |
+| --------------- | -------------------------------------------------------------------------- | --------------- |
+| `title`         | `string \| undefined`                                                      | `undefined`     |
+| `description`   | `string \| undefined`                                                      | `undefined`     |
+| `icon`          | `string \| undefined`                                                      | `undefined`     |
+| `status`        | `'pending' \| 'running' \| 'success' \| 'warning' \| 'error' \| 'skipped'` | `'pending'`     |
+| `progress`      | `number \| undefined`                                                      | `undefined`     |
+| `metadata`      | `string \| undefined`                                                      | `undefined`     |
+| `active`        | `boolean`                                                                  | `false`         |
+| `orientation`   | `'vertical' \| 'horizontal'`                                               | `'vertical'`    |
+| `density`       | `'comfortable' \| 'compact'`                                               | `'comfortable'` |
+| `showProgress`  | `boolean`                                                                  | `true`          |
+| `showStatus`    | `boolean`                                                                  | `true`          |
+| `showConnector` | `boolean`                                                                  | `true`          |
 
-Estados:
-
-- `pending`
-- `running`
-- `success`
-- `warning`
-- `error`
-- `skipped`
-
-## Ejemplos
+## Example
 
 ```html
 <n-ai-pipeline [steps]="pipelineSteps" />
-```
 
-```html
 <n-ai-pipeline orientation="horizontal" density="compact">
   <n-ai-pipeline-step title="Analyze" status="success" icon="search" />
-  <n-ai-pipeline-step title="Enhance" status="running" icon="sparkles" [progress]="68" />
+  <n-ai-pipeline-step
+    title="Enhance"
+    status="running"
+    icon="sparkles"
+    [progress]="68"
+  />
 </n-ai-pipeline>
 ```
 
-## Accesibilidad
+## Limitations
 
-- Usa lista ordenada semántica.
-- El estado visual siempre va acompañado por texto.
-
-## SSR Safety
-
-- No usa timers.
-- No usa Canvas ni GSAP.
-- No implementa lógica real de procesamiento.
-
-## Limitaciones conocidas
-
-- No coordina jobs reales.
-- No hay reintentos, colas ni orquestación real.
+The pipeline UI does not orchestrate jobs, retries, queues, workers, or backend processing.

@@ -10,12 +10,12 @@ Neural Angular documents components inside **Storybook** using pure MDX files �
 
 The documentation is structured around four tabs rendered via CSS-radio-button technique:
 
-| Tab | Purpose |
-|---|---|
-| **Features** | Visual walkthroughs, live Canvas embeds, usage patterns |
-| **API** | Full `ArgTypes` table + custom variant/size reference tables |
-| **Theming** | CSS class catalogue + design token reference |
-| **Playground** | Single interactive Canvas + Controls panel |
+| Tab            | Purpose                                                      |
+| -------------- | ------------------------------------------------------------ |
+| **Features**   | Visual walkthroughs, live Canvas embeds, usage patterns      |
+| **API**        | Full `ArgTypes` table + custom variant/size reference tables |
+| **Theming**    | CSS class catalogue + design token reference                 |
+| **Playground** | Single interactive Canvas + Controls panel                   |
 
 ---
 
@@ -49,11 +49,11 @@ const config: StorybookConfig = {
   // MDX files are included alongside stories
   stories: [
     '../**/*.stories.@(js|jsx|ts|tsx)',
-    '../**/*.docs.mdx',        // ← picks up all *.docs.mdx files
+    '../**/*.docs.mdx', // ← picks up all *.docs.mdx files
   ],
   docs: {
     defaultName: 'Docs',
-    docsMode: true,            // Storybook opens in docs mode by default
+    docsMode: true, // Storybook opens in docs mode by default
   },
   addons: [
     {
@@ -61,7 +61,7 @@ const config: StorybookConfig = {
       options: {
         mdxPluginOptions: {
           mdxCompileOptions: {
-            remarkPlugins: [remarkGfm],  // GitHub Flavored Markdown in MDX
+            remarkPlugins: [remarkGfm], // GitHub Flavored Markdown in MDX
           },
         },
       },
@@ -86,10 +86,10 @@ const preview: Preview = {
     }),
   ],
   parameters: {
-    viewMode: 'docs',          // ← Always lands on docs view
+    viewMode: 'docs', // ← Always lands on docs view
     docs: { theme: neuralTheme },
   },
-  tags: ['autodocs'],          // ← Global autodocs (overridden per story with '!autodocs')
+  tags: ['autodocs'], // ← Global autodocs (overridden per story with '!autodocs')
 };
 ```
 
@@ -110,7 +110,7 @@ The tab system uses a **CSS-only radio button trick** — no JavaScript framewor
 
 ### Full MDX template
 
-```mdx
+````mdx
 import { ArgTypes, Canvas, Meta, Controls } from '@storybook/addon-docs/blocks';
 import * as ComponentStories from './component.stories';
 
@@ -156,23 +156,41 @@ Short one-line description of what the component does.
     aria-label="Playground"
   />
 
-  {/* ─── Tab labels ─── */}
-  <div className="n-doc-tabs__list" aria-label="Component documentation sections">
-    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="component-doc-tab-features">
-      Features
-    </label>
-    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="component-doc-tab-api">
-      API
-    </label>
-    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="component-doc-tab-theming">
-      Theming
-    </label>
-    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="component-doc-tab-playground">
-      Playground
-    </label>
-  </div>
+{/* ─── Tab labels ─── */}
 
-  {/* ─── FEATURES panel ─── */}
+<div className="n-doc-tabs__list" aria-label="Component documentation sections">
+  <label
+    className="n-doc-tabs__tab"
+    data-tab="features"
+    htmlFor="component-doc-tab-features"
+  >
+    Features
+  </label>
+  <label
+    className="n-doc-tabs__tab"
+    data-tab="api"
+    htmlFor="component-doc-tab-api"
+  >
+    API
+  </label>
+  <label
+    className="n-doc-tabs__tab"
+    data-tab="theming"
+    htmlFor="component-doc-tab-theming"
+  >
+    Theming
+  </label>
+  <label
+    className="n-doc-tabs__tab"
+    data-tab="playground"
+    htmlFor="component-doc-tab-playground"
+  >
+    Playground
+  </label>
+</div>
+
+{/* ─── FEATURES panel ─── */}
+
   <section className="n-doc-tabs__panel" data-tab="features" id="features">
 
 ## Features
@@ -180,8 +198,9 @@ Short one-line description of what the component does.
 ### Import
 
 ```ts
-import { NComponent } from '@neural/angular-ui/component';
+import { NComponent } from '@neuralangular/angular-ui';
 ```
+````
 
 ### Basic
 
@@ -197,7 +216,8 @@ Description of this variant group.
 
   </section>
 
-  {/* ─── API panel ─── */}
+{/_ ─── API panel ─── _/}
+
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
 
 ## API
@@ -219,7 +239,8 @@ Description of this variant group.
 
   </section>
 
-  {/* ─── THEMING panel ─── */}
+{/_ ─── THEMING panel ─── _/}
+
   <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
 
 ## Theming
@@ -252,7 +273,8 @@ Description of this variant group.
 
   </section>
 
-  {/* ─── PLAYGROUND panel ─── */}
+{/_ ─── PLAYGROUND panel ─── _/}
+
   <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
 
 ## Playground
@@ -370,7 +392,7 @@ Stories used by the MDX file must follow these conventions:
 const meta: Meta<NComponent> = {
   title: 'Components/ComponentName',
   component: NComponent,
-  tags: ['!autodocs'],          // ← Required: MDX file owns the docs page
+  tags: ['!autodocs'], // ← Required: MDX file owns the docs page
   // ...
 };
 ```
@@ -453,18 +475,32 @@ The tabs work without JavaScript. The CSS is defined in `packages/ui/src/stories
 }
 
 /* Show the panel whose data-tab matches the checked radio */
-.n-doc-tabs__input[value="features"]:checked ~ .n-doc-tabs__list ~ .n-doc-tabs__panel[data-tab="features"],
-.n-doc-tabs__input[value="api"]:checked ~ .n-doc-tabs__list ~ .n-doc-tabs__panel[data-tab="api"],
-.n-doc-tabs__input[value="theming"]:checked ~ .n-doc-tabs__list ~ .n-doc-tabs__panel[data-tab="theming"],
-.n-doc-tabs__input[value="playground"]:checked ~ .n-doc-tabs__list ~ .n-doc-tabs__panel[data-tab="playground"] {
+.n-doc-tabs__input[value='features']:checked
+  ~ .n-doc-tabs__list
+  ~ .n-doc-tabs__panel[data-tab='features'],
+.n-doc-tabs__input[value='api']:checked
+  ~ .n-doc-tabs__list
+  ~ .n-doc-tabs__panel[data-tab='api'],
+.n-doc-tabs__input[value='theming']:checked
+  ~ .n-doc-tabs__list
+  ~ .n-doc-tabs__panel[data-tab='theming'],
+.n-doc-tabs__input[value='playground']:checked
+  ~ .n-doc-tabs__list
+  ~ .n-doc-tabs__panel[data-tab='playground'] {
   display: block;
 }
 
 /* Style the active tab label */
-.n-doc-tabs__input[value="features"]:checked ~ .n-doc-tabs__list [data-tab="features"],
-.n-doc-tabs__input[value="api"]:checked ~ .n-doc-tabs__list [data-tab="api"],
-.n-doc-tabs__input[value="theming"]:checked ~ .n-doc-tabs__list [data-tab="theming"],
-.n-doc-tabs__input[value="playground"]:checked ~ .n-doc-tabs__list [data-tab="playground"] {
+.n-doc-tabs__input[value='features']:checked
+  ~ .n-doc-tabs__list
+  [data-tab='features'],
+.n-doc-tabs__input[value='api']:checked ~ .n-doc-tabs__list [data-tab='api'],
+.n-doc-tabs__input[value='theming']:checked
+  ~ .n-doc-tabs__list
+  [data-tab='theming'],
+.n-doc-tabs__input[value='playground']:checked
+  ~ .n-doc-tabs__list
+  [data-tab='playground'] {
   color: var(--n-color-primary-bright);
   border-bottom-color: var(--n-color-primary);
 }
@@ -478,26 +514,26 @@ The tabs work without JavaScript. The CSS is defined in `packages/ui/src/stories
 
 The MDX file uses these official `@storybook/addon-docs` blocks:
 
-| Block | Import | Purpose |
-|---|---|---|
-| `<Meta>` | `@storybook/addon-docs/blocks` | Links MDX to a stories file, sets the sidebar title |
-| `<Canvas>` | `@storybook/addon-docs/blocks` | Embeds a rendered story with optional source |
-| `<ArgTypes>` | `@storybook/addon-docs/blocks` | Renders the full inputs table from argTypes |
-| `<Controls>` | `@storybook/addon-docs/blocks` | Renders interactive controls for a story's args |
+| Block        | Import                         | Purpose                                             |
+| ------------ | ------------------------------ | --------------------------------------------------- |
+| `<Meta>`     | `@storybook/addon-docs/blocks` | Links MDX to a stories file, sets the sidebar title |
+| `<Canvas>`   | `@storybook/addon-docs/blocks` | Embeds a rendered story with optional source        |
+| `<ArgTypes>` | `@storybook/addon-docs/blocks` | Renders the full inputs table from argTypes         |
+| `<Controls>` | `@storybook/addon-docs/blocks` | Renders interactive controls for a story's args     |
 
 ### `<Canvas>` props used in Neural Angular
 
-| Prop | Values used | Effect |
-|---|---|---|
-| `of` | `{Stories.StoryName}` | Which story to render |
-| `layout` | `"centered"` / `"padded"` | Canvas viewport padding |
-| `sourceState` | `"shown"` / `"hidden"` | Whether code block starts open |
+| Prop          | Values used               | Effect                         |
+| ------------- | ------------------------- | ------------------------------ |
+| `of`          | `{Stories.StoryName}`     | Which story to render          |
+| `layout`      | `"centered"` / `"padded"` | Canvas viewport padding        |
+| `sourceState` | `"shown"` / `"hidden"`    | Whether code block starts open |
 
 ---
 
 ## Checklist: Adding a New Component
 
-Follow this checklist when adding a new component to `@neural/angular-ui`:
+Follow this checklist when adding a new component to `@neuralangular/angular-ui`:
 
 - [ ] Create `<component>.component.ts` with standalone Angular component
 - [ ] Create `<component>.types.ts` with exported type aliases
@@ -524,7 +560,7 @@ Follow this checklist when adding a new component to `@neural/angular-ui`:
 
 ```bash
 # From monorepo root
-pnpm nx run @neural/angular-ui:storybook
+pnpm nx run @neuralangular/angular-ui:storybook
 
 # Open in browser
 # Default: http://localhost:4400

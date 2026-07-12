@@ -1,46 +1,43 @@
-# Glow & FX
+# Glow And FX
 
-Status: Implementation complete.
+Glow and FX primitives add gradient surfaces and animated accent rings for expressive product UI.
 
-The **Glow & FX** collection features components and styling tools designed to elevate visual presentation using hardware-accelerated gradients and glows.
+## Status
 
-## Components
+| Item             | Status                            |
+| ---------------- | --------------------------------- |
+| Package          | `@neuralangular/angular-ui@0.1.2` |
+| Public import    | Root package entry only           |
+| Component status | Shipped MVP primitives            |
+| Source           | `packages/ui/src/glow-fx`         |
 
-### NGlowCard
-
-`NGlowCard` is a decorative container rendering an atmospheric glow orb backdrop.
-
-#### Import
+## Import
 
 ```ts
-import { NGlowCard } from '@neural/angular-ui/glow-fx';
+import { NGlowCard, NGradientRing } from '@neuralangular/angular-ui';
 ```
 
-#### API
+## NGlowCard
+
+| Input     | Type                           | Default  |
+| --------- | ------------------------------ | -------- |
+| `variant` | `'blue' \| 'pink' \| 'gemini'` | `'blue'` |
 
 ```html
 <n-glow-card variant="gemini">
   <h3>Gemini Card</h3>
-  <p>Atmospheric background orb with premium border gradient.</p>
+  <p>Atmospheric background glow with premium border treatment.</p>
 </n-glow-card>
 ```
 
-#### Inputs
-* `variant`: `'blue' | 'pink' | 'gemini'` (default `'blue'`).
+## NGradientRing
 
----
-
-### NGradientRing
-
-`NGradientRing` renders a rotating double conic-gradient ring utilizing high-performance CSS `@keyframes` animations. It is completely safe for Server-Side Rendering (SSR).
-
-#### Import
-
-```ts
-import { NGradientRing } from '@neural/angular-ui/glow-fx';
-```
-
-#### API
+| Input       | Type                                             | Default     |
+| ----------- | ------------------------------------------------ | ----------- |
+| `variant`   | `'gemini' \| 'primary' \| 'secondary' \| 'cyan'` | `'gemini'`  |
+| `size`      | `string`                                         | `'80px'`    |
+| `innerSize` | `string \| undefined`                            | `undefined` |
+| `duration`  | `string`                                         | `'3s'`      |
 
 ```html
 <n-gradient-ring variant="gemini" size="80px" duration="3s">
@@ -48,16 +45,8 @@ import { NGradientRing } from '@neural/angular-ui/glow-fx';
 </n-gradient-ring>
 ```
 
-#### Inputs
-* `variant`: `'gemini' | 'primary' | 'secondary' | 'cyan'` (default `'gemini'`).
-* `size`: Width and height of the ring (default `'80px'`).
-* `duration`: Time for a full rotation (default `'3s'`).
+## Usage Notes
 
-## CSS custom properties
-
-These components consume variables defined in the design tokens:
-* `--n-gradient-gemini`
-* `--n-gradient-primary-secondary`
-* `--n-gradient-secondary-tertiary`
-* `--n-gradient-primary-cyan`
-* `--n-glow-gradient-sm`
+- Use these primitives sparingly for visual emphasis.
+- Avoid using glow effects as the only indicator of state.
+- Motion should remain decorative and nonessential.

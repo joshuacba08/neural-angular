@@ -1,51 +1,39 @@
 # NStreamingText
 
-## Estado
+`NStreamingText` renders consumer-provided text with optional streaming cursor treatment.
 
-MVP implementado.
+## Status
+
+| Item             | Status                                                       |
+| ---------------- | ------------------------------------------------------------ |
+| Package          | `@neuralangular/angular-ui@0.1.2`                            |
+| Public import    | Root package entry only                                      |
+| Component status | Shipped                                                      |
+| Source           | `packages/ui/src/streaming-text/streaming-text.component.ts` |
 
 ## Import
 
 ```ts
-import { NStreamingText } from '@neural/angular-ui/streaming-text';
+import { NStreamingText } from '@neuralangular/angular-ui';
 ```
 
 ## API
 
-- `text`
-- `state`
-- `cursor`
-- `cursorLabel`
-- `mono`
+| Input         | Type                                             | Default       |
+| ------------- | ------------------------------------------------ | ------------- |
+| `text`        | `string`                                         | `''`          |
+| `state`       | `'idle' \| 'streaming' \| 'complete' \| 'error'` | `'idle'`      |
+| `surface`     | `'card' \| 'inline'`                             | `'card'`      |
+| `cursor`      | `boolean`                                        | `true`        |
+| `cursorLabel` | `string`                                         | `'Streaming'` |
+| `mono`        | `boolean`                                        | `false`       |
 
-Estados:
-
-- `idle`
-- `streaming`
-- `complete`
-- `error`
-
-## Ejemplo
+## Example
 
 ```html
-<n-streaming-text
-  [text]="streamedText"
-  state="streaming"
-/>
+<n-streaming-text [text]="streamedText" state="streaming" />
 ```
 
-## Accesibilidad
+## Limitations
 
-- El cursor es decorativo y va con `aria-hidden`.
-- El texto sigue siendo plano y legible.
-
-## SSR Safety
-
-- No usa timers.
-- No usa `innerHTML`.
-- El componente solo representa el texto que recibe.
-
-## Limitaciones conocidas
-
-- No hace streaming real.
-- El consumidor debe actualizar `text`.
+`NStreamingText` does not create a stream. The consuming app updates `text` as data arrives.

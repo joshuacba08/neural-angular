@@ -1,90 +1,68 @@
-# Panel & Popover
+# Panel And Popover Patterns
 
-Status: Implementation complete.
+This page documents reusable overlay panel patterns built on `NPopoverDirective` and `NTooltipDirective`.
 
-The **Panel & Popover** suite provides floating overlays and glassmorphic panels for displaying metadata, interactive tooltips, and contextual actions.
+## Status
 
-## Directives
+| Item           | Status                                              |
+| -------------- | --------------------------------------------------- |
+| Package        | `@neuralangular/angular-ui@0.1.2`                   |
+| Public import  | Root package entry only                             |
+| Pattern status | Shipped primitives with app-level panel composition |
 
-### NPopoverDirective
-
-The `nPopover` directive triggers a floating contextual card with text or a rich HTML/Angular template.
-
-#### Import
+## Imports
 
 ```ts
-import { NPopoverDirective } from '@neural/angular-ui/popover';
+import {
+  NPopoverDirective,
+  NTooltipDirective,
+} from '@neuralangular/angular-ui';
 ```
 
-#### API
+## Popover Example
 
 ```html
-<button nButton [nPopover]="interactiveMenu" nPopoverPosition="bottom" nPopoverTrigger="click">
+<button
+  type="button"
+  [nPopover]="menu"
+  nPopoverPosition="bottom"
+  nPopoverTrigger="click"
+>
   Actions
 </button>
 
-<ng-template #interactiveMenu>
+<ng-template #menu>
   <div class="n-ctx-menu">
-    <div class="n-ctx-item">Settings</div>
-    <div class="n-ctx-item">Monitor</div>
+    <button type="button" class="n-ctx-item">Settings</button>
+    <button type="button" class="n-ctx-item">Monitor</button>
   </div>
 </ng-template>
 ```
 
-#### Inputs
-* `nPopover`: Popover content (`TemplateRef` or `string`).
-* `nPopoverPosition`: `'top' | 'bottom' | 'left' | 'right'` (default `'bottom'`).
-* `nPopoverTrigger`: `'click' | 'hover' | 'focus'` (default `'click'`).
-* `nPopoverDisabled`: Boolean to temporarily disable interaction.
-
----
-
-### NTooltipDirective
-
-The `nTooltip` directive renders a text-only floating balloon with a pointing arrow.
-
-#### Import
-
-```ts
-import { NTooltipDirective } from '@neural/angular-ui/tooltip';
-```
-
-#### API
+## Tooltip Example
 
 ```html
-<button nButton nTooltip="Saves progress instantly" nTooltipPosition="top">
+<button
+  type="button"
+  nTooltip="Saves progress instantly"
+  nTooltipPosition="top"
+>
   Save
 </button>
 ```
 
-#### Inputs
-* `nTooltip`: Plain text message.
-* `nTooltipPosition`: `'top' | 'bottom' | 'left' | 'right'` (default `'top'`).
-* `nTooltipDisabled`: Boolean to temporarily disable.
-* `nTooltipShowDelay`: Delay in ms before appearing (default `120`).
-* `nTooltipHideDelay`: Delay in ms before disappearing (default `80`).
+## Styling Helpers
 
----
+| Class                 | Purpose                      |
+| --------------------- | ---------------------------- |
+| `.n-glass-panel`      | Glass-style panel container. |
+| `.n-ctx-menu`         | Context menu layout.         |
+| `.n-ctx-item`         | Context menu item.           |
+| `.n-ctx-item--active` | Active menu item.            |
+| `.n-ctx-item--danger` | Destructive menu item.       |
 
-## Global Styles
+## Related Components
 
-These components consume unified overlay styles from `neural-overlay.css`:
-
-### Glass Panel (`.n-glass-panel`)
-A glassmorphic card container with real-time backdrop-blur and border gradients.
-```html
-<div class="n-glass-panel">
-  <h4>Compute Status</h4>
-  <p>Active nodes inside virtual cluster.</p>
-</div>
-```
-
-### Context Menu (`.n-ctx-menu` & `.n-ctx-item`)
-Classes designed to structure dropdown and popup menus.
-```html
-<div class="n-ctx-menu">
-  <div class="n-ctx-item">Edit Segment</div>
-  <div class="n-ctx-item n-ctx-item--active">Active Mode</div>
-  <div class="n-ctx-item n-ctx-item--danger">Delete Node</div>
-</div>
-```
+- `NPopoverDirective`
+- `NTooltipDirective`
+- `NDialogService`

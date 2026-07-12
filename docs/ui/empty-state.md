@@ -1,77 +1,68 @@
 # NEmptyState
 
-Status: implemented as a Core UI empty-state primitive.
+`NEmptyState` is a structured empty, error, or no-results surface. It combines an optional icon, title, description, and projected actions.
 
-`NEmptyState` composes an optional `NIcon`, title, description, and projected actions. It follows the Claude design system with three semantic variants for queue empty, search empty, and connection error states.
+## Status
+
+| Item             | Status                                                 |
+| ---------------- | ------------------------------------------------------ |
+| Package          | `@neuralangular/angular-ui@0.1.2`                      |
+| Public import    | Root package entry only                                |
+| Component status | Shipped                                                |
+| Storybook docs   | `packages/ui/src/empty-state/empty-state.docs.mdx`     |
+| Source           | `packages/ui/src/empty-state/empty-state.component.ts` |
 
 ## Import
 
 ```ts
-import { NEmptyState } from '@neural/angular-ui';
-import { NEmptyState } from '@neural/angular-ui/empty-state';
+import { NEmptyState } from '@neuralangular/angular-ui';
 ```
+
+`NEmptyState` internally imports `NIcon`; consumers only need to import `NIcon` when they use it elsewhere in the same template.
 
 ## API
 
-| Input | Type | Default |
-| --- | --- | --- |
-| `icon` | `string` | — |
-| `title` | `string` | — |
-| `description` | `string` | — |
-| `variant` | `'primary' \| 'neutral' \| 'error'` | `'primary'` |
-| `orientation` | `'vertical' \| 'horizontal'` | `'vertical'` |
-
-### Variant mapping
-
-| `variant` | Use | Suggested CTA |
-| --- | --- | --- |
-| `primary` | Empty queue, first action | `n-button variant="gemini"` |
-| `neutral` | No search results, informational | `n-button variant="ghost"` |
-| `error` | Connection / recoverable failure | `n-button variant="ghost"` + retry icon |
+| Input         | Type                                | Default      | Description                |
+| ------------- | ----------------------------------- | ------------ | -------------------------- |
+| `icon`        | `string \| undefined`               | `undefined`  | Optional Neural icon name. |
+| `title`       | `string \| undefined`               | `undefined`  | Main empty-state title.    |
+| `description` | `string \| undefined`               | `undefined`  | Supporting explanation.    |
+| `variant`     | `'primary' \| 'neutral' \| 'error'` | `'primary'`  | Visual tone.               |
+| `orientation` | `'vertical' \| 'horizontal'`        | `'vertical'` | Layout direction.          |
 
 ## Examples
 
-### Primary — import / add content
-
 ```html
 <n-empty-state
-  variant="primary"
-  icon="film"
-  title="No videos yet"
-  description="Import a video file to start enhancing with AI upscaling"
+  icon="inbox"
+  title="No projects yet"
+  description="Create your first project to start organizing work."
 >
-  <n-button variant="gemini" size="sm">
-    <n-icon name="plus" size="sm" />
-    Import Video
-  </n-button>
+  <n-button size="sm">Create project</n-button>
 </n-empty-state>
 ```
-
-### Neutral — no results
-
-```html
-<n-empty-state
-  variant="neutral"
-  icon="search-x"
-  title="No results found"
-  description='Nothing matches "anime" — try a different keyword'
->
-  <n-button variant="ghost" size="sm">Clear Search</n-button>
-</n-empty-state>
-```
-
-### Error — connection lost
 
 ```html
 <n-empty-state
   variant="error"
-  icon="wifi-off"
-  title="Connection lost"
-  description="Can't reach GPU server — check your network and try again"
+  orientation="horizontal"
+  icon="triangle-alert"
+  title="Connection failed"
+  description="Check your network settings and try again."
 >
-  <n-button variant="ghost" size="sm">
-    <n-icon name="rotate-ccw" size="sm" />
-    Retry
-  </n-button>
+  <n-button variant="danger" size="sm">Retry</n-button>
 </n-empty-state>
 ```
+
+## Usage Notes
+
+- Use `primary` for normal empty states with a recommended next action.
+- Use `neutral` for quiet placeholders inside dense tools.
+- Use `error` for recoverable failure states.
+- Project real buttons or links into the actions slot.
+
+## Related Components
+
+- `NButton` for actions.
+- `NIcon` for visual symbols.
+- `NAlert` for inline status messages.

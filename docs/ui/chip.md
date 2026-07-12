@@ -1,72 +1,63 @@
 # NChip
 
-Status: implemented as a Core UI primitive.
+`NChip` provides compact filter chips and tag chips. Use it for selected facets, labels, removable metadata, and small inline state tokens.
 
-`NChip` supports two design-system modes: **filter chips** (selectable pills with gradient border) and **tag chips** (severity labels, closable, with optional icons/avatars).
+## Status
 
-## Imports
+| Item             | Status                                   |
+| ---------------- | ---------------------------------------- |
+| Package          | `@neuralangular/angular-ui@0.1.2`        |
+| Public import    | Root package entry only                  |
+| Component status | Shipped                                  |
+| Storybook docs   | `packages/ui/src/chip/chip.docs.mdx`     |
+| Source           | `packages/ui/src/chip/chip.component.ts` |
+
+## Import
 
 ```ts
-import { NChip } from '@neural/angular-ui';
-```
-
-```ts
-import { NChip } from '@neural/angular-ui/chip';
+import { NChip } from '@neuralangular/angular-ui';
 ```
 
 ## API
 
-| Input | Type | Default |
-| --- | --- | --- |
-| `mode` | `'filter' \| 'tag'` | `'filter'` |
-| `variant` | `'default' \| 'primary' \| 'secondary' \| 'success' \| 'warning' \| 'danger'` | `'default'` |
-| `size` | `'sm' \| 'md'` | `'md'` |
-| `selected` | `boolean` | `false` |
-| `disabled` | `boolean` | `false` |
-| `removable` | `boolean` | `false` |
+| Input       | Type                | Default     | Description                                    |
+| ----------- | ------------------- | ----------- | ---------------------------------------------- |
+| `mode`      | `'filter' \| 'tag'` | `'filter'`  | Selectable filter style or label/tag style.    |
+| `variant`   | `NChipVariant`      | `'default'` | Visual tone.                                   |
+| `size`      | `'sm' \| 'md'`      | `'md'`      | Chip height and text size.                     |
+| `selected`  | `boolean`           | `false`     | Applies the selected state for filter chips.   |
+| `disabled`  | `boolean`           | `false`     | Applies disabled styling and prevents removal. |
+| `removable` | `boolean`           | `false`     | Shows a remove button.                         |
 
-| Output | Type |
-| --- | --- |
-| `removed` | `void` |
+| Output    | Type   | Description                                         |
+| --------- | ------ | --------------------------------------------------- |
+| `removed` | `void` | Emitted when the internal remove button is clicked. |
 
-### Mode mapping
-
-| `mode` | Design | Use |
-| --- | --- | --- |
-| `filter` | `.nn-chip` | Model filters, toggles; use `selected` for `.on` state |
-| `tag` | `.nn-chip.nn-chip-*` | Severity labels, tags, closable filters |
-
-Filter chips: 30px (`md`) / 24px (`sm`), gradient border on hover and when `selected`.
-
-Tag chips: padding-based, semantic colors, optional `removable` with muted close icon.
+```ts
+type NChipVariant =
+  | 'default'
+  | 'primary'
+  | 'secondary'
+  | 'success'
+  | 'warning'
+  | 'danger';
+```
 
 ## Examples
 
-### Filter chips
-
 ```html
-<n-chip [selected]="true">Todos los modelos</n-chip>
+<n-chip [selected]="true">All models</n-chip>
 <n-chip>Neural Pro</n-chip>
 <n-chip size="sm">Compact</n-chip>
 ```
 
-### Tag severity
-
 ```html
 <n-chip mode="tag" variant="primary">Blue</n-chip>
 <n-chip mode="tag" variant="success">Success</n-chip>
-```
-
-### Closable tag
-
-```html
-<n-chip mode="tag" variant="primary" [removable]="true" (removed)="onRemove()">
-  <n-icon name="info" size="xs" />
-  4K UHD
+<n-chip mode="tag" variant="warning" [removable]="true" (removed)="removeTag()">
+  Beta
 </n-chip>
 ```
-
-### With avatar
 
 ```html
 <n-chip mode="tag" class="n-chip-with-avatar">
@@ -74,3 +65,15 @@ Tag chips: padding-based, semantic colors, optional `removable` with muted close
   John Doe
 </n-chip>
 ```
+
+## Accessibility Notes
+
+- `NChip` is a visual primitive, not a native checkbox or button.
+- If a filter chip changes app state, wire the surrounding control semantics in the consuming app.
+- The remove affordance is a real internal `<button>` with `aria-label="Remove chip"`.
+
+## Related Components
+
+- `NBadge` for display-only status labels.
+- `NAvatar` for identity chips.
+- `NButton` for full action controls.

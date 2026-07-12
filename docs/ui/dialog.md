@@ -1,53 +1,68 @@
-# NDialog
+# NDialogService
 
-Status: MVP complete for HU-007.
+`NDialogService` opens Angular components or templates in a centered CDK overlay dialog.
 
-`NDialog` is a modal overlay primitive built with Angular CDK Overlay, Portal, and A11y focus trap. It is opened through `NDialogService` and uses Neural tokens for surface, border, shadow, width, and backdrop styling.
+## Status
+
+| Item             | Status                            |
+| ---------------- | --------------------------------- |
+| Package          | `@neuralangular/angular-ui@0.1.2` |
+| Public import    | Root package entry only           |
+| Component status | Shipped                           |
+| Source           | `packages/ui/src/dialog`          |
 
 ## Import
 
 ```ts
-import { NDialogService } from '@neural/angular-ui/dialog';
+import {
+  NDialogRef,
+  NDialogService,
+  provideNeuralOverlay,
+} from '@neuralangular/angular-ui';
+```
+
+## Setup
+
+```ts
+export const appConfig = {
+  providers: [provideNeuralOverlay()],
+};
 ```
 
 ## API
 
 ```ts
-dialog.open(ComponentOrTemplate, {
-  title: 'Create project',
-  description: 'Configure the first Neural project.',
-  size: 'md',
-  closeOnBackdropClick: true,
-  closeOnEscape: true,
-  showCloseButton: true,
-});
+dialog.open(componentOrTemplate, config);
 ```
 
-Sizes: `sm`, `md`, `lg`, `xl`, `fullscreen`.
+| Config                 | Type                                           | Default     | Description                          |
+| ---------------------- | ---------------------------------------------- | ----------- | ------------------------------------ |
+| `title`                | `string \| undefined`                          | `undefined` | Dialog title.                        |
+| `description`          | `string \| undefined`                          | `undefined` | Supporting description.              |
+| `data`                 | `TData \| undefined`                           | `undefined` | Data injected as `N_DIALOG_DATA`.    |
+| `size`                 | `'sm' \| 'md' \| 'lg' \| 'xl' \| 'fullscreen'` | `'md'`      | Dialog size.                         |
+| `closeOnBackdropClick` | `boolean`                                      | `true`      | Closes on backdrop click.            |
+| `closeOnEscape`        | `boolean`                                      | `true`      | Closes on Escape.                    |
+| `showCloseButton`      | `boolean`                                      | `true`      | Shows the close button in the shell. |
+| `panelClass`           | `string \| string[]`                           | `undefined` | Additional overlay panel classes.    |
 
-The call returns `NDialogRef<TResult>` with `close(result?)` and `afterClosed()`.
-
-## Basic Usage
+## Example
 
 ```ts
-const ref = this.dialog.open(ProjectDialogComponent, {
-  title: 'Create project',
-  description: 'Configure your workspace.',
+const ref = this.dialog.open(ConfirmDeleteDialog, {
+  title: 'Delete project',
+  description: 'This action cannot be undone.',
+  size: 'sm',
+  data: { projectId },
 });
 
-ref.afterClosed().subscribe((result) => {
-  // Handle the optional result.
+ref.closed.subscribe((result) => {
+  // handle result
 });
 ```
 
-## Accessibility
+## Related Components
 
-The container renders `role="dialog"`, `aria-modal="true"`, optional title and description associations, a close button with an accessible label, ESC close support, and CDK focus trapping.
-
-## Known Limitations
-
-Footer slots are owned by the projected component or template for now. Advanced stacked dialogs, custom animation APIs, and alert-dialog semantics are intentionally out of scope.
-
-## Playground
-
-See the `Overlay / Feedback MVP` section in `apps/playground`.
+- `NDrawerService`
+- `NToastService`
+- `provideNeuralOverlay`

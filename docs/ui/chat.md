@@ -1,73 +1,64 @@
-# NChat y NChatMessage
+# NChat And NChatMessage
 
-## Estado
+`NChat` renders a conversation log from `NAIMessage[]`. `NChatMessage` renders an individual message for custom layouts.
 
-MVP implementado.
+## Status
+
+| Item             | Status                            |
+| ---------------- | --------------------------------- |
+| Package          | `@neuralangular/angular-ui@0.1.2` |
+| Public import    | Root package entry only           |
+| Component status | Shipped                           |
+| Source           | `packages/ui/src/chat`            |
 
 ## Import
 
 ```ts
-import { NChat, NChatMessage } from '@neural/angular-ui/chat';
+import {
+  NChat,
+  NChatMessage,
+  type NAIMessage,
+} from '@neuralangular/angular-ui';
 ```
 
 ## API
 
-`NChat` recibe:
+### `NChat`
 
-- `messages`
-- `emptyTitle`
-- `emptyDescription`
-- `showAvatars`
-- `showTimestamps`
-- `compact`
-- `loading`
+| Input              | Type                    | Default                               |
+| ------------------ | ----------------------- | ------------------------------------- |
+| `messages`         | `readonly NAIMessage[]` | `[]`                                  |
+| `emptyTitle`       | `string`                | `'No messages yet'`                   |
+| `emptyDescription` | `string`                | `'Start a conversation with Neural.'` |
+| `showAvatars`      | `boolean`               | `true`                                |
+| `showTimestamps`   | `boolean`               | `true`                                |
+| `compact`          | `boolean`               | `false`                               |
+| `loading`          | `boolean`               | `false`                               |
+| `surface`          | `'card' \| 'inline'`    | `'card'`                              |
 
-`NChatMessage` soporta:
+### `NChatMessage`
 
-- `message`
-- `role`
-- `content`
-- `author`
-- `avatar`
-- `timestamp`
-- `status`
-- `showAvatar`
-- `showTimestamp`
-- `compact`
+| Input           | Type                                          | Default       |
+| --------------- | --------------------------------------------- | ------------- |
+| `message`       | `NAIMessage \| undefined`                     | `undefined`   |
+| `role`          | `'user' \| 'assistant' \| 'system' \| 'tool'` | `'assistant'` |
+| `content`       | `string`                                      | `''`          |
+| `author`        | `string \| undefined`                         | `undefined`   |
+| `avatar`        | `string \| undefined`                         | `undefined`   |
+| `timestamp`     | `string \| Date \| undefined`                 | `undefined`   |
+| `status`        | `NAIStatus \| undefined`                      | `undefined`   |
+| `showAvatar`    | `boolean`                                     | `true`        |
+| `showTimestamp` | `boolean`                                     | `true`        |
+| `compact`       | `boolean`                                     | `false`       |
 
-## Ejemplos
+## Example
 
 ```html
 <n-chat [messages]="messages" [loading]="isThinking" />
+
+<n-chat-message role="assistant" content="I can help you enhance this video." />
 ```
 
-```html
-<n-chat-message
-  role="assistant"
-  content="I can help you enhance this video."
-/>
-```
+## Limitations
 
-## Roles
-
-- `user`: alineado a la derecha.
-- `assistant`: alineado a la izquierda.
-- `system`: compacto y neutral.
-- `tool`: técnico y monoespaciado.
-
-## Accesibilidad
-
-- `NChat` usa `role="log"` para la conversación.
-- Los mensajes se leen como texto plano y secuencial.
-
-## SSR Safety
-
-- No hace scroll manual.
-- No usa `innerHTML`.
-- No renderiza Markdown.
-
-## Limitaciones conocidas
-
-- No hay autoscroll.
-- No hay tool calls reales.
-- No hay resaltado de código ni Markdown.
+The chat UI does not implement autoscroll, markdown rendering, syntax highlighting, tool calls, persistence, or network streaming.

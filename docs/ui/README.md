@@ -1,6 +1,6 @@
 # Neural Angular — Documentation System Index
 
-> Entry point for the documentation infrastructure of `@neural/angular-ui`.
+> Entry point for the documentation infrastructure of `@neuralangular/angular-ui`.
 
 ---
 
@@ -23,12 +23,12 @@ The tabs are implemented with **CSS-only radio button technique** — no JavaScr
 
 ## Core Documentation Files
 
-| File | Purpose |
-|---|---|
-| [component-docs-guide.md](./component-docs-guide.md) | **Start here.** Full MDX structure, tab system, storybook config, naming conventions, and new component checklist. |
-| [component-docs-template.mdx](./component-docs-template.mdx) | **Copy-paste MDX template** with all four tabs pre-wired. Replace `Component` with your component name and fill in content. |
-| [stories-authoring-guide.md](./stories-authoring-guide.md) | How to write the companion `*.stories.ts` file: meta config, argTypes categories, story types (Playground, Basic, Showcase). |
-| [mdx-tab-css-reference.md](./mdx-tab-css-reference.md) | Deep dive into the CSS tab mechanism: DOM structure, selector logic, table styles, troubleshooting. |
+| File                                                         | Purpose                                                                                                                      |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| [component-docs-guide.md](./component-docs-guide.md)         | **Start here.** Full MDX structure, tab system, storybook config, naming conventions, and new component checklist.           |
+| [component-docs-template.mdx](./component-docs-template.mdx) | **Copy-paste MDX template** with all four tabs pre-wired. Replace `Component` with your component name and fill in content.  |
+| [stories-authoring-guide.md](./stories-authoring-guide.md)   | How to write the companion `*.stories.ts` file: meta config, argTypes categories, story types (Playground, Basic, Showcase). |
+| [mdx-tab-css-reference.md](./mdx-tab-css-reference.md)       | Deep dive into the CSS tab mechanism: DOM structure, selector logic, table styles, troubleshooting.                          |
 
 ---
 
@@ -61,7 +61,7 @@ export const Basic: Story = { ... };       // Required for FEATURES tab
 ### 4. Verify in Storybook
 
 ```bash
-pnpm nx run @neural/angular-ui:storybook
+pnpm nx run @neuralangular/angular-ui:storybook
 ```
 
 Navigate to `Components/YourComponent` in the sidebar. The FEATURES tab should be open by default.
@@ -72,10 +72,10 @@ Navigate to `Components/YourComponent` in the sidebar. The FEATURES tab should b
 
 These are production MDX docs files you can study as reference:
 
-| Component | MDX source | Stories source |
-|---|---|---|
-| Button | [button.docs.mdx](../../packages/ui/src/button/button.docs.mdx) | [button.stories.ts](../../packages/ui/src/button/button.stories.ts) |
-| Card | [card.docs.mdx](../../packages/ui/src/card/card.docs.mdx) | [card.stories.ts](../../packages/ui/src/card/card.stories.ts) |
+| Component | MDX source                                                      | Stories source                                                      |
+| --------- | --------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Button    | [button.docs.mdx](../../packages/ui/src/button/button.docs.mdx) | [button.stories.ts](../../packages/ui/src/button/button.stories.ts) |
+| Card      | [card.docs.mdx](../../packages/ui/src/card/card.docs.mdx)       | [card.stories.ts](../../packages/ui/src/card/card.stories.ts)       |
 
 ---
 
@@ -122,13 +122,13 @@ Standalone Markdown docs (used outside Storybook, e.g. GitHub, external sites):
 
 ## Storybook Configuration Files
 
-| File | Purpose |
-|---|---|
-| [.storybook/main.ts](../../packages/ui/.storybook/main.ts) | Story glob, docs mode, addons, webpack config |
-| [.storybook/preview.ts](../../packages/ui/.storybook/preview.ts) | Global decorators (providers), default parameters, story sort |
-| [.storybook/theme.ts](../../packages/ui/.storybook/theme.ts) | Neural dark theme for Storybook chrome |
-| [.storybook/preview-head.html](../../packages/ui/.storybook/preview-head.html) | Injects fonts and CSS into the docs iframe |
-| [.storybook/manager-head.html](../../packages/ui/.storybook/manager-head.html) | Injects fonts into the Storybook sidebar chrome |
+| File                                                                                 | Purpose                                                             |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| [.storybook/main.ts](../../packages/ui/.storybook/main.ts)                           | Story glob, docs mode, addons, webpack config                       |
+| [.storybook/preview.ts](../../packages/ui/.storybook/preview.ts)                     | Global decorators (providers), default parameters, story sort       |
+| [.storybook/theme.ts](../../packages/ui/.storybook/theme.ts)                         | Neural dark theme for Storybook chrome                              |
+| [.storybook/preview-head.html](../../packages/ui/.storybook/preview-head.html)       | Injects fonts and CSS into the docs iframe                          |
+| [.storybook/manager-head.html](../../packages/ui/.storybook/manager-head.html)       | Injects fonts into the Storybook sidebar chrome                     |
 | [src/stories/storybook-theme.css](../../packages/ui/src/stories/storybook-theme.css) | Global CSS for MDX pages (tab system, tables, story layout helpers) |
 
 ---
@@ -146,6 +146,7 @@ MDX in Storybook renders inside an iframe. Storybook's React runtime is availabl
 ### Why co-located with source?
 
 Keeping `*.docs.mdx` beside `*.component.ts` means:
+
 - Docs and API stay in sync — a developer editing the component sees the docs immediately.
 - The MDX can import from `./component.stories` with a short relative path.
 - Code review includes docs changes in the same PR as component changes.
@@ -160,10 +161,10 @@ Without this tag, Storybook generates an autodocs page AND the MDX file produces
 
 ```bash
 # Start Storybook
-pnpm nx run @neural/angular-ui:storybook
+pnpm nx run @neuralangular/angular-ui:storybook
 
 # Build static Storybook
-pnpm nx run @neural/angular-ui:build-storybook
+pnpm nx run @neuralangular/angular-ui:build-storybook
 ```
 
 Storybook is configured with `docsMode: true`, so it opens directly in docs view. The sidebar shows components organised by category. The FEATURES tab is the default active tab.

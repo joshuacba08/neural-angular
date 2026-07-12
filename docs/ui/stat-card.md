@@ -1,71 +1,89 @@
 # NStatCard
 
-Status: implemented as a Core UI data primitive.
+`NStatCard` renders KPI and compact statistic cards with labels, values, units, deltas, trends, optional progress, optional sparkline, and interactive treatment.
 
-`NStatCard` displays KPI metrics with Gemini gradient borders, gradient values, optional icon, trend and meta text. Supports a compact `mini` size for inline stat rows.
+## Status
+
+| Item             | Status                                             |
+| ---------------- | -------------------------------------------------- |
+| Package          | `@neuralangular/angular-ui@0.1.2`                  |
+| Public import    | Root package entry only                            |
+| Component status | Shipped                                            |
+| Storybook docs   | `packages/ui/src/stat-card/stat-card.docs.mdx`     |
+| Source           | `packages/ui/src/stat-card/stat-card.component.ts` |
 
 ## Import
 
 ```ts
-import { NStatCard } from '@neural/angular-ui';
-import { NStatCard } from '@neural/angular-ui/stat-card';
+import { NStatCard } from '@neuralangular/angular-ui';
 ```
 
 ## API
 
-| Input | Type | Default |
-| --- | --- | --- |
-| `label` | `string` | — |
-| `value` | `string \| number` | — |
-| `description` | `string` | — |
-| `icon` | `string` | — |
-| `variant` | `'default' \| 'primary' \| 'secondary' \| ...` | `'default'` |
-| `size` | `'default' \| 'mini'` | `'default'` |
-| `trend` | `'up' \| 'down' \| 'neutral'` | `'neutral'` |
-| `trendValue` | `string` | — |
-| `interactive` | `boolean` | `false` |
-
-### Size mapping
-
-| `size` | Use |
-| --- | --- |
-| `default` | KPI grid cards with icon, trend and meta |
-| `mini` | Inline mini stats — label + gradient value only |
-
-### Variant borders (mini)
-
-| `variant` | Border |
-| --- | --- |
-| `default` | Gemini gradient border |
-| `primary` | Blue → Violet |
-| `secondary` | Violet → Pink |
+| Input              | Type                                                                     | Default     | Description                                              |
+| ------------------ | ------------------------------------------------------------------------ | ----------- | -------------------------------------------------------- |
+| `label`            | `string \| undefined`                                                    | `undefined` | Small label above the value.                             |
+| `value`            | `string \| number \| undefined`                                          | `undefined` | Main metric value.                                       |
+| `unit`             | `string \| undefined`                                                    | `undefined` | Unit suffix shown with the value.                        |
+| `description`      | `string \| undefined`                                                    | `undefined` | Supporting text.                                         |
+| `icon`             | `string \| undefined`                                                    | `undefined` | Optional Neural icon name.                               |
+| `variant`          | `NStatCardVariant`                                                       | `'default'` | Border and value tone.                                   |
+| `size`             | `'default' \| 'mini'`                                                    | `'default'` | Full or compact card size.                               |
+| `layout`           | `'kpi' \| 'compact'`                                                     | `'kpi'`     | KPI layout or compact layout.                            |
+| `trend`            | `'up' \| 'down' \| 'neutral'`                                            | `'neutral'` | Direction used when `trendValue` is provided.            |
+| `trendValue`       | `string \| undefined`                                                    | `undefined` | Value used to generate a directional delta.              |
+| `delta`            | `string \| undefined`                                                    | `undefined` | Explicit delta label; takes priority over `trendValue`.  |
+| `deltaTone`        | `'success' \| 'warning' \| 'neutral' \| 'danger' \| undefined`           | `undefined` | Explicit delta tone.                                     |
+| `valueTone`        | `'primary' \| 'accent' \| 'gemini' \| 'success' \| 'plain' \| undefined` | `undefined` | Explicit value tone.                                     |
+| `sparkline`        | `readonly number[]`                                                      | `[]`        | Optional sparkline points when no progress is provided.  |
+| `sparklineVariant` | `'primary' \| 'accent' \| 'gemini'`                                      | `'primary'` | Sparkline tone.                                          |
+| `progress`         | `number \| undefined`                                                    | `undefined` | Optional 0-100 progress bar.                             |
+| `interactive`      | `boolean`                                                                | `false`     | Adds pointer cursor and hover treatment where supported. |
 
 ## Examples
 
-### KPI Grid
+```html
+<n-stat-card
+  label="Revenue"
+  value="$42.8k"
+  delta="+12%"
+  deltaTone="success"
+  description="Compared with last week"
+/>
+```
 
 ```html
 <n-stat-card
-  label="Tokens / día"
-  value="2.4M"
-  icon="zap"
+  variant="primary"
+  label="GPU usage"
+  [value]="82"
+  unit="%"
+  [progress]="82"
+/>
+```
+
+```html
+<n-stat-card
+  layout="compact"
+  icon="activity"
+  label="Jobs"
+  value="128"
   trend="up"
-  trendValue="18.4% vs. ayer"
-  description="Máx. 4M en el plan Pro"
+  trendValue="9%"
   [interactive]="true"
 />
 ```
 
-### Mini Stats
+## Usage Notes
 
-```html
-<n-stat-card size="mini" variant="primary" label="Req / min" value="4,280" />
-<n-stat-card size="mini" variant="secondary" label="Cache hit" value="87.3%" />
-<n-stat-card size="mini" variant="default" label="Memoria" value="6.2 GB" />
-```
+- Use `delta` when you need exact copy.
+- Use `trend` and `trendValue` when directional prefixes should be generated.
+- `progress` takes priority over `sparkline`.
+- `size="mini"` uses a compact presentation and does not render every optional region.
+- `interactive` is visual only; add real buttons or links for actions.
 
-## Notes
+## Related Components
 
-- Hover applies a gradient surface tint, lift and glow on all cards.
-- `interactive` only adds `cursor: pointer`; the card does not emit click events.
-- GSAP count-up animation is a future enhancement for the design system reference.
+- `NMetricCard` for dashboard metric compositions.
+- `NDataCard` for structured label/value data.
+- `NSparkline` for standalone chart usage through data-card exports.

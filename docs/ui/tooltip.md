@@ -1,38 +1,51 @@
-# NTooltip
+# NTooltipDirective
 
-Status: MVP complete for HU-007.
+`NTooltipDirective` shows a small text tooltip on hover and focus.
 
-`NTooltip` is a text-only tooltip directive backed by Angular CDK Overlay positioning.
+## Status
+
+| Item             | Status                            |
+| ---------------- | --------------------------------- |
+| Package          | `@neuralangular/angular-ui@0.1.2` |
+| Public import    | Root package entry only           |
+| Component status | Shipped                           |
+| Source           | `packages/ui/src/tooltip`         |
 
 ## Import
 
 ```ts
-import { NTooltipDirective } from '@neural/angular-ui/tooltip';
+import {
+  NTooltipDirective,
+  provideNeuralOverlay,
+} from '@neuralangular/angular-ui';
 ```
 
 ## API
 
+| Input alias         | Type                                     | Default | Description                 |
+| ------------------- | ---------------------------------------- | ------- | --------------------------- |
+| `nTooltip`          | `string`                                 | `''`    | Tooltip text.               |
+| `nTooltipPosition`  | `'top' \| 'bottom' \| 'left' \| 'right'` | `'top'` | Preferred position.         |
+| `nTooltipDisabled`  | `boolean`                                | `false` | Disables tooltip behavior.  |
+| `nTooltipShowDelay` | `number`                                 | `120`   | Show delay in milliseconds. |
+| `nTooltipHideDelay` | `number`                                 | `80`    | Hide delay in milliseconds. |
+
+## Example
+
 ```html
-<n-button
-  nTooltip="Run enhancement pipeline"
-  nTooltipPosition="top"
->
-  Run
-</n-button>
+<button type="button" nTooltip="Archive project" nTooltipPosition="bottom">
+  Archive
+</button>
 ```
 
-Positions: `top`, `bottom`, `left`, `right`.
+## Usage Notes
 
-Inputs: `nTooltip`, `nTooltipPosition`, `nTooltipDisabled`, `nTooltipShowDelay`, `nTooltipHideDelay`.
+- Tooltips are plain text only.
+- Use `NPopoverDirective` for richer or interactive content.
+- Register `provideNeuralOverlay()` once in the application providers.
 
-## Accessibility
+## Related Components
 
-The tooltip opens on hover and focus, closes on mouse leave and blur, and renders `role="tooltip"`. It does not rely on the native `title` attribute.
-
-## Known Limitations
-
-The MVP supports plain text only. Rich interactive content belongs in `NPopover`, not `NTooltip`.
-
-## Playground
-
-See the `Overlay / Feedback MVP` section in `apps/playground`.
+- `NPopoverDirective`
+- `NButton`
+- `provideNeuralOverlay`

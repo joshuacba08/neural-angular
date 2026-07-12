@@ -23,31 +23,65 @@ The MDX renders this HTML structure inside Storybook's docs iframe:
 
 ```html
 <div class="n-doc-tabs">
-
   <!-- State controllers (visually hidden) -->
-  <input class="n-doc-tabs__input" type="radio" name="btn-tabs" id="btn-tab-features"
-         value="features" checked />
-  <input class="n-doc-tabs__input" type="radio" name="btn-tabs" id="btn-tab-api"
-         value="api" />
-  <input class="n-doc-tabs__input" type="radio" name="btn-tabs" id="btn-tab-theming"
-         value="theming" />
-  <input class="n-doc-tabs__input" type="radio" name="btn-tabs" id="btn-tab-playground"
-         value="playground" />
+  <input
+    class="n-doc-tabs__input"
+    type="radio"
+    name="btn-tabs"
+    id="btn-tab-features"
+    value="features"
+    checked
+  />
+  <input
+    class="n-doc-tabs__input"
+    type="radio"
+    name="btn-tabs"
+    id="btn-tab-api"
+    value="api"
+  />
+  <input
+    class="n-doc-tabs__input"
+    type="radio"
+    name="btn-tabs"
+    id="btn-tab-theming"
+    value="theming"
+  />
+  <input
+    class="n-doc-tabs__input"
+    type="radio"
+    name="btn-tabs"
+    id="btn-tab-playground"
+    value="playground"
+  />
 
   <!-- Tab labels (visible, clickable) -->
   <div class="n-doc-tabs__list" role="tablist">
-    <label class="n-doc-tabs__tab" data-tab="features" for="btn-tab-features">Features</label>
-    <label class="n-doc-tabs__tab" data-tab="api"      for="btn-tab-api">API</label>
-    <label class="n-doc-tabs__tab" data-tab="theming"  for="btn-tab-theming">Theming</label>
-    <label class="n-doc-tabs__tab" data-tab="playground" for="btn-tab-playground">Playground</label>
+    <label class="n-doc-tabs__tab" data-tab="features" for="btn-tab-features"
+      >Features</label
+    >
+    <label class="n-doc-tabs__tab" data-tab="api" for="btn-tab-api">API</label>
+    <label class="n-doc-tabs__tab" data-tab="theming" for="btn-tab-theming"
+      >Theming</label
+    >
+    <label
+      class="n-doc-tabs__tab"
+      data-tab="playground"
+      for="btn-tab-playground"
+      >Playground</label
+    >
   </div>
 
   <!-- Content panels -->
-  <section class="n-doc-tabs__panel" data-tab="features" id="features"> ... </section>
-  <section class="n-doc-tabs__panel" data-tab="api"      id="api">      ... </section>
-  <section class="n-doc-tabs__panel" data-tab="theming"  id="theming">  ... </section>
-  <section class="n-doc-tabs__panel" data-tab="playground" id="playground"> ... </section>
-
+  <section class="n-doc-tabs__panel" data-tab="features" id="features">
+    ...
+  </section>
+  <section class="n-doc-tabs__panel" data-tab="api" id="api">...</section>
+  <section class="n-doc-tabs__panel" data-tab="theming" id="theming">
+    ...
+  </section>
+  <section class="n-doc-tabs__panel" data-tab="playground" id="playground">
+    ...
+  </section>
 </div>
 ```
 
@@ -113,38 +147,34 @@ The following CSS is in `packages/ui/src/stories/storybook-theme.css` and loaded
 }
 
 /* ─── Show panel when its controlling radio is checked ─── */
-.n-doc-tabs__input[value="features"]:checked
+.n-doc-tabs__input[value='features']:checked
   ~ .n-doc-tabs__list
-  ~ .n-doc-tabs__panel[data-tab="features"],
-
-.n-doc-tabs__input[value="api"]:checked
+  ~ .n-doc-tabs__panel[data-tab='features'],
+.n-doc-tabs__input[value='api']:checked
   ~ .n-doc-tabs__list
-  ~ .n-doc-tabs__panel[data-tab="api"],
-
-.n-doc-tabs__input[value="theming"]:checked
+  ~ .n-doc-tabs__panel[data-tab='api'],
+.n-doc-tabs__input[value='theming']:checked
   ~ .n-doc-tabs__list
-  ~ .n-doc-tabs__panel[data-tab="theming"],
-
-.n-doc-tabs__input[value="playground"]:checked
+  ~ .n-doc-tabs__panel[data-tab='theming'],
+.n-doc-tabs__input[value='playground']:checked
   ~ .n-doc-tabs__list
-  ~ .n-doc-tabs__panel[data-tab="playground"] {
+  ~ .n-doc-tabs__panel[data-tab='playground'] {
   display: block;
 }
 
 /* ─── Active tab label styles ─── */
-.n-doc-tabs__input[value="features"]:checked
-  ~ .n-doc-tabs__list [data-tab="features"],
-
-.n-doc-tabs__input[value="api"]:checked
-  ~ .n-doc-tabs__list [data-tab="api"],
-
-.n-doc-tabs__input[value="theming"]:checked
-  ~ .n-doc-tabs__list [data-tab="theming"],
-
-.n-doc-tabs__input[value="playground"]:checked
-  ~ .n-doc-tabs__list [data-tab="playground"] {
-  color: #8ab4f8;                            /* --n-color-primary-bright */
-  border-bottom-color: #4285f4;              /* --n-color-primary */
+.n-doc-tabs__input[value='features']:checked
+  ~ .n-doc-tabs__list
+  [data-tab='features'],
+.n-doc-tabs__input[value='api']:checked ~ .n-doc-tabs__list [data-tab='api'],
+.n-doc-tabs__input[value='theming']:checked
+  ~ .n-doc-tabs__list
+  [data-tab='theming'],
+.n-doc-tabs__input[value='playground']:checked
+  ~ .n-doc-tabs__list
+  [data-tab='playground'] {
+  color: #8ab4f8; /* --n-color-primary-bright */
+  border-bottom-color: #4285f4; /* --n-color-primary */
 }
 ```
 
@@ -163,16 +193,19 @@ Breaking this down for the "API" tab:
 ```
 .n-doc-tabs__input[value="api"]:checked
 ```
+
 Targets the radio input whose `value` attribute equals `"api"` AND is currently checked.
 
 ```
 ~ .n-doc-tabs__list
 ```
+
 Moves to the **first** sibling `.n-doc-tabs__list` that follows the checked radio.
 
 ```
 ~ .n-doc-tabs__panel[data-tab="api"]
 ```
+
 Moves to the `.n-doc-tabs__panel` sibling that has `data-tab="api"`.
 
 This is why DOM order matters: **radio inputs → list → panels** (all siblings inside `.n-doc-tabs`).
@@ -184,10 +217,7 @@ This is why DOM order matters: **radio inputs → list → panels** (all sibling
 ### `packages/ui/.storybook/preview-head.html`
 
 ```html
-<link
-  rel="stylesheet"
-  href="./src/stories/storybook-theme.css"
-/>
+<link rel="stylesheet" href="./src/stories/storybook-theme.css" />
 ```
 
 This injects styles into Storybook's docs iframe so they apply globally across all MDX pages.
@@ -280,12 +310,12 @@ Inside MDX tab panels, use `<div className="n-doc-table-wrap">` to wrap `<table>
 
 The CSS-only approach has some accessibility trade-offs compared to a full ARIA `tablist` implementation:
 
-| Feature | Status |
-|---|---|
-| Keyboard navigation between tabs | Works via browser-native radio key handling (arrow keys) |
-| Screen reader tab role | Not announced as `role="tab"` — the element is a `<label>` |
-| Focus indicator on active tab | Inherits from browser default on the radio input |
-| Deep linking to a specific tab | Not supported (no URL state) |
+| Feature                          | Status                                                     |
+| -------------------------------- | ---------------------------------------------------------- |
+| Keyboard navigation between tabs | Works via browser-native radio key handling (arrow keys)   |
+| Screen reader tab role           | Not announced as `role="tab"` — the element is a `<label>` |
+| Focus indicator on active tab    | Inherits from browser default on the radio input           |
+| Deep linking to a specific tab   | Not supported (no URL state)                               |
 
 For the documentation surface (Storybook) this trade-off is acceptable. If this tab system were used in a production UI, it should be replaced with a proper `role="tablist"` / `role="tab"` / `role="tabpanel"` implementation using Angular CDK's `TabGroup`.
 
@@ -299,9 +329,11 @@ For the documentation surface (Storybook) this trade-off is acceptable. If this 
 
 ```mdx
 <!-- ✅ Correct -->
+
 <div className="n-doc-tabs">
 
 <!-- ❌ Wrong — MDX is JSX, not HTML -->
+
 <div class="n-doc-tabs">
 ```
 
@@ -323,6 +355,7 @@ For the documentation surface (Storybook) this trade-off is acceptable. If this 
 
 ```mdx
 <!-- ✅ Correct: features tab opens by default -->
+
 <input
   className="n-doc-tabs__input"
   type="radio"

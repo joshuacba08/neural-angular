@@ -1,4 +1,5 @@
 # Storybook MDX Documentation System
+
 ## A guide for teams wanting to implement the Neural Angular approach
 
 **Version:** 1.0  
@@ -13,12 +14,12 @@ Neural Angular documents its UI components inside Storybook using **pure MDX fil
 
 The page is structured around four tabs:
 
-| Tab | Content |
-|---|---|
-| **FEATURES** | Visual walkthroughs with live, embedded story canvases. Usage patterns with code. |
-| **API** | The full inputs table auto-generated from argTypes. Reference tables for variants and sizes. |
-| **THEMING** | Every CSS class the component applies. Every design token the component consumes. |
-| **PLAYGROUND** | A single interactive story with all controls wired up. |
+| Tab            | Content                                                                                      |
+| -------------- | -------------------------------------------------------------------------------------------- |
+| **FEATURES**   | Visual walkthroughs with live, embedded story canvases. Usage patterns with code.            |
+| **API**        | The full inputs table auto-generated from argTypes. Reference tables for variants and sizes. |
+| **THEMING**    | Every CSS class the component applies. Every design token the component consumes.            |
+| **PLAYGROUND** | A single interactive story with all controls wired up.                                       |
 
 The tab navigation is implemented with **zero JavaScript** — a CSS radio-button trick that works across all Storybook versions and in static builds.
 
@@ -70,11 +71,11 @@ import remarkGfm from 'remark-gfm';
 const config: StorybookConfig = {
   stories: [
     '../**/*.stories.@(js|jsx|ts|tsx)',
-    '../**/*.docs.mdx',            // picks up every *.docs.mdx co-located with source
+    '../**/*.docs.mdx', // picks up every *.docs.mdx co-located with source
   ],
   docs: {
     defaultName: 'Docs',
-    docsMode: true,                // Storybook opens in docs view by default
+    docsMode: true, // Storybook opens in docs view by default
   },
   addons: [
     {
@@ -82,7 +83,7 @@ const config: StorybookConfig = {
       options: {
         mdxPluginOptions: {
           mdxCompileOptions: {
-            remarkPlugins: [remarkGfm],  // enables GFM tables, strikethrough, etc.
+            remarkPlugins: [remarkGfm], // enables GFM tables, strikethrough, etc.
           },
         },
       },
@@ -109,6 +110,7 @@ export default config;
 ```
 
 > **Key decisions:**
+>
 > - `docsMode: true` hides story canvas entries from the sidebar; only docs pages are shown.
 > - `remarkGfm` enables GFM table syntax in MDX (pipes for tables, `---` for separators).
 
@@ -130,14 +132,14 @@ const preview: Preview = {
     }),
   ],
   parameters: {
-    viewMode: 'docs',             // landing mode for each sidebar entry
-    docs: { theme: brandTheme },  // apply brand theme to docs pages
+    viewMode: 'docs', // landing mode for each sidebar entry
+    docs: { theme: brandTheme }, // apply brand theme to docs pages
     backgrounds: {
       default: 'dark',
       values: [
-        { name: 'dark',    value: '#06060e' },
+        { name: 'dark', value: '#06060e' },
         { name: 'surface', value: '#0f0f1c' },
-        { name: 'light',   value: '#f7f8fb' },
+        { name: 'light', value: '#f7f8fb' },
       ],
     },
     controls: {
@@ -159,7 +161,7 @@ const preview: Preview = {
       },
     },
   },
-  tags: ['autodocs'],             // enables autodocs globally; stories opt out per-file
+  tags: ['autodocs'], // enables autodocs globally; stories opt out per-file
 };
 
 export default preview;
@@ -213,9 +215,9 @@ DOM order inside `.n-doc-tabs` must be exactly:
 The CSS selects the correct panel like this:
 
 ```css
-.n-doc-tabs__input[value="api"]:checked
+.n-doc-tabs__input[value='api']:checked
   ~ .n-doc-tabs__list
-  ~ .n-doc-tabs__panel[data-tab="api"] {
+  ~ .n-doc-tabs__panel[data-tab='api'] {
   display: block;
 }
 ```
@@ -226,7 +228,7 @@ When the user clicks a label, it checks the corresponding hidden radio input via
 
 Copy this file, then do a find-and-replace of `component` → your component's kebab name and `NComponent` → your class name.
 
-```mdx
+````mdx
 import { ArgTypes, Canvas, Meta, Controls } from '@storybook/addon-docs/blocks';
 
 import * as ComponentStories from './component.stories';
@@ -239,60 +241,79 @@ import * as ComponentStories from './component.stories';
 
 <div className="n-doc-tabs">
 
-  {/* ── Radio state controllers (must be first children) ────────────────── */}
-  <input
-    className="n-doc-tabs__input"
-    type="radio"
-    name="component-doc-tabs"
-    id="component-doc-tab-features"
-    value="features"
-    aria-label="Features"
-    defaultChecked
-  />
-  <input
-    className="n-doc-tabs__input"
-    type="radio"
-    name="component-doc-tabs"
-    id="component-doc-tab-api"
-    value="api"
-    aria-label="API"
-  />
-  <input
-    className="n-doc-tabs__input"
-    type="radio"
-    name="component-doc-tabs"
-    id="component-doc-tab-theming"
-    value="theming"
-    aria-label="Theming"
-  />
-  <input
-    className="n-doc-tabs__input"
-    type="radio"
-    name="component-doc-tabs"
-    id="component-doc-tab-playground"
-    value="playground"
-    aria-label="Playground"
-  />
+{/* ── Radio state controllers (must be first children) ────────────────── */}
 
-  {/* ── Tab label bar ────────────────────────────────────────────────────── */}
-  <div className="n-doc-tabs__list" aria-label="Component documentation sections">
-    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="component-doc-tab-features">
-      Features
-    </label>
-    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="component-doc-tab-api">
-      API
-    </label>
-    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="component-doc-tab-theming">
-      Theming
-    </label>
-    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="component-doc-tab-playground">
-      Playground
-    </label>
-  </div>
+<input
+  className="n-doc-tabs__input"
+  type="radio"
+  name="component-doc-tabs"
+  id="component-doc-tab-features"
+  value="features"
+  aria-label="Features"
+  defaultChecked
+/>
+<input
+  className="n-doc-tabs__input"
+  type="radio"
+  name="component-doc-tabs"
+  id="component-doc-tab-api"
+  value="api"
+  aria-label="API"
+/>
+<input
+  className="n-doc-tabs__input"
+  type="radio"
+  name="component-doc-tabs"
+  id="component-doc-tab-theming"
+  value="theming"
+  aria-label="Theming"
+/>
+<input
+  className="n-doc-tabs__input"
+  type="radio"
+  name="component-doc-tabs"
+  id="component-doc-tab-playground"
+  value="playground"
+  aria-label="Playground"
+/>
 
-  {/* ══════════════════════════════════════════════════════════════════════
-      FEATURES
-      ══════════════════════════════════════════════════════════════════════ */}
+{/* ── Tab label bar ────────────────────────────────────────────────────── */}
+
+<div className="n-doc-tabs__list" aria-label="Component documentation sections">
+  <label
+    className="n-doc-tabs__tab"
+    data-tab="features"
+    htmlFor="component-doc-tab-features"
+  >
+    Features
+  </label>
+  <label
+    className="n-doc-tabs__tab"
+    data-tab="api"
+    htmlFor="component-doc-tab-api"
+  >
+    API
+  </label>
+  <label
+    className="n-doc-tabs__tab"
+    data-tab="theming"
+    htmlFor="component-doc-tab-theming"
+  >
+    Theming
+  </label>
+  <label
+    className="n-doc-tabs__tab"
+    data-tab="playground"
+    htmlFor="component-doc-tab-playground"
+  >
+    Playground
+  </label>
+</div>
+
+{/_ ══════════════════════════════════════════════════════════════════════
+FEATURES
+══════════════════════════════════════════════════════════════════════ _/}
+
   <section className="n-doc-tabs__panel" data-tab="features" id="features">
 
 ## Features
@@ -302,6 +323,7 @@ import * as ComponentStories from './component.stories';
 ```ts
 import { NComponent } from '@your-org/ui/component';
 ```
+````
 
 ### Basic
 
@@ -329,9 +351,10 @@ Four sizes: `sm` (32 px) · `md` (40 px) · `lg` (48 px) · `xl` (56 px).
 
   </section>
 
-  {/* ══════════════════════════════════════════════════════════════════════
-      API
-      ══════════════════════════════════════════════════════════════════════ */}
+{/_ ══════════════════════════════════════════════════════════════════════
+API
+══════════════════════════════════════════════════════════════════════ _/}
+
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
 
 ## API
@@ -388,9 +411,10 @@ Defines the input properties of `NComponent`.
 
   </section>
 
-  {/* ══════════════════════════════════════════════════════════════════════
-      THEMING
-      ══════════════════════════════════════════════════════════════════════ */}
+{/_ ══════════════════════════════════════════════════════════════════════
+THEMING
+══════════════════════════════════════════════════════════════════════ _/}
+
   <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
 
 ## Theming
@@ -473,9 +497,10 @@ Defines the input properties of `NComponent`.
 
   </section>
 
-  {/* ══════════════════════════════════════════════════════════════════════
-      PLAYGROUND
-      ══════════════════════════════════════════════════════════════════════ */}
+{/_ ══════════════════════════════════════════════════════════════════════
+PLAYGROUND
+══════════════════════════════════════════════════════════════════════ _/}
+
   <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
 
 ## Playground
@@ -494,13 +519,13 @@ Interact with the controls below to explore options in real-time. Toggle **Show 
 
 MDX compiles as **JSX**, not HTML. These differences catch teams off-guard:
 
-| HTML attribute | MDX / JSX equivalent |
-|---|---|
-| `class="..."` | `className="..."` |
-| `for="..."` | `htmlFor="..."` |
+| HTML attribute         | MDX / JSX equivalent            |
+| ---------------------- | ------------------------------- |
+| `class="..."`          | `className="..."`               |
+| `for="..."`            | `htmlFor="..."`                 |
 | `checked` (controlled) | `defaultChecked` (uncontrolled) |
-| `<!-- comment -->` | `{/* comment */}` |
-| Self-closing `<br>` | `<br />` |
+| `<!-- comment -->`     | `{/* comment */}`               |
+| Self-closing `<br>`    | `<br />`                        |
 
 ---
 
@@ -516,7 +541,7 @@ import { NComponent } from './component.component.js';
 // ─── Meta ─────────────────────────────────────────────────────────────────────
 
 const meta: Meta<NComponent> = {
-  title: 'Components/ComponentName',   // → sidebar path
+  title: 'Components/ComponentName', // → sidebar path
   component: NComponent,
 
   // REQUIRED: prevents Storybook from auto-generating a second docs page.
@@ -534,7 +559,6 @@ const meta: Meta<NComponent> = {
   // Every input gets a full entry: description, control type, table metadata.
   // The <ArgTypes> block in the API tab renders this automatically.
   argTypes: {
-
     // Appearance inputs
     variant: {
       description: 'Visual treatment of the component.',
@@ -598,7 +622,6 @@ const meta: Meta<NComponent> = {
         defaultValue: { summary: 'null' },
       },
     },
-
   },
 
   // Default values for args — drives the Playground story's initial state.
@@ -700,14 +723,14 @@ export const States: Story = {
 
 Group every input into exactly one of these categories for a clean API tab:
 
-| Category | Input examples |
-|---|---|
-| `Appearance` | `variant`, `size`, `color`, `shape`, `accent` |
-| `State` | `disabled`, `loading`, `active`, `selected`, `expanded` |
-| `Layout` | `fullWidth`, `iconOnly`, `orientation`, `align` |
-| `Behavior` | `type`, `debounce`, `trigger`, `closeOnSelect` |
-| `Content` | `placeholder`, `label`, `items`, `src`, `alt` |
-| `Accessibility` | `ariaLabel`, `role`, `ariaDescribedBy` |
+| Category        | Input examples                                          |
+| --------------- | ------------------------------------------------------- |
+| `Appearance`    | `variant`, `size`, `color`, `shape`, `accent`           |
+| `State`         | `disabled`, `loading`, `active`, `selected`, `expanded` |
+| `Layout`        | `fullWidth`, `iconOnly`, `orientation`, `align`         |
+| `Behavior`      | `type`, `debounce`, `trigger`, `closeOnSelect`          |
+| `Content`       | `placeholder`, `label`, `items`, `src`, `alt`           |
+| `Accessibility` | `ariaLabel`, `role`, `ariaDescribedBy`                  |
 
 ### 6.3 Story naming and export order
 
@@ -766,7 +789,7 @@ Create a file at `src/stories/docs-theme.css` (or equivalent) and reference it f
   color: rgba(255, 255, 255, 0.4);
   cursor: pointer;
   border-bottom: 2px solid transparent;
-  margin-bottom: -1px;          /* overlap the list border-bottom */
+  margin-bottom: -1px; /* overlap the list border-bottom */
   transition:
     color 150ms ease,
     border-color 150ms ease;
@@ -784,20 +807,34 @@ Create a file at `src/stories/docs-theme.css` (or equivalent) and reference it f
 }
 
 /* 5. Show the panel whose data-tab matches the checked radio value */
-.n-doc-tabs__input[value="features"]:checked ~ .n-doc-tabs__list ~ .n-doc-tabs__panel[data-tab="features"],
-.n-doc-tabs__input[value="api"]:checked      ~ .n-doc-tabs__list ~ .n-doc-tabs__panel[data-tab="api"],
-.n-doc-tabs__input[value="theming"]:checked  ~ .n-doc-tabs__list ~ .n-doc-tabs__panel[data-tab="theming"],
-.n-doc-tabs__input[value="playground"]:checked ~ .n-doc-tabs__list ~ .n-doc-tabs__panel[data-tab="playground"] {
+.n-doc-tabs__input[value='features']:checked
+  ~ .n-doc-tabs__list
+  ~ .n-doc-tabs__panel[data-tab='features'],
+.n-doc-tabs__input[value='api']:checked
+  ~ .n-doc-tabs__list
+  ~ .n-doc-tabs__panel[data-tab='api'],
+.n-doc-tabs__input[value='theming']:checked
+  ~ .n-doc-tabs__list
+  ~ .n-doc-tabs__panel[data-tab='theming'],
+.n-doc-tabs__input[value='playground']:checked
+  ~ .n-doc-tabs__list
+  ~ .n-doc-tabs__panel[data-tab='playground'] {
   display: block;
 }
 
 /* 6. Style the active tab label */
-.n-doc-tabs__input[value="features"]:checked   ~ .n-doc-tabs__list [data-tab="features"],
-.n-doc-tabs__input[value="api"]:checked        ~ .n-doc-tabs__list [data-tab="api"],
-.n-doc-tabs__input[value="theming"]:checked    ~ .n-doc-tabs__list [data-tab="theming"],
-.n-doc-tabs__input[value="playground"]:checked ~ .n-doc-tabs__list [data-tab="playground"] {
-  color: #8ab4f8;                    /* active label color — replace with your brand */
-  border-bottom-color: #4285f4;      /* active underline — replace with your brand */
+.n-doc-tabs__input[value='features']:checked
+  ~ .n-doc-tabs__list
+  [data-tab='features'],
+.n-doc-tabs__input[value='api']:checked ~ .n-doc-tabs__list [data-tab='api'],
+.n-doc-tabs__input[value='theming']:checked
+  ~ .n-doc-tabs__list
+  [data-tab='theming'],
+.n-doc-tabs__input[value='playground']:checked
+  ~ .n-doc-tabs__list
+  [data-tab='playground'] {
+  color: #8ab4f8; /* active label color — replace with your brand */
+  border-bottom-color: #4285f4; /* active underline — replace with your brand */
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -922,31 +959,31 @@ And labels use `htmlFor` matching those IDs.
 
 `<Canvas>` is the Storybook block that renders a live story inside the docs page. These are the props used in this system:
 
-| Prop | Type | Values | Description |
-|---|---|---|---|
-| `of` | Story ref | `{Stories.StoryName}` | Which story to render |
-| `layout` | string | `"centered"` · `"padded"` · `"fullscreen"` | Viewport padding mode |
-| `sourceState` | string | `"shown"` · `"hidden"` · `"none"` | Initial state of the code block |
+| Prop          | Type      | Values                                     | Description                     |
+| ------------- | --------- | ------------------------------------------ | ------------------------------- |
+| `of`          | Story ref | `{Stories.StoryName}`                      | Which story to render           |
+| `layout`      | string    | `"centered"` · `"padded"` · `"fullscreen"` | Viewport padding mode           |
+| `sourceState` | string    | `"shown"` · `"hidden"` · `"none"`          | Initial state of the code block |
 
 ### When to use each layout
 
-| Layout | Use case |
-|---|---|
-| `"centered"` | Single isolated component (button, badge, spinner) |
-| `"padded"` | Groups of components (variant grids, size matrices) |
-| `"fullscreen"` | Full-page patterns (shell, sidebar, data views) |
+| Layout         | Use case                                            |
+| -------------- | --------------------------------------------------- |
+| `"centered"`   | Single isolated component (button, badge, spinner)  |
+| `"padded"`     | Groups of components (variant grids, size matrices) |
+| `"fullscreen"` | Full-page patterns (shell, sidebar, data views)     |
 
 ### When to show source
 
-| Story | `sourceState` |
-|---|---|
-| `Basic` | `"shown"` — reader expects to see the code |
-| `Variants` | `"hidden"` — the grid speaks for itself |
-| `Sizes` | `"hidden"` |
-| `States` | `"hidden"` |
-| `WithIcon` | `"shown"` — projection pattern is worth showing |
-| `Composed` | `"shown"` — subcomponent nesting is the point |
-| `Playground` | `"hidden"` — reader toggles if they want it |
+| Story        | `sourceState`                                   |
+| ------------ | ----------------------------------------------- |
+| `Basic`      | `"shown"` — reader expects to see the code      |
+| `Variants`   | `"hidden"` — the grid speaks for itself         |
+| `Sizes`      | `"hidden"`                                      |
+| `States`     | `"hidden"`                                      |
+| `WithIcon`   | `"shown"` — projection pattern is worth showing |
+| `Composed`   | `"shown"` — subcomponent nesting is the point   |
+| `Playground` | `"hidden"` — reader toggles if they want it     |
 
 ---
 
@@ -986,11 +1023,13 @@ And labels use `htmlFor` matching those IDs.
 Use this when adding a component to the library from scratch.
 
 **Component source**
+
 - [ ] `<component>.component.ts` — standalone Angular component, signals for inputs
 - [ ] `<component>.types.ts` — exported TypeScript type aliases for variant, size, etc.
 - [ ] `index.ts` — re-exports the component class and its types
 
 **Stories file** (`<component>.stories.ts`)
+
 - [ ] `tags: ['!autodocs']` in meta
 - [ ] Full `argTypes` for every input: `description`, `control`, `table.category`, `table.type`, `table.defaultValue`
 - [ ] `Playground` story — all inputs bound via `args`
@@ -999,6 +1038,7 @@ Use this when adding a component to the library from scratch.
 - [ ] All Angular components used in templates declared in `moduleMetadata.imports`
 
 **MDX docs file** (`<component>.docs.mdx`)
+
 - [ ] `<Meta of={...} />` at top
 - [ ] Unique `name` attribute on radio inputs (`<component>-doc-tabs`)
 - [ ] Unique `id` per radio/label pair
@@ -1008,6 +1048,7 @@ Use this when adding a component to the library from scratch.
 - [ ] PLAYGROUND tab: `<Canvas>` + `<Controls>` only
 
 **Integration**
+
 - [ ] Component exported from the package `index.ts`
 - [ ] Verify in Storybook: FEATURES tab opens by default, all four tabs switch correctly, ArgTypes table is complete, Controls panel responds in PLAYGROUND
 
@@ -1036,10 +1077,12 @@ Use this when adding a component to the library from scratch.
 
 ```mdx
 {/* ✅ correct */}
+
 <div className="n-doc-tabs">
   <label htmlFor="..." ...>
 
 {/* ❌ wrong — MDX is JSX, not HTML */}
+
 <div class="n-doc-tabs">
   <label for="..." ...>
 ```
@@ -1105,13 +1148,13 @@ export const Playground: Story = {
 
 The tab CSS and MDX structure work identically in **React**, **Vue**, and **Web Components** Storybook. Only the stories file format changes.
 
-| Part | Framework-specific? |
-|---|---|
-| `*.docs.mdx` structure | ✅ Universal — pure MDX + HTML |
-| CSS tab system | ✅ Universal — pure CSS |
-| `<Canvas>`, `<ArgTypes>`, `<Controls>` | ✅ Universal — Storybook addon-docs blocks |
-| `*.stories.ts` format | ❌ Angular-specific — use `@storybook/react`, `@storybook/vue3`, etc. |
-| `moduleMetadata` decorator | ❌ Angular-specific — use `decorators` from the relevant framework package |
+| Part                                   | Framework-specific?                                                        |
+| -------------------------------------- | -------------------------------------------------------------------------- |
+| `*.docs.mdx` structure                 | ✅ Universal — pure MDX + HTML                                             |
+| CSS tab system                         | ✅ Universal — pure CSS                                                    |
+| `<Canvas>`, `<ArgTypes>`, `<Controls>` | ✅ Universal — Storybook addon-docs blocks                                 |
+| `*.stories.ts` format                  | ❌ Angular-specific — use `@storybook/react`, `@storybook/vue3`, etc.      |
+| `moduleMetadata` decorator             | ❌ Angular-specific — use `decorators` from the relevant framework package |
 
 For **React**:
 
@@ -1160,12 +1203,15 @@ background-image:
   linear-gradient(90deg, rgba(255, 255, 255, 0.012) 1px, transparent 1px);
 
 background-size:
-  100% 100%,   /* radial — covers entire viewport */
-  32px 32px,   /* horizontal grid — 32px row height */
-  32px 32px;   /* vertical grid — 32px column width */
+  100% 100%,
+  /* radial — covers entire viewport */ 32px 32px,
+  /* horizontal grid — 32px row height */ 32px 32px; /* vertical grid — 32px column width */
 
-background-position: center top, center top, center top;
-background-attachment: fixed;   /* stays still while content scrolls */
+background-position:
+  center top,
+  center top,
+  center top;
+background-attachment: fixed; /* stays still while content scrolls */
 ```
 
 ### Colour breakdown of the radial gradient
@@ -1208,11 +1254,22 @@ Controls the **sidebar and outer chrome**. Applies the gradient to `.sb-body` (t
   .sb-body,
   .sbdocs-wrapper {
     background-image:
-      radial-gradient(120% 120% at 50% 0%, #0d0b21 0%, #06060e 55%, #020206 100%),
+      radial-gradient(
+        120% 120% at 50% 0%,
+        #0d0b21 0%,
+        #06060e 55%,
+        #020206 100%
+      ),
       linear-gradient(rgba(255, 255, 255, 0.012) 1px, transparent 1px),
       linear-gradient(90deg, rgba(255, 255, 255, 0.012) 1px, transparent 1px) !important;
-    background-size: 100% 100%, 32px 32px, 32px 32px !important;
-    background-position: center top, center top, center top !important;
+    background-size:
+      100% 100%,
+      32px 32px,
+      32px 32px !important;
+    background-position:
+      center top,
+      center top,
+      center top !important;
     background-attachment: fixed !important;
   }
 
@@ -1232,11 +1289,22 @@ Controls the **canvas iframe** — where components actually render and where MD
   body.sb-show-main,
   body.sb-show-docs {
     background-image:
-      radial-gradient(120% 120% at 50% 0%, #0d0b21 0%, #06060e 55%, #020206 100%),
+      radial-gradient(
+        120% 120% at 50% 0%,
+        #0d0b21 0%,
+        #06060e 55%,
+        #020206 100%
+      ),
       linear-gradient(rgba(255, 255, 255, 0.012) 1px, transparent 1px),
       linear-gradient(90deg, rgba(255, 255, 255, 0.012) 1px, transparent 1px) !important;
-    background-size: 100% 100%, 32px 32px, 32px 32px !important;
-    background-position: center top, center top, center top !important;
+    background-size:
+      100% 100%,
+      32px 32px,
+      32px 32px !important;
+    background-position:
+      center top,
+      center top,
+      center top !important;
     background-attachment: fixed !important;
   }
 
@@ -1261,8 +1329,14 @@ body {
     radial-gradient(120% 120% at 50% 0%, #0d0b21 0%, #06060e 55%, #020206 100%),
     linear-gradient(rgba(255, 255, 255, 0.012) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.012) 1px, transparent 1px) !important;
-  background-size: 100% 100%, 32px 32px, 32px 32px !important;
-  background-position: center top, center top, center top !important;
+  background-size:
+    100% 100%,
+    32px 32px,
+    32px 32px !important;
+  background-position:
+    center top,
+    center top,
+    center top !important;
   background-attachment: fixed !important;
 }
 
@@ -1286,9 +1360,9 @@ export const neuralTheme = create({
   base: 'dark',
 
   // These are the flat fallbacks — the gradient CSS overrides them
-  appBg: '#0a0a15',            // sidebar background (overridden by gradient)
-  appContentBg: '#06060e',     // main content background
-  appPreviewBg: '#06060e',     // canvas background
+  appBg: '#0a0a15', // sidebar background (overridden by gradient)
+  appContentBg: '#06060e', // main content background
+  appPreviewBg: '#06060e', // canvas background
   appBorderColor: 'rgba(255, 255, 255, 0.08)',
   appBorderRadius: 12,
 
@@ -1313,8 +1387,8 @@ export const neuralTheme = create({
   inputBorderRadius: 8,
 
   // Brand accents
-  colorPrimary: '#4285f4',     // blue
-  colorSecondary: '#7b5cf6',   // violet
+  colorPrimary: '#4285f4', // blue
+  colorSecondary: '#7b5cf6', // violet
 });
 ```
 
@@ -1383,4 +1457,4 @@ Keep the grid lines as-is — `rgba(255, 255, 255, 0.012)` is subtle enough to w
 
 ---
 
-*Document prepared by the Neural Angular team. For questions about the implementation, refer to the live examples in `packages/ui/src/button/button.docs.mdx` and `packages/ui/src/button/button.stories.ts`.*
+_Document prepared by the Neural Angular team. For questions about the implementation, refer to the live examples in `packages/ui/src/button/button.docs.mdx` and `packages/ui/src/button/button.stories.ts`._

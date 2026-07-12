@@ -1,26 +1,76 @@
 # NInput
 
-Status: implemented as a Core UI form primitive.
+`NInput` is a standalone text-field primitive with label, hint, error, size, variant, and value-change support.
 
-`NInput` renders a native `<input>` with label, hint, error, and `valueChange` output.
+## Status
+
+| Item             | Status                                     |
+| ---------------- | ------------------------------------------ |
+| Package          | `@neuralangular/angular-ui@0.1.2`          |
+| Public import    | Root package entry only                    |
+| Component status | Shipped                                    |
+| Storybook docs   | `packages/ui/src/input/input.docs.mdx`     |
+| Source           | `packages/ui/src/input/input.component.ts` |
 
 ## Import
 
 ```ts
-import { NInput } from '@neural/angular-ui';
-import { NInput } from '@neural/angular-ui/input';
+import { NInput } from '@neuralangular/angular-ui';
 ```
 
 ## API
 
-Inputs: `label`, `hint`, `error`, `placeholder`, `type`, `value`, `size`, `variant`, `disabled`, `readonly`, `required`.
+| Input         | Type                               | Default     | Description                                  |
+| ------------- | ---------------------------------- | ----------- | -------------------------------------------- |
+| `label`       | `string \| undefined`              | `undefined` | Field label.                                 |
+| `hint`        | `string \| undefined`              | `undefined` | Helper message shown when there is no error. |
+| `error`       | `string \| undefined`              | `undefined` | Error message and invalid state.             |
+| `placeholder` | `string \| undefined`              | `undefined` | Native placeholder text.                     |
+| `type`        | `string`                           | `'text'`    | Native input type.                           |
+| `value`       | `string`                           | `''`        | Current value.                               |
+| `size`        | `'sm' \| 'md' \| 'lg'`             | `'md'`      | Field height and text size.                  |
+| `variant`     | `'default' \| 'filled' \| 'ghost'` | `'default'` | Surface treatment.                           |
+| `disabled`    | `boolean`                          | `false`     | Native disabled state.                       |
+| `readonly`    | `boolean`                          | `false`     | Native readonly state.                       |
+| `required`    | `boolean`                          | `false`     | Native required state.                       |
 
-Output: `valueChange`.
+| Output        | Type     | Description                                   |
+| ------------- | -------- | --------------------------------------------- |
+| `valueChange` | `string` | Emits the native input value on input events. |
+
+## Examples
 
 ```html
-<n-input label="Email" placeholder="you@example.com" />
-<n-input label="Project name" hint="Use a clear name" [(value)]="projectName" />
-<n-input label="API Key" type="password" error="API key is required" />
+<n-input
+  label="Email"
+  type="email"
+  placeholder="you@example.com"
+  hint="Use your work email."
+  [value]="email"
+  (valueChange)="email = $event"
+/>
 ```
 
-Accessibility: labels use a real `<label for>`, hints/errors are connected with `aria-describedby`, and errors set `aria-invalid`.
+```html
+<n-input
+  label="Workspace"
+  variant="filled"
+  size="lg"
+  [required]="true"
+  [error]="workspaceError"
+/>
+```
+
+## Accessibility Notes
+
+- `NInput` creates a stable internal `id` and associates the label with the native input.
+- Hint and error messages are connected with `aria-describedby`.
+- `error` sets `aria-invalid="true"`.
+- The component emits `valueChange`; it is not a ControlValueAccessor in `0.1.2`.
+
+## Related Components
+
+- `NTextarea` for multi-line input.
+- `NPassword` for password fields.
+- `NInputNumber` for numeric values.
+- `NIconField` and `NInputGroup` for field composition.

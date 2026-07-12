@@ -1,16 +1,39 @@
 # NImageCompare
 
-Status: MVP complete for HU-008.
+`NImageCompare` is a before/after image comparison primitive for restoration, upscaling, design review, and media QA workflows.
 
-`NImageCompare` is a before/after image comparison primitive for AI upscaling, restoration, frame comparison, and design comparison.
+## Status
+
+| Item             | Status                                                     |
+| ---------------- | ---------------------------------------------------------- |
+| Package          | `@neuralangular/angular-ui@0.1.2`                          |
+| Public import    | Root package entry only                                    |
+| Component status | Shipped                                                    |
+| Source           | `packages/ui/src/image-compare/image-compare.component.ts` |
 
 ## Import
 
 ```ts
-import { NImageCompare } from '@neural/angular-ui/image-compare';
+import { NImageCompare } from '@neuralangular/angular-ui';
 ```
 
-## Basic Usage
+## API
+
+| Input         | Type                         | Default          | Description                                                         |
+| ------------- | ---------------------------- | ---------------- | ------------------------------------------------------------------- |
+| `beforeSrc`   | `string`                     | `''`             | Before image URL.                                                   |
+| `afterSrc`    | `string`                     | `''`             | After image URL.                                                    |
+| `beforeAlt`   | `string`                     | `'Before image'` | Before image alt text.                                              |
+| `afterAlt`    | `string`                     | `'After image'`  | After image alt text.                                               |
+| `beforeMode`  | `'image' \| 'filter'`        | `'image'`        | Uses a distinct before image or a filtered copy of the after image. |
+| `value`       | `number`                     | `50`             | Split value from 0 to 100. Supports `[(value)]`.                    |
+| `orientation` | `'horizontal' \| 'vertical'` | `'horizontal'`   | Split orientation.                                                  |
+| `showLabels`  | `boolean`                    | `true`           | Shows before/after labels.                                          |
+| `beforeLabel` | `string`                     | `'Before'`       | Before label.                                                       |
+| `afterLabel`  | `string`                     | `'After'`        | After label.                                                        |
+| `disabled`    | `boolean`                    | `false`          | Disables interaction.                                               |
+
+## Example
 
 ```html
 <n-image-compare
@@ -24,26 +47,12 @@ import { NImageCompare } from '@neural/angular-ui/image-compare';
 />
 ```
 
-## API
+## Accessibility Notes
 
-Inputs: `beforeSrc`, `afterSrc`, `beforeAlt`, `afterAlt`, `beforeMode`, `value`, `orientation`, `showLabels`, `beforeLabel`, `afterLabel`, and `disabled`.
+- The stage exposes `role="slider"`.
+- Keyboard support includes arrows, `Home`, and `End`.
+- Both images keep alt text in image mode.
 
-`beforeMode="image"` renders a split between two image sources. `beforeMode="filter"` uses a `backdrop-filter` overlay over the after image, matching the design-system Before / After pattern for degraded original previews without duplicating the visible asset.
+## Limitations
 
-Output: `valueChange` (use `[(value)]` for two-way binding).
-
-## Accessibility
-
-The stage exposes `role="slider"` with keyboard support (`ArrowLeft` / `ArrowRight`, `Home`, `End`). Both images keep `alt` text.
-
-## SSR Safety
-
-The component is CSS and Angular binding only. It does not use Canvas, pointer-event gesture code, GSAP, object URLs, or browser globals.
-
-## Known Limitations
-
-Horizontal and vertical clipping are supported with pointer drag across the full surface and keyboard arrows on the focused stage.
-
-## Known Limitations
-
-Filter mode reuses the after image source in the DOM for the degraded preview. Dual-image mode requires distinct before and after assets.
+Filter mode reuses the after image source for the degraded preview. Dual-image mode requires distinct before and after assets.

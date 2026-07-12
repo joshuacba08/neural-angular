@@ -1,16 +1,52 @@
 # NDropzone
 
-Status: MVP complete for HU-008.
+`NDropzone` is a file-selection primitive with native browse, drag/drop handlers, accepted-type checks, max-size checks, max-file-count checks, selected-file state, and rejected-file events.
 
-`NDropzone` is a standalone upload selection primitive with a native file input, browse button, and drag/drop handlers. It validates accepted types, maximum file size, maximum file count, and disabled state, then emits selected or rejected files.
+## Status
+
+| Item             | Status                                           |
+| ---------------- | ------------------------------------------------ |
+| Package          | `@neuralangular/angular-ui@0.1.2`                |
+| Public import    | Root package entry only                          |
+| Component status | Shipped                                          |
+| Source           | `packages/ui/src/dropzone/dropzone.component.ts` |
 
 ## Import
 
 ```ts
-import { NDropzone, type NDropzoneRejectedFile } from '@neural/angular-ui/dropzone';
+import {
+  NDropzone,
+  type NDropzoneFile,
+  type NDropzoneRejectedFile,
+} from '@neuralangular/angular-ui';
 ```
 
-## Basic Usage
+## API
+
+| Input         | Type                                | Default               | Description                             |
+| ------------- | ----------------------------------- | --------------------- | --------------------------------------- |
+| `accept`      | `string \| undefined`               | `undefined`           | File accept pattern.                    |
+| `multiple`    | `boolean`                           | `false`               | Enables multiple file selection.        |
+| `disabled`    | `boolean`                           | `false`               | Disables browse/drop behavior.          |
+| `dragActive`  | `boolean`                           | `false`               | Externally controls drag-active state.  |
+| `maxSize`     | `number \| undefined`               | `undefined`           | Maximum bytes per file.                 |
+| `maxFiles`    | `number \| undefined`               | `undefined`           | Maximum file count.                     |
+| `variant`     | `'default' \| 'compact' \| 'media'` | `'default'`           | Layout treatment.                       |
+| `title`       | `string`                            | `'Drop files here'`   | Main text.                              |
+| `description` | `string`                            | `''`                  | Supporting text.                        |
+| `accentLabel` | `string`                            | `'Browse Files'`      | Inline accent label for default layout. |
+| `dragTitle`   | `string`                            | `'Drop to add video'` | Drag-active title.                      |
+| `browseLabel` | `string`                            | `'Browse files'`      | Button text in non-default layouts.     |
+| `icon`        | `string`                            | `'upload-cloud'`      | Neural icon name.                       |
+| `error`       | `string \| undefined`               | `undefined`           | Error state text.                       |
+| `files`       | `NDropzoneFile[]`                   | `[]`                  | Model input for selected files.         |
+
+| Output          | Type                      | Description                                   |
+| --------------- | ------------------------- | --------------------------------------------- |
+| `filesSelected` | `NDropzoneFile[]`         | Emits accepted files.                         |
+| `filesRejected` | `NDropzoneRejectedFile[]` | Emits rejected files with reason and message. |
+
+## Example
 
 ```html
 <n-dropzone
@@ -21,30 +57,12 @@ import { NDropzone, type NDropzoneRejectedFile } from '@neural/angular-ui/dropzo
   title="Upload media"
   description="Drop videos or images to start processing."
   browseLabel="Select media"
+  [(files)]="files"
   (filesSelected)="onFilesSelected($event)"
   (filesRejected)="onFilesRejected($event)"
 />
 ```
 
-## API
+## Limitations
 
-Inputs: `accept`, `multiple`, `disabled`, `dragActive`, `maxSize`, `maxFiles`, `variant`, `title`, `description`, `accentLabel`, `dragTitle`, `browseLabel`, `icon`, `error`, and `files`.
-
-Outputs: `filesSelected` and `filesRejected`. Use `[(files)]` to control the selected-file summary state.
-
-Rejected reasons: `invalid-type`, `max-size`, `max-files`, and `disabled`.
-
-Because this workspace intentionally compiles without DOM libs, the public selected-file type is `NDropzoneFile`, a structural file-compatible type with `name`, `size`, and `type`.
-
-## Accessibility
-
-The component renders a real `<input type="file">` and a real button for browse. Users are not forced to rely on drag and drop.
-
-## SSR Safety
-
-Drag/drop and file input data are only read from user events. The component does not use `window`, `document`, selectors, object URLs, or upload services.
-
-## Known Limitations
-
-`NDropzone` does not upload files, create previews, generate thumbnails, chunk files, or talk to a backend.
-
+`NDropzone` does not upload files, create object URLs, generate thumbnails, chunk files, or call a backend. Those workflows belong in the consuming application.
