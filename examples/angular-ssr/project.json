@@ -1,0 +1,106 @@
+{
+  "name": "angular-ssr",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "prefix": "app",
+  "sourceRoot": "examples/angular-ssr/src",
+  "tags": [],
+  "targets": {
+    "build": {
+      "executor": "@angular/build:application",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "outputPath": "dist/examples/angular-ssr",
+        "browser": "examples/angular-ssr/src/main.ts",
+        "tsConfig": "examples/angular-ssr/tsconfig.app.json",
+        "assets": [
+          {
+            "glob": "**/*",
+            "input": "examples/angular-ssr/public"
+          }
+        ],
+        "styles": ["examples/angular-ssr/src/styles.css"],
+        "server": "examples/angular-ssr/src/main.server.ts",
+        "ssr": {
+          "entry": "examples/angular-ssr/src/server.ts"
+        },
+        "security": {
+          "allowedHosts": ["localhost", "127.0.0.1"]
+        },
+        "outputMode": "server"
+      },
+      "configurations": {
+        "production": {
+          "budgets": [
+            {
+              "type": "initial",
+              "maximumWarning": "500kb",
+              "maximumError": "1mb"
+            },
+            {
+              "type": "anyComponentStyle",
+              "maximumWarning": "4kb",
+              "maximumError": "8kb"
+            }
+          ],
+          "outputHashing": "all"
+        },
+        "development": {
+          "optimization": false,
+          "extractLicenses": false,
+          "sourceMap": true
+        }
+      },
+      "defaultConfiguration": "production"
+    },
+    "serve": {
+      "continuous": true,
+      "executor": "@angular/build:dev-server",
+      "configurations": {
+        "production": {
+          "buildTarget": "angular-ssr:build:production"
+        },
+        "development": {
+          "buildTarget": "angular-ssr:build:development"
+        }
+      },
+      "defaultConfiguration": "development"
+    },
+    "serve-static": {
+      "continuous": true,
+      "executor": "@nx/web:file-server",
+      "options": {
+        "buildTarget": "angular-ssr:build",
+        "staticFilePath": "dist/examples/angular-ssr/browser",
+        "spa": true
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["^build"],
+      "options": {
+        "cwd": "examples/angular-ssr",
+        "command": "tsc -p tsconfig.typecheck.json --noEmit"
+      },
+      "cache": true,
+      "outputs": []
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/scripts/ssr-audit.mjs"
+      },
+      "cache": true,
+      "outputs": []
+    },
+    "e2e": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "playwright test --config examples/angular-ssr/playwright.config.ts"
+      },
+      "cache": true,
+      "outputs": ["{workspaceRoot}/test-results", "{workspaceRoot}/playwright-report"]
+    }
+  }
+}

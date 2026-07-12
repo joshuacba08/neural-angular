@@ -1,0 +1,55 @@
+{
+  "name": "@neural/angular-ssr",
+  "version": "0.0.1",
+  "description": "Angular-first SSR, hydration, route rules, cache policy and request context helpers for Neural Angular.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Neural Angular Contributors",
+  "homepage": "https://github.com/joshuacba08/neural-angular",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/joshuacba08/neural-angular.git",
+    "directory": "packages/ssr"
+  },
+  "bugs": {
+    "url": "https://github.com/joshuacba08/neural-angular/issues"
+  },
+  "keywords": [
+    "angular",
+    "ssr",
+    "ssg",
+    "hydration",
+    "transfer-cache",
+    "server-rendering",
+    "neural"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "files": [
+    "dist/fesm2022",
+    "dist/types",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/types/neural-angular-ssr.d.ts",
+      "default": "./dist/fesm2022/neural-angular-ssr.mjs"
+    },
+    "./cache": {
+      "types": "./dist/types/neural-angular-ssr-cache.d.ts",
+      "default": "./dist/fesm2022/neural-angular-ssr-cache.mjs"
+    },
+    "./testing": {
+      "types": "./dist/types/neural-angular-ssr-testing.d.ts",
+      "default": "./dist/fesm2022/neural-angular-ssr-testing.mjs"
+    }
+  },
+  "peerDependencies": {
+    "@angular/common": "^22.0.0",
+    "@angular/core": "^22.0.0",
+    "@angular/platform-browser": "^22.0.0",
+    "@angular/ssr": "^22.0.0"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "name": "@neural/angular-ssr",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/ssr/src",
+  "projectType": "library",
+  "tags": ["scope:neural", "type:ssr"],
+  "targets": {
+    "build": {
+      "executor": "@nx/angular:package",
+      "options": {
+        "project": "packages/ssr/ng-package.json",
+        "tsConfig": "packages/ssr/tsconfig.lib.json"
+      },
+      "outputs": ["{projectRoot}/dist"]
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/ssr",
+        "command": "tsc -p tsconfig.lib.json --noEmit"
+      },
+      "cache": true,
+      "outputs": []
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "node tools/scripts/ssr-package-tests.mjs"
+      },
+      "cache": true,
+      "outputs": []
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/scripts/ssr-audit.mjs"
+      },
+      "cache": true,
+      "outputs": []
+    },
+    "api-check": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm nx run @neural/angular-ssr:typecheck"
+      },
+      "cache": true,
+      "outputs": []
+    }
+  }
+}
