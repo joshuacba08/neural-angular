@@ -83,40 +83,99 @@ These are production MDX docs files you can study as reference:
 
 Standalone Markdown docs (used outside Storybook, e.g. GitHub, external sites):
 
+### Core
+
 - [button.md](./button.md)
 - [card.md](./card.md)
 - [icon.md](./icon.md)
 - [avatar.md](./avatar.md)
 - [badge.md](./badge.md)
 - [chip.md](./chip.md)
+- [alert.md](./alert.md)
+- [empty-state.md](./empty-state.md)
+- [skeleton.md](./skeleton.md)
 - [spinner.md](./spinner.md)
 - [progress.md](./progress.md)
+- [status-dot.md](./status-dot.md)
+- [theme.md](./theme.md)
+- [tokens.md](./tokens.md) - Full design token reference
+
+### Forms
+
+- [input.md](./input.md)
+- [input-number.md](./input-number.md)
+- [input-otp.md](./input-otp.md)
+- [input-mask.md](./input-mask.md)
+- [input-group.md](./input-group.md)
+- [icon-field.md](./icon-field.md)
+- [float-label.md](./float-label.md)
+- [password.md](./password.md)
+- [textarea.md](./textarea.md)
+- [select.md](./select.md)
+- [select-button.md](./select-button.md)
+- [multi-select.md](./multi-select.md)
+- [autocomplete.md](./autocomplete.md)
+- [listbox.md](./listbox.md)
+- [datepicker.md](./datepicker.md)
+- [color-picker.md](./color-picker.md)
+- [rating.md](./rating.md)
+- [slider.md](./slider.md)
+- [switch.md](./switch.md)
+- [toggle-button.md](./toggle-button.md)
+
+### Navigation And Layout
+
+- [shell.md](./shell.md)
+- [sidebar.md](./sidebar.md)
+- [toolbar.md](./toolbar.md)
+- [tabs.md](./tabs.md)
+- [stepper.md](./stepper.md)
+- [breadcrumb.md](./breadcrumb.md)
+- [accordion.md](./accordion.md)
+- [split-view.md](./split-view.md)
+- [page-header.md](./page-header.md)
+- [command-bar.md](./command-bar.md)
+- [command-palette.md](./command-palette.md)
+- [speed-dial.md](./speed-dial.md)
+
+### Overlays
+
 - [dialog.md](./dialog.md)
 - [drawer.md](./drawer.md)
 - [toast.md](./toast.md)
 - [tooltip.md](./tooltip.md)
-- [tabs.md](./tabs.md)
-- [stepper.md](./stepper.md)
-- [table.md](./table.md)
-- [sidebar.md](./sidebar.md)
-- [shell.md](./shell.md)
-- [toolbar.md](./toolbar.md)
-- [input.md](./input.md)
-- [select.md](./select.md)
-- [textarea.md](./textarea.md)
 - [popover.md](./popover.md)
+- [panel-popover.md](./panel-popover.md)
 - [overlay.md](./overlay.md)
+
+### Data And Workflow
+
+- [table.md](./table.md)
 - [data-view.md](./data-view.md)
 - [data-card.md](./data-card.md)
 - [stat-card.md](./stat-card.md)
 - [metric-card.md](./metric-card.md)
-- [empty-state.md](./empty-state.md)
 - [timeline.md](./timeline.md)
-- [voice-orb.md](./voice-orb.md)
-- [glow-fx.md](./glow-fx.md)
+- [tree.md](./tree.md)
+- [org-chart.md](./org-chart.md)
+- [pick-list.md](./pick-list.md)
+- [job-card.md](./job-card.md)
+- [split-button.md](./split-button.md)
+
+### Media And AI
+
+- [media.md](./media.md)
+- [media-preview.md](./media-preview.md)
+- [file-card.md](./file-card.md)
+- [dropzone.md](./dropzone.md)
 - [image-compare.md](./image-compare.md)
+- [prompt-input.md](./prompt-input.md)
+- [chat.md](./chat.md)
 - [streaming-text.md](./streaming-text.md)
-- [tokens.md](./tokens.md) — Full design token reference
+- [voice-orb.md](./voice-orb.md)
+- [ai-pipeline.md](./ai-pipeline.md)
+- [ai.md](./ai.md)
+- [glow-fx.md](./glow-fx.md)
 
 ---
 

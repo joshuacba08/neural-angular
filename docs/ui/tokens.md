@@ -194,7 +194,7 @@ The file includes legacy aliases:
 - Prefer stable semantic names such as `--n-color-primary`, `--n-color-secondary`, `--n-surface-base`, and `--n-border-subtle` for public UI package tokens.
 - Keep imported `--nn-*` tokens as a compatibility or internal source layer during migration.
 - Remove or quarantine legacy aliases before exposing a public API.
-- Add explicit light/dark theme layers before implementing `NThemeProvider`.
+- Keep explicit light/dark theme layers aligned with `provideNeuralTheme()` and `NeuralThemeService`.
 
 ## Initial Package Migration
 

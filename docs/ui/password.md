@@ -1,0 +1,56 @@
+# NPassword
+
+`NPassword` is a password field with visibility controls and optional strength feedback. Use it for authentication, account setup, and credential forms.
+
+## Status
+
+| Item             | Status                                           |
+| ---------------- | ------------------------------------------------ |
+| Package          | `@neuralangular/angular-ui@0.1.2`                |
+| Public import    | Root package entry only                          |
+| Component status | Shipped                                          |
+| Source           | `packages/ui/src/password/password.component.ts` |
+
+## Import
+
+```ts
+import { NPassword } from '@neuralangular/angular-ui';
+```
+
+Per-component subpath imports are not part of the published export map in `0.1.2`.
+
+## API
+
+| Input          | Type                   | Default     | Description                       |
+| -------------- | ---------------------- | ----------- | --------------------------------- |
+| `label`        | `string \| undefined`  | `undefined` | Optional field label.             |
+| `hint`         | `string \| undefined`  | `undefined` | Helper text.                      |
+| `error`        | `string \| undefined`  | `undefined` | Error message.                    |
+| `placeholder`  | `string \| undefined`  | `undefined` | Placeholder text.                 |
+| `value`        | `string`               | `''`        | Current password value.           |
+| `size`         | `'sm' \| 'md' \| 'lg'` | `'md'`      | Control size.                     |
+| `disabled`     | `boolean`              | `false`     | Disables the control.             |
+| `required`     | `boolean`              | `false`     | Marks the control as required.    |
+| `showStrength` | `boolean`              | `true`      | Shows password strength feedback. |
+
+| Output        | Payload  | Description                     |
+| ------------- | -------- | ------------------------------- |
+| `valueChange` | `string` | Emitted when the value changes. |
+
+## Example
+
+```html
+<n-password
+  label="Password"
+  hint="Use at least 12 characters."
+  [required]="true"
+  [value]="password"
+  (valueChange)="password = $event"
+/>
+```
+
+## Accessibility Notes
+
+- Do not rely on strength labels as the only password policy explanation.
+- Keep server-side password validation authoritative.
+- Use `error` for actionable, user-safe feedback only.

@@ -1,0 +1,52 @@
+# NInputOtp
+
+`NInputOtp` captures short one-time codes with a fixed number of cells. It is intended for verification, login, device pairing, and invite-code flows.
+
+## Status
+
+| Item             | Status                                             |
+| ---------------- | -------------------------------------------------- |
+| Package          | `@neuralangular/angular-ui@0.1.2`                  |
+| Public import    | Root package entry only                            |
+| Component status | Shipped                                            |
+| Source           | `packages/ui/src/input-otp/input-otp.component.ts` |
+
+## Import
+
+```ts
+import { NInputOtp } from '@neuralangular/angular-ui';
+```
+
+Per-component subpath imports are not part of the published export map in `0.1.2`.
+
+## API
+
+| Input         | Type      | Default           | Description                       |
+| ------------- | --------- | ----------------- | --------------------------------- |
+| `length`      | `number`  | `6`               | Number of code cells.             |
+| `value`       | `string`  | `''`              | Current code value.               |
+| `disabled`    | `boolean` | `false`           | Disables entry.                   |
+| `placeholder` | `string`  | `'·'`             | Placeholder shown in empty cells. |
+| `ariaLabel`   | `string`  | `'One-time code'` | Accessible label.                 |
+
+| Output        | Payload  | Description                              |
+| ------------- | -------- | ---------------------------------------- |
+| `valueChange` | `string` | Emitted when the code changes.           |
+| `completed`   | `string` | Emitted when all cells have been filled. |
+
+## Example
+
+```html
+<n-input-otp
+  [length]="6"
+  [value]="code"
+  (valueChange)="code = $event"
+  (completed)="verifyCode($event)"
+/>
+```
+
+## Accessibility Notes
+
+- Provide nearby text explaining where the code was sent.
+- Use `completed` for convenience, but still allow manual submit.
+- Keep errors outside the component in a live validation region when needed.

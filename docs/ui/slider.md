@@ -1,0 +1,56 @@
+# NSlider
+
+`NSlider` adjusts a bounded numeric value along a horizontal range. Use it for filters, thresholds, creative controls, and settings where relative position matters.
+
+## Status
+
+| Item             | Status                                       |
+| ---------------- | -------------------------------------------- |
+| Package          | `@neuralangular/angular-ui@0.1.2`            |
+| Public import    | Root package entry only                      |
+| Component status | Shipped                                      |
+| Source           | `packages/ui/src/slider/slider.component.ts` |
+
+## Import
+
+```ts
+import { NSlider } from '@neuralangular/angular-ui';
+```
+
+Per-component subpath imports are not part of the published export map in `0.1.2`.
+
+## API
+
+| Input       | Type                                     | Default     | Description               |
+| ----------- | ---------------------------------------- | ----------- | ------------------------- |
+| `label`     | `string \| undefined`                    | `undefined` | Optional label.           |
+| `value`     | `number`                                 | `0`         | Current value.            |
+| `min`       | `number`                                 | `0`         | Minimum value.            |
+| `max`       | `number`                                 | `100`       | Maximum value.            |
+| `step`      | `number`                                 | `1`         | Step interval.            |
+| `showValue` | `boolean`                                | `true`      | Shows current value text. |
+| `disabled`  | `boolean`                                | `false`     | Disables interaction.     |
+| `color`     | `'primary' \| 'secondary' \| 'tertiary'` | `'primary'` | Track accent color.       |
+
+| Output        | Payload  | Description                     |
+| ------------- | -------- | ------------------------------- |
+| `valueChange` | `number` | Emitted when the value changes. |
+
+## Example
+
+```html
+<n-slider
+  label="Creativity"
+  [min]="0"
+  [max]="1"
+  [step]="0.05"
+  [value]="temperature"
+  (valueChange)="temperature = $event"
+/>
+```
+
+## Notes
+
+- Use `NInputNumber` when exact typed values are more important.
+- Keep ranges and units visible near the control.
+- Avoid sliders for values with hidden or surprising consequences.
