@@ -8,7 +8,7 @@ import {
   neuralRoute,
   provideNeuralHydration,
   provideNeuralServerRendering,
-} from '@neural/angular-ssr';
+} from '@neuralangular/angular-ssr';
 ```
 
 ### Routes
@@ -61,7 +61,7 @@ export type NeuralSsrCompatibility =
 ## Cache Entry Point
 
 ```ts
-import { neuralCache, serializeCacheControl } from '@neural/angular-ssr/cache';
+import { neuralCache, serializeCacheControl } from '@neuralangular/angular-ssr/cache';
 ```
 
 Presets:
@@ -82,7 +82,7 @@ import {
   createNeuralMockRequest,
   createNeuralMockRequestContext,
   expectSafePrivateCache,
-} from '@neural/angular-ssr/testing';
+} from '@neuralangular/angular-ssr/testing';
 ```
 
 Testing helpers are intentionally small and framework-neutral so app-level SSR tests can run with Angular's official render pipeline.

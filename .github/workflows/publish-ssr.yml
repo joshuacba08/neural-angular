@@ -1,4 +1,4 @@
-name: Publish @neural/angular-ssr
+name: Publish @neuralangular/angular-ssr
 
 on:
   push:
@@ -92,6 +92,6 @@ jobs:
         if: ${{ github.event.inputs.dry_run != 'true' }}
         run: |
           VERSION=$(node -p "require('./packages/ssr/package.json').version")
-          echo "### ✅ Published @neural/angular-ssr@$VERSION" >> $GITHUB_STEP_SUMMARY
+          echo "### ✅ Published @neuralangular/angular-ssr@$VERSION" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "📦 https://www.npmjs.com/package/@neural/angular-ssr" >> $GITHUB_STEP_SUMMARY
+          echo "📦 https://www.npmjs.com/package/@neuralangular/angular-ssr" >> $GITHUB_STEP_SUMMARY

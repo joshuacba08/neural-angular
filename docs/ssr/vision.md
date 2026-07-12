@@ -1,6 +1,6 @@
 # Visión del Módulo de Renderizado en Servidor (SSR)
 
-Este documento detalla los objetivos, arquitectura y especificaciones del futuro paquete `@neural/angular-ssr`, destinado a proporcionar una capa de producción nativa y simplificada sobre el motor de renderizado de Angular.
+Este documento detalla los objetivos, arquitectura y especificaciones del paquete `@neuralangular/angular-ssr`, destinado a proporcionar una capa de producción nativa y simplificada sobre el motor de renderizado de Angular.
 
 ---
 
@@ -18,7 +18,7 @@ Este documento detalla los objetivos, arquitectura y especificaciones del futuro
 El paquete permitirá definir las reglas de renderizado y caché ruta por ruta mediante una configuración unificada:
 
 ```ts
-import { defineNeuralConfig } from '@neural/angular-ssr';
+import { defineNeuralConfig } from '@neuralangular/angular-ssr';
 
 export default defineNeuralConfig({
   routes: {
@@ -51,11 +51,11 @@ export default defineNeuralConfig({
 
 ## 3. Asistentes SEO e Inyección Dinámica
 
-A nivel de componente Angular, `@neural/angular-ssr` ofrecerá servicios listos para inyectar metadatos de búsqueda directamente en el árbol DOM:
+A nivel de componente Angular, `@neuralangular/angular-ssr` ofrecerá servicios listos para inyectar metadatos de búsqueda directamente en el árbol DOM:
 
 ```ts
 import { Component, OnInit, inject } from '@angular/core';
-import { NeuralSeoService } from '@neural/angular-ssr';
+import { NeuralSeoService } from '@neuralangular/angular-ssr';
 
 @Component({
   selector: 'app-model-detail',
@@ -90,4 +90,3 @@ export class ModelDetailComponent implements OnInit {
 Para mitigar los errores de desajuste de hidratación (hydration mismatches) que ocurren cuando el servidor renderiza un HTML diferente al que inicializa el cliente:
 1.  **Detección de Plataforma:** Inclusión de proveedores inyectables seguros como `NeuralPlatform` para aislar código que manipula Canvas o APIs de Audio.
 2.  **Guards de Renderizado Diferido:** Directiva estructural `*nOnlyBrowser` que pospone la renderización del componente hijo hasta que el ciclo de hidratación cliente ha concluido de forma segura.
-

@@ -28,7 +28,7 @@ La modularidad es la regla de oro de Neural Angular. Para evitar acoplamientos i
         │                                  │
         ▼                                  ▼
 ┌──────────────────────────┐    ┌─────────────────────────┐
-│    @neural/angular-ssr   │    │ @neuralangular/angular-ui│
+│ @neuralangular/angular-ssr │    │ @neuralangular/angular-ui│
 └──────────────────────────┘    └─────────────────────────┘
 ```
 
@@ -36,17 +36,17 @@ La modularidad es la regla de oro de Neural Angular. Para evitar acoplamientos i
 *   **Propósito:** Contener todo el sistema visual, hojas de estilos, tokens de diseño y componentes autónomos de interfaz de usuario.
 *   **Regla de Dependencia:** Es el paquete base. **No puede depender de ningún otro paquete del monorepo**. Solo puede importar dependencias externas del núcleo de Angular, Material, CDK y GSAP.
 
-### 2.2 `@neural/angular-ssr` (packages/ssr)
+### 2.2 `@neuralangular/angular-ssr` (packages/ssr)
 *   **Propósito:** Proporcionar la infraestructura necesaria para renderizado en servidor (SSR), generación de sitios estáticos (SSG) e hidratación de componentes.
 *   **Regla de Dependencia:** Depende directamente del núcleo de Angular y Angular SSR. No puede depender de `@neural/angular-meta`. Puede ser consumido de manera opcional por la interfaz de usuario, pero la interfaz no depende de este de forma obligatoria.
 
 ### 2.3 `@neural/angular-meta` (packages/meta)
 *   **Propósito:** Orquestar el framework con convenciones superiores (rutas, layouts, carga de datos).
-*   **Regla de Dependencia:** Puede depender libremente de `@neural/angular-ssr` y opcionalmente integrar y configurar `@neuralangular/angular-ui`.
+*   **Regla de Dependencia:** Puede depender libremente de `@neuralangular/angular-ssr` y opcionalmente integrar y configurar `@neuralangular/angular-ui`.
 
 ### 2.4 `@neural/angular-adapters` (packages/adapters)
 *   **Propósito:** Adaptar la salida de producción del meta-framework a diferentes proveedores de hosting.
-*   **Regla de Dependencia:** Envuelve la salida del build producido por `@neural/angular-meta` y `@neural/angular-ssr` para ajustar los servidores correspondientes.
+*   **Regla de Dependencia:** Envuelve la salida del build producido por `@neural/angular-meta` y `@neuralangular/angular-ssr` para ajustar los servidores correspondientes.
 
 ---
 
@@ -65,4 +65,3 @@ El directorio [docs/design_system/](file:///C:/devfiles/personal-projects/neural
 *   Estos archivos HTML/CSS sirven únicamente como guía visual y técnica.
 *   El código de producción de Angular se escribe y empaqueta en `packages/ui/src/`.
 *   Los scripts y manipulaciones de DOM que se encuentran en dichos prototipos no deben ser copiados directamente a los componentes de Angular para evitar problemas de ciclo de vida e hidratación.
-

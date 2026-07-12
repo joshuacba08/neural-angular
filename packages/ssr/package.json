@@ -1,5 +1,5 @@
 {
-  "name": "@neural/angular-ssr",
+  "name": "@neuralangular/angular-ssr",
   "version": "0.0.1",
   "description": "Angular-first SSR, hydration, route rules, cache policy and request context helpers for Neural Angular.",
   "type": "module",
@@ -34,16 +34,16 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "types": "./dist/types/neural-angular-ssr.d.ts",
-      "default": "./dist/fesm2022/neural-angular-ssr.mjs"
+      "types": "./dist/types/neuralangular-angular-ssr.d.ts",
+      "default": "./dist/fesm2022/neuralangular-angular-ssr.mjs"
     },
     "./cache": {
-      "types": "./dist/types/neural-angular-ssr-cache.d.ts",
-      "default": "./dist/fesm2022/neural-angular-ssr-cache.mjs"
+      "types": "./dist/types/neuralangular-angular-ssr-cache.d.ts",
+      "default": "./dist/fesm2022/neuralangular-angular-ssr-cache.mjs"
     },
     "./testing": {
-      "types": "./dist/types/neural-angular-ssr-testing.d.ts",
-      "default": "./dist/fesm2022/neural-angular-ssr-testing.mjs"
+      "types": "./dist/types/neuralangular-angular-ssr-testing.d.ts",
+      "default": "./dist/fesm2022/neuralangular-angular-ssr-testing.mjs"
     }
   },
   "peerDependencies": {

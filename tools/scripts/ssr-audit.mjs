@@ -88,7 +88,7 @@ function assertUiDoesNotDependOnSsr() {
     }
 
     const source = readFileSync(file, 'utf8');
-    if (source.includes('@neural/angular-ssr')) {
+    if (source.includes('@neural/angular-ssr') || source.includes('@neuralangular/angular-ssr')) {
       throw new Error(`UI package must not import SSR package: ${normalize(relative(root, file))}`);
     }
   }

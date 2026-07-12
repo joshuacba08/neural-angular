@@ -3,7 +3,7 @@
   "compilerOptions": {
     "paths": {
       "@neural/angular-ssr": [
-        "packages/ssr/dist/types/neural-angular-ssr.d.ts"
+        "packages/ssr/dist/types/neuralangular-angular-ssr.d.ts"
       ],
       "@neural/angular-ui": [
         "packages/ui/dist/types/neuralangular-angular-ui.d.ts"

@@ -10,7 +10,7 @@ export type NeuralSsrCompatibility =
   | 'unsupported';
 ```
 
-The static audit target scans `packages/ui/src`, `packages/ssr/src` and `examples/angular-ssr/src` for browser globals, storage APIs, observers, timers, non-deterministic IDs, timestamps and `ngSkipHydration`. Findings are warnings unless they violate a hard rule such as UI importing `@neural/angular-ssr` or using `ngSkipHydration`.
+The static audit target scans `packages/ui/src`, `packages/ssr/src` and `examples/angular-ssr/src` for browser globals, storage APIs, observers, timers, non-deterministic IDs, timestamps and `ngSkipHydration`. Findings are warnings unless they violate a hard rule such as UI importing the SSR package or using `ngSkipHydration`.
 
 | Public UI export | Compatibility | Notes |
 |---|---|---|
@@ -91,4 +91,4 @@ The static audit target scans `packages/ui/src`, `packages/ssr/src` and `example
 | `tree` | progressive | Tree markup is stable; expand/collapse hydrates. |
 | `voice-orb` | client-only | Audio/speech animation behavior requires browser activation. |
 
-No UI component may import `@neural/angular-ssr`. UI remains independently SSR-safe through Angular platform primitives, guarded browser-only effects and stable placeholders.
+No UI component may import the SSR package. UI remains independently SSR-safe through Angular platform primitives, guarded browser-only effects and stable placeholders.

@@ -7,7 +7,7 @@ Este documento establece el diseño y la dirección técnica de `@neural/angular
 ## 1. Filosofía de Diseño
 
 El meta-framework de Neural Angular no busca reemplazar el CLI ni el compilador nativo de Angular. Sus pilares son:
-*   **Adopción Opt-in:** Las aplicaciones creadas en el ecosistema pueden prescindir de esta capa y utilizar únicamente el sistema visual de `@neuralangular/angular-ui` y el motor de `@neural/angular-ssr`.
+*   **Adopción Opt-in:** Las aplicaciones creadas en el ecosistema pueden prescindir de esta capa y utilizar únicamente el sistema visual de `@neuralangular/angular-ui` y el motor de `@neuralangular/angular-ssr`.
 *   **Cero Magia Oculta:** Las convenciones de carpetas y archivos generan código estándar de Angular (como configuraciones de `provideRouter`) tras bambalinas, el cual puede ser auditado en cualquier momento.
 *   **Enfoque Orientado al Rendimiento:** Integración nativa con las optimizaciones de carga diferida (lazy loading) e inyección de datos optimizada en el lado servidor.
 
@@ -72,4 +72,3 @@ La compilación final generará dos carpetas principales que separarán las depe
 *   `dist/server/`: El entry point del servidor Node.js/Edge listo para ejecutar los endpoints dinámicos y compilar vistas bajo demanda.
 
 Esta salida se acoplará directamente con `@neural/angular-adapters` para optimizar los binarios de salida según el hosting seleccionado.
-
