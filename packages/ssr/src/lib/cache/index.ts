@@ -1,3 +1,5 @@
+import { isDevMode } from '@angular/core';
+
 export type NeuralCachePreset =
   | 'public-static'
   | 'public-short'
@@ -5,6 +7,13 @@ export type NeuralCachePreset =
   | 'private-revalidate'
   | 'private-no-store'
   | 'immutable-asset';
+
+export type NeuralPageCachePreset = Exclude<
+  NeuralCachePreset,
+  'immutable-asset'
+>;
+
+export type NeuralAssetCachePreset = 'immutable-asset';
 
 export interface NeuralCachePolicy {
   visibility: 'public' | 'private';
@@ -20,6 +29,7 @@ export interface NeuralCachePolicy {
   lastModified?: string | Date;
   surrogateControl?: string;
   tags?: string[];
+  allowPublicCookieVary?: boolean;
 }
 
 export type NeuralCacheConfig = NeuralCachePreset | NeuralCachePolicy;
@@ -56,7 +66,6 @@ const CACHE_PRESETS: Record<NeuralCachePreset, NeuralCachePolicy> = {
   'private-no-store': {
     visibility: 'private',
     noStore: true,
-    vary: ['Cookie', 'Authorization'],
   },
   'immutable-asset': {
     visibility: 'public',
@@ -66,7 +75,9 @@ const CACHE_PRESETS: Record<NeuralCachePreset, NeuralCachePolicy> = {
   },
 };
 
-export function resolveCachePolicy(cache?: NeuralCacheConfig): NeuralCachePolicy | undefined {
+export function resolveCachePolicy(
+  cache?: NeuralCacheConfig,
+): NeuralCachePolicy | undefined {
   if (!cache) {
     return undefined;
   }
@@ -84,7 +95,11 @@ export function serializeCacheControl(cache: NeuralCachePolicy): string {
   const directives: string[] = [cache.visibility];
   pushNumberDirective(directives, 'max-age', cache.maxAge);
   pushNumberDirective(directives, 's-maxage', cache.sharedMaxAge);
-  pushNumberDirective(directives, 'stale-while-revalidate', cache.staleWhileRevalidate);
+  pushNumberDirective(
+    directives,
+    'stale-while-revalidate',
+    cache.staleWhileRevalidate,
+  );
   pushNumberDirective(directives, 'stale-if-error', cache.staleIfError);
 
   if (cache.mustRevalidate) {
@@ -98,7 +113,9 @@ export function serializeCacheControl(cache: NeuralCachePolicy): string {
   return directives.join(', ');
 }
 
-export function cachePolicyToHeaders(cache?: NeuralCacheConfig): NeuralResolvedHeaders {
+export function cachePolicyToHeaders(
+  cache?: NeuralCacheConfig,
+): NeuralResolvedHeaders {
   const policy = resolveCachePolicy(cache);
 
   if (!policy) {
@@ -115,6 +132,7 @@ export function cachePolicyToHeaders(cache?: NeuralCacheConfig): NeuralResolvedH
   }
 
   if (policy.etag) {
+    validateEtag(policy.etag);
     headers['ETag'] = policy.etag;
   }
 
@@ -156,16 +174,67 @@ export const neuralCache = {
 
 export function validateCachePolicy(cache: NeuralCachePolicy): void {
   if (cache.noStore && cache.visibility === 'public') {
-    throw new Error('Neural SSR cache policy cannot combine public visibility with no-store.');
+    throw new Error(
+      'Neural SSR cache policy cannot combine public visibility with no-store.',
+    );
+  }
+
+  if (
+    cache.visibility === 'private' &&
+    typeof cache.sharedMaxAge === 'number'
+  ) {
+    throw new Error(
+      'Neural SSR cache policy cannot combine private visibility with s-maxage.',
+    );
+  }
+
+  if (cache.noStore) {
+    for (const key of [
+      'maxAge',
+      'sharedMaxAge',
+      'staleWhileRevalidate',
+      'staleIfError',
+    ] as const) {
+      if (typeof cache[key] === 'number' && cache[key] > 0) {
+        throw new Error(
+          `Neural SSR cache policy cannot combine no-store with ${key}.`,
+        );
+      }
+    }
+  }
+
+  if (cache.mustRevalidate && cache.immutable) {
+    throw new Error(
+      'Neural SSR cache policy cannot combine must-revalidate with immutable.',
+    );
+  }
+
+  if (
+    cache.visibility === 'public' &&
+    normalizeVary(cache.vary).some(
+      (header) => header.toLowerCase() === 'cookie',
+    ) &&
+    cache.allowPublicCookieVary !== true
+  ) {
+    throw new Error(
+      'Neural SSR public cache policy cannot vary on Cookie without explicit opt-in.',
+    );
   }
 
   for (const [key, value] of Object.entries(cache)) {
     if (
-      ['maxAge', 'sharedMaxAge', 'staleWhileRevalidate', 'staleIfError'].includes(key) &&
+      [
+        'maxAge',
+        'sharedMaxAge',
+        'staleWhileRevalidate',
+        'staleIfError',
+      ].includes(key) &&
       typeof value === 'number' &&
       (!Number.isInteger(value) || value < 0)
     ) {
-      throw new Error(`Neural SSR cache policy "${key}" must be a non-negative integer.`);
+      throw new Error(
+        `Neural SSR cache policy "${key}" must be a non-negative integer.`,
+      );
     }
   }
 }
@@ -175,13 +244,97 @@ export function normalizeVary(vary: string[] | undefined): string[] {
     return [];
   }
 
-  return [...new Set(vary.map((header) => header.trim()).filter(Boolean))].sort((a, b) =>
-    a.localeCompare(b),
+  return [...new Set(vary.map((header) => header.trim()).filter(Boolean))].sort(
+    (a, b) => a.localeCompare(b),
   );
 }
 
-function pushNumberDirective(directives: string[], name: string, value: number | undefined): void {
+export interface NeuralEtagOptions {
+  strength?: 'weak' | 'strong';
+}
+
+export async function createNeuralEtag(
+  body: string | ArrayBuffer | ArrayBufferView,
+  options: NeuralEtagOptions = {},
+): Promise<string> {
+  const bytes = toBytes(body);
+  const digest = await globalThis.crypto?.subtle?.digest(
+    'SHA-256',
+    toDigestBuffer(bytes),
+  );
+  const hash = digest
+    ? toBase64Url(new Uint8Array(digest))
+    : fallbackHash(bytes).toString(36);
+  const tag = `"${hash}"`;
+
+  return options.strength === 'strong' ? tag : `W/${tag}`;
+}
+
+export function validateEtag(etag: string): void {
+  if (!/^(?:W\/)?"[\x21\x23-\x7E]*"$/.test(etag)) {
+    throw new Error('Neural SSR ETag value is invalid.');
+  }
+}
+
+export function warnIfAssetCacheUsedForPage(
+  cache: NeuralCacheConfig | undefined,
+): void {
+  if (cache === 'immutable-asset' && isDevModeEnabled()) {
+    console.warn(
+      'Neural SSR cache preset "immutable-asset" is intended for fingerprinted assets, not HTML routes.',
+    );
+  }
+}
+
+function pushNumberDirective(
+  directives: string[],
+  name: string,
+  value: number | undefined,
+): void {
   if (typeof value === 'number') {
     directives.push(`${name}=${value}`);
   }
+}
+
+function toBytes(body: string | ArrayBuffer | ArrayBufferView): Uint8Array {
+  if (typeof body === 'string') {
+    return new TextEncoder().encode(body);
+  }
+
+  if (body instanceof ArrayBuffer) {
+    return new Uint8Array(body);
+  }
+
+  return new Uint8Array(body.buffer, body.byteOffset, body.byteLength);
+}
+
+function toDigestBuffer(bytes: Uint8Array): ArrayBuffer {
+  return bytes.buffer.slice(
+    bytes.byteOffset,
+    bytes.byteOffset + bytes.byteLength,
+  ) as ArrayBuffer;
+}
+
+function toBase64Url(bytes: Uint8Array): string {
+  let binary = '';
+  for (const byte of bytes) {
+    binary += String.fromCharCode(byte);
+  }
+
+  return btoa(binary)
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
+    .replaceAll('=', '');
+}
+
+function fallbackHash(bytes: Uint8Array): number {
+  let hash = 5381;
+  for (const byte of bytes) {
+    hash = (hash * 33) ^ byte;
+  }
+  return hash >>> 0;
+}
+
+function isDevModeEnabled(): boolean {
+  return isDevMode();
 }

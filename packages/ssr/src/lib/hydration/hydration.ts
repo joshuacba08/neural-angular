@@ -1,4 +1,7 @@
-import type { HttpRequest, HttpTransferCacheOptions } from '@angular/common/http';
+import type {
+  HttpRequest,
+  HttpTransferCacheOptions,
+} from '@angular/common/http';
 import type { EnvironmentProviders } from '@angular/core';
 import {
   provideClientHydration,
@@ -28,10 +31,21 @@ const TRANSFER_CACHE_HEADER_ALLOWLIST = new Set([
   'last-modified',
 ]);
 
-export function provideNeuralHydration(options: NeuralHydrationOptions = {}): EnvironmentProviders {
+export const NEVER_TRANSFER_HEADERS = new Set([
+  'authorization',
+  'proxy-authorization',
+  'cookie',
+  'set-cookie',
+  'x-api-key',
+  'x-auth-token',
+]);
+
+export function provideNeuralHydration(
+  options: NeuralHydrationOptions = {},
+): EnvironmentProviders {
   const features = [];
 
-  if (options.eventReplay !== false) {
+  if (options.eventReplay === true) {
     features.push(withEventReplay());
   }
 
@@ -42,7 +56,11 @@ export function provideNeuralHydration(options: NeuralHydrationOptions = {}): En
   if (options.transferCache?.disabled) {
     features.push(withNoHttpTransferCache());
   } else if (options.transferCache) {
-    features.push(withHttpTransferCacheOptions(toAngularTransferCacheOptions(options.transferCache)));
+    features.push(
+      withHttpTransferCacheOptions(
+        toAngularTransferCacheOptions(options.transferCache),
+      ),
+    );
   }
 
   return provideClientHydration(...features);
@@ -54,9 +72,12 @@ export function toAngularTransferCacheOptions(
   return {
     includeHeaders: sanitizeTransferCacheHeaders(config.includeHeaders),
     includePostRequests: config.includePostRequests ?? false,
-    includeRequestsWithAuthHeaders: config.includeAuthenticatedRequests ?? false,
+    includeRequestsWithAuthHeaders:
+      config.includeAuthenticatedRequests ?? false,
     filter: (request) => {
-      if (!isPublicTransferCacheMethod(request.method, config.includePostRequests)) {
+      if (
+        !isPublicTransferCacheMethod(request.method, config.includePostRequests)
+      ) {
         return false;
       }
 
@@ -69,9 +90,16 @@ export function toAngularTransferCacheOptions(
   };
 }
 
-function isPublicTransferCacheMethod(method: string, includePostRequests: boolean | undefined): boolean {
+function isPublicTransferCacheMethod(
+  method: string,
+  includePostRequests: boolean | undefined,
+): boolean {
   const normalized = method.toUpperCase();
-  return normalized === 'GET' || normalized === 'HEAD' || (includePostRequests === true && normalized === 'POST');
+  return (
+    normalized === 'GET' ||
+    normalized === 'HEAD' ||
+    (includePostRequests === true && normalized === 'POST')
+  );
 }
 
 function hasAuthHeaders(request: HttpRequest<unknown>): boolean {
@@ -84,12 +112,29 @@ function hasAuthHeaders(request: HttpRequest<unknown>): boolean {
   );
 }
 
-export function sanitizeTransferCacheHeaders(headers: readonly string[] | undefined): string[] | undefined {
+export function sanitizeTransferCacheHeaders(
+  headers: readonly string[] | undefined,
+): string[] | undefined {
   if (!headers) {
     return undefined;
   }
 
-  return [...new Set(headers.map((header) => header.trim()).filter(Boolean))]
-    .filter((header) => TRANSFER_CACHE_HEADER_ALLOWLIST.has(header.toLowerCase()))
+  const normalizedHeaders = [
+    ...new Set(headers.map((header) => header.trim()).filter(Boolean)),
+  ];
+  const deniedHeader = normalizedHeaders.find((header) =>
+    NEVER_TRANSFER_HEADERS.has(header.toLowerCase()),
+  );
+
+  if (deniedHeader) {
+    throw new Error(
+      `Neural SSR Transfer Cache cannot include sensitive header "${deniedHeader}".`,
+    );
+  }
+
+  return normalizedHeaders
+    .filter((header) =>
+      TRANSFER_CACHE_HEADER_ALLOWLIST.has(header.toLowerCase()),
+    )
     .sort((a, b) => a.localeCompare(b));
 }

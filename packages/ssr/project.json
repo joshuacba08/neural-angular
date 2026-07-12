@@ -41,10 +41,20 @@
     },
     "api-check": {
       "executor": "nx:run-commands",
+      "dependsOn": ["build"],
       "options": {
-        "command": "pnpm nx run @neural/angular-ssr:typecheck"
+        "command": "node tools/scripts/ssr-api-check.mjs"
       },
       "cache": true,
+      "outputs": []
+    },
+    "external-check": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "node tools/scripts/ssr-external-consumer-check.mjs"
+      },
+      "cache": false,
       "outputs": []
     }
   }

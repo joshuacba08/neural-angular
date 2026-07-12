@@ -1,4 +1,10 @@
-import { InjectionToken, makeEnvironmentProviders, type EnvironmentProviders } from '@angular/core';
+import {
+  inject,
+  InjectionToken,
+  makeEnvironmentProviders,
+  REQUEST,
+  type EnvironmentProviders,
+} from '@angular/core';
 
 export interface NeuralRequestContext {
   id: string;
@@ -10,46 +16,80 @@ export interface NeuralRequestContext {
   trustedProxy: boolean;
 }
 
+export type NeuralProxyHeader =
+  | 'x-forwarded-host'
+  | 'x-forwarded-proto'
+  | 'x-forwarded-port';
+
+export type NeuralProxyTrust =
+  | false
+  | true
+  | {
+      headers: NeuralProxyHeader[];
+      trustedHops?: number;
+    };
+
 export interface NeuralRequestContextOptions {
   request: Request;
   allowedHosts?: readonly string[];
-  trustProxyHeaders?: boolean;
+  trustProxyHeaders?: NeuralProxyTrust;
   canonicalOrigin?: string;
   locale?: string;
   requestId?: string;
 }
 
-export const NEURAL_REQUEST_CONTEXT = new InjectionToken<NeuralRequestContext>(
-  'NEURAL_REQUEST_CONTEXT',
-);
+export const NEURAL_REQUEST_CONTEXT =
+  new InjectionToken<NeuralRequestContext | null>('NEURAL_REQUEST_CONTEXT', {
+    factory: () => null,
+  });
 
-let fallbackRequestId = 0;
-
-export function createNeuralRequestContext(options: NeuralRequestContextOptions): NeuralRequestContext {
+export function createNeuralRequestContext(
+  options: NeuralRequestContextOptions,
+): NeuralRequestContext {
   const url = new URL(options.request.url);
-  const forwardedHost = options.request.headers.get('x-forwarded-host');
-  const forwardedProto = options.request.headers.get('x-forwarded-proto');
-  const host = options.trustProxyHeaders && forwardedHost ? forwardedHost : url.host;
-  const protocol =
-    options.trustProxyHeaders && forwardedProto === 'https' ? 'https:' : url.protocol;
+  const proxyPolicy = normalizeProxyTrust(options.trustProxyHeaders);
+  const directHost = normalizeAndValidateHost(url.host);
+  const forwardedHost = readTrustedProxyHeader(
+    options.request,
+    'x-forwarded-host',
+    proxyPolicy,
+  );
+  const forwardedProto = readTrustedProxyHeader(
+    options.request,
+    'x-forwarded-proto',
+    proxyPolicy,
+  );
+  const forwardedPort = readTrustedProxyHeader(
+    options.request,
+    'x-forwarded-port',
+    proxyPolicy,
+  );
+  const host = forwardedHost
+    ? normalizeAndValidateHost(withForwardedPort(forwardedHost, forwardedPort))
+    : directHost;
+  const protocol = normalizeProtocol(forwardedProto ?? url.protocol);
 
   assertAllowedHost(host, options.allowedHosts);
 
-  const origin = options.canonicalOrigin ?? `${protocol}//${host}`;
+  const origin = options.canonicalOrigin
+    ? normalizeAndValidateCanonicalOrigin(options.canonicalOrigin)
+    : `${protocol}//${host}`;
 
   return {
-    id: options.requestId ?? createRequestId(),
+    id: options.requestId ?? createRequestId(options.request),
     url,
     origin,
     host,
-    protocol: protocol === 'https:' ? 'https:' : 'http:',
-    locale: options.locale ?? options.request.headers.get('accept-language')?.split(',')[0],
-    trustedProxy: options.trustProxyHeaders === true,
+    protocol,
+    locale:
+      options.locale ??
+      options.request.headers.get('accept-language')?.split(',')[0],
+    trustedProxy: proxyPolicy.enabled,
   };
 }
 
 export function provideNeuralRequestContext(
-  context: NeuralRequestContext,
+  context: NeuralRequestContext | null,
 ): EnvironmentProviders {
   return makeEnvironmentProviders([
     {
@@ -59,18 +99,314 @@ export function provideNeuralRequestContext(
   ]);
 }
 
-function assertAllowedHost(host: string, allowedHosts: readonly string[] | undefined): void {
+export function provideNeuralRequestContextFactory(
+  options: Omit<NeuralRequestContextOptions, 'request'> = {},
+): EnvironmentProviders {
+  return makeEnvironmentProviders([
+    {
+      provide: NEURAL_REQUEST_CONTEXT,
+      useFactory: () => {
+        const request = inject(REQUEST, { optional: true });
+        return request
+          ? createNeuralRequestContext({ ...options, request })
+          : null;
+      },
+    },
+  ]);
+}
+
+export function injectNeuralRequestContext(): NeuralRequestContext | null {
+  return inject(NEURAL_REQUEST_CONTEXT);
+}
+
+export function injectRequiredNeuralRequestContext(): NeuralRequestContext {
+  const context = injectNeuralRequestContext();
+
+  if (!context) {
+    throw new Error(
+      'NEURAL_REQUEST_CONTEXT is only available during server rendering.',
+    );
+  }
+
+  return context;
+}
+
+interface NormalizedProxyTrust {
+  enabled: boolean;
+  headers: Set<NeuralProxyHeader>;
+  trustedHops?: number;
+}
+
+function normalizeProxyTrust(
+  trust: NeuralProxyTrust | undefined,
+): NormalizedProxyTrust {
+  if (!trust) {
+    return { enabled: false, headers: new Set() };
+  }
+
+  if (trust === true) {
+    return {
+      enabled: true,
+      headers: new Set([
+        'x-forwarded-host',
+        'x-forwarded-proto',
+        'x-forwarded-port',
+      ]),
+    };
+  }
+
+  if (
+    typeof trust.trustedHops === 'number' &&
+    (!Number.isInteger(trust.trustedHops) || trust.trustedHops < 1)
+  ) {
+    throw new Error(
+      'Neural SSR trusted proxy hops must be a positive integer.',
+    );
+  }
+
+  return {
+    enabled: true,
+    headers: new Set(trust.headers),
+    trustedHops: trust.trustedHops,
+  };
+}
+
+function readTrustedProxyHeader(
+  request: Request,
+  header: NeuralProxyHeader,
+  policy: NormalizedProxyTrust,
+): string | undefined {
+  if (!policy.enabled || !policy.headers.has(header)) {
+    return undefined;
+  }
+
+  const value = request.headers.get(header);
+  if (!value) {
+    return undefined;
+  }
+
+  assertHeaderValueIsSafe(value, header);
+  const values = value
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+
+  if (values.length === 0) {
+    throw new Error(`Neural SSR proxy header "${header}" is empty.`);
+  }
+
+  if (values.length > 1 && !policy.trustedHops) {
+    throw new Error(
+      `Neural SSR proxy header "${header}" contains multiple values without trustedHops.`,
+    );
+  }
+
+  const index = policy.trustedHops ? values.length - policy.trustedHops : 0;
+  if (index < 0 || index >= values.length) {
+    throw new Error(
+      `Neural SSR proxy header "${header}" does not contain enough trusted hops.`,
+    );
+  }
+
+  return values[index];
+}
+
+function assertHeaderValueIsSafe(value: string, name: string): void {
+  if (/[\r\n\0]/.test(value)) {
+    throw new Error(
+      `Neural SSR proxy header "${name}" contains invalid control characters.`,
+    );
+  }
+}
+
+function withForwardedPort(host: string, port: string | undefined): string {
+  if (!port) {
+    return host;
+  }
+
+  if (host.startsWith('[')) {
+    const end = host.indexOf(']');
+    return end === -1 || host.slice(end + 1).includes(':')
+      ? host
+      : `${host}:${port}`;
+  }
+
+  return host.includes(':') ? host : `${host}:${port}`;
+}
+
+function normalizeAndValidateCanonicalOrigin(origin: string): string {
+  if (/[\r\n\0]/.test(origin)) {
+    throw new Error(
+      'Neural SSR canonicalOrigin contains invalid control characters.',
+    );
+  }
+
+  const parsed = new URL(origin);
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error('Neural SSR canonicalOrigin must use http or https.');
+  }
+
+  if (
+    parsed.username ||
+    parsed.password ||
+    parsed.pathname !== '/' ||
+    parsed.search ||
+    parsed.hash
+  ) {
+    throw new Error(
+      'Neural SSR canonicalOrigin must be an origin without credentials, path, query or fragment.',
+    );
+  }
+
+  return `${parsed.protocol}//${normalizeAndValidateHost(parsed.host)}`;
+}
+
+function normalizeProtocol(protocol: string): 'http:' | 'https:' {
+  if (/[\r\n\0]/.test(protocol)) {
+    throw new Error('Neural SSR protocol contains invalid control characters.');
+  }
+
+  const normalized = protocol.endsWith(':')
+    ? protocol.toLowerCase()
+    : `${protocol.toLowerCase()}:`;
+  if (normalized !== 'http:' && normalized !== 'https:') {
+    throw new Error('Neural SSR protocol must be http or https.');
+  }
+
+  return normalized;
+}
+
+export function normalizeAndValidateHost(host: string): string {
+  const normalized = host.trim().toLowerCase();
+
+  if (!normalized) {
+    throw new Error('Neural SSR host cannot be empty.');
+  }
+
+  if (normalized.length > 253) {
+    throw new Error('Neural SSR host exceeds the maximum length.');
+  }
+
+  if (/[\r\n\0]/.test(normalized)) {
+    throw new Error('Neural SSR host contains invalid control characters.');
+  }
+
+  if (/[\s/@]/.test(normalized)) {
+    throw new Error('Neural SSR host contains invalid characters.');
+  }
+
+  if (normalized.includes('://')) {
+    throw new Error('Neural SSR host must not include a protocol.');
+  }
+
+  if (normalized.endsWith('.')) {
+    throw new Error('Neural SSR host must not include a trailing dot.');
+  }
+
+  const parsed = parseHostAndPort(normalized);
+  validateHostname(parsed.hostname);
+
+  return parsed.port ? `${parsed.hostname}:${parsed.port}` : parsed.hostname;
+}
+
+function parseHostAndPort(host: string): { hostname: string; port?: string } {
+  if (host.startsWith('[')) {
+    const end = host.indexOf(']');
+    if (end === -1) {
+      throw new Error('Neural SSR IPv6 host is missing a closing bracket.');
+    }
+
+    const hostname = host.slice(0, end + 1);
+    const rest = host.slice(end + 1);
+    if (rest && !rest.startsWith(':')) {
+      throw new Error(
+        'Neural SSR IPv6 host contains invalid trailing content.',
+      );
+    }
+
+    return { hostname, port: rest ? validatePort(rest.slice(1)) : undefined };
+  }
+
+  const colonCount = (host.match(/:/g) ?? []).length;
+  if (colonCount > 1) {
+    throw new Error('Neural SSR IPv6 hosts must be bracketed.');
+  }
+
+  if (colonCount === 1) {
+    const [hostname, port] = host.split(':');
+    return { hostname, port: validatePort(port) };
+  }
+
+  return { hostname: host };
+}
+
+function validateHostname(hostname: string): void {
+  if (hostname.startsWith('[') && hostname.endsWith(']')) {
+    const value = hostname.slice(1, -1);
+    if (!/^[0-9a-f:.]+$/i.test(value) || !value.includes(':')) {
+      throw new Error('Neural SSR IPv6 host is invalid.');
+    }
+    return;
+  }
+
+  if (!/^[a-z0-9.-]+$/.test(hostname)) {
+    throw new Error('Neural SSR hostname contains invalid characters.');
+  }
+
+  if (
+    hostname
+      .split('.')
+      .some(
+        (label) =>
+          !label ||
+          label.length > 63 ||
+          label.startsWith('-') ||
+          label.endsWith('-'),
+      )
+  ) {
+    throw new Error('Neural SSR hostname is invalid.');
+  }
+}
+
+function validatePort(port: string): string {
+  if (!/^\d+$/.test(port)) {
+    throw new Error('Neural SSR port is invalid.');
+  }
+
+  const value = Number(port);
+  if (value < 1 || value > 65535) {
+    throw new Error('Neural SSR port is out of range.');
+  }
+
+  return String(value);
+}
+
+function assertAllowedHost(
+  host: string,
+  allowedHosts: readonly string[] | undefined,
+): void {
   if (!allowedHosts || allowedHosts.length === 0) {
     return;
   }
 
-  if (!allowedHosts.includes(host)) {
+  const normalizedAllowedHosts = allowedHosts.map((allowedHost) =>
+    normalizeAndValidateHost(allowedHost),
+  );
+
+  if (!normalizedAllowedHosts.includes(host)) {
     throw new Error(`Host "${host}" is not allowed by Neural SSR.`);
   }
 }
 
-function createRequestId(): string {
+function createRequestId(request: Request): string {
   const random = globalThis.crypto?.randomUUID?.();
-  fallbackRequestId += 1;
-  return random ?? `req_${fallbackRequestId.toString(36)}`;
+  return random ?? `req_${hashString(request.url).toString(36)}`;
+}
+
+function hashString(value: string): number {
+  let hash = 5381;
+  for (let index = 0; index < value.length; index += 1) {
+    hash = (hash * 33) ^ value.charCodeAt(index);
+  }
+  return hash >>> 0;
 }

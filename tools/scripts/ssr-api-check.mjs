@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const root = process.cwd();
+const typesDir = join(root, 'packages/ssr/dist/types');
+const main = readTypeFile('neuralangular-angular-ssr.d.ts');
+const cache = readTypeFile('neuralangular-angular-ssr-cache.d.ts');
+const testing = readTypeFile('neuralangular-angular-ssr-testing.d.ts');
+
+for (const exportName of [
+  'provideNeuralServerRuntime',
+  'provideNeuralServerRendering',
+  'provideNeuralHydration',
+  'defineNeuralServerRoutes',
+  'neuralRoute',
+  'normalizeNeuralServerPath',
+  'NEURAL_REQUEST_CONTEXT',
+  'injectNeuralRequestContext',
+  'injectRequiredNeuralRequestContext',
+  'createNeuralRequestContext',
+  'NeuralProxyTrust',
+  'createNeuralEtag',
+  'NeuralPageCachePreset',
+  'NeuralAssetCachePreset',
+]) {
+  assert.ok(
+    main.includes(exportName),
+    `Main SSR API is missing ${exportName}.`,
+  );
+}
+
+assert.ok(
+  main.includes('@deprecated') && main.includes('provideNeuralServerRuntime'),
+  'Deprecated rendering API must keep a migration hint.',
+);
+
+for (const exportName of [
+  'cachePolicyToHeaders',
+  'serializeCacheControl',
+  'validateCachePolicy',
+  'normalizeVary',
+  'createNeuralEtag',
+  'NeuralPageCachePreset',
+  'NeuralAssetCachePreset',
+]) {
+  assert.ok(cache.includes(exportName), `Cache API is missing ${exportName}.`);
+}
+
+for (const exportName of [
+  'createNeuralMockRequest',
+  'createNeuralMockRequestContext',
+  'expectSafePrivateCache',
+]) {
+  assert.ok(
+    testing.includes(exportName),
+    `Testing API is missing ${exportName}.`,
+  );
+}
+
+console.log('Neural SSR API check passed.');
+
+function readTypeFile(fileName) {
+  return readFileSync(join(typesDir, fileName), 'utf8');
+}

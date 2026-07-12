@@ -1,25 +1,78 @@
 # @neuralangular/angular-ui
 
-Angular-first UI system for Neural Angular.
+Angular-first UI components for Neural Angular.
 
-Current status: token foundation, a minimal Angular theme provider, Lucide icon provider, Core UI primitives, forms, feedback, layout/navigation, data display primitives, overlay/feedback primitives, media/upload primitives, and AI interaction primitives.
+`@neuralangular/angular-ui` provides standalone Angular components, design tokens, theme providers, CDK-backed overlays, Lucide icon registration, data display primitives, media helpers, and AI-oriented interaction components. The package is built to feel modern and expressive while staying close to Angular's native component model.
+
+## Status
+
+Current package version: `0.1.2`.
+
+The package currently includes:
+
+- Design tokens and theme CSS based on stable `--n-*` variables.
+- A browser-safe Angular theme provider.
+- A curated Lucide icon provider.
+- Core components such as button, card, icon, badge, chip, avatar, inputs, progress, spinner, empty state, and status dot.
+- Layout and navigation primitives such as shell, sidebar, toolbar, tabs, page header, and command bar.
+- Data display primitives such as stat cards, metric cards, data cards, timeline, table, tree, org chart, and pick list.
+- Overlay and feedback primitives built with Angular CDK.
+- Media and upload primitives.
+- AI interaction primitives such as prompt input, chat, streaming text, voice orb, and pipeline views.
+
+## Installation
+
+```bash
+pnpm add @neuralangular/angular-ui
+```
+
+Peer dependencies:
+
+- `@angular/core` `^22.0.0`
+- `@angular/common` `^22.0.0`
+- `@angular/cdk` `^22.0.0`
+- `@lucide/angular` `^1.18.0`
+- `echarts` `^6.1.0`
+
+The package declares Node `>=20`.
 
 ## Styles
 
+Import the full stylesheet once in your application styles:
+
 ```css
-@import "@neuralangular/angular-ui/styles";
+@import '@neuralangular/angular-ui/styles';
 ```
 
-This bundle includes the design tokens, the dark/light theme layers, and a base
-layer that applies the canvas background and typography to `body`.
+The full stylesheet includes:
 
-### Fonts
+- Public design tokens.
+- Dark and light theme layers.
+- Angular Material token mapping where relevant.
+- Base typography and canvas styles.
+- Utility styles.
+- Overlay styles.
 
-The `--n-font-*` tokens reference **Plus Jakarta Sans** (display/body) and
-**JetBrains Mono** (code). You must load these typefaces yourself, or the system
-falls back to `system-ui`.
+Additional CSS entry points are available:
 
-The most reliable option is a `<link>` in your app's `index.html` `<head>`:
+```css
+@import '@neuralangular/angular-ui/styles/tokens';
+@import '@neuralangular/angular-ui/styles/dark';
+@import '@neuralangular/angular-ui/styles/light';
+@import '@neuralangular/angular-ui/styles/material';
+@import '@neuralangular/angular-ui/styles/base';
+@import '@neuralangular/angular-ui/styles/fonts';
+@import '@neuralangular/angular-ui/styles/compat';
+```
+
+## Fonts
+
+The `--n-font-*` tokens are designed for:
+
+- Plus Jakarta Sans for display and body text.
+- JetBrains Mono for code and technical labels.
+
+Load the fonts in your app shell:
 
 ```html
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -30,18 +83,11 @@ The most reliable option is a `<link>` in your app's `index.html` `<head>`:
 />
 ```
 
-A CSS entry point is also provided for convenience (note: bundlers may inline or
-strip remote `@import` rules, so the `<link>` above is preferred):
+For offline or self-hosted applications, provide matching `@font-face` declarations yourself. If the fonts are not loaded, the system falls back to `system-ui`.
 
-```css
-@import "@neuralangular/angular-ui/styles/fonts";
-```
+## Theme Provider
 
-For offline or self-hosted setups, declare your own `@font-face` rules for the
-two families instead. The base `body` treatment is also available standalone via
-`@neuralangular/angular-ui/styles/base`.
-
-## Theme
+Register the theme provider in your Angular app config:
 
 ```ts
 import { provideNeuralTheme } from '@neuralangular/angular-ui';
@@ -50,19 +96,26 @@ export const appConfig = {
   providers: [
     provideNeuralTheme({
       defaultTheme: 'dark',
-      storage: false,
+      storage: true,
+      storageKey: 'n-theme-preference',
     }),
   ],
 };
 ```
 
+The provider applies `data-n-theme` in the browser. The CSS theme layers can also be controlled manually:
+
 ```html
-<body data-n-theme="dark">
+<html data-n-theme="dark">
+  ...
+</html>
 ```
 
-The provider applies `data-n-theme` to the document element in the browser. The dark theme is the primary theme for now. The light theme file exists as an explicit placeholder because the imported design reference is dark-only.
+Public tokens use the stable `--n-*` prefix. Imported `--nn-*` names are compatibility aliases from earlier design references and should not be treated as the long-term public API.
 
 ## Icons
+
+Register the curated Lucide icon set once:
 
 ```ts
 import { provideNeuralIcons } from '@neuralangular/angular-ui';
@@ -72,182 +125,84 @@ export const appConfig = {
 };
 ```
 
-`provideNeuralIcons` registers a curated Lucide set through `@lucide/angular`. It does not use global scripts or `window.lucide`.
+Then use `NIcon`:
 
-## Components
+```html
+<n-icon name="sparkles" />
+```
+
+The icon system uses Angular providers and `@lucide/angular`. It does not depend on global scripts or `window.lucide`.
+
+## Basic Usage
+
+All components are standalone Angular components:
+
+```ts
+import { Component } from '@angular/core';
+import { NButton, NCard, NIcon } from '@neuralangular/angular-ui';
+
+@Component({
+  selector: 'app-example',
+  standalone: true,
+  imports: [NButton, NCard, NIcon],
+  template: `
+    <n-card variant="gradient" [interactive]="true">
+      <n-card-header>
+        <n-card-title>
+          <n-icon name="sparkles" size="sm" />
+          Model pipeline
+        </n-card-title>
+        <n-card-description>Ready for the next run.</n-card-description>
+      </n-card-header>
+
+      <n-card-content>
+        The queue is healthy and all workers are available.
+      </n-card-content>
+
+      <n-card-footer>
+        <n-button variant="primary" size="sm">Run pipeline</n-button>
+      </n-card-footer>
+    </n-card>
+  `,
+})
+export class ExampleComponent {}
+```
+
+## Imports
+
+Published package consumers should import components from the root package entry:
 
 ```ts
 import {
-  NAvatar,
-  NAIPipeline,
-  NBadge,
   NButton,
   NCard,
-  NChat,
-  NChip,
-  NCommandBar,
-  NDataCard,
-  NDropzone,
-  NEmptyState,
-  NFileCard,
   NIcon,
-  NImageCompare,
   NInput,
-  NMediaPreview,
-  NMetricCard,
-  NPageHeader,
-  NPromptInput,
-  NProgress,
   NSelect,
-  NShell,
-  NSidebar,
-  NSidebarItem,
-  NSidebarSection,
-  NSpinner,
-  NStatCard,
-  NStatusDot,
-  NStreamingText,
   NTable,
-  NTabItem,
-  NTabs,
-  NTextarea,
-  NTimeline,
-  NTimelineItem,
-  NToolbar,
-  NVoiceOrb,
+  provideNeuralTheme,
 } from '@neuralangular/angular-ui';
 ```
 
-Secondary entry points are available in the workspace:
+The source workspace contains TypeScript path aliases for internal secondary imports such as `@neural/angular-ui/button`, but the current published package export map exposes the root package entry plus CSS style entry points. Treat per-component published subpath imports as future package work unless the export map is expanded.
 
-```ts
-import { NButton } from '@neuralangular/angular-ui/button';
-import { NCard } from '@neuralangular/angular-ui/card';
-import { NIcon } from '@neuralangular/angular-ui/icon';
-import { NBadge } from '@neuralangular/angular-ui/badge';
-import { NChip } from '@neuralangular/angular-ui/chip';
-import { NInput } from '@neuralangular/angular-ui/input';
-import { NTextarea } from '@neuralangular/angular-ui/textarea';
-import { NSelect } from '@neuralangular/angular-ui/select';
-import { NAvatar } from '@neuralangular/angular-ui/avatar';
-import { NProgress } from '@neuralangular/angular-ui/progress';
-import { NSpinner } from '@neuralangular/angular-ui/spinner';
-import { NEmptyState } from '@neuralangular/angular-ui/empty-state';
-import { NStatusDot } from '@neuralangular/angular-ui/status-dot';
-import { NShell } from '@neuralangular/angular-ui/shell';
-import { NSidebar } from '@neuralangular/angular-ui/sidebar';
-import { NToolbar } from '@neuralangular/angular-ui/toolbar';
-import { NTabs } from '@neuralangular/angular-ui/tabs';
-import { NPageHeader } from '@neuralangular/angular-ui/page-header';
-import { NCommandBar } from '@neuralangular/angular-ui/command-bar';
-import { NStatCard } from '@neuralangular/angular-ui/stat-card';
-import { NMetricCard } from '@neuralangular/angular-ui/metric-card';
-import { NDataCard } from '@neuralangular/angular-ui/data-card';
-import { NTimeline } from '@neuralangular/angular-ui/timeline';
-import { NTable } from '@neuralangular/angular-ui/table';
-import { provideNeuralOverlay } from '@neuralangular/angular-ui/overlay';
-import { NDialogService } from '@neuralangular/angular-ui/dialog';
-import { NDrawerService } from '@neuralangular/angular-ui/drawer';
-import { NToastService } from '@neuralangular/angular-ui/toast';
-import { NTooltipDirective } from '@neuralangular/angular-ui/tooltip';
-import { NPopoverDirective } from '@neuralangular/angular-ui/popover';
-import { NDropzone } from '@neuralangular/angular-ui/dropzone';
-import { NFileCard } from '@neuralangular/angular-ui/file-card';
-import { NImageCompare } from '@neuralangular/angular-ui/image-compare';
-import { NMediaPreview } from '@neuralangular/angular-ui/media-preview';
-import { NAIPipeline } from '@neuralangular/angular-ui/ai-pipeline';
-import { NChat } from '@neuralangular/angular-ui/chat';
-import { formatFileSize, type NFileLike } from '@neuralangular/angular-ui/media';
-import { NPromptInput } from '@neuralangular/angular-ui/prompt-input';
-import { NStreamingText } from '@neuralangular/angular-ui/streaming-text';
-import { NVoiceOrb } from '@neuralangular/angular-ui/voice-orb';
-```
+## Component Areas
 
-```html
-<n-button variant="primary">Primary</n-button>
-<n-icon name="sparkles" />
-<n-badge variant="success" [dot]="true">Ready</n-badge>
-<n-chip variant="primary" [selected]="true">Angular</n-chip>
-<n-input label="Email" placeholder="you@example.com" />
-<n-progress [value]="64" label="Processing" [showValue]="true" />
-<n-avatar name="Neural Angular" status="online" />
-
-<n-card variant="gradient" [interactive]="true">
-  <n-card-header>
-    <n-card-title>Project status</n-card-title>
-    <n-card-description>Current build health</n-card-description>
-  </n-card-header>
-
-  <n-card-content>
-    Everything is running correctly.
-  </n-card-content>
-
-  <n-card-footer>
-    <n-button size="sm">Open</n-button>
-  </n-card-footer>
-</n-card>
-
-<n-shell>
-  <n-sidebar>
-    <n-sidebar-section label="Core">
-      <n-sidebar-item icon="home" label="Overview" [active]="true" />
-    </n-sidebar-section>
-  </n-sidebar>
-
-  <div nShellContent>
-    <n-toolbar>
-      <div nToolbarEnd>
-        <n-button size="sm">New</n-button>
-      </div>
-    </n-toolbar>
-
-    <n-page-header title="Neural Layout" description="First app layout primitives." />
-
-    <n-tabs [(value)]="activeTab">
-      <n-tab-item value="overview" label="Overview" />
-    </n-tabs>
-
-    <n-command-bar align="between">
-      <n-chip selected>Angular 22</n-chip>
-      <n-button size="sm">Run</n-button>
-    </n-command-bar>
-  </div>
-</n-shell>
-
-<n-stat-card label="Jobs processed" value="128" icon="activity" trend="up" trendValue="12%" />
-<n-metric-card title="Enhancement Queue" value="14" icon="cpu" [progress]="64" />
-<n-data-card title="Real-ESRGAN x4" description="Video enhancement model" icon="sparkles" [items]="modelItems" />
-<n-timeline>
-  <n-timeline-item title="Upload completed" time="10:24" icon="upload" status="success" />
-</n-timeline>
-<n-table [columns]="jobColumns" [data]="jobs" />
-
-<n-button nTooltip="Run enhancement pipeline">Run</n-button>
-<n-button [nPopover]="popoverTpl">More actions</n-button>
-
-<n-dropzone
-  accept="image/*,video/*"
-  [multiple]="true"
-  title="Upload media"
-  description="Drop videos or images to start processing."
-/>
-<n-file-card [file]="file" [previewable]="true" [removable]="true" />
-<n-media-preview kind="image" src="assets/demo/frame.jpg" alt="Preview frame" />
-<n-image-compare
-  beforeSrc="assets/demo/before.jpg"
-  afterSrc="assets/demo/after.jpg"
-  [(value)]="compareValue"
-/>
-<n-chat [messages]="messages" />
-<n-prompt-input [(value)]="prompt" (submitted)="runPrompt($event)" />
-<n-streaming-text [text]="streamedText" state="streaming" />
-<n-voice-orb [state]="voiceState" [interactive]="true" />
-<n-ai-pipeline [steps]="pipelineSteps" />
-```
+| Area         | Examples                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------- |
+| Foundation   | `provideNeuralTheme`, `provideNeuralIcons`, `provideNeuralOverlay`                                            |
+| Core UI      | `NButton`, `NCard`, `NIcon`, `NBadge`, `NChip`, `NAvatar`, `NStatusDot`                                       |
+| Forms        | `NInput`, `NTextarea`, `NSelect`, `NPassword`, `NRating`, `NSlider`, `NSwitch`, `NDatepicker`, `NColorPicker` |
+| Layout       | `NShell`, `NSidebar`, `NToolbar`, `NTabs`, `NPageHeader`, `NCommandBar`, `NSplitView`                         |
+| Feedback     | `NProgress`, `NSpinner`, `NSkeleton`, `NToastService`, `NAlert`                                               |
+| Overlays     | `NDialogService`, `NDrawerService`, `NTooltipDirective`, `NPopoverDirective`, `NCommandPalette`               |
+| Data display | `NStatCard`, `NMetricCard`, `NDataCard`, `NTable`, `NTimeline`, `NTree`, `NOrgChart`, `NPickList`             |
+| Media        | `NDropzone`, `NFileCard`, `NMediaPreview`, `NImageCompare`                                                    |
+| AI UI        | `NChat`, `NPromptInput`, `NStreamingText`, `NVoiceOrb`, `NAIPipeline`                                         |
 
 ## Overlays
 
-Register the CDK overlay provider once in application config:
+Register the overlay provider once:
 
 ```ts
 import { provideNeuralOverlay } from '@neuralangular/angular-ui';
@@ -257,24 +212,61 @@ export const appConfig = {
 };
 ```
 
-`NDialogService`, `NDrawerService`, and `NToastService` are root services. `NTooltipDirective` and `NPopoverDirective` are standalone directives.
+Overlay services and directives are standalone-friendly:
 
-## Token Prefixes
+```ts
+import {
+  NDialogService,
+  NDrawerService,
+  NPopoverDirective,
+  NToastService,
+  NTooltipDirective,
+} from '@neuralangular/angular-ui';
+```
 
-Public tokens use the stable `--n-*` prefix. Imported `--nn-*` names are compatibility aliases only and should not be treated as the final public API.
+## SSR Safety
 
-## Not Implemented Yet
+The package is designed for Angular applications that may render on the server:
 
-- Motion provider
-- SSR helpers
-- Router-aware navigation
-- Mobile drawer
-- Advanced table sorting/filtering
-- Pagination and virtual scroll
-- Advanced menu semantics and command palette
-- Real upload backend, object URL previews, thumbnail extraction, Canvas, FFmpeg, and WebCodecs
-- Backend AI clients, WebSocket/EventSource streaming, Markdown rendering, audio capture, and speech APIs
+- Components avoid unguarded browser globals.
+- Icon registration uses Angular providers.
+- Theme application is browser-scoped.
+- Overlay behavior is delegated to Angular CDK.
+- Rich media, object URL, canvas, audio, and streaming integrations should remain opt-in and guarded.
 
-## Next
+The UI package must not depend on `@neuralangular/angular-ssr`.
 
-- Motion MVP
+## Storybook
+
+From the repository root:
+
+```bash
+pnpm nx run @neural/angular-ui:storybook
+pnpm nx run @neural/angular-ui:build-storybook
+```
+
+Storybook uses co-located MDX documentation and component stories in `packages/ui/src`.
+
+## Workspace Commands
+
+From the repository root:
+
+```bash
+pnpm nx run @neural/angular-ui:build
+pnpm nx run @neural/angular-ui:typecheck
+pnpm nx run @neural/angular-ui:test
+pnpm nx run @neural/angular-ui:lint
+pnpm nx run @neural/angular-ui:storybook
+```
+
+## Notable Limitations
+
+- Per-component published subpath exports are not exposed in the current `package.json` export map.
+- Router-aware navigation is intentionally minimal.
+- Advanced table filtering, pagination, and virtual scroll are not complete package-level guarantees yet.
+- Uploads and media previews do not include a backend.
+- AI components provide UI primitives, not model clients, WebSocket clients, speech APIs, or markdown rendering.
+
+## Design Direction
+
+Neural Angular UI should feel like serious developer tooling and creative software: crisp, accessible, dark-mode friendly, token-driven, and expressive without adding unnecessary runtime complexity. The package should stay small at the API boundary even as the component catalog grows.

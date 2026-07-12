@@ -7,7 +7,7 @@ import {
   defineNeuralServerRoutes,
   neuralRoute,
   provideNeuralHydration,
-  provideNeuralServerRendering,
+  provideNeuralServerRuntime,
 } from '@neuralangular/angular-ssr';
 ```
 
@@ -24,28 +24,35 @@ Routes can attach:
 
 ### Providers
 
-`provideNeuralServerRendering` composes `provideServerRendering` and `withRoutes` for runtime SSR setup.
-
-For Angular 22 route extraction during hybrid builds, the canonical example currently uses the official provider directly and feeds it Neural routes:
+The canonical integration uses Angular's official provider directly and feeds it Neural routes:
 
 ```ts
 import { provideServerRendering, withRoutes } from '@angular/ssr';
+import { provideNeuralServerRuntime } from '@neuralangular/angular-ssr';
 import { serverRoutes } from './app.routes.server';
 
 export const serverConfig = {
-  providers: [provideServerRendering(withRoutes(serverRoutes))],
+  providers: [
+    provideServerRendering(withRoutes(serverRoutes)),
+    provideNeuralServerRuntime({
+      allowedHosts: ['example.com'],
+      trustProxyHeaders: false,
+      canonicalOrigin: 'https://example.com',
+    }),
+  ],
 };
 ```
 
-This keeps the public route DSL on official `ServerRoute[]` while avoiding a build-time discovery edge case with wrapped `withRoutes()` providers.
+This keeps the public route DSL on official `ServerRoute[]` while avoiding a build-time discovery edge case with wrapped `withRoutes()` providers. `provideNeuralServerRendering()` is deprecated and retained only for `0.0.1` compatibility.
 
-`provideNeuralHydration` composes `provideClientHydration`, event replay, optional transfer cache configuration and optional incremental hydration disablement.
+`provideNeuralHydration` composes `provideClientHydration`, optional event replay, optional transfer cache configuration and optional incremental hydration disablement.
 
 Phase 2 hardens Transfer Cache defaults:
 
 - Auth-bearing requests are excluded unless `includeAuthenticatedRequests` is explicitly enabled.
 - Unsafe methods are excluded unless POST caching is explicitly enabled.
 - Header serialization is allowlisted to `Cache-Control`, `ETag` and `Last-Modified`.
+- Sensitive headers are denylisted and cannot be transferred.
 - Angular 22 incremental hydration remains enabled by default; `incremental: false` maps to `withNoIncrementalHydration()` for controlled tests.
 
 The main entry point also exports:
@@ -61,7 +68,10 @@ export type NeuralSsrCompatibility =
 ## Cache Entry Point
 
 ```ts
-import { neuralCache, serializeCacheControl } from '@neuralangular/angular-ssr/cache';
+import {
+  neuralCache,
+  serializeCacheControl,
+} from '@neuralangular/angular-ssr/cache';
 ```
 
 Presets:
@@ -74,6 +84,10 @@ Presets:
 - `immutable-asset`
 
 SWR is expressed through HTTP/CDN headers. The core package does not maintain a process-global cache.
+
+`immutable-asset` remains in the compatible union, but page routes should not use it. `NeuralPageCachePreset` and `NeuralAssetCachePreset` are exported to document the intended split.
+
+`createNeuralEtag(body, options?)` creates deterministic weak or strong ETags from the final body bytes. `Last-Modified` is never invented by the package.
 
 ## Testing Entry Point
 
@@ -92,6 +106,8 @@ Testing helpers are intentionally small and framework-neutral so app-level SSR t
 Phase 2 adds executable validation instead of placeholder checks:
 
 - `@neural/angular-ssr:test`: builds the package and runs route/cache/request/Transfer Cache contract tests in Node.
+- `@neural/angular-ssr:api-check`: builds the package and validates generated public declarations.
+- `@neural/angular-ssr:external-check`: packs the package, installs it in the external consumer fixture and typechecks public imports.
 - `@neural/angular-ui:test`: builds UI and imports the public bundle in Node as an SSR smoke test.
 - `angular-ssr:e2e`: builds the production SSR app and runs Playwright against the compiled server.
 - `lint` targets currently run the SSR static audit while the repo has no ESLint setup.

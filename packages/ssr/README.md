@@ -1,22 +1,65 @@
 # @neuralangular/angular-ssr
 
-Este paquete proporciona helpers de renderizado en servidor (SSR), hidratación cliente, políticas de caché declarativas y contexto de peticiones HTTP para el ecosistema **Neural Angular**. Su principal objetivo es simplificar la configuración del servidor y la hidratación estable de Angular 22 de forma fuertemente tipada.
+Angular-first SSR, hydration, route rules, cache policy, and request context helpers for Neural Angular.
 
----
+This package is intentionally thin. It builds on Angular's official server rendering APIs instead of replacing them, then adds typed conventions for the repetitive pieces that production SSR apps usually need: hydration setup, route declarations, cache headers, host validation, request context, and test helpers.
 
-## 1. Puntos de Entrada y Módulos (Exports Map)
+## Status
 
-El paquete se organiza bajo tres puntos de entrada principales definidos en su [package.json](file:///C:/devfiles/personal-projects/neural-angular/packages/ssr/package.json):
+`@neuralangular/angular-ssr` is an early package. The current package version is `0.1.0`, and the public surface is small and focused:
 
-*   `@neuralangular/angular-ssr`: Core de hidratación, renderizado en servidor, contexto de petición y utilidades de rutas.
-*   `@neuralangular/angular-ssr/cache`: Políticas de caché, validación de cabeceras y preajustes (presets) de red.
-*   `@neuralangular/angular-ssr/testing`: Herramientas de simulación (mocks) de peticiones y aserciones para pruebas unitarias.
+- Client hydration helpers.
+- Server rendering provider composition.
+- Typed server route helpers.
+- Cache policy presets and header serialization.
+- Request context creation and DI.
+- Testing utilities for request and cache assertions.
 
----
+The UI package does not depend on this package.
 
-## 2. Hidratación Cliente (`provideNeuralHydration`)
+## Installation
 
-El módulo de hidratación en [hydration.ts](file:///C:/devfiles/personal-projects/neural-angular/packages/ssr/src/lib/hydration/hydration.ts) envuelve el método de hidratación nativo de Angular (`provideClientHydration`), permitiendo activar y configurar de forma declarativa características avanzadas como la reproducción de eventos o la caché de transferencia HTTP:
+```bash
+pnpm add @neuralangular/angular-ssr
+```
+
+Peer dependencies:
+
+- `@angular/common` `^22.0.0`
+- `@angular/core` `^22.0.0`
+- `@angular/platform-browser` `^22.0.0`
+- `@angular/ssr` `^22.0.0`
+
+The package declares Node `>=22.12.0`.
+
+## Entry Points
+
+```ts
+import {
+  defineNeuralServerRoutes,
+  neuralRoute,
+  provideNeuralHydration,
+  provideNeuralServerRuntime,
+} from '@neuralangular/angular-ssr';
+
+import {
+  cachePolicyToHeaders,
+  neuralCache,
+  serializeCacheControl,
+} from '@neuralangular/angular-ssr/cache';
+
+import {
+  createNeuralMockRequest,
+  createNeuralMockRequestContext,
+  expectSafePrivateCache,
+} from '@neuralangular/angular-ssr/testing';
+```
+
+Inside this repository, Nx project names and TypeScript path aliases use `@neural/angular-ssr`. Published application code should use `@neuralangular/angular-ssr`.
+
+## Client Hydration
+
+`provideNeuralHydration` wraps Angular's `provideClientHydration` and gives you a compact configuration for event replay, incremental hydration behavior, and HTTP Transfer Cache filtering.
 
 ```ts
 import { provideNeuralHydration } from '@neuralangular/angular-ssr';
@@ -24,176 +67,270 @@ import { provideNeuralHydration } from '@neuralangular/angular-ssr';
 export const appConfig = {
   providers: [
     provideNeuralHydration({
-      eventReplay: true,          // Habilita el re-envío de eventos capturados durante la carga (withEventReplay)
-      incremental: true,           // Habilita la hidratación incremental nativa
-      transferCache: {             // Configura la caché de peticiones HTTP (Transfer Cache)
+      eventReplay: true,
+      incremental: true,
+      transferCache: {
         disabled: false,
-        includeAuthenticatedRequests: false, // Evita transferir caché de peticiones con cabeceras de Auth
+        includeAuthenticatedRequests: false,
         includePostRequests: false,
-        includeHeaders: ['cache-control', 'etag'] // Cabeceras que se permite serializar
-      }
-    })
-  ]
+        includeHeaders: ['cache-control', 'etag'],
+      },
+    }),
+  ],
 };
 ```
 
----
+Defaults are conservative:
 
-## 3. Renderizado en Servidor (`provideNeuralServerRendering`)
+- Event replay is enabled only when `eventReplay: true` is passed.
+- Incremental hydration remains enabled unless `incremental: false` is passed.
+- Authenticated requests are not included in Transfer Cache unless explicitly enabled.
+- Transfer Cache headers are sanitized to a small allowlist and sensitive headers are denylisted.
 
-Ubicado en [server-rendering.ts](file:///C:/devfiles/personal-projects/neural-angular/packages/ssr/src/lib/rendering/server-rendering.ts), este proveedor inicializa los servicios del servidor de Angular y vincula las rutas del servidor definidas en la aplicación:
+## Server Rendering
+
+Use Angular's official `provideServerRendering(withRoutes(serverRoutes))` directly, then add Neural runtime providers next to it. Keeping `withRoutes()` visible lets Angular's hybrid build discover routes correctly.
 
 ```ts
-import { provideNeuralServerRendering } from '@neuralangular/angular-ssr';
-import { serverRoutes } from './app.routes.server.js';
+import { provideServerRendering, withRoutes } from '@angular/ssr';
+import { provideNeuralServerRuntime } from '@neuralangular/angular-ssr';
+import { serverRoutes } from './app.routes.server';
 
 export const serverConfig = {
   providers: [
-    provideNeuralServerRendering({
-      routes: serverRoutes,                // Lista de rutas de servidor (ServerRoute)
-      allowedHosts: ['localhost', 'neuralangular.oroyajs.com'], // Hosts autorizados
-      trustProxyHeaders: true,             // Confía en cabeceras X-Forwarded-*
-      canonicalOrigin: 'https://neuralangular.oroyajs.com' // Dirección canónica base
-    })
-  ]
+    provideServerRendering(withRoutes(serverRoutes)),
+    provideNeuralServerRuntime({
+      allowedHosts: ['example.com'],
+      trustProxyHeaders: false,
+      canonicalOrigin: 'https://example.com',
+    }),
+  ],
 };
 ```
 
----
+`provideNeuralServerRendering({ routes })` remains available for compatibility with `0.0.1`, but it is deprecated. New applications should not use it.
 
-## 4. Contexto de Petición HTTP (`NEURAL_REQUEST_CONTEXT`)
+## Server Routes
 
-El inyector de contexto en [request-context.ts](file:///C:/devfiles/personal-projects/neural-angular/packages/ssr/src/lib/request/request-context.ts) extrae información de la petición Fetch (`Request`) en tiempo de servidor y la expone a través del contenedor de inyección de dependencias (DI) de Angular usando el token `NEURAL_REQUEST_CONTEXT`.
-
-### 4.1 La Interfaz del Contexto
-```ts
-export interface NeuralRequestContext {
-  id: string;              // Identificador único de petición (UUID o secuencial)
-  url: URL;                // URL de la petición analizada
-  origin: string;          // Origen canónico (ej: https://oroyajs.com)
-  host: string;            // Host de la petición (considerando proxies si están activos)
-  protocol: 'http:' | 'https:';
-  locale?: string;         // Idioma preferido (detectado de Accept-Language)
-  trustedProxy: boolean;   // Indica si se confía en cabeceras proxy
-}
-```
-
-### 4.2 Inyección en Componentes
-Cualquier componente que se renderice bajo un contexto de servidor puede inyectar y usar estos detalles de forma segura:
+`defineNeuralServerRoutes` and `neuralRoute` create Angular `ServerRoute` objects with cache/header helpers and validation.
 
 ```ts
-import { Component, inject } from '@angular/core';
-import { NEURAL_REQUEST_CONTEXT } from '@neuralangular/angular-ssr';
-
-@Component({
-  selector: 'n-server-info',
-  template: `<p>ID Petición: {{ context.id }} | Origin: {{ context.origin }}</p>`
-})
-export class ServerInfoComponent {
-  // Inyección segura del token de contexto
-  readonly context = inject(NEURAL_REQUEST_CONTEXT);
-}
-```
-
----
-
-## 5. Definición y Validación de Rutas (`neuralRoute`)
-
-El submódulo de rutas en [route-types.ts](file:///C:/devfiles/personal-projects/neural-angular/packages/ssr/src/lib/routes/route-types.ts) proporciona una interfaz fluida para construir y validar las configuraciones de servidor de Angular v22 (`ServerRoute`):
-
-```ts
-import { defineNeuralServerRoutes, neuralRoute } from '@neuralangular/angular-ssr';
+import {
+  defineNeuralServerRoutes,
+  neuralRoute,
+} from '@neuralangular/angular-ssr';
 
 export const serverRoutes = defineNeuralServerRoutes([
-  // 1. Ruta Renderizada en Cliente (CSR)
-  neuralRoute.client('/dashboard/**'),
+  neuralRoute.prerender(''),
 
-  // 2. Ruta Renderizada en Servidor (SSR) con configuración de caché corta
-  neuralRoute.server('/modelos/:id', {
-    cache: 'public-short',
-    headers: { 'X-Custom-Header': 'NeuralApp' },
-    status: 200
+  neuralRoute.server('products/:id', {
+    cache: 'public-swr',
+    headers: {
+      'X-App-Route': 'product-detail',
+    },
   }),
 
-  // 3. Ruta Prerenderizada Estática (SSG)
-  neuralRoute.prerender('/documentacion'),
+  neuralRoute.client('dashboard/**', {
+    cache: 'private-no-store',
+  }),
 
-  // 4. Ruta Prerenderizada con Parámetros Dinámicos
-  neuralRoute.prerender('/blog/:slug', {
+  neuralRoute.prerender('blog/:slug', {
     fallback: 'server',
     getPrerenderParams: async () => [
-      { slug: 'primeros-pasos-ui' },
-      { slug: 'guia-de-tokens' }
-    ]
-  })
+      { slug: 'getting-started' },
+      { slug: 'theme-tokens' },
+    ],
+  }),
 ]);
 ```
 
-### 5.1 Reglas de Validación
-El método `defineNeuralServerRoutes` realiza validaciones automáticas antes de retornar la configuración:
-*   Previene rutas duplicadas con el mismo método de renderizado.
-*   Valida que los comodines de rutas comodín (`**`) terminen en `/**` o sean exactamente `**`.
-*   Asegura que las rutas prerenderizadas (`prerender`) **no definan un código de estado HTTP** (ya que se compilan estáticamente).
-*   Valida que las rutas que usen una política de regeneración (`fallback`) provean obligatoriamente el generador de parámetros `getPrerenderParams`.
+Route validation currently catches:
 
----
+- Leading slash compatibility. `/products/:id` and `products/:id` produce the same Angular route path.
+- Duplicate routes with the same path and render mode.
+- Invalid wildcard patterns. A wildcard must be exactly `**` or end with `/**`.
+- Absolute URLs, query strings, fragments, double slashes, and control characters.
+- Prerender routes that try to define an HTTP status.
+- Prerender fallback usage without `getPrerenderParams`.
 
-## 6. Políticas y Cabeceras de Caché (`@neuralangular/angular-ssr/cache`)
+## Cache Policies
 
-El submódulo de caché en [cache/index.ts](file:///C:/devfiles/personal-projects/neural-angular/packages/ssr/src/lib/cache/index.ts) define las cabeceras `Cache-Control` y los filtros de red.
-
-### 6.1 Preajustes de Caché (Presets)
-El sistema incluye 6 presets listos para su uso:
-
-*   `'public-static'`: `max-age=3600, s-maxage=86400, stale-while-revalidate=604800` (Ideal para páginas estáticas generales).
-*   `'public-short'`: `max-age=60, s-maxage=300, stale-while-revalidate=900` (Contenido dinámico con actualizaciones rápidas).
-*   `'public-swr'`: `max-age=0, s-maxage=300, stale-while-revalidate=3600` (Garantiza respuesta rápida y regeneración en caché).
-*   `'private-revalidate'`: `private, max-age=0, must-revalidate` (Contenido de usuario privado que requiere re-validar siempre).
-*   `'private-no-store'`: `private, no-store` (Datos sensibles o privados, sin almacenamiento en caché).
-*   `'immutable-asset'`: `public, max-age=31536000, s-maxage=31536000, immutable` (Recursos estáticos inmutables).
-
-### 6.2 Cabeceras Avanzadas
-El convertidor `cachePolicyToHeaders` genera automáticamente un registro de cabeceras optimizado:
+The cache entry point exposes reusable presets and conversion helpers.
 
 ```ts
-import { cachePolicyToHeaders } from '@neuralangular/angular-ssr/cache';
+import {
+  cachePolicyToHeaders,
+  neuralCache,
+} from '@neuralangular/angular-ssr/cache';
 
-const result = cachePolicyToHeaders({
+const swrHeaders = cachePolicyToHeaders('public-swr');
+
+const privateHeaders = neuralCache.withHeaders({
+  visibility: 'private',
+  noStore: true,
+});
+```
+
+Built-in presets:
+
+| Preset               | Intended use                                                       |
+| -------------------- | ------------------------------------------------------------------ |
+| `public-static`      | Mostly static public pages.                                        |
+| `public-short`       | Public dynamic content that can be cached briefly.                 |
+| `public-swr`         | Public SSR content that should respond quickly while revalidating. |
+| `private-revalidate` | Private user content that must revalidate.                         |
+| `private-no-store`   | Sensitive private data that should not be cached.                  |
+| `immutable-asset`    | Fingerprinted static assets.                                       |
+
+`immutable-asset` is retained in the shared preset union for compatibility, but it is intended for versioned assets, not HTML routes. Page route examples should use `public-static`, `public-short`, `public-swr`, `private-revalidate`, or `private-no-store`.
+
+The lower-level API is also available:
+
+```ts
+import { serializeCacheControl } from '@neuralangular/angular-ssr/cache';
+
+const header = serializeCacheControl({
   visibility: 'public',
-  maxAge: 120,
-  vary: ['Cookie', 'Accept-Encoding'],
-  etag: '"neural-v1"',
-  lastModified: new Date()
+  maxAge: 60,
+  sharedMaxAge: 300,
+  staleWhileRevalidate: 900,
+});
+```
+
+Contradictory policies fail early, including public `no-store`, private `s-maxage`, positive max-age with `no-store`, `must-revalidate` with `immutable`, and public `Vary: Cookie` without explicit opt-in.
+
+ETag helpers are deterministic and body-based:
+
+```ts
+import { createNeuralEtag } from '@neuralangular/angular-ssr/cache';
+
+const etag = await createNeuralEtag(html, {
+  strength: 'weak',
+});
+```
+
+`cachePolicyToHeaders()` serializes provided `etag` and `lastModified` values, but it does not invent them. `Last-Modified` should come from real resource metadata.
+
+## Request Context
+
+Request context utilities turn a Fetch `Request` into an Angular-injectable value.
+
+```ts
+import {
+  NEURAL_REQUEST_CONTEXT,
+  createNeuralRequestContext,
+  injectNeuralRequestContext,
+  injectRequiredNeuralRequestContext,
+  provideNeuralRequestContext,
+} from '@neuralangular/angular-ssr';
+
+const context = createNeuralRequestContext({
+  request,
+  allowedHosts: ['example.com'],
+  canonicalOrigin: 'https://example.com',
+  trustProxyHeaders: true,
 });
 
-// Result contiene:
-// headers: {
-//   'Cache-Control': 'public, max-age=120',
-//   'Vary': 'Accept-Encoding, Cookie',
-//   'ETag': '"neural-v1"',
-//   'Last-Modified': 'Sun, 12 Jul 2026 12:00:00 GMT'
-// }
+export const requestProviders = [provideNeuralRequestContext(context)];
 ```
 
----
-
-## 7. Utilidades de Prueba (`@neuralangular/angular-ssr/testing`)
-
-El submódulo de pruebas en [testing/index.ts](file:///C:/devfiles/personal-projects/neural-angular/packages/ssr/testing/index.ts) expone helpers para inyectar peticiones simuladas en tests unitarios de Angular:
+In universal code, use the nullable helper:
 
 ```ts
-import { 
-  createNeuralMockRequest, 
-  createNeuralMockRequestContext, 
-  expectSafePrivateCache 
+import { injectNeuralRequestContext } from '@neuralangular/angular-ssr';
+
+const requestContext = injectNeuralRequestContext();
+```
+
+In server-only code, use the required helper:
+
+```ts
+import { injectRequiredNeuralRequestContext } from '@neuralangular/angular-ssr';
+
+const requestContext = injectRequiredNeuralRequestContext();
+```
+
+The context includes `id`, `url`, `origin`, `host`, `protocol`, optional `locale`, and `trustedProxy`. In the browser, `NEURAL_REQUEST_CONTEXT` resolves to `null`.
+
+Proxy headers are ignored by default. Set `trustProxyHeaders` only behind a trusted proxy, preferably with an explicit header policy.
+
+## Transfer Cache Safety
+
+Transfer Cache header inclusion is allowlisted and denylisted. These headers can never be transferred, regardless of configuration:
+
+- `authorization`
+- `proxy-authorization`
+- `cookie`
+- `set-cookie`
+- `x-api-key`
+- `x-auth-token`
+
+Requests with credentials or auth-like request headers are excluded unless authenticated requests are explicitly enabled.
+
+## Migration From 0.0.1
+
+Replace this deprecated pattern:
+
+```ts
+provideNeuralServerRendering({
+  routes: serverRoutes,
+});
+```
+
+with:
+
+```ts
+provideServerRendering(withRoutes(serverRoutes));
+provideNeuralServerRuntime({
+  allowedHosts: ['example.com'],
+  trustProxyHeaders: false,
+  canonicalOrigin: 'https://example.com',
+});
+```
+
+Also prefer route paths without a leading slash. Leading slash input remains supported for compatibility.
+
+## Testing
+
+The testing entry point provides small helpers for package and app tests:
+
+```ts
+import {
+  createNeuralMockRequest,
+  createNeuralMockRequestContext,
+  expectSafePrivateCache,
 } from '@neuralangular/angular-ssr/testing';
 
-// 1. Crea una petición Fetch simulada
-const mockReq = createNeuralMockRequest('https://oroyajs.test/dashboard');
+const request = createNeuralMockRequest('https://example.test/dashboard');
+const context = createNeuralMockRequestContext(
+  'https://example.test/dashboard',
+);
 
-// 2. Crea un contexto de petición simulado para inyectar en el DI de pruebas
-const mockContext = createNeuralMockRequestContext('https://oroyajs.test/dashboard');
-
-// 3. Valida la privacidad de la política de caché en las pruebas
-expectSafePrivateCache({ visibility: 'private', noStore: true });
+expectSafePrivateCache({
+  visibility: 'private',
+  noStore: true,
+});
 ```
+
+## Workspace Commands
+
+From the repository root:
+
+```bash
+pnpm nx run @neural/angular-ssr:build
+pnpm nx run @neural/angular-ssr:typecheck
+pnpm nx run @neural/angular-ssr:test
+pnpm nx run @neural/angular-ssr:lint
+pnpm nx run @neural/angular-ssr:api-check
+pnpm nx run @neural/angular-ssr:external-check
+pnpm nx run angular-ssr:build
+pnpm nx run angular-ssr:e2e
+```
+
+## Design Notes
+
+- The package should stay Angular-native and avoid replacing Angular SSR.
+- Browser-only work belongs behind Angular platform checks or client-only lifecycle boundaries.
+- Cache helpers should serialize predictable HTTP headers and fail early on unsafe combinations.
+- UI must remain independent from SSR.
+- Future meta-framework features should build on this package, not be required by it.
