@@ -2,23 +2,27 @@
 
 Angular-first UI components for Neural Angular.
 
-`@neuralangular/angular-ui` provides standalone Angular components, design tokens, theme providers, CDK-backed overlays, Lucide icon registration, data display primitives, media helpers, and AI-oriented interaction components. The package is built to feel modern and expressive while staying close to Angular's native component model.
+`@neuralangular/angular-ui` is the UI package for the Neural Angular ecosystem. It ships standalone Angular components, a token-driven theme layer, CDK-backed overlays, Lucide icon registration, data display primitives, media helpers, AI-oriented interaction components, and Storybook-first component documentation.
 
-## Status
+The package is intentionally Angular-native: import standalone components, register the small provider set you need, and keep application architecture in your Angular app.
+
+## Package Status
 
 Current package version: `0.1.2`.
 
-The package currently includes:
+This release exposes one TypeScript package entry point plus CSS style entry points:
 
-- Design tokens and theme CSS based on stable `--n-*` variables.
-- A browser-safe Angular theme provider.
-- A curated Lucide icon provider.
-- Core components such as button, card, icon, badge, chip, avatar, inputs, progress, spinner, empty state, and status dot.
-- Layout and navigation primitives such as shell, sidebar, toolbar, tabs, page header, and command bar.
-- Data display primitives such as stat cards, metric cards, data cards, timeline, table, tree, org chart, and pick list.
-- Overlay and feedback primitives built with Angular CDK.
-- Media and upload primitives.
-- AI interaction primitives such as prompt input, chat, streaming text, voice orb, and pipeline views.
+- `@neuralangular/angular-ui`
+- `@neuralangular/angular-ui/styles`
+- `@neuralangular/angular-ui/styles/fonts`
+- `@neuralangular/angular-ui/styles/base`
+- `@neuralangular/angular-ui/styles/tokens`
+- `@neuralangular/angular-ui/styles/dark`
+- `@neuralangular/angular-ui/styles/light`
+- `@neuralangular/angular-ui/styles/material`
+- `@neuralangular/angular-ui/styles/compat`
+
+Per-component package subpath imports such as `@neuralangular/angular-ui/button` are not part of the published export map in `0.1.2`. Import public Angular symbols from the root package entry.
 
 ## Installation
 
@@ -34,31 +38,26 @@ Peer dependencies:
 - `@lucide/angular` `^1.18.0`
 - `echarts` `^6.1.0`
 
-The package declares Node `>=20`.
+Runtime requirement:
+
+- Node.js `>=20`
 
 ## Styles
 
-Import the full stylesheet once in your application styles:
+Import the full stylesheet once in your global application stylesheet:
 
 ```css
 @import '@neuralangular/angular-ui/styles';
 ```
 
-The full stylesheet includes:
+The full stylesheet includes tokens, light and dark themes, Angular Material token mapping, base typography, utility styles, and overlay styles.
 
-- Public design tokens.
-- Dark and light theme layers.
-- Angular Material token mapping where relevant.
-- Base typography and canvas styles.
-- Utility styles.
-- Overlay styles.
-
-Additional CSS entry points are available:
+Use the granular CSS entry points only when you want to assemble the style layers yourself:
 
 ```css
 @import '@neuralangular/angular-ui/styles/tokens';
-@import '@neuralangular/angular-ui/styles/dark';
 @import '@neuralangular/angular-ui/styles/light';
+@import '@neuralangular/angular-ui/styles/dark';
 @import '@neuralangular/angular-ui/styles/material';
 @import '@neuralangular/angular-ui/styles/base';
 @import '@neuralangular/angular-ui/styles/fonts';
@@ -67,12 +66,12 @@ Additional CSS entry points are available:
 
 ## Fonts
 
-The `--n-font-*` tokens are designed for:
+The default font tokens are tuned for:
 
 - Plus Jakarta Sans for display and body text.
 - JetBrains Mono for code and technical labels.
 
-Load the fonts in your app shell:
+Load those fonts in your app shell, or provide equivalent self-hosted `@font-face` declarations:
 
 ```html
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -83,11 +82,11 @@ Load the fonts in your app shell:
 />
 ```
 
-For offline or self-hosted applications, provide matching `@font-face` declarations yourself. If the fonts are not loaded, the system falls back to `system-ui`.
+If the fonts are not loaded, the CSS falls back to `system-ui` and the platform monospace stack.
 
-## Theme Provider
+## Providers
 
-Register the theme provider in your Angular app config:
+Register the theme provider once in your Angular app config:
 
 ```ts
 import { provideNeuralTheme } from '@neuralangular/angular-ui';
@@ -103,7 +102,7 @@ export const appConfig = {
 };
 ```
 
-The provider applies `data-n-theme` in the browser. The CSS theme layers can also be controlled manually:
+`provideNeuralTheme()` applies `data-n-theme` in the browser. You can also control the theme manually:
 
 ```html
 <html data-n-theme="dark">
@@ -111,11 +110,7 @@ The provider applies `data-n-theme` in the browser. The CSS theme layers can als
 </html>
 ```
 
-Public tokens use the stable `--n-*` prefix. Imported `--nn-*` names are compatibility aliases from earlier design references and should not be treated as the long-term public API.
-
-## Icons
-
-Register the curated Lucide icon set once:
+Register icons when your app uses `NIcon` or icon-driven components:
 
 ```ts
 import { provideNeuralIcons } from '@neuralangular/angular-ui';
@@ -125,26 +120,44 @@ export const appConfig = {
 };
 ```
 
-Then use `NIcon`:
+Register the overlay provider when your app uses dialog, drawer, toast, tooltip, popover, command palette, speed dial, or other CDK overlay-backed primitives:
 
-```html
-<n-icon name="sparkles" />
+```ts
+import { provideNeuralOverlay } from '@neuralangular/angular-ui';
+
+export const appConfig = {
+  providers: [provideNeuralOverlay()],
+};
 ```
-
-The icon system uses Angular providers and `@lucide/angular`. It does not depend on global scripts or `window.lucide`.
 
 ## Basic Usage
 
-All components are standalone Angular components:
+All UI primitives are standalone Angular symbols exported from the root package entry:
 
 ```ts
 import { Component } from '@angular/core';
-import { NButton, NCard, NIcon } from '@neuralangular/angular-ui';
+import {
+  NButton,
+  NCard,
+  NCardContent,
+  NCardFooter,
+  NCardHeader,
+  NCardTitle,
+  NIcon,
+} from '@neuralangular/angular-ui';
 
 @Component({
   selector: 'app-example',
   standalone: true,
-  imports: [NButton, NCard, NIcon],
+  imports: [
+    NButton,
+    NCard,
+    NCardContent,
+    NCardFooter,
+    NCardHeader,
+    NCardTitle,
+    NIcon,
+  ],
   template: `
     <n-card variant="gradient" [interactive]="true">
       <n-card-header>
@@ -152,7 +165,6 @@ import { NButton, NCard, NIcon } from '@neuralangular/angular-ui';
           <n-icon name="sparkles" size="sm" />
           Model pipeline
         </n-card-title>
-        <n-card-description>Ready for the next run.</n-card-description>
       </n-card-header>
 
       <n-card-content>
@@ -168,15 +180,14 @@ import { NButton, NCard, NIcon } from '@neuralangular/angular-ui';
 export class ExampleComponent {}
 ```
 
-## Imports
+## Public Import Policy
 
-Published package consumers should import components from the root package entry:
+Use root imports for package consumers:
 
 ```ts
 import {
   NButton,
   NCard,
-  NIcon,
   NInput,
   NSelect,
   NTable,
@@ -184,72 +195,61 @@ import {
 } from '@neuralangular/angular-ui';
 ```
 
-The source workspace contains TypeScript path aliases for internal secondary imports such as `@neural/angular-ui/button`, but the current published package export map exposes the root package entry plus CSS style entry points. Treat per-component published subpath imports as future package work unless the export map is expanded.
+The source workspace has internal folders such as `packages/ui/src/button`, but those folders are not published as stable package subpaths in `0.1.2`.
 
-## Component Areas
+## Component Catalog
 
-| Area         | Examples                                                                                                      |
-| ------------ | ------------------------------------------------------------------------------------------------------------- |
-| Foundation   | `provideNeuralTheme`, `provideNeuralIcons`, `provideNeuralOverlay`                                            |
-| Core UI      | `NButton`, `NCard`, `NIcon`, `NBadge`, `NChip`, `NAvatar`, `NStatusDot`                                       |
-| Forms        | `NInput`, `NTextarea`, `NSelect`, `NPassword`, `NRating`, `NSlider`, `NSwitch`, `NDatepicker`, `NColorPicker` |
-| Layout       | `NShell`, `NSidebar`, `NToolbar`, `NTabs`, `NPageHeader`, `NCommandBar`, `NSplitView`                         |
-| Feedback     | `NProgress`, `NSpinner`, `NSkeleton`, `NToastService`, `NAlert`                                               |
-| Overlays     | `NDialogService`, `NDrawerService`, `NTooltipDirective`, `NPopoverDirective`, `NCommandPalette`               |
-| Data display | `NStatCard`, `NMetricCard`, `NDataCard`, `NTable`, `NTimeline`, `NTree`, `NOrgChart`, `NPickList`             |
-| Media        | `NDropzone`, `NFileCard`, `NMediaPreview`, `NImageCompare`                                                    |
-| AI UI        | `NChat`, `NPromptInput`, `NStreamingText`, `NVoiceOrb`, `NAIPipeline`                                         |
+The root entry currently exports the following major areas.
 
-## Overlays
+| Area                  | Public symbols                                                                                                                                                                                                                                                                                        |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Theme and tokens      | `provideNeuralTheme`, `NeuralThemeService`, `NEURAL_THEME_CONFIG`, `NEURAL_DEFAULT_THEME_CONFIG`, token metadata                                                                                                                                                                                      |
+| Icons                 | `NIcon`, `provideNeuralIcons`, curated Lucide icon registry and icon types                                                                                                                                                                                                                            |
+| Buttons and actions   | `NButton`, `NSplitButton`, `NToggleButton`, `NSelectButton`, `NSpeedDial`, `NSpeedDialItem`                                                                                                                                                                                                           |
+| Cards and surfaces    | `NCard`, `NCardHeader`, `NCardTitle`, `NCardDescription`, `NCardContent`, `NCardFooter`, `NCardIcon`, `NCardMeta`, `NCardRow`, `NAlert`, `NGlowCard`, `NGradientRing`                                                                                                                                 |
+| Badges and identity   | `NBadge`, `NBadgeDirective`, `NChip`, `NAvatar`, `NAvatarGroup`, `NStatusDot`                                                                                                                                                                                                                         |
+| Forms                 | `NInput`, `NTextarea`, `NPassword`, `NInputNumber`, `NInputOtp`, `NSelect`, `NAutoComplete`, `NMultiSelect`, `NListbox`, `NDatePicker`, `NColorPicker`, `NKnob`, `NSlider`, `NSwitch`, `NRating`, `NInputGroup`, `NInputGroupAddon`, `NIconField`, `NInputIcon`, `NFloatLabel`, `NInputMaskDirective` |
+| Layout and navigation | `NShell`, `NSidebar`, `NSidebarSection`, `NSidebarItem`, `NToolbar`, `NTabs`, `NTabItem`, `NPageHeader`, `NCommandBar`, `NBreadcrumb`, `NSplitView`, `NAccordion`, `NAccordionTab`, `NStepper`, `NStep`                                                                                               |
+| Feedback              | `NProgress`, `NProgressRing`, `NSpinner`, `NSkeleton`, `NEmptyState`, `NToastService`, `NToastComponent`                                                                                                                                                                                              |
+| Overlays              | `provideNeuralOverlay`, `NDialogService`, `NDialogComponent`, `NDrawerService`, `NDrawerComponent`, `NTooltipDirective`, `NTooltipComponent`, `NPopoverDirective`, `NPopoverComponent`, `NCommandPalette`, `NCommandPaletteGroup`, `NCommandPaletteItem`                                              |
+| Data display          | `NStatCard`, `NMetricCard`, `NDataCard`, `NTable`, `NDataView`, `NGridItem`, `NListItem`, `NTimeline`, `NTimelineItem`, `NTree`, `NTreeNodeComponent`, `NOrgChart`, `NOrgChartNodeComponent`, `NPickList`, `NJobCard`                                                                                 |
+| Charts                | `NBarChart`, `NDonutChart`, `NSparkline`, `NECharts`                                                                                                                                                                                                                                                  |
+| Media and upload      | `NDropzone`, `NFileCard`, `NMediaPreview`, `NImageCompare`, `formatFileSize`, `getFileExtension`, `getMediaKindFromMime`, `getMediaKindFromFile`, `matchesAccept`                                                                                                                                     |
+| AI UI                 | `NPromptInput`, `NChat`, `NChatMessage`, `NStreamingText`, `NVoiceOrb`, `NAIPipeline`, `NAIPipelineStep`, shared AI message and status types                                                                                                                                                          |
 
-Register the overlay provider once:
-
-```ts
-import { provideNeuralOverlay } from '@neuralangular/angular-ui';
-
-export const appConfig = {
-  providers: [provideNeuralOverlay()],
-};
-```
-
-Overlay services and directives are standalone-friendly:
-
-```ts
-import {
-  NDialogService,
-  NDrawerService,
-  NPopoverDirective,
-  NToastService,
-  NTooltipDirective,
-} from '@neuralangular/angular-ui';
-```
+Component-level examples live next to the source in `packages/ui/src/**/*.docs.mdx` and `packages/ui/src/**/*.stories.ts`.
 
 ## SSR Safety
 
-The package is designed for Angular applications that may render on the server:
+The UI package is designed to be usable in Angular applications that may render on the server:
 
 - Components avoid unguarded browser globals.
-- Icon registration uses Angular providers.
 - Theme application is browser-scoped.
+- Icon registration uses Angular providers and `@lucide/angular`.
 - Overlay behavior is delegated to Angular CDK.
-- Rich media, object URL, canvas, audio, and streaming integrations should remain opt-in and guarded.
+- Media helpers avoid owning backend, object URL, upload transport, audio, canvas, and streaming integrations.
 
-The UI package must not depend on `@neuralangular/angular-ssr`.
+`@neuralangular/angular-ui` must remain independent from `@neuralangular/angular-ssr`.
 
 ## Storybook
 
-From the repository root:
+Run Storybook from the repository root:
 
 ```bash
 pnpm nx run @neural/angular-ui:storybook
+```
+
+Build the static Storybook:
+
+```bash
 pnpm nx run @neural/angular-ui:build-storybook
 ```
 
-Storybook uses co-located MDX documentation and component stories in `packages/ui/src`.
+Storybook uses co-located stories and MDX docs under `packages/ui/src`.
 
 ## Workspace Commands
 
-From the repository root:
+Run package tasks through Nx from the repository root:
 
 ```bash
 pnpm nx run @neural/angular-ui:build
@@ -257,16 +257,27 @@ pnpm nx run @neural/angular-ui:typecheck
 pnpm nx run @neural/angular-ui:test
 pnpm nx run @neural/angular-ui:lint
 pnpm nx run @neural/angular-ui:storybook
+pnpm nx run @neural/angular-ui:build-storybook
 ```
 
-## Notable Limitations
+Useful implementation files:
 
-- Per-component published subpath exports are not exposed in the current `package.json` export map.
-- Router-aware navigation is intentionally minimal.
-- Advanced table filtering, pagination, and virtual scroll are not complete package-level guarantees yet.
-- Uploads and media previews do not include a backend.
-- AI components provide UI primitives, not model clients, WebSocket clients, speech APIs, or markdown rendering.
+- `packages/ui/package.json` defines the published package metadata and export map.
+- `packages/ui/ng-package.json` configures the Angular package build.
+- `packages/ui/src/index.ts` is the public TypeScript entry point.
+- `packages/ui/src/styles/index.css` is the full CSS entry point.
+
+## Current Limitations
+
+- Per-component published subpath exports are not exposed in `0.1.2`.
+- Router-aware navigation remains intentionally light.
+- Advanced table behavior is still modest compared with a full data grid.
+- Upload and media components do not include backend transport, thumbnail extraction, FFmpeg, WebCodecs, or cloud storage integration.
+- AI components are UI primitives. They do not include model clients, speech APIs, WebSocket clients, EventSource clients, markdown rendering, or persistence.
+- Some newer primitives are MVP-level and should be hardened with focused API reviews before being treated as long-term stable.
 
 ## Design Direction
 
-Neural Angular UI should feel like serious developer tooling and creative software: crisp, accessible, dark-mode friendly, token-driven, and expressive without adding unnecessary runtime complexity. The package should stay small at the API boundary even as the component catalog grows.
+Neural Angular UI should feel like serious developer tooling and creative software: crisp, accessible, dark-mode friendly, token-driven, and expressive without hiding Angular behind a custom framework.
+
+The package should keep its public API small and explicit even as the component catalog grows.

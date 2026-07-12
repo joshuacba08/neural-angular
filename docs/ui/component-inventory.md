@@ -1,124 +1,178 @@
 # Component Inventory
 
-## Core UI Candidates
+This inventory tracks the public UI surface for `@neuralangular/angular-ui@0.1.2`.
 
-| Candidate | Suggested Angular Name | Source file | Priority | Category | Notes |
-|---|---|---|---|---|---|
-| Theme provider | `NThemeProvider` | `nn-tokens.css`, `Neural Angular.html` | High | Foundation | Apply theme class, token CSS, dark mode strategy |
-| Tokens | `NTokens` or CSS entry | `nn-tokens.css` | High | Foundation | Token foundation should come before components |
-| Button | `NButton` | `components.html` | Complete | Core UI | Gradient fills, outline, tonal, ghost, 4 sizes, icon-only, loading, full width |
-| Card | `NCard` | `components.html` | Complete | Core UI | Surfaces, gradient border, hover/elevation pattern |
-| Icon | `NIcon` | all HTML files | Complete | Core UI | Lucide dynamic icon integration with curated provider |
-| Badge | `NBadge` | `components.html`, `data-patterns.html` | Complete | Core UI | Status pills, notification dots, semantic badges |
-| Chip | `NChip` | `components.html` | Complete | Core UI | Filter chips, inline chips, removable action |
+The package currently exposes a single TypeScript entry point:
 
-## Form Components
+```ts
+import { NButton, NCard, provideNeuralTheme } from '@neuralangular/angular-ui';
+```
 
-| Candidate | Suggested Angular Name | Source file | Priority | Category | Notes |
-|---|---|---|---|---|---|
-| Input | `NInput` | `components.html` | Complete | Forms | Native input with label, hint, error, and value output |
-| Textarea | `NTextarea` | `components.html` | Complete | Forms | Native textarea with resize control |
-| Select | `NSelect` | `components.html` | Complete | Forms | Native select; custom dropdown remains out of scope |
-| Toggle | `NToggle` | `components.html` | Medium | Forms | Includes switch and toggle button patterns |
-| Checkbox | `NCheckbox` or Material checkbox theme | `components.html` | Medium | Forms | Prefer Material/CDK accessibility |
-| Radio | `NRadio` or Material radio theme | `components.html` | Medium | Forms | Prefer Material/CDK accessibility |
-| Advanced form controls | Material themed controls | `components.html` | Low | Forms | Float label, OTP, autocomplete, multiselect, listbox, rating, knob |
+Per-component package subpath imports are not part of the published export map in `0.1.2`.
 
-## Navigation Components
+## Status Labels
 
-| Candidate | Suggested Angular Name | Source file | Priority | Category | Notes |
-|---|---|---|---|---|---|
-| Tabs | `NTabs` | `components.html` | Complete | Navigation | Simple local-state tabs with badge support and active states |
-| App bar | `NToolbar` | `components.html`, app prototypes | Complete | Navigation | Top-level projected actions and title layout |
-| Sidebar | `NSidebar` | multiple files | Complete | Navigation | Brand, sections, items, optional footer, no router coupling |
-| Bottom navigation | `NBottomNav` | `components.html` | Low | Navigation | Useful for PWA/mobile shells |
-| Breadcrumb | `NBreadcrumb` | `components.html` | Low | Navigation | Later navigation helper |
+| Status           | Meaning                                                                                 |
+| ---------------- | --------------------------------------------------------------------------------------- |
+| Shipped          | Exported from `packages/ui/src/index.ts` and available through the root package entry.  |
+| MVP              | Shipped, but intentionally modest compared with a full enterprise-grade implementation. |
+| Internal helper  | Exported to support shipped components or common UI workflows.                          |
+| Not shipped      | Mentioned by earlier design references, but not part of the current public package.     |
+| Product-specific | Belongs in an app or product package, not the base UI library.                          |
 
-## Feedback Components
+## Foundation
 
-| Candidate | Suggested Angular Name | Source file | Priority | Category | Notes |
-|---|---|---|---|---|---|
-| Progress | `NProgress` | `components.html`, `ai-patterns.html` | Complete | Feedback | Linear determinate and CSS-only indeterminate progress |
-| Spinner | `NSpinner` | `components.html` | Complete | Feedback | CSS-only loading indicator |
-| Skeleton | `NSkeleton` | `components.html` | Medium | Feedback | Loading placeholders |
-| Status dot | `NStatusDot` | `components.html` | Complete | Feedback | Pulse and inline status states |
-| Alert / message | `NMessage` | `components.html` | Low | Feedback | Success, info, warning, error variants |
-| Toast | `NToast` | `components.html`, app prototypes | Complete | Feedback | CDK overlay toast service with semantic variants |
+| Area     | Public symbols                                                                                   | Status  | Notes                                                                                                       |
+| -------- | ------------------------------------------------------------------------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------- |
+| Theme    | `provideNeuralTheme`, `NeuralThemeService`, `NEURAL_THEME_CONFIG`, `NEURAL_DEFAULT_THEME_CONFIG` | Shipped | Browser-scoped theme application using `data-n-theme`.                                                      |
+| Tokens   | token names and token group metadata                                                             | Shipped | Public CSS API is the `--n-*` token layer. Legacy `--nn-*` names are compatibility aliases.                 |
+| Icons    | `NIcon`, `provideNeuralIcons`, curated Lucide registry                                           | Shipped | Uses Angular providers and `@lucide/angular`; no global icon script required.                               |
+| Overlays | `provideNeuralOverlay`, overlay positioning helpers and types                                    | Shipped | Shared CDK overlay foundation for dialog, drawer, toast, tooltip, popover, command palette, and speed dial. |
 
-## Overlay Components
+## Core Actions And Surfaces
 
-| Candidate | Suggested Angular Name | Source file | Priority | Category | Notes |
-|---|---|---|---|---|---|
-| Dialog | `NDialog` | `components.html` | Complete | Overlay | CDK overlay, portal content, ESC/backdrop close, focus trap |
-| Drawer | `NDrawer` | `components.html` | Complete | Overlay | CDK overlay side sheet with focus trap |
-| Popover | `NPopover` | `components.html` | Complete | Overlay | CDK positioned string/template popover |
-| Tooltip | `NTooltip` | `components.html` | Complete | Overlay | CDK positioned text tooltip for hover/focus |
-| Command palette | `NCommandPalette` | `components.html` | Low | Overlay | Useful, but not first MVP |
+| Component     | Public symbols                                                                                                                                                                                                           | Status  | Notes                                                                             |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | --------------------------------------------------------------------------------- |
+| Button        | `NButton`                                                                                                                                                                                                                | Shipped | Variants, sizes, loading, icon-only, full-width, and native button type support.  |
+| Split button  | `NSplitButton`                                                                                                                                                                                                           | MVP     | Combined primary action plus secondary menu-style action surface.                 |
+| Toggle button | `NToggleButton`                                                                                                                                                                                                          | MVP     | Button-style binary state.                                                        |
+| Select button | `NSelectButton`                                                                                                                                                                                                          | MVP     | Segmented choice control.                                                         |
+| Speed dial    | `NSpeedDial`, `NSpeedDialItem`                                                                                                                                                                                           | MVP     | Floating action cluster built for compact action sets.                            |
+| Card          | `NCard`, `NCardHeader`, `NCardTitle`, `NCardDescription`, `NCardContent`, `NCardFooter`, `NCardIcon`, `NCardMeta`, `NCardRow`, `NCardRowAvatar`, `NCardRowBody`, `NCardRowTitle`, `NCardRowSubtitle`, `NCardRowTrailing` | Shipped | General surface and rich card composition primitives.                             |
+| Alert         | `NAlert`                                                                                                                                                                                                                 | Shipped | Semantic inline feedback surface.                                                 |
+| Glow effects  | `NGlowCard`, `NGradientRing`                                                                                                                                                                                             | MVP     | Visual accent primitives with reduced-motion considerations still worth auditing. |
 
-## Data Display Components
+## Badges And Identity
 
-| Candidate | Suggested Angular Name | Source file | Priority | Category | Notes |
-|---|---|---|---|---|---|
-| Stat card | `NStatCard` | `components.html`, `data-patterns.html` | Complete | Data display | KPI values, trend indicators |
-| Avatar | `NAvatar` | `components.html` | Complete | Data display | Initials/image avatar with optional status |
-| Empty state | `NEmptyState` | `components.html` | Complete | Data display | Icon, title, description, and projected actions |
-| Metric card | `NMetricCard` | `components.html` | Complete | Data display | Dashboard metric pattern with optional progress |
-| Data card | `NDataCard` | `components.html` | Complete | Data display | Entity metadata card with label/value rows |
-| Table | `NTable` | `components.html`, `data-patterns.html` | Complete | Data display | Semantic table MVP without advanced grid behavior |
-| Timeline | `NTimeline` | `components.html` | Complete | Data display | Activity feed and processing pipeline pattern |
-| Calendar | `NCalendar` or Material date/calendar theme | `data-patterns.html` | Low | Data display | Later phase |
-| Chart | `NChart` | `data-patterns.html` | Experimental | Data display | Requires chart strategy, Canvas/SVG decisions |
+| Component  | Public symbols              | Status  | Notes                                                                       |
+| ---------- | --------------------------- | ------- | --------------------------------------------------------------------------- |
+| Badge      | `NBadge`, `NBadgeDirective` | Shipped | Semantic badges, notification badges, and directive-based badge attachment. |
+| Chip       | `NChip`                     | Shipped | Filter and tag-style chips with removable behavior.                         |
+| Avatar     | `NAvatar`, `NAvatarGroup`   | Shipped | Initials, image, status, and stacked avatar group support.                  |
+| Status dot | `NStatusDot`                | Shipped | Inline status and pulse indicators.                                         |
 
-## AI Pattern Components
+## Forms
 
-| Candidate | Suggested Angular Name | Source file | Priority | Category | Notes |
-|---|---|---|---|---|---|
-| Voice orb | `NVoiceOrb` | `ai-patterns.html` | Complete | AI pattern | CSS-only orb states without microphone or audio APIs |
-| Waveform | `NWaveform` | `ai-patterns.html` | Experimental | AI pattern | Canvas/audio stream concerns |
-| Chat interface | `NChat` | `ai-patterns.html` | Complete | AI pattern | Includes `NChatMessage` role-based rendering |
-| Prompt input | `NPromptInput` | `ai-patterns.html` | Complete | AI pattern | Submit, clear, counter, and keyboard shortcut support |
-| Neural canvas | `NNeuralCanvas` | `ai-patterns.html` | Experimental | AI pattern | Canvas/browser-only rendering |
-| Streaming text | `NStreamingText` | `ai-patterns.html` | Complete | AI pattern | Consumer-driven streaming surface with CSS cursor |
-| AI pipeline | `NAIPipeline` | `ai-patterns.html` | Complete | AI pattern | Vertical/horizontal pipeline with status and progress |
-| GPU widget | `NGpuWidget` | `ai-patterns.html` | Low | AI pattern | Product/dashboard adjacent |
+| Component         | Public symbols                                                                                      | Status          | Notes                                                                                                                           |
+| ----------------- | --------------------------------------------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Text input        | `NInput`                                                                                            | Shipped         | Label, hint, error, sizes, variants, disabled, readonly, and required states.                                                   |
+| Textarea          | `NTextarea`                                                                                         | Shipped         | Multi-line field with resize control.                                                                                           |
+| Password          | `NPassword`                                                                                         | Shipped         | Password field with strength metadata support.                                                                                  |
+| Number input      | `NInputNumber`                                                                                      | Shipped         | Numeric field with min/max/step-style behavior.                                                                                 |
+| OTP input         | `NInputOtp`                                                                                         | MVP             | One-time-code input surface.                                                                                                    |
+| Select            | `NSelect`                                                                                           | Shipped         | CDK-style select pattern with placeholder and option support.                                                                   |
+| Autocomplete      | `NAutoComplete`                                                                                     | MVP             | Suggestion-driven text input.                                                                                                   |
+| Multi-select      | `NMultiSelect`                                                                                      | MVP             | Multi-value selection surface.                                                                                                  |
+| Listbox           | `NListbox`                                                                                          | MVP             | Option list primitive.                                                                                                          |
+| Date picker       | `NDatePicker`                                                                                       | MVP             | Basic date selection surface.                                                                                                   |
+| Color picker      | `NColorPicker`                                                                                      | MVP             | Color input primitive.                                                                                                          |
+| Knob              | `NKnob`                                                                                             | MVP             | Circular numeric input.                                                                                                         |
+| Slider            | `NSlider`                                                                                           | MVP             | Range input primitive.                                                                                                          |
+| Switch            | `NSwitch`                                                                                           | MVP             | Binary control.                                                                                                                 |
+| Rating            | `NRating`                                                                                           | Shipped         | Star-style rating input.                                                                                                        |
+| Input composition | `NInputGroup`, `NInputGroupAddon`, `NIconField`, `NInputIcon`, `NFloatLabel`, `NInputMaskDirective` | Internal helper | Field composition helpers exported from the root entry.                                                                         |
+| Checkbox          | none                                                                                                | Not shipped     | Earlier references mentioned this as a candidate. Prefer Angular Material/CDK until the package owns a first-class checkbox.    |
+| Radio             | none                                                                                                | Not shipped     | Earlier references mentioned this as a candidate. Prefer Angular Material/CDK until the package owns a first-class radio group. |
 
-## Media / Video Components
+## Layout And Navigation
 
-| Candidate | Suggested Angular Name | Source file | Priority | Category | Notes |
-|---|---|---|---|---|---|
-| Before / after compare | `NImageCompare` | `components.html` | Complete | Media | Native range-based before/after image comparison |
-| File card | `NFileCard` | `components.html`, `Oroya Video.html` | Complete | Media | File metadata, status, progress, and emitted actions |
-| Media preview | `NMediaPreview` | `components.html`, `Oroya Video.html` | Complete | Media | URL-based image/video/audio/file preview fallback |
-| Carousel / gallery | `NCarousel`, `NGalleria` | `components.html` | Low | Media | Later phase |
-| Dropzone | `NDropzone` | `components.html`, `Oroya Video.html` | Complete | Media | Native file input and drag/drop selection without upload backend |
+| Component         | Public symbols                                | Status      | Notes                                                                         |
+| ----------------- | --------------------------------------------- | ----------- | ----------------------------------------------------------------------------- |
+| Shell             | `NShell`                                      | Shipped     | App frame primitive with sidebar/content layout support.                      |
+| Sidebar           | `NSidebar`, `NSidebarSection`, `NSidebarItem` | Shipped     | Brand, sections, items, and footer-style composition without router coupling. |
+| Toolbar           | `NToolbar`                                    | Shipped     | Top-level projected actions and title layout.                                 |
+| Tabs              | `NTabs`, `NTabItem`                           | Shipped     | Local-state tabs with badge and active-state support.                         |
+| Page header       | `NPageHeader`                                 | Shipped     | Eyebrow, title, description, icon, and actions.                               |
+| Command bar       | `NCommandBar`                                 | Shipped     | Horizontal quick action and filter strip.                                     |
+| Breadcrumb        | `NBreadcrumb`                                 | Shipped     | Path and hierarchy navigation helper.                                         |
+| Split view        | `NSplitView`                                  | MVP         | Horizontal and multi-pane layout primitive.                                   |
+| Accordion         | `NAccordion`, `NAccordionTab`                 | MVP         | Collapsible content sections.                                                 |
+| Stepper           | `NStepper`, `NStep`                           | MVP         | Sequential workflow display.                                                  |
+| Bottom navigation | none                                          | Not shipped | Candidate for mobile or PWA shells.                                           |
+| Inspector panel   | none                                          | Not shipped | Candidate for creative-tool layouts.                                          |
 
-## Oroya Video Specific Components
+## Feedback And Overlays
 
-| Candidate | Suggested Angular Name | Source file | Priority | Category | Notes |
-|---|---|---|---|---|---|
-| OVSplitCompare | `OVSplitCompare` | `Oroya Components.html` | Product-specific | Oroya Video | Keep out of base UI |
-| OVVideoPreview | `OVVideoPreview` | `Oroya Components.html` | Product-specific | Oroya Video | Product/media preview |
-| OVProcessingPipeline | `OVProcessingPipeline` | `Oroya Components.html` | Product-specific | Oroya Video | Product workflow visualization |
-| OVGpuMonitor | `OVGpuMonitor` | `Oroya Components.html` | Product-specific | Oroya Video | Product dashboard widget |
-| OVModelCard | `OVModelCard` | `Oroya Components.html` | Product-specific | Oroya Video | Product model selector/card |
-| OVJobProgress | `OVJobProgress` | `Oroya Components.html` | Product-specific | Oroya Video | Product processing status |
+| Component       | Public symbols                                                   | Status  | Notes                                             |
+| --------------- | ---------------------------------------------------------------- | ------- | ------------------------------------------------- |
+| Progress        | `NProgress`, `NProgressRing`                                     | Shipped | Linear and circular progress primitives.          |
+| Spinner         | `NSpinner`                                                       | Shipped | CSS loading indicator.                            |
+| Skeleton        | `NSkeleton`                                                      | Shipped | Loading placeholders.                             |
+| Empty state     | `NEmptyState`                                                    | Shipped | Icon, title, description, and projected actions.  |
+| Toast           | `NToastService`, `NToastComponent`, `NToastRef`                  | Shipped | CDK overlay toast service with semantic variants. |
+| Dialog          | `NDialogService`, `NDialogComponent`, `NDialogRef`               | Shipped | CDK overlay dialog with portal content support.   |
+| Drawer          | `NDrawerService`, `NDrawerComponent`, `NDrawerRef`               | Shipped | CDK side sheet.                                   |
+| Tooltip         | `NTooltipDirective`, `NTooltipComponent`                         | Shipped | Positioned text tooltip for hover/focus.          |
+| Popover         | `NPopoverDirective`, `NPopoverComponent`                         | Shipped | Positioned string/template popover.               |
+| Command palette | `NCommandPalette`, `NCommandPaletteGroup`, `NCommandPaletteItem` | Shipped | Searchable command surface.                       |
 
-## App Shell / Layout Patterns
+## Data Display
 
-| Candidate | Suggested Angular Name | Source file | Priority | Category | Notes |
-|---|---|---|---|---|---|
-| Shell | `NShell` | `Oroya App.html`, `Oroya Video.html`, shared nav demos | Complete | Layout | Sidebar + toolbar + content architecture |
-| Page header | `NPageHeader` | app prototypes | Complete | Layout | Eyebrow, title, description, icon, and actions |
-| Command bar | `NCommandBar` | app prototypes | Complete | Layout | Horizontal quick action and filter strip |
-| Split view | `NSplitView` | `components.html` | Low | Layout | Horizontal and three-pane layouts |
-| Inspector panel | `NInspector` | `components.html` | Low | Layout | Collapsible sections and tool panels |
-| Dashboard layout | app-level pattern | `Oroya App.html` | Low | Layout | Reference for examples, not base component initially |
+| Component          | Public symbols                        | Status      | Notes                                                                                   |
+| ------------------ | ------------------------------------- | ----------- | --------------------------------------------------------------------------------------- |
+| Stat card          | `NStatCard`                           | Shipped     | KPI values and trend indicators.                                                        |
+| Metric card        | `NMetricCard`                         | Shipped     | Dashboard metric pattern with optional progress.                                        |
+| Data card          | `NDataCard`                           | Shipped     | Entity metadata card with label/value rows.                                             |
+| Table              | `NTable`                              | MVP         | Semantic table with basic sorting, selection, and paging stories; not a full data grid. |
+| Data view          | `NDataView`, `NGridItem`, `NListItem` | MVP         | Grid/list display surface.                                                              |
+| Timeline           | `NTimeline`, `NTimelineItem`          | Shipped     | Activity feed and process history pattern.                                              |
+| Tree               | `NTree`, `NTreeNodeComponent`         | MVP         | Hierarchical data display.                                                              |
+| Organization chart | `NOrgChart`, `NOrgChartNodeComponent` | MVP         | Hierarchical people/team display.                                                       |
+| Pick list          | `NPickList`                           | MVP         | Dual-list selection workflow.                                                           |
+| Job card           | `NJobCard`                            | MVP         | Job/process summary card.                                                               |
+| Calendar           | none                                  | Not shipped | Earlier design references mention this as a future data component.                      |
 
-## Experimental / Visual FX
+## Charts
 
-| Candidate | Suggested Angular Name | Source file | Priority | Category | Notes |
-|---|---|---|---|---|---|
-| Glow card | `NGlowCard` or card variant | `components.html` | Experimental | Visual FX | Could be a variant, not a separate first component |
-| Gradient text | CSS utility | `components.html` | Low | Visual FX | Token utility candidate |
-| Animated gradient ring | `NGradientRing` | `components.html` | Experimental | Visual FX | Animation and reduced-motion handling required |
-| Neural graph effects | `NNeuralCanvas` | `ai-patterns.html`, `Oroya App.html` | Experimental | Visual FX | Canvas/browser-only |
+| Component       | Public symbols | Status      | Notes                                                                                                |
+| --------------- | -------------- | ----------- | ---------------------------------------------------------------------------------------------------- |
+| Bar chart       | `NBarChart`    | MVP         | Lightweight chart primitive.                                                                         |
+| Donut chart     | `NDonutChart`  | MVP         | Segment-based chart primitive.                                                                       |
+| Sparkline       | `NSparkline`   | MVP         | Inline trend chart.                                                                                  |
+| ECharts wrapper | `NECharts`     | MVP         | Uses the `echarts` peer dependency.                                                                  |
+| Generic chart   | none           | Not shipped | `NChart` was an earlier candidate name, but the package currently exports concrete chart primitives. |
+
+## Media And Upload
+
+| Component          | Public symbols                                                                                        | Status          | Notes                                                             |
+| ------------------ | ----------------------------------------------------------------------------------------------------- | --------------- | ----------------------------------------------------------------- |
+| Dropzone           | `NDropzone`                                                                                           | Shipped         | Native file input and drag/drop selection without upload backend. |
+| File card          | `NFileCard`                                                                                           | Shipped         | File metadata, status, progress, and emitted actions.             |
+| Media preview      | `NMediaPreview`                                                                                       | Shipped         | URL-based image/video/audio/file preview fallback.                |
+| Image compare      | `NImageCompare`                                                                                       | Shipped         | Native range-based before/after comparison.                       |
+| Media helpers      | `formatFileSize`, `getFileExtension`, `getMediaKindFromMime`, `getMediaKindFromFile`, `matchesAccept` | Internal helper | Shared media utility functions.                                   |
+| Carousel / gallery | none                                                                                                  | Not shipped     | Future candidate.                                                 |
+
+## AI UI
+
+| Component      | Public symbols                              | Status      | Notes                                                       |
+| -------------- | ------------------------------------------- | ----------- | ----------------------------------------------------------- |
+| Prompt input   | `NPromptInput`                              | Shipped     | Submit, clear, counter, and keyboard shortcut support.      |
+| Chat           | `NChat`, `NChatMessage`                     | Shipped     | Role-based message rendering.                               |
+| Streaming text | `NStreamingText`                            | Shipped     | Consumer-driven streaming surface with cursor styling.      |
+| Voice orb      | `NVoiceOrb`                                 | Shipped     | CSS-driven orb states without microphone or audio APIs.     |
+| AI pipeline    | `NAIPipeline`, `NAIPipelineStep`            | Shipped     | Vertical/horizontal pipeline with status and progress.      |
+| AI types       | `NAIMessage`, `NAIMessageRole`, `NAIStatus` | Shipped     | Shared message/status contracts.                            |
+| Waveform       | none                                        | Not shipped | Audio stream and Canvas concerns remain out of scope.       |
+| Neural canvas  | none                                        | Not shipped | Browser-only Canvas visualization remains out of scope.     |
+| GPU widget     | none                                        | Not shipped | Product/dashboard adjacent, not a generic UI primitive yet. |
+
+## Product-Specific References
+
+The design source material includes Oroya Video patterns. These should stay outside the base UI package unless they are generalized into reusable primitives.
+
+| Candidate              | Suggested location | Status           | Notes                                                   |
+| ---------------------- | ------------------ | ---------------- | ------------------------------------------------------- |
+| `OVSplitCompare`       | Oroya app/package  | Product-specific | Use `NImageCompare` for the generic primitive.          |
+| `OVVideoPreview`       | Oroya app/package  | Product-specific | Use `NMediaPreview` for the generic primitive.          |
+| `OVProcessingPipeline` | Oroya app/package  | Product-specific | Use `NAIPipeline` or `NTimeline` for generic workflows. |
+| `OVGpuMonitor`         | Oroya app/package  | Product-specific | Product dashboard widget.                               |
+| `OVModelCard`          | Oroya app/package  | Product-specific | Product model selector/card.                            |
+| `OVJobProgress`        | Oroya app/package  | Product-specific | Product processing status.                              |
+
+## Maintenance Notes
+
+- Keep this file aligned with `packages/ui/src/index.ts`.
+- Keep package consumer examples on root imports until the package export map adds stable per-component subpaths.
+- Treat `packages/ui/src/**/*.docs.mdx` and Storybook stories as the source of component-level usage examples.
+- Promote MVP components to stable only after reviewing accessibility, SSR behavior, public inputs/outputs, and package API shape.
