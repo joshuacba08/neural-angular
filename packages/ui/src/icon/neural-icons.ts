@@ -60,6 +60,7 @@ import {
   LucideSearchX,
   LucideSettings,
   LucideShield,
+  LucideSlash,
   LucideSparkles,
   LucideStar,
   LucideSun,
@@ -407,6 +408,11 @@ export const NEURAL_LUCIDE_ICON_REGISTRY = {
     label: 'Shield',
     description: 'Security, safety, and protected workflows.',
   },
+  slash: {
+    category: 'navigation',
+    label: 'Slash',
+    description: 'Compact dividers, breadcrumb separators, and path trails.',
+  },
   sparkles: {
     category: 'system',
     label: 'Sparkles',
@@ -537,6 +543,7 @@ export const NEURAL_LUCIDE_ICONS = [
   LucideRotateCcw,
   LucideSettings,
   LucideShield,
+  LucideSlash,
   LucideSparkles,
   LucideStar,
   LucideSun,
