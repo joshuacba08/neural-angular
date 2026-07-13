@@ -48,3 +48,10 @@ Thumbs.db
 .nx/polygraph
 .nx/self-healing
 .angular
+
+# local environment and Vercel state
+.env
+.env.*
+!.env.example
+.vercel
+release-artifacts

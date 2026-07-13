@@ -1,8 +1,16 @@
-import { AsyncPipe } from '@angular/common';
+import { AsyncPipe, DOCUMENT } from '@angular/common';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { afterNextRender, Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { NBadge, NButton, NCard, NCardContent, NCardHeader, NCardTitle } from '@neural/angular-ui';
+import {
+  NBadge,
+  NButton,
+  NCard,
+  NCardContent,
+  NCardHeader,
+  NCardTitle,
+} from '@neural/angular-ui';
+import { injectNeuralRequestContext } from '@neural/angular-ssr';
 import { RouteShell } from './route-pages';
 
 interface ApiPayload {
@@ -14,7 +22,13 @@ interface ApiPayload {
   user?: string;
 }
 
-const API_ORIGIN = 'http://localhost:4000';
+function injectApiOrigin(): string {
+  return (
+    injectNeuralRequestContext()?.origin ??
+    inject(DOCUMENT).location?.origin ??
+    ''
+  );
+}
 
 @Component({
   selector: 'example-hydration-basic-page',
@@ -29,7 +43,9 @@ const API_ORIGIN = 'http://localhost:4000';
     >
       <n-card>
         <n-card-content>
-          <n-badge data-testid="hydration-state" variant="success">{{ state() }}</n-badge>
+          <n-badge data-testid="hydration-state" variant="success">{{
+            state()
+          }}</n-badge>
         </n-card-content>
       </n-card>
     </example-route-shell>
@@ -59,7 +75,12 @@ export class HydrationBasicPage {
       <n-card>
         <n-card-content>
           <p data-testid="event-count">Count: {{ count() }}</p>
-          <n-button data-testid="event-button" variant="primary" (click)="increment()">Increment</n-button>
+          <n-button
+            data-testid="event-button"
+            variant="primary"
+            (click)="increment()"
+            >Increment</n-button
+          >
         </n-card-content>
       </n-card>
     </example-route-shell>
@@ -87,11 +108,19 @@ export class HydrationEventReplayPage {
       <n-card>
         <n-card-content>
           @defer (hydrate on interaction) {
-            <n-button data-testid="interaction-button" variant="primary" (click)="clicked.set(true)">
+            <n-button
+              data-testid="interaction-button"
+              variant="primary"
+              (click)="clicked.set(true)"
+            >
               {{ clicked() ? 'Interaction hydrated' : 'Click to hydrate' }}
             </n-button>
           } @placeholder {
-            <button class="stable-placeholder" data-testid="interaction-placeholder" disabled>
+            <button
+              class="stable-placeholder"
+              data-testid="interaction-placeholder"
+              disabled
+            >
               Click to hydrate
             </button>
           }
@@ -121,7 +150,9 @@ export class HydrationInteractionPage {
           <n-card-content>Viewport island hydrated.</n-card-content>
         </n-card>
       } @placeholder {
-        <div class="stable-placeholder tall" data-testid="viewport-placeholder">Viewport placeholder</div>
+        <div class="stable-placeholder tall" data-testid="viewport-placeholder">
+          Viewport placeholder
+        </div>
       }
     </example-route-shell>
   `,
@@ -144,7 +175,9 @@ export class HydrationViewportPage {}
           <n-card-content>Idle island hydrated.</n-card-content>
         </n-card>
       } @placeholder {
-        <div class="stable-placeholder" data-testid="idle-placeholder">Idle placeholder</div>
+        <div class="stable-placeholder" data-testid="idle-placeholder">
+          Idle placeholder
+        </div>
       }
     </example-route-shell>
   `,
@@ -165,9 +198,19 @@ export class HydrationIdlePage {}
       <n-card>
         <n-card-content>
           @if (browserReady()) {
-            <div class="stable-placeholder active" data-testid="client-only-active">Client-only behavior active</div>
+            <div
+              class="stable-placeholder active"
+              data-testid="client-only-active"
+            >
+              Client-only behavior active
+            </div>
           } @else {
-            <div class="stable-placeholder" data-testid="client-only-placeholder">Client-only placeholder</div>
+            <div
+              class="stable-placeholder"
+              data-testid="client-only-placeholder"
+            >
+              Client-only placeholder
+            </div>
           }
         </n-card-content>
       </n-card>
@@ -187,7 +230,14 @@ export class HydrationClientOnlyPage {
 @Component({
   selector: 'example-data-public-page',
   standalone: true,
-  imports: [AsyncPipe, RouteShell, NCard, NCardContent, NCardHeader, NCardTitle],
+  imports: [
+    AsyncPipe,
+    RouteShell,
+    NCard,
+    NCardContent,
+    NCardHeader,
+    NCardTitle,
+  ],
   template: `
     <example-route-shell
       title="Public data"
@@ -210,17 +260,28 @@ export class HydrationClientOnlyPage {
 })
 export class DataPublicPage {
   private readonly http = inject(HttpClient);
-  readonly payload$ = this.http.get<ApiPayload>(`${API_ORIGIN}/api/public-profile`, {
-    transferCache: {
-      includeHeaders: ['ETag', 'Cache-Control', 'Last-Modified'],
+  private readonly apiOrigin = injectApiOrigin();
+  readonly payload$ = this.http.get<ApiPayload>(
+    `${this.apiOrigin}/api/public-profile`,
+    {
+      transferCache: {
+        includeHeaders: ['ETag', 'Cache-Control', 'Last-Modified'],
+      },
     },
-  });
+  );
 }
 
 @Component({
   selector: 'example-data-private-page',
   standalone: true,
-  imports: [AsyncPipe, RouteShell, NCard, NCardContent, NCardHeader, NCardTitle],
+  imports: [
+    AsyncPipe,
+    RouteShell,
+    NCard,
+    NCardContent,
+    NCardHeader,
+    NCardTitle,
+  ],
   template: `
     <example-route-shell
       title="Private data"
@@ -234,7 +295,8 @@ export class DataPublicPage {
             <n-card-title>{{ payload.kind }}</n-card-title>
           </n-card-header>
           <n-card-content>
-            User {{ payload.user }} / request {{ payload.requestId }} / hit {{ payload.hit }}
+            User {{ payload.user }} / request {{ payload.requestId }} / hit
+            {{ payload.hit }}
           </n-card-content>
         </n-card>
       }
@@ -243,16 +305,29 @@ export class DataPublicPage {
 })
 export class DataPrivatePage {
   private readonly http = inject(HttpClient);
-  readonly payload$ = this.http.get<ApiPayload>(`${API_ORIGIN}/api/private-profile`, {
-    headers: new HttpHeaders({ Authorization: 'Bearer private-demo-token' }),
-    transferCache: false,
-  });
+  private readonly apiOrigin = injectApiOrigin();
+  readonly payload$ = this.http.get<ApiPayload>(
+    `${this.apiOrigin}/api/private-profile`,
+    {
+      headers: new HttpHeaders({ Authorization: 'Bearer private-demo-token' }),
+      transferCache: false,
+    },
+  );
 }
 
 @Component({
   selector: 'example-concurrency-page',
   standalone: true,
-  imports: [AsyncPipe, RouteShell, RouterLink, NButton, NCard, NCardContent, NCardHeader, NCardTitle],
+  imports: [
+    AsyncPipe,
+    RouteShell,
+    RouterLink,
+    NButton,
+    NCard,
+    NCardContent,
+    NCardHeader,
+    NCardTitle,
+  ],
   template: `
     <example-route-shell
       title="Concurrency"
@@ -268,8 +343,12 @@ export class DataPrivatePage {
           <n-card-content>
             <p data-testid="concurrency-locale">Locale: {{ payload.locale }}</p>
             <p data-testid="concurrency-user">User: {{ payload.user }}</p>
-            <p data-testid="concurrency-request">Request: {{ payload.requestId }}</p>
-            <a routerLink="/data/public"><n-button variant="ghost">Public data route</n-button></a>
+            <p data-testid="concurrency-request">
+              Request: {{ payload.requestId }}
+            </p>
+            <a routerLink="/data/public"
+              ><n-button variant="ghost">Public data route</n-button></a
+            >
           </n-card-content>
         </n-card>
       }
@@ -278,13 +357,14 @@ export class DataPrivatePage {
 })
 export class ConcurrencyPage {
   private readonly http = inject(HttpClient);
+  private readonly apiOrigin = injectApiOrigin();
   private readonly route = inject(ActivatedRoute);
   private readonly query = this.route.snapshot.queryParamMap;
   private readonly tenant = this.query.get('tenant') ?? 'tenant-default';
   private readonly locale = this.query.get('locale') ?? 'en-US';
   private readonly user = this.query.get('user') ?? 'anonymous';
   readonly payload$ = this.http.get<ApiPayload>(
-    `${API_ORIGIN}/api/concurrency?tenant=${encodeURIComponent(this.tenant)}&locale=${encodeURIComponent(this.locale)}&user=${encodeURIComponent(this.user)}`,
+    `${this.apiOrigin}/api/concurrency?tenant=${encodeURIComponent(this.tenant)}&locale=${encodeURIComponent(this.locale)}&user=${encodeURIComponent(this.user)}`,
     { transferCache: false },
   );
 }

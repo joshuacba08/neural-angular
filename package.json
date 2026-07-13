@@ -13,6 +13,9 @@
     "storybook": "nx run @neural/angular-ui:storybook",
     "ssr:build": "nx run @neural/angular-ssr:build",
     "ssr:example": "nx run angular-ssr:build",
+    "adapters:build": "nx run @neural/angular-adapters:build",
+    "vercel:build": "nx run angular-ssr:vercel-build",
+    "vercel:check": "nx run angular-ssr:vercel-check",
     "build": "nx run-many -t build",
     "build:storybook": "nx run @neural/angular-ui:build-storybook",
     "test": "nx run-many -t test",
@@ -58,6 +61,8 @@
     "@angular/platform-server": "22.0.1",
     "@angular/router": "22.0.1",
     "@lucide/angular": "^1.18.0",
+    "@neuralangular/angular-adapters": "workspace:*",
+    "dotenv": "^17.4.2",
     "echarts": "^6.1.0",
     "rxjs": "^7.8.2"
   }

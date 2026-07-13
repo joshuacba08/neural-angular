@@ -24,9 +24,6 @@
         "ssr": {
           "entry": "examples/angular-ssr/src/server.ts"
         },
-        "security": {
-          "allowedHosts": ["localhost", "127.0.0.1"]
-        },
         "outputMode": "server"
       },
       "configurations": {
@@ -100,7 +97,28 @@
         "command": "playwright test --config examples/angular-ssr/playwright.config.ts"
       },
       "cache": true,
-      "outputs": ["{workspaceRoot}/test-results", "{workspaceRoot}/playwright-report"]
+      "outputs": [
+        "{workspaceRoot}/test-results",
+        "{workspaceRoot}/playwright-report"
+      ]
+    },
+    "vercel-build": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build", "@neural/angular-adapters:build"],
+      "options": {
+        "command": "node packages/adapters/dist/bin/neural-vercel-build.js --input dist/examples/angular-ssr --output .vercel/output"
+      },
+      "cache": true,
+      "outputs": ["{workspaceRoot}/.vercel/output"]
+    },
+    "vercel-check": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["vercel-build"],
+      "options": {
+        "command": "node tools/scripts/vercel-output-check.mjs"
+      },
+      "cache": false,
+      "outputs": []
     }
   }
 }

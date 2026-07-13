@@ -8,7 +8,7 @@ export default defineConfig({
     timeout: 10_000,
   },
   use: {
-    baseURL: 'http://localhost:4000',
+    baseURL: 'http://localhost:4100',
     trace: 'on-first-retry',
   },
   projects: [
@@ -21,9 +21,9 @@ export default defineConfig({
     command: 'node dist/examples/angular-ssr/server/server.mjs',
     cwd: resolve(process.cwd()),
     env: {
-      PORT: '4000',
+      PORT: '4100',
     },
-    url: 'http://localhost:4000',
+    url: 'http://localhost:4100',
     reuseExistingServer: !process.env['CI'],
     timeout: 120_000,
   },

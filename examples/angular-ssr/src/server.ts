@@ -1,9 +1,14 @@
+import 'dotenv/config';
+
 import {
   AngularNodeAppEngine,
   createNodeRequestHandler,
   isMainModule,
-  writeResponseToNodeResponse,
 } from '@angular/ssr/node';
+import {
+  createNeuralVercelNodeHandler,
+  createNeuralVercelRuntimeOptions,
+} from '@neuralangular/angular-adapters/vercel';
 import express from 'express';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,8 +18,20 @@ const browserDistFolder = resolve(serverDistFolder, '../browser');
 const port = process.env['PORT'] || 4000;
 
 const app = express();
-const angularApp = new AngularNodeAppEngine();
-const allowedHosts = new Set([`localhost:${port}`, `127.0.0.1:${port}`]);
+const vercelRuntime = createNeuralVercelRuntimeOptions(process.env, {
+  allowedHosts: [`localhost:${port}`, `127.0.0.1:${port}`],
+});
+const trustedProxyHeaders = process.env['VERCEL']
+  ? (['x-forwarded-host', 'x-forwarded-proto'] as const)
+  : false;
+const angularApp = new AngularNodeAppEngine({
+  allowedHosts: process.env['VERCEL']
+    ? vercelRuntime.allowedHosts
+    : ['localhost', '127.0.0.1'],
+  trustProxyHeaders: trustedProxyHeaders,
+});
+const angularHandler = createNeuralVercelNodeHandler(angularApp);
+const allowedHosts = new Set(vercelRuntime.allowedHosts ?? []);
 const apiHits = new Map<string, number>();
 let fallbackRequestId = 0;
 
@@ -23,16 +40,21 @@ app.disable('x-powered-by');
 app.use((req, res, next) => {
   const host = req.headers.host ?? '';
 
-  if (host && !allowedHosts.has(host)) {
+  if (host && allowedHosts.size > 0 && !allowedHosts.has(host.toLowerCase())) {
     res.status(400).send('Host is not allowed for this Neural SSR example.');
     return;
   }
 
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader(
+    'Permissions-Policy',
+    'camera=(), microphone=(), geolocation=()',
+  );
   fallbackRequestId += 1;
-  const requestId = globalThis.crypto?.randomUUID?.() ?? `req_${fallbackRequestId.toString(36)}`;
+  const requestId =
+    globalThis.crypto?.randomUUID?.() ??
+    `req_${fallbackRequestId.toString(36)}`;
   res.locals['neuralRequestId'] = requestId;
   res.setHeader('X-Neural-Request-Id', requestId);
   next();
@@ -44,9 +66,15 @@ app.get('/old-docs', (_req, res) => {
 
 app.get('/api/public-profile', (_req, res) => {
   const hit = incrementApiHit('public-profile');
-  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=900');
+  const cacheControl =
+    'public, max-age=60, s-maxage=300, stale-while-revalidate=900';
+  res.setHeader('Cache-Control', cacheControl);
+  res.setHeader('Vercel-CDN-Cache-Control', cacheControl);
   res.setHeader('ETag', '"neural-public-profile-v1"');
-  res.setHeader('Last-Modified', new Date('2026-01-01T00:00:00.000Z').toUTCString());
+  res.setHeader(
+    'Last-Modified',
+    new Date('2026-01-01T00:00:00.000Z').toUTCString(),
+  );
   res.json({
     kind: 'public-profile',
     requestId: res.locals['neuralRequestId'],
@@ -84,24 +112,21 @@ app.get('/api/concurrency', (req, res) => {
 /**
  * Serve static files from /browser
  */
-app.use(
-  express.static(browserDistFolder, {
-    maxAge: '1y',
-    index: false,
-    redirect: false,
-  }),
-);
+if (!process.env['VERCEL']) {
+  app.use(
+    express.static(browserDistFolder, {
+      maxAge: '1y',
+      index: false,
+      redirect: false,
+    }),
+  );
+}
 
 /**
  * Handle all other requests by rendering the Angular application.
  */
 app.use('/**', (req, res, next) => {
-  angularApp
-    .handle(req)
-    .then((response) =>
-      response ? writeResponseToNodeResponse(response, res) : next(),
-    )
-    .catch(next);
+  angularHandler(req, res).catch(next);
 });
 
 /**
@@ -118,6 +143,8 @@ if (isMainModule(import.meta.url) || process.env['pm_id']) {
  * Request handler used by the Angular CLI (for dev-server and during build) or Firebase Cloud Functions.
  */
 export const reqHandler = createNodeRequestHandler(app);
+
+export default reqHandler;
 
 function incrementApiHit(key: string): number {
   const next = (apiHits.get(key) ?? 0) + 1;

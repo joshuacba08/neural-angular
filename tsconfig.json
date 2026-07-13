@@ -8,6 +8,9 @@
     },
     {
       "path": "./packages/ssr"
+    },
+    {
+      "path": "./packages/adapters"
     }
   ]
 }
