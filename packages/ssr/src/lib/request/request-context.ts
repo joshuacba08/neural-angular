@@ -38,6 +38,19 @@ export interface NeuralRequestContextOptions {
   requestId?: string;
 }
 
+export type NeuralRequestContextFactoryOptions = Omit<
+  NeuralRequestContextOptions,
+  'request'
+>;
+
+export type NeuralRequestContextOptionsFactory = (
+  request: Request,
+) => NeuralRequestContextFactoryOptions;
+
+export type NeuralRequestContextOptionsSource =
+  | NeuralRequestContextFactoryOptions
+  | NeuralRequestContextOptionsFactory;
+
 export const NEURAL_REQUEST_CONTEXT =
   new InjectionToken<NeuralRequestContext | null>('NEURAL_REQUEST_CONTEXT', {
     factory: () => null,
@@ -100,16 +113,19 @@ export function provideNeuralRequestContext(
 }
 
 export function provideNeuralRequestContextFactory(
-  options: Omit<NeuralRequestContextOptions, 'request'> = {},
+  source: NeuralRequestContextOptionsSource = {},
 ): EnvironmentProviders {
   return makeEnvironmentProviders([
     {
       provide: NEURAL_REQUEST_CONTEXT,
       useFactory: () => {
         const request = inject(REQUEST, { optional: true });
-        return request
-          ? createNeuralRequestContext({ ...options, request })
-          : null;
+        if (!request) {
+          return null;
+        }
+
+        const options = typeof source === 'function' ? source(request) : source;
+        return createNeuralRequestContext({ ...options, request });
       },
     },
   ]);

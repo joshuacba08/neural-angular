@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import '@angular/compiler';
 import { HttpHeaders, HttpRequest } from '@angular/common/http';
+import { createEnvironmentInjector, REQUEST } from '@angular/core';
 import { RenderMode } from '@angular/ssr';
 
 const bundle = findBundle('packages/ssr/dist/fesm2022');
@@ -17,6 +18,48 @@ assert.equal(typeof ssr.injectNeuralRequestContext, 'function');
 assert.equal(typeof ssr.injectRequiredNeuralRequestContext, 'function');
 assert.equal(typeof ssr.createNeuralEtag, 'function');
 assert.equal(typeof ssr.serializeCacheControl, 'function');
+
+const runtimeFactoryRequests = [];
+ssr.provideNeuralServerRuntime((request) => {
+  runtimeFactoryRequests.push(request.url);
+  return {
+    allowedHosts: [new URL(request.url).host],
+    locale: request.headers.get('x-neural-locale') ?? undefined,
+  };
+});
+assert.deepEqual(runtimeFactoryRequests, []);
+
+const requestScopedRuntime = ssr.provideNeuralServerRuntime((request) => ({
+  allowedHosts: [new URL(request.url).host],
+  locale: request.headers.get('x-neural-locale') ?? undefined,
+}));
+const alphaInjector = createEnvironmentInjector([
+  {
+    provide: REQUEST,
+    useValue: new Request('https://alpha.runtime.test/path', {
+      headers: { 'x-neural-locale': 'es-ES' },
+    }),
+  },
+  requestScopedRuntime,
+]);
+const betaInjector = createEnvironmentInjector([
+  {
+    provide: REQUEST,
+    useValue: new Request('https://beta.runtime.test/path', {
+      headers: { 'x-neural-locale': 'ja-JP' },
+    }),
+  },
+  requestScopedRuntime,
+]);
+const alphaRuntimeContext = alphaInjector.get(ssr.NEURAL_REQUEST_CONTEXT);
+const betaRuntimeContext = betaInjector.get(ssr.NEURAL_REQUEST_CONTEXT);
+assert.equal(alphaRuntimeContext.host, 'alpha.runtime.test');
+assert.equal(alphaRuntimeContext.locale, 'es-ES');
+assert.equal(betaRuntimeContext.host, 'beta.runtime.test');
+assert.equal(betaRuntimeContext.locale, 'ja-JP');
+assert.notEqual(alphaRuntimeContext.id, betaRuntimeContext.id);
+alphaInjector.destroy();
+betaInjector.destroy();
 
 const swr = ssr.neuralCache.publicSwr({
   sharedMaxAge: 120,

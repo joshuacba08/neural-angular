@@ -26,6 +26,14 @@ export interface NeuralServerRuntimeOptions {
   };
 }
 
+export type NeuralServerRuntimeOptionsFactory = (
+  request: Request,
+) => NeuralServerRuntimeOptions;
+
+export type NeuralServerRuntimeOptionsSource =
+  | NeuralServerRuntimeOptions
+  | NeuralServerRuntimeOptionsFactory;
+
 export interface NeuralServerRenderingOptions extends Partial<ServerRenderingOptions> {
   routes: ServerRoute[];
   allowedHosts?: readonly string[];
@@ -38,15 +46,18 @@ export interface NeuralServerRenderingOptions extends Partial<ServerRenderingOpt
 }
 
 export function provideNeuralServerRuntime(
-  options: NeuralServerRuntimeOptions = {},
+  source: NeuralServerRuntimeOptionsSource = {},
 ): EnvironmentProviders {
-  const { diagnostics, ...requestOptions } = options;
-  void diagnostics;
-
   return makeEnvironmentProviders([
-    provideNeuralRequestContextFactory({
-      ...requestOptions,
-      trustProxyHeaders: requestOptions.trustProxyHeaders ?? false,
+    provideNeuralRequestContextFactory((request) => {
+      const options = typeof source === 'function' ? source(request) : source;
+      const { diagnostics, ...requestOptions } = options;
+      void diagnostics;
+
+      return {
+        ...requestOptions,
+        trustProxyHeaders: requestOptions.trustProxyHeaders ?? false,
+      };
     }),
   ]);
 }
