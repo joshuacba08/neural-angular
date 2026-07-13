@@ -6,6 +6,7 @@ The current focus is the UI system and the first SSR helper layer:
 
 - `@neuralangular/angular-ui`: standalone Angular components, design tokens, themes, layout primitives, overlays, data display, media helpers, and AI-oriented UI primitives.
 - `@neuralangular/angular-ssr`: typed helpers for Angular server rendering, hydration, route rules, cache headers, request context, and SSR testing.
+- `@neuralangular/angular-adapters`: provider-specific production output; the first `/vercel` entry emits Build Output API v3 for Node.js 22 Functions.
 - `apps/playground`: local Angular playground for validating UI components.
 - `apps/site`: Astro marketing and documentation site.
 - `examples/angular-ssr`: Angular SSR example app used to validate the SSR package.
@@ -32,7 +33,8 @@ neural-angular/
 │  └─ angular-ssr/       # Canonical SSR validation example
 ├─ packages/
 │  ├─ ui/                # @neuralangular/angular-ui
-│  └─ ssr/               # @neuralangular/angular-ssr
+│  ├─ ssr/               # @neuralangular/angular-ssr
+│  └─ adapters/          # @neuralangular/angular-adapters
 ├─ docs/
 │  ├─ architecture/      # RFCs, public API notes, compatibility docs
 │  ├─ design_system/     # Imported design references and prototypes

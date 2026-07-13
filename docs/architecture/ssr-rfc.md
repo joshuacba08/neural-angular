@@ -8,23 +8,23 @@ It must not replace Angular server routing, introduce a framework-specific HTTP 
 
 ## Current Repository State
 
-| Area | Current state | Decision |
-|---|---|---|
-| Angular | `22.0.1` | SSR v1 targets Angular 22. |
-| Nx | `22.7.5` | Use Nx project targets for build/typecheck. |
-| pnpm | `11.6.0` | Workspace root owns shared dev dependencies. |
-| TypeScript | `~6.0.3` | Keep existing strict TS settings. |
-| Node | `>=22.12.0` for site, local runtime verified on `v26.3.0` | SSR package documents `>=22.12.0`. |
-| UI package | Published name is `@neuralangular/angular-ui`; workspace alias is `@neural/angular-ui` | Do not rename UI during SSR v1. |
-| SSR package | Published name is `@neuralangular/angular-ssr`; workspace alias is `@neural/angular-ssr` | Publish under the existing npm organization. |
-| `packages/ssr` | Placeholder before this RFC | Implement as publishable Angular package. |
-| `examples/angular-ssr` | Placeholder before this RFC | Implement as canonical SSR validation app. |
+| Area                   | Current state                                                                            | Decision                                     |
+| ---------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Angular                | `22.0.1`                                                                                 | SSR v1 targets Angular 22.                   |
+| Nx                     | `22.7.5`                                                                                 | Use Nx project targets for build/typecheck.  |
+| pnpm                   | `11.6.0`                                                                                 | Workspace root owns shared dev dependencies. |
+| TypeScript             | `~6.0.3`                                                                                 | Keep existing strict TS settings.            |
+| Node                   | `>=22.12.0` for site, local runtime verified on `v26.3.0`                                | SSR package documents `>=22.12.0`.           |
+| UI package             | Published name is `@neuralangular/angular-ui`; workspace alias is `@neural/angular-ui`   | Do not rename UI during SSR v1.              |
+| SSR package            | Published name is `@neuralangular/angular-ssr`; workspace alias is `@neural/angular-ssr` | Publish under the existing npm organization. |
+| `packages/ssr`         | Placeholder before this RFC                                                              | Implement as publishable Angular package.    |
+| `examples/angular-ssr` | Placeholder before this RFC                                                              | Implement as canonical SSR validation app.   |
 
 ## Boundaries
 
 - `packages/ui` remains independent from `packages/ssr`.
 - `packages/ssr` may depend on Angular Core, Common HTTP, Platform Browser and `@angular/ssr`.
-- Runtime-specific deployment behavior belongs in future adapters.
+- Runtime-specific deployment behavior belongs in `@neuralangular/angular-adapters`; the initial `/vercel` entry consumes SSR without reversing this dependency.
 - Meta-framework conventions belong in future `@neural/angular-meta`.
 
 ## Delivery Slice

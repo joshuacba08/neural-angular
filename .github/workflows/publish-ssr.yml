@@ -17,7 +17,7 @@ on:
 
 permissions:
   contents: read
-  id-token: write   # needed for npm provenance
+  id-token: write # needed for npm provenance
 
 jobs:
   publish:
@@ -60,6 +60,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Verify tag matches package version
+        if: ${{ github.ref_type == 'tag' }}
+        run: |
+          VERSION=$(node -p "require('./packages/ssr/package.json').version")
+          test "$GITHUB_REF_NAME" = "ssr-v$VERSION"
+
       # ── Validate ──────────────────────────────────────────────────────────
       - name: Typecheck @neural/angular-ssr
         run: pnpm nx run @neural/angular-ssr:typecheck
@@ -67,17 +73,30 @@ jobs:
       - name: Test @neural/angular-ssr
         run: pnpm nx run @neural/angular-ssr:test
 
+      - name: Lint and verify public API
+        run: pnpm nx run-many -t lint,api-check --projects @neural/angular-ssr
+
+      - name: Verify external consumer
+        run: pnpm nx run @neural/angular-ssr:external-check
+
       # ── Build ─────────────────────────────────────────────────────────────
       - name: Build @neural/angular-ssr
         run: pnpm nx run @neural/angular-ssr:build
 
       # ── Verify dist output ────────────────────────────────────────────────
-      - name: Verify build output
+      - name: Pack and verify build output
         run: |
           echo "=== Build artifacts ==="
           ls -la packages/ssr/dist/
-          echo "=== Package contents (dry-run) ==="
-          cd packages/ssr && npm pack --dry-run
+          mkdir -p release-artifacts
+          pnpm --dir packages/ssr pack --pack-destination ../../release-artifacts
+          tar -tzf release-artifacts/neuralangular-angular-ssr-*.tgz
+
+      - name: Upload SSR tarball
+        uses: actions/upload-artifact@v4
+        with:
+          name: neural-angular-ssr-tarball
+          path: release-artifacts/neuralangular-angular-ssr-*.tgz
 
       # ── Publish ───────────────────────────────────────────────────────────
       - name: Publish to npm

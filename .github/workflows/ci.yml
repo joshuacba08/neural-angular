@@ -50,3 +50,7 @@ jobs:
       - name: Build @neural/angular-ui
         run: pnpm nx run @neural/angular-ui:build
 
+      - name: Verify SSR and Vercel adapter
+        run: |
+          pnpm nx run-many -t typecheck,test --projects @neural/angular-ssr,@neural/angular-adapters
+          NEURAL_API_SECRET=NEURAL_CI_SENTINEL pnpm nx run angular-ssr:vercel-check

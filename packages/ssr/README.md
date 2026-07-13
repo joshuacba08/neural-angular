@@ -6,7 +6,7 @@ This package is intentionally thin. It builds on Angular's official server rende
 
 ## Status
 
-`@neuralangular/angular-ssr` is an early package. The current package version is `0.1.0`, and the public surface is small and focused:
+`@neuralangular/angular-ssr` is an early package. The current package version is `0.2.0`, and the public surface is small and focused:
 
 - Client hydration helpers.
 - Server rendering provider composition.
@@ -16,6 +16,10 @@ This package is intentionally thin. It builds on Angular's official server rende
 - Testing utilities for request and cache assertions.
 
 The UI package does not depend on this package.
+
+Version 0.2 adds request-scoped runtime configuration for serverless and
+multi-tenant deployments. Provider-specific deployment output remains outside
+this package in `@neuralangular/angular-adapters`.
 
 ## Installation
 
@@ -107,6 +111,19 @@ export const serverConfig = {
   ],
 };
 ```
+
+For serverless environments, pass a factory. It runs independently for every
+Angular render request:
+
+```ts
+provideNeuralServerRuntime((request) => ({
+  allowedHosts: [new URL(request.url).host],
+  canonicalOrigin: process.env['NEURAL_CANONICAL_ORIGIN'],
+}));
+```
+
+For Vercel Build Output API generation and Node Function helpers, install
+`@neuralangular/angular-adapters` and import its `/vercel` entry point.
 
 `provideNeuralServerRendering({ routes })` remains available for compatibility with `0.0.1`, but it is deprecated. New applications should not use it.
 
