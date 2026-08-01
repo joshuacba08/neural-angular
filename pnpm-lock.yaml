@@ -163,16 +163,16 @@ importers:
   packages/ssr:
     dependencies:
       '@angular/common':
-        specifier: ^22.0.0
+        specifier: ^21.0.0 || ^22.0.0
         version: 22.0.1(@angular/core@22.0.1(@angular/compiler@22.0.1)(rxjs@7.8.2)(zone.js@0.16.2))(rxjs@7.8.2)
       '@angular/core':
-        specifier: ^22.0.0
+        specifier: ^21.0.0 || ^22.0.0
         version: 22.0.1(@angular/compiler@22.0.1)(rxjs@7.8.2)(zone.js@0.16.2)
       '@angular/platform-browser':
-        specifier: ^22.0.0
+        specifier: ^21.0.0 || ^22.0.0
         version: 22.0.1(@angular/common@22.0.1(@angular/core@22.0.1(@angular/compiler@22.0.1)(rxjs@7.8.2)(zone.js@0.16.2))(rxjs@7.8.2))(@angular/core@22.0.1(@angular/compiler@22.0.1)(rxjs@7.8.2)(zone.js@0.16.2))
       '@angular/ssr':
-        specifier: ^22.0.0
+        specifier: ^21.0.0 || ^22.0.0
         version: 22.0.1(73ec6ea6b69c2d745740f894b43590ff)
 
   packages/ui:

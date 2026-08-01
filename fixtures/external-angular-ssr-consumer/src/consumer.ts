@@ -37,6 +37,14 @@ export const clientProviders = [
   }),
 ];
 
+export const explicitIncrementalHydrationProviders = [
+  provideNeuralHydration({ incremental: true }),
+];
+
+export const disabledIncrementalHydrationProviders = [
+  provideNeuralHydration({ incremental: false }),
+];
+
 export const normalizedPath = normalizeNeuralServerPath('/product/:slug');
 export const publicHeaders = cachePolicyToHeaders('public-swr');
 export const mockRequest = createNeuralMockRequest('https://example.test/');

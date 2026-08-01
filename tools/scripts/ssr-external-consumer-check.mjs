@@ -27,6 +27,7 @@ try {
   const packageJsonPath = join(fixtureTarget, 'package.json');
   const packageJson = JSON.parse(readFileSync(packageJsonPath, 'utf8'));
   packageJson.dependencies['@neuralangular/angular-ssr'] = packageSpec;
+  applyRequestedToolchain(packageJson);
   writeFileSync(packageJsonPath, `${JSON.stringify(packageJson, null, 2)}\n`);
 
   run(
@@ -43,12 +44,44 @@ try {
   run('pnpm', ['build'], fixtureTarget);
 
   console.log(
-    `Neural SSR external consumer check passed using ${packageSpec}.`,
+    `Neural SSR external consumer check passed using ${packageSpec}${toolchainLabel()}.`,
   );
 } finally {
   if (!process.env['SSR_KEEP_EXTERNAL_FIXTURE']) {
     rmSync(tempRoot, { recursive: true, force: true });
   }
+}
+
+function applyRequestedToolchain(packageJson) {
+  const angularVersion = process.env['SSR_EXTERNAL_ANGULAR_VERSION'];
+  const typescriptVersion = process.env['SSR_EXTERNAL_TYPESCRIPT_VERSION'];
+
+  if (angularVersion) {
+    for (const dependencyGroup of ['dependencies', 'devDependencies']) {
+      for (const dependency of Object.keys(
+        packageJson[dependencyGroup] ?? {},
+      )) {
+        if (dependency.startsWith('@angular/')) {
+          packageJson[dependencyGroup][dependency] = angularVersion;
+        }
+      }
+    }
+  }
+
+  if (typescriptVersion) {
+    packageJson.devDependencies['typescript'] = typescriptVersion;
+  }
+}
+
+function toolchainLabel() {
+  const angularVersion = process.env['SSR_EXTERNAL_ANGULAR_VERSION'];
+  const typescriptVersion = process.env['SSR_EXTERNAL_TYPESCRIPT_VERSION'];
+
+  if (!angularVersion && !typescriptVersion) {
+    return '';
+  }
+
+  return ` with Angular ${angularVersion ?? 'fixture default'} and TypeScript ${typescriptVersion ?? 'fixture default'}`;
 }
 
 function createLocalPackageSpec(destination) {

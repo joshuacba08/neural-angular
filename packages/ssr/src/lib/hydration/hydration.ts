@@ -8,8 +8,8 @@ import {
   withEventReplay,
   withHttpTransferCacheOptions,
   withNoHttpTransferCache,
-  withNoIncrementalHydration,
 } from '@angular/platform-browser';
+import * as platformBrowser from '@angular/platform-browser';
 
 export interface NeuralTransferCacheConfig {
   disabled?: boolean;
@@ -40,6 +40,48 @@ export const NEVER_TRANSFER_HEADERS = new Set([
   'x-auth-token',
 ]);
 
+/**
+ * Angular flipped the default for incremental hydration between v21 and v22:
+ *
+ * - **v21** — off by default, `withIncrementalHydration()` turns it on.
+ * - **v22** — on by default, `withNoIncrementalHydration()` turns it off.
+ *
+ * Importing the v22-only opt-out by name breaks Angular 21 at bundle time even
+ * when the code path never runs. Reading both features off the namespace keeps
+ * `provideNeuralHydration` working on v21 and v22 with identical observable
+ * behaviour: incremental hydration is enabled unless the caller passes
+ * `incremental: false`.
+ */
+/** The common hydration feature shape accepted by the installed Angular. */
+type AngularHydrationFeature = Parameters<
+  typeof provideClientHydration
+>[number];
+type HydrationFeatureFactory = () => AngularHydrationFeature;
+
+const angularHydration = platformBrowser as unknown as {
+  withIncrementalHydration?: HydrationFeatureFactory;
+  withNoIncrementalHydration?: HydrationFeatureFactory;
+};
+
+function incrementalHydrationFeature(
+  enabled: boolean,
+): AngularHydrationFeature | null {
+  const { withIncrementalHydration, withNoIncrementalHydration } =
+    angularHydration;
+
+  // v22 and later: opt-out.
+  if (withNoIncrementalHydration) {
+    return enabled ? null : withNoIncrementalHydration();
+  }
+
+  // v21: opt-in.
+  if (withIncrementalHydration) {
+    return enabled ? withIncrementalHydration() : null;
+  }
+
+  return null;
+}
+
 export function provideNeuralHydration(
   options: NeuralHydrationOptions = {},
 ): EnvironmentProviders {
@@ -49,8 +91,11 @@ export function provideNeuralHydration(
     features.push(withEventReplay());
   }
 
-  if (options.incremental === false) {
-    features.push(withNoIncrementalHydration());
+  const incremental = incrementalHydrationFeature(
+    options.incremental !== false,
+  );
+  if (incremental) {
+    features.push(incremental);
   }
 
   if (options.transferCache?.disabled) {

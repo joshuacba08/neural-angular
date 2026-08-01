@@ -1,6 +1,6 @@
 {
   "name": "@neuralangular/angular-ssr",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Angular-first SSR, hydration, route rules, cache policy and request context helpers for Neural Angular.",
   "type": "module",
   "license": "MIT",
@@ -47,9 +47,9 @@
     }
   },
   "peerDependencies": {
-    "@angular/common": "^22.0.0",
-    "@angular/core": "^22.0.0",
-    "@angular/platform-browser": "^22.0.0",
-    "@angular/ssr": "^22.0.0"
+    "@angular/common": "^21.0.0 || ^22.0.0",
+    "@angular/core": "^21.0.0 || ^22.0.0",
+    "@angular/platform-browser": "^21.0.0 || ^22.0.0",
+    "@angular/ssr": "^21.0.0 || ^22.0.0"
   }
 }

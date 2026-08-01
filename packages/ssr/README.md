@@ -6,7 +6,7 @@ This package is intentionally thin. It builds on Angular's official server rende
 
 ## Status
 
-`@neuralangular/angular-ssr` is an early package. The current package version is `0.2.0`, and the public surface is small and focused:
+`@neuralangular/angular-ssr` is an early package. The current package version is `0.2.1`, and the public surface is small and focused:
 
 - Client hydration helpers.
 - Server rendering provider composition.
@@ -21,6 +21,9 @@ Version 0.2 adds request-scoped runtime configuration for serverless and
 multi-tenant deployments. Provider-specific deployment output remains outside
 this package in `@neuralangular/angular-adapters`.
 
+Version 0.2.1 supports Angular 21 and 22 while preserving the same hydration
+configuration semantics across both Angular majors.
+
 ## Installation
 
 ```bash
@@ -29,10 +32,10 @@ pnpm add @neuralangular/angular-ssr
 
 Peer dependencies:
 
-- `@angular/common` `^22.0.0`
-- `@angular/core` `^22.0.0`
-- `@angular/platform-browser` `^22.0.0`
-- `@angular/ssr` `^22.0.0`
+- `@angular/common` `^21.0.0 || ^22.0.0`
+- `@angular/core` `^21.0.0 || ^22.0.0`
+- `@angular/platform-browser` `^21.0.0 || ^22.0.0`
+- `@angular/ssr` `^21.0.0 || ^22.0.0`
 
 The package declares Node `>=22.12.0`.
 
@@ -88,6 +91,8 @@ Defaults are conservative:
 
 - Event replay is enabled only when `eventReplay: true` is passed.
 - Incremental hydration remains enabled unless `incremental: false` is passed.
+- On Angular 21 the package opts into incremental hydration; on Angular 22 it
+  uses Angular's enabled-by-default behavior and opts out only when requested.
 - Authenticated requests are not included in Transfer Cache unless explicitly enabled.
 - Transfer Cache headers are sanitized to a small allowlist and sensitive headers are denylisted.
 

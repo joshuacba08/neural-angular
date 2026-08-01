@@ -19,6 +19,15 @@ assert.equal(typeof ssr.injectRequiredNeuralRequestContext, 'function');
 assert.equal(typeof ssr.createNeuralEtag, 'function');
 assert.equal(typeof ssr.serializeCacheControl, 'function');
 
+for (const options of [
+  undefined,
+  { incremental: true, eventReplay: true },
+  { incremental: false },
+  { transferCache: { disabled: true } },
+]) {
+  assert.doesNotThrow(() => ssr.provideNeuralHydration(options));
+}
+
 const runtimeFactoryRequests = [];
 ssr.provideNeuralServerRuntime((request) => {
   runtimeFactoryRequests.push(request.url);

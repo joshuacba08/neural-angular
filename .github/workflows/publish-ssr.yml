@@ -74,10 +74,21 @@ jobs:
         run: pnpm nx run @neural/angular-ssr:test
 
       - name: Lint and verify public API
-        run: pnpm nx run-many -t lint,api-check --projects @neural/angular-ssr
+        run: |
+          pnpm nx run @neural/angular-ssr:lint
+          pnpm nx run @neural/angular-ssr:api-check
 
-      - name: Verify external consumer
+      - name: Verify external consumer on Angular 21
         run: pnpm nx run @neural/angular-ssr:external-check
+        env:
+          SSR_EXTERNAL_ANGULAR_VERSION: '21.0.0'
+          SSR_EXTERNAL_TYPESCRIPT_VERSION: '~5.9.2'
+
+      - name: Verify external consumer on Angular 22
+        run: pnpm nx run @neural/angular-ssr:external-check
+        env:
+          SSR_EXTERNAL_ANGULAR_VERSION: '22.0.0'
+          SSR_EXTERNAL_TYPESCRIPT_VERSION: '~6.0.3'
 
       # ── Build ─────────────────────────────────────────────────────────────
       - name: Build @neural/angular-ssr
