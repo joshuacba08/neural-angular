@@ -27,3 +27,7 @@ SSR_EXTERNAL_ANGULAR_VERSION=21.0.0 \
 SSR_EXTERNAL_TYPESCRIPT_VERSION=~5.9.2 \
 pnpm nx run @neural/angular-ssr:external-check
 ```
+
+Set `SSR_EXTERNAL_USE_NPM` to an exact published version, such as `0.2.1`, to
+test the registry package instead of the local tarball. Values `1` and `true`
+retain the convenience behavior of resolving npm's `latest` tag.

@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import {
   cpSync,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
   readdirSync,
   rmSync,
@@ -11,7 +12,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const root = process.cwd();
-const tempRoot = join(tmpdir(), `neural-ssr-external-${Date.now()}`);
+const tempRoot = mkdtempSync(join(tmpdir(), 'neural-ssr-external-'));
 const fixtureSource = join(root, 'fixtures/external-angular-ssr-consumer');
 const fixtureTarget = join(tempRoot, 'consumer');
 const packDir = join(tempRoot, 'pack');
@@ -20,8 +21,11 @@ mkdirSync(packDir, { recursive: true });
 cpSync(fixtureSource, fixtureTarget, { recursive: true });
 
 try {
-  const packageSpec = process.env['SSR_EXTERNAL_USE_NPM']
-    ? '@neuralangular/angular-ssr@latest'
+  const npmVersion = process.env['SSR_EXTERNAL_USE_NPM'];
+  const packageSpec = npmVersion
+    ? npmVersion === '1' || npmVersion === 'true'
+      ? 'latest'
+      : npmVersion
     : createLocalPackageSpec(packDir);
 
   const packageJsonPath = join(fixtureTarget, 'package.json');
@@ -40,16 +44,35 @@ try {
     ],
     fixtureTarget,
   );
-  run('pnpm', ['typecheck'], fixtureTarget);
-  run('pnpm', ['build'], fixtureTarget);
+  run(
+    process.execPath,
+    [
+      join(fixtureTarget, 'node_modules/typescript/bin/tsc'),
+      '-p',
+      'tsconfig.json',
+      '--noEmit',
+    ],
+    fixtureTarget,
+  );
+  run(
+    process.execPath,
+    [join(fixtureTarget, 'node_modules/@angular/cli/bin/ng.js'), 'build'],
+    fixtureTarget,
+  );
 
   console.log(
-    `Neural SSR external consumer check passed using ${packageSpec}${toolchainLabel()}.`,
+    `Neural SSR external consumer check passed using ${packageLabel(packageSpec)}${toolchainLabel()}.`,
   );
 } finally {
   if (!process.env['SSR_KEEP_EXTERNAL_FIXTURE']) {
     rmSync(tempRoot, { recursive: true, force: true });
   }
+}
+
+function packageLabel(packageSpec) {
+  return packageSpec.startsWith('file:')
+    ? packageSpec
+    : `@neuralangular/angular-ssr@${packageSpec}`;
 }
 
 function applyRequestedToolchain(packageJson) {
