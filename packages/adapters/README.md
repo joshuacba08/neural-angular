@@ -22,6 +22,54 @@ const angularApp = new AngularNodeAppEngine();
 export default createNeuralVercelNodeHandler(angularApp);
 ```
 
+## Multiple domains and languages
+
+Vercel sends the public domain in `Host` and the same value in
+`X-Forwarded-Host`. In Vercel mode the Node handler checks that these headers
+agree when both are sent, so the domain used for SSR matches the domain in
+the CDN cache key. Configure Angular's Node engine and the Neural SSR runtime
+with the same domains.
+
+```ts
+import { AngularNodeAppEngine } from '@angular/ssr/node';
+import { defineNeuralRequestDomains } from '@neuralangular/angular-ssr';
+import {
+  createNeuralVercelNodeHandler,
+  createNeuralVercelRuntimeOptions,
+} from '@neuralangular/angular-adapters/vercel';
+
+export const runtime = createNeuralVercelRuntimeOptions(process.env, {
+  domains: defineNeuralRequestDomains([
+    { hosts: ['tienda.example'], locales: ['es-AR', 'en'] },
+    { hosts: ['shop.example'], locales: ['en-CA', 'fr-CA'] },
+  ]),
+});
+
+// In the Node entry point. Pass runtime to provideNeuralServerRuntime in
+// the Angular server configuration.
+export default createNeuralVercelNodeHandler(
+  new AngularNodeAppEngine({
+    allowedHosts: runtime.allowedHosts,
+    trustProxyHeaders: runtime.trustProxyHeaders
+      ? runtime.trustProxyHeaders === true
+        ? true
+        : runtime.trustProxyHeaders.headers
+      : false,
+  }),
+);
+```
+
+With a domain registry, the registered hosts are the default allowlist.
+`NEURAL_ALLOWED_HOSTS` and the `allowedHosts` override provide an additional
+restriction when supplied. Register any preview aliases you intend to serve.
+The origin follows the requested domain unless you set a canonical origin
+for that domain or explicitly configure a global canonical origin.
+
+For a public SSR route that negotiates language, use `cache: 'public-swr'`
+and `headers: { Vary: 'Accept-Language' }`. Vercel keys the CDN cache by
+domain and uses the declared header to store language variants for the same
+URL. [Vercel CDN cache](https://vercel.com/docs/caching/cdn-cache)
+
 ## Cache behavior
 
 For eligible GET and HEAD requests, the handler mirrors a public policy with
@@ -44,6 +92,12 @@ defaults to `server.mjs`. The CLI prepares the new output in a sibling
 directory, then swaps it into place. A failed copy leaves the previous build
 available. Run `pnpm vercel:check` in this workspace to verify the example
 application's generated output.
+
+The check also sends requests to the generated Node handler and models the
+CDN lookup by URL and response `Vary`. It verifies two domains and two
+languages on the same route, then checks that a second round reuses the
+matching HTML. For a deployed instance, use `x-vercel-cache` to observe
+actual CDN hits.
 
 This command targets Node.js 24 and returns artifact paths to a CI job.
 

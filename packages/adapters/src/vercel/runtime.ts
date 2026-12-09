@@ -20,16 +20,27 @@ export function createNeuralVercelRuntimeOptions(
   environment: NeuralVercelEnvironment = process.env,
   overrides: NeuralVercelRuntimeOverrides = {},
 ): NeuralServerRuntimeOptions {
-  const allowedHosts = unique([
+  const configuredHosts = [
     ...parseHosts(environment.NEURAL_ALLOWED_HOSTS),
     ...normalizeHostList(overrides.allowedHosts ?? []),
-    normalizeHost(environment.VERCEL_URL),
-    normalizeHost(environment.VERCEL_PROJECT_PRODUCTION_URL),
-  ]);
+  ];
+  const allowedHosts = overrides.domains
+    ? unique(
+        configuredHosts.length
+          ? configuredHosts
+          : [...overrides.domains.keys()],
+      )
+    : unique([
+        ...configuredHosts,
+        normalizeHost(environment.VERCEL_URL),
+        normalizeHost(environment.VERCEL_PROJECT_PRODUCTION_URL),
+      ]);
   const canonicalOrigin =
     overrides.canonicalOrigin ??
     normalizeOrigin(environment.NEURAL_CANONICAL_ORIGIN) ??
-    toHttpsOrigin(environment.VERCEL_PROJECT_PRODUCTION_URL);
+    (overrides.domains
+      ? undefined
+      : toHttpsOrigin(environment.VERCEL_PROJECT_PRODUCTION_URL));
 
   return {
     ...overrides,

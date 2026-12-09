@@ -5,11 +5,15 @@ import {
   inject,
   Injector,
   input,
+  makeStateKey,
+  RESPONSE_INIT,
   signal,
   TemplateRef,
+  TransferState,
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { injectNeuralRequestContext } from '@neural/angular-ssr';
 import {
   NBadge,
   NButton,
@@ -35,6 +39,10 @@ interface RouteDiagnostic {
   label: string;
   value: string;
 }
+
+const catalogContextKey = makeStateKey<{ origin: string; locale: string }>(
+  'catalog-context',
+);
 
 @Component({
   selector: 'example-route-shell',
@@ -199,7 +207,10 @@ export class DocsPage {
             <n-card-description>Slug: vision-kit</n-card-description>
           </n-card-header>
           <n-card-content>
-            This route is intentionally server rendered so product data can change independently of the static build.
+            <p [attr.lang]="locale">
+              {{ locale.startsWith('es') ? 'Catálogo de productos' : 'Product catalog' }}
+            </p>
+            <p>{{ origin }}</p>
           </n-card-content>
           <n-card-footer>
             <n-button variant="secondary" (click)="showToast()">Replay hydrated action</n-button>
@@ -218,6 +229,8 @@ export class DocsPage {
 })
 export class ProductPage {
   private readonly injector = inject(Injector);
+  readonly origin: string;
+  readonly locale: string;
   readonly dialogContent = viewChild.required<TemplateRef<unknown>>('dialogContent');
   readonly messages: readonly NAIMessage[] = [
     {
@@ -226,6 +239,24 @@ export class ProductPage {
       content: 'SSR delivered the initial catalog shell. Hydration owns interaction from here.',
     },
   ];
+
+  constructor() {
+    const context = injectNeuralRequestContext();
+    const state = inject(TransferState);
+    const response = inject(RESPONSE_INIT);
+    const catalog = context
+      ? { origin: context.origin, locale: context.locale ?? 'en-US' }
+      : state.get(catalogContextKey, { origin: '', locale: 'en-US' });
+    this.origin = catalog.origin;
+    this.locale = catalog.locale;
+
+    if (response) {
+      const headers = new Headers(response.headers);
+      headers.set('Content-Language', this.locale);
+      response.headers = headers;
+      state.set(catalogContextKey, catalog);
+    }
+  }
 
   showToast(): void {
     this.injector.get<NToastService>(NToastService).success('Hydrated event replay is active.');

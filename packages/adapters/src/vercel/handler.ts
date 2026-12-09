@@ -20,7 +20,22 @@ export function createNeuralVercelNodeHandler(
   engine: Pick<AngularNodeAppEngine, 'handle'>,
   options: NeuralVercelNodeHandlerOptions = {},
 ): NeuralVercelNodeHandler {
+  const onVercel = Boolean(process.env['VERCEL']);
   return async (request, response) => {
+    const forwardedHost = request.headers['x-forwarded-host'];
+    // Vercel's CDN keys by Host. Its forwarded host should name the same site.
+    if (
+      onVercel &&
+      forwardedHost !== undefined &&
+      (typeof forwardedHost !== 'string' ||
+        forwardedHost.toLowerCase() !== request.headers.host?.toLowerCase())
+    ) {
+      response.statusCode = 400;
+      response.setHeader('Cache-Control', 'private, no-store');
+      response.end('Invalid forwarded host');
+      return;
+    }
+
     const angularResponse = await engine.handle(request);
 
     if (!angularResponse) {

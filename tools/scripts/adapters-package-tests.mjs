@@ -39,6 +39,29 @@ assert.deepEqual(runtime.trustProxyHeaders, {
   headers: ['x-forwarded-host', 'x-forwarded-proto'],
 });
 
+const domains = new Map([
+  ['argentina.example', { locales: ['es-AR'] }],
+  ['canada.example', { locales: ['en-CA'] }],
+]);
+const multiDomainEnvironment = {
+  VERCEL: '1',
+  VERCEL_URL: 'preview-neural.vercel.app',
+  VERCEL_PROJECT_PRODUCTION_URL: 'argentina.example',
+};
+const multiDomain = adapters.createNeuralVercelRuntimeOptions(
+  multiDomainEnvironment,
+  { domains },
+);
+assert.equal(multiDomain.domains, domains);
+assert.deepEqual(multiDomain.allowedHosts, [...domains.keys()]);
+assert.equal(multiDomain.canonicalOrigin, undefined);
+const explicit = adapters.createNeuralVercelRuntimeOptions(
+  { ...multiDomainEnvironment, NEURAL_ALLOWED_HOSTS: 'canada.example' },
+  { domains, canonicalOrigin: 'https://canada.example' },
+);
+assert.deepEqual(explicit.allowedHosts, ['canada.example']);
+assert.equal(explicit.canonicalOrigin, 'https://canada.example');
+
 const publicResponse = adapters.applyNeuralVercelCacheHeaders(
   new Response('public', {
     headers: {
