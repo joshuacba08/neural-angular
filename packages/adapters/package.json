@@ -33,6 +33,11 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
+    "./vercel/build": {
+      "types": "./dist/vercel/build-output.d.ts",
+      "import": "./dist/vercel/build-output.js",
+      "default": "./dist/vercel/build-output.js"
+    },
     "./vercel": {
       "types": "./dist/vercel/index.d.ts",
       "import": "./dist/vercel/index.js",

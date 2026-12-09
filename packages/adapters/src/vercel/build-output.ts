@@ -21,11 +21,15 @@ import {
   sep,
 } from 'node:path';
 
+const nodeRuntimes = ['nodejs22.x', 'nodejs24.x', 'nodejs26.x'] as const;
+export type NeuralVercelNodeRuntime = (typeof nodeRuntimes)[number];
+
 export interface NeuralVercelBuildOptions {
   inputPath: string;
   outputPath?: string;
   handler?: string;
-  maxDuration?: number;
+  runtime?: NeuralVercelNodeRuntime;
+  maxDuration?: number | 'max';
   memory?: number;
   regions?: readonly string[];
 }
@@ -35,6 +39,18 @@ export interface NeuralVercelBuildResult {
   outputPath: string;
   functionPath: string;
   staticPath: string;
+}
+
+export function parseNeuralVercelRuntime(
+  value: string,
+): NeuralVercelNodeRuntime {
+  const runtime = nodeRuntimes.find((supported) => supported === value);
+  if (!runtime) {
+    throw new Error(
+      `Expected a Vercel runtime of ${nodeRuntimes.join(', ')}. Received ${JSON.stringify(value)}.`,
+    );
+  }
+  return runtime;
 }
 
 export function buildNeuralVercelOutput(
@@ -47,6 +63,10 @@ export function buildNeuralVercelOutput(
   );
   const browserPath = resolve(inputPath, 'browser');
   const serverPath = resolve(inputPath, 'server');
+  const runtime = parseNeuralVercelRuntime(
+    options.runtime === undefined ? 'nodejs22.x' : options.runtime,
+  );
+  const regions = normalizeRegions(options.regions);
   const handler = (options.handler ?? 'server.mjs')
     .replaceAll('\\', '/')
     .replace(/^\.\//, '');
@@ -70,7 +90,8 @@ export function buildNeuralVercelOutput(
     throw new Error('Angular server handler resolves outside server/.');
   }
   assertSafeOutputPath(outputPath, inputPath);
-  assertPositiveInteger(options.maxDuration, 'maxDuration');
+  if (options.maxDuration !== 'max')
+    assertPositiveInteger(options.maxDuration, 'maxDuration');
   assertPositiveInteger(options.memory, 'memory');
 
   mkdirSync(dirname(outputPath), { recursive: true });
@@ -78,7 +99,11 @@ export function buildNeuralVercelOutput(
   const next = resolve(staging, 'next');
   const previous = resolve(staging, 'previous');
   try {
-    writeOutput(next, browserPath, serverPath, handler, options);
+    writeOutput(next, browserPath, serverPath, handler, {
+      ...options,
+      runtime,
+      regions,
+    });
     if (existsSync(outputPath)) renameSync(outputPath, previous);
     try {
       renameSync(next, outputPath);
@@ -106,7 +131,7 @@ function writeOutput(
   browserPath: string,
   serverPath: string,
   handler: string,
-  options: NeuralVercelBuildOptions,
+  options: NeuralVercelBuildOptions & { runtime: NeuralVercelNodeRuntime },
 ): void {
   const staticPath = resolve(outputPath, 'static');
   const functionPath = resolve(outputPath, 'functions/ssr.func');
@@ -115,7 +140,7 @@ function writeOutput(
   cpSync(serverPath, functionPath, { recursive: true });
 
   writeJson(resolve(functionPath, '.vc-config.json'), {
-    runtime: 'nodejs22.x',
+    runtime: options.runtime,
     handler,
     launcherType: 'Nodejs',
     shouldAddHelpers: true,
@@ -201,9 +226,22 @@ function assertSafeOutputPath(outputPath: string, inputPath: string): void {
 }
 
 function assertPositiveInteger(value: number | undefined, name: string): void {
-  if (value !== undefined && (!Number.isInteger(value) || value < 1)) {
+  if (value !== undefined && (!Number.isSafeInteger(value) || value < 1)) {
     throw new Error(`Neural Vercel ${name} must be a positive integer.`);
   }
+}
+
+function normalizeRegions(
+  regions: readonly string[] | undefined,
+): string[] | undefined {
+  if (!regions?.length) return undefined;
+  const names = regions.map((region) => region.trim());
+  if (names.some((name) => !name || /[\s,]/.test(name))) {
+    throw new Error(
+      'Expected each Vercel region to be a non-empty identifier.',
+    );
+  }
+  return [...new Set(names)];
 }
 
 function writeJson(path: string, value: unknown): void {

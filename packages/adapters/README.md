@@ -1,8 +1,7 @@
 # @neuralangular/angular-adapters
 
-Provider-specific deployment adapters for Neural Angular. Version `0.1.0`
-ships the Node.js 22 Vercel adapter at
-`@neuralangular/angular-adapters/vercel`.
+Deployment adapters for Neural Angular. The Vercel adapter targets Node.js 22
+by default and accepts Node.js 24 or 26 through the build options.
 
 The package converts an Angular application build containing `browser/` and
 `server/` into the Vercel Build Output API v3 layout:
@@ -45,6 +44,34 @@ defaults to `server.mjs`. The CLI prepares the new output in a sibling
 directory, then swaps it into place. A failed copy leaves the previous build
 available. Run `pnpm vercel:check` in this workspace to verify the example
 application's generated output.
+
+This command targets Node.js 24 and returns artifact paths to a CI job.
+
+```bash
+neural-vercel-build --input dist/my-app --runtime nodejs24.x --regions iad1,hnd1 --max-duration max --json
+```
+
+`--max-duration` accepts seconds or `max` for the plan's maximum duration.
+`--json` prints one object with the absolute `inputPath`, `outputPath`,
+`staticPath` and `functionPath`. Build errors go to stderr and exit with a
+nonzero status. Use `--help` to list the options.
+
+Node.js build scripts can import the filesystem generator directly.
+
+```ts
+import { buildNeuralVercelOutput } from '@neuralangular/angular-adapters/vercel/build';
+
+const result = buildNeuralVercelOutput({
+  inputPath: 'dist/my-app',
+  runtime: 'nodejs24.x',
+  regions: ['iad1', 'hnd1'],
+});
+console.log(result.functionPath);
+```
+
+This entry point uses only Node.js modules. The runtime setting goes into the
+SSR function's `.vc-config.json`. Use the same Node major for the Angular
+build and the deployed function when the application bundles native dependencies.
 
 ## Environment variables
 

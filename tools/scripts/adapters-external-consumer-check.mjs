@@ -1,7 +1,9 @@
 import { spawnSync } from 'node:child_process';
+import assert from 'node:assert/strict';
 import {
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   readdirSync,
   rmSync,
   writeFileSync,
@@ -70,6 +72,74 @@ try {
     consumer,
   );
   run('node', ['check.mjs'], consumer);
+  // Start a fresh Node process to exercise the build export without Angular initialization.
+  mkdirSync(join(consumer, 'dist/browser'), { recursive: true });
+  mkdirSync(join(consumer, 'dist/server'), { recursive: true });
+  writeFileSync(
+    join(consumer, 'dist/browser/index.html'),
+    '<main>Consumer</main>',
+  );
+  writeFileSync(
+    join(consumer, 'dist/server/server.mjs'),
+    'export default () => {};',
+  );
+  writeFileSync(
+    join(consumer, 'build-check.mjs'),
+    `
+    import assert from 'node:assert/strict';
+    import { readFileSync } from 'node:fs';
+    import { join } from 'node:path';
+    import { buildNeuralVercelOutput } from '@neuralangular/angular-adapters/vercel/build';
+    const result = buildNeuralVercelOutput({ inputPath: 'dist', runtime: 'nodejs24.x' });
+    const settings = JSON.parse(readFileSync(join(result.functionPath, '.vc-config.json'), 'utf8'));
+    assert.equal(settings.runtime, 'nodejs24.x');
+    assert.equal(readFileSync(join(result.staticPath, 'index.html'), 'utf8'), '<main>Consumer</main>');
+  `,
+  );
+  run('node', ['build-check.mjs'], consumer);
+  writeFileSync(
+    join(consumer, 'build-types.ts'),
+    `
+    import { buildNeuralVercelOutput, type NeuralVercelBuildOptions } from '@neuralangular/angular-adapters/vercel/build';
+    const options: NeuralVercelBuildOptions = { inputPath: 'dist', runtime: 'nodejs26.x', maxDuration: 'max' };
+    const outputPath: string = buildNeuralVercelOutput(options).outputPath;
+    // @ts-expect-error Edge is not a Node.js function runtime.
+    buildNeuralVercelOutput({ ...options, runtime: 'edge' });
+  `,
+  );
+  run(
+    process.execPath,
+    [
+      join(root, 'node_modules/typescript/bin/tsc'),
+      '--noEmit',
+      '--strict',
+      '--module',
+      'nodenext',
+      '--skipLibCheck',
+      'build-types.ts',
+    ],
+    consumer,
+  );
+  run(
+    'pnpm',
+    [
+      'exec',
+      'neural-vercel-build',
+      '--input',
+      'dist',
+      '--runtime',
+      'nodejs26.x',
+    ],
+    consumer,
+  );
+  const installedConfig = join(
+    consumer,
+    '.vercel/output/functions/ssr.func/.vc-config.json',
+  );
+  assert.equal(
+    JSON.parse(readFileSync(installedConfig, 'utf8')).runtime,
+    'nodejs26.x',
+  );
   console.log('Neural adapters external consumer check passed.');
 } finally {
   if (!process.env.SSR_KEEP_EXTERNAL_FIXTURE) {

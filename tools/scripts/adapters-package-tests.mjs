@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import {
   mkdirSync,
   mkdtempSync,
@@ -128,6 +129,78 @@ try {
   assert.equal(functionConfig.handler, 'server.mjs');
   assert.equal(functionConfig.maxDuration, 30);
   assert.deepEqual(functionConfig.regions, ['hnd1']);
+
+  const cli = resolve('packages/adapters/dist/bin/neural-vercel-build.js');
+  function runCli(args) {
+    const run = spawnSync(process.execPath, [cli, ...args], {
+      cwd: tempRoot,
+      encoding: 'utf8',
+      timeout: 10000,
+    });
+    if (run.error) throw run.error;
+    return run;
+  }
+  const help = runCli(['--help']);
+  assert.equal(help.status, 0, help.stderr);
+  assert.match(help.stdout, /--runtime/);
+  const cliOutput = join(tempRoot, 'CLI output');
+  const cliBuild = runCli([
+    '--input',
+    input,
+    '--output',
+    cliOutput,
+    '--runtime=nodejs24.x',
+    '--max-duration=max',
+    '--regions',
+    'iad1, hnd1,iad1',
+    '--memory',
+    '1024',
+    '--json',
+  ]);
+  assert.equal(cliBuild.status, 0, cliBuild.stderr);
+  const paths = JSON.parse(cliBuild.stdout);
+  const cliConfig = join(paths.functionPath, '.vc-config.json');
+  const snapshot = readFileSync(cliConfig, 'utf8');
+  const settings = JSON.parse(snapshot);
+  assert.equal(paths.outputPath, cliOutput);
+  assert.equal(settings.runtime, 'nodejs24.x');
+  assert.equal(settings.maxDuration, 'max');
+  assert.equal(settings.memory, 1024);
+  assert.deepEqual(settings.regions, ['iad1', 'hnd1']);
+
+  for (const [args, expected] of [
+    [['--runtme', 'nodejs24.x'], /Unknown option.*runtme/i],
+    [['--runtime', 'nodejs18.x'], /Expected a Vercel runtime/],
+    [['--runtime', 'nodejs22.x', '--runtime=nodejs24.x'], /Duplicate option/],
+    [['--regions', 'iad1,,hnd1'], /region/],
+    [['--memory', '0'], /positive integer/],
+  ]) {
+    const rejected = runCli(['--input', input, '--output', cliOutput, ...args]);
+    assert.equal(rejected.status, 1);
+    assert.match(rejected.stderr, expected);
+    assert.equal(rejected.stdout, '');
+    assert.equal(readFileSync(cliConfig, 'utf8'), snapshot);
+  }
+  const programmatic = adapters.buildNeuralVercelOutput({
+    inputPath: input,
+    outputPath: cliOutput,
+    runtime: 'nodejs26.x',
+  });
+  assert.equal(
+    JSON.parse(
+      readFileSync(join(programmatic.functionPath, '.vc-config.json'), 'utf8'),
+    ).runtime,
+    'nodejs26.x',
+  );
+  assert.throws(
+    () =>
+      adapters.buildNeuralVercelOutput({
+        inputPath: input,
+        outputPath: cliOutput,
+        runtime: 'edge',
+      }),
+    /Expected a Vercel runtime/,
+  );
 
   for (const file of listFiles(output)) {
     assert.equal(
