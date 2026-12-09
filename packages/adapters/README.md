@@ -122,7 +122,8 @@ The check also sends requests to the generated Node handler and models the
 CDN lookup by URL and response `Vary`. It verifies two domains and two
 languages on the same route, then checks that a second round reuses the
 matching HTML. For a deployed instance, use `x-vercel-cache` to observe
-actual CDN hits.
+actual CDN hits. See the [live cache test and cleanup runbook](../../docs/architecture/vercel-live-cache-check.md)
+for the two-domain, two-language results and reproduction steps.
 
 This command targets Node.js 24 and returns artifact paths to a CI job.
 
