@@ -6,7 +6,10 @@ import {
   ViewEncapsulation,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
+  ElementRef,
+  forwardRef,
   inject,
+  signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -15,6 +18,7 @@ import {
   moveItemInArray,
   transferArrayItem,
 } from '@angular/cdk/drag-drop';
+import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { NIcon } from '../icon/icon.component.js';
 
 export interface NPickListItem<T = any> {
@@ -25,35 +29,61 @@ export interface NPickListItem<T = any> {
   selected?: boolean;
 }
 
+export interface NPickListValue<T = any> {
+  source: NPickListItem<T>[];
+  target: NPickListItem<T>[];
+}
+
 @Component({
   selector: 'n-pick-list',
   standalone: true,
   imports: [CommonModule, DragDropModule, NIcon],
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => NPickList),
+      multi: true,
+    },
+  ],
+  host: { '(focusout)': 'handleFocusOut($event)' },
   template: `
-    <div class="nn-pick-list-wrapper" cdkDropListGroup>
-      
+    @let lists = currentLists();
+    <div
+      class="nn-pick-list-wrapper"
+      cdkDropListGroup
+      [cdkDropListGroupDisabled]="formDisabled()"
+    >
       <!-- Source Panel -->
       <div class="nn-pl-panel">
         <div class="nn-pl-hdr" *ngIf="sourceHeader">{{ sourceHeader }}</div>
-        
-        <div class="nn-pl-list" 
-             cdkDropList 
-             [cdkDropListData]="source" 
-             (cdkDropListDropped)="drop($event)"
-             style="min-height: 100px;">
-          
-          <div *ngFor="let item of source" 
-               class="nn-pl-item" 
-               [class.on]="item.selected"
-               (click)="toggleSelection(item)"
-               cdkDrag>
+
+        <div
+          class="nn-pl-list"
+          cdkDropList
+          [cdkDropListData]="lists.source"
+          (cdkDropListDropped)="drop($event)"
+          style="min-height: 100px;"
+        >
+          <button
+            *ngFor="let item of lists.source"
+            type="button"
+            class="nn-pl-item"
+            [class.on]="item.selected"
+            [attr.aria-pressed]="!!item.selected"
+            [disabled]="formDisabled()"
+            (click)="toggleSelection(item)"
+            cdkDrag
+          >
             <!-- Custom Drag Preview -->
             <div class="cdk-drag-preview" *cdkDragPreview>
-               <ng-container *ngTemplateOutlet="itemContent; context: { $implicit: item }"></ng-container>
+              <ng-container
+                *ngTemplateOutlet="itemContent; context: { $implicit: item }"
+              ></ng-container>
             </div>
-            <ng-container *ngTemplateOutlet="itemContent; context: { $implicit: item }"></ng-container>
-          </div>
-          
+            <ng-container
+              *ngTemplateOutlet="itemContent; context: { $implicit: item }"
+            ></ng-container>
+          </button>
         </div>
       </div>
 
@@ -64,6 +94,7 @@ export interface NPickListItem<T = any> {
           class="nn-pl-btn"
           title="Move →"
           aria-label="Move selected to target"
+          [disabled]="formDisabled()"
           (click)="moveSelectedToTarget()"
         >
           <n-icon name="chevron-right" size="xs"></n-icon>
@@ -73,6 +104,7 @@ export interface NPickListItem<T = any> {
           class="nn-pl-btn"
           title="Move all →"
           aria-label="Move all to target"
+          [disabled]="formDisabled()"
           (click)="moveAllToTarget()"
         >
           <n-icon name="chevrons-right" size="xs"></n-icon>
@@ -82,6 +114,7 @@ export interface NPickListItem<T = any> {
           class="nn-pl-btn"
           title="← Move back"
           aria-label="Move selected to source"
+          [disabled]="formDisabled()"
           (click)="moveSelectedToSource()"
         >
           <n-icon name="chevron-left" size="xs"></n-icon>
@@ -91,6 +124,7 @@ export interface NPickListItem<T = any> {
           class="nn-pl-btn"
           title="← Move all"
           aria-label="Move all to source"
+          [disabled]="formDisabled()"
           (click)="moveAllToSource()"
         >
           <n-icon name="chevrons-left" size="xs"></n-icon>
@@ -100,37 +134,45 @@ export interface NPickListItem<T = any> {
       <!-- Target Panel -->
       <div class="nn-pl-panel">
         <div class="nn-pl-hdr" *ngIf="targetHeader">{{ targetHeader }}</div>
-        
-        <div class="nn-pl-list" 
-             cdkDropList 
-             [cdkDropListData]="target" 
-             (cdkDropListDropped)="drop($event)"
-             style="min-height: 100px;">
-          
-          <div *ngFor="let item of target" 
-               class="nn-pl-item" 
-               [class.on]="item.selected"
-               (click)="toggleSelection(item)"
-               cdkDrag>
+
+        <div
+          class="nn-pl-list"
+          cdkDropList
+          [cdkDropListData]="lists.target"
+          (cdkDropListDropped)="drop($event)"
+          style="min-height: 100px;"
+        >
+          <button
+            *ngFor="let item of lists.target"
+            type="button"
+            class="nn-pl-item"
+            [class.on]="item.selected"
+            [attr.aria-pressed]="!!item.selected"
+            [disabled]="formDisabled()"
+            (click)="toggleSelection(item)"
+            cdkDrag
+          >
             <div class="cdk-drag-preview" *cdkDragPreview>
-               <ng-container *ngTemplateOutlet="itemContent; context: { $implicit: item }"></ng-container>
+              <ng-container
+                *ngTemplateOutlet="itemContent; context: { $implicit: item }"
+              ></ng-container>
             </div>
-            <ng-container *ngTemplateOutlet="itemContent; context: { $implicit: item }"></ng-container>
-          </div>
-          
+            <ng-container
+              *ngTemplateOutlet="itemContent; context: { $implicit: item }"
+            ></ng-container>
+          </button>
         </div>
       </div>
-      
     </div>
 
     <!-- Reusable Template for Items -->
     <ng-template #itemContent let-item>
-      <span *ngIf="item.icon" 
-            [style]="item.iconStyle || 'color:var(--nn-t3)'"
-            style="display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:12px;height:12px">
-        <n-icon [name]="item.icon" 
-                size="xs"
-                style="width:100%;height:100%">
+      <span
+        *ngIf="item.icon"
+        [style]="item.iconStyle || 'color:var(--nn-t3)'"
+        style="display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:12px;height:12px"
+      >
+        <n-icon [name]="item.icon" size="xs" style="width:100%;height:100%">
         </n-icon>
       </span>
       <span>{{ item.label }}</span>
@@ -174,6 +216,10 @@ export interface NPickListItem<T = any> {
       flex-direction: column;
     }
     .nn-pl-item {
+      border: 0;
+      background: transparent;
+      font-family: inherit;
+      text-align: start;
       padding: 8px 12px;
       font-size: 12.5px;
       color: var(--nn-t2, rgba(255,255,255,.64));
@@ -187,7 +233,7 @@ export interface NPickListItem<T = any> {
     .nn-pl-item:last-child {
       border-bottom: none;
     }
-    .nn-pl-item:hover {
+    .nn-pl-item:hover:not(:disabled) {
       background: rgba(255,255,255,.04);
     }
     .nn-pl-item.on {
@@ -208,10 +254,20 @@ export interface NPickListItem<T = any> {
       transition: all 130ms;
       padding: 0;
     }
-    .nn-pl-btn:hover {
+    .nn-pl-btn:hover:not(:disabled) {
       background: var(--nn-blue-10, rgba(66,133,244,.1));
       border-color: rgba(66,133,244,.3);
       color: var(--nn-blue-bright, #669DF6);
+    }
+    .nn-pl-item:focus-visible,
+    .nn-pl-btn:focus-visible {
+      outline: 2px solid var(--n-color-primary);
+      outline-offset: -2px;
+    }
+    .nn-pl-item:disabled,
+    .nn-pl-btn:disabled {
+      opacity: 0.58;
+      cursor: not-allowed;
     }
     .cdk-drag-preview {
       box-sizing: border-box;
@@ -237,62 +293,83 @@ export interface NPickListItem<T = any> {
     }
   `],
 })
-export class NPickList<T = any> {
+export class NPickList<T = any> implements ControlValueAccessor {
   @Input() source: NPickListItem<T>[] = [];
   @Input() target: NPickListItem<T>[] = [];
-  
+
   @Input() sourceHeader = 'Available';
   @Input() targetHeader = 'Queue';
 
   @Output() sourceChange = new EventEmitter<NPickListItem<T>[]>();
   @Output() targetChange = new EventEmitter<NPickListItem<T>[]>();
 
-  private cdr = inject(ChangeDetectorRef);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly formLists = signal<NPickListValue<T> | undefined>(undefined);
+  protected readonly formDisabled = signal(false);
+  private onChange: (value: NPickListValue<T>) => void = () => {};
+  private onTouched: () => void = () => {};
+
+  writeValue(value: NPickListValue<T> | null | undefined): void {
+    this.formLists.set(this.copyLists(value));
+  }
+
+  registerOnChange(onChange: (value: NPickListValue<T>) => void): void {
+    this.onChange = onChange;
+  }
+
+  registerOnTouched(onTouched: () => void): void {
+    this.onTouched = onTouched;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.formDisabled.set(disabled);
+  }
+
+  protected currentLists(): NPickListValue<T> {
+    return this.formLists() ?? { source: this.source, target: this.target };
+  }
+
+  protected handleFocusOut(event: FocusEvent): void {
+    if (!this.host.nativeElement.contains(event.relatedTarget as Node | null)) {
+      this.onTouched();
+    }
+  }
 
   toggleSelection(item: NPickListItem<T>) {
+    if (this.formDisabled()) {
+      return;
+    }
     item.selected = !item.selected;
     this.cdr.markForCheck();
   }
 
   moveSelectedToTarget() {
-    const selected = this.source.filter(i => i.selected);
-    if (selected.length === 0) return;
-    
-    selected.forEach(i => i.selected = false);
-    
-    this.source = this.source.filter(i => !selected.includes(i));
-    this.target = [...this.target, ...selected];
-    this.emitChanges();
+    this.move('source', 'target', true);
   }
 
   moveAllToTarget() {
-    this.source.forEach(i => i.selected = false);
-    this.target = [...this.target, ...this.source];
-    this.source = [];
-    this.emitChanges();
+    this.move('source', 'target', false);
   }
 
   moveSelectedToSource() {
-    const selected = this.target.filter(i => i.selected);
-    if (selected.length === 0) return;
-    
-    selected.forEach(i => i.selected = false);
-    
-    this.target = this.target.filter(i => !selected.includes(i));
-    this.source = [...this.source, ...selected];
-    this.emitChanges();
+    this.move('target', 'source', true);
   }
 
   moveAllToSource() {
-    this.target.forEach(i => i.selected = false);
-    this.source = [...this.source, ...this.target];
-    this.target = [];
-    this.emitChanges();
+    this.move('target', 'source', false);
   }
 
   drop(event: CdkDragDrop<NPickListItem<T>[]>) {
+    if (this.formDisabled()) {
+      return;
+    }
     if (event.previousContainer === event.container) {
-      moveItemInArray(event.container.data, event.previousIndex, event.currentIndex);
+      moveItemInArray(
+        event.container.data,
+        event.previousIndex,
+        event.currentIndex,
+      );
     } else {
       transferArrayItem(
         event.previousContainer.data,
@@ -301,12 +378,66 @@ export class NPickList<T = any> {
         event.currentIndex,
       );
     }
-    this.emitChanges();
+    this.commit(this.currentLists());
+
+    // CDK can move the dragged element out of the list before emitting the drop.
+    const host = this.host.nativeElement;
+    if (!host.contains(host.ownerDocument.activeElement)) {
+      this.onTouched();
+    }
   }
 
-  private emitChanges() {
-    this.sourceChange.emit(this.source);
-    this.targetChange.emit(this.target);
+  private move(
+    from: keyof NPickListValue<T>,
+    to: keyof NPickListValue<T>,
+    selectedOnly: boolean,
+  ): void {
+    if (this.formDisabled()) {
+      return;
+    }
+    const lists = this.currentLists();
+    const moving = selectedOnly
+      ? lists[from].filter((item) => item.selected)
+      : lists[from];
+    if (selectedOnly && moving.length === 0) {
+      return;
+    }
+    const remaining = selectedOnly
+      ? lists[from].filter((item) => !moving.includes(item))
+      : [];
+    moving.forEach((item) => {
+      item.selected = false;
+    });
+    this.commit({
+      ...lists,
+      [from]: remaining,
+      [to]: [...lists[to], ...moving],
+    });
+  }
+
+  private commit(lists: NPickListValue<T>): void {
+    if (this.formLists() !== undefined) {
+      this.formLists.set(lists);
+      this.onChange(this.copyLists(lists));
+    } else {
+      this.source = lists.source;
+      this.target = lists.target;
+    }
+    this.sourceChange.emit(lists.source);
+    this.targetChange.emit(lists.target);
     this.cdr.markForCheck();
+  }
+
+  private copyLists(
+    value: NPickListValue<T> | null | undefined,
+  ): NPickListValue<T> {
+    return {
+      source: Array.isArray(value?.source)
+        ? value.source.map((item) => ({ ...item }))
+        : [],
+      target: Array.isArray(value?.target)
+        ? value.target.map((item) => ({ ...item }))
+        : [],
+    };
   }
 }

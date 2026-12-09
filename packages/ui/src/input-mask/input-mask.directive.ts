@@ -1,12 +1,59 @@
-import { Directive, ElementRef, HostListener, inject, input } from '@angular/core';
+import {
+  Directive,
+  ElementRef,
+  forwardRef,
+  HostListener,
+  inject,
+  input,
+  Renderer2,
+} from '@angular/core';
+import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 @Directive({
   selector: 'input[nInputMask]',
   standalone: true,
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => NInputMaskDirective),
+      multi: true,
+    },
+  ],
 })
-export class NInputMaskDirective {
-  private readonly el = inject(ElementRef);
+export class NInputMaskDirective implements ControlValueAccessor {
+  private readonly el = inject<ElementRef<HTMLInputElement>>(ElementRef);
+  private readonly renderer = inject(Renderer2);
   readonly nInputMask = input.required<string>();
+
+  private onChange: (value: string) => void = () => {};
+  private onTouched: () => void = () => {};
+
+  writeValue(value: unknown): void {
+    const text = value == null ? '' : String(value);
+    const mask = this.nInputMask();
+    this.renderer.setProperty(
+      this.el.nativeElement,
+      'value',
+      mask ? this.applyMask(text, mask) : text,
+    );
+  }
+
+  registerOnChange(onChange: (value: string) => void): void {
+    this.onChange = onChange;
+  }
+
+  registerOnTouched(onTouched: () => void): void {
+    this.onTouched = onTouched;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.renderer.setProperty(this.el.nativeElement, 'disabled', disabled);
+  }
+
+  @HostListener('blur')
+  protected handleBlur(): void {
+    this.onTouched();
+  }
 
   @HostListener('input', ['$event'])
   onInput(event: any): void {
@@ -14,19 +61,21 @@ export class NInputMaskDirective {
     const originalValue = inputEl.value;
     const maskStr = this.nInputMask();
 
-    if (!maskStr) return;
-
-    let caretPos = inputEl.selectionStart;
-
-    const masked = this.applyMask(originalValue, maskStr);
-    inputEl.value = masked;
-
-    if (caretPos !== null) {
-      const originalLen = originalValue.length;
-      const maskedLen = masked.length;
-      caretPos = caretPos + (maskedLen - originalLen);
-      inputEl.setSelectionRange(caretPos, caretPos);
+    const masked = maskStr
+      ? this.applyMask(originalValue, maskStr)
+      : originalValue;
+    if (masked !== originalValue) {
+      const caretPos = inputEl.selectionStart;
+      this.renderer.setProperty(inputEl, 'value', masked);
+      if (caretPos !== null) {
+        const nextCaret = Math.max(
+          0,
+          caretPos + masked.length - originalValue.length,
+        );
+        inputEl.setSelectionRange(nextCaret, nextCaret);
+      }
     }
+    this.onChange(masked);
   }
 
   private applyMask(value: string, mask: string): string {

@@ -1,23 +1,35 @@
 import {
   booleanAttribute,
   Component,
+  computed,
+  forwardRef,
   input,
   output,
+  signal,
 } from '@angular/core';
+import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 @Component({
   selector: 'n-switch',
   standalone: true,
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => NSwitch),
+      multi: true,
+    },
+  ],
   template: `
     <button
       type="button"
       class="n-switch"
-      [class.n-switch--checked]="checked()"
-      [class.n-switch--disabled]="disabled()"
-      [disabled]="disabled()"
-      [attr.aria-checked]="checked()"
+      [class.n-switch--checked]="isChecked()"
+      [class.n-switch--disabled]="isDisabled()"
+      [disabled]="isDisabled()"
+      [attr.aria-checked]="isChecked()"
       role="switch"
       (click)="toggle()"
+      (blur)="onTouched()"
     >
       <span class="n-switch__handle"></span>
     </button>
@@ -67,7 +79,8 @@ import {
         background: #ffffff;
         top: 3px;
         left: 3px;
-        transition: transform var(--n-transition-fast, 200ms) cubic-bezier(0.2, 0, 0, 1);
+        transition: transform var(--n-transition-fast, 200ms)
+          cubic-bezier(0.2, 0, 0, 1);
         display: block;
       }
 
@@ -82,17 +95,49 @@ import {
     `,
   ],
 })
-export class NSwitch {
+export class NSwitch implements ControlValueAccessor {
   readonly checked = input(false, { transform: booleanAttribute });
   readonly disabled = input(false, { transform: booleanAttribute });
 
   readonly checkedChange = output<boolean>();
 
+  private readonly formChecked = signal<boolean | undefined>(undefined);
+  private readonly formDisabled = signal(false);
+  private onChange: (checked: boolean) => void = () => {};
+  protected onTouched: () => void = () => {};
+  protected readonly isChecked = computed(
+    () => this.formChecked() ?? this.checked(),
+  );
+  protected readonly isDisabled = computed(
+    () => this.disabled() || this.formDisabled(),
+  );
+
+  writeValue(value: unknown): void {
+    this.formChecked.set(value === true);
+  }
+
+  registerOnChange(onChange: (checked: boolean) => void): void {
+    this.onChange = onChange;
+  }
+
+  registerOnTouched(onTouched: () => void): void {
+    this.onTouched = onTouched;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.formDisabled.set(disabled);
+  }
+
   toggle(): void {
-    if (this.disabled()) {
+    if (this.isDisabled()) {
       return;
     }
 
-    this.checkedChange.emit(!this.checked());
+    const checked = !this.isChecked();
+    if (this.formChecked() !== undefined) {
+      this.formChecked.set(checked);
+      this.onChange(checked);
+    }
+    this.checkedChange.emit(checked);
   }
 }

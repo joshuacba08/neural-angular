@@ -25,6 +25,7 @@ The static audit target scans `packages/ui/src`, `packages/ssr/src` and `example
 | `button` | universal | Native button semantics and stable attributes. |
 | `card` | universal | Content projection only. |
 | `chat` | universal | Message list markup; streaming remains separate. |
+| `checkbox` | universal | Native checkbox renders its checked and disabled states. |
 | `chip` | universal | Static/action chip markup. |
 | `color-picker` | progressive | Interactive color input; SSR renders stable control shell. |
 | `command-bar` | universal | Action layout with projected commands. |
@@ -62,6 +63,7 @@ The static audit target scans `packages/ui/src`, `packages/ssr/src` and `example
 | `popover` | progressive | Overlay positioning is browser-owned. |
 | `progress` | universal | Static progress markup. |
 | `prompt-input` | progressive | Prompt editing hydrates on client; SSR shell is stable. |
+| `radio-group` | universal | Native radios render their selected state with application-scoped group names. |
 | `rating` | progressive | Static value renders on server; pointer/keyboard changes hydrate. |
 | `select` | progressive | Overlay/list interaction hydrates on client. |
 | `select-button` | universal | Segmented control markup. |

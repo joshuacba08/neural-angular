@@ -1,4 +1,16 @@
-import { booleanAttribute, Component, computed, input, model, output, signal } from '@angular/core';
+import {
+  booleanAttribute,
+  Component,
+  computed,
+  ElementRef,
+  forwardRef,
+  inject,
+  input,
+  model,
+  output,
+  signal,
+} from '@angular/core';
+import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 import { NButton } from '../button/button.component.js';
 import { NIcon } from '../icon/icon.component.js';
@@ -33,6 +45,14 @@ let nextDropzoneId = 0;
   selector: 'n-dropzone',
   standalone: true,
   imports: [NButton, NIcon],
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => NDropzone),
+      multi: true,
+    },
+  ],
+  host: { '(focusout)': 'handleFocusOut($event)' },
   template: `
     <section
       class="n-dropzone"
@@ -41,9 +61,9 @@ let nextDropzoneId = 0;
       [class.n-dropzone--pattern]="isPatternLayout()"
       [class.n-dropzone--dragging]="state() === 'dragging'"
       [class.n-dropzone--filled]="state() === 'filled'"
-      [class.n-dropzone--disabled]="disabled()"
+      [class.n-dropzone--disabled]="isDisabled()"
       [class.n-dropzone--error]="state() === 'error'"
-      [attr.aria-disabled]="disabled()"
+      [attr.aria-disabled]="isDisabled()"
       [attr.aria-describedby]="descriptionId"
       (click)="browse(fileInput)"
       (dragenter)="handleDragEnter($event)"
@@ -58,7 +78,9 @@ let nextDropzoneId = 0;
         [id]="inputId"
         [accept]="accept() || null"
         [multiple]="multiple()"
-        [disabled]="disabled()"
+        [attr.aria-label]="browseLabel()"
+        [disabled]="isDisabled()"
+        (click)="$event.stopPropagation()"
         (change)="handleInputChange($event, fileInput)"
       />
 
@@ -69,12 +91,19 @@ let nextDropzoneId = 0;
       @if (isPatternLayout()) {
         <div class="n-dropzone__body">
           @if (state() === 'dragging') {
-            <p class="n-dropzone__lead n-dropzone__lead--accent">{{ dragTitle() }}</p>
+            <p class="n-dropzone__lead n-dropzone__lead--accent">
+              {{ dragTitle() }}
+            </p>
           } @else if (state() === 'filled') {
-            <p class="n-dropzone__lead n-dropzone__lead--success">{{ resolvedFilledLabel() }}</p>
+            <p class="n-dropzone__lead n-dropzone__lead--success">
+              {{ resolvedFilledLabel() }}
+            </p>
           } @else if (state() === 'error') {
             <p class="n-dropzone__lead">{{ title() }}</p>
-            <p [id]="descriptionId" class="n-dropzone__detail n-dropzone__detail--error">
+            <p
+              [id]="descriptionId"
+              class="n-dropzone__detail n-dropzone__detail--error"
+            >
               {{ resolvedDescription() }}
             </p>
           } @else {
@@ -85,7 +114,9 @@ let nextDropzoneId = 0;
               }
             </p>
             @if (description()) {
-              <p [id]="descriptionId" class="n-dropzone__detail">{{ description() }}</p>
+              <p [id]="descriptionId" class="n-dropzone__detail">
+                {{ description() }}
+              </p>
             }
           }
         </div>
@@ -99,7 +130,7 @@ let nextDropzoneId = 0;
           class="n-dropzone__action"
           variant="secondary"
           size="sm"
-          [disabled]="disabled()"
+          [disabled]="isDisabled()"
           (click)="$event.stopPropagation(); browse(fileInput)"
         >
           {{ resolvedBrowseLabel() }}
@@ -374,7 +405,7 @@ let nextDropzoneId = 0;
     `,
   ],
 })
-export class NDropzone {
+export class NDropzone implements ControlValueAccessor {
   readonly inputId = `n-dropzone-${++nextDropzoneId}`;
   readonly descriptionId = `${this.inputId}-description`;
 
@@ -398,11 +429,22 @@ export class NDropzone {
   readonly filesRejected = output<NDropzoneRejectedFile[]>();
 
   private readonly dragging = signal(false);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly formFiles = signal<NDropzoneFile[] | undefined>(undefined);
+  private readonly formDisabled = signal(false);
+  private readonly selectedFiles = computed(
+    () => this.formFiles() ?? this.files(),
+  );
+  protected readonly isDisabled = computed(
+    () => this.disabled() || this.formDisabled(),
+  );
+  private onChange: (files: NDropzoneFile[]) => void = () => {};
+  private onTouched: () => void = () => {};
 
   readonly isPatternLayout = computed(() => this.variant() === 'default');
 
   readonly state = computed<NDropzoneState>(() => {
-    if (this.disabled()) {
+    if (this.isDisabled()) {
       return 'disabled';
     }
 
@@ -414,17 +456,21 @@ export class NDropzone {
       return 'dragging';
     }
 
-    if (this.files().length) {
+    if (this.selectedFiles().length) {
       return 'filled';
     }
 
     return 'idle';
   });
 
-  readonly resolvedIcon = computed(() => (this.state() === 'filled' ? 'circle-check' : this.icon()));
-  readonly resolvedIconSize = computed(() => (this.isPatternLayout() ? 'md' : 'lg'));
+  readonly resolvedIcon = computed(() =>
+    this.state() === 'filled' ? 'circle-check' : this.icon(),
+  );
+  readonly resolvedIconSize = computed(() =>
+    this.isPatternLayout() ? 'md' : 'lg',
+  );
   readonly resolvedFilledLabel = computed(() => {
-    const selected = this.files();
+    const selected = this.selectedFiles();
 
     if (selected.length === 1) {
       return `${selected[0]?.name ?? 'Selected file'} · ${formatFileSize(selected[0]?.size)}`;
@@ -450,10 +496,37 @@ export class NDropzone {
 
     return 'Drop more files or browse again to replace the current selection.';
   });
-  readonly resolvedBrowseLabel = computed(() => (this.state() === 'filled' ? 'Replace files' : this.browseLabel()));
+  readonly resolvedBrowseLabel = computed(() =>
+    this.state() === 'filled' ? 'Replace files' : this.browseLabel(),
+  );
+
+  writeValue(value: unknown): void {
+    this.formFiles.set(Array.isArray(value) ? [...value] : []);
+  }
+
+  registerOnChange(onChange: (files: NDropzoneFile[]) => void): void {
+    this.onChange = onChange;
+  }
+
+  registerOnTouched(onTouched: () => void): void {
+    this.onTouched = onTouched;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.formDisabled.set(disabled);
+    if (disabled) {
+      this.dragging.set(false);
+    }
+  }
+
+  protected handleFocusOut(event: FocusEvent): void {
+    if (!this.host.nativeElement.contains(event.relatedTarget as Node | null)) {
+      this.onTouched();
+    }
+  }
 
   browse(inputElement: FileInputLike): void {
-    if (this.disabled()) {
+    if (this.isDisabled()) {
       return;
     }
 
@@ -469,7 +542,7 @@ export class NDropzone {
   handleDragEnter(event: EventLike): void {
     event.preventDefault?.();
 
-    if (!this.disabled()) {
+    if (!this.isDisabled()) {
       this.dragging.set(true);
     }
   }
@@ -486,7 +559,9 @@ export class NDropzone {
   handleDrop(event: EventLike): void {
     event.preventDefault?.();
     this.dragging.set(false);
-    const dropped = Array.from((event as DropEventLike).dataTransfer?.files ?? []);
+    const dropped = Array.from(
+      (event as DropEventLike).dataTransfer?.files ?? [],
+    );
     this.handleFiles(dropped);
   }
 
@@ -495,9 +570,11 @@ export class NDropzone {
       return;
     }
 
-    if (this.disabled()) {
+    if (this.isDisabled()) {
       this.filesRejected.emit(
-        incoming.map((file) => this.reject(file, 'disabled', 'Dropzone is disabled.')),
+        incoming.map((file) =>
+          this.reject(file, 'disabled', 'Dropzone is disabled.'),
+        ),
       );
       return;
     }
@@ -509,7 +586,11 @@ export class NDropzone {
     if (maxFiles !== undefined && incoming.length > maxFiles) {
       rejected.push(
         ...incoming.map((file) =>
-          this.reject(file, 'max-files', `A maximum of ${maxFiles} file(s) is allowed.`),
+          this.reject(
+            file,
+            'max-files',
+            `A maximum of ${maxFiles} file(s) is allowed.`,
+          ),
         ),
       );
     } else {
@@ -517,16 +598,29 @@ export class NDropzone {
         const maxSize = this.maxSize();
 
         if (!matchesAccept(file, this.accept())) {
-          rejected.push(this.reject(file, 'invalid-type', 'File type is not accepted.'));
+          rejected.push(
+            this.reject(file, 'invalid-type', 'File type is not accepted.'),
+          );
         } else if (maxSize !== undefined && file.size > maxSize) {
           rejected.push(
-            this.reject(file, 'max-size', `File exceeds the ${formatFileSize(maxSize)} limit.`),
+            this.reject(
+              file,
+              'max-size',
+              `File exceeds the ${formatFileSize(maxSize)} limit.`,
+            ),
           );
         } else {
           accepted.push(file);
         }
       }
     }
+
+    if (accepted.length && this.formFiles() !== undefined) {
+      this.formFiles.set(accepted);
+      this.onChange([...accepted]);
+    }
+    // Dropping files does not necessarily move browser focus into the control.
+    this.onTouched();
 
     if (accepted.length) {
       this.files.set(accepted);

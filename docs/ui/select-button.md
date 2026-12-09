@@ -43,6 +43,20 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 />
 ```
 
+## Reactive Forms
+
+Import `ReactiveFormsModule` and bind the group with `[formControl]` or `formControlName`.
+
+```ts
+readonly filters = new FormControl<string[]>([], { nonNullable: true });
+```
+
+```html
+<n-select-button [options]="filterOptions" [multiple]="true" [formControl]="filters" />
+```
+
+Single selection supplies the selected option or `null` when it is deselected. Multiple selection supplies an array. Resetting a nullable control to `null` clears the displayed selection. With `updateOn: 'blur'`, focus can move between buttons before the form commits the change. Programmatic writes update selection without emitting `valueChange` or `select`. Standalone consumers can continue using `[(value)]` and `(select)`.
+
 ## Notes
 
 - Use two to five options for best readability.

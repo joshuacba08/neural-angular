@@ -63,6 +63,20 @@ import {
 />
 ```
 
+## Reactive Forms
+
+Import `ReactiveFormsModule` and bind an array control with `[formControl]` or `formControlName`.
+
+```ts
+readonly attachments = new FormControl<NDropzoneFile[]>([], { nonNullable: true });
+```
+
+```html
+<n-dropzone [formControl]="attachments" [multiple]="true" accept="image/*" />
+```
+
+Accepted selections replace the form value and preserve the original browser `File` objects. A batch with only rejected files leaves the form value intact and emits `filesRejected`. A completed browse or drop marks the control as touched, so file changes commit with `updateOn: 'blur'` even when the gesture does not move focus. Programmatic writes update the displayed files without populating the native file input or emitting selection events. Resetting a nullable control to `null` clears the display. Standalone use still supports `[(files)]`, `filesSelected`, and `filesRejected`.
+
 ## Limitations
 
 `NDropzone` does not upload files, create object URLs, generate thumbnails, chunk files, or call a backend. Those workflows belong in the consuming application.

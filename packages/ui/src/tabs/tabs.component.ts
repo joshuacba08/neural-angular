@@ -1,12 +1,16 @@
 import {
+  booleanAttribute,
   Component,
+  computed,
+  ElementRef,
   forwardRef,
   InjectionToken,
-  booleanAttribute,
   inject,
   input,
   output,
+  signal,
 } from '@angular/core';
+import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 import { NBadge } from '../badge/badge.component.js';
 import { NIcon } from '../icon/icon.component.js';
@@ -14,6 +18,8 @@ import type { NTabsSize, NTabsVariant } from './tabs.types.js';
 
 interface NTabsContext {
   value(): string;
+  activeValue(): string | null;
+  formDisabled(): boolean;
   size(): NTabsSize;
   variant(): NTabsVariant;
   select(value: string): void;
@@ -24,13 +30,18 @@ const N_TABS_CONTEXT = new InjectionToken<NTabsContext>('N_TABS_CONTEXT');
 @Component({
   selector: 'n-tabs',
   standalone: true,
-  providers: [{ provide: N_TABS_CONTEXT, useExisting: forwardRef(() => NTabs) }],
+  providers: [
+    { provide: N_TABS_CONTEXT, useExisting: forwardRef(() => NTabs) },
+    { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => NTabs), multi: true },
+  ],
+  host: { '(focusout)': 'handleFocusOut($event)' },
   template: `
     <div
       class="n-tabs"
       [class.n-tabs--pill]="variant() === 'pill'"
       [class.n-tabs--sm]="size() === 'sm'"
       role="tablist"
+      [attr.aria-disabled]="formDisabled()"
     >
       <ng-content />
     </div>
@@ -58,13 +69,54 @@ const N_TABS_CONTEXT = new InjectionToken<NTabsContext>('N_TABS_CONTEXT');
     `,
   ],
 })
-export class NTabs implements NTabsContext {
+export class NTabs implements NTabsContext, ControlValueAccessor {
   readonly value = input('');
   readonly variant = input<NTabsVariant>('line');
   readonly size = input<NTabsSize>('md');
   readonly valueChange = output<string>();
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly formValue = signal<string | null | undefined>(undefined);
+  private readonly disabledByForm = signal(false);
+  readonly formDisabled = this.disabledByForm.asReadonly();
+  readonly activeValue = computed(() => {
+    const value = this.formValue();
+    return value === undefined ? this.value() : value;
+  });
+  private onChange: (value: string) => void = () => {};
+  private onTouched: () => void = () => {};
+
+  writeValue(value: unknown): void {
+    this.formValue.set(typeof value === 'string' ? value : null);
+  }
+
+  registerOnChange(onChange: (value: string) => void): void {
+    this.onChange = onChange;
+  }
+
+  registerOnTouched(onTouched: () => void): void {
+    this.onTouched = onTouched;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.disabledByForm.set(disabled);
+  }
+
+  protected handleFocusOut(event: FocusEvent): void {
+    if (!this.host.nativeElement.contains(event.relatedTarget as Node | null)) {
+      this.onTouched();
+    }
+  }
+
   select(value: string): void {
+    if (this.formDisabled()) {
+      return;
+    }
+    const current = this.formValue();
+    if (current !== undefined && current !== value) {
+      this.formValue.set(value);
+      this.onChange(value);
+    }
     this.valueChange.emit(value);
   }
 }
@@ -81,7 +133,7 @@ export class NTabs implements NTabsContext {
       [class.n-tab-item--pill]="tabs?.variant() === 'pill'"
       [class.n-tab-item--sm]="tabs?.size() === 'sm'"
       role="tab"
-      [disabled]="disabled()"
+      [disabled]="disabled() || tabs?.formDisabled() === true"
       [attr.aria-selected]="selected()"
       (click)="handleClick()"
     >
@@ -166,7 +218,7 @@ export class NTabItem {
   readonly disabled = input(false, { transform: booleanAttribute });
 
   selected(): boolean {
-    return this.tabs?.value() === this.value();
+    return this.tabs?.activeValue() === this.value();
   }
 
   handleClick(): void {

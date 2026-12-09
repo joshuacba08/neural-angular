@@ -2,15 +2,27 @@ import {
   booleanAttribute,
   Component,
   computed,
+  ElementRef,
+  forwardRef,
+  inject,
   input,
   numberAttribute,
   output,
   signal,
 } from '@angular/core';
+import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 @Component({
   selector: 'n-rating',
   standalone: true,
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => NRating),
+      multi: true,
+    },
+  ],
+  host: { '(focusout)': 'handleFocusOut($event)' },
   template: `
     <div class="n-rating">
       <div
@@ -19,7 +31,7 @@ import {
         [attr.aria-label]="ariaLabel()"
         [attr.aria-valuemin]="0"
         [attr.aria-valuemax]="max()"
-        [attr.aria-valuenow]="value()"
+        [attr.aria-valuenow]="currentValue()"
         (mouseleave)="clearHover()"
       >
         @for (star of stars(); track $index; let i = $index) {
@@ -27,7 +39,7 @@ import {
             type="button"
             class="n-rating__star"
             [class.n-rating__star--on]="i < active()"
-            [disabled]="disabled() || readonly()"
+            [disabled]="isDisabled() || readonly()"
             [attr.aria-label]="i + 1 + ' / ' + max()"
             (click)="rate(i + 1)"
             (mouseenter)="setHover(i + 1)"
@@ -42,7 +54,7 @@ import {
       </div>
 
       @if (showValue()) {
-        <span class="n-rating__value">{{ value() }} / {{ max() }}</span>
+        <span class="n-rating__value">{{ currentValue() }} / {{ max() }}</span>
       }
     </div>
   `,
@@ -87,7 +99,9 @@ import {
 
       .n-rating__star--on {
         color: var(--n-color-warning);
-        filter: drop-shadow(0 0 5px color-mix(in srgb, var(--n-color-warning) 40%, transparent));
+        filter: drop-shadow(
+          0 0 5px color-mix(in srgb, var(--n-color-warning) 40%, transparent)
+        );
       }
 
       .n-rating__star:disabled {
@@ -114,7 +128,7 @@ import {
     `,
   ],
 })
-export class NRating {
+export class NRating implements ControlValueAccessor {
   readonly value = input(0, { transform: numberAttribute });
   readonly max = input(5, { transform: numberAttribute });
   readonly readonly = input(false, { transform: booleanAttribute });
@@ -124,20 +138,65 @@ export class NRating {
   readonly valueChange = output<number>();
 
   private readonly hoverState = signal<number | null>(null);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly formValue = signal<number | undefined>(undefined);
+  private readonly formDisabled = signal(false);
+  private onChange: (rating: number) => void = () => {};
+  private onTouched: () => void = () => {};
+
+  protected readonly isDisabled = computed(
+    () => this.disabled() || this.formDisabled(),
+  );
+  protected readonly currentValue = computed(
+    () => this.formValue() ?? this.value(),
+  );
 
   readonly stars = computed(() => Array.from({ length: this.max() }));
-  readonly active = computed(() => this.hoverState() ?? this.value());
+  readonly active = computed(() => this.hoverState() ?? this.currentValue());
+
+  writeValue(value: unknown): void {
+    this.formValue.set(
+      typeof value === 'number' && Number.isFinite(value) ? value : 0,
+    );
+    this.clearHover();
+  }
+
+  registerOnChange(onChange: (rating: number) => void): void {
+    this.onChange = onChange;
+  }
+
+  registerOnTouched(onTouched: () => void): void {
+    this.onTouched = onTouched;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.formDisabled.set(disabled);
+    if (disabled) {
+      this.clearHover();
+    }
+  }
+
+  protected handleFocusOut(event: FocusEvent): void {
+    if (!this.host.nativeElement.contains(event.relatedTarget as Node | null)) {
+      this.onTouched();
+    }
+  }
 
   rate(next: number): void {
-    if (this.disabled() || this.readonly()) {
+    if (this.isDisabled() || this.readonly()) {
       return;
     }
 
-    this.valueChange.emit(next === this.value() ? 0 : next);
+    const rating = next === this.currentValue() ? 0 : next;
+    if (this.formValue() !== undefined) {
+      this.formValue.set(rating);
+      this.onChange(rating);
+    }
+    this.valueChange.emit(rating);
   }
 
   setHover(next: number): void {
-    if (this.disabled() || this.readonly()) {
+    if (this.isDisabled() || this.readonly()) {
       return;
     }
 

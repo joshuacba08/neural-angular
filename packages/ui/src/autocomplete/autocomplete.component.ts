@@ -1,49 +1,106 @@
 import {
+  APP_ID,
   Component,
+  computed,
   ElementRef,
+  forwardRef,
   HostListener,
   inject,
+  InjectionToken,
   input,
   model,
   output,
+  Renderer2,
   signal,
   ViewChild,
 } from '@angular/core';
+import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 import { NIcon } from '../icon/icon.component.js';
+
+const AUTOCOMPLETE_IDS = new InjectionToken('Neural autocomplete IDs', {
+  providedIn: 'root',
+  factory: () => ({ next: 0 }),
+});
 
 @Component({
   selector: 'n-autocomplete',
   standalone: true,
   imports: [NIcon],
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => NAutoComplete),
+      multi: true,
+    },
+  ],
   template: `
-    <div class="n-autocomplete" #container>
+    <div class="n-autocomplete">
+      @if (label()) {
+        <label class="n-autocomplete__label" [for]="inputId">{{
+          label()
+        }}</label>
+      }
       <div class="n-search">
-        <n-icon name="search" class="n-search-ico" size="sm" />
+        <n-icon
+          name="search"
+          class="n-search-ico"
+          size="sm"
+          aria-hidden="true"
+        />
         <input
           #inputEl
           type="text"
+          role="combobox"
+          aria-autocomplete="list"
+          [id]="inputId"
+          [attr.aria-label]="label() ? null : placeholder() || 'Search'"
+          [attr.aria-expanded]="popupVisible()"
+          [attr.aria-controls]="popupVisible() ? listboxId : null"
+          [attr.aria-activedescendant]="
+            popupVisible() ? optionId(visibleActiveIndex()) : null
+          "
           [placeholder]="placeholder()"
           [value]="displayValue()"
+          [disabled]="formDisabled()"
           (input)="onInput(inputEl.value)"
+          (select)="$event.stopPropagation()"
           (focus)="onFocus()"
+          (blur)="handleBlur()"
           (keydown)="onKeyDown($event)"
           class="nn-input"
         />
       </div>
 
-      @if (isOpen() && suggestions().length > 0) {
-        <div class="nn-ac-drop">
+      @if (popupVisible()) {
+        <div
+          class="nn-ac-drop"
+          [id]="listboxId"
+          role="listbox"
+          [attr.aria-label]="label() || placeholder() || 'Suggestions'"
+        >
           @for (item of suggestions(); track $index) {
+            @let active = $index === visibleActiveIndex();
+            @let optionLabel = getLabel(item);
             <div
               class="nn-ac-item"
-              [class.on]="$index === activeIndex()"
+              role="option"
+              [id]="optionId($index)"
+              [class.on]="active"
+              [attr.aria-selected]="active"
+              [attr.aria-label]="optionLabel"
+              (mousedown)="$event.preventDefault()"
               (click)="selectItem(item)"
               (mouseenter)="activeIndex.set($index)"
             >
-              <n-icon name="box" class="nn-ac-item-ico" size="sm" />
+              <n-icon
+                name="box"
+                class="nn-ac-item-ico"
+                size="sm"
+                aria-hidden="true"
+              />
               <span>
-                @let parts = getParts(getLabel(item), query());
+                @let parts = getParts(optionLabel, query());
                 <span>{{ parts.prefix }}</span>
                 <span class="nn-ac-hl">{{ parts.match }}</span>
                 <span>{{ parts.suffix }}</span>
@@ -65,6 +122,14 @@ import { NIcon } from '../icon/icon.component.js';
       .n-autocomplete {
         position: relative;
         width: 100%;
+      }
+
+      .n-autocomplete__label {
+        display: block;
+        margin-bottom: var(--n-space-2);
+        color: var(--n-text-2);
+        font-size: var(--n-font-size-14);
+        font-weight: var(--n-font-weight-semibold);
       }
 
       .n-search {
@@ -157,9 +222,11 @@ import { NIcon } from '../icon/icon.component.js';
     `,
   ],
 })
-export class NAutoComplete {
+export class NAutoComplete implements ControlValueAccessor {
   private readonly elementRef = inject(ElementRef);
+  private readonly renderer = inject(Renderer2);
 
+  readonly label = input('');
   readonly placeholder = input<string>('');
   readonly suggestions = input<any[]>([]);
   readonly field = input<string | undefined>(undefined);
@@ -172,32 +239,95 @@ export class NAutoComplete {
   readonly isOpen = signal(false);
   readonly activeIndex = signal(0);
 
+  private readonly formValue = signal<unknown>(undefined);
+  protected readonly formDisabled = signal(false);
+  private onChange: (value: unknown) => void = () => {};
+  private onTouched: () => void = () => {};
+
+  protected readonly inputId = `n-autocomplete-${inject(APP_ID)}-${++inject(AUTOCOMPLETE_IDS).next}`;
+  protected readonly listboxId = `${this.inputId}-listbox`;
+  protected readonly popupVisible = computed(
+    () => this.isOpen() && this.suggestions().length > 0,
+  );
+  protected readonly visibleActiveIndex = computed(() => {
+    const index = this.activeIndex();
+    return index >= 0 && index < this.suggestions().length ? index : 0;
+  });
+
   @ViewChild('inputEl') inputEl!: ElementRef<any>;
 
+  protected optionId(index: number): string {
+    return `${this.inputId}-option-${index}`;
+  }
+
+  writeValue(value: unknown): void {
+    this.formValue.set(value ?? null);
+    this.query.set('');
+    this.activeIndex.set(0);
+    this.isOpen.set(false);
+    if (this.inputEl) {
+      this.renderer.setProperty(
+        this.inputEl.nativeElement,
+        'value',
+        this.displayValue(),
+      );
+    }
+  }
+
+  registerOnChange(onChange: (value: unknown) => void): void {
+    this.onChange = onChange;
+  }
+
+  registerOnTouched(onTouched: () => void): void {
+    this.onTouched = onTouched;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.formDisabled.set(disabled);
+    if (disabled) {
+      this.isOpen.set(false);
+    }
+  }
+
+  protected handleBlur(): void {
+    this.isOpen.set(false);
+    this.onTouched();
+  }
+
   onInput(val: string): void {
+    if (this.formDisabled()) {
+      return;
+    }
     this.query.set(val);
-    this.value.set(val);
     this.activeIndex.set(0);
     this.isOpen.set(true);
+    this.commit(val);
     this.completeMethod.emit(val);
   }
 
   onFocus(): void {
-    if (this.query() || this.suggestions().length > 0) {
+    if (
+      !this.formDisabled() &&
+      (this.query() || this.suggestions().length > 0)
+    ) {
       this.isOpen.set(true);
     }
   }
 
   selectItem(item: any): void {
+    if (this.formDisabled()) {
+      return;
+    }
     const label = this.getLabel(item);
     this.query.set(label);
-    this.value.set(item);
     this.isOpen.set(false);
+    this.commit(item);
     this.select.emit(item);
   }
 
   displayValue(): string {
-    const val = this.value();
+    const formValue = this.formValue();
+    const val = formValue === undefined ? this.value() : formValue;
     if (!val) return '';
     return this.getLabel(val);
   }
@@ -210,7 +340,10 @@ export class NAutoComplete {
     return String(item ?? '');
   }
 
-  getParts(label: string, query: string): { prefix: string; match: string; suffix: string } {
+  getParts(
+    label: string,
+    query: string,
+  ): { prefix: string; match: string; suffix: string } {
     if (!query) return { prefix: label, match: '', suffix: '' };
     const idx = label.toLowerCase().indexOf(query.toLowerCase());
     if (idx === -1) return { prefix: label, match: '', suffix: '' };
@@ -221,31 +354,54 @@ export class NAutoComplete {
     };
   }
 
-  onKeyDown(event: any): void {
-    if (!this.isOpen()) return;
+  onKeyDown(event: KeyboardEvent): void {
+    if (this.formDisabled() || event.isComposing) {
+      return;
+    }
 
+    const open = this.popupVisible();
+    if (event.key === 'Escape') {
+      this.isOpen.set(false);
+      if (open) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      return;
+    }
+
+    const count = this.suggestions().length;
+    if (count === 0) {
+      return;
+    }
+    const activeIndex = this.visibleActiveIndex();
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault();
-        this.activeIndex.set((this.activeIndex() + 1) % this.suggestions().length);
+        this.activeIndex.set(open ? (activeIndex + 1) % count : 0);
+        this.isOpen.set(true);
         break;
       case 'ArrowUp':
         event.preventDefault();
         this.activeIndex.set(
-          (this.activeIndex() - 1 + this.suggestions().length) % this.suggestions().length
+          open ? (activeIndex - 1 + count) % count : count - 1,
         );
+        this.isOpen.set(true);
         break;
       case 'Enter':
-        event.preventDefault();
-        if (this.suggestions().length > 0) {
-          this.selectItem(this.suggestions()[this.activeIndex()]);
+        if (open) {
+          event.preventDefault();
+          this.selectItem(this.suggestions()[activeIndex]);
         }
         break;
-      case 'Escape':
-        event.preventDefault();
-        this.isOpen.set(false);
-        break;
     }
+  }
+
+  private commit(value: unknown): void {
+    if (this.formValue() !== undefined) {
+      this.formValue.set(value);
+      this.onChange(value);
+    }
+    this.value.set(value);
   }
 
   @HostListener('document:click', ['$event'])

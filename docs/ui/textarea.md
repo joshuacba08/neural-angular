@@ -64,7 +64,20 @@ import { NTextarea } from '@neuralangular/angular-ui';
 - The label is connected to the native `<textarea>`.
 - Hint and error messages are connected with `aria-describedby`.
 - `error` sets `aria-invalid="true"`.
-- The component emits `valueChange`; it is not a ControlValueAccessor in `0.1.2`.
+
+## Reactive Forms
+
+Import `ReactiveFormsModule` and `NTextarea` in the consuming component. Use `[formControl]` or `formControlName` to bind a string control.
+
+```ts
+readonly notes = new FormControl('');
+```
+
+```html
+<n-textarea label="Review notes" [formControl]="notes" />
+```
+
+A connected form control supplies the value and can disable or enable the field. Blur marks it as touched, and resetting to `null` clears the textarea. Standalone fields still support `[value]` and `(valueChange)`. Programmatic form updates leave `valueChange` for native input events.
 
 ## Related Components
 

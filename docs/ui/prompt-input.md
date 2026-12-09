@@ -55,6 +55,20 @@ import { NPromptInput } from '@neuralangular/angular-ui';
 />
 ```
 
+## Reactive Forms
+
+Import `ReactiveFormsModule` and bind a string control with `[formControl]` or `formControlName`.
+
+```ts
+readonly prompt = new FormControl('', { nonNullable: true });
+```
+
+```html
+<n-prompt-input label="Prompt" [formControl]="prompt" [showCounter]="true" (submitted)="submitPrompt($event)" />
+```
+
+Submitting emits the text currently displayed, including when the form uses `updateOn: 'blur'`. Clear empties the composer and continues to emit `valueChange` and `cleared`. Programmatic writes update the text and counter without emitting those events or `submitted`. Standalone consumers can continue using `[value]` and `(valueChange)`.
+
 ## Limitations
 
 `NPromptInput` does not call a backend, attach files, select models, or stream responses. It emits prompt events for the consuming app.

@@ -1,8 +1,26 @@
-import { Component, input, model, output } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  forwardRef,
+  inject,
+  input,
+  model,
+  output,
+  signal,
+} from '@angular/core';
+import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 @Component({
   selector: 'n-select-button',
   standalone: true,
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => NSelectButton),
+      multi: true,
+    },
+  ],
+  host: { '(focusout)': 'handleFocusOut($event)' },
   template: `
     <div class="nn-selbtn">
       @for (option of options(); track option) {
@@ -11,6 +29,8 @@ import { Component, input, model, output } from '@angular/core';
           type="button"
           class="nn-selbtn-item"
           [class.on]="isSel"
+          [attr.aria-pressed]="isSel"
+          [disabled]="formDisabled()"
           (click)="toggleOption(option)"
         >
           {{ getLabel(option) }}
@@ -49,8 +69,18 @@ import { Component, input, model, output } from '@angular/core';
         outline: none;
       }
 
-      .nn-selbtn-item:hover {
+      .nn-selbtn-item:hover:not(:disabled) {
         color: var(--n-text-2);
+      }
+
+      .nn-selbtn-item:focus-visible {
+        outline: 2px solid var(--n-color-primary);
+        outline-offset: 1px;
+      }
+
+      .nn-selbtn-item:disabled {
+        opacity: 0.58;
+        cursor: not-allowed;
       }
 
       .nn-selbtn-item.on {
@@ -64,7 +94,7 @@ import { Component, input, model, output } from '@angular/core';
     `,
   ],
 })
-export class NSelectButton {
+export class NSelectButton implements ControlValueAccessor {
   readonly options = input<any[]>([]);
   readonly field = input<string | undefined>(undefined);
   readonly multiple = input<boolean>(false);
@@ -72,9 +102,41 @@ export class NSelectButton {
   readonly value = model<any>(null);
   readonly select = output<any>();
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly formValue = signal<unknown>(undefined);
+  protected readonly formDisabled = signal(false);
+  private onChange: (value: unknown) => void = () => {};
+  private onTouched: () => void = () => {};
+
+  writeValue(value: unknown): void {
+    this.formValue.set(Array.isArray(value) ? [...value] : (value ?? null));
+  }
+
+  registerOnChange(onChange: (value: unknown) => void): void {
+    this.onChange = onChange;
+  }
+
+  registerOnTouched(onTouched: () => void): void {
+    this.onTouched = onTouched;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.formDisabled.set(disabled);
+  }
+
+  protected handleFocusOut(event: FocusEvent): void {
+    if (!this.host.nativeElement.contains(event.relatedTarget as Node | null)) {
+      this.onTouched();
+    }
+  }
+
   toggleOption(option: any): void {
+    if (this.formDisabled()) {
+      return;
+    }
+    const value = this.currentValue();
     if (this.multiple()) {
-      const current = Array.isArray(this.value()) ? [...this.value()] : [];
+      const current = Array.isArray(value) ? [...value] : [];
       const index = current.findIndex((item) => this.isEqual(item, option));
 
       if (index === -1) {
@@ -83,22 +145,35 @@ export class NSelectButton {
         current.splice(index, 1);
       }
 
-      this.value.set(current);
-      this.select.emit(current);
-    } else {
-      const isSel = this.isEqual(this.value(), option);
-      const newVal = isSel ? null : option;
-      this.value.set(newVal);
-      this.select.emit(newVal);
+      this.commit(current);
+      return;
     }
+
+    this.commit(this.isEqual(value, option) ? null : option);
   }
 
   isSelected(option: any): boolean {
-    const val = this.value();
+    const val = this.currentValue();
     if (this.multiple()) {
-      return Array.isArray(val) ? val.some((item) => this.isEqual(item, option)) : false;
+      return Array.isArray(val)
+        ? val.some((item) => this.isEqual(item, option))
+        : false;
     }
     return this.isEqual(val, option);
+  }
+
+  private currentValue(): unknown {
+    const formValue = this.formValue();
+    return formValue === undefined ? this.value() : formValue;
+  }
+
+  private commit(value: unknown): void {
+    if (this.formValue() !== undefined) {
+      this.formValue.set(value);
+      this.onChange(value);
+    }
+    this.value.set(value);
+    this.select.emit(value);
   }
 
   getLabel(item: any): string {

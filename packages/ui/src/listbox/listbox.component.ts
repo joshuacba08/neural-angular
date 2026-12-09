@@ -1,18 +1,71 @@
-import { Component, input, model, output } from '@angular/core';
+import {
+  APP_ID,
+  Component,
+  computed,
+  ElementRef,
+  forwardRef,
+  inject,
+  InjectionToken,
+  input,
+  model,
+  output,
+  signal,
+  viewChildren,
+} from '@angular/core';
+import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { OptionTypeahead } from '../forms/option-typeahead.js';
+
+const LISTBOX_IDS = new InjectionToken('Neural listbox IDs', {
+  providedIn: 'root',
+  factory: () => ({ next: 0 }),
+});
 
 @Component({
   selector: 'n-listbox',
   standalone: true,
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => NListbox),
+      multi: true,
+    },
+  ],
+  host: { '(focusout)': 'handleFocusOut($event)' },
   template: `
-    <div class="nn-listbox">
+    @if (label()) {
+      <div class="nn-listbox__label" [id]="labelId">{{ label() }}</div>
+    }
+    <div
+      #list
+      class="nn-listbox"
+      role="listbox"
+      [tabIndex]="formDisabled() || options().length === 0 ? -1 : 0"
+      [attr.aria-labelledby]="label() ? labelId : null"
+      [attr.aria-label]="label() ? null : 'Options'"
+      [attr.aria-multiselectable]="multiple() ? 'true' : null"
+      [attr.aria-disabled]="formDisabled()"
+      [attr.aria-activedescendant]="activeOptionId()"
+      (focus)="handleFocus()"
+      (keydown)="handleKeydown($event)"
+    >
       @for (option of options(); track $index) {
         @let isSel = isSelected(option);
-        <div class="nn-lb-item" [class.on]="isSel" (click)="selectOption(option)">
-          <div class="nn-lb-check">
+        <div
+          #optionRow
+          class="nn-lb-item"
+          role="option"
+          [id]="optionId($index)"
+          [class.on]="isSel"
+          [class.nn-lb-item--active]="$index === activeIndex()"
+          [attr.aria-selected]="isSel"
+          (mousedown)="$event.preventDefault()"
+          (click)="activateOption($index, option, list)"
+        >
+          <span class="nn-lb-check" aria-hidden="true">
             @if (isSel) {
               <span class="nn-lb-check-mark">✓</span>
             }
-          </div>
+          </span>
           <span>{{ getLabel(option) }}</span>
         </div>
       }
@@ -35,8 +88,18 @@ import { Component, input, model, output } from '@angular/core';
         box-sizing: border-box;
       }
 
+      .nn-listbox__label {
+        margin-bottom: var(--n-space-2);
+        color: var(--n-text-2);
+        font-size: var(--n-font-size-14);
+        font-weight: var(--n-font-weight-semibold);
+      }
+
       .nn-lb-item {
         padding: 9px 14px;
+        border: 0;
+        background: transparent;
+        font-family: inherit;
         font-size: 13px;
         color: var(--n-text-2);
         cursor: pointer;
@@ -46,15 +109,26 @@ import { Component, input, model, output } from '@angular/core';
         gap: 10px;
         border-bottom: 1px solid var(--n-border-0);
         box-sizing: border-box;
+        text-align: start;
       }
 
       .nn-lb-item:last-child {
         border-bottom: none;
       }
 
-      .nn-lb-item:hover {
+      .nn-listbox[aria-disabled='false'] .nn-lb-item:hover {
         background: rgba(255, 255, 255, 0.04);
         color: var(--n-text-1);
+      }
+
+      .nn-listbox:focus-visible .nn-lb-item--active {
+        outline: 2px solid var(--n-color-primary);
+        outline-offset: -2px;
+      }
+
+      .nn-listbox[aria-disabled='true'] .nn-lb-item {
+        opacity: 0.58;
+        cursor: not-allowed;
       }
 
       .nn-lb-item.on {
@@ -76,7 +150,10 @@ import { Component, input, model, output } from '@angular/core';
       }
 
       .nn-lb-item.on .nn-lb-check {
-        background: var(--n-gradient-primary-secondary, linear-gradient(135deg, #4285f4 0%, #7b5cf6 100%));
+        background: var(
+          --n-gradient-primary-secondary,
+          linear-gradient(135deg, #4285f4 0%, #7b5cf6 100%)
+        );
         border-color: transparent;
       }
 
@@ -89,7 +166,8 @@ import { Component, input, model, output } from '@angular/core';
     `,
   ],
 })
-export class NListbox {
+export class NListbox implements ControlValueAccessor {
+  readonly label = input('');
   readonly options = input<any[]>([]);
   readonly field = input<string | undefined>(undefined);
   readonly multiple = input<boolean>(false);
@@ -97,9 +175,136 @@ export class NListbox {
   readonly value = model<any>(null);
   readonly select = output<any>();
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly optionRows =
+    viewChildren<ElementRef<HTMLElement>>('optionRow');
+  private readonly controlId = `n-listbox-${inject(APP_ID)}-${++inject(LISTBOX_IDS).next}`;
+  protected readonly labelId = `${this.controlId}-label`;
+  private readonly focusedIndex = signal<number | null>(null);
+  private readonly typeahead = new OptionTypeahead();
+  private readonly formValue = signal<unknown>(undefined);
+  protected readonly formDisabled = signal(false);
+  protected readonly activeIndex = computed(() => {
+    const options = this.options();
+    const index =
+      this.focusedIndex() ??
+      Math.max(
+        0,
+        options.findIndex((option) => this.isSelected(option)),
+      );
+    return Math.min(index, options.length - 1);
+  });
+  protected readonly activeOptionId = computed(() => {
+    const index = this.activeIndex();
+    return this.formDisabled() || index < 0 ? null : this.optionId(index);
+  });
+  private onChange: (value: unknown) => void = () => {};
+  private onTouched: () => void = () => {};
+
+  writeValue(value: unknown): void {
+    this.formValue.set(Array.isArray(value) ? [...value] : (value ?? null));
+  }
+
+  registerOnChange(onChange: (value: unknown) => void): void {
+    this.onChange = onChange;
+  }
+
+  registerOnTouched(onTouched: () => void): void {
+    this.onTouched = onTouched;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.formDisabled.set(disabled);
+  }
+
+  protected handleFocusOut(event: FocusEvent): void {
+    if (!this.host.nativeElement.contains(event.relatedTarget as Node | null)) {
+      this.focusedIndex.set(null);
+      this.typeahead.reset();
+      this.onTouched();
+    }
+  }
+
+  protected optionId(index: number): string {
+    return `${this.controlId}-option-${index}`;
+  }
+
+  protected handleFocus(): void {
+    const index = this.activeIndex();
+    if (!this.formDisabled() && index >= 0) {
+      this.focusOption(index);
+    }
+  }
+
+  protected activateOption(
+    index: number,
+    option: any,
+    list: HTMLElement,
+  ): void {
+    if (this.formDisabled()) {
+      return;
+    }
+    this.focusedIndex.set(index);
+    list.focus({ preventScroll: true });
+    this.selectOption(option);
+  }
+
+  protected handleKeydown(event: KeyboardEvent): void {
+    const index = this.activeIndex();
+    if (this.formDisabled() || index < 0 || event.isComposing) {
+      return;
+    }
+
+    const options = this.options();
+    const last = options.length - 1;
+    let target: number;
+    switch (event.key) {
+      case 'ArrowDown':
+        target = Math.min(index + 1, last);
+        break;
+      case 'ArrowUp':
+        target = Math.max(index - 1, 0);
+        break;
+      case 'Home':
+        target = 0;
+        break;
+      case 'End':
+        target = last;
+        break;
+      case ' ':
+      case 'Enter':
+        event.preventDefault();
+        if (!event.repeat) {
+          this.selectOption(options[index]);
+        }
+        return;
+      default:
+        target = this.typeahead.find(event, options, index, (option) =>
+          this.getLabel(option),
+        );
+        if (target < 0) {
+          return;
+        }
+    }
+    event.preventDefault();
+    this.focusOption(target);
+  }
+
+  private focusOption(index: number): void {
+    this.focusedIndex.set(index);
+    this.optionRows()[index]?.nativeElement.scrollIntoView({
+      block: 'nearest',
+      inline: 'nearest',
+    });
+  }
+
   selectOption(option: any): void {
+    if (this.formDisabled()) {
+      return;
+    }
+    const value = this.currentValue();
     if (this.multiple()) {
-      const current = Array.isArray(this.value()) ? [...this.value()] : [];
+      const current = Array.isArray(value) ? [...value] : [];
       const index = current.findIndex((item) => this.isEqual(item, option));
 
       if (index === -1) {
@@ -108,22 +313,35 @@ export class NListbox {
         current.splice(index, 1);
       }
 
-      this.value.set(current);
-      this.select.emit(current);
-    } else {
-      const isSel = this.isEqual(this.value(), option);
-      const newVal = isSel ? null : option;
-      this.value.set(newVal);
-      this.select.emit(newVal);
+      this.commit(current);
+      return;
     }
+
+    this.commit(this.isEqual(value, option) ? null : option);
   }
 
   isSelected(option: any): boolean {
-    const val = this.value();
+    const val = this.currentValue();
     if (this.multiple()) {
-      return Array.isArray(val) ? val.some((item) => this.isEqual(item, option)) : false;
+      return Array.isArray(val)
+        ? val.some((item) => this.isEqual(item, option))
+        : false;
     }
     return this.isEqual(val, option);
+  }
+
+  private currentValue(): unknown {
+    const formValue = this.formValue();
+    return formValue === undefined ? this.value() : formValue;
+  }
+
+  private commit(value: unknown): void {
+    if (this.formValue() !== undefined) {
+      this.formValue.set(value);
+      this.onChange(value);
+    }
+    this.value.set(value);
+    this.select.emit(value);
   }
 
   getLabel(item: any): string {

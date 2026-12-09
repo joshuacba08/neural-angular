@@ -2,10 +2,13 @@ import {
   booleanAttribute,
   Component,
   computed,
+  forwardRef,
   inject,
   input,
   model,
+  signal,
 } from '@angular/core';
+import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 import { NIcon } from '../icon/icon.component.js';
 import { NAccordion } from './accordion.component.js';
@@ -14,29 +17,37 @@ import { NAccordion } from './accordion.component.js';
   selector: 'n-accordion-tab',
   standalone: true,
   imports: [NIcon],
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => NAccordionTab),
+      multi: true,
+    },
+  ],
   template: `
     <div
       class="n-accordion-tab"
-      [class.n-accordion-tab--active]="selected()"
-      [class.n-accordion-tab--disabled]="disabled()"
+      [class.n-accordion-tab--active]="isSelected()"
+      [class.n-accordion-tab--disabled]="isDisabled()"
     >
-      <div
+      <button
         class="n-accordion-tab__header"
-        role="button"
-        [attr.aria-expanded]="selected()"
-        [attr.aria-disabled]="disabled()"
+        type="button"
+        [attr.aria-expanded]="isSelected()"
+        [disabled]="isDisabled()"
         (click)="toggle()"
+        (blur)="onTouched()"
       >
-        <div class="n-accordion-tab__header-content">
+        <span class="n-accordion-tab__header-content">
           @if (icon()) {
             <n-icon [name]="icon()!" size="sm" class="n-accordion-tab__header-icon-prefix" />
           }
           <span class="n-accordion-tab__header-title">{{ header() }}</span>
-        </div>
+        </span>
         <span class="n-accordion-tab__header-chevron">
           <n-icon name="chevron-right" size="sm" />
         </span>
-      </div>
+      </button>
       <div
         class="n-accordion-tab__content-wrapper"
         [style.maxHeight]="maxHeight()"
@@ -62,7 +73,13 @@ import { NAccordion } from './accordion.component.js';
         display: flex;
         align-items: center;
         justify-content: space-between;
+        width: 100%;
         padding: 11px 14px;
+        border: 0;
+        background: transparent;
+        text-align: start;
+        font-family: inherit;
+        line-height: inherit;
         cursor: pointer;
         user-select: none;
         font-size: var(--n-font-size-10, 10px);
@@ -73,7 +90,7 @@ import { NAccordion } from './accordion.component.js';
         transition: color var(--n-transition-fast);
       }
 
-      .n-accordion-tab__header:hover {
+      .n-accordion-tab__header:hover:not(:disabled) {
         color: var(--n-text-1);
       }
 
@@ -117,7 +134,7 @@ import { NAccordion } from './accordion.component.js';
     `,
   ],
 })
-export class NAccordionTab {
+export class NAccordionTab implements ControlValueAccessor {
   private readonly accordion = inject(NAccordion, { optional: true });
 
   readonly header = input.required<string>();
@@ -126,18 +143,58 @@ export class NAccordionTab {
 
   readonly selected = model(false);
 
-  readonly maxHeight = computed(() => (this.selected() ? '400px' : '0px'));
+  private readonly formSelected = signal<boolean | undefined>(undefined);
+  private readonly formDisabled = signal(false);
+  private onChange: (selected: boolean) => void = () => {};
+  protected onTouched: () => void = () => {};
+
+  protected readonly isSelected = computed(() => this.formSelected() ?? this.selected());
+  protected readonly isDisabled = computed(() => this.disabled() || this.formDisabled());
+  readonly maxHeight = computed(() => (this.isSelected() ? '400px' : '0px'));
+
+  writeValue(value: unknown): void {
+    this.formSelected.set(value === true);
+  }
+
+  registerOnChange(onChange: (selected: boolean) => void): void {
+    this.onChange = onChange;
+  }
+
+  registerOnTouched(onTouched: () => void): void {
+    this.onTouched = onTouched;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.formDisabled.set(disabled);
+  }
 
   toggle(): void {
-    if (this.disabled()) {
+    if (this.isDisabled()) {
       return;
     }
 
-    const nextState = !this.selected();
+    const nextState = !this.isSelected();
     if (this.accordion) {
       this.accordion.onTabToggle(this, nextState);
     } else {
-      this.selected.set(nextState);
+      this.applySelection(nextState);
     }
+  }
+
+  /** @internal Applies a user toggle or its effect on another panel in the group. */
+  applySelection(nextState: boolean, fromSibling = false): void {
+    const current = this.formSelected();
+    if (current !== undefined) {
+      if (this.formDisabled() || current === nextState) {
+        return;
+      }
+      this.formSelected.set(nextState);
+      this.onChange(nextState);
+      if (fromSibling) {
+        // The user acted on another panel, so this header will not get a blur event.
+        this.onTouched();
+      }
+    }
+    this.selected.set(nextState);
   }
 }

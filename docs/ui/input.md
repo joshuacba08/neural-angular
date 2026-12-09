@@ -66,7 +66,25 @@ import { NInput } from '@neuralangular/angular-ui';
 - `NInput` creates a stable internal `id` and associates the label with the native input.
 - Hint and error messages are connected with `aria-describedby`.
 - `error` sets `aria-invalid="true"`.
-- The component emits `valueChange`; it is not a ControlValueAccessor in `0.1.2`.
+
+## Reactive Forms
+
+Import `ReactiveFormsModule` and `NInput` in the consuming component. Bind the field with `[formControl]` or use `formControlName` inside a form group.
+
+```ts
+readonly email = new FormControl('', Validators.email);
+```
+
+```html
+<n-input
+  label="Email"
+  type="email"
+  [formControl]="email"
+  [error]="email.touched && email.invalid ? 'Enter a valid email' : undefined"
+/>
+```
+
+The form control owns the field value when connected. Use `disable()` and `enable()` on the control to manage its disabled state. A `null` value displays as an empty field, and blur marks the control as touched. `[value]` and `(valueChange)` remain available for standalone use. `valueChange` reports native edits, so `setValue()` and `reset()` only update the displayed value.
 
 ## Related Components
 

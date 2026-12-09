@@ -1,0 +1,2170 @@
+import { expect, test } from '@playwright/test';
+import { join } from 'node:path';
+
+const origin = 'http://ui-consumer.test';
+const browserFiles = join(__dirname, 'dist/browser');
+
+test.beforeEach(async ({ page }) => {
+  // Serve the compiled application through interception so no server is needed.
+  await page.route(`${origin}/**`, (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      path: join(browserFiles, path === '/' ? 'index.html' : path),
+    });
+  });
+  await page.clock.setFixedTime(new Date('2026-01-31T12:00:00Z'));
+  await page.goto(origin);
+});
+
+test('binds NInput to Reactive Forms and preserves its standalone API', async ({
+  page,
+}) => {
+  const field = page.getByRole('textbox', { name: 'Display name' });
+  const value = page.getByLabel('Form value', { exact: true });
+  const edits = page.getByLabel('Form edits');
+
+  await expect(field).toHaveValue('Initial name');
+  await expect(edits).toHaveText('0');
+  await field.fill('Edited name');
+  await expect(value).toHaveText('Edited name');
+  await expect(edits).toHaveText('1');
+
+  await page
+    .getByRole('button', { name: 'Set form value', exact: true })
+    .click();
+  await expect(field).toHaveValue('From form');
+  await page.getByRole('button', { name: 'Reset form value' }).click();
+  await expect(field).toHaveValue('');
+  await expect(value).toHaveText('(null)');
+  await expect(edits).toHaveText('1');
+  await expect(field).not.toHaveAttribute('aria-invalid');
+  await field.focus();
+  await field.press('Tab');
+  await expect(field).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByText('Name is required')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Disable field' }).click();
+  await expect(field).toBeDisabled();
+  await expect(field.locator('..')).toHaveClass(/n-field--disabled/);
+  await page.getByRole('button', { name: 'Enable field' }).click();
+  await expect(field).toBeEnabled();
+
+  const blurField = page.getByRole('textbox', { name: 'Blur update' });
+  const blurValue = page.getByLabel('Blur form value');
+  await blurField.fill('Pending');
+  await expect(blurField).toHaveValue('Pending');
+  await expect(blurValue).toHaveText('Initial blur');
+  await blurField.press('Tab');
+  await expect(blurValue).toHaveText('Pending');
+
+  const standalone = page.getByRole('textbox', { name: 'Standalone name' });
+  await expect(standalone).toHaveValue('Standalone initial');
+  await standalone.fill('Standalone edit');
+  await expect(page.getByLabel('Standalone value')).toHaveText(
+    'Standalone edit',
+  );
+  await page.getByRole('button', { name: 'Set standalone value' }).click();
+  await expect(standalone).toHaveValue('Standalone update');
+});
+
+test('commits a composed string to the form when composition ends', async ({
+  page,
+}) => {
+  const field = page.getByRole('textbox', { name: 'Display name' });
+  const value = page.getByLabel('Form value', { exact: true });
+  await field.dispatchEvent('compositionstart');
+  await field.fill('日本語');
+  await expect(value).toHaveText('Initial name');
+  await expect(page.getByLabel('Form edits')).toHaveText('1');
+  await field.dispatchEvent('compositionend');
+  await expect(value).toHaveText('日本語');
+  await expect(page.getByLabel('Form edits')).toHaveText('1');
+});
+
+test('binds NTextarea to Reactive Forms and preserves its standalone API', async ({
+  page,
+}) => {
+  const field = page.getByRole('textbox', { name: 'Review notes' });
+  const value = page.getByLabel('Notes value', { exact: true });
+  const edits = page.getByLabel('Notes edits');
+
+  await expect(field).toHaveValue('First line\nSecond line');
+  await field.fill('New notes');
+  await expect(value).toHaveText('New notes');
+  await expect(edits).toHaveText('1');
+  await page.getByRole('button', { name: 'Write notes' }).click();
+  await expect(field).toHaveValue('From form');
+  await page.getByRole('button', { name: 'Reset notes' }).click();
+  await expect(field).toHaveValue('');
+  await expect(value).toHaveText('(null)');
+  await expect(edits).toHaveText('1');
+  await expect(field).not.toHaveAttribute('aria-invalid');
+  await field.focus();
+  await field.press('Tab');
+  await expect(field).toHaveAttribute('aria-invalid', 'true');
+
+  await page.getByRole('button', { name: 'Disable notes' }).click();
+  await expect(field).toBeDisabled();
+  await page.getByRole('button', { name: 'Enable notes' }).click();
+  await expect(field).toBeEnabled();
+
+  const standalone = page.getByRole('textbox', {
+    name: 'Standalone notes',
+    exact: true,
+  });
+  await expect(standalone).toHaveValue('Initial notes');
+  await standalone.fill('Edited notes');
+  await expect(page.getByLabel('Standalone notes value')).toHaveText(
+    'Edited notes',
+  );
+});
+
+test('binds NSelect to Reactive Forms and preserves its standalone API', async ({
+  page,
+}) => {
+  const field = page.getByRole('combobox', { name: 'Review model' });
+  const value = page.getByLabel('Model value', { exact: true });
+  const edits = page.getByLabel('Model edits');
+
+  await expect(field).toHaveText('Lite');
+  await field.press('ArrowDown');
+  await expect(page.getByRole('option', { name: 'Lite' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(
+    page.getByRole('option', { name: 'Experimental' }),
+  ).toBeDisabled();
+  await field.press('ArrowDown');
+  await field.press('Enter');
+  await expect(field).toHaveText('Pro');
+  await expect(edits).toHaveText('1');
+  await expect(value).toHaveText('lite');
+  await field.press('Tab');
+  await expect(value).toHaveText('pro');
+
+  await page.getByRole('button', { name: 'Reset model' }).click();
+  await expect(field).toHaveText('Choose model');
+  await expect(value).toHaveText('(null)');
+  await expect(field).not.toHaveAttribute('aria-invalid');
+  await field.focus();
+  await field.press('Tab');
+  await expect(field).toHaveAttribute('aria-invalid', 'true');
+  await page.getByRole('button', { name: 'Set model to Pro' }).click();
+  await expect(field).toHaveText('Pro');
+  await expect(edits).toHaveText('1');
+
+  await field.click();
+  await page.getByRole('option', { name: 'Lite' }).click();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveText('Lite');
+  await expect(value).toHaveText('pro');
+  await field.press('Tab');
+  await expect(value).toHaveText('lite');
+  await expect(edits).toHaveText('2');
+
+  await field.click();
+  const panel = page.getByRole('listbox', { name: 'Review model' });
+  await expect(panel).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Disable model' })
+    .dispatchEvent('click');
+  await expect(field).toBeDisabled();
+  await expect(panel).toHaveCount(0);
+  await page.getByRole('button', { name: 'Enable model' }).click();
+  await expect(field).toBeEnabled();
+
+  const standalone = page.getByRole('combobox', { name: 'Standalone model' });
+  await expect(standalone).toHaveText('Pro');
+  await standalone.click();
+  await page.getByRole('option', { name: 'Lite' }).click();
+  await expect(standalone).toHaveText('Lite');
+  await expect(page.getByLabel('Standalone model value')).toHaveText('lite');
+
+  const optional = page.getByRole('combobox', { name: 'Optional model' });
+  await expect(optional).toHaveText('');
+  await page.getByRole('button', { name: 'Set empty string' }).click();
+  await expect(optional).toHaveText('Explicitly empty');
+  await page.getByRole('button', { name: 'Clear optional model' }).click();
+  await expect(optional).toHaveText('');
+});
+
+test('navigates the NSelect popup by keyboard and keeps the active option visible', async ({ page }) => {
+  const settings = page.getByRole('region', { name: 'Preset settings' });
+  const field = settings.getByRole('combobox', { name: 'Rendering preset' });
+  const panel = page.getByRole('listbox', { name: 'Rendering preset' });
+  const standard = panel.getByRole('option', { name: 'Standard' });
+  const premium = panel.getByRole('option', { name: 'Premium' });
+  const zenith = panel.getByRole('option', { name: 'Zenith' });
+  const value = settings.getByLabel('Preset form value');
+  const edits = settings.getByLabel('Preset edits');
+  const active = 'aria-activedescendant';
+
+  await expect(field).toHaveAccessibleDescription('Choose a rendering preset');
+  await expect(field).toHaveAttribute('aria-expanded', 'false');
+  await expect(field).not.toHaveAttribute('aria-controls');
+  await field.press('End');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveAttribute('aria-controls', (await panel.getAttribute('id'))!);
+  await expect(field).toHaveAttribute(active, (await zenith.getAttribute('id'))!);
+  await expect(zenith).toBeInViewport();
+  await expect.poll(() => panel.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  await expect(standard).toHaveAttribute('aria-selected', 'true');
+  await expect(zenith).toHaveAttribute('aria-selected', 'false');
+  await expect(value).toHaveText('standard');
+
+  await page.keyboard.press('Home');
+  await expect(field).toHaveAttribute(active, (await standard.getAttribute('id'))!);
+  await expect(panel.getByRole('option', { name: 'Archived' })).toBeDisabled();
+  await page.keyboard.type('pre');
+  await expect(field).toHaveAttribute(active, (await premium.getAttribute('id'))!);
+  await expect(panel.getByRole('option', { name: 'Preview' })).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(field).toBeFocused();
+  await expect(panel).toHaveCount(0);
+  await expect(field).not.toHaveAttribute(active);
+  await expect(edits).toHaveText('0');
+
+  await page.keyboard.press('z');
+  await expect(field).toHaveAttribute(active, (await zenith.getAttribute('id'))!);
+  await page.keyboard.press('Enter');
+  await expect(field).toHaveText('Zenith');
+  await expect(edits).toHaveText('1');
+  await expect(value).toHaveText('standard');
+  await page.keyboard.press('Tab');
+  await expect(value).toHaveText('zenith');
+
+  await field.press('End');
+  await expect(field).toHaveAttribute(active, (await zenith.getAttribute('id'))!);
+  const limit = settings.getByRole('button', { name: 'Limit presets' });
+  await limit.dispatchEvent('click');
+  await expect(zenith).toHaveCount(0);
+  await expect(field).toBeFocused();
+  await expect(field).toHaveAttribute(active, (await standard.getAttribute('id'))!);
+  await page.keyboard.press('Tab');
+  await expect(limit).toBeFocused();
+  await expect(panel).toHaveCount(0);
+  await expect(value).toHaveText('zenith');
+  await expect(edits).toHaveText('1');
+
+  await field.press('Home');
+  await expect(panel).toBeVisible();
+  await limit.focus();
+  await expect(panel).toHaveCount(0);
+});
+
+test('dismisses the NSelect popup before closing the enclosing dialog', async ({ page }) => {
+  await page.getByRole('button', { name: 'Open dialog' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Test dialog' });
+  const field = dialog.getByRole('combobox', { name: 'Overlay model' });
+  const panel = page.getByRole('listbox', { name: 'Overlay model' });
+  await field.press('ArrowDown');
+  await expect(panel).toBeVisible();
+  await field.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await expect(field).toBeFocused();
+  await field.press('Escape');
+  await expect(dialog).toHaveCount(0);
+});
+
+test('binds NInputNumber to Reactive Forms and preserves numeric valueChange', async ({
+  page,
+}) => {
+  const settings = page.getByRole('region', { name: 'Quantity settings' });
+  const field = settings.getByRole('spinbutton', { name: 'Quantity' });
+  const value = settings.getByLabel('Quantity value');
+  const edits = settings.getByLabel('Quantity edits');
+  const increase = settings.getByRole('button', { name: 'Increase' });
+
+  await expect(field).toHaveValue('2');
+  await field.fill('5');
+  await increase.click();
+  await expect(field).toHaveValue('6');
+  await expect(value).toHaveText('2');
+  await expect(settings.getByLabel('Quantity touched')).toHaveText('false');
+  await increase.press('Tab');
+  await expect(value).toHaveText('6');
+  await expect(settings.getByLabel('Quantity touched')).toHaveText('true');
+
+  await field.fill('99');
+  await expect(field).toHaveValue('10');
+  await field.fill('120');
+  await expect(field).toHaveValue('10');
+  await expect(increase).toBeDisabled();
+  await field.press('Tab');
+  await expect(value).toHaveText('10');
+  await expect(edits).toHaveText('4');
+
+  await field.fill('');
+  await expect(field).not.toHaveAttribute('aria-valuenow');
+  await field.press('Tab');
+  await expect(increase).toBeFocused();
+  await increase.press('Tab');
+  await expect(value).toHaveText('(null)');
+  await settings
+    .getByRole('button', { name: 'Set quantity', exact: true })
+    .click();
+  await expect(field).toHaveValue('8');
+  await settings.getByRole('button', { name: 'Reset quantity' }).click();
+  await expect(field).toHaveValue('');
+  await expect(value).toHaveText('(null)');
+  await expect(edits).toHaveText('4');
+
+  await settings.getByRole('button', { name: 'Disable quantity' }).click();
+  await expect(field).toBeDisabled();
+  await expect(increase).toBeDisabled();
+  await expect(
+    settings.getByRole('button', { name: 'Decrease' }),
+  ).toBeDisabled();
+  await settings.getByRole('button', { name: 'Enable quantity' }).click();
+  await expect(field).toBeEnabled();
+
+  const standalone = page.getByRole('spinbutton', {
+    name: 'Standalone quantity',
+  });
+  await expect(standalone).toHaveValue('3');
+  await standalone.fill('7');
+  await expect(page.getByLabel('Standalone quantity value')).toHaveText('7');
+  await standalone.fill('');
+  await expect(page.getByLabel('Standalone quantity value')).toHaveText('0');
+});
+
+test('binds a single NDatePicker date and preserves its standalone outputs', async ({
+  page,
+}) => {
+  const section = page.getByRole('region', { name: 'Date control' });
+  await expect(section.getByRole('grid', { name: 'March 2026' })).toBeVisible();
+  await expect(section.getByRole('gridcell', { selected: true })).toHaveText(
+    '10',
+  );
+  await section
+    .getByRole('button', { name: 'Wednesday, March 11, 2026' })
+    .click();
+  await expect(section.getByLabel('Date value')).toHaveText('2026-03-11');
+  await expect(section.getByLabel('Date selected')).toHaveText('2026-03-11');
+  await expect(section.getByLabel('Date edits')).toHaveText('1');
+
+  await section.getByRole('button', { name: 'Set date', exact: true }).click();
+  await expect(section.getByRole('grid', { name: 'April 2026' })).toBeVisible();
+  await expect(section.getByRole('gridcell', { selected: true })).toHaveText(
+    '15',
+  );
+  await section.getByRole('button', { name: 'Reset date' }).click();
+  await expect(section.getByLabel('Date value')).toHaveText('(null)');
+  await expect(section.getByRole('gridcell', { selected: true })).toHaveCount(
+    0,
+  );
+  await expect(section.getByLabel('Date edits')).toHaveText('1');
+
+  await section.getByRole('button', { name: 'Disable date' }).click();
+  await expect(section.getByRole('grid')).toHaveAttribute('aria-disabled', 'true');
+  await expect(section.getByRole('grid').locator('button[tabindex="0"]')).toHaveCount(0);
+  await expect(
+    section.getByRole('button', { name: 'Next month' }),
+  ).toBeDisabled();
+  await expect(
+    section.getByRole('button', { name: 'Wednesday, April 15, 2026' }),
+  ).toBeDisabled();
+  await expect(section.getByRole('button', { name: 'Today' })).toBeDisabled();
+  await expect(section.getByRole('button', { name: 'Apply' })).toBeDisabled();
+  await section.getByRole('button', { name: 'Enable date' }).click();
+  await expect(section.getByRole('button', { name: 'Today' })).toBeEnabled();
+
+  const standalone = page.getByRole('region', { name: 'Standalone date' });
+  await standalone.getByRole('button', { name: 'Today' }).click();
+  await expect(standalone.getByLabel('Standalone date value')).toHaveText(
+    '2026-01-31',
+  );
+  await expect(standalone.getByLabel('Standalone date selected')).toHaveText(
+    '2026-01-31',
+  );
+  await standalone.getByRole('button', { name: 'Apply' }).click();
+  await expect(standalone.getByLabel('Standalone date applied')).toHaveText(
+    '2026-01-31',
+  );
+});
+
+test('binds NDatePicker ranges and defers form updates until focus leaves the calendar', async ({
+  page,
+}) => {
+  const section = page.getByRole('region', { name: 'Range control' });
+  const value = section.getByLabel('Range value');
+  const apply = section.getByRole('button', { name: 'Apply' });
+
+  await expect(value).toHaveText('2026-01-30 — (null)');
+  await expect(section.getByRole('gridcell', { selected: true })).toHaveText(
+    '30',
+  );
+  await section
+    .getByRole('button', { name: 'Saturday, January 31, 2026' })
+    .press('Enter');
+  await expect(section.getByRole('gridcell', { selected: true })).toHaveText([
+    '30',
+    '31',
+  ]);
+  await apply.click();
+  await expect(section.getByLabel('Applied range')).toHaveText(
+    '2026-01-30 — 2026-01-31',
+  );
+  await expect(value).toHaveText('2026-01-30 — (null)');
+  await expect(section.getByLabel('Range touched')).toHaveText('false');
+  await apply.press('Tab');
+  await expect(value).toHaveText('2026-01-30 — 2026-01-31');
+  await expect(section.getByLabel('Range touched')).toHaveText('true');
+  await section.getByRole('button', { name: 'Reset range' }).click();
+  await expect(value).toHaveText('(null)');
+  await expect(section.getByRole('gridcell', { selected: true })).toHaveCount(
+    0,
+  );
+});
+
+test('binds NMultiSelect to Reactive Forms and preserves selection events', async ({
+  page,
+}) => {
+  const settings = page.getByRole('region', { name: 'Tag settings' });
+  const add = settings.getByRole('button', { name: 'Tags, + Add', exact: true });
+  const value = settings.getByLabel('Tag value');
+  const edits = settings.getByLabel('Tag edits');
+  const chooseGamma = settings.getByRole('button', { name: 'Choose Gamma' });
+
+  await expect(value).toHaveText('Alpha');
+  await expect(
+    settings.getByRole('button', { name: 'Remove Alpha' }),
+  ).toBeVisible();
+  await add.press('Enter');
+  await expect(settings.getByRole('option', { name: 'Alpha', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await settings
+    .getByRole('option', { name: 'Beta', exact: true })
+    .press('Space');
+  await expect(
+    settings.getByRole('button', { name: 'Remove Beta' }),
+  ).toBeVisible();
+  await expect(settings.getByLabel('Tag select event')).toHaveText(
+    'Alpha, Beta',
+  );
+  await settings
+    .locator('.nn-msel-chips')
+    .click({ position: { x: 220, y: 12 } });
+  await expect(add).toHaveAttribute('aria-expanded', 'false');
+  await expect(settings.getByLabel('Tag touched')).toHaveText('false');
+  await add.click();
+  await settings.getByRole('button', { name: 'Remove Alpha' }).click();
+  await expect(add).toBeFocused();
+  await expect(settings.getByLabel('Tag select event')).toHaveText('Beta');
+  await expect(edits).toHaveText('2');
+  await expect(value).toHaveText('Alpha');
+  await expect(settings.getByLabel('Tag touched')).toHaveText('false');
+  await chooseGamma.focus();
+  await expect(value).toHaveText('Beta');
+  await expect(settings.getByLabel('Tag touched')).toHaveText('true');
+  await expect(add).toHaveAttribute('aria-expanded', 'false');
+
+  await chooseGamma.click();
+  await expect(value).toHaveText('Gamma');
+  const removeGamma = settings.getByRole('button', { name: 'Remove Gamma' });
+  await expect(removeGamma).toBeVisible();
+  await add.click();
+  await expect(add).toHaveAttribute('aria-expanded', 'true');
+  await settings
+    .getByRole('button', { name: 'Disable tags' })
+    .dispatchEvent('click');
+  await expect(add).toHaveAttribute('aria-expanded', 'false');
+  await expect(add).toBeDisabled();
+  await expect(removeGamma).toBeDisabled();
+  await settings.getByRole('button', { name: 'Enable tags' }).click();
+  await expect(removeGamma).toBeEnabled();
+  await settings.getByRole('button', { name: 'Reset tags' }).click();
+  await expect(value).toHaveText('(null)');
+  await expect(
+    settings.getByRole('button', { name: 'Tags, Choose tags' }),
+  ).toBeVisible();
+  await expect(edits).toHaveText('2');
+  await expect(settings.getByLabel('Tag select event')).toHaveText('Beta');
+
+  const standalone = page.getByRole('region', { name: 'Standalone tags' });
+  await expect(standalone.getByLabel('Color value')).toHaveText('red');
+  await standalone.getByRole('button', { name: '+ Add', exact: true }).click();
+  await standalone.getByRole('option', { name: 'green', exact: true }).click();
+  await expect(standalone.getByLabel('Color value')).toHaveText('red, green');
+  await expect(standalone.getByLabel('Color select event')).toHaveText(
+    'red, green',
+  );
+});
+
+test('navigates the NMultiSelect listbox without changing selection until activation', async ({ page }) => {
+  const settings = page.getByRole('region', { name: 'Tag settings' });
+  const trigger = settings.getByRole('button', { name: 'Tags, + Add' });
+  const list = settings.getByRole('listbox', { name: 'Tags' });
+  const alpha = list.getByRole('option', { name: 'Alpha' });
+  const beta = list.getByRole('option', { name: 'Beta' });
+  const gamma = list.getByRole('option', { name: 'Gamma' });
+  const omega = list.getByRole('option', { name: 'Omega' });
+  const value = settings.getByLabel('Tag value');
+  const touched = settings.getByLabel('Tag touched');
+  const selection = settings.getByLabel('Tag select event');
+
+  await expect(trigger).toHaveAttribute('aria-haspopup', 'listbox');
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  await expect(trigger).toHaveAccessibleDescription('1 selected');
+  await trigger.press('ArrowDown');
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  await expect(trigger).toHaveAttribute('aria-controls', (await list.getAttribute('id'))!);
+  await expect(list).toHaveAttribute('aria-multiselectable', 'true');
+  await expect(alpha).toBeFocused();
+  await expect(alpha).toHaveAttribute('aria-selected', 'true');
+
+  await page.keyboard.press('ArrowDown');
+  await expect(beta).toBeFocused();
+  await expect(alpha).toHaveAttribute('tabindex', '-1');
+  await expect(beta).toHaveAttribute('tabindex', '0');
+  await expect(beta).toHaveAttribute('aria-selected', 'false');
+  await expect(selection).toHaveText('');
+  await page.keyboard.press('Space');
+  await expect(beta).toHaveAttribute('aria-selected', 'true');
+  await expect(alpha).toHaveAttribute('aria-selected', 'true');
+  await expect(trigger).toHaveAccessibleDescription('2 selected');
+  await expect(selection).toHaveText('Alpha, Beta');
+
+  await page.keyboard.press('End');
+  await expect(omega).toBeFocused();
+  await expect(omega).toBeInViewport();
+  await page.keyboard.press('Home');
+  await expect(alpha).toBeFocused();
+  await page.keyboard.press('g');
+  await expect(gamma).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(gamma).toHaveAttribute('aria-selected', 'true');
+  await expect(selection).toHaveText('Alpha, Beta, Gamma');
+  await expect(value).toHaveText('Alpha');
+  await expect(touched).toHaveText('false');
+
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await expect(list).toHaveCount(0);
+  await expect(trigger).not.toHaveAttribute('aria-controls');
+  await page.keyboard.press('ArrowUp');
+  await expect(omega).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(trigger).toBeFocused();
+  await expect(list).toHaveCount(0);
+  await expect(touched).toHaveText('false');
+
+  await page.keyboard.press('Enter');
+  await expect(alpha).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(settings.getByRole('button', { name: 'Choose Gamma' })).toBeFocused();
+  await expect(list).toHaveCount(0);
+  await expect(value).toHaveText('Alpha, Beta, Gamma');
+  await expect(touched).toHaveText('true');
+});
+
+test('binds NSwitch to Reactive Forms and preserves checkedChange', async ({
+  page,
+}) => {
+  const settings = page.getByRole('form', { name: 'Notification settings' });
+  const field = settings.getByRole('switch');
+  const value = settings.getByLabel('Notification value');
+  const edits = settings.getByLabel('Notification edits');
+  const enable = settings.getByRole('button', { name: 'Enable notifications' });
+
+  await expect(field).toBeChecked();
+  await expect(field).toBeDisabled();
+  await enable.click();
+  await expect(field).toBeEnabled();
+  await field.press('Space');
+  await expect(field).not.toBeChecked();
+  await expect(value).toHaveText('false');
+  await expect(edits).toHaveText('1');
+  await expect(settings.getByLabel('Notification touched')).toHaveText('false');
+  await field.press('Tab');
+  await expect(settings.getByLabel('Notification touched')).toHaveText('true');
+
+  await settings
+    .getByRole('button', { name: 'Set notifications', exact: true })
+    .click();
+  await expect(field).toBeChecked();
+  await settings.getByRole('button', { name: 'Reset notifications' }).click();
+  await expect(field).not.toBeChecked();
+  await expect(value).toHaveText('(null)');
+  await expect(edits).toHaveText('1');
+  await settings.getByRole('button', { name: 'Disable notifications' }).click();
+  await expect(field).toBeDisabled();
+  await enable.click();
+  await field.click();
+  await expect(value).toHaveText('true');
+  await expect(edits).toHaveText('2');
+
+  const standalone = page.getByRole('region', {
+    name: 'Standalone notifications',
+  });
+  const standaloneSwitch = standalone.getByRole('switch');
+  await expect(standaloneSwitch).toBeChecked();
+  await standaloneSwitch.click();
+  await expect(standaloneSwitch).not.toBeChecked();
+  await expect(
+    standalone.getByLabel('Standalone notification value'),
+  ).toHaveText('false');
+});
+
+test('binds NPassword to Reactive Forms without touching the control when toggling visibility', async ({
+  page,
+}) => {
+  const settings = page.getByRole('region', { name: 'Password settings' });
+  const field = settings.getByLabel('Test password');
+  const value = settings.getByLabel('Password value');
+  const edits = settings.getByLabel('Password edits');
+  const show = settings.getByRole('button', { name: 'Show password' });
+  const hide = settings.getByRole('button', { name: 'Hide password' });
+
+  await expect(field).toHaveAttribute('type', 'password');
+  await expect(field).toHaveValue('weak');
+  await expect(settings.getByText('Weak', { exact: true })).toBeVisible();
+  await field.fill('2026EditedPassword');
+  await expect(settings.getByText('Strong', { exact: true })).toBeVisible();
+  await show.click();
+  await expect(field).toHaveAttribute('type', 'text');
+  await expect(field).toHaveValue('2026EditedPassword');
+  await expect(value).toHaveText('weak');
+  await expect(settings.getByLabel('Password touched')).toHaveText('false');
+  await expect(edits).toHaveText('1');
+  await hide.press('Tab');
+  await expect(value).toHaveText('2026EditedPassword');
+  await expect(settings.getByLabel('Password touched')).toHaveText('true');
+
+  await settings.getByRole('button', { name: 'Write password' }).click();
+  await expect(field).toHaveValue('2026ExamplePassword');
+  await settings.getByRole('button', { name: 'Reset password' }).click();
+  await expect(field).toHaveValue('');
+  await expect(value).toHaveText('(null)');
+  await expect(settings.getByText('Strong', { exact: true })).toHaveCount(0);
+  await expect(edits).toHaveText('1');
+  await settings.getByRole('button', { name: 'Disable password' }).click();
+  await expect(field).toBeDisabled();
+  await expect(hide).toBeDisabled();
+  await settings.getByRole('button', { name: 'Enable password' }).click();
+  await expect(field).toBeEnabled();
+  await hide.click();
+  await expect(field).toHaveAttribute('type', 'password');
+  await expect(edits).toHaveText('1');
+
+  const standalone = page.getByLabel('Standalone password', { exact: true });
+  await expect(standalone).toHaveValue('standalone');
+  await standalone.fill('Standalone edit');
+  await expect(page.getByLabel('Standalone password value')).toHaveText(
+    'Standalone edit',
+  );
+});
+
+test('binds NInputOtp to Reactive Forms and preserves leading zeros and completion events', async ({
+  page,
+}) => {
+  const settings = page.getByRole('form', { name: 'Code settings' });
+  const group = settings.getByRole('group', { name: 'Test code' });
+  const inputs = group.getByRole('textbox');
+  const [first, second, third, fourth] = [0, 1, 2, 3].map((index) =>
+    inputs.nth(index),
+  );
+  const value = settings.getByLabel('Code value');
+  const completed = settings.getByLabel('Completed code');
+  const completions = settings.getByLabel('Code completions');
+  const edits = settings.getByLabel('Code edits');
+
+  await expect(first).toHaveValue('0');
+  await expect(second).toHaveValue('1');
+  await expect(third).toHaveValue('');
+  await third.press('2');
+  await expect(fourth).toBeFocused();
+  await fourth.press('3');
+  await expect(completed).toHaveText('0123');
+  await expect(value).toHaveText('01');
+  await expect(settings.getByLabel('Code touched')).toHaveText('false');
+  await fourth.press('Tab');
+  await expect(value).toHaveText('0123');
+  await expect(settings.getByLabel('Code touched')).toHaveText('true');
+
+  await settings.getByRole('button', { name: 'Write code' }).click();
+  await expect(second).toHaveValue('0');
+  await expect(fourth).toHaveValue('8');
+  await expect(value).toHaveText('0088');
+  await expect(completions).toHaveText('1');
+  await settings.getByRole('button', { name: 'Reset code' }).click();
+  await expect(value).toHaveText('(null)');
+  for (const digit of [first, second, third, fourth]) {
+    await expect(digit).toHaveValue('');
+  }
+  await expect(edits).toHaveText('2');
+  await expect(completions).toHaveText('1');
+
+  await first.focus();
+  await first.evaluate((box) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text/plain', '0 4-5 6');
+    box.dispatchEvent(
+      new ClipboardEvent('paste', {
+        clipboardData,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  });
+  await expect(fourth).toBeFocused();
+  await expect(completed).toHaveText('0456');
+  await expect(value).toHaveText('(null)');
+  await fourth.press('Tab');
+  await expect(value).toHaveText('0456');
+  await expect(edits).toHaveText('3');
+  await expect(completions).toHaveText('2');
+
+  await settings.getByRole('button', { name: 'Disable code' }).click();
+  for (const digit of [first, second, third, fourth]) {
+    await expect(digit).toBeDisabled();
+  }
+  await settings.getByRole('button', { name: 'Enable code' }).click();
+  await expect(first).toBeEnabled();
+
+  const standalone = page.getByRole('group', { name: 'Standalone code' });
+  await expect(
+    standalone.getByRole('textbox', { name: 'Digit 1' }),
+  ).toHaveValue('9');
+  await standalone.getByRole('textbox', { name: 'Digit 2' }).press('0');
+  await expect(page.getByLabel('Standalone code value')).toHaveText('90');
+  await expect(page.getByLabel('Standalone completed code')).toHaveText('90');
+});
+
+test('binds NAutoComplete text and selected objects to Reactive Forms', async ({
+  page,
+}) => {
+  const search = page.getByRole('region', { name: 'Project search' });
+  const field = search.getByRole('combobox', { name: 'Project' });
+  const value = search.getByLabel('Project value');
+  const edits = search.getByLabel('Project edits');
+
+  await expect(field).toHaveValue('Alpha');
+  await field.fill('Free text');
+  await expect(search.getByLabel('Project query')).toHaveText('Free text');
+  await expect(value).toHaveText('object: Alpha');
+  await field.press('Tab');
+  await expect(value).toHaveText('Free text');
+  await expect(search.getByLabel('Project touched')).toHaveText('true');
+
+  await search.getByRole('button', { name: 'Write project' }).click();
+  await expect(field).toHaveValue('Beta');
+  await search.getByRole('button', { name: 'Reset project' }).click();
+  await expect(field).toHaveValue('');
+  await expect(value).toHaveText('(null)');
+  await expect(edits).toHaveText('1');
+  await expect(search.getByLabel('Project query')).toHaveText('Free text');
+  await expect(search.getByLabel('Project selected')).toHaveText('');
+
+  await field.fill('gam');
+  await search.getByRole('option', { name: 'Gamma' }).click();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('Gamma');
+  await expect(search.getByLabel('Project selected')).toHaveText(
+    'object: Gamma',
+  );
+  await expect(search.getByLabel('Project touched')).toHaveText('false');
+  await expect(value).toHaveText('(null)');
+  await field.press('Tab');
+  await expect(value).toHaveText('object: Gamma');
+
+  await page.mouse.move(0, 0);
+  await field.fill('be');
+  await expect(search.getByRole('option', { selected: true })).toHaveText('Alpha');
+  await field.press('ArrowDown');
+  await field.press('Enter');
+  await expect(field).toHaveValue('Beta');
+  await field.press('Tab');
+  await expect(value).toHaveText('object: Beta');
+  await expect(edits).toHaveText('5');
+
+  await field.focus();
+  await expect(search.getByRole('option')).toHaveCount(3);
+  await search
+    .getByRole('button', { name: 'Disable project' })
+    .dispatchEvent('click');
+  await expect(field).toBeDisabled();
+  await expect(search.getByRole('option')).toHaveCount(0);
+  await search.getByRole('button', { name: 'Enable project' }).click();
+  await expect(field).toBeEnabled();
+
+  const standalone = page.getByRole('region', { name: 'Standalone search' });
+  const standaloneField = standalone.getByRole('combobox', { name: 'Standalone project' });
+  await standaloneField.fill('alpha');
+  await expect(standalone.getByLabel('Standalone project value')).toHaveText(
+    'alpha',
+  );
+  await standaloneField.press('Enter');
+  await expect(standalone.getByLabel('Standalone project value')).toHaveText(
+    'object: Alpha',
+  );
+  await expect(standalone.getByLabel('Standalone project query')).toHaveText(
+    'alpha',
+  );
+});
+
+test('exposes NAutoComplete suggestions and the active option to assistive technology', async ({ page }) => {
+  const search = page.getByRole('region', { name: 'Project search' });
+  const input = search.getByRole('combobox', { name: 'Project' });
+  const popup = search.getByRole('listbox', { name: 'Project' });
+
+  await expect(input).toHaveAttribute('aria-autocomplete', 'list');
+  await expect(input).toHaveAttribute('aria-expanded', 'false');
+  await expect(input).not.toHaveAttribute('aria-activedescendant');
+  await search.locator('label').filter({ hasText: 'Project' }).click();
+  await expect(input).toBeFocused();
+  await expect(input).toHaveAttribute('aria-expanded', 'true');
+  await expect(popup).toBeVisible();
+  await expect(input).toHaveAttribute('aria-controls', (await popup.getAttribute('id'))!);
+  const alpha = popup.getByRole('option', { name: 'Alpha' });
+  const beta = popup.getByRole('option', { name: 'Beta' });
+  const gamma = popup.getByRole('option', { name: 'Gamma' });
+  await expect(input).toHaveAttribute('aria-activedescendant', (await alpha.getAttribute('id'))!);
+  await expect(alpha).toHaveAttribute('aria-selected', 'true');
+
+  await input.press('ArrowDown');
+  await expect(input).toBeFocused();
+  await expect(alpha).toHaveAttribute('aria-selected', 'false');
+  await expect(beta).toHaveAttribute('aria-selected', 'true');
+  await expect(input).toHaveAttribute('aria-activedescendant', (await beta.getAttribute('id'))!);
+  await input.dispatchEvent('keydown', { key: 'Enter', isComposing: true });
+  await expect(popup).toBeVisible();
+  await expect(search.getByLabel('Project selected')).toHaveText('');
+
+  await input.press('Escape');
+  await expect(input).toBeFocused();
+  await expect(input).toHaveAttribute('aria-expanded', 'false');
+  await expect(input).not.toHaveAttribute('aria-controls');
+  await expect(input).not.toHaveAttribute('aria-activedescendant');
+  await input.press('ArrowUp');
+  await expect(gamma).toHaveAttribute('aria-selected', 'true');
+  await expect(input).toHaveAttribute('aria-activedescendant', (await gamma.getAttribute('id'))!);
+
+  await search.getByRole('button', { name: 'Limit suggestions' }).dispatchEvent('click');
+  await expect(alpha).toHaveAttribute('aria-selected', 'true');
+  await expect(input).toHaveAttribute('aria-activedescendant', (await alpha.getAttribute('id'))!);
+  await search.getByRole('button', { name: 'Clear suggestions' }).dispatchEvent('click');
+  await expect(popup).toHaveCount(0);
+  await expect(input).toHaveAttribute('aria-expanded', 'false');
+  await expect(input).not.toHaveAttribute('aria-activedescendant');
+  await input.press('Escape');
+  await search.getByRole('button', { name: 'Limit suggestions' }).dispatchEvent('click');
+  await expect(popup).toHaveCount(0);
+  await input.press('ArrowDown');
+  await expect(alpha).toHaveAttribute('aria-selected', 'true');
+});
+
+test('dismisses autocomplete suggestions before closing the enclosing dialog', async ({ page }) => {
+  await page.getByRole('button', { name: 'Open dialog' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Test dialog' });
+  const input = dialog.getByRole('combobox', { name: 'Overlay project' });
+  await input.focus();
+  await expect(dialog.getByRole('listbox')).toBeVisible();
+  await input.press('Escape');
+  await expect(dialog.getByRole('listbox')).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await expect(input).toBeFocused();
+  await input.press('Escape');
+  await expect(dialog).toHaveCount(0);
+});
+
+test('binds NListbox single and multiple selections to Reactive Forms', async ({
+  page,
+}) => {
+  const single = page.getByRole('region', { name: 'Priority choices' });
+  const priorityList = single.getByRole('listbox', { name: 'Priority' });
+  const low = priorityList.getByRole('option', { name: 'Low', exact: true });
+  const high = priorityList.getByRole('option', { name: 'High', exact: true });
+  const value = single.getByLabel('Priority value');
+  const edits = single.getByLabel('Priority edits');
+
+  await expect(low).toHaveAttribute('aria-selected', 'true');
+  await priorityList.press('ArrowDown');
+  await priorityList.press('Space');
+  await expect(value).toHaveText('object: High');
+  await expect(single.getByLabel('Priority selected')).toHaveText(
+    'object: High',
+  );
+  await high.click();
+  await expect(value).toHaveText('(null)');
+  await expect(high).toHaveAttribute('aria-selected', 'false');
+  await single.getByRole('button', { name: 'Write priority' }).click();
+  await expect(low).toHaveAttribute('aria-selected', 'true');
+  await single.getByRole('button', { name: 'Reset priority' }).click();
+  await expect(low).toHaveAttribute('aria-selected', 'false');
+  await expect(edits).toHaveText('2');
+  await single.getByRole('button', { name: 'Disable priority' }).click();
+  await expect(priorityList).toBeDisabled();
+  await expect(priorityList).toHaveAttribute('tabindex', '-1');
+  await priorityList.press('Space');
+  await expect(value).toHaveText('(null)');
+  await single.getByRole('button', { name: 'Enable priority' }).click();
+  await expect(priorityList).toBeEnabled();
+
+  const multiple = page.getByRole('region', { name: 'Color choices' });
+  const colorList = multiple.getByRole('listbox', { name: 'Colors' });
+  const red = colorList.getByRole('option', { name: 'Red', exact: true });
+  const blue = colorList.getByRole('option', { name: 'Blue', exact: true });
+  const colors = multiple.getByLabel('Color selection', { exact: true });
+  await expect(red).toHaveAttribute('aria-selected', 'true');
+  await colorList.press('ArrowDown');
+  await colorList.press('Space');
+  await expect(blue).toHaveAttribute('aria-selected', 'true');
+  await red.click();
+  await expect(colorList).toBeFocused();
+  await expect(colors).toHaveText('Red');
+  await expect(multiple.getByLabel('Color selection touched')).toHaveText(
+    'false',
+  );
+  await colorList.press('Tab');
+  await expect(multiple.getByRole('button', { name: 'Write colors' })).toBeFocused();
+  await expect(colors).toHaveText('Blue');
+  await multiple.getByRole('button', { name: 'Write colors' }).click();
+  await expect(red).toHaveAttribute('aria-selected', 'true');
+  await multiple.getByRole('button', { name: 'Reset colors' }).click();
+  await expect(colors).toHaveText('(null)');
+  await expect(red).toHaveAttribute('aria-selected', 'false');
+  await expect(blue).toHaveAttribute('aria-selected', 'false');
+
+  const standalone = page.getByRole('region', { name: 'Standalone choices' });
+  await standalone.getByRole('option', { name: 'Blue' }).click();
+  await expect(standalone.getByLabel('Standalone choice value')).toHaveText(
+    'Blue',
+  );
+  await expect(standalone.getByLabel('Standalone choice selected')).toHaveText(
+    'Blue',
+  );
+});
+
+test('keeps the NListbox active option distinct from selection in both modes', async ({ page }) => {
+  const priority = page.getByRole('listbox', { name: 'Priority' });
+  const low = priority.getByRole('option', { name: 'Low' });
+  const high = priority.getByRole('option', { name: 'High' });
+  const active = 'aria-activedescendant';
+  await expect(priority).not.toHaveAttribute('aria-multiselectable');
+  await priority.focus();
+  await expect(priority).toHaveAttribute(active, (await low.getAttribute('id'))!);
+  await page.keyboard.press('ArrowDown');
+  await expect(priority).toBeFocused();
+  await expect(priority).toHaveAttribute(active, (await high.getAttribute('id'))!);
+  await expect(low).toHaveAttribute('aria-selected', 'true');
+  await expect(high).toHaveAttribute('aria-selected', 'false');
+  await expect(page.getByLabel('Priority edits')).toHaveText('0');
+  await page.keyboard.press('Enter');
+  await expect(high).toHaveAttribute('aria-selected', 'true');
+  await expect(low).toHaveAttribute('aria-selected', 'false');
+  await expect(page.getByLabel('Priority value')).toHaveText('object: High');
+
+  const group = page.getByRole('region', { name: 'Color choices' });
+  const colors = group.getByRole('listbox', { name: 'Colors' });
+  const red = colors.getByRole('option', { name: 'Red' });
+  const blue = colors.getByRole('option', { name: 'Blue' });
+  const green = colors.getByRole('option', { name: 'Green' });
+  const white = colors.getByRole('option', { name: 'White' });
+  await expect(colors).toHaveAttribute('aria-multiselectable', 'true');
+  await colors.press('End');
+  await expect(colors).toHaveAttribute(active, (await white.getAttribute('id'))!);
+  await page.keyboard.press('Home');
+  await expect(colors).toHaveAttribute(active, (await red.getAttribute('id'))!);
+  await page.keyboard.type('gre');
+  await expect(colors).toHaveAttribute(active, (await green.getAttribute('id'))!);
+  await expect(red).toHaveAttribute('aria-selected', 'true');
+  await expect(green).toHaveAttribute('aria-selected', 'false');
+  await page.keyboard.press('Space');
+  await expect(green).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Home');
+  await page.keyboard.press('ArrowDown');
+  await expect(colors).toHaveAttribute(active, (await blue.getAttribute('id'))!);
+  await expect(group.getByLabel('Color selection', { exact: true })).toHaveText('Red');
+  await expect(group.getByLabel('Color selection touched')).toHaveText('false');
+
+  await group.getByRole('button', { name: 'Limit colors' }).dispatchEvent('click');
+  await expect(colors).toBeFocused();
+  await expect(colors).toHaveAttribute(active, (await red.getAttribute('id'))!);
+  await group.getByRole('button', { name: 'Clear color options' }).dispatchEvent('click');
+  await expect(colors).toBeFocused();
+  await expect(colors.getByRole('option')).toHaveCount(0);
+  await expect(colors).not.toHaveAttribute(active);
+  await page.keyboard.press('Tab');
+  await expect(group.getByRole('button', { name: 'Write colors' })).toBeFocused();
+  await expect(group.getByLabel('Color selection', { exact: true })).toHaveText('Red, Green');
+  await expect(group.getByLabel('Color selection touched')).toHaveText('true');
+});
+
+test('binds NSlider to Reactive Forms and preserves numeric valueChange', async ({
+  page,
+}) => {
+  const settings = page.getByRole('region', { name: 'Slider settings' });
+  const slider = settings.getByRole('slider', { name: 'Temperature' });
+  const value = settings.getByLabel('Temperature value');
+  const edits = settings.getByLabel('Temperature edits');
+
+  await expect(slider).toHaveValue('0.25');
+  await slider.press('ArrowRight');
+  await expect(slider).toHaveValue('0.3');
+  await expect(value).toHaveText('0.25');
+  await expect(edits).toHaveText('1');
+  await expect(settings.getByLabel('Temperature touched')).toHaveText('false');
+  await slider.press('Tab');
+  await expect(value).toHaveText('0.3');
+  await expect(settings.getByLabel('Temperature touched')).toHaveText('true');
+
+  await settings.getByRole('button', { name: 'Write temperature' }).click();
+  await expect(slider).toHaveValue('0.35');
+  await expect(settings.locator('.n-slider__value')).toHaveText('0.35');
+  await expect(value).toHaveText('0.325');
+  await settings.getByRole('button', { name: 'Write out of range' }).click();
+  await expect(slider).toHaveValue('0.35');
+  await expect(value).toHaveText('9');
+  await settings.getByRole('button', { name: 'Reset temperature' }).click();
+  await expect(slider).toHaveValue('0.2');
+  await expect(settings.locator('.n-slider__value')).toHaveText('0.2');
+  await expect(value).toHaveText('(null)');
+  await expect(edits).toHaveText('1');
+  await settings.getByRole('button', { name: 'Disable temperature' }).click();
+  await expect(slider).toBeDisabled();
+  await settings.getByRole('button', { name: 'Enable temperature' }).click();
+  await expect(slider).toBeEnabled();
+
+  const standalone = page.getByRole('slider', { name: 'Standalone slider' });
+  await expect(standalone).toHaveValue('10');
+  await standalone.press('ArrowRight');
+  await expect(page.getByLabel('Standalone slider value')).toHaveText('11');
+});
+
+test('binds NRating to Reactive Forms and preserves rating toggles and read-only state', async ({
+  page,
+}) => {
+  const settings = page.getByRole('form', { name: 'Rating settings' });
+  const score = settings.getByRole('slider', { name: 'Review score' });
+  const third = settings.getByRole('button', { name: '3 / 5', exact: true });
+  const fourth = settings.getByRole('button', { name: '4 / 5', exact: true });
+  const fifth = settings.getByRole('button', { name: '5 / 5', exact: true });
+  const value = settings.getByLabel('Review value');
+  const edits = settings.getByLabel('Review edits');
+
+  await expect(score).toHaveAttribute('aria-valuenow', '2');
+  await fourth.press('Space');
+  await expect(score).toHaveAttribute('aria-valuenow', '4');
+  await expect(value).toHaveText('2');
+  await fourth.press('Tab');
+  await expect(fifth).toBeFocused();
+  await expect(settings.getByLabel('Review touched')).toHaveText('false');
+  await fifth.press('Tab');
+  await expect(value).toHaveText('4');
+  await expect(settings.getByLabel('Review touched')).toHaveText('true');
+
+  await settings.getByRole('button', { name: 'Write rating' }).click();
+  await expect(score).toHaveAttribute('aria-valuenow', '3');
+  await expect(settings.locator('.n-rating__value')).toHaveText('3 / 5');
+  await expect(edits).toHaveText('1');
+  await third.click();
+  await expect(score).toHaveAttribute('aria-valuenow', '0');
+  await third.press('Tab');
+  await fifth.press('Tab');
+  await expect(value).toHaveText('0');
+  await settings.getByRole('button', { name: 'Reset rating' }).click();
+  await expect(value).toHaveText('(null)');
+  await expect(score).toHaveAttribute('aria-valuenow', '0');
+  await expect(edits).toHaveText('2');
+
+  await settings.getByRole('button', { name: 'Disable rating' }).click();
+  await expect(third).toBeDisabled();
+  await settings.getByRole('button', { name: 'Enable rating' }).click();
+  await expect(third).toBeEnabled();
+  await settings
+    .getByRole('button', { name: 'Toggle read-only rating' })
+    .click();
+  await expect(third).toBeDisabled();
+  await settings.getByRole('button', { name: 'Write rating' }).click();
+  await expect(score).toHaveAttribute('aria-valuenow', '3');
+  await expect(edits).toHaveText('2');
+
+  const standalone = page.getByRole('region', { name: 'Standalone review' });
+  await expect(standalone.getByRole('slider')).toHaveAttribute(
+    'aria-valuenow',
+    '3',
+  );
+  await standalone.getByRole('button', { name: '3 / 5', exact: true }).click();
+  await expect(standalone.getByLabel('Standalone rating value')).toHaveText(
+    '0',
+  );
+});
+
+test('binds NColorPicker hex edits and swatches to Reactive Forms', async ({
+  page,
+}) => {
+  const settings = page.getByRole('region', { name: 'Accent settings' });
+  const hex = settings.getByRole('textbox', { name: 'Hex color' });
+  const red = settings.getByRole('button', { name: '#EA4335' });
+  const value = settings.getByLabel('Accent value');
+  const edits = settings.getByLabel('Accent edits');
+  const changes = settings.getByLabel('Accent changes');
+
+  await expect(hex).toHaveValue('34A853');
+  await expect(
+    settings.getByRole('button', { name: '#34A853' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await hex.fill('12ZABC');
+  await expect(hex).toHaveValue('12ABC');
+  await expect(settings.getByLabel('Color from change')).toHaveText('12ABC');
+  await red.press('Space');
+  await expect(hex).toHaveValue('EA4335');
+  await expect(red).toHaveAttribute('aria-pressed', 'true');
+  await expect(settings.getByLabel('Color from change')).toHaveText('EA4335');
+  await expect(value).toHaveText('34A853');
+  await expect(settings.getByLabel('Accent touched')).toHaveText('false');
+  await expect(changes).toHaveText('2');
+  await hex.focus();
+  await hex.press('Tab');
+  await expect(value).toHaveText('EA4335');
+  await expect(settings.getByLabel('Accent touched')).toHaveText('true');
+
+  await settings.getByRole('button', { name: 'Write accent' }).click();
+  await expect(hex).toHaveValue('4285f4');
+  await expect(
+    settings.getByRole('button', { name: '#4285F4' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(value).toHaveText('#4285f4');
+  await settings.getByRole('button', { name: 'Reset accent' }).click();
+  await expect(hex).toHaveValue('');
+  await expect(value).toHaveText('(null)');
+  await expect(settings.getByRole('button', { pressed: true })).toHaveCount(0);
+  await expect(edits).toHaveText('2');
+  await expect(changes).toHaveText('2');
+  await settings.getByRole('button', { name: 'Disable accent' }).click();
+  await expect(hex).toBeDisabled();
+  await expect(red).toBeDisabled();
+  await settings.getByRole('button', { name: 'Enable accent' }).click();
+  await expect(hex).toBeEnabled();
+
+  const standalone = page.getByRole('region', { name: 'Standalone accent' });
+  await expect(standalone.getByRole('textbox')).toHaveValue('7B5CF6');
+  await standalone.getByRole('button', { name: '#EA4335' }).click();
+  await expect(standalone.getByLabel('Standalone color value')).toHaveText(
+    'EA4335',
+  );
+  await expect(standalone.getByLabel('Standalone color change')).toHaveText(
+    'EA4335',
+  );
+});
+
+test('binds NKnob drag and keyboard edits to Reactive Forms', async ({
+  page,
+}) => {
+  const settings = page.getByRole('form', { name: 'Gain settings' });
+  const knob = settings.getByRole('slider', { name: 'Gain' });
+  const value = settings.getByLabel('Gain value');
+  const edits = settings.getByLabel('Gain edits');
+
+  await expect(knob).toHaveAttribute('aria-valuenow', '30');
+  await knob.scrollIntoViewIfNeeded();
+  const box = await knob.boundingBox();
+  expect(box).not.toBeNull();
+  const x = box!.x + box!.width / 2;
+  const y = box!.y + box!.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y - 20);
+  await page.mouse.up();
+  await expect(knob).toBeFocused();
+  await expect(knob).toHaveAttribute('aria-valuenow', '40');
+  await expect(settings.getByLabel('Gain from change')).toHaveText('40');
+  await knob.press('ArrowRight');
+  await expect(knob).toHaveAttribute('aria-valuenow', '41');
+  await expect(value).toHaveText('30');
+  await expect(settings.getByLabel('Gain touched')).toHaveText('false');
+  await knob.press('Tab');
+  await expect(value).toHaveText('41');
+  await expect(settings.getByLabel('Gain touched')).toHaveText('true');
+
+  await settings.getByRole('button', { name: 'Write gain' }).click();
+  await expect(knob).toHaveAttribute('aria-valuenow', '80');
+  await expect(value).toHaveText('99');
+  await settings.getByRole('button', { name: 'Reset gain' }).click();
+  await expect(knob).toHaveAttribute('aria-valuenow', '10');
+  await expect(value).toHaveText('(null)');
+  await expect(edits).toHaveText('2');
+
+  await knob.scrollIntoViewIfNeeded();
+  const resetBox = await knob.boundingBox();
+  expect(resetBox).not.toBeNull();
+  const resetX = resetBox!.x + resetBox!.width / 2;
+  const resetY = resetBox!.y + resetBox!.height / 2;
+  await page.mouse.move(resetX, resetY);
+  await page.mouse.down();
+  await settings
+    .getByRole('button', { name: 'Disable gain' })
+    .dispatchEvent('click');
+  await expect(knob).toHaveAttribute('aria-disabled', 'true');
+  await expect(knob).toHaveAttribute('tabindex', '-1');
+  await page.mouse.move(resetX, resetY - 20);
+  await settings
+    .getByRole('button', { name: 'Enable gain' })
+    .dispatchEvent('click');
+  await page.mouse.move(resetX, resetY - 30);
+  await page.mouse.up();
+  await expect(knob).not.toHaveAttribute('aria-disabled');
+  await expect(knob).toHaveAttribute('aria-valuenow', '10');
+  await expect(edits).toHaveText('2');
+
+  const standalone = page.getByRole('slider', { name: 'Standalone gain' });
+  await expect(standalone).toHaveAttribute('aria-valuenow', '15');
+  await standalone.press('ArrowLeft');
+  await expect(page.getByLabel('Standalone gain value')).toHaveText('14');
+  await expect(page.getByLabel('Standalone gain change')).toHaveText('14');
+});
+
+test('binds NToggleButton to Reactive Forms and preserves change and standalone binding', async ({
+  page,
+}) => {
+  const settings = page.getByRole('region', { name: 'Live mode settings' });
+  const live = settings.getByRole('button', { name: 'Live', exact: true });
+  const paused = settings.getByRole('button', { name: 'Paused', exact: true });
+  const value = settings.getByLabel('Live mode value');
+  const edits = settings.getByLabel('Live mode edits');
+
+  await expect(live).toHaveAttribute('aria-pressed', 'true');
+  await expect(live.locator('n-icon')).toHaveAttribute(
+    'data-icon-name',
+    'play',
+  );
+  await live.press('Space');
+  await expect(paused).toHaveAttribute('aria-pressed', 'false');
+  await expect(paused.locator('n-icon')).toHaveAttribute(
+    'data-icon-name',
+    'pause-circle',
+  );
+  await expect(settings.getByLabel('Live mode change')).toHaveText('false');
+  await expect(edits).toHaveText('1');
+  await expect(value).toHaveText('true');
+  await expect(settings.getByLabel('Live mode touched')).toHaveText('false');
+  await paused.press('Tab');
+  await expect(value).toHaveText('false');
+  await expect(settings.getByLabel('Live mode touched')).toHaveText('true');
+
+  await settings.getByRole('button', { name: 'Write live mode' }).click();
+  await expect(live).toHaveAttribute('aria-pressed', 'true');
+  await settings.getByRole('button', { name: 'Reset live mode' }).click();
+  await expect(paused).toHaveAttribute('aria-pressed', 'false');
+  await expect(value).toHaveText('(null)');
+  await expect(edits).toHaveText('1');
+  await settings.getByRole('button', { name: 'Disable live mode' }).click();
+  await expect(paused).toBeDisabled();
+  await settings.getByRole('button', { name: 'Enable live mode' }).click();
+  await expect(paused).toBeEnabled();
+
+  const standalone = page.getByRole('region', { name: 'Standalone toggle' });
+  await standalone.getByRole('button', { name: 'Active', exact: true }).click();
+  await expect(standalone.getByLabel('Standalone toggle value')).toHaveText(
+    'false',
+  );
+  await expect(standalone.getByLabel('Standalone toggle change')).toHaveText(
+    'false',
+  );
+});
+
+test('binds NSelectButton single and multiple selections to Reactive Forms', async ({
+  page,
+}) => {
+  const single = page.getByRole('region', { name: 'View modes' });
+  const grid = single.getByRole('button', { name: 'Grid', exact: true });
+  const list = single.getByRole('button', { name: 'List', exact: true });
+  const mode = single.getByLabel('View mode value');
+  const edits = single.getByLabel('View mode edits');
+  await expect(grid).toHaveAttribute('aria-pressed', 'true');
+  await list.press('Space');
+  await expect(mode).toHaveText('List');
+  await expect(single.getByLabel('View mode select')).toHaveText('List');
+  await list.click();
+  await expect(mode).toHaveText('(null)');
+  await expect(list).toHaveAttribute('aria-pressed', 'false');
+  await single.getByRole('button', { name: 'Write view mode' }).click();
+  await expect(grid).toHaveAttribute('aria-pressed', 'true');
+  await single.getByRole('button', { name: 'Disable view mode' }).click();
+  await expect(grid).toBeDisabled();
+  await expect(list).toBeDisabled();
+  await single.getByRole('button', { name: 'Enable view mode' }).click();
+  await expect(grid).toBeEnabled();
+  await single.getByRole('button', { name: 'Reset view mode' }).click();
+  await expect(grid).toHaveAttribute('aria-pressed', 'false');
+  await expect(edits).toHaveText('2');
+
+  const multi = page.getByRole('region', { name: 'Enabled filters' });
+  const recent = multi.getByRole('button', { name: 'Recent', exact: true });
+  const archived = multi.getByRole('button', { name: 'Archived', exact: true });
+  const filters = multi.getByLabel('Filters value');
+  await archived.press('Space');
+  await expect(archived).toHaveAttribute('aria-pressed', 'true');
+  await recent.click();
+  await recent.press('Tab');
+  await expect(archived).toBeFocused();
+  await expect(filters).toHaveText('Recent');
+  await expect(multi.getByLabel('Filters touched')).toHaveText('false');
+  await archived.press('Tab');
+  await expect(filters).toHaveText('Archived');
+  await expect(multi.getByLabel('Filters touched')).toHaveText('true');
+  await multi.getByRole('button', { name: 'Write filters' }).click();
+  await expect(recent).toHaveAttribute('aria-pressed', 'true');
+  await expect(archived).toHaveAttribute('aria-pressed', 'true');
+  await multi.getByRole('button', { name: 'Reset filters' }).click();
+  await expect(filters).toHaveText('(null)');
+  await expect(recent).toHaveAttribute('aria-pressed', 'false');
+  await expect(archived).toHaveAttribute('aria-pressed', 'false');
+  await expect(multi.getByLabel('Filters edits')).toHaveText('2');
+
+  const standalone = page.getByRole('region', {
+    name: 'Standalone choice',
+    exact: true,
+  });
+  await standalone
+    .getByRole('button', { name: 'Archived', exact: true })
+    .click();
+  await expect(standalone.getByLabel('Standalone choice value')).toHaveText(
+    'Archived',
+  );
+  await expect(standalone.getByLabel('Standalone choice event')).toHaveText(
+    'Archived',
+  );
+});
+
+test('binds NInputMaskDirective to Reactive Forms with formatted user values', async ({
+  page,
+}) => {
+  const settings = page.getByRole('form', { name: 'Masked entry' });
+  const field = settings.getByRole('textbox', { name: 'Invite code' });
+  const value = settings.getByLabel('Mask value');
+
+  await expect(field).toHaveValue('123-456');
+  await expect(value).toHaveText('123456');
+  await field.fill('012345');
+  await expect(field).toHaveValue('012-345');
+  await expect(value).toHaveText('123456');
+  await field.press('Tab');
+  await expect(value).toHaveText('012-345');
+  await expect(settings.getByLabel('Mask touched')).toHaveText('true');
+  await settings.getByRole('button', { name: 'Write invite code' }).click();
+  await expect(field).toHaveValue('654-321');
+  await expect(value).toHaveText('654321');
+  await settings.getByRole('button', { name: 'Reset invite code' }).click();
+  await expect(field).toHaveValue('');
+  await expect(value).toHaveText('(null)');
+  await settings.getByRole('button', { name: 'Disable invite code' }).click();
+  await expect(field).toBeDisabled();
+  await settings.getByRole('button', { name: 'Enable invite code' }).click();
+  await expect(field).toBeEnabled();
+
+  const unmasked = page.getByRole('textbox', { name: 'Empty mask' });
+  await unmasked.fill('A b-1');
+  await expect(unmasked).toHaveValue('A b-1');
+  await expect(page.getByLabel('Empty mask value')).toHaveText('A b-1');
+  const standalone = page.getByRole('textbox', { name: 'Standalone mask' });
+  await standalone.fill('AB42');
+  await expect(standalone).toHaveValue('AB-42');
+});
+
+test('binds NPromptInput to Reactive Forms and preserves submit and clear actions', async ({
+  page,
+}) => {
+  const settings = page.getByRole('region', { name: 'Prompt settings' });
+  const field = settings.getByRole('textbox', { name: 'Test prompt' });
+  const send = settings.getByRole('button', { name: 'Send', exact: true });
+  const value = settings.getByLabel('Prompt value');
+  const edits = settings.getByLabel('Prompt edits');
+  const write = settings.getByRole('button', { name: 'Write prompt' });
+
+  await expect(field).toHaveValue('Initial');
+  await field.fill('  Draft  ');
+  await expect(settings.locator('.n-prompt-input__counter')).toHaveText(
+    '9 / 40',
+  );
+  await field.press('Control+Enter');
+  await expect(settings.getByLabel('Prompt submissions')).toHaveText('1');
+  expect(await settings.getByLabel('Submitted prompt').textContent()).toBe(
+    '  Draft  ',
+  );
+  await send.click();
+  await expect(settings.getByLabel('Prompt submissions')).toHaveText('2');
+  await expect(value).toHaveText('Initial');
+  await expect(settings.getByLabel('Prompt touched')).toHaveText('false');
+
+  await settings.getByRole('button', { name: 'Clear' }).click();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('');
+  await expect(settings.getByLabel('Prompt clears')).toHaveText('1');
+  await expect(edits).toHaveText('2');
+  await expect(send).toBeDisabled();
+  await expect(value).toHaveText('Initial');
+  await write.focus();
+  await expect(value).toHaveText('');
+  await expect(settings.getByLabel('Prompt touched')).toHaveText('true');
+
+  await write.click();
+  await expect(field).toHaveValue('From form');
+  await settings.getByRole('button', { name: 'Disable prompt' }).click();
+  await expect(field).toBeDisabled();
+  await expect(send).toBeDisabled();
+  await expect(settings.getByRole('button', { name: 'Clear' })).toBeDisabled();
+  await settings.getByRole('button', { name: 'Enable prompt' }).click();
+  await expect(field).toBeEnabled();
+  await expect(send).toBeEnabled();
+  await settings.getByRole('button', { name: 'Reset prompt' }).click();
+  await expect(field).toHaveValue('');
+  await expect(value).toHaveText('(null)');
+  await expect(edits).toHaveText('2');
+  await expect(settings.getByLabel('Prompt clears')).toHaveText('1');
+  await expect(settings.getByLabel('Prompt submissions')).toHaveText('2');
+
+  const standalone = page.getByRole('region', { name: 'Standalone composer' });
+  const standaloneField = standalone.getByRole('textbox', {
+    name: 'Standalone prompt',
+  });
+  await expect(standaloneField).toHaveValue('Standalone');
+  await standaloneField.fill('Standalone edit');
+  await expect(standalone.getByLabel('Standalone prompt value')).toHaveText(
+    'Standalone edit',
+  );
+  await standalone.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(standalone.getByLabel('Standalone submitted prompt')).toHaveText(
+    'Standalone edit',
+  );
+});
+
+test('binds NDropzone accepted browser files to Reactive Forms and preserves rejections', async ({
+  page,
+}) => {
+  const settings = page.getByRole('region', { name: 'File form field' });
+  const zone = settings.locator('n-dropzone');
+  const picker = zone.locator('input[type=file]');
+  const value = settings.getByLabel('File form value');
+  const edits = settings.getByLabel('File edits');
+  const accepted = settings.getByLabel('Accepted files');
+  const rejected = settings.getByLabel('Rejected file reasons');
+
+  await expect(zone.getByText(/preset\.png/)).toBeVisible();
+  await expect(value).toHaveText('preset.png');
+  await picker.setInputFiles({
+    name: 'picked.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('pixels'),
+  });
+  await expect(value).toHaveText('picked.png');
+  await expect(accepted).toHaveText('picked.png');
+  await expect(settings.getByLabel('Browser files')).toHaveText('true');
+  await expect(settings.getByLabel('File touched')).toHaveText('true');
+  await expect(picker).toHaveValue('');
+
+  await picker.setInputFiles([
+    { name: 'wrong.txt', mimeType: 'text/plain', buffer: Buffer.from('text') },
+    { name: 'big.png', mimeType: 'image/png', buffer: Buffer.alloc(17) },
+  ]);
+  await expect(rejected).toHaveText('invalid-type, max-size');
+  await expect(value).toHaveText('picked.png');
+  await expect(edits).toHaveText('1');
+
+  await zone.locator('section').evaluate((target) => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(
+      new File(['pixels'], 'dropped.png', { type: 'image/png' }),
+    );
+    target.dispatchEvent(
+      new DragEvent('drop', { dataTransfer, bubbles: true, cancelable: true }),
+    );
+  });
+  await expect(value).toHaveText('dropped.png');
+  await expect(accepted).toHaveText('dropped.png');
+  await expect(settings.getByLabel('Browser files')).toHaveText('true');
+  await expect(edits).toHaveText('2');
+
+  await settings.getByRole('button', { name: 'Write files' }).click();
+  await expect(zone.getByText(/preset\.png/)).toBeVisible();
+  await expect(picker).toHaveValue('');
+  await settings.getByRole('button', { name: 'Reset files' }).click();
+  await expect(value).toHaveText('(null)');
+  await expect(
+    zone.getByText('Drop files here', { exact: true }),
+  ).toBeVisible();
+  await expect(accepted).toHaveText('dropped.png');
+  await expect(edits).toHaveText('2');
+  await settings.getByRole('button', { name: 'Disable files' }).click();
+  await expect(picker).toBeDisabled();
+  await expect(
+    zone.locator('n-button').getByRole('button', { name: 'Browse files' }),
+  ).toBeDisabled();
+  await zone.locator('section').evaluate((target) => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(
+      new File(['pixels'], 'disabled.png', { type: 'image/png' }),
+    );
+    target.dispatchEvent(
+      new DragEvent('drop', { dataTransfer, bubbles: true, cancelable: true }),
+    );
+  });
+  await expect(rejected).toHaveText('disabled');
+  await expect(value).toHaveText('(null)');
+  await settings.getByRole('button', { name: 'Enable files' }).click();
+  await expect(picker).toBeEnabled();
+
+  const standalone = page.getByRole('region', {
+    name: 'Standalone file field',
+  });
+  await standalone.locator('input[type=file]').setInputFiles({
+    name: 'standalone.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('text'),
+  });
+  await expect(standalone.getByLabel('Standalone file value')).toHaveText(
+    'standalone.txt',
+  );
+  await expect(standalone.getByLabel('Standalone files selected')).toHaveText(
+    'standalone.txt',
+  );
+});
+
+test('binds both NPickList arrays to Reactive Forms for transfers and CDK reordering', async ({
+  page,
+}) => {
+  const settings = page.getByRole('form', { name: 'Pipeline settings' });
+  const target = settings.locator('.nn-pl-list').nth(1);
+  const sourceValue = settings.getByLabel('Source form value');
+  const targetValue = settings.getByLabel('Target form value');
+  const edits = settings.getByLabel('Queue edits');
+  const write = settings.getByRole('button', { name: 'Write queue' });
+  const bravo = settings.getByRole('button', { name: 'Bravo', exact: true });
+
+  await expect(sourceValue).toHaveText('Alpha, Bravo, Charlie');
+  await expect(targetValue).toHaveText('Delta');
+  await bravo.press('Space');
+  await expect(bravo).toHaveAttribute('aria-pressed', 'true');
+  await expect(settings.getByLabel('Initial source changed')).toHaveText(
+    'false',
+  );
+  await expect(edits).toHaveText('0');
+  await settings
+    .getByRole('button', { name: 'Move selected to target' })
+    .click();
+  await expect(target.getByRole('button')).toHaveText(['Delta', 'Bravo']);
+  await expect(settings.getByLabel('Source change value')).toHaveText(
+    'Alpha, Charlie',
+  );
+  await expect(settings.getByLabel('Target change value')).toHaveText(
+    'Delta, Bravo',
+  );
+  await expect(targetValue).toHaveText('Delta');
+  await expect(settings.getByLabel('Queue touched')).toHaveText('false');
+  await write.focus();
+  await expect(sourceValue).toHaveText('Alpha, Charlie');
+  await expect(targetValue).toHaveText('Delta, Bravo');
+  await expect(settings.getByLabel('Queue touched')).toHaveText('true');
+
+  const delta = target.getByRole('button', { name: 'Delta', exact: true });
+  await target.scrollIntoViewIfNeeded();
+  const first = await delta.boundingBox();
+  const last = await target
+    .getByRole('button', { name: 'Bravo', exact: true })
+    .boundingBox();
+  expect(first).not.toBeNull();
+  expect(last).not.toBeNull();
+  await page.mouse.move(
+    first!.x + first!.width / 2,
+    first!.y + first!.height / 2,
+  );
+  await page.mouse.down();
+  await page.mouse.move(
+    last!.x + last!.width / 2,
+    last!.y + last!.height * 0.8,
+    { steps: 12 },
+  );
+  await page.mouse.up();
+  await expect(target.getByRole('button')).toHaveText(['Bravo', 'Delta']);
+  await write.focus();
+  await expect(targetValue).toHaveText('Bravo, Delta');
+  await expect(edits).toHaveText('2');
+
+  await write.click();
+  await expect(sourceValue).toHaveText('New source');
+  await expect(target.getByRole('button')).toHaveText(['New target']);
+  await settings.getByRole('button', { name: 'Disable queue' }).click();
+  await expect(target.getByRole('button')).toBeDisabled();
+  await expect(
+    settings.getByRole('button', { name: 'Move all to source' }),
+  ).toBeDisabled();
+  await settings.getByRole('button', { name: 'Enable queue' }).click();
+  await expect(target.getByRole('button')).toBeEnabled();
+  await settings.getByRole('button', { name: 'Reset queue' }).click();
+  await expect(sourceValue).toHaveText('(null)');
+  await expect(target.getByRole('button')).toHaveCount(0);
+  await expect(edits).toHaveText('2');
+
+  const standalone = page.getByRole('region', { name: 'Standalone queue' });
+  await standalone.getByRole('button', { name: 'Move all to target' }).click();
+  await expect(standalone.getByLabel('Standalone source value')).toHaveText('');
+  await expect(standalone.getByLabel('Standalone target value')).toHaveText(
+    'Standalone item',
+  );
+});
+
+test('binds NImageCompare pointer and keyboard edits to Reactive Forms', async ({ page }) => {
+  const group = page.getByRole('region', { name: 'Image comparison field' });
+  const slider = group.getByRole('slider');
+  const value = group.getByLabel('Comparison form value');
+  const edits = group.getByLabel('Comparison edits');
+  const set = group.getByRole('button', { name: 'Set comparison', exact: true });
+
+  await expect(slider).toHaveAttribute('aria-valuenow', '26');
+  await slider.press('ArrowRight');
+  await expect(slider).toHaveAttribute('aria-valuenow', '28');
+  await expect(value).toHaveText('26');
+  await expect(edits).toHaveText('1');
+  await expect(group.getByLabel('Comparison touched')).toHaveText('false');
+  await set.focus();
+  await expect(value).toHaveText('28');
+  await expect(group.getByLabel('Comparison touched')).toHaveText('true');
+
+  await set.click();
+  await expect(slider).toHaveAttribute('aria-valuenow', '72');
+  await expect(edits).toHaveText('1');
+  await slider.scrollIntoViewIfNeeded();
+  const bounds = (await slider.boundingBox())!;
+  const y = bounds.y + bounds.height / 2;
+  await page.mouse.move(bounds.x + bounds.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + bounds.width / 4, y, { steps: 5 });
+  await page.mouse.up();
+  await expect(slider).toBeFocused();
+  await expect(value).toHaveText('72');
+  const percentage = Number(await slider.getAttribute('aria-valuenow'));
+  expect(percentage).toBeCloseTo(25, 0);
+  await set.focus();
+  await expect(value).toHaveText(String(percentage));
+
+  const editCount = await edits.textContent();
+  await group.getByRole('button', { name: 'Reset comparison' }).click();
+  await expect(slider).toHaveAttribute('aria-valuenow', '50');
+  await expect(value).toHaveText('empty');
+  await expect(edits).toHaveText(editCount!);
+
+  const toggleLock = group.getByRole('button', { name: 'Toggle comparison lock' });
+  await toggleLock.click();
+  await group.getByRole('button', { name: 'Disable comparison' }).click();
+  await toggleLock.click();
+  await expect(slider).toBeDisabled();
+  await expect(slider).toHaveAttribute('tabindex', '-1');
+  await slider.press('ArrowRight');
+  await expect(slider).toHaveAttribute('aria-valuenow', '50');
+  await toggleLock.click();
+  await group.getByRole('button', { name: 'Enable comparison' }).click();
+  await expect(slider).toBeDisabled();
+  await toggleLock.click();
+  await expect(slider).toBeEnabled();
+
+  const standalone = page.getByRole('region', { name: 'Standalone comparison field' });
+  await standalone.getByRole('slider').press('End');
+  await expect(standalone.getByLabel('Standalone comparison value')).toHaveText('100');
+});
+
+test('binds single and multiple NTable row selections to Reactive Forms', async ({ page }) => {
+  const form = page.getByRole('form', { name: 'Asset selection form' });
+  const value = form.getByLabel('Asset form value');
+  const event = form.getByLabel('Asset selection event');
+  const set = form.getByRole('button', { name: 'Set assets', exact: true });
+  const selectAll = form.getByRole('checkbox', { name: 'Select all rows' });
+  const alpha = form.getByRole('checkbox', { name: 'Select row a' });
+  const bravo = form.getByRole('checkbox', { name: 'Select row b' });
+
+  await expect(alpha).toBeChecked();
+  await expect(bravo).not.toBeChecked();
+  await expect(value).toHaveText('a');
+  await bravo.press('Space');
+  await expect(bravo).toBeChecked();
+  await expect(event).toHaveText('a, b');
+  await expect(value).toHaveText('a');
+  await expect(form.getByLabel('Asset selection touched')).toHaveText('false');
+  await set.focus();
+  await expect(value).toHaveText('a, b');
+  await expect(form.getByLabel('Asset selection touched')).toHaveText('true');
+
+  await set.click();
+  await expect(alpha).not.toBeChecked();
+  await expect(bravo).toBeChecked();
+  await expect(value).toHaveText('b');
+  await expect(event).toHaveText('a, b');
+  await selectAll.check();
+  await set.focus();
+  await expect(value).toHaveText('a, b, c');
+  await selectAll.uncheck();
+  await set.focus();
+  await expect(value).toHaveText('');
+  await selectAll.check();
+  await form.getByRole('button', { name: 'Disable asset selection' }).click();
+  await expect(selectAll).toBeDisabled();
+  await expect(alpha).toBeDisabled();
+  await form.getByRole('cell', { name: 'Alpha' }).click();
+  await expect(value).toHaveText('a, b, c');
+  await form.getByRole('button', { name: 'Next page' }).click();
+  await expect(form.getByRole('cell', { name: 'Charlie' })).toBeVisible();
+  await expect(form.getByLabel('Asset form submits')).toHaveText('0');
+  await form.getByRole('button', { name: 'Previous page' }).click();
+  await form.getByRole('columnheader', { name: 'Name' }).dblclick();
+  await expect(form.getByRole('cell', { name: 'Charlie' })).toBeVisible();
+
+  await form.getByRole('button', { name: 'Enable asset selection' }).click();
+  await expect(selectAll).toBeEnabled();
+  await form.getByRole('button', { name: 'Reset assets' }).click();
+  await expect(value).toHaveText('empty');
+  await expect(selectAll).not.toBeChecked();
+  await expect(bravo).not.toBeChecked();
+  await expect(event).toHaveText('a, b, c');
+
+  const single = page.getByRole('region', { name: 'Single asset field' });
+  const selected = single.getByLabel('Single asset value');
+  await expect(single.getByRole('checkbox', { name: 'Select row b' })).toBeChecked();
+  await single.getByRole('cell', { name: 'Alpha' }).click();
+  await expect(selected).toHaveText('a');
+  await single.getByRole('cell', { name: 'Alpha' }).click();
+  await expect(selected).toHaveText('empty');
+
+  const standalone = page.getByRole('region', { name: 'Standalone asset selection' });
+  await standalone.getByRole('checkbox', { name: 'Select row a' }).check();
+  await expect(standalone.getByLabel('Standalone assets')).toHaveText('a');
+});
+
+test('binds NTabs selection to Reactive Forms and preserves standalone values', async ({ page }) => {
+  const group = page.getByRole('region', { name: 'Responsive layout field' });
+  const compact = group.getByRole('tab', { name: 'Compact' });
+  const spacious = group.getByRole('tab', { name: 'Spacious' });
+  const automatic = group.getByRole('tab', { name: 'Automatic' });
+  const custom = group.getByRole('tab', { name: 'Custom' });
+  const value = group.getByLabel('Layout form value');
+  const touched = group.getByLabel('Layout touched');
+  const event = group.getByLabel('Layout event');
+  const setAutomatic = group.getByRole('button', { name: 'Choose automatic layout' });
+
+  await expect(compact).toHaveAttribute('aria-selected', 'true');
+  await expect(custom).toBeDisabled();
+  await spacious.press('Enter');
+  await expect(spacious).toHaveAttribute('aria-selected', 'true');
+  await expect(compact).toHaveAttribute('aria-selected', 'false');
+  await compact.focus();
+  await expect(value).toHaveText('compact');
+  await expect(touched).toHaveText('false');
+  await expect(event).toHaveText('spacious');
+  await setAutomatic.focus();
+  await expect(value).toHaveText('spacious');
+  await expect(touched).toHaveText('true');
+
+  await setAutomatic.click();
+  await expect(automatic).toHaveAttribute('aria-selected', 'true');
+  await expect(value).toHaveText('');
+  await expect(event).toHaveText('spacious');
+  await group.getByRole('button', { name: 'Reset layout' }).click();
+  await expect(group.getByRole('tab', { selected: true })).toHaveCount(0);
+  await expect(value).toHaveText('(null)');
+  await expect(touched).toHaveText('false');
+
+  await group.getByRole('button', { name: 'Disable layout' }).click();
+  await expect(compact).toBeDisabled();
+  await expect(spacious).toBeDisabled();
+  await expect(automatic).toBeDisabled();
+  await group.getByRole('button', { name: 'Enable layout' }).click();
+  await expect(spacious).toBeEnabled();
+  await expect(custom).toBeDisabled();
+
+  const standalone = page.getByRole('region', { name: 'Standalone tabs' });
+  const second = standalone.getByRole('tab', { name: 'Second view' });
+  await second.click();
+  await expect(second).toHaveAttribute('aria-selected', 'true');
+  await expect(standalone.getByLabel('Standalone tab value')).toHaveText('second');
+});
+
+test('binds NAccordionTab to boolean controls and synchronizes panels on user toggles', async ({ page }) => {
+  const form = page.getByRole('form', { name: 'Disclosure form' });
+  const details = form.getByRole('button', { name: 'Details', exact: true });
+  const history = form.getByRole('button', { name: 'History', exact: true });
+  const unavailable = form.getByRole('button', { name: 'Unavailable', exact: true });
+  const detailsValue = form.getByLabel('Details form value');
+  const historyValue = form.getByLabel('History form value');
+  const programmatic = form.getByRole('button', { name: 'Open history programmatically' });
+  const historyEvent = form.getByLabel('History event');
+
+  await expect(details).toHaveAttribute('aria-expanded', 'true');
+  await expect(history).toHaveAttribute('aria-expanded', 'false');
+  await expect(unavailable).toBeDisabled();
+  await history.press('Space');
+  await expect(history).toHaveAttribute('aria-expanded', 'true');
+  await expect(details).toHaveAttribute('aria-expanded', 'false');
+  await expect(detailsValue).toHaveText('false');
+  await expect(historyValue).toHaveText('false');
+  await expect(historyEvent).toHaveText('true');
+  await expect(form.getByLabel('History touched')).toHaveText('false');
+  await programmatic.focus();
+  await expect(historyValue).toHaveText('true');
+  await expect(form.getByLabel('History touched')).toHaveText('true');
+
+  await details.click();
+  await expect(historyValue).toHaveText('false');
+  await expect(historyEvent).toHaveText('false');
+  await programmatic.focus();
+  await expect(detailsValue).toHaveText('true');
+  await form.getByRole('button', { name: 'Reset disclosures' }).click();
+  await expect(detailsValue).toHaveText('(null)');
+  await expect(historyValue).toHaveText('(null)');
+  await expect(details).toHaveAttribute('aria-expanded', 'false');
+  await expect(history).toHaveAttribute('aria-expanded', 'false');
+  await programmatic.click();
+  await expect(history).toHaveAttribute('aria-expanded', 'true');
+  await expect(historyEvent).toHaveText('false');
+
+  await form.getByRole('button', { name: 'Disable history' }).click();
+  await expect(history).toBeDisabled();
+  await details.click();
+  await programmatic.focus();
+  await expect(historyValue).toHaveText('true');
+  await expect(history).toHaveAttribute('aria-expanded', 'true');
+  await expect(detailsValue).toHaveText('true');
+  await form.getByRole('button', { name: 'Enable history' }).click();
+  await expect(history).toBeEnabled();
+  await expect(unavailable).toBeDisabled();
+
+  await form.getByRole('button', { name: 'Allow multiple panels' }).click();
+  await history.click();
+  await programmatic.focus();
+  await expect(historyValue).toHaveText('false');
+  await history.click();
+  await programmatic.focus();
+  await expect(historyValue).toHaveText('true');
+  await expect(detailsValue).toHaveText('true');
+
+  const standalone = page.getByRole('region', { name: 'Standalone disclosure' });
+  const notes = standalone.getByRole('button', { name: 'Notes' });
+  await notes.press('Enter');
+  await expect(notes).toHaveAttribute('aria-expanded', 'true');
+  await expect(standalone.getByLabel('Standalone panel value')).toHaveText('true');
+});
+
+test('binds NCheckbox to a boolean Reactive Forms control with requiredTrue', async ({ page }) => {
+  const form = page.getByRole('form', { name: 'Checkout form' });
+  const checkbox = form.getByRole('checkbox', { name: 'Accept terms' });
+  const value = form.getByLabel('Terms form value');
+  const valid = form.getByLabel('Terms valid');
+  const touched = form.getByLabel('Terms touched');
+  const edits = form.getByLabel('Terms edit count');
+  const set = form.getByRole('button', { name: 'Set terms', exact: true });
+
+  await expect(checkbox).not.toBeChecked();
+  await expect(valid).toHaveText('false');
+  await checkbox.press('Space');
+  await expect(checkbox).toBeChecked();
+  await expect(value).toHaveText('false');
+  await expect(touched).toHaveText('false');
+  await expect(edits).toHaveText('1');
+  await set.focus();
+  await expect(value).toHaveText('true');
+  await expect(valid).toHaveText('true');
+  await expect(touched).toHaveText('true');
+
+  await form.getByText('Accept terms', { exact: true }).click();
+  await expect(checkbox).not.toBeChecked();
+  await set.focus();
+  await expect(value).toHaveText('false');
+  await expect(edits).toHaveText('2');
+
+  await set.click();
+  await expect(checkbox).toBeChecked();
+  await expect(edits).toHaveText('2');
+  await form.getByRole('button', { name: 'Disable terms' }).click();
+  await expect(checkbox).toBeDisabled();
+  await form.getByText('Accept terms', { exact: true }).click({ force: true });
+  await expect(value).toHaveText('true');
+  await form.getByRole('button', { name: 'Enable terms' }).click();
+  await expect(checkbox).toBeEnabled();
+
+  await form.getByRole('button', { name: 'Reset terms' }).click();
+  await expect(checkbox).not.toBeChecked();
+  await expect(valid).toHaveText('false');
+  await expect(touched).toHaveText('false');
+  await expect(edits).toHaveText('2');
+
+  const standalone = page.getByRole('region', { name: 'Standalone choices' });
+  await standalone.getByRole('checkbox', { name: 'Remember options' }).check();
+  await expect(standalone.getByLabel('Remember value')).toHaveText('true');
+});
+
+test('binds NRadioGroup to Reactive Forms with native keyboard navigation and isolated groups', async ({ page }) => {
+  const form = page.getByRole('form', { name: 'Checkout form' });
+  const group = form.getByRole('group', { name: 'Delivery method' });
+  const receipt = form.getByRole('group', { name: 'Receipt format' });
+  const standard = group.getByRole('radio', { name: 'Standard' });
+  const pickup = group.getByRole('radio', { name: 'Pickup' });
+  const express = group.getByRole('radio', { name: 'Express' });
+  const printed = receipt.getByRole('radio', { name: 'Printed' });
+  const value = form.getByLabel('Delivery form value');
+  const touched = form.getByLabel('Delivery touched');
+  const event = form.getByLabel('Delivery event');
+  const valid = form.getByLabel('Delivery valid');
+  const set = form.getByRole('button', { name: 'Set delivery', exact: true });
+
+  await expect(standard).toBeChecked();
+  await expect(printed).toBeChecked();
+  await expect(express).toBeDisabled();
+  await expect(valid).toHaveText('true');
+  await standard.press('ArrowDown');
+  await expect(pickup).toBeFocused();
+  await expect(pickup).toBeChecked();
+  await expect(standard).not.toBeChecked();
+  await expect(printed).toBeChecked();
+  await expect(value).toHaveText('0');
+  await expect(touched).toHaveText('false');
+  await expect(event).toHaveText('1');
+  await set.focus();
+  await expect(value).toHaveText('1');
+  await expect(form.getByLabel('Delivery value type')).toHaveText('number');
+  await expect(touched).toHaveText('true');
+
+  await set.click();
+  await expect(standard).toBeChecked();
+  await expect(event).toHaveText('1');
+  await form.getByRole('button', { name: 'Disable delivery' }).click();
+  await expect(standard).toBeDisabled();
+  await expect(pickup).toBeDisabled();
+  await expect(printed).toBeEnabled();
+  await form.getByRole('button', { name: 'Enable delivery' }).click();
+  await expect(pickup).toBeEnabled();
+  await expect(express).toBeDisabled();
+
+  await form.getByRole('button', { name: 'Reset delivery' }).click();
+  await expect(group.getByRole('radio', { checked: true })).toHaveCount(0);
+  await expect(value).toHaveText('(none)');
+  await expect(valid).toHaveText('false');
+  await expect(event).toHaveText('1');
+  await expect(printed).toBeChecked();
+  await form.evaluate((element: HTMLFormElement) => element.reset());
+  await expect(printed).toBeChecked();
+  await expect(group.getByRole('radio', { checked: true })).toHaveCount(0);
+
+  const standalone = page.getByRole('group', { name: 'Preferred receipt' });
+  await expect(standalone.getByRole('radio', { name: 'Email' })).toBeChecked();
+  await standalone.getByRole('radio', { name: 'Printed' }).check();
+  await expect(page.getByLabel('Preferred receipt value')).toHaveText('false');
+});
+
+for (const kind of ['dialog', 'drawer']) {
+  test(`${kind} emits and completes when closed explicitly or by history navigation`, async ({
+    page,
+  }) => {
+    const events = page.getByLabel('Overlay events');
+    const open = page.getByRole('button', { name: `Open ${kind}` });
+    const panel = page.getByRole('dialog', { name: `Test ${kind}` });
+
+    await open.click();
+    await panel.getByRole('button', { name: 'Accept' }).click();
+    await expect(panel).toHaveCount(0);
+    await expect(events).toHaveText('closed: accepted | complete');
+
+    await page.evaluate(() => history.pushState({}, '', '#overlay'));
+    await open.click();
+    await expect(panel).toBeVisible();
+    await page.goBack();
+    await expect(panel).toHaveCount(0);
+    await expect(events).toHaveText('closed: undefined | complete');
+  });
+}
+
+test('selects a date and a range with the keyboard', async ({ page }) => {
+  const single = page.getByRole('region', { name: 'Single date' });
+  await single.getByRole('button', { name: 'Previous month' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(
+    single.getByRole('button', { name: 'Next month' }),
+  ).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(
+    single.getByRole('button', { name: 'Saturday, January 31, 2026' }),
+  ).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  const february = single.getByRole('grid', { name: 'February 2026' });
+  const februaryFirst = february.getByRole('button', {
+    name: 'Sunday, February 1, 2026',
+  });
+  await expect(februaryFirst).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(
+    february.getByRole('gridcell', { selected: true }),
+  ).toContainText('1');
+  await expect(february.locator('button[tabindex="0"]')).toHaveCount(1);
+
+  const range = page.getByRole('region', { name: 'Date range' });
+  await range.getByRole('button', { name: 'Next month' }).focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Space');
+  await page.keyboard.press('ArrowRight');
+  await expect(
+    range.getByRole('button', { name: 'Sunday, February 1, 2026' }),
+  ).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(range.getByRole('gridcell', { selected: true })).toHaveText('1');
+  await page.keyboard.press('ArrowLeft');
+  await expect(range.getByRole('grid', { name: 'January 2026' })).toBeVisible();
+  await expect(range.getByRole('gridcell', { selected: true })).toHaveText([
+    '31',
+    '1',
+  ]);
+});
+
+test('navigates the named NDatePicker grid across short months and leap years', async ({ page }) => {
+  const single = page.getByRole('region', { name: 'Single date' });
+  const initial = single.getByRole('grid', { name: 'Appointment January 2026', exact: true });
+  const today = initial.getByRole('button', { name: 'Saturday, January 31, 2026' });
+  await expect(today).toHaveAttribute('aria-current', 'date');
+  await expect(initial).toHaveAccessibleDescription(/Page Up or Page Down.*Choose a date/);
+  await today.focus();
+
+  await page.keyboard.press('PageDown');
+  const february = single.getByRole('grid', { name: 'Appointment February 2026', exact: true });
+  const last = february.getByRole('button', { name: 'Saturday, February 28, 2026' });
+  await expect(last).toBeFocused();
+  await expect(february.getByRole('gridcell', { selected: true })).toHaveCount(0);
+  await page.keyboard.press('Home');
+  await expect(february.getByRole('button', { name: 'Sunday, February 22, 2026' })).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(last).toBeFocused();
+
+  await page.keyboard.press('Shift+PageDown');
+  const shortDay = single.getByRole('button', { name: 'Sunday, February 28, 2027' });
+  await expect(shortDay).toBeFocused();
+  await page.keyboard.press('Shift+PageDown');
+  await expect(single.getByRole('button', { name: 'Monday, February 28, 2028' })).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(single.getByRole('button', { name: 'Tuesday, February 29, 2028' })).toBeFocused();
+  await page.keyboard.press('Shift+PageUp');
+  await expect(shortDay).toBeFocused();
+  await expect(single.getByRole('status')).toHaveText('Choose a date.');
+
+  await page.keyboard.press('Enter');
+  await expect(single.getByRole('status')).toHaveText('Selected date: Sunday, February 28, 2027.');
+  await expect(single.getByRole('gridcell', { selected: true })).toHaveText('28');
+  await expect(single.getByRole('grid').locator('button[tabindex="0"]')).toHaveCount(1);
+});
+
+test('exposes range endpoints and preserves pending changes across calendar navigation', async ({ page }) => {
+  const section = page.getByRole('region', { name: 'Range control' });
+  const january = section.getByRole('grid', { name: 'Report dates January 2026', exact: true });
+  const value = section.getByLabel('Range value');
+  const touched = section.getByLabel('Range touched');
+  const start = january.getByRole('button', { name: 'Friday, January 30, 2026' });
+  await expect(january).toHaveAttribute('aria-multiselectable', 'true');
+  await expect(start).toHaveAccessibleDescription('Range start');
+  await expect(january).toHaveAccessibleDescription(/Choose an end date/);
+  await start.focus();
+
+  await page.keyboard.press('PageDown');
+  await expect(section.getByRole('button', { name: 'Saturday, February 28, 2026' })).toBeFocused();
+  await page.keyboard.press('PageUp');
+  await expect(section.getByRole('button', { name: 'Wednesday, January 28, 2026' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  const february = section.getByRole('grid', { name: 'Report dates February 2026', exact: true });
+  const end = february.getByRole('button', { name: 'Wednesday, February 4, 2026' });
+  await expect(end).toBeFocused();
+  await expect(touched).toHaveText('false');
+  await page.keyboard.press('Space');
+  await expect(end).toHaveAccessibleDescription('Range end');
+  await expect(section.locator('n-datepicker').getByRole('status')).toHaveText('Selected range: Friday, January 30, 2026 to Wednesday, February 4, 2026.');
+  await expect(value).toHaveText(/2026-01-30.*\(null\)/);
+
+  await page.keyboard.press('ArrowLeft');
+  const inside = february.getByRole('button', { name: 'Tuesday, February 3, 2026' });
+  await expect(inside).toBeFocused();
+  await expect(inside).toHaveAccessibleDescription('Inside selected range');
+  await expect(inside.locator('..')).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Home');
+  await expect(february.getByRole('button', { name: 'Sunday, February 1, 2026' })).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(january.getByRole('button', { name: 'Saturday, January 31, 2026' })).toBeFocused();
+  await expect(touched).toHaveText('false');
+  await expect(value).toHaveText(/2026-01-30.*\(null\)/);
+
+  await page.keyboard.press('Tab');
+  await expect(section.getByRole('button', { name: 'Today' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(section.getByRole('button', { name: 'Apply' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(section.getByLabel('Applied range')).toHaveText(/2026-01-30.*2026-02-04/);
+  await expect(touched).toHaveText('false');
+  await page.keyboard.press('Tab');
+  await expect(section.getByRole('button', { name: 'Reset range' })).toBeFocused();
+  await expect(value).toHaveText(/2026-01-30.*2026-02-04/);
+  await expect(touched).toHaveText('true');
+});
+
+test('updates and disposes a chart and follows the system theme', async ({
+  page,
+}) => {
+  const errors: Error[] = [];
+  page.on('pageerror', (error) => errors.push(error));
+  const root = page.locator('html');
+  await expect(root).toHaveAttribute('data-n-theme', 'dark');
+  await expect(root).toHaveCSS('--n-surface-1', '#0f0f1c');
+  await page.getByRole('button', { name: 'Toggle chart' }).click();
+  const chart = page.locator('.n-echarts__container');
+  await expect(chart).toHaveAttribute('aria-label', 'Initial chart');
+  const instance = await chart.getAttribute('_echarts_instance_');
+  expect(instance).toBeTruthy();
+
+  await page.getByRole('button', { name: 'Update chart' }).click();
+  await expect(chart).toHaveAttribute('aria-label', 'Updated chart');
+  await expect(chart).toHaveAttribute('_echarts_instance_', instance!);
+
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(root).toHaveAttribute('data-n-theme', 'light');
+  await expect(chart).toHaveAttribute('_echarts_instance_', /\S/);
+  await expect(chart).not.toHaveAttribute('_echarts_instance_', instance!);
+  await expect(chart).toHaveAttribute('aria-label', 'Updated chart');
+
+  const container = await chart.elementHandle();
+  await page.getByRole('button', { name: 'Toggle chart' }).click();
+  await expect(chart).toHaveCount(0);
+  expect(await container!.getAttribute('_echarts_instance_')).toBeFalsy();
+
+  await page.getByRole('button', { name: 'Light theme' }).click();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(root).toHaveAttribute('data-n-theme', 'light');
+  await page.getByRole('button', { name: 'System theme' }).click();
+  await expect(root).toHaveAttribute('data-n-theme', 'dark');
+  expect(errors).toEqual([]);
+});
+
+test('does not initialize a chart removed while the module is loading', async ({
+  page,
+}) => {
+  const errors: Error[] = [];
+  page.on('pageerror', (error) => errors.push(error));
+  const requestStarted = Promise.withResolvers<void>();
+  const releaseRequest = Promise.withResolvers<void>();
+  await page.route(`${origin}/**/*.js`, async (route) => {
+    requestStarted.resolve();
+    await releaseRequest.promise;
+    await route.fallback();
+  });
+
+  const toggle = page.getByRole('button', { name: 'Toggle chart' });
+  const chart = page.locator('.n-echarts__container');
+  try {
+    await toggle.click();
+    const discarded = await chart.elementHandle();
+    await requestStarted.promise;
+    await toggle.click();
+    await expect(chart).toHaveCount(0);
+
+    releaseRequest.resolve();
+    await toggle.click();
+    await expect(chart).toHaveAttribute('aria-label', 'Initial chart');
+    expect(await discarded!.getAttribute('_echarts_instance_')).toBeFalsy();
+    expect(
+      await discarded!.evaluate((element) => element.childElementCount),
+    ).toBe(0);
+    expect(errors).toEqual([]);
+  } finally {
+    releaseRequest.resolve();
+  }
+});

@@ -23,6 +23,7 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 
 | Input         | Type                  | Default     | Description                                |
 | ------------- | --------------------- | ----------- | ------------------------------------------ |
+| `label`       | `string`              | `''`        | Visible label associated with the input.   |
 | `placeholder` | `string`              | `''`        | Input placeholder text.                    |
 | `suggestions` | `any[]`               | `[]`        | Items shown in the suggestion list.        |
 | `field`       | `string \| undefined` | `undefined` | Object property used as the display label. |
@@ -37,7 +38,8 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 
 ```html
 <n-autocomplete
-  placeholder="Search projects"
+  label="Project"
+  placeholder="Type a project name"
   [suggestions]="projectSuggestions"
   field="name"
   [(value)]="selectedProject"
@@ -45,6 +47,31 @@ Per-component subpath imports are not part of the published export map in `0.1.2
   (select)="openProject($event)"
 />
 ```
+
+## Reactive Forms
+
+Import `ReactiveFormsModule` and bind the field with `[formControl]` or `formControlName`.
+
+```ts
+readonly project = new FormControl<string | { name: string } | null>(null);
+```
+
+```html
+<n-autocomplete
+  label="Project"
+  placeholder="Type a project name"
+  [suggestions]="projectSuggestions"
+  field="name"
+  [formControl]="project"
+  (completeMethod)="loadProjects($event)"
+/>
+```
+
+Typing supplies a string. Choosing a suggestion supplies the original item and uses `field` to display its label. A reset to `null` clears the input. Programmatic writes update the field without emitting `valueChange`, `completeMethod`, or `select`. Standalone consumers can continue using `[(value)]` and the same events.
+
+## Keyboard and screen readers
+
+Use `label` to give the field a visible name. The combobox exposes the suggestion list and its active option while focus stays on the text input. Arrow keys open or navigate the suggestions, Enter accepts the active option, and Escape dismisses the list while keeping the typed value. See the [WAI-ARIA combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/).
 
 ## Notes
 

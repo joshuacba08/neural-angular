@@ -46,10 +46,10 @@ export class NAccordion {
       // Close all other tabs
       this.tabs.forEach((tab) => {
         if (tab !== toggledTab) {
-          tab.selected.set(false);
+          tab.applySelection(false, true);
         }
       });
     }
-    toggledTab.selected.set(nextState);
+    toggledTab.applySelection(nextState);
   }
 }

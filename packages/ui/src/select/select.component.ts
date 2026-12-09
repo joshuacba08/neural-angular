@@ -1,6 +1,28 @@
-import { CdkConnectedOverlay, CdkOverlayOrigin, type ConnectedPosition } from '@angular/cdk/overlay';
-import { booleanAttribute, Component, computed, input, output, signal } from '@angular/core';
+import {
+  CdkConnectedOverlay,
+  CdkOverlayOrigin,
+  type ConnectedPosition,
+} from '@angular/cdk/overlay';
+import {
+  afterRenderEffect,
+  APP_ID,
+  booleanAttribute,
+  Component,
+  computed,
+  forwardRef,
+  inject,
+  InjectionToken,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import {
+  OptionTypeahead,
+  type OptionTypeaheadEvent,
+} from '../forms/option-typeahead.js';
 import { NIcon } from '../icon/icon.component.js';
 import type { NSelectOption, NSelectSize } from './select.types.js';
 
@@ -12,19 +34,30 @@ type NSelectTriggerLike = {
   getBoundingClientRect(): {
     width: number;
   };
+  focus?(): void;
 };
 
-type NSelectKeyboardEventLike = {
-  key?: string;
+type NSelectKeyboardEventLike = OptionTypeaheadEvent & {
   preventDefault?: () => void;
+  stopPropagation?: () => void;
 };
 
-let nextSelectId = 0;
+const SELECT_IDS = new InjectionToken('Neural select IDs', {
+  providedIn: 'root',
+  factory: () => ({ next: 0 }),
+});
 
 @Component({
   selector: 'n-select',
   standalone: true,
   imports: [CdkConnectedOverlay, CdkOverlayOrigin, NIcon],
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => NSelect),
+      multi: true,
+    },
+  ],
   template: `
     <div
       class="n-select-field"
@@ -33,30 +66,42 @@ let nextSelectId = 0;
       [class.n-select-field--lg]="size() === 'lg'"
       [class.n-select-field--open]="open()"
       [class.n-select-field--invalid]="!!error()"
-      [class.n-select-field--disabled]="disabled()"
+      [class.n-select-field--disabled]="isDisabled()"
     >
       @if (label()) {
-        <label class="n-select-field__label" [id]="labelId" [for]="triggerId">{{ label() }}</label>
+        <label class="n-select-field__label" [id]="labelId" [for]="triggerId">{{
+          label()
+        }}</label>
       }
 
-      <div class="n-select-field__shell" cdkOverlayOrigin #origin="cdkOverlayOrigin">
+      <div
+        class="n-select-field__shell"
+        cdkOverlayOrigin
+        #origin="cdkOverlayOrigin"
+      >
         <button
           #trigger
           type="button"
           class="n-select-field__control"
           [id]="triggerId"
           role="combobox"
-          [disabled]="disabled()"
-          [attr.aria-controls]="listboxId"
+          [disabled]="isDisabled()"
+          [attr.aria-controls]="open() ? listboxId : null"
           [attr.aria-describedby]="descriptionId()"
           [attr.aria-expanded]="open()"
           [attr.aria-haspopup]="'listbox'"
           [attr.aria-invalid]="error() ? 'true' : null"
           [attr.aria-labelledby]="label() ? labelId : null"
+          [attr.aria-label]="
+            !label() && !displayLabel() ? 'Select an option' : null
+          "
           [attr.aria-required]="required() ? 'true' : null"
-          [attr.aria-activedescendant]="open() && activeIndex() >= 0 ? optionId(activeIndex()) : null"
+          [attr.aria-activedescendant]="
+            open() && activeIndex() >= 0 ? optionId(activeIndex()) : null
+          "
           (click)="toggleOpen(trigger)"
           (keydown)="handleTriggerKeydown($event, trigger)"
+          (blur)="handleBlur()"
         >
           <span
             class="n-select-field__value"
@@ -64,7 +109,12 @@ let nextSelectId = 0;
           >
             {{ displayLabel() }}
           </span>
-          <n-icon class="n-select-field__icon" name="chevron-down" size="sm" />
+          <n-icon
+            class="n-select-field__icon"
+            name="chevron-down"
+            size="sm"
+            aria-hidden="true"
+          />
         </button>
       </div>
 
@@ -82,11 +132,18 @@ let nextSelectId = 0;
           class="n-select-field__panel"
           [id]="listboxId"
           role="listbox"
+          [attr.aria-labelledby]="label() ? labelId : null"
+          [attr.aria-label]="label() ? null : placeholder() || 'Options'"
           [style.width.px]="panelWidth()"
         >
-          @for (option of resolvedOptions(); track option.value; let index = $index) {
+          @for (
+            option of resolvedOptions();
+            track option.value;
+            let index = $index
+          ) {
             <button
               type="button"
+              tabindex="-1"
               class="n-select-field__option"
               [id]="optionId(index)"
               role="option"
@@ -95,12 +152,13 @@ let nextSelectId = 0;
               [class.n-select-field__option--selected]="isSelected(option)"
               [class.n-select-field__option--placeholder]="option.placeholder"
               [attr.aria-selected]="isSelected(option)"
+              (mousedown)="$event.preventDefault()"
               (click)="selectOption(option)"
-              (pointerenter)="setActiveIndex(index)"
+              (pointermove)="setActiveIndex(index)"
             >
               <span>{{ option.label }}</span>
               @if (isSelected(option) && !option.placeholder) {
-                <n-icon name="check" size="xs" />
+                <n-icon name="check" size="xs" aria-hidden="true" />
               }
             </button>
           }
@@ -108,7 +166,10 @@ let nextSelectId = 0;
       </ng-template>
 
       @if (error()) {
-        <p class="n-select-field__message n-select-field__message--error" [id]="messageId">
+        <p
+          class="n-select-field__message n-select-field__message--error"
+          [id]="messageId"
+        >
           {{ error() }}
         </p>
       } @else if (hint()) {
@@ -262,6 +323,11 @@ let nextSelectId = 0;
         background: rgba(255, 255, 255, 0.05);
       }
 
+      .n-select-field__option--active {
+        outline: 2px solid var(--n-color-primary);
+        outline-offset: -2px;
+      }
+
       .n-select-field__option--selected {
         background: color-mix(in srgb, var(--n-color-primary) 14%, transparent);
         color: var(--n-color-primary-light);
@@ -284,7 +350,11 @@ let nextSelectId = 0;
           linear-gradient(
               135deg,
               color-mix(in srgb, var(--n-color-danger) 70%, transparent),
-              color-mix(in srgb, var(--n-color-danger) 30%, var(--n-color-primary))
+              color-mix(
+                in srgb,
+                var(--n-color-danger) 30%,
+                var(--n-color-primary)
+              )
             )
             border-box;
       }
@@ -306,8 +376,8 @@ let nextSelectId = 0;
     `,
   ],
 })
-export class NSelect {
-  readonly selectId = `n-select-${++nextSelectId}`;
+export class NSelect implements ControlValueAccessor {
+  readonly selectId = `n-select-${inject(APP_ID)}-${++inject(SELECT_IDS).next}`;
   readonly triggerId = `${this.selectId}-trigger`;
   readonly labelId = `${this.selectId}-label`;
   readonly listboxId = `${this.selectId}-listbox`;
@@ -340,13 +410,44 @@ export class NSelect {
   readonly required = input(false, { transform: booleanAttribute });
   readonly valueChange = output<string>();
 
-  private readonly activeIndexState = signal(-1);
+  private readonly overlay = viewChild(CdkConnectedOverlay);
+  private readonly typeahead = new OptionTypeahead();
+  private readonly activeOptionState = signal<
+    NResolvedSelectOption | undefined
+  >(undefined);
   private readonly openState = signal(false);
   private readonly panelWidthState = signal(0);
+  private readonly formValue = signal<string | null | undefined>(undefined);
+  private readonly formDisabled = signal(false);
+  private readonly currentValue = computed(() => {
+    const formValue = this.formValue();
+    return formValue === undefined ? this.value() : formValue;
+  });
+  private onChange: (value: string) => void = () => {};
+  protected onTouched: () => void = () => {};
+  protected readonly isDisabled = computed(
+    () => this.disabled() || this.formDisabled(),
+  );
 
-  readonly open = this.openState.asReadonly();
+  readonly open = computed(
+    () =>
+      this.openState() &&
+      !this.isDisabled() &&
+      this.resolvedOptions().length > 0,
+  );
   readonly panelWidth = this.panelWidthState.asReadonly();
-  readonly activeIndex = this.activeIndexState.asReadonly();
+  readonly activeIndex = computed(() => {
+    const active = this.activeOptionState();
+    const index = active
+      ? this.resolvedOptions().findIndex(
+          (option) =>
+            !option.disabled &&
+            option.value === active.value &&
+            option.placeholder === active.placeholder,
+        )
+      : -1;
+    return index < 0 && this.open() ? this.initialActiveIndex() : index;
+  });
   readonly resolvedOptions = computed<readonly NResolvedSelectOption[]>(() => {
     const items: NResolvedSelectOption[] = [];
 
@@ -364,14 +465,14 @@ export class NSelect {
     return items;
   });
   readonly selectedIndex = computed(() =>
-    this.resolvedOptions().findIndex((option) => option.value === this.value()),
+    this.resolvedOptions().findIndex((option) => this.isSelected(option)),
   );
   readonly selectedOption = computed(() => {
     const index = this.selectedIndex();
     return index >= 0 ? this.resolvedOptions()[index] : undefined;
   });
   readonly showPlaceholder = computed(
-    () => this.value() === '' && !!this.placeholder(),
+    () => !this.currentValue() && !!this.placeholder(),
   );
   readonly displayLabel = computed(() => {
     if (this.selectedOption()) {
@@ -382,8 +483,35 @@ export class NSelect {
       return this.placeholder()!;
     }
 
-    return this.options()[0]?.label ?? '';
+    return this.formValue() === undefined
+      ? (this.options()[0]?.label ?? '')
+      : '';
   });
+
+  constructor() {
+    afterRenderEffect({
+      mixedReadWrite: () => this.scrollActiveOptionIntoView(),
+    });
+  }
+
+  writeValue(value: unknown): void {
+    this.formValue.set(typeof value === 'string' ? value : null);
+  }
+
+  registerOnChange(onChange: (value: string) => void): void {
+    this.onChange = onChange;
+  }
+
+  registerOnTouched(onTouched: () => void): void {
+    this.onTouched = onTouched;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.formDisabled.set(disabled);
+    if (disabled) {
+      this.close();
+    }
+  }
 
   descriptionId(): string | null {
     return this.error() || this.hint() ? this.messageId : null;
@@ -394,23 +522,21 @@ export class NSelect {
   }
 
   isSelected(option: NResolvedSelectOption): boolean {
-    return option.value === this.value();
+    const value = this.currentValue();
+    return value === null
+      ? option.placeholder === true
+      : option.value === value;
   }
 
   setActiveIndex(index: number): void {
-    if (index < 0 || index >= this.resolvedOptions().length) {
-      return;
+    const option = this.resolvedOptions()[index];
+    if (option && !option.disabled) {
+      this.activeOptionState.set(option);
     }
-
-    if (this.resolvedOptions()[index]?.disabled) {
-      return;
-    }
-
-    this.activeIndexState.set(index);
   }
 
   toggleOpen(trigger: NSelectTriggerLike): void {
-    if (this.disabled()) {
+    if (this.isDisabled()) {
       return;
     }
 
@@ -419,25 +545,39 @@ export class NSelect {
       return;
     }
 
+    trigger.focus?.();
     this.openMenu(trigger);
   }
 
   close(): void {
     this.openState.set(false);
-    this.activeIndexState.set(-1);
+    this.activeOptionState.set(undefined);
+    this.typeahead.reset();
+  }
+
+  protected handleBlur(): void {
+    this.close();
+    this.onTouched();
   }
 
   selectOption(option: NResolvedSelectOption): void {
-    if (option.disabled) {
+    if (option.disabled || this.isDisabled()) {
       return;
     }
 
+    if (this.formValue() !== undefined) {
+      this.formValue.set(option.value);
+      this.onChange(option.value);
+    }
     this.valueChange.emit(option.value);
     this.close();
   }
 
-  handleTriggerKeydown(event: NSelectKeyboardEventLike, trigger: NSelectTriggerLike): void {
-    if (this.disabled()) {
+  handleTriggerKeydown(
+    event: NSelectKeyboardEventLike,
+    trigger: NSelectTriggerLike,
+  ): void {
+    if (this.isDisabled() || event.isComposing) {
       return;
     }
 
@@ -458,6 +598,20 @@ export class NSelect {
           this.moveActive(-1);
         }
         break;
+      case 'Home':
+      case 'End': {
+        event.preventDefault?.();
+        const index =
+          event.key === 'Home'
+            ? this.firstEnabledIndex()
+            : this.lastEnabledIndex();
+        if (this.open()) {
+          this.setActiveIndex(index);
+        } else {
+          this.openMenu(trigger, index);
+        }
+        break;
+      }
       case 'Enter':
       case ' ':
         event.preventDefault?.();
@@ -470,6 +624,7 @@ export class NSelect {
       case 'Escape':
         if (this.open()) {
           event.preventDefault?.();
+          event.stopPropagation?.();
           this.close();
         }
         break;
@@ -477,21 +632,48 @@ export class NSelect {
         this.close();
         break;
       default:
+        this.searchOptions(event, trigger);
         break;
     }
   }
 
   private openMenu(trigger: NSelectTriggerLike, preferredIndex?: number): void {
+    if (this.resolvedOptions().length === 0) {
+      return;
+    }
     this.syncPanelWidth(trigger);
+    this.activeOptionState.set(
+      this.resolvedOptions()[preferredIndex ?? this.initialActiveIndex()],
+    );
     this.openState.set(true);
+  }
 
-    const fallbackIndex =
-      preferredIndex ??
-      (this.selectedIndex() >= 0 && !this.resolvedOptions()[this.selectedIndex()]?.disabled
-        ? this.selectedIndex()
-        : this.firstEnabledIndex());
+  private initialActiveIndex(): number {
+    const index = this.selectedIndex();
+    const selected = this.resolvedOptions()[index];
+    return selected && !selected.disabled ? index : this.firstEnabledIndex();
+  }
 
-    this.activeIndexState.set(fallbackIndex);
+  private searchOptions(
+    event: NSelectKeyboardEventLike,
+    trigger: NSelectTriggerLike,
+  ): void {
+    const index = this.typeahead.find(
+      event,
+      this.resolvedOptions(),
+      this.open() ? this.activeIndex() : -1,
+      (option) => option.label,
+      (option) => !!option.disabled,
+    );
+    if (index < 0) {
+      return;
+    }
+    event.preventDefault?.();
+    if (this.open()) {
+      this.setActiveIndex(index);
+    } else {
+      this.openMenu(trigger, index);
+    }
   }
 
   private selectActiveOption(): void {
@@ -515,20 +697,18 @@ export class NSelect {
     }
 
     let index = this.activeIndex();
-    const startIndex = index;
-
     if (index < 0) {
       index = step > 0 ? -1 : options.length;
     }
 
-    do {
+    for (let count = 0; count < options.length; count++) {
       index = (index + step + options.length) % options.length;
       const option = options[index];
       if (!option?.disabled) {
-        this.activeIndexState.set(index);
+        this.setActiveIndex(index);
         return;
       }
-    } while (index !== startIndex && options.length > 1);
+    }
   }
 
   private firstEnabledIndex(): number {
@@ -552,6 +732,30 @@ export class NSelect {
 
     if (nextWidth > 0) {
       this.panelWidthState.set(nextWidth);
+    }
+  }
+
+  private scrollActiveOptionIntoView(): void {
+    if (!this.open()) {
+      return;
+    }
+    const index = this.activeIndex();
+    const panel =
+      this.overlay()?.overlayRef?.overlayElement.querySelector<HTMLElement>(
+        '.n-select-field__panel',
+      );
+    const option = panel?.children.item(index);
+    if (!panel || !option) {
+      return;
+    }
+
+    const panelTop = panel.getBoundingClientRect().top + panel.clientTop;
+    const panelBottom = panelTop + panel.clientHeight;
+    const bounds = option.getBoundingClientRect();
+    if (bounds.top < panelTop) {
+      panel.scrollTop += bounds.top - panelTop;
+    } else if (bounds.bottom > panelBottom) {
+      panel.scrollTop += bounds.bottom - panelBottom;
     }
   }
 }

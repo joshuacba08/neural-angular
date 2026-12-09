@@ -1,21 +1,28 @@
-import { DOCUMENT } from '@angular/common';
 import {
   Component,
+  DestroyRef,
   ElementRef,
+  ErrorHandler,
   ViewChild,
   afterNextRender,
+  computed,
+  effect,
   inject,
   input,
-  effect,
-  DestroyRef,
+  signal,
 } from '@angular/core';
+import type { EChartsType } from 'echarts';
 import { NeuralThemeService } from '../theme/theme.service.js';
 
 @Component({
   selector: 'n-echarts',
   standalone: true,
   template: `
-    <div #chartContainer class="n-echarts__container" [style.height]="height()"></div>
+    <div
+      #chartContainer
+      class="n-echarts__container"
+      [style.height]="height()"
+    ></div>
   `,
   styles: [
     `
@@ -39,83 +46,58 @@ export class NECharts {
   chartContainer!: ElementRef<HTMLDivElement>;
 
   private readonly themeService = inject(NeuralThemeService);
-  private readonly document = inject(DOCUMENT);
-  private readonly destroyRef = inject(DestroyRef);
-
-  private chartInstance: any = null;
-  private resizeObserver: ResizeObserver | null = null;
-  private echartsModule: any = null;
+  private readonly resolvedTheme = computed(
+    () => this.theme() ?? this.themeService.resolvedTheme(),
+  );
+  private readonly echartsModule = signal<typeof import('echarts') | null>(
+    null,
+  );
+  private readonly chartInstance = signal<EChartsType | null>(null);
 
   constructor() {
-    afterNextRender(async () => {
-      this.echartsModule = await import('echarts');
-      this.initChart();
+    const destroyRef = inject(DestroyRef);
+    const errorHandler = inject(ErrorHandler);
 
-      effect(() => {
-        const opt = this.options();
-        if (this.chartInstance && opt) {
-          this.chartInstance.setOption(opt, true);
-        }
-      });
+    afterNextRender(() => {
+      void import('echarts').then(
+        (module) => {
+          if (!destroyRef.destroyed) {
+            this.echartsModule.set(module);
+          }
+        },
+        (error: unknown) => {
+          if (!destroyRef.destroyed) {
+            errorHandler.handleError(error);
+          }
+        },
+      );
+    });
 
-      effect(() => {
-        this.themeService.theme();
-        this.theme();
-        if (this.chartInstance) {
-          this.reinitChart();
-        }
-      });
-
-      if (typeof ResizeObserver !== 'undefined') {
-        this.resizeObserver = new ResizeObserver(() => {
-          this.chartInstance?.resize();
-        });
-        this.resizeObserver.observe(this.chartContainer.nativeElement);
+    effect((onCleanup) => {
+      const echarts = this.echartsModule();
+      if (!echarts) {
+        return;
       }
 
-      this.destroyRef.onDestroy(() => {
-        this.resizeObserver?.disconnect();
-        this.chartInstance?.dispose();
+      const container = this.chartContainer.nativeElement;
+      const chart = echarts.init(container, this.resolvedTheme());
+      const observer =
+        typeof ResizeObserver === 'undefined'
+          ? undefined
+          : new ResizeObserver(() => chart.resize());
+      onCleanup(() => {
+        observer?.disconnect();
+        chart.dispose();
       });
+      observer?.observe(container);
+      this.chartInstance.set(chart);
     });
-  }
 
-  private getResolvedTheme(): 'light' | 'dark' {
-    const inputTheme = this.theme();
-    if (inputTheme) {
-      return inputTheme;
-    }
-
-    const currentTheme = this.themeService.theme();
-    if (currentTheme !== 'system') {
-      return currentTheme as 'light' | 'dark';
-    }
-
-    const root = this.document.documentElement;
-    if (root.classList.contains('n-theme-light')) {
-      return 'light';
-    }
-    return 'dark';
-  }
-
-  private initChart(): void {
-    if (!this.echartsModule || !this.chartContainer) return;
-    const resolvedTheme = this.getResolvedTheme();
-
-    this.chartInstance = this.echartsModule.init(
-      this.chartContainer.nativeElement,
-      resolvedTheme
-    );
-
-    const opt = this.options();
-    if (opt) {
-      this.chartInstance.setOption(opt, true);
-    }
-  }
-
-  private reinitChart(): void {
-    if (!this.chartInstance || !this.echartsModule) return;
-    this.chartInstance.dispose();
-    this.initChart();
+    effect(() => {
+      const options = this.options();
+      if (options) {
+        this.chartInstance()?.setOption(options, true);
+      }
+    });
   }
 }

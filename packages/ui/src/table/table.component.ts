@@ -1,11 +1,27 @@
-import { Component, input, model, output, computed, Directive, TemplateRef, ContentChildren, QueryList } from '@angular/core';
+import {
+  Component,
+  computed,
+  ContentChildren,
+  Directive,
+  ElementRef,
+  forwardRef,
+  inject,
+  input,
+  model,
+  output,
+  QueryList,
+  signal,
+  TemplateRef,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 import { NEmptyState } from '../empty-state/empty-state.component.js';
 import { NIcon } from '../icon/icon.component.js';
 import type { NTableColumn, NTableDensity, NTableVariant, NTableSortEvent } from './table.types.js';
 
 type NTableRow = Record<string, any>;
+type NTableSelection = NTableRow | NTableRow[] | null;
 
 @Directive({
   selector: '[nTemplate]',
@@ -20,6 +36,14 @@ export class NTemplate {
   selector: 'n-table',
   standalone: true,
   imports: [CommonModule, NEmptyState, NIcon],
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => NTable),
+      multi: true,
+    },
+  ],
+  host: { '(focusout)': 'handleFocusOut($event)' },
   template: `
     <div
       class="n-table"
@@ -38,7 +62,9 @@ export class NTemplate {
                       <input
                         type="checkbox"
                         class="n-table__checkbox"
+                        aria-label="Select all rows"
                         [checked]="allSelected()"
+                        [disabled]="selectionDisabled()"
                         (change)="toggleAllRows($event)"
                       />
                     }
@@ -81,7 +107,10 @@ export class NTemplate {
                       <input
                         type="checkbox"
                         class="n-table__checkbox"
+                        [attr.aria-label]="'Select row ' + row[dataKey()]"
                         [checked]="isRowSelected(row)"
+                        [disabled]="selectionDisabled()"
+                        (click)="$event.stopPropagation()"
                         (change)="toggleRowSelection(row, $event)"
                       />
                     </td>
@@ -112,6 +141,7 @@ export class NTemplate {
 
             <div class="nn-pag">
               <button
+                type="button"
                 class="nn-pg"
                 [disabled]="first() === 0"
                 (click)="prevPage()"
@@ -125,6 +155,7 @@ export class NTemplate {
                   <span class="n-table__paginator-ellipsis">…</span>
                 } @else {
                   <button
+                    type="button"
                     class="nn-pg"
                     [class.on]="p === currentPage()"
                     (click)="goToPage(p)"
@@ -135,6 +166,7 @@ export class NTemplate {
               }
 
               <button
+                type="button"
                 class="nn-pg"
                 [disabled]="first() + rows() >= totalCount()"
                 (click)="nextPage()"
@@ -366,7 +398,7 @@ export class NTemplate {
     `,
   ],
 })
-export class NTable {
+export class NTable implements ControlValueAccessor {
   readonly columns = input<ReadonlyArray<NTableColumn<NTableRow>>>([]);
   readonly data = input<ReadonlyArray<NTableRow>>([]);
   readonly density = input<NTableDensity>('comfortable');
@@ -385,6 +417,17 @@ export class NTable {
   readonly selection = model<any[] | any>(null);
   readonly dataKey = input<string>('id');
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly formSelection = signal<NTableSelection | undefined>(undefined);
+  protected readonly selectionDisabled = signal(false);
+  private onChange: (value: NTableSelection) => void = () => {};
+  private onTouched: () => void = () => {};
+
+  private readonly currentSelection = computed<NTableSelection>(() => {
+    const selection = this.formSelection();
+    return selection === undefined ? this.selection() ?? null : selection;
+  });
+
   // Paginator
   readonly paginator = input(false);
   readonly rows = model<number>(10);
@@ -393,6 +436,31 @@ export class NTable {
   readonly rowsPerPageOptions = input<number[]>([10, 25, 50]);
 
   @ContentChildren(NTemplate) templates?: QueryList<NTemplate>;
+
+  writeValue(value: NTableSelection | undefined): void {
+    this.formSelection.set(Array.isArray(value) ? [...value] : value ?? null);
+  }
+
+  registerOnChange(onChange: (value: NTableSelection) => void): void {
+    this.onChange = onChange;
+  }
+
+  registerOnTouched(onTouched: () => void): void {
+    this.onTouched = onTouched;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.selectionDisabled.set(disabled);
+  }
+
+  protected handleFocusOut(event: FocusEvent): void {
+    if (
+      !this.selectionDisabled() &&
+      !this.host.nativeElement.contains(event.relatedTarget as Node | null)
+    ) {
+      this.onTouched();
+    }
+  }
 
   getCellTemplate(columnKey: string | keyof any): TemplateRef<any> | null {
     if (!this.templates) {
@@ -475,7 +543,7 @@ export class NTable {
     if (!list.length) {
       return false;
     }
-    const sel = this.selection();
+    const sel = this.currentSelection();
     if (!Array.isArray(sel)) {
       return false;
     }
@@ -529,43 +597,59 @@ export class NTable {
 
   // Selection helpers
   isRowSelected(row: NTableRow): boolean {
-    const sel = this.selection();
+    const sel = this.currentSelection();
     const key = this.dataKey();
     const rowKey = row[key];
 
     if (this.selectionMode() === 'multiple') {
       return Array.isArray(sel) ? sel.some((item) => item[key] === rowKey) : false;
     }
-    return sel ? sel[key] === rowKey : false;
+    return sel !== null && !Array.isArray(sel) && sel[key] === rowKey;
   }
 
   toggleRowSelection(row: NTableRow, event: Event): void {
     event.stopPropagation();
+    if (this.selectionDisabled()) {
+      return;
+    }
     const key = this.dataKey();
     const rowKey = row[key];
 
     if (this.selectionMode() === 'multiple') {
-      const current = Array.isArray(this.selection()) ? [...(this.selection() as any[])] : [];
+      const selection = this.currentSelection();
+      const current = Array.isArray(selection) ? [...selection] : [];
       const idx = current.findIndex((item) => item[key] === rowKey);
       if (idx === -1) {
         current.push(row);
       } else {
         current.splice(idx, 1);
       }
-      this.selection.set(current);
+      this.updateSelection(current);
     } else {
       const isSel = this.isRowSelected(row);
-      this.selection.set(isSel ? null : row);
+      this.updateSelection(isSel ? null : row);
     }
   }
 
   toggleAllRows(event: Event): void {
-    const checked = (event.target as HTMLInputElement).checked;
-    if (checked) {
-      this.selection.set([...this.data()]);
-    } else {
-      this.selection.set([]);
+    if (this.selectionDisabled()) {
+      return;
     }
+    const checked = (event.target as HTMLInputElement).checked;
+    this.updateSelection(checked ? [...this.data()] : []);
+  }
+
+  private updateSelection(selection: NTableSelection): void {
+    if (this.formSelection() !== undefined) {
+      this.formSelection.set(selection);
+      this.onChange(Array.isArray(selection) ? [...selection] : selection);
+      // Clicking the text of a row can select it without focusing a checkbox.
+      const host = this.host.nativeElement;
+      if (!host.contains(host.ownerDocument.activeElement)) {
+        this.onTouched();
+      }
+    }
+    this.selection.set(selection);
   }
 
   // Paginator actions

@@ -42,6 +42,20 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 </label>
 ```
 
+## Reactive Forms
+
+Import `ReactiveFormsModule` and bind a boolean control with `[formControl]` or `formControlName`.
+
+```ts
+readonly notifications = new FormControl(false, { nonNullable: true });
+```
+
+```html
+<n-switch [formControl]="notifications" />
+```
+
+A nullable control displays `null` as off. Blur marks the control as touched. A user toggle updates the form and emits `checkedChange`. Programmatic form writes update the switch without emitting that event. For standalone use, bind `[checked]` and handle `(checkedChange)`.
+
 ## Accessibility Notes
 
 - Pair switches with visible labels.

@@ -30,6 +30,13 @@
       "cache": true,
       "outputs": []
     },
+    "test-consumer": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "node tools/scripts/ui-external-consumer-check.mjs"
+      }
+    },
     "storybook": {
       "executor": "@storybook/angular:start-storybook",
       "options": {

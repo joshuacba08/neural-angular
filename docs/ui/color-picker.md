@@ -35,6 +35,20 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 <n-color-picker [(value)]="accentColor" (change)="previewAccent($event)" />
 ```
 
+## Reactive Forms
+
+Import `ReactiveFormsModule` and bind a string control with `[formControl]` or `formControlName`.
+
+```ts
+readonly accentColor = new FormControl<string | null>('4285F4');
+```
+
+```html
+<n-color-picker [formControl]="accentColor" />
+```
+
+Editing the hex field or selecting a swatch writes the hex string without `#`. A reset to `null` clears the field and selection. Focus can move between swatches and the hex field before the form marks the picker as touched. Programmatic writes update the display without emitting `valueChange` or `change`. Standalone consumers can continue using `[(value)]` and `(change)`.
+
 ## Notes
 
 - Store colors in a normalized format in application state.

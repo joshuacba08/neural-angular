@@ -71,6 +71,25 @@ interface NTableColumn<T = Record<string, unknown>> {
 </n-table>
 ```
 
+## Reactive Forms
+
+Import `ReactiveFormsModule` and use `[formControl]` or `formControlName` to bind row selection. In `single` mode the value is the selected row or `null`. In `multiple` mode selection changes yield an array of rows. The header checkbox selects all supplied rows, including those on other pages.
+
+```ts
+readonly selectedRows = new FormControl<AssetRow[]>([], { nonNullable: true });
+```
+
+```html
+<n-table
+  [columns]="columns"
+  [data]="rows"
+  selectionMode="multiple"
+  [formControl]="selectedRows"
+/>
+```
+
+Programmatic selection matches rows by `dataKey`, and a reset to `null` clears the checked rows. The form's disabled state applies to row selection, while sorting and pagination remain available. Standalone usage continues to support `[(selection)]`.
+
 ## Limitations
 
 `NTable` is not a full data grid. Advanced filtering, column resizing, virtual scroll, and server orchestration belong in the consuming app or a future table-focused iteration.

@@ -49,6 +49,20 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 />
 ```
 
+## Reactive Forms
+
+Import `ReactiveFormsModule` and bind a numeric control with `[formControl]` or `formControlName`.
+
+```ts
+readonly temperature = new FormControl<number | null>(0.5);
+```
+
+```html
+<n-slider label="Creativity" [min]="0" [max]="1" [step]="0.05" [formControl]="temperature" />
+```
+
+A reset to `null` displays `min`. A programmatic value outside the range or between steps displays the closest available position without writing it back to the form or emitting `valueChange`. User edits update the form with the selected number. Standalone consumers can continue using `[value]` and `(valueChange)`.
+
 ## Notes
 
 - Use `NInputNumber` when exact typed values are more important.

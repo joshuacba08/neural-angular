@@ -46,6 +46,20 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 />
 ```
 
+## Reactive Forms
+
+Import `ReactiveFormsModule` and bind a numeric control with `[formControl]` or `formControlName`.
+
+```ts
+readonly score = new FormControl<number | null>(null);
+```
+
+```html
+<n-rating ariaLabel="Review score" [formControl]="score" [showValue]="true" />
+```
+
+A reset to `null` displays zero stars. Selecting the current rating clears it by writing `0`, as in standalone use. Focus can move between stars before the form marks the control as touched. Programmatic writes update the rating without emitting `valueChange`. Standalone consumers can continue using `[value]` and `(valueChange)`.
+
 ## Accessibility Notes
 
 - Use a specific `ariaLabel` when multiple ratings appear on a page.

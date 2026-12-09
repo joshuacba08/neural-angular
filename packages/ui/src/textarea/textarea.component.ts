@@ -1,5 +1,17 @@
-import { booleanAttribute, Component, input, numberAttribute, output } from '@angular/core';
+import {
+  booleanAttribute,
+  Component,
+  computed,
+  ElementRef,
+  forwardRef,
+  input,
+  numberAttribute,
+  output,
+  viewChild,
+} from '@angular/core';
+import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { NativeTextValueAccessor } from '../forms/native-text-value-accessor.js';
 import type { NTextareaResize, NTextareaSize } from './textarea.types.js';
 
 let nextTextareaId = 0;
@@ -7,6 +19,13 @@ let nextTextareaId = 0;
 @Component({
   selector: 'n-textarea',
   standalone: true,
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => NTextarea),
+      multi: true,
+    },
+  ],
   template: `
     <div
       class="n-textarea-field"
@@ -14,32 +33,45 @@ let nextTextareaId = 0;
       [class.n-textarea-field--md]="size() === 'md'"
       [class.n-textarea-field--lg]="size() === 'lg'"
       [class.n-textarea-field--invalid]="!!error()"
-      [class.n-textarea-field--disabled]="disabled()"
+      [class.n-textarea-field--disabled]="isDisabled()"
     >
       @if (label()) {
-        <label class="n-textarea-field__label" [for]="textareaId">{{ label() }}</label>
+        <label class="n-textarea-field__label" [for]="textareaId">{{
+          label()
+        }}</label>
       }
 
       <textarea
+        #nativeTextarea
         class="n-textarea-field__control"
         [class.n-textarea-field__control--resize-none]="resize() === 'none'"
-        [class.n-textarea-field__control--resize-vertical]="resize() === 'vertical'"
-        [class.n-textarea-field__control--resize-horizontal]="resize() === 'horizontal'"
+        [class.n-textarea-field__control--resize-vertical]="
+          resize() === 'vertical'
+        "
+        [class.n-textarea-field__control--resize-horizontal]="
+          resize() === 'horizontal'
+        "
         [class.n-textarea-field__control--resize-both]="resize() === 'both'"
         [id]="textareaId"
-        [value]="value()"
+        [value]="displayValue()"
         [rows]="rows()"
         [placeholder]="placeholder()"
-        [disabled]="disabled()"
+        [disabled]="isDisabled()"
         [readOnly]="readonly()"
         [required]="required()"
         [attr.aria-invalid]="error() ? 'true' : null"
         [attr.aria-describedby]="descriptionId()"
         (input)="handleInput($event)"
+        (blur)="form.handleBlur()"
+        (compositionstart)="form.handleCompositionStart()"
+        (compositionend)="form.handleCompositionEnd($event)"
       ></textarea>
 
       @if (error()) {
-        <p class="n-textarea-field__message n-textarea-field__message--error" [id]="messageId">
+        <p
+          class="n-textarea-field__message n-textarea-field__message--error"
+          [id]="messageId"
+        >
           {{ error() }}
         </p>
       } @else if (hint()) {
@@ -149,7 +181,7 @@ let nextTextareaId = 0;
     `,
   ],
 })
-export class NTextarea {
+export class NTextarea implements ControlValueAccessor {
   readonly textareaId = `n-textarea-${++nextTextareaId}`;
   readonly messageId = `${this.textareaId}-message`;
 
@@ -166,13 +198,39 @@ export class NTextarea {
   readonly resize = input<NTextareaResize>('vertical');
   readonly valueChange = output<string>();
 
+  private readonly nativeTextarea =
+    viewChild<ElementRef<HTMLTextAreaElement>>('nativeTextarea');
+  protected readonly form = new NativeTextValueAccessor(
+    () => this.nativeTextarea()?.nativeElement,
+  );
+  protected readonly displayValue = computed(
+    () => this.form.value() ?? this.value(),
+  );
+  protected readonly isDisabled = computed(
+    () => this.disabled() || this.form.disabled(),
+  );
+
+  writeValue(value: unknown): void {
+    this.form.writeValue(value);
+  }
+
+  registerOnChange(onChange: (value: string) => void): void {
+    this.form.registerOnChange(onChange);
+  }
+
+  registerOnTouched(onTouched: () => void): void {
+    this.form.registerOnTouched(onTouched);
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.form.setDisabledState(disabled);
+  }
+
   descriptionId(): string | null {
     return this.error() || this.hint() ? this.messageId : null;
   }
 
   handleInput(event: Event): void {
-    const source = event as unknown as { target?: { value?: string } };
-
-    this.valueChange.emit(source.target?.value ?? '');
+    this.valueChange.emit(this.form.handleInput(event));
   }
 }

@@ -69,6 +69,7 @@
     },
     "typecheck": {
       "executor": "nx:run-commands",
+      "dependsOn": ["^typecheck"],
       "options": {
         "cwd": "apps/playground",
         "command": "tsc -p tsconfig.app.json --noEmit"

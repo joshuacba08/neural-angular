@@ -51,6 +51,23 @@ import { NTabs, NTabItem } from '@neuralangular/angular-ui';
 </n-tabs>
 ```
 
+## Reactive Forms
+
+Import `ReactiveFormsModule` and bind `NTabs` to a `FormControl<string | null>` using `[formControl]` or `formControlName`.
+
+```ts
+readonly layout = new FormControl('compact');
+```
+
+```html
+<n-tabs [formControl]="layout">
+  <n-tab-item value="compact" label="Compact" />
+  <n-tab-item value="spacious" label="Spacious" />
+</n-tabs>
+```
+
+The form value matches the selected item's `value`. A reset to `null` clears the selection, and an empty string can still select an item with `value=""`. Disabling the control disables all tabs. Programmatic writes update selection without emitting `valueChange`, and with `updateOn: 'blur'` a user change commits when focus leaves the tab list. Standalone usage continues to support `[value]`, `(valueChange)`, and `[(value)]`.
+
 ## Usage Notes
 
 - `NTabs` controls selection state only. It does not render tab panels.

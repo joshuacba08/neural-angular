@@ -1,8 +1,17 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
+import {
+  DestroyRef,
+  Injectable,
+  PLATFORM_ID,
+  inject,
+  signal,
+} from '@angular/core';
 
 import { NEURAL_THEME_CONFIG } from './theme-config.js';
-import type { NeuralResolvedThemeName, NeuralThemeName } from './theme.types.js';
+import type {
+  NeuralResolvedThemeName,
+  NeuralThemeName,
+} from './theme.types.js';
 
 @Injectable({ providedIn: 'root' })
 export class NeuralThemeService {
@@ -10,9 +19,26 @@ export class NeuralThemeService {
   private readonly document = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
-  private readonly themeState = signal<NeuralThemeName>(this.config.defaultTheme);
+  private readonly themeState = signal<NeuralThemeName>(
+    this.config.defaultTheme,
+  );
+  private readonly resolvedThemeState = signal<NeuralResolvedThemeName>(
+    this.config.defaultTheme === 'system' ? 'dark' : this.config.defaultTheme,
+  );
+  private systemPreference?: MediaQueryList;
 
   readonly theme = this.themeState.asReadonly();
+  readonly resolvedTheme = this.resolvedThemeState.asReadonly();
+
+  private readonly onSystemPreferenceChange = (
+    event: MediaQueryListEvent,
+  ): void => {
+    this.applyResolvedTheme(event.matches ? 'light' : 'dark');
+  };
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.stopWatchingSystemTheme());
+  }
 
   initialize(): void {
     const storedTheme = this.readStoredTheme();
@@ -29,32 +55,48 @@ export class NeuralThemeService {
 
   private applyTheme(theme: NeuralThemeName, persist: boolean): void {
     this.themeState.set(theme);
+    this.stopWatchingSystemTheme();
 
-    if (!this.isBrowser) {
-      return;
+    if (theme === 'system' && this.isBrowser) {
+      this.systemPreference = this.document.defaultView?.matchMedia?.(
+        '(prefers-color-scheme: light)',
+      );
+      this.systemPreference?.addEventListener(
+        'change',
+        this.onSystemPreferenceChange,
+      );
     }
 
-    const resolvedTheme = this.resolveTheme(theme);
-    const root = this.document.documentElement;
+    this.applyResolvedTheme(
+      theme === 'system'
+        ? this.systemPreference?.matches
+          ? 'light'
+          : 'dark'
+        : theme,
+    );
 
-    root.setAttribute('data-n-theme', resolvedTheme);
-    root.classList.toggle('n-theme-dark', resolvedTheme === 'dark');
-    root.classList.toggle('n-theme-light', resolvedTheme === 'light');
-
-    if (persist && this.config.storage) {
+    if (persist && this.isBrowser && this.config.storage) {
       this.writeStoredTheme(theme);
     }
   }
 
-  private resolveTheme(theme: NeuralThemeName): NeuralResolvedThemeName {
-    if (theme !== 'system') {
-      return theme;
+  private applyResolvedTheme(theme: NeuralResolvedThemeName): void {
+    this.resolvedThemeState.set(theme);
+    if (!this.isBrowser) {
+      return;
     }
+    const root = this.document.documentElement;
+    root.setAttribute('data-n-theme', theme);
+    root.classList.toggle('n-theme-dark', theme === 'dark');
+    root.classList.toggle('n-theme-light', theme === 'light');
+  }
 
-    const view = this.document.defaultView;
-    const prefersLight = view?.matchMedia?.('(prefers-color-scheme: light)').matches;
-
-    return prefersLight ? 'light' : 'dark';
+  private stopWatchingSystemTheme(): void {
+    this.systemPreference?.removeEventListener(
+      'change',
+      this.onSystemPreferenceChange,
+    );
+    this.systemPreference = undefined;
   }
 
   private readStoredTheme(): NeuralThemeName | null {
@@ -84,7 +126,9 @@ export class NeuralThemeService {
     }
   }
 
-  private isThemeName(value: string | null | undefined): value is NeuralThemeName {
+  private isThemeName(
+    value: string | null | undefined,
+  ): value is NeuralThemeName {
     return value === 'dark' || value === 'light' || value === 'system';
   }
 }

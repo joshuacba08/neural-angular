@@ -70,17 +70,33 @@ modelOptions: NSelectOption[] = [
 | ----------------- | -------------------------------------------------------- |
 | `ArrowDown`       | Opens the panel or moves to the next enabled option.     |
 | `ArrowUp`         | Opens the panel or moves to the previous enabled option. |
+| `Home` / `End`    | Opens the panel at the first or last enabled option, or moves there when already open. |
+| Printable characters | Moves to a matching enabled option, opening the panel when needed. |
 | `Enter` / `Space` | Opens the panel or selects the active option.            |
-| `Escape`          | Closes the panel.                                        |
-| `Tab`             | Closes the panel and lets focus continue.                |
+| `Escape`          | Closes the panel and keeps the current selection.        |
+| `Tab`             | Closes the panel and lets focus continue without selecting the active option. |
 
 ## Accessibility Notes
 
-- The trigger uses `role="combobox"` and references the listbox panel.
-- Options use `role="option"` and expose selection state.
+- Use `label` to name both the combobox and its popup for screen readers.
+- Focus stays on the trigger while it exposes the active option through `aria-activedescendant`. The panel scrolls to keep that option visible.
+- Each option exposes its selection and disabled state. Moving the active option leaves the current value intact. [WAI-ARIA select-only combobox example](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/)
 - Hint and error messages are connected with `aria-describedby`.
 - `error` sets `aria-invalid="true"`.
-- The component emits `valueChange`; it is not a ControlValueAccessor in `0.1.2`.
+
+## Reactive Forms
+
+Import `ReactiveFormsModule` and `NSelect` in the consuming component. Use `[formControl]` or `formControlName` to bind a string control.
+
+```ts
+readonly model = new FormControl('pro');
+```
+
+```html
+<n-select label="Model" placeholder="Select model" [options]="modelOptions" [formControl]="model" />
+```
+
+The form value matches an option by its string `value`. A reset to `null` clears the selection and shows the placeholder if provided. Blur marks the control as touched. Disable the control through the form to close the panel and prevent further interaction. Standalone use still supports `[value]` and `(valueChange)`, and `valueChange` reports user selections.
 
 ## Related Components
 

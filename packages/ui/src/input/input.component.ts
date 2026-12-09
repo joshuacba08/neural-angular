@@ -1,5 +1,16 @@
-import { booleanAttribute, Component, input, output } from '@angular/core';
+import {
+  booleanAttribute,
+  Component,
+  computed,
+  ElementRef,
+  forwardRef,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
+import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { NativeTextValueAccessor } from '../forms/native-text-value-accessor.js';
 import type { NInputSize, NInputVariant } from './input.types.js';
 
 let nextInputId = 0;
@@ -7,6 +18,13 @@ let nextInputId = 0;
 @Component({
   selector: 'n-input',
   standalone: true,
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => NInput),
+      multi: true,
+    },
+  ],
   template: `
     <div
       class="n-field"
@@ -16,24 +34,28 @@ let nextInputId = 0;
       [class.n-field--filled]="variant() === 'filled'"
       [class.n-field--ghost]="variant() === 'ghost'"
       [class.n-field--invalid]="!!error()"
-      [class.n-field--disabled]="disabled()"
+      [class.n-field--disabled]="isDisabled()"
     >
       @if (label()) {
         <label class="n-field__label" [for]="inputId">{{ label() }}</label>
       }
 
       <input
+        #nativeInput
         class="n-field__control"
         [id]="inputId"
         [type]="type()"
-        [value]="value()"
+        [value]="displayValue()"
         [placeholder]="placeholder()"
-        [disabled]="disabled()"
+        [disabled]="isDisabled()"
         [readOnly]="readonly()"
         [required]="required()"
         [attr.aria-invalid]="error() ? 'true' : null"
         [attr.aria-describedby]="descriptionId()"
         (input)="handleInput($event)"
+        (blur)="form.handleBlur()"
+        (compositionstart)="form.handleCompositionStart()"
+        (compositionend)="form.handleCompositionEnd($event)"
       />
 
       @if (error()) {
@@ -143,7 +165,7 @@ let nextInputId = 0;
     `,
   ],
 })
-export class NInput {
+export class NInput implements ControlValueAccessor {
   readonly inputId = `n-input-${++nextInputId}`;
   readonly messageId = `${this.inputId}-message`;
 
@@ -160,13 +182,40 @@ export class NInput {
   readonly required = input(false, { transform: booleanAttribute });
   readonly valueChange = output<string>();
 
+  private readonly nativeInput =
+    viewChild<ElementRef<HTMLInputElement>>('nativeInput');
+  protected readonly form = new NativeTextValueAccessor(
+    () => this.nativeInput()?.nativeElement,
+  );
+
+  protected readonly displayValue = computed(
+    () => this.form.value() ?? this.value(),
+  );
+  protected readonly isDisabled = computed(
+    () => this.disabled() || this.form.disabled(),
+  );
+
+  writeValue(value: unknown): void {
+    this.form.writeValue(value);
+  }
+
+  registerOnChange(onChange: (value: string) => void): void {
+    this.form.registerOnChange(onChange);
+  }
+
+  registerOnTouched(onTouched: () => void): void {
+    this.form.registerOnTouched(onTouched);
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.form.setDisabledState(disabled);
+  }
+
   descriptionId(): string | null {
     return this.error() || this.hint() ? this.messageId : null;
   }
 
   handleInput(event: Event): void {
-    const source = event as unknown as { target?: { value?: string } };
-
-    this.valueChange.emit(source.target?.value ?? '');
+    this.valueChange.emit(this.form.handleInput(event));
   }
 }

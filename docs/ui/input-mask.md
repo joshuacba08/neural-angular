@@ -31,6 +31,20 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 <input nInputMask="999-999" inputmode="numeric" aria-label="Invite code" />
 ```
 
+## Reactive Forms
+
+Import `ReactiveFormsModule` and `NInputMaskDirective` in the consuming component. Bind the native text input with `[formControl]` or `formControlName`.
+
+```ts
+readonly inviteCode = new FormControl<string | null>(null);
+```
+
+```html
+<input nInputMask="999-999" inputmode="numeric" aria-label="Invite code" [formControl]="inviteCode" />
+```
+
+User edits write the formatted string to the form, including any mask separators. A programmatic write formats the display and preserves the supplied form value. Resetting to `null` clears the input. An empty mask passes text through unchanged.
+
 ## Notes
 
 - Validate masked values on submit; a mask is not validation.

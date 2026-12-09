@@ -56,6 +56,23 @@ interface NPickListItem<T = any> {
 />
 ```
 
+## Reactive Forms
+
+Import `ReactiveFormsModule` and bind a control with the exported `NPickListValue<T>` type using `[formControl]` or `formControlName`. The value is an object containing both ordered arrays, `source` and `target`.
+
+```ts
+readonly steps = new FormControl<NPickListValue | null>({
+  source: [{ label: 'Enhance' }, { label: 'Export' }],
+  target: [],
+});
+```
+
+```html
+<n-pick-list [formControl]="steps" targetHeader="Pipeline" />
+```
+
+Transfers and reordering update both arrays together. Highlighting an item for transfer leaves the form value intact until the item is moved. Programmatic writes update both lists without emitting `sourceChange` or `targetChange`. A reset to `null` clears both panels. Standalone consumers can continue using `[source]`, `[target]`, and their corresponding change events.
+
 ## Notes
 
 - The component depends on Angular CDK drag-and-drop.

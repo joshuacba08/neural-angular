@@ -47,8 +47,11 @@ jobs:
       - name: Lint
         run: pnpm nx run-many -t lint --parallel=3
 
-      - name: Build @neural/angular-ui
-        run: pnpm nx run @neural/angular-ui:build
+      - name: Install Chromium for UI tests
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Verify UI package and npm consumer
+        run: pnpm nx run-many -t typecheck,test,test-consumer --projects @neural/angular-ui --parallel=1
 
       - name: Verify SSR and Vercel adapter
         run: |

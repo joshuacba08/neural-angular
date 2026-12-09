@@ -50,6 +50,24 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 </n-accordion>
 ```
 
+## Reactive Forms
+
+Import `ReactiveFormsModule` and bind an individual `NAccordionTab` to a `FormControl<boolean | null>` with `[formControl]` or `formControlName`.
+
+```ts
+readonly detailsOpen = new FormControl(false, { nonNullable: true });
+```
+
+```html
+<n-accordion>
+  <n-accordion-tab header="Details" [formControl]="detailsOpen">
+    Additional information about the current item.
+  </n-accordion-tab>
+</n-accordion>
+```
+
+`true` opens the panel, and `false` or `null` closes it. Programmatic writes affect the bound panel without emitting `selectedChange`. In a single-open accordion, opening a panel updates any sibling controls that close as a result. A panel disabled by the form retains its open state until enabled or written programmatically. Standalone usage continues to support `[(selected)]`.
+
 ## Notes
 
 - Use short `header` text so rows stay scannable.

@@ -1,53 +1,175 @@
-import { Component, input, model, output, signal } from '@angular/core';
+import {
+  APP_ID,
+  Component,
+  ElementRef,
+  InjectionToken,
+  Injector,
+  afterNextRender,
+  computed,
+  forwardRef,
+  inject,
+  input,
+  model,
+  output,
+  signal,
+} from '@angular/core';
+import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 import { NIcon } from '../icon/icon.component.js';
+
+type DatePickerRange = [Date | null, Date | null];
+type DatePickerValue = Date | DatePickerRange | null;
+
+const dateLabel = new Intl.DateTimeFormat('en', { dateStyle: 'full' });
+const dayOffsets: Readonly<Partial<Record<string, number>>> = {
+  ArrowLeft: -1,
+  ArrowRight: 1,
+  ArrowUp: -7,
+  ArrowDown: 7,
+};
+const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
+  providedIn: 'root',
+  factory: () => ({ next: 0 }),
+});
 
 @Component({
   selector: 'n-datepicker',
   standalone: true,
   imports: [NIcon],
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => NDatePicker),
+      multi: true,
+    },
+  ],
+  host: { '(focusout)': 'handleFocusOut($event)' },
   template: `
     <div class="n-datepicker">
+      @if (label()) {
+        <div class="n-datepicker__label" [id]="labelId">{{ label() }}</div>
+      }
       <!-- Calendar Header -->
       <div class="n-datepicker__header">
-        <button type="button" class="n-datepicker__nav-btn" (click)="prevMonth()">
-          <n-icon name="chevron-left" size="sm" />
+        <button
+          type="button"
+          class="n-datepicker__nav-btn"
+          aria-label="Previous month"
+          [disabled]="formDisabled()"
+          (click)="prevMonth()"
+        >
+          <n-icon name="chevron-left" size="sm" aria-hidden="true" />
         </button>
-        <span class="n-datepicker__title">{{ monthNames[currentMonth()] }} {{ currentYear() }}</span>
-        <button type="button" class="n-datepicker__nav-btn" (click)="nextMonth()">
-          <n-icon name="chevron-right" size="sm" />
+        <span
+          class="n-datepicker__title"
+          [id]="monthId"
+          aria-live="polite"
+          aria-atomic="true"
+          >{{ monthLabel() }}</span
+        >
+        <button
+          type="button"
+          class="n-datepicker__nav-btn"
+          aria-label="Next month"
+          [disabled]="formDisabled()"
+          (click)="nextMonth()"
+        >
+          <n-icon name="chevron-right" size="sm" aria-hidden="true" />
         </button>
       </div>
 
-      <!-- Calendar Grid -->
-      <div class="n-datepicker__grid">
-        <!-- Weekday Labels -->
-        @for (label of weekdayLabels; track label) {
-          <div class="n-datepicker__grid-label">{{ label }}</div>
-        }
+      <span class="n-datepicker__sr-only" [id]="helpId">
+        Use arrow keys to move by day or week, Home and End to move within a
+        week, and Page Up or Page Down to move by month. Hold Shift to move by
+        year. Press Enter or Space to select a date.
+      </span>
+      <span class="n-datepicker__sr-only" [id]="statusId" role="status">{{
+        selectionStatus()
+      }}</span>
+      @if (selectionMode() === 'range') {
+        <span class="n-datepicker__sr-only" [id]="rangeStartId"
+          >Range start</span
+        >
+        <span class="n-datepicker__sr-only" [id]="rangeEndId">Range end</span>
+        <span class="n-datepicker__sr-only" [id]="rangeInteriorId"
+          >Inside selected range</span
+        >
+      }
 
-        <!-- Day Cells -->
-        @for (cell of days(); track cell.date.getTime()) {
-          @let isSel = isSelected(cell.date);
-          @let isRng = isRange(cell.date);
-          <div
-            class="dp-day"
-            [class.dp-day--muted]="!cell.isCurrentMonth"
-            [class.dp-sel]="isSel"
-            [class.dp-range]="isRng"
-            (click)="onDayClick(cell.date)"
-          >
-            {{ cell.day }}
+      <!-- Calendar Grid -->
+      <div
+        class="n-datepicker__grid"
+        role="grid"
+        [attr.aria-labelledby]="label() ? labelId + ' ' + monthId : monthId"
+        [attr.aria-describedby]="helpId + ' ' + statusId"
+        [attr.aria-disabled]="formDisabled() ? 'true' : null"
+        [attr.aria-multiselectable]="
+          selectionMode() === 'range' ? 'true' : null
+        "
+      >
+        <div class="n-datepicker__week" role="row">
+          @for (name of weekdayNames; track name; let i = $index) {
+            <div
+              class="n-datepicker__grid-label"
+              role="columnheader"
+              [attr.aria-label]="name"
+            >
+              {{ weekdayLabels[i] }}
+            </div>
+          }
+        </div>
+        @for (week of weeks(); track $index) {
+          <div class="n-datepicker__week" role="row">
+            @for (cell of week; track cell.date.getTime()) {
+              @let selected = isSelected(cell.date);
+              @let inRange = isRange(cell.date);
+              <div role="gridcell" [attr.aria-selected]="selected || inRange">
+                <button
+                  type="button"
+                  class="dp-day"
+                  [class.dp-day--muted]="!cell.isCurrentMonth"
+                  [class.dp-sel]="selected"
+                  [class.dp-range]="inRange"
+                  [attr.aria-label]="formatDate(cell.date)"
+                  [attr.aria-current]="isToday(cell.date) ? 'date' : null"
+                  [attr.aria-describedby]="
+                    rangeDescriptionId(cell.date, inRange)
+                  "
+                  [attr.data-date]="cell.date.getTime()"
+                  [disabled]="formDisabled()"
+                  [tabIndex]="
+                    !formDisabled() && cell.date.getTime() === tabStop()
+                      ? 0
+                      : -1
+                  "
+                  (focus)="focusedDate.set(cell.date.getTime())"
+                  (keydown)="onDayKeydown($event, cell.date)"
+                  (click)="onDayClick(cell.date)"
+                >
+                  {{ cell.day }}
+                </button>
+              </div>
+            }
           </div>
         }
       </div>
 
       <!-- Action Footer -->
       <div class="n-datepicker__footer">
-        <button type="button" class="nn-btn nn-btn-gm nn-btn-sm" (click)="selectToday()">
+        <button
+          type="button"
+          class="nn-btn nn-btn-gm nn-btn-sm"
+          [disabled]="formDisabled()"
+          (click)="selectToday()"
+        >
           Today
         </button>
-        <button type="button" class="nn-btn nn-btn-f nn-btn-sm" (click)="applySelection()">
+        <button
+          type="button"
+          class="nn-btn nn-btn-f nn-btn-sm"
+          [disabled]="formDisabled()"
+          (click)="applySelection()"
+        >
           Apply
         </button>
       </div>
@@ -81,6 +203,22 @@ import { NIcon } from '../icon/icon.component.js';
         margin-bottom: 12px;
       }
 
+      .n-datepicker__label {
+        margin-bottom: var(--n-space-2);
+        color: var(--n-text-1);
+        font-size: var(--n-font-size-14);
+        font-weight: var(--n-font-weight-semibold);
+      }
+
+      .n-datepicker__sr-only {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
       .n-datepicker__nav-btn {
         background: transparent;
         border: none;
@@ -107,10 +245,15 @@ import { NIcon } from '../icon/icon.component.js';
 
       .n-datepicker__grid {
         display: grid;
-        grid-template-columns: repeat(7, 1fr);
         gap: 1px;
         text-align: center;
         margin-bottom: 12px;
+      }
+
+      .n-datepicker__week {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 1px;
       }
 
       .n-datepicker__grid-label {
@@ -123,6 +266,10 @@ import { NIcon } from '../icon/icon.component.js';
       }
 
       .dp-day {
+        width: 100%;
+        background: transparent;
+        border: 0;
+        font: inherit;
         font-size: 11.5px;
         padding: 6px 0;
         border-radius: 5px;
@@ -133,6 +280,12 @@ import { NIcon } from '../icon/icon.component.js';
           color var(--n-transition-fast);
         text-align: center;
         user-select: none;
+      }
+
+      .dp-day:focus-visible,
+      .n-datepicker__nav-btn:focus-visible {
+        outline: 2px solid var(--n-color-primary);
+        outline-offset: -2px;
       }
 
       .dp-day:hover {
@@ -152,7 +305,10 @@ import { NIcon } from '../icon/icon.component.js';
       }
 
       .dp-sel {
-        background: var(--n-gradient-primary-secondary, var(--n-gradient-gemini));
+        background: var(
+          --n-gradient-primary-secondary,
+          var(--n-gradient-gemini)
+        );
         color: #fff !important;
         font-weight: 700;
         box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
@@ -180,7 +336,10 @@ import { NIcon } from '../icon/icon.component.js';
       }
 
       .nn-btn-gm {
-        background: var(--n-gradient-primary-secondary, linear-gradient(135deg, #4285f4 0%, #7b5cf6 100%));
+        background: var(
+          --n-gradient-primary-secondary,
+          linear-gradient(135deg, #4285f4 0%, #7b5cf6 100%)
+        );
         color: #fff;
       }
 
@@ -194,20 +353,56 @@ import { NIcon } from '../icon/icon.component.js';
         background: var(--n-surface-4);
         color: var(--n-text-1);
       }
+
+      button:disabled {
+        cursor: not-allowed;
+      }
     `,
   ],
 })
-export class NDatePicker {
+export class NDatePicker implements ControlValueAccessor {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  private readonly today = new Date();
+  private readonly calendarId = `n-datepicker-${inject(APP_ID)}-${++inject(DATEPICKER_IDS).next}`;
+  protected readonly labelId = `${this.calendarId}-label`;
+  protected readonly monthId = `${this.calendarId}-month`;
+  protected readonly helpId = `${this.calendarId}-help`;
+  protected readonly statusId = `${this.calendarId}-status`;
+  protected readonly rangeStartId = `${this.calendarId}-start`;
+  protected readonly rangeEndId = `${this.calendarId}-end`;
+  protected readonly rangeInteriorId = `${this.calendarId}-interior`;
+  private pendingDayFocus: number | null = null;
+
+  readonly label = input('');
   readonly selectionMode = input<'single' | 'range'>('single');
 
   readonly value = model<any>(null);
   readonly select = output<any>();
   readonly apply = output<any>();
 
-  readonly currentMonth = signal<number>(new Date().getMonth());
-  readonly currentYear = signal<number>(new Date().getFullYear());
+  private readonly formValue = signal<DatePickerValue | undefined>(undefined);
+  protected readonly formDisabled = signal(false);
+  private readonly currentSelection = computed(() => {
+    const value = this.formValue();
+    return value === undefined ? this.value() : value;
+  });
+  private onChange: (value: DatePickerValue) => void = () => {};
+  private onTouched: () => void = () => {};
+
+  readonly currentMonth = signal(this.today.getMonth());
+  readonly currentYear = signal(this.today.getFullYear());
 
   readonly weekdayLabels = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  protected readonly weekdayNames = [
+    'Sunday',
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+  ];
   readonly monthNames = [
     'January',
     'February',
@@ -222,6 +417,198 @@ export class NDatePicker {
     'November',
     'December',
   ];
+
+  protected readonly monthLabel = computed(
+    () => `${this.monthNames[this.currentMonth()]} ${this.currentYear()}`,
+  );
+  protected readonly selectionStatus = computed(() => {
+    const selection = this.currentSelection();
+    if (this.selectionMode() === 'single') {
+      const date = this.validDate(selection);
+      return date
+        ? `Selected date: ${this.formatDate(date)}.`
+        : 'Choose a date.';
+    }
+
+    const start = this.validDate(
+      Array.isArray(selection) ? selection[0] : null,
+    );
+    const end = this.validDate(Array.isArray(selection) ? selection[1] : null);
+    if (start && end) {
+      return `Selected range: ${this.formatDate(start)} to ${this.formatDate(end)}.`;
+    }
+    if (start) {
+      return `Start date: ${this.formatDate(start)}. Choose an end date.`;
+    }
+    return end ? `End date: ${this.formatDate(end)}.` : 'Choose a start date.';
+  });
+  protected readonly focusedDate = signal<number | null>(null);
+  protected readonly weeks = computed(() => {
+    const days = this.days();
+    return Array.from({ length: 6 }, (_, week) =>
+      days.slice(week * 7, (week + 1) * 7),
+    );
+  });
+  protected readonly tabStop = computed(() => {
+    const days = this.weeks().flat();
+    const focusedDate = this.focusedDate();
+    if (
+      focusedDate !== null &&
+      days.some(({ date }) => date.getTime() === focusedDate)
+    ) {
+      return focusedDate;
+    }
+    const currentMonth = days.filter((day) => day.isCurrentMonth);
+    const day =
+      currentMonth.find(({ date }) => this.isSelected(date)) ??
+      currentMonth.find(({ date }) => this.isSameDate(date, this.today)) ??
+      currentMonth[0];
+    return day.date.getTime();
+  });
+
+  protected formatDate(date: Date): string {
+    return dateLabel.format(date);
+  }
+
+  protected isToday(date: Date): boolean {
+    return this.isSameDate(date, this.today);
+  }
+
+  protected rangeDescriptionId(date: Date, inRange: boolean): string | null {
+    const selection = this.currentSelection();
+    if (this.selectionMode() !== 'range' || !Array.isArray(selection)) {
+      return null;
+    }
+    const [start, end] = selection;
+    const isStart = start instanceof Date && this.isSameDate(date, start);
+    const isEnd = end instanceof Date && this.isSameDate(date, end);
+    if (isStart && isEnd) {
+      return `${this.rangeStartId} ${this.rangeEndId}`;
+    }
+    if (isStart) {
+      return this.rangeStartId;
+    }
+    if (isEnd) {
+      return this.rangeEndId;
+    }
+    return inRange ? this.rangeInteriorId : null;
+  }
+
+  writeValue(value: unknown): void {
+    const selection: DatePickerValue = Array.isArray(value)
+      ? [this.validDate(value[0]), this.validDate(value[1])]
+      : this.validDate(value);
+    this.formValue.set(selection);
+
+    const anchor = Array.isArray(selection)
+      ? (selection[0] ?? selection[1])
+      : selection;
+    if (anchor) {
+      this.currentYear.set(anchor.getFullYear());
+      this.currentMonth.set(anchor.getMonth());
+    }
+    this.pendingDayFocus = null;
+    this.focusedDate.set(null);
+  }
+
+  registerOnChange(onChange: (value: DatePickerValue) => void): void {
+    this.onChange = onChange;
+  }
+
+  registerOnTouched(onTouched: () => void): void {
+    this.onTouched = onTouched;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.formDisabled.set(disabled);
+    if (disabled) {
+      this.pendingDayFocus = null;
+    }
+  }
+
+  protected handleFocusOut(event: FocusEvent): void {
+    if (this.host.nativeElement.contains(event.relatedTarget as Node | null)) {
+      return;
+    }
+    // Rebuilding the month can remove the focused day before its replacement renders.
+    if (this.pendingDayFocus !== null && event.relatedTarget === null) {
+      return;
+    }
+    this.pendingDayFocus = null;
+    this.onTouched();
+  }
+
+  protected onDayKeydown(event: KeyboardEvent, date: Date): void {
+    if (
+      this.formDisabled() ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.isComposing
+    ) {
+      return;
+    }
+    const target = this.dateForKey(event, date);
+    if (!target) {
+      return;
+    }
+    event.preventDefault();
+    this.moveDayFocus(target);
+  }
+
+  private dateForKey(event: KeyboardEvent, date: Date): Date | undefined {
+    if (event.key === 'PageUp' || event.key === 'PageDown') {
+      const target = new Date(date);
+      const offset =
+        (event.shiftKey ? 12 : 1) * (event.key === 'PageUp' ? -1 : 1);
+      target.setMonth(target.getMonth() + offset, 1);
+      const end = new Date(target);
+      end.setMonth(end.getMonth() + 1, 0);
+      target.setDate(Math.min(date.getDate(), end.getDate()));
+      return target;
+    }
+    let offset = dayOffsets[event.key];
+    if (event.key === 'Home') {
+      offset = -date.getDay();
+    } else if (event.key === 'End') {
+      offset = 6 - date.getDay();
+    }
+    if (offset === undefined) {
+      return;
+    }
+    const target = new Date(date);
+    target.setDate(target.getDate() + offset);
+    return target;
+  }
+
+  private moveDayFocus(target: Date): void {
+    const calendar = this.host.nativeElement;
+    const owner = calendar.ownerDocument;
+    const source = owner.activeElement;
+    const timestamp = target.getTime();
+    this.pendingDayFocus = timestamp;
+    this.currentYear.set(target.getFullYear());
+    this.currentMonth.set(target.getMonth());
+    this.focusedDate.set(timestamp);
+    afterNextRender(
+      () => {
+        if (this.pendingDayFocus !== timestamp) {
+          return;
+        }
+        this.pendingDayFocus = null;
+        const focused = owner.activeElement;
+        if (
+          this.focusedDate() === timestamp &&
+          (focused === source || !focused || focused === owner.body)
+        ) {
+          calendar
+            .querySelector<HTMLButtonElement>(`[data-date="${timestamp}"]`)
+            ?.focus();
+        }
+      },
+      { injector: this.injector },
+    );
+  }
 
   days() {
     const year = this.currentYear();
@@ -265,6 +652,7 @@ export class NDatePicker {
   }
 
   prevMonth(): void {
+    this.focusedDate.set(null);
     if (this.currentMonth() === 0) {
       this.currentMonth.set(11);
       this.currentYear.set(this.currentYear() - 1);
@@ -274,6 +662,7 @@ export class NDatePicker {
   }
 
   nextMonth(): void {
+    this.focusedDate.set(null);
     if (this.currentMonth() === 11) {
       this.currentMonth.set(0);
       this.currentYear.set(this.currentYear() + 1);
@@ -283,35 +672,31 @@ export class NDatePicker {
   }
 
   onDayClick(date: Date): void {
-    if (this.selectionMode() === 'single') {
-      const selectedDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-      this.value.set(selectedDate);
-      this.select.emit(selectedDate);
-    } else {
-      const clicked = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-      const val = this.value();
-
-      if (!val || !Array.isArray(val) || (val[0] && val[1])) {
-        // Start new range selection
-        this.value.set([clicked, null]);
-        this.select.emit([clicked, null]);
-      } else {
-        const [start] = val;
-        if (start && clicked < start) {
-          // Reset start if clicked date is before start
-          this.value.set([clicked, null]);
-          this.select.emit([clicked, null]);
-        } else {
-          // Complete the range
-          this.value.set([start, clicked]);
-          this.select.emit([start, clicked]);
-        }
-      }
+    if (this.formDisabled()) {
+      return;
     }
+    const clicked = new Date(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate(),
+    );
+    if (this.selectionMode() === 'single') {
+      this.commit(clicked);
+      return;
+    }
+
+    const range = this.currentSelection();
+    if (!Array.isArray(range) || (range[0] && range[1])) {
+      this.commit([clicked, null]);
+      return;
+    }
+
+    const start = range[0];
+    this.commit(start && clicked < start ? [clicked, null] : [start, clicked]);
   }
 
   isSelected(date: Date): boolean {
-    const val = this.value();
+    const val = this.currentSelection();
     if (!val) return false;
 
     if (this.selectionMode() === 'range' && Array.isArray(val)) {
@@ -326,7 +711,7 @@ export class NDatePicker {
   }
 
   isRange(date: Date): boolean {
-    const val = this.value();
+    const val = this.currentSelection();
     if (this.selectionMode() !== 'range' || !Array.isArray(val)) return false;
     const [start, end] = val;
     if (!start || !end) return false;
@@ -334,23 +719,38 @@ export class NDatePicker {
   }
 
   selectToday(): void {
+    if (this.formDisabled()) {
+      return;
+    }
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
     this.currentMonth.set(today.getMonth());
     this.currentYear.set(today.getFullYear());
+    this.focusedDate.set(today.getTime());
 
-    if (this.selectionMode() === 'single') {
-      this.value.set(today);
-      this.select.emit(today);
-    } else {
-      this.value.set([today, null]);
-      this.select.emit([today, null]);
-    }
+    this.commit(this.selectionMode() === 'single' ? today : [today, null]);
   }
 
   applySelection(): void {
-    this.apply.emit(this.value());
+    if (!this.formDisabled()) {
+      this.apply.emit(this.currentSelection());
+    }
+  }
+
+  private commit(value: DatePickerValue): void {
+    if (this.formValue() !== undefined) {
+      this.formValue.set(value);
+      this.onChange(value);
+    }
+    this.value.set(value);
+    this.select.emit(value);
+  }
+
+  private validDate(value: unknown): Date | null {
+    return value instanceof Date && Number.isFinite(value.getTime())
+      ? value
+      : null;
   }
 
   private isSameDate(d1: Date, d2: Date): boolean {

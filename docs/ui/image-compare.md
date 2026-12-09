@@ -47,6 +47,20 @@ import { NImageCompare } from '@neuralangular/angular-ui';
 />
 ```
 
+## Reactive Forms
+
+Import `ReactiveFormsModule` and bind a `FormControl<number | null>` with `[formControl]` or `formControlName`.
+
+```ts
+readonly split = new FormControl(50);
+```
+
+```html
+<n-image-compare [formControl]="split" [afterSrc]="previewUrl" />
+```
+
+Keyboard and pointer changes update the split percentage. Programmatic writes update the divider without emitting `valueChange`. A nullable reset centers the divider at 50%, and disabling the control blocks interaction. Standalone usage continues to support `[(value)]`.
+
 ## Accessibility Notes
 
 - The stage exposes `role="slider"`.

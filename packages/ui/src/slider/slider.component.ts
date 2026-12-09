@@ -2,39 +2,56 @@ import {
   booleanAttribute,
   Component,
   computed,
+  ElementRef,
+  forwardRef,
+  inject,
   input,
   numberAttribute,
   output,
+  Renderer2,
+  signal,
+  viewChild,
 } from '@angular/core';
+import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 import type { NSliderColor } from './slider.types.js';
 
 @Component({
   selector: 'n-slider',
   standalone: true,
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => NSlider),
+      multi: true,
+    },
+  ],
   template: `
-    <div class="n-slider" [class.n-slider--disabled]="disabled()">
+    <div class="n-slider" [class.n-slider--disabled]="isDisabled()">
       @if (label() || showValue()) {
         <div class="n-slider__header">
           @if (label()) {
             <span class="n-slider__label">{{ label() }}</span>
           }
           @if (showValue()) {
-            <span class="n-slider__value">{{ value() }}</span>
+            <span class="n-slider__value">{{ currentValue() }}</span>
           }
         </div>
       }
 
       <input
+        #nativeInput
         type="range"
         class="n-slider__input"
         [min]="min()"
         [max]="max()"
         [step]="step()"
-        [value]="value()"
-        [disabled]="disabled()"
+        [value]="currentValue()"
+        [disabled]="isDisabled()"
+        [attr.aria-label]="label() || null"
         [style.background]="trackGradient()"
         (input)="handleInput($event)"
+        (blur)="onTouched()"
       />
     </div>
   `,
@@ -124,7 +141,7 @@ import type { NSliderColor } from './slider.types.js';
     `,
   ],
 })
-export class NSlider {
+export class NSlider implements ControlValueAccessor {
   readonly label = input<string | undefined>(undefined);
   readonly value = input(0, { transform: numberAttribute });
   readonly min = input(0, { transform: numberAttribute });
@@ -136,11 +153,30 @@ export class NSlider {
 
   readonly valueChange = output<number>();
 
+  private readonly nativeInput =
+    viewChild<ElementRef<HTMLInputElement>>('nativeInput');
+  private readonly renderer = inject(Renderer2);
+  private readonly formValue = signal<number | null | undefined>(undefined);
+  private readonly formDisabled = signal(false);
+  private onChange: (value: number) => void = () => {};
+  protected onTouched: () => void = () => {};
+
+  protected readonly isDisabled = computed(
+    () => this.disabled() || this.formDisabled(),
+  );
+  protected readonly currentValue = computed(() => {
+    const formValue = this.formValue();
+    return formValue === undefined
+      ? this.value()
+      : this.normalizeFormValue(formValue);
+  });
+
   readonly trackGradient = computed(() => {
     const minVal = this.min();
     const maxVal = this.max();
-    const val = this.value();
-    const pct = maxVal > minVal ? ((val - minVal) / (maxVal - minVal)) * 100 : 0;
+    const val = this.currentValue();
+    const pct =
+      maxVal > minVal ? ((val - minVal) / (maxVal - minVal)) * 100 : 0;
 
     let colorStr = 'var(--n-color-primary)';
     if (this.color() === 'secondary') {
@@ -152,9 +188,58 @@ export class NSlider {
     return `linear-gradient(90deg, ${colorStr} ${pct}%, rgba(255, 255, 255, 0.08) ${pct}%)`;
   });
 
+  writeValue(value: unknown): void {
+    this.formValue.set(
+      typeof value === 'number' && Number.isFinite(value) ? value : null,
+    );
+    const input = this.nativeInput();
+    if (input) {
+      this.renderer.setProperty(
+        input.nativeElement,
+        'value',
+        this.currentValue(),
+      );
+    }
+  }
+
+  registerOnChange(onChange: (value: number) => void): void {
+    this.onChange = onChange;
+  }
+
+  registerOnTouched(onTouched: () => void): void {
+    this.onTouched = onTouched;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.formDisabled.set(disabled);
+  }
+
   handleInput(event: Event): void {
+    if (this.isDisabled()) {
+      return;
+    }
     const el = event.target as HTMLInputElement;
     const val = Number(el.value);
+    if (this.formValue() !== undefined) {
+      this.formValue.set(val);
+      this.onChange(val);
+    }
     this.valueChange.emit(val);
+  }
+
+  private normalizeFormValue(value: number | null): number {
+    const min = this.min();
+    const max = Math.max(min, this.max());
+    const configuredStep = this.step();
+    const step =
+      configuredStep > 0 && Number.isFinite(configuredStep)
+        ? configuredStep
+        : 1;
+    const clamped = Math.min(max, Math.max(min, value ?? min));
+
+    // Round the ratios before snapping to avoid dropping a decimal endpoint.
+    const steps = Math.round(Number(((clamped - min) / step).toPrecision(15)));
+    const lastStep = Math.floor(Number(((max - min) / step).toPrecision(15)));
+    return Number((min + Math.min(steps, lastStep) * step).toPrecision(15));
   }
 }

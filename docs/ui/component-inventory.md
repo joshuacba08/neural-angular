@@ -71,8 +71,8 @@ Per-component package subpath imports are not part of the published export map i
 | Switch            | `NSwitch`                                                                                           | MVP             | Binary control.                                                                                                                 |
 | Rating            | `NRating`                                                                                           | Shipped         | Star-style rating input.                                                                                                        |
 | Input composition | `NInputGroup`, `NInputGroupAddon`, `NIconField`, `NInputIcon`, `NFloatLabel`, `NInputMaskDirective` | Internal helper | Field composition helpers exported from the root entry.                                                                         |
-| Checkbox          | none                                                                                                | Not shipped     | Earlier references mentioned this as a candidate. Prefer Angular Material/CDK until the package owns a first-class checkbox.    |
-| Radio             | none                                                                                                | Not shipped     | Earlier references mentioned this as a candidate. Prefer Angular Material/CDK until the package owns a first-class radio group. |
+| Checkbox          | `NCheckbox`                                                                                         | Shipped         | Native binary checkbox with Reactive Forms support.                                                                             |
+| Radio group       | `NRadioGroup`, `NRadioOption`, `NRadioValue`                                                         | Shipped         | Native single selection with typed options and Reactive Forms support.                                                          |
 
 ## Layout And Navigation
 

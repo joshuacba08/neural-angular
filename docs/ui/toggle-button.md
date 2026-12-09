@@ -46,6 +46,20 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 />
 ```
 
+## Reactive Forms
+
+Import `ReactiveFormsModule` and bind a boolean control with `[formControl]` or `formControlName`.
+
+```ts
+readonly live = new FormControl(false, { nonNullable: true });
+```
+
+```html
+<n-toggle-button onLabel="Live" offLabel="Paused" [formControl]="live" />
+```
+
+A reset to `null` displays the off state. User toggles update the form and emit `change`. Programmatic writes update the pressed state, label, and icon without emitting an event. Standalone consumers can continue using `[(checked)]` and `(change)`. The `checkedChange` output belongs to the `checked` model used for two-way binding.
+
 ## Notes
 
 - Use `NSwitch` for settings-style toggles.

@@ -49,6 +49,20 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 />
 ```
 
+## Reactive Forms
+
+Import `ReactiveFormsModule` and bind a string control with `[formControl]` or `formControlName`.
+
+```ts
+readonly password = new FormControl('', { nonNullable: true });
+```
+
+```html
+<n-password label="Password" [formControl]="password" />
+```
+
+Programmatic writes update the field and its strength feedback without emitting `valueChange`. Resetting a nullable control to `null` clears the field. The form marks the control as touched when focus leaves both the input and the visibility button. Standalone fields still use `[value]` and `(valueChange)`.
+
 ## Accessibility Notes
 
 - Do not rely on strength labels as the only password policy explanation.

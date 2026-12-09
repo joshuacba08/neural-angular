@@ -45,6 +45,20 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 />
 ```
 
+## Reactive Forms
+
+Import `ReactiveFormsModule` and bind a string control with `[formControl]` or `formControlName`. Keep codes as strings to retain leading zeros.
+
+```ts
+readonly code = new FormControl('', { nonNullable: true });
+```
+
+```html
+<n-input-otp [length]="6" [formControl]="code" />
+```
+
+Programmatic writes populate the cells without emitting `valueChange` or `completed`. Resetting to `null` clears all cells. Focus can move between cells without marking the control as touched. A user edit or paste still emits `valueChange`, and a complete code still emits `completed`. Both events are also available for standalone use with `[value]`.
+
 ## Accessibility Notes
 
 - Provide nearby text explaining where the code was sent.

@@ -2,11 +2,17 @@ import {
   booleanAttribute,
   Component,
   computed,
+  ElementRef,
+  forwardRef,
+  inject,
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
+import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { NativeTextValueAccessor } from '../forms/native-text-value-accessor.js';
 import { NIcon } from '../icon/icon.component.js';
 import type { NPasswordSize, NPasswordStrength } from './password.types.js';
 
@@ -16,6 +22,14 @@ let nextPasswordId = 0;
   selector: 'n-password',
   standalone: true,
   imports: [NIcon],
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => NPassword),
+      multi: true,
+    },
+  ],
+  host: { '(focusout)': 'handleFocusOut($event)' },
   template: `
     <div
       class="n-password"
@@ -23,7 +37,7 @@ let nextPasswordId = 0;
       [class.n-password--md]="size() === 'md'"
       [class.n-password--lg]="size() === 'lg'"
       [class.n-password--invalid]="!!error()"
-      [class.n-password--disabled]="disabled()"
+      [class.n-password--disabled]="isDisabled()"
     >
       @if (label()) {
         <label class="n-password__label" [for]="inputId">{{ label() }}</label>
@@ -31,17 +45,20 @@ let nextPasswordId = 0;
 
       <div class="n-password__shell">
         <input
+          #nativeInput
           class="n-password__control"
           [id]="inputId"
           [type]="visible() ? 'text' : 'password'"
-          [value]="value()"
+          [value]="displayValue()"
           [placeholder]="placeholder()"
-          [disabled]="disabled()"
+          [disabled]="isDisabled()"
           [required]="required()"
           autocomplete="new-password"
           [attr.aria-invalid]="error() ? 'true' : null"
           [attr.aria-describedby]="descriptionId()"
           (input)="handleInput($event)"
+          (compositionstart)="form.handleCompositionStart()"
+          (compositionend)="form.handleCompositionEnd($event)"
         />
 
         <button
@@ -49,14 +66,14 @@ let nextPasswordId = 0;
           class="n-password__toggle"
           [attr.aria-label]="visible() ? 'Hide password' : 'Show password'"
           [attr.aria-pressed]="visible()"
-          [disabled]="disabled()"
+          [disabled]="isDisabled()"
           (click)="toggleVisible()"
         >
           <n-icon [name]="visible() ? 'eye-off' : 'eye'" size="sm" />
         </button>
       </div>
 
-      @if (showStrength() && value()) {
+      @if (showStrength() && displayValue()) {
         <div
           class="n-password__strength"
           [class.n-password__strength--weak]="strength().level === 'weak'"
@@ -71,7 +88,10 @@ let nextPasswordId = 0;
       }
 
       @if (error()) {
-        <p class="n-password__message n-password__message--error" [id]="messageId">
+        <p
+          class="n-password__message n-password__message--error"
+          [id]="messageId"
+        >
           {{ error() }}
         </p>
       } @else if (hint()) {
@@ -244,7 +264,7 @@ let nextPasswordId = 0;
     `,
   ],
 })
-export class NPassword {
+export class NPassword implements ControlValueAccessor {
   readonly inputId = `n-password-${++nextPasswordId}`;
   readonly messageId = `${this.inputId}-message`;
 
@@ -259,11 +279,24 @@ export class NPassword {
   readonly showStrength = input(true, { transform: booleanAttribute });
   readonly valueChange = output<string>();
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly nativeInput =
+    viewChild<ElementRef<HTMLInputElement>>('nativeInput');
+  protected readonly form = new NativeTextValueAccessor(
+    () => this.nativeInput()?.nativeElement,
+  );
+  protected readonly displayValue = computed(
+    () => this.form.value() ?? this.value(),
+  );
+  protected readonly isDisabled = computed(
+    () => this.disabled() || this.form.disabled(),
+  );
+
   private readonly visibleState = signal(false);
   readonly visible = this.visibleState.asReadonly();
 
   readonly strength = computed<NPasswordStrength>(() => {
-    const password = this.value();
+    const password = this.displayValue();
 
     if (password.length < 8 || !/[A-Z]/.test(password)) {
       return { level: 'weak', label: 'Weak' };
@@ -276,16 +309,39 @@ export class NPassword {
     return { level: 'strong', label: 'Strong' };
   });
 
+  writeValue(value: unknown): void {
+    this.form.writeValue(value);
+  }
+
+  registerOnChange(onChange: (value: string) => void): void {
+    this.form.registerOnChange(onChange);
+  }
+
+  registerOnTouched(onTouched: () => void): void {
+    this.form.registerOnTouched(onTouched);
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.form.setDisabledState(disabled);
+  }
+
+  protected handleFocusOut(event: FocusEvent): void {
+    if (!this.host.nativeElement.contains(event.relatedTarget as Node | null)) {
+      this.form.handleBlur();
+    }
+  }
+
   descriptionId(): string | null {
     return this.error() || this.hint() ? this.messageId : null;
   }
 
   toggleVisible(): void {
-    this.visibleState.update((visible) => !visible);
+    if (!this.isDisabled()) {
+      this.visibleState.update((visible) => !visible);
+    }
   }
 
   handleInput(event: Event): void {
-    const value = (event as unknown as { target?: { value?: string } }).target?.value ?? '';
-    this.valueChange.emit(value);
+    this.valueChange.emit(this.form.handleInput(event));
   }
 }

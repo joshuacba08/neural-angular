@@ -50,6 +50,20 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 />
 ```
 
+## Reactive Forms
+
+Import `ReactiveFormsModule` and bind a numeric control with `[formControl]` or `formControlName`.
+
+```ts
+readonly replicas = new FormControl<number | null>(2);
+```
+
+```html
+<n-input-number label="Replicas" [formControl]="replicas" [min]="1" [max]="12" />
+```
+
+With a connected form, clearing the field writes `null` and setting or resetting the control to `null` clears the display. `valueChange` continues to emit numbers for numeric edits and steps. Programmatic writes leave `valueChange` for user interaction. The field is touched when focus leaves the input and its step buttons.
+
 ## Notes
 
 - Enforce final business validation in the form or service layer.

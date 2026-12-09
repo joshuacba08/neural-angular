@@ -2,11 +2,17 @@ import {
   booleanAttribute,
   Component,
   computed,
+  ElementRef,
+  forwardRef,
+  inject,
   input,
   numberAttribute,
   output,
+  viewChild,
 } from '@angular/core';
+import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { NativeTextValueAccessor } from '../forms/native-text-value-accessor.js';
 import { NIcon } from '../icon/icon.component.js';
 import type {
   NPromptInputSize,
@@ -34,6 +40,14 @@ let nextPromptInputId = 0;
   selector: 'n-prompt-input',
   standalone: true,
   imports: [NIcon],
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => NPromptInput),
+      multi: true,
+    },
+  ],
+  host: { '(focusout)': 'handleFocusOut($event)' },
   template: `
     <div
       class="n-prompt-input"
@@ -42,27 +56,32 @@ let nextPromptInputId = 0;
       [class.n-prompt-input--default]="variant() === 'default'"
       [class.n-prompt-input--surface]="variant() === 'surface'"
       [class.n-prompt-input--gradient]="variant() === 'gradient'"
-      [class.n-prompt-input--disabled]="disabled()"
+      [class.n-prompt-input--disabled]="isDisabled()"
       [class.n-prompt-input--loading]="loading()"
       [attr.aria-busy]="loading() ? 'true' : null"
     >
       @if (label()) {
-        <label class="n-prompt-input__label" [for]="textareaId">{{ label() }}</label>
+        <label class="n-prompt-input__label" [for]="textareaId">{{
+          label()
+        }}</label>
       }
 
       <div class="n-prompt-input__surface">
         <textarea
+          #nativeTextarea
           class="n-prompt-input__control"
           [id]="textareaId"
-          [value]="value()"
+          [value]="displayValue()"
           [rows]="minRows()"
           [placeholder]="placeholder()"
-          [disabled]="disabled()"
+          [disabled]="isDisabled()"
           [attr.maxlength]="maxLength() ?? null"
           [attr.aria-label]="label() ? null : placeholder()"
           [style.--n-prompt-min-rows]="minRows()"
           [style.--n-prompt-max-rows]="maxRows()"
           (input)="handleInput($event)"
+          (compositionstart)="form.handleCompositionStart()"
+          (compositionend)="form.handleCompositionEnd($event)"
           (keydown)="handleKeydown($event)"
         ></textarea>
 
@@ -73,8 +92,8 @@ let nextPromptInputId = 0;
               <button
                 type="button"
                 class="n-prompt-input__clear"
-                [disabled]="disabled() || loading()"
-                (click)="clear()"
+                [disabled]="isDisabled() || loading()"
+                (click)="nativeTextarea.focus(); clear()"
               >
                 Clear
               </button>
@@ -361,7 +380,7 @@ let nextPromptInputId = 0;
     `,
   ],
 })
-export class NPromptInput {
+export class NPromptInput implements ControlValueAccessor {
   readonly textareaId = `n-prompt-input-${++nextPromptInputId}`;
 
   readonly value = input('');
@@ -386,20 +405,50 @@ export class NPromptInput {
   readonly submitted = output<string>();
   readonly cleared = output<void>();
 
-  readonly currentLength = computed(() => this.value().length);
-  readonly trimmedValue = computed(() => this.value().trim());
-  readonly submitDisabled = computed(
-    () => this.disabled() || this.loading() || this.trimmedValue().length === 0,
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly nativeTextarea =
+    viewChild<ElementRef<HTMLTextAreaElement>>('nativeTextarea');
+  protected readonly form = new NativeTextValueAccessor(
+    () => this.nativeTextarea()?.nativeElement,
+  );
+  protected readonly displayValue = computed(
+    () => this.form.value() ?? this.value(),
+  );
+  protected readonly isDisabled = computed(
+    () => this.disabled() || this.form.disabled(),
   );
 
-  handleInput(event: Event): void {
-    const source = event as Event & {
-      target?: {
-        value?: string;
-      };
-    };
+  readonly currentLength = computed(() => this.displayValue().length);
+  readonly trimmedValue = computed(() => this.displayValue().trim());
+  readonly submitDisabled = computed(
+    () =>
+      this.isDisabled() || this.loading() || this.trimmedValue().length === 0,
+  );
 
-    this.valueChange.emit(source.target?.value ?? '');
+  writeValue(value: unknown): void {
+    this.form.writeValue(value);
+  }
+
+  registerOnChange(onChange: (value: string) => void): void {
+    this.form.registerOnChange(onChange);
+  }
+
+  registerOnTouched(onTouched: () => void): void {
+    this.form.registerOnTouched(onTouched);
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.form.setDisabledState(disabled);
+  }
+
+  protected handleFocusOut(event: FocusEvent): void {
+    if (!this.host.nativeElement.contains(event.relatedTarget as Node | null)) {
+      this.form.handleBlur();
+    }
+  }
+
+  handleInput(event: Event): void {
+    this.valueChange.emit(this.form.handleInput(event));
   }
 
   handleKeydown(event: NKeyboardEventLike): void {
@@ -416,14 +465,15 @@ export class NPromptInput {
       return;
     }
 
-    this.submitted.emit(this.value());
+    this.submitted.emit(this.displayValue());
   }
 
   clear(): void {
-    if (this.disabled() || this.loading()) {
+    if (this.isDisabled() || this.loading()) {
       return;
     }
 
+    this.form.clear();
     this.valueChange.emit('');
     this.cleared.emit();
   }

@@ -1,8 +1,28 @@
-import { Component, model, output } from '@angular/core';
+import {
+  Component,
+  computed,
+  ElementRef,
+  forwardRef,
+  inject,
+  model,
+  output,
+  Renderer2,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 @Component({
   selector: 'n-color-picker',
   standalone: true,
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => NColorPicker),
+      multi: true,
+    },
+  ],
+  host: { '(focusout)': 'handleFocusOut($event)' },
   template: `
     <div class="n-color-picker">
       <div class="n-color-picker__title">Color Picker</div>
@@ -11,12 +31,16 @@ import { Component, model, output } from '@angular/core';
       <div class="n-color-picker__grid">
         @for (color of swatches; track color) {
           @let isSel = isSelected(color);
-          <div
+          <button
+            type="button"
             class="cp-sw"
             [class.sel]="isSel"
             [style.background]="color"
+            [attr.aria-label]="color"
+            [attr.aria-pressed]="isSel"
+            [disabled]="formDisabled()"
             (click)="selectColor(color)"
-          ></div>
+          ></button>
         }
       </div>
 
@@ -26,8 +50,11 @@ import { Component, model, output } from '@angular/core';
         <input
           #hexInput
           type="text"
-          [value]="value() || '4285F4'"
+          [value]="displayHex()"
+          aria-label="Hex color"
+          [disabled]="formDisabled()"
           (input)="onHexInput(hexInput.value)"
+          (change)="$event.stopPropagation()"
           maxlength="6"
           class="n-color-picker__input"
         />
@@ -36,7 +63,7 @@ import { Component, model, output } from '@angular/core';
       <!-- Color Preview -->
       <div
         class="n-color-picker__preview"
-        [style.background]="'#' + (value() || '4285F4')"
+        [style.background]="displayHex() ? '#' + displayHex() : null"
       ></div>
     </div>
   `,
@@ -80,19 +107,32 @@ import { Component, model, output } from '@angular/core';
       .cp-sw {
         width: 22px;
         height: 22px;
+        border: 0;
+        padding: 0;
         border-radius: 6px;
         cursor: pointer;
         transition: transform 0.15s;
         box-sizing: border-box;
       }
 
-      .cp-sw:hover {
+      .cp-sw:hover:not(:disabled) {
         transform: scale(1.15);
       }
 
       .cp-sw.sel {
         outline: 2px solid rgba(66, 133, 244, 0.7);
         outline-offset: 2px;
+      }
+
+      .cp-sw:focus-visible {
+        outline: 2px solid var(--n-color-primary);
+        outline-offset: 2px;
+      }
+
+      .cp-sw:disabled,
+      .n-color-picker__input:disabled {
+        opacity: 0.58;
+        cursor: not-allowed;
       }
 
       .n-color-picker__input-group {
@@ -156,9 +196,21 @@ import { Component, model, output } from '@angular/core';
     `,
   ],
 })
-export class NColorPicker {
+export class NColorPicker implements ControlValueAccessor {
   readonly value = model<string>('4285F4');
   readonly change = output<string>();
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly renderer = inject(Renderer2);
+  private readonly hexInput =
+    viewChild<ElementRef<HTMLInputElement>>('hexInput');
+  private readonly formValue = signal<string | undefined>(undefined);
+  protected readonly formDisabled = signal(false);
+  protected readonly displayHex = computed(
+    () => this.formValue() ?? (this.value() || '4285F4'),
+  );
+  private onChange: (value: string) => void = () => {};
+  private onTouched: () => void = () => {};
 
   readonly swatches = [
     '#EA4335',
@@ -177,21 +229,70 @@ export class NColorPicker {
     '#000000',
   ];
 
+  writeValue(value: unknown): void {
+    const hex = typeof value === 'string' ? this.cleanHex(value) : '';
+    this.formValue.set(hex);
+    this.writeInput(hex);
+  }
+
+  registerOnChange(onChange: (value: string) => void): void {
+    this.onChange = onChange;
+  }
+
+  registerOnTouched(onTouched: () => void): void {
+    this.onTouched = onTouched;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.formDisabled.set(disabled);
+  }
+
+  protected handleFocusOut(event: FocusEvent): void {
+    if (!this.host.nativeElement.contains(event.relatedTarget as Node | null)) {
+      this.onTouched();
+    }
+  }
+
   selectColor(hex: string): void {
-    const raw = hex.replace('#', '');
-    this.value.set(raw);
-    this.change.emit(raw);
+    if (!this.formDisabled()) {
+      this.commit(hex.replace('#', ''));
+    }
   }
 
   onHexInput(val: string): void {
-    const cleaned = val.replace(/[^0-9a-fA-F]/g, '').substring(0, 6);
-    this.value.set(cleaned);
-    this.change.emit(cleaned);
+    if (this.formDisabled()) {
+      return;
+    }
+    const cleaned = this.cleanHex(val);
+    if (this.formValue() !== undefined && cleaned !== val) {
+      this.writeInput(cleaned);
+    }
+    this.commit(cleaned);
   }
 
   isSelected(color: string): boolean {
     const rawColor = color.replace('#', '').toLowerCase();
-    const rawVal = (this.value() || '').toLowerCase();
+    const rawVal = (this.formValue() ?? this.value() ?? '').toLowerCase();
     return rawColor === rawVal;
+  }
+
+  private cleanHex(value: string): string {
+    return value.replace(/[^0-9a-fA-F]/g, '').substring(0, 6);
+  }
+
+  private commit(value: string): void {
+    if (this.formValue() !== undefined) {
+      this.formValue.set(value);
+      this.onChange(value);
+    }
+    this.value.set(value);
+    this.change.emit(value);
+  }
+
+  private writeInput(value: string): void {
+    const input = this.hexInput();
+    if (input) {
+      this.renderer.setProperty(input.nativeElement, 'value', value);
+    }
   }
 }

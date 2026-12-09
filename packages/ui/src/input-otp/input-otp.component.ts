@@ -2,13 +2,17 @@ import {
   booleanAttribute,
   Component,
   computed,
-  type ElementRef,
+  ElementRef,
+  forwardRef,
+  inject,
   input,
   numberAttribute,
   output,
+  Renderer2,
   signal,
   viewChildren,
 } from '@angular/core';
+import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 type NOtpInputLike = {
   value?: string;
@@ -29,6 +33,14 @@ type NOtpClipboardEventLike = {
 @Component({
   selector: 'n-input-otp',
   standalone: true,
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => NInputOtp),
+      multi: true,
+    },
+  ],
+  host: { '(focusout)': 'handleFocusOut($event)' },
   template: `
     <div class="n-otp" role="group" [attr.aria-label]="ariaLabel()">
       @for (cell of cells(); track $index; let i = $index) {
@@ -40,8 +52,8 @@ type NOtpClipboardEventLike = {
           inputmode="numeric"
           autocomplete="one-time-code"
           maxlength="1"
-          [value]="digits()[i] ?? ''"
-          [disabled]="disabled()"
+          [value]="digits()[i]"
+          [disabled]="isDisabled()"
           [placeholder]="placeholder()"
           [attr.aria-label]="'Digit ' + (i + 1)"
           (input)="onInput(i, $event)"
@@ -82,7 +94,11 @@ type NOtpClipboardEventLike = {
       }
 
       .n-otp__box--filled {
-        border-color: color-mix(in srgb, var(--n-color-primary) 35%, transparent);
+        border-color: color-mix(
+          in srgb,
+          var(--n-color-primary) 35%,
+          transparent
+        );
       }
 
       .n-otp__box:focus {
@@ -98,7 +114,7 @@ type NOtpClipboardEventLike = {
     `,
   ],
 })
-export class NInputOtp {
+export class NInputOtp implements ControlValueAccessor {
   readonly length = input(6, { transform: numberAttribute });
   readonly value = input('');
   readonly disabled = input(false, { transform: booleanAttribute });
@@ -109,18 +125,65 @@ export class NInputOtp {
 
   private readonly boxes = viewChildren<ElementRef<NOtpInputLike>>('box');
   private readonly edits = signal<string[]>([]);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly renderer = inject(Renderer2);
+  private readonly formValue = signal<string | undefined>(undefined);
+  private readonly formDisabled = signal(false);
+  private onChange: (code: string) => void = () => {};
+  private onTouched: () => void = () => {};
+  protected readonly isDisabled = computed(
+    () => this.disabled() || this.formDisabled(),
+  );
 
   readonly cells = computed(() => Array.from({ length: this.length() }));
   readonly digits = computed<string[]>(() => {
-    const fromValue = this.value().slice(0, this.length()).split('');
+    const fromValue = (this.formValue() ?? this.value())
+      .slice(0, this.length())
+      .split('');
     const overrides = this.edits();
-    return this.cells().map((_, index) => overrides[index] ?? fromValue[index] ?? '');
+    return this.cells().map(
+      (_, index) => overrides[index] ?? fromValue[index] ?? '',
+    );
   });
 
+  writeValue(value: unknown): void {
+    const code = value == null ? '' : String(value);
+    this.formValue.set(code);
+    this.edits.set([]);
+    this.boxes().forEach(({ nativeElement }, index) => {
+      this.renderer.setProperty(nativeElement, 'value', code[index] ?? '');
+    });
+  }
+
+  registerOnChange(onChange: (code: string) => void): void {
+    this.onChange = onChange;
+  }
+
+  registerOnTouched(onTouched: () => void): void {
+    this.onTouched = onTouched;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.formDisabled.set(disabled);
+  }
+
+  protected handleFocusOut(event: FocusEvent): void {
+    if (!this.host.nativeElement.contains(event.relatedTarget as Node | null)) {
+      this.onTouched();
+    }
+  }
+
   onInput(index: number, event: Event): void {
-    const raw = (event as unknown as { target?: { value?: string } }).target?.value ?? '';
+    if (this.isDisabled()) {
+      return;
+    }
+    const box = event.target as HTMLInputElement | null;
+    const raw = box?.value ?? '';
     const char = raw.replace(/\D/g, '').slice(-1);
 
+    if (box && raw !== char) {
+      this.renderer.setProperty(box, 'value', char);
+    }
     this.setDigit(index, char);
 
     if (char) {
@@ -144,8 +207,14 @@ export class NInputOtp {
   }
 
   onPaste(event: NOtpClipboardEventLike): void {
+    if (this.isDisabled()) {
+      return;
+    }
     event.preventDefault?.();
-    const pasted = (event.clipboardData?.getData('text') ?? '').replace(/\D/g, '');
+    const pasted = (event.clipboardData?.getData('text') ?? '').replace(
+      /\D/g,
+      '',
+    );
 
     if (!pasted) {
       return;
@@ -162,7 +231,9 @@ export class NInputOtp {
   }
 
   onFocus(event: Event): void {
-    (event as unknown as { target?: { select?: () => void } }).target?.select?.();
+    (
+      event as unknown as { target?: { select?: () => void } }
+    ).target?.select?.();
   }
 
   private setDigit(index: number, char: string): void {
@@ -174,9 +245,15 @@ export class NInputOtp {
 
   private emit(values: string[]): void {
     const code = values.join('');
+    if (this.formValue() !== undefined) {
+      this.onChange(code);
+    }
     this.valueChange.emit(code);
 
-    if (code.length === this.length() && values.every((digit) => digit !== '')) {
+    if (
+      code.length === this.length() &&
+      values.every((digit) => digit !== '')
+    ) {
       this.completed.emit(code);
     }
   }

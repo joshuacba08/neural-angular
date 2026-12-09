@@ -56,10 +56,12 @@ const ref = this.dialog.open(ConfirmDeleteDialog, {
   data: { projectId },
 });
 
-ref.closed.subscribe((result) => {
+ref.afterClosed().subscribe((result) => {
   // handle result
 });
 ```
+
+`afterClosed()` emits the result once and completes. Closing through browser history navigation emits `undefined`.
 
 ## Related Components
 

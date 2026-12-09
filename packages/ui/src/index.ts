@@ -12,6 +12,8 @@ export * from './password/index.js';
 export * from './rating/index.js';
 export * from './textarea/index.js';
 export * from './select/index.js';
+export * from './checkbox/index.js';
+export * from './radio-group/index.js';
 export * from './avatar/index.js';
 export * from './progress/index.js';
 export * from './spinner/index.js';

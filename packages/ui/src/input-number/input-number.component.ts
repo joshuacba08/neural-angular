@@ -2,10 +2,17 @@ import {
   booleanAttribute,
   Component,
   computed,
+  ElementRef,
+  forwardRef,
+  inject,
   input,
   numberAttribute,
   output,
+  Renderer2,
+  signal,
+  viewChild,
 } from '@angular/core';
+import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 import type { NInputNumberSize } from './input-number.types.js';
 
@@ -14,6 +21,14 @@ let nextInputNumberId = 0;
 @Component({
   selector: 'n-input-number',
   standalone: true,
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => NInputNumber),
+      multi: true,
+    },
+  ],
+  host: { '(focusout)': 'handleFocusOut($event)' },
   template: `
     <div
       class="n-number"
@@ -21,7 +36,7 @@ let nextInputNumberId = 0;
       [class.n-number--md]="size() === 'md'"
       [class.n-number--lg]="size() === 'lg'"
       [class.n-number--invalid]="!!error()"
-      [class.n-number--disabled]="disabled()"
+      [class.n-number--disabled]="isDisabled()"
     >
       @if (label()) {
         <label class="n-number__label" [for]="inputId">{{ label() }}</label>
@@ -32,22 +47,23 @@ let nextInputNumberId = 0;
           type="button"
           class="n-number__btn"
           aria-label="Decrease"
-          [disabled]="disabled() || atMin()"
+          [disabled]="isDisabled() || atMin()"
           (click)="step(-1)"
         >
           &#8722;
         </button>
 
         <input
+          #nativeInput
           class="n-number__input"
           [id]="inputId"
           type="text"
           inputmode="numeric"
-          [value]="value()"
-          [disabled]="disabled()"
+          [value]="currentValue() ?? ''"
+          [disabled]="isDisabled()"
           [attr.aria-invalid]="error() ? 'true' : null"
           [attr.aria-describedby]="descriptionId()"
-          [attr.aria-valuenow]="value()"
+          [attr.aria-valuenow]="currentValue()"
           [attr.aria-valuemin]="min() ?? null"
           [attr.aria-valuemax]="max() ?? null"
           role="spinbutton"
@@ -58,7 +74,7 @@ let nextInputNumberId = 0;
           type="button"
           class="n-number__btn"
           aria-label="Increase"
-          [disabled]="disabled() || atMax()"
+          [disabled]="isDisabled() || atMax()"
           (click)="step(1)"
         >
           +
@@ -184,7 +200,7 @@ let nextInputNumberId = 0;
     `,
   ],
 })
-export class NInputNumber {
+export class NInputNumber implements ControlValueAccessor {
   readonly inputId = `n-input-number-${++nextInputNumberId}`;
   readonly messageId = `${this.inputId}-message`;
 
@@ -199,30 +215,88 @@ export class NInputNumber {
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly valueChange = output<number>();
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly renderer = inject(Renderer2);
+  private readonly nativeInput =
+    viewChild<ElementRef<HTMLInputElement>>('nativeInput');
+  private readonly formValue = signal<number | null | undefined>(undefined);
+  private readonly formDisabled = signal(false);
+  private onChange: (value: number | null) => void = () => {};
+  private onTouched: () => void = () => {};
+
+  protected readonly isDisabled = computed(
+    () => this.disabled() || this.formDisabled(),
+  );
+  protected readonly currentValue = computed(() => {
+    const formValue = this.formValue();
+    return formValue === undefined ? this.value() : formValue;
+  });
+
   readonly atMin = computed(() => {
     const min = this.min();
-    return min !== null && this.value() <= min;
+    const value = this.currentValue();
+    return min !== null && value !== null && value <= min;
   });
   readonly atMax = computed(() => {
     const max = this.max();
-    return max !== null && this.value() >= max;
+    const value = this.currentValue();
+    return max !== null && value !== null && value >= max;
   });
+
+  writeValue(value: unknown): void {
+    const nextValue =
+      typeof value === 'number' && Number.isFinite(value) ? value : null;
+    this.formValue.set(nextValue);
+    this.writeNativeValue(nextValue);
+  }
+
+  registerOnChange(onChange: (value: number | null) => void): void {
+    this.onChange = onChange;
+  }
+
+  registerOnTouched(onTouched: () => void): void {
+    this.onTouched = onTouched;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.formDisabled.set(disabled);
+  }
+
+  protected handleFocusOut(event: FocusEvent): void {
+    if (!this.host.nativeElement.contains(event.relatedTarget as Node | null)) {
+      this.onTouched();
+    }
+  }
 
   descriptionId(): string | null {
     return this.error() || this.hint() ? this.messageId : null;
   }
 
   step(direction: 1 | -1): void {
-    if (this.disabled()) {
+    if (this.isDisabled()) {
       return;
     }
 
-    this.commit(this.value() + direction * this.stepValue());
+    this.commit((this.currentValue() ?? 0) + direction * this.stepValue());
   }
 
   handleInput(event: Event): void {
-    const raw = (event as unknown as { target?: { value?: string } }).target?.value ?? '';
-    const parsed = Number(raw.replace(/[^0-9.-]/g, ''));
+    if (this.isDisabled()) {
+      return;
+    }
+    const raw = (event.target as HTMLInputElement | null)?.value ?? '';
+    const numericText = raw.replace(/[^0-9.-]/g, '');
+    if (this.formValue() !== undefined) {
+      if (raw.trim() === '') {
+        this.formValue.set(null);
+        this.onChange(null);
+        return;
+      }
+      if (!numericText) {
+        return;
+      }
+    }
+    const parsed = Number(numericText);
 
     if (Number.isNaN(parsed)) {
       return;
@@ -244,6 +318,23 @@ export class NInputNumber {
       clamped = Math.min(max, clamped);
     }
 
+    if (this.formValue() !== undefined) {
+      if (!Number.isFinite(clamped)) {
+        return;
+      }
+      this.formValue.set(clamped);
+      if (clamped !== next) {
+        this.writeNativeValue(clamped);
+      }
+      this.onChange(clamped);
+    }
     this.valueChange.emit(clamped);
+  }
+
+  private writeNativeValue(value: number | null): void {
+    const input = this.nativeInput();
+    if (input) {
+      this.renderer.setProperty(input.nativeElement, 'value', value ?? '');
+    }
   }
 }

@@ -1,0 +1,2 @@
+# These applications build against npm artifacts outside Nx project references.
+fixtures/external-angular-*/

@@ -44,6 +44,20 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 />
 ```
 
+## Reactive Forms
+
+Import `ReactiveFormsModule` and bind a numeric control with `[formControl]` or `formControlName`.
+
+```ts
+readonly gain = new FormControl<number | null>(30);
+```
+
+```html
+<n-knob label="Gain" [min]="10" [max]="80" [formControl]="gain" />
+```
+
+Dragging or using the arrow keys changes the value. Home and End select the bounds. A reset to `null` displays `min`. A programmatic value outside the bounds displays at the nearest bound while preserving the original form value. Programmatic writes leave `valueChange` and `change` for user interaction. Standalone consumers can continue using `[(value)]` and `(change)`.
+
 ## Notes
 
 - Prefer `NSlider` for precise linear adjustment.

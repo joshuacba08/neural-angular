@@ -1,4 +1,13 @@
-import { booleanAttribute, Component, computed, input, model } from '@angular/core';
+import {
+  booleanAttribute,
+  Component,
+  computed,
+  forwardRef,
+  input,
+  model,
+  signal,
+} from '@angular/core';
+import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 import { NIcon } from '../icon/icon.component.js';
 import type { NImageCompareBeforeMode, NImageCompareOrientation } from './image-compare.types.js';
@@ -7,16 +16,24 @@ import type { NImageCompareBeforeMode, NImageCompareOrientation } from './image-
   selector: 'n-image-compare',
   standalone: true,
   imports: [NIcon],
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => NImageCompare),
+      multi: true,
+    },
+  ],
   template: `
     <figure
       class="n-image-compare"
       [class.n-image-compare--vertical]="orientation() === 'vertical'"
-      [class.n-image-compare--disabled]="disabled()"
+      [class.n-image-compare--disabled]="isDisabled()"
     >
       <div
         class="n-image-compare__stage"
-        tabindex="0"
+        [attr.tabindex]="isDisabled() ? -1 : 0"
         role="slider"
+        [attr.aria-disabled]="isDisabled()"
         [attr.aria-valuemin]="0"
         [attr.aria-valuemax]="100"
         [attr.aria-valuenow]="clampedValue()"
@@ -27,6 +44,7 @@ import type { NImageCompareBeforeMode, NImageCompareOrientation } from './image-
         (pointerup)="onPointerUp($event)"
         (pointercancel)="onPointerUp($event)"
         (keydown)="onKeyDown($event)"
+        (blur)="onTouched()"
       >
         <img
           class="n-image-compare__image n-image-compare__image--after"
@@ -212,7 +230,7 @@ import type { NImageCompareBeforeMode, NImageCompareOrientation } from './image-
     `,
   ],
 })
-export class NImageCompare {
+export class NImageCompare implements ControlValueAccessor {
   readonly beforeSrc = input('');
   readonly afterSrc = input('');
   readonly beforeAlt = input('Before image');
@@ -226,9 +244,15 @@ export class NImageCompare {
   readonly disabled = input(false, { transform: booleanAttribute });
 
   private dragging = false;
+  private readonly formValue = signal<number | undefined>(undefined);
+  private readonly formDisabled = signal(false);
+  private onChange: (value: number) => void = () => {};
+  protected onTouched: () => void = () => {};
+
+  protected readonly isDisabled = computed(() => this.disabled() || this.formDisabled());
 
   readonly clampedValue = computed(() => {
-    const raw = Number(this.value());
+    const raw = Number(this.formValue() ?? this.value());
     const resolved = Number.isFinite(raw) ? raw : 50;
 
     return Math.min(Math.max(resolved, 0), 100);
@@ -250,19 +274,38 @@ export class NImageCompare {
     return `inset(0 ${hidden}% 0 0)`;
   });
 
+  writeValue(value: unknown): void {
+    this.formValue.set(typeof value === 'number' && Number.isFinite(value) ? value : 50);
+  }
+
+  registerOnChange(onChange: (value: number) => void): void {
+    this.onChange = onChange;
+  }
+
+  registerOnTouched(onTouched: () => void): void {
+    this.onTouched = onTouched;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.formDisabled.set(disabled);
+  }
+
   onPointerDown(event: PointerEvent): void {
-    if (this.disabled() || event.button !== 0) {
+    if (this.isDisabled() || event.button !== 0) {
       return;
     }
 
     this.dragging = true;
-    event.currentTarget instanceof HTMLElement && event.currentTarget.setPointerCapture(event.pointerId);
+    if (event.currentTarget instanceof HTMLElement) {
+      event.currentTarget.focus({ preventScroll: true });
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
     this.updateFromPointer(event);
     event.preventDefault();
   }
 
   onPointerMove(event: PointerEvent): void {
-    if (!this.dragging) {
+    if (!this.dragging || this.isDisabled()) {
       return;
     }
 
@@ -283,7 +326,7 @@ export class NImageCompare {
   }
 
   onKeyDown(event: KeyboardEvent): void {
-    if (this.disabled()) {
+    if (this.isDisabled()) {
       return;
     }
 
@@ -311,7 +354,7 @@ export class NImageCompare {
     }
 
     event.preventDefault();
-    this.value.set(Math.min(Math.max(next, 0), 100));
+    this.updateValue(Math.min(Math.max(next, 0), 100));
   }
 
   private updateFromPointer(event: PointerEvent): void {
@@ -334,6 +377,14 @@ export class NImageCompare {
 
     const next = Math.min(Math.max(ratio * 100, 4), 96);
 
+    this.updateValue(next);
+  }
+
+  private updateValue(next: number): void {
+    if (this.formValue() !== undefined && next !== this.clampedValue()) {
+      this.formValue.set(next);
+      this.onChange(next);
+    }
     this.value.set(next);
   }
 }

@@ -56,7 +56,13 @@ const ref = this.drawer.open(ProjectInspectorComponent, {
   size: 'lg',
   data: { projectId },
 });
+
+ref.afterClosed().subscribe((result) => {
+  // handle result
+});
 ```
+
+`afterClosed()` emits the result once and completes. Closing through browser history navigation emits `undefined`.
 
 ## Related Components
 

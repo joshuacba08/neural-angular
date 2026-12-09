@@ -35,6 +35,7 @@ Peer dependencies:
 - `@angular/core` `^22.0.0`
 - `@angular/common` `^22.0.0`
 - `@angular/cdk` `^22.0.0`
+- `@angular/forms` `^22.0.0`
 - `@lucide/angular` `^1.18.0`
 - `echarts` `^6.1.0`
 
@@ -208,7 +209,7 @@ The root entry currently exports the following major areas.
 | Buttons and actions   | `NButton`, `NSplitButton`, `NToggleButton`, `NSelectButton`, `NSpeedDial`, `NSpeedDialItem`                                                                                                                                                                                                           |
 | Cards and surfaces    | `NCard`, `NCardHeader`, `NCardTitle`, `NCardDescription`, `NCardContent`, `NCardFooter`, `NCardIcon`, `NCardMeta`, `NCardRow`, `NAlert`, `NGlowCard`, `NGradientRing`                                                                                                                                 |
 | Badges and identity   | `NBadge`, `NBadgeDirective`, `NChip`, `NAvatar`, `NAvatarGroup`, `NStatusDot`                                                                                                                                                                                                                         |
-| Forms                 | `NInput`, `NTextarea`, `NPassword`, `NInputNumber`, `NInputOtp`, `NSelect`, `NAutoComplete`, `NMultiSelect`, `NListbox`, `NDatePicker`, `NColorPicker`, `NKnob`, `NSlider`, `NSwitch`, `NRating`, `NInputGroup`, `NInputGroupAddon`, `NIconField`, `NInputIcon`, `NFloatLabel`, `NInputMaskDirective` |
+| Forms                 | `NInput`, `NTextarea`, `NPassword`, `NInputNumber`, `NInputOtp`, `NSelect`, `NCheckbox`, `NRadioGroup`, `NAutoComplete`, `NMultiSelect`, `NListbox`, `NDatePicker`, `NColorPicker`, `NKnob`, `NSlider`, `NSwitch`, `NRating`, `NInputGroup`, `NInputGroupAddon`, `NIconField`, `NInputIcon`, `NFloatLabel`, `NInputMaskDirective` |
 | Layout and navigation | `NShell`, `NSidebar`, `NSidebarSection`, `NSidebarItem`, `NToolbar`, `NTabs`, `NTabItem`, `NPageHeader`, `NCommandBar`, `NBreadcrumb`, `NSplitView`, `NAccordion`, `NAccordionTab`, `NStepper`, `NStep`                                                                                               |
 | Feedback              | `NProgress`, `NProgressRing`, `NSpinner`, `NSkeleton`, `NEmptyState`, `NToastService`, `NToastComponent`                                                                                                                                                                                              |
 | Overlays              | `provideNeuralOverlay`, `NDialogService`, `NDialogComponent`, `NDrawerService`, `NDrawerComponent`, `NTooltipDirective`, `NTooltipComponent`, `NPopoverDirective`, `NPopoverComponent`, `NCommandPalette`, `NCommandPaletteGroup`, `NCommandPaletteItem`                                              |

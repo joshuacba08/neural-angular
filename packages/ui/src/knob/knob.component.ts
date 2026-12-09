@@ -1,10 +1,27 @@
-import { Component, HostListener, input, model, output } from '@angular/core';
+import {
+  Component,
+  computed,
+  forwardRef,
+  HostListener,
+  input,
+  model,
+  output,
+  signal,
+} from '@angular/core';
+import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 @Component({
   selector: 'n-knob',
   standalone: true,
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => NKnob),
+      multi: true,
+    },
+  ],
   template: `
-    <div class="n-knob">
+    <div class="n-knob" [class.n-knob--disabled]="formDisabled()">
       @if (label()) {
         <div class="n-knob__label">{{ label() }}</div>
       }
@@ -13,7 +30,16 @@ import { Component, HostListener, input, model, output } from '@angular/core';
         height="80"
         viewBox="0 0 80 80"
         class="n-knob__svg"
+        role="slider"
+        [attr.tabindex]="formDisabled() ? -1 : 0"
+        [attr.aria-label]="label() || 'Knob'"
+        [attr.aria-valuemin]="min()"
+        [attr.aria-valuemax]="max()"
+        [attr.aria-valuenow]="currentValue()"
+        [attr.aria-disabled]="formDisabled() ? 'true' : null"
         (mousedown)="onMouseDown($event)"
+        (keydown)="handleKeydown($event)"
+        (blur)="onTouched()"
       >
         <defs>
           <linearGradient id="kng" x1="0" y1="0" x2="1" y2="0">
@@ -21,7 +47,14 @@ import { Component, HostListener, input, model, output } from '@angular/core';
             <stop offset="100%" stop-color="#7B5CF6" />
           </linearGradient>
         </defs>
-        <circle cx="40" cy="40" r="30" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="7" />
+        <circle
+          cx="40"
+          cy="40"
+          r="30"
+          fill="none"
+          stroke="rgba(255,255,255,.06)"
+          stroke-width="7"
+        />
         <circle
           cx="40"
           cy="40"
@@ -35,12 +68,7 @@ import { Component, HostListener, input, model, output } from '@angular/core';
           transform="rotate(-90 40 40)"
           class="n-knob__arc"
         />
-        <text
-          x="40"
-          y="45"
-          text-anchor="middle"
-          class="n-knob__text"
-        >
+        <text x="40" y="45" text-anchor="middle" class="n-knob__text">
           {{ displayValue() }}
         </text>
       </svg>
@@ -76,6 +104,17 @@ import { Component, HostListener, input, model, output } from '@angular/core';
         user-select: none;
       }
 
+      .n-knob--disabled .n-knob__svg {
+        cursor: not-allowed;
+        opacity: 0.58;
+      }
+
+      .n-knob__svg:focus-visible {
+        outline: 2px solid var(--n-color-primary);
+        outline-offset: 2px;
+        border-radius: 50%;
+      }
+
       .n-knob__arc {
         transition: stroke-dashoffset 0.1s;
       }
@@ -97,7 +136,7 @@ import { Component, HostListener, input, model, output } from '@angular/core';
     `,
   ],
 })
-export class NKnob {
+export class NKnob implements ControlValueAccessor {
   readonly label = input<string | undefined>(undefined);
   readonly min = input<number>(0);
   readonly max = input<number>(100);
@@ -106,29 +145,90 @@ export class NKnob {
   readonly change = output<number>();
 
   readonly circumference = 188.5; // 2 * pi * r = 2 * 3.14159 * 30
+  private readonly formValue = signal<number | null | undefined>(undefined);
+  protected readonly formDisabled = signal(false);
+  protected readonly currentValue = computed(() => {
+    const value = this.formValue();
+    return value === undefined ? this.value() : this.clamp(value ?? this.min());
+  });
+  private onChange: (value: number) => void = () => {};
+  protected onTouched: () => void = () => {};
   private isDragging = false;
   private startY = 0;
   private startValue = 0;
 
+  writeValue(value: unknown): void {
+    this.formValue.set(
+      typeof value === 'number' && Number.isFinite(value) ? value : null,
+    );
+  }
+
+  registerOnChange(onChange: (value: number) => void): void {
+    this.onChange = onChange;
+  }
+
+  registerOnTouched(onTouched: () => void): void {
+    this.onTouched = onTouched;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.formDisabled.set(disabled);
+    if (disabled) {
+      this.isDragging = false;
+    }
+  }
+
   dashOffset(): number {
     const minVal = this.min();
     const maxVal = this.max();
-    const currentVal = this.value();
+    const currentVal = this.currentValue();
 
-    const percent = (currentVal - minVal) / (maxVal - minVal);
+    const percent =
+      maxVal > minVal ? (currentVal - minVal) / (maxVal - minVal) : 0;
     const clamped = Math.max(0, Math.min(1, percent));
     return this.circumference * (1 - clamped);
   }
 
   displayValue(): number {
-    return Math.round(this.value());
+    return Math.round(this.currentValue());
   }
 
   onMouseDown(event: any): void {
+    if (this.formDisabled()) {
+      return;
+    }
     this.isDragging = true;
     this.startY = event.clientY;
-    this.startValue = this.value();
+    this.startValue = this.currentValue();
+    event.currentTarget?.focus?.();
     event.preventDefault();
+  }
+
+  protected handleKeydown(event: KeyboardEvent): void {
+    if (this.formDisabled()) {
+      return;
+    }
+    let value: number;
+    switch (event.key) {
+      case 'ArrowUp':
+      case 'ArrowRight':
+        value = this.currentValue() + 1;
+        break;
+      case 'ArrowDown':
+      case 'ArrowLeft':
+        value = this.currentValue() - 1;
+        break;
+      case 'Home':
+        value = this.min();
+        break;
+      case 'End':
+        value = this.max();
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    this.commit(this.clamp(value));
   }
 
   @HostListener('document:mousemove', ['$event'])
@@ -138,14 +238,24 @@ export class NKnob {
     const deltaY = this.startY - event.clientY;
     // Map pixels dragged to value delta (sensitivity: 0.5 value points per pixel)
     const deltaVal = deltaY * 0.5;
-    const nextVal = Math.max(this.min(), Math.min(this.max(), this.startValue + deltaVal));
-
-    this.value.set(nextVal);
-    this.change.emit(nextVal);
+    this.commit(this.clamp(this.startValue + deltaVal));
   }
 
   @HostListener('document:mouseup')
   onMouseUp(): void {
     this.isDragging = false;
+  }
+
+  private clamp(value: number): number {
+    return Math.max(this.min(), Math.min(this.max(), value));
+  }
+
+  private commit(value: number): void {
+    if (this.formValue() !== undefined) {
+      this.formValue.set(value);
+      this.onChange(value);
+    }
+    this.value.set(value);
+    this.change.emit(value);
   }
 }
