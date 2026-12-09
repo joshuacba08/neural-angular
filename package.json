@@ -16,6 +16,7 @@
     "adapters:build": "nx run @neural/angular-adapters:build",
     "vercel:build": "nx run angular-ssr:vercel-build",
     "vercel:check": "nx run angular-ssr:vercel-check",
+    "vercel:check:live": "node tools/scripts/vercel-live-cache-check.mjs",
     "build": "nx run-many -t build",
     "build:storybook": "nx run @neural/angular-ui:build-storybook",
     "test": "nx run-many -t test",
