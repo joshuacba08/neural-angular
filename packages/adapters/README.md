@@ -70,6 +70,31 @@ and `headers: { Vary: 'Accept-Language' }`. Vercel keys the CDN cache by
 domain and uses the declared header to store language variants for the same
 URL. [Vercel CDN cache](https://vercel.com/docs/caching/cdn-cache)
 
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant V as Vercel CDN
+    participant N as Node adapter
+    participant S as Neural SSR
+
+    C->>V: GET with public Host and Accept-Language
+    Note over V: Cache variants are scoped to the domain and URL<br/>and vary by Accept-Language on this route
+    alt Fresh variant found
+        V-->>C: Cached HTML for this domain and language
+    else Cache miss
+        V->>N: Forward Host, X-Forwarded-Host and Accept-Language
+        alt Host headers disagree
+            N-->>V: 400 with private, no-store
+        else Host headers agree
+            N->>S: Render with the effective host and request headers
+            S-->>N: Localized HTML with Vary and public cache policy
+            N-->>V: HTML with Vary and Vercel-CDN-Cache-Control
+            Note over V: Store the eligible response for this variant
+        end
+        V-->>C: Function response
+    end
+```
+
 ## Cache behavior
 
 For eligible GET and HEAD requests, the handler mirrors a public policy with

@@ -870,6 +870,10 @@ docs/
 
 Initially, use Markdown files.
 
+Include Mermaid diagrams in documentation for architecture, request flows,
+and system interactions when a diagram helps explain the behavior. Update
+the diagrams alongside changes to the documented flow.
+
 Do not build a fancy documentation website before the first UI package works.
 
 Initial docs:

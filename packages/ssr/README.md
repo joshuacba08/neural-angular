@@ -284,6 +284,17 @@ Proxy headers are ignored by default. Set `trustProxyHeaders` only behind a trus
 
 ### Multiple domains and languages
 
+```mermaid
+flowchart TD
+    A["Angular request"] --> B["Resolve the effective host and protocol using the proxy policy"]
+    B --> C{"Is the host allowed and registered?"}
+    C -->|No| D["Request context resolution throws"]
+    C -->|Yes| E["Load the site's locale list and canonical origin"]
+    E --> F["Resolve origin from the site, global setting, or effective request"]
+    F --> G["Use an explicit locale or negotiate Accept-Language"]
+    G --> H["Expose the request-scoped context to Angular"]
+```
+
 Define the sites once at bootstrap and share the registry across renders.
 
 ```ts
