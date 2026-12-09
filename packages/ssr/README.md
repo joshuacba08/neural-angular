@@ -93,7 +93,7 @@ Defaults are conservative:
 - Incremental hydration remains enabled unless `incremental: false` is passed.
 - On Angular 21 the package opts into incremental hydration; on Angular 22 it
   uses Angular's enabled-by-default behavior and opts out only when requested.
-- Authenticated requests are not included in Transfer Cache unless explicitly enabled.
+- Transfer Cache skips requests with `withCredentials`, `credentials: 'include'`, or sensitive headers such as `Authorization`, `Cookie` and `X-Auth-Token` unless `includeAuthenticatedRequests` is enabled.
 - Transfer Cache headers are sanitized to a small allowlist and sensitive headers are denylisted.
 
 ## Server Rendering
@@ -220,6 +220,12 @@ const header = serializeCacheControl({
 ```
 
 Contradictory policies fail early, including public `no-store`, private `s-maxage`, positive max-age with `no-store`, `must-revalidate` with `immutable`, and public `Vary: Cookie` without explicit opt-in.
+
+Route helpers merge `cache.vary` with comma-separated `Vary` fields in
+`headers`. Names are case-insensitive and duplicate fields are emitted once.
+For example, a policy varying on `Origin` and a route header of
+`vary: 'origin, Accept-Language'` produce `Vary: Accept-Language, Origin`.
+The public cookie check covers both sources.
 
 ETag helpers are deterministic and body-based:
 

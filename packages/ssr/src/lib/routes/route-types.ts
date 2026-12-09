@@ -9,6 +9,7 @@ import type {
 import { RenderMode } from '@angular/ssr';
 import {
   cachePolicyToHeaders,
+  resolveCachePolicy,
   warnIfAssetCacheUsedForPage,
   type NeuralCacheConfig,
 } from '../cache/index.js';
@@ -155,11 +156,24 @@ function withRouteHeaders<TRoute extends ServerRoute>(
   options: NeuralRouteOptions,
 ): TRoute {
   warnIfAssetCacheUsedForPage(options.cache);
-  const cacheHeaders = cachePolicyToHeaders(options.cache).headers;
-  const headers = {
-    ...cacheHeaders,
-    ...options.headers,
-  };
+  const policy = resolveCachePolicy(options.cache);
+  const customHeaders = Object.entries(options.headers ?? {});
+  if (policy) {
+    for (const [name, value] of customHeaders) {
+      if (name.toLowerCase() === 'vary') {
+        policy.vary = [...(policy.vary ?? []), value];
+      }
+    }
+  }
+  const { headers } = cachePolicyToHeaders(policy);
+  for (const [name, value] of customHeaders) {
+    const key = name.toLowerCase();
+    if (policy && key === 'vary') continue;
+    const existing = Object.keys(headers).find(
+      (field) => field.toLowerCase() === key,
+    );
+    headers[existing ?? name] = value;
+  }
 
   return Object.keys(headers).length > 0
     ? ({

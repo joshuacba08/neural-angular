@@ -35,8 +35,16 @@ export function createNeuralVercelNodeHandler(
       return;
     }
 
+    const canShare =
+      (request.method === 'GET' || request.method === 'HEAD') &&
+      request.headers.authorization === undefined &&
+      !response.hasHeader('Set-Cookie') &&
+      !response.hasHeader('CDN-Cache-Control') &&
+      !response.hasHeader('Vercel-CDN-Cache-Control');
     await writeResponseToNodeResponse(
-      applyNeuralVercelCacheHeaders(angularResponse),
+      canShare
+        ? applyNeuralVercelCacheHeaders(angularResponse)
+        : angularResponse,
       response,
     );
   };
@@ -44,14 +52,22 @@ export function createNeuralVercelNodeHandler(
 
 export function applyNeuralVercelCacheHeaders(response: Response): Response {
   const cacheControl = response.headers.get('Cache-Control');
-  if (!isPublicSharedCache(cacheControl)) {
+  if (
+    ![200, 301, 302, 307, 308, 404, 410].includes(response.status) ||
+    response.headers.has('Set-Cookie') ||
+    response.headers.has('CDN-Cache-Control') ||
+    response.headers.has('Vercel-CDN-Cache-Control') ||
+    response.headers
+      .get('Vary')
+      ?.split(',')
+      .some((field) => /^(?:\*|cookie|authorization)$/i.test(field.trim())) ||
+    !isPublicSharedCache(cacheControl)
+  ) {
     return response;
   }
 
   const headers = new Headers(response.headers);
-  if (!headers.has('Vercel-CDN-Cache-Control')) {
-    headers.set('Vercel-CDN-Cache-Control', cacheControl);
-  }
+  headers.set('Vercel-CDN-Cache-Control', cacheControl);
 
   return new Response(response.body, {
     headers,
@@ -61,15 +77,20 @@ export function applyNeuralVercelCacheHeaders(response: Response): Response {
 }
 
 function isPublicSharedCache(value: string | null): value is string {
-  if (!value) {
+  // Quoted extensions can contain commas. Leave those policies to the CDN.
+  if (!value || value.includes('"')) {
     return false;
   }
 
-  const normalized = value.toLowerCase();
+  const directives = value
+    .toLowerCase()
+    .split(',')
+    .map((part) => part.trim());
+  const sharedAges = directives.filter((part) => /^s-maxage\b/.test(part));
   return (
-    normalized.includes('public') &&
-    normalized.includes('s-maxage=') &&
-    !normalized.includes('private') &&
-    !normalized.includes('no-store')
+    directives.includes('public') &&
+    sharedAges.length === 1 &&
+    /^s-maxage\s*=\s*\d+$/.test(sharedAges[0]) &&
+    !directives.some((part) => /^(?:private|no-cache|no-store)\b/.test(part))
   );
 }

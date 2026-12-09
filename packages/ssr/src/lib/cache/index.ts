@@ -240,13 +240,19 @@ export function validateCachePolicy(cache: NeuralCachePolicy): void {
 }
 
 export function normalizeVary(vary: string[] | undefined): string[] {
-  if (!vary) {
-    return [];
+  const fields = new Map<string, string>();
+  for (const value of vary ?? []) {
+    for (const entry of value.split(',')) {
+      const field = entry.trim();
+      if (!field) continue;
+      if (!/^[!#$%&'*+.^_`|~0-9a-z-]+$/i.test(field) || /[\r\n]/.test(entry)) {
+        throw new Error('Neural SSR Vary contains an invalid field name.');
+      }
+      const key = field.toLowerCase();
+      if (!fields.has(key)) fields.set(key, field);
+    }
   }
-
-  return [...new Set(vary.map((header) => header.trim()).filter(Boolean))].sort(
-    (a, b) => a.localeCompare(b),
-  );
+  return [...fields.values()].sort((a, b) => a.localeCompare(b));
 }
 
 export interface NeuralEtagOptions {

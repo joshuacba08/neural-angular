@@ -1,12 +1,25 @@
 import {
   cpSync,
   existsSync,
+  lstatSync,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
+  readdirSync,
+  realpathSync,
+  renameSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, isAbsolute, parse, resolve } from 'node:path';
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  relative,
+  resolve,
+  sep,
+} from 'node:path';
 
 export interface NeuralVercelBuildOptions {
   inputPath: string;
@@ -28,22 +41,73 @@ export function buildNeuralVercelOutput(
   options: NeuralVercelBuildOptions,
 ): NeuralVercelBuildResult {
   const inputPath = resolveRequiredPath(options.inputPath, 'inputPath');
-  const outputPath = resolve(options.outputPath ?? '.vercel/output');
+  const outputPath = resolveRequiredPath(
+    options.outputPath ?? '.vercel/output',
+    'outputPath',
+  );
   const browserPath = resolve(inputPath, 'browser');
   const serverPath = resolve(inputPath, 'server');
-  const handler = options.handler ?? 'server.mjs';
+  const handler = (options.handler ?? 'server.mjs')
+    .replaceAll('\\', '/')
+    .replace(/^\.\//, '');
   const handlerPath = resolve(serverPath, handler);
 
   assertDirectory(browserPath, 'Angular browser output');
   assertDirectory(serverPath, 'Angular server output');
-  if (!existsSync(handlerPath)) {
+  if (
+    isAbsolute(handler) ||
+    handler.includes(':') ||
+    handler.split('/').some((part) => !part || part === '..' || part === '.')
+  ) {
+    throw new Error(
+      'Angular server handler must be a relative path inside server/.',
+    );
+  }
+  if (!statSync(handlerPath, { throwIfNoEntry: false })?.isFile()) {
     throw new Error(`Angular server handler was not found: ${handlerPath}`);
+  }
+  if (!containsPath(realpathSync(serverPath), realpathSync(handlerPath))) {
+    throw new Error('Angular server handler resolves outside server/.');
   }
   assertSafeOutputPath(outputPath, inputPath);
   assertPositiveInteger(options.maxDuration, 'maxDuration');
   assertPositiveInteger(options.memory, 'memory');
 
-  rmSync(outputPath, { force: true, recursive: true });
+  mkdirSync(dirname(outputPath), { recursive: true });
+  const staging = mkdtempSync(resolve(dirname(outputPath), '.neural-vercel-'));
+  const next = resolve(staging, 'next');
+  const previous = resolve(staging, 'previous');
+  try {
+    writeOutput(next, browserPath, serverPath, handler, options);
+    if (existsSync(outputPath)) renameSync(outputPath, previous);
+    try {
+      renameSync(next, outputPath);
+    } catch (error) {
+      if (existsSync(previous)) renameSync(previous, outputPath);
+      throw error;
+    }
+  } finally {
+    // Preserve the previous build if restoring it also failed.
+    if (!existsSync(previous) || !existsSync(next)) {
+      rmSync(staging, { recursive: true, force: true });
+    }
+  }
+
+  return {
+    inputPath,
+    outputPath,
+    functionPath: resolve(outputPath, 'functions/ssr.func'),
+    staticPath: resolve(outputPath, 'static'),
+  };
+}
+
+function writeOutput(
+  outputPath: string,
+  browserPath: string,
+  serverPath: string,
+  handler: string,
+  options: NeuralVercelBuildOptions,
+): void {
   const staticPath = resolve(outputPath, 'static');
   const functionPath = resolve(outputPath, 'functions/ssr.func');
   mkdirSync(dirname(functionPath), { recursive: true });
@@ -64,7 +128,7 @@ export function buildNeuralVercelOutput(
     version: 3,
     routes: [
       {
-        src: '/.*\\.(?:css|js|mjs|woff2?)$',
+        src: '/.*(?:-[A-Z0-9]{8}|[.-][a-f0-9]{16,64})\\.(?:css|js|mjs|woff2?)$',
         headers: {
           'Cache-Control': 'public, max-age=31536000, immutable',
         },
@@ -74,8 +138,6 @@ export function buildNeuralVercelOutput(
       { src: '/.*', dest: '/ssr' },
     ],
   });
-
-  return { inputPath, outputPath, functionPath, staticPath };
 }
 
 export function readNeuralVercelBuildConfig(outputPath: string): unknown {
@@ -92,28 +154,49 @@ function resolveRequiredPath(value: string, name: string): string {
 }
 
 function assertDirectory(path: string, label: string): void {
-  if (!existsSync(path)) {
-    throw new Error(`${label} was not found: ${path}`);
+  if (!statSync(path, { throwIfNoEntry: false })?.isDirectory()) {
+    throw new Error(`${label} must be a directory: ${path}`);
   }
 }
 
+function containsPath(parent: string, child: string): boolean {
+  const path = relative(parent, child);
+  return !isAbsolute(path) && path !== '..' && !path.startsWith(`..${sep}`);
+}
+
+function resolvedDestination(path: string): string {
+  if (existsSync(path)) return realpathSync(path);
+  const parent = dirname(path);
+  if (parent === path) throw new Error(`Invalid Vercel output path: ${path}`);
+  return resolve(resolvedDestination(parent), basename(path));
+}
+
 function assertSafeOutputPath(outputPath: string, inputPath: string): void {
-  const root = parse(outputPath).root;
+  const destination = resolvedDestination(outputPath);
+  const existing = lstatSync(outputPath, { throwIfNoEntry: false });
   if (
-    outputPath === root ||
-    outputPath === resolve('.') ||
-    outputPath === inputPath ||
-    inputPath.startsWith(`${outputPath}\\`) ||
-    inputPath.startsWith(`${outputPath}/`)
+    dirname(destination) === destination ||
+    containsPath(destination, realpathSync('.')) ||
+    containsPath(destination, realpathSync(inputPath)) ||
+    containsPath(realpathSync(resolve(inputPath, 'browser')), destination) ||
+    containsPath(realpathSync(resolve(inputPath, 'server')), destination) ||
+    (existing && !existing.isDirectory())
   ) {
     throw new Error(
       `Refusing to clean unsafe Vercel output path: ${outputPath}`,
     );
   }
-  if (!isAbsolute(outputPath)) {
-    throw new Error(
-      'Neural Vercel outputPath must resolve to an absolute path.',
-    );
+  if (existing && readdirSync(outputPath).length > 0) {
+    const config = resolve(outputPath, 'config.json');
+    if (
+      !lstatSync(config, { throwIfNoEntry: false })?.isFile() ||
+      (readNeuralVercelBuildConfig(outputPath) as { version?: unknown } | null)
+        ?.version !== 3
+    ) {
+      throw new Error(
+        `Refusing to replace a non-Vercel directory: ${outputPath}`,
+      );
+    }
   }
 }
 
@@ -125,5 +208,5 @@ function assertPositiveInteger(value: number | undefined, name: string): void {
 
 function writeJson(path: string, value: unknown): void {
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
+  writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`, { flag: 'wx' });
 }

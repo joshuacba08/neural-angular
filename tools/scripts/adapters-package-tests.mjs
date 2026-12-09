@@ -4,6 +4,7 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -54,6 +55,30 @@ const privateResponse = adapters.applyNeuralVercelCacheHeaders(
   }),
 );
 assert.equal(privateResponse.headers.has('Vercel-CDN-Cache-Control'), false);
+const shared = 'public, max-age=0, s-maxage=300';
+for (const headers of [
+  { 'Set-Cookie': 'session=test' },
+  { Vary: 'Accept-Encoding, COOKIE' },
+  { Vary: '*' },
+  { 'CDN-Cache-Control': 'no-store' },
+  { 'Vercel-CDN-Cache-Control': 'max-age=60' },
+  { 'Cache-Control': 'public, s-maxage=300, no-cache' },
+  { 'Cache-Control': 'not-public, s-maxage=300' },
+  { 'Cache-Control': 'public, s-maxage=3s' },
+  { 'Cache-Control': 'public, s-maxage=60, s-maxage=120' },
+  { 'Cache-Control': 'custom="a,public,s-maxage=60,b"' },
+]) {
+  const response = new Response('unchanged', {
+    headers: { 'Cache-Control': shared, ...headers },
+  });
+  assert.equal(adapters.applyNeuralVercelCacheHeaders(response), response);
+}
+const failed = new Response('error', {
+  status: 500,
+  headers: { 'Cache-Control': shared },
+});
+assert.equal(adapters.applyNeuralVercelCacheHeaders(failed), failed);
+assert.equal(await publicResponse.text(), 'public');
 
 const tempRoot = mkdtempSync(join(tmpdir(), 'neural-vercel-adapter-'));
 const input = join(tempRoot, 'angular-dist');
@@ -85,6 +110,11 @@ try {
 
   const config = JSON.parse(readFileSync(join(output, 'config.json'), 'utf8'));
   assert.equal(config.version, 3);
+  const immutable = new RegExp(config.routes[0].src);
+  assert.match('/main-R4JZC7AB.js', immutable);
+  assert.match('/media/inter.0123456789abcdef.woff2', immutable);
+  assert.doesNotMatch('/ngsw-worker.js', immutable);
+  assert.doesNotMatch('/styles.css', immutable);
   assert.deepEqual(config.routes.at(-2), { handle: 'filesystem' });
   assert.deepEqual(config.routes.at(-1), { src: '/.*', dest: '/ssr' });
 
@@ -115,6 +145,78 @@ try {
       }),
     /unsafe Vercel output path/,
   );
+  for (const destination of [
+    join(input, 'browser'),
+    join(input, 'server', 'nested'),
+    tempRoot,
+  ]) {
+    assert.throws(
+      () =>
+        adapters.buildNeuralVercelOutput({
+          inputPath: input,
+          outputPath: destination,
+        }),
+      /unsafe Vercel output path/,
+    );
+  }
+  for (const handler of [
+    '../browser/index.html',
+    join(input, 'server', 'server.mjs'),
+    '.',
+  ]) {
+    assert.throws(
+      () =>
+        adapters.buildNeuralVercelOutput({
+          inputPath: input,
+          outputPath: output,
+          handler,
+        }),
+      /relative path/,
+    );
+  }
+  // Force a write failure after copying the server bundle.
+  const conflicting = join(input, 'server', '.vc-config.json');
+  mkdirSync(conflicting);
+  writeFileSync(join(input, 'browser', 'index.html'), '<h1>Updated</h1>');
+  assert.throws(
+    () =>
+      adapters.buildNeuralVercelOutput({
+        inputPath: input,
+        outputPath: output,
+      }),
+    /EISDIR|EPERM|EEXIST|EACCES/,
+  );
+  assert.equal(
+    readFileSync(join(output, 'static/index.html'), 'utf8'),
+    '<h1>Neural</h1>',
+  );
+  assert.deepEqual(readdirSync(join(tempRoot, '.vercel')), ['output']);
+  renameSync(conflicting, join(input, 'server', 'nested'));
+  adapters.buildNeuralVercelOutput({
+    inputPath: input,
+    outputPath: output,
+    handler: './server.mjs',
+  });
+  assert.equal(
+    readFileSync(join(output, 'static/index.html'), 'utf8'),
+    '<h1>Updated</h1>',
+  );
+  const unrelated = join(tempRoot, 'unrelated');
+  mkdirSync(unrelated);
+  writeFileSync(join(unrelated, 'config.json'), '{"version":1}');
+  assert.throws(
+    () =>
+      adapters.buildNeuralVercelOutput({
+        inputPath: input,
+        outputPath: unrelated,
+      }),
+    /non-Vercel directory/,
+  );
+  assert.equal(
+    readFileSync(join(unrelated, 'config.json'), 'utf8'),
+    '{"version":1}',
+  );
+  assert.deepEqual(readdirSync(join(tempRoot, '.vercel')), ['output']);
 } finally {
   delete process.env.NEURAL_API_SECRET;
   rmSync(tempRoot, { force: true, recursive: true });

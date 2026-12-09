@@ -126,7 +126,7 @@ export function toAngularTransferCacheOptions(
         return false;
       }
 
-      if (!config.includeAuthenticatedRequests && hasAuthHeaders(request)) {
+      if (!config.includeAuthenticatedRequests && hasCredentials(request)) {
         return false;
       }
 
@@ -147,14 +147,12 @@ function isPublicTransferCacheMethod(
   );
 }
 
-function hasAuthHeaders(request: HttpRequest<unknown>): boolean {
-  return (
-    request.withCredentials ||
-    request.headers.has('authorization') ||
-    request.headers.has('proxy-authorization') ||
-    request.headers.has('cookie') ||
-    request.headers.has('x-api-key')
-  );
+function hasCredentials(request: HttpRequest<unknown>): boolean {
+  if (request.withCredentials || request.credentials === 'include') return true;
+  for (const name of NEVER_TRANSFER_HEADERS) {
+    if (request.headers.has(name)) return true;
+  }
+  return false;
 }
 
 export function sanitizeTransferCacheHeaders(

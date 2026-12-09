@@ -114,8 +114,41 @@ assert.throws(
   /ETag value is invalid/,
 );
 assert.deepEqual(
-  ssr.normalizeVary(['Accept-Language', 'Cookie', 'Accept-Language']),
+  ssr.normalizeVary(['Accept-Language, Cookie', 'cookie', 'ACCEPT-language']),
   ['Accept-Language', 'Cookie'],
+);
+assert.throws(
+  () => ssr.normalizeVary(['Origin\r\nX-Injected: value']),
+  /invalid field name/,
+);
+assert.throws(
+  () =>
+    ssr.neuralRoute.server('account', {
+      cache: 'public-swr',
+      headers: { vary: 'Origin, cOoKiE' },
+    }),
+  /cannot vary on Cookie/,
+);
+const sharedPolicy = ssr.neuralCache.publicSwr({ vary: ['Origin'] });
+const localized = ssr.neuralRoute.server('localized', {
+  cache: sharedPolicy,
+  headers: {
+    vArY: 'origin, Accept-Language',
+    'cache-control': 'private, no-store',
+  },
+});
+assert.deepEqual(localized.headers, {
+  Vary: 'Accept-Language, Origin',
+  'Cache-Control': 'private, no-store',
+});
+assert.deepEqual(sharedPolicy.vary, ['Origin']);
+assert.equal(
+  ssr.cachePolicyToHeaders({
+    ...sharedPolicy,
+    vary: ['Cookie, Origin'],
+    allowPublicCookieVary: true,
+  }).headers.Vary,
+  'Cookie, Origin',
 );
 
 const weakEtagA = await ssr.createNeuralEtag('same body');
@@ -229,6 +262,26 @@ assert.equal(
   ),
   false,
 );
+
+for (const options of [
+  { credentials: 'include' },
+  { headers: new HttpHeaders({ 'X-Auth-Token': 'private' }) },
+]) {
+  const request = new HttpRequest(
+    'GET',
+    'https://example.test/account',
+    options,
+  );
+  assert.equal(transferOptions.filter(request), false);
+  assert.equal(
+    ssr
+      .toAngularTransferCacheOptions({
+        includeAuthenticatedRequests: true,
+      })
+      .filter(request),
+    true,
+  );
+}
 
 const contextA = ssr.createNeuralRequestContext({
   request: new Request('https://app.example.test/products', {

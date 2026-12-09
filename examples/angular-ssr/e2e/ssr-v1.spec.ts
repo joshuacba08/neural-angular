@@ -3,6 +3,22 @@ import { expect, test } from '@playwright/test';
 test.describe('SSR v1 HTTP and no-JS behavior', () => {
   test.use({ javaScriptEnabled: false });
 
+  test('only mirrors public cache policy to Vercel for eligible requests', async ({ request }) => {
+    const product = await request.get('/product/vision-kit');
+    expect(product.status()).toBe(200);
+    expect(product.headers()['vercel-cdn-cache-control']).toContain('s-maxage=300');
+    expect(product.headers()['vary']).toContain('Accept-Language');
+
+    const authenticated = await request.get('/product/vision-kit', {
+      headers: { Authorization: 'Bearer test' },
+    });
+    expect(authenticated.status()).toBe(200);
+    expect(authenticated.headers()['vercel-cdn-cache-control']).toBeUndefined();
+    const account = await request.get('/account');
+    expect(account.headers()['cache-control']).toContain('no-store');
+    expect(account.headers()['vercel-cdn-cache-control']).toBeUndefined();
+  });
+
   test('renders SSR, CSR shell, redirects and 404 without JavaScript', async ({ page }) => {
     const product = await page.goto('/product/vision-kit');
     await expect(page.getByRole('heading', { name: 'Vision Kit' })).toBeVisible();
