@@ -1,5 +1,6 @@
 import { provideServerRendering, withRoutes } from '@angular/ssr';
 import {
+  defineNeuralRequestDomains,
   defineNeuralServerRoutes,
   injectNeuralRequestContext,
   neuralRoute,
@@ -22,9 +23,15 @@ export const serverRoutes = defineNeuralServerRoutes([
 export const serverProviders = [
   provideServerRendering(withRoutes(serverRoutes)),
   provideNeuralServerRuntime({
-    allowedHosts: ['example.test'],
+    domains: defineNeuralRequestDomains([
+      {
+        hosts: ['example.test', 'www.example.test'],
+        locales: ['en', 'es'],
+        canonicalOrigin: 'https://example.test',
+      },
+      { hosts: ['example.fr'], locales: ['fr', 'en'] },
+    ]),
     trustProxyHeaders: false,
-    canonicalOrigin: 'https://example.test',
   }),
 ];
 

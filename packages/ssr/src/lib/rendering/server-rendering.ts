@@ -12,14 +12,11 @@ import {
 import {
   provideNeuralRequestContextFactory,
   type NeuralProxyTrust,
+  type NeuralRequestContextFactoryOptions,
+  type NeuralRequestDomains,
 } from '../request/index.js';
 
-export interface NeuralServerRuntimeOptions {
-  allowedHosts?: readonly string[];
-  trustProxyHeaders?: NeuralProxyTrust;
-  canonicalOrigin?: string;
-  locale?: string;
-  requestId?: string;
+export interface NeuralServerRuntimeOptions extends NeuralRequestContextFactoryOptions {
   diagnostics?: {
     enabled?: boolean;
     maxHtmlBytes?: number;
@@ -36,6 +33,7 @@ export type NeuralServerRuntimeOptionsSource =
 
 export interface NeuralServerRenderingOptions extends Partial<ServerRenderingOptions> {
   routes: ServerRoute[];
+  domains?: NeuralRequestDomains;
   allowedHosts?: readonly string[];
   trustProxyHeaders?: NeuralProxyTrust;
   canonicalOrigin?: string;
@@ -72,6 +70,7 @@ export function provideNeuralServerRendering(
 ): EnvironmentProviders {
   const {
     routes,
+    domains,
     allowedHosts,
     trustProxyHeaders,
     canonicalOrigin,
@@ -86,6 +85,7 @@ export function provideNeuralServerRendering(
   }
 
   const runtimeProviders = provideNeuralServerRuntime({
+    domains,
     allowedHosts,
     trustProxyHeaders,
     canonicalOrigin,

@@ -122,8 +122,8 @@ Angular render request:
 
 ```ts
 provideNeuralServerRuntime((request) => ({
-  allowedHosts: [new URL(request.url).host],
-  canonicalOrigin: process.env['NEURAL_CANONICAL_ORIGIN'],
+  allowedHosts: ['example.com'],
+  locale: new URL(request.url).pathname.startsWith('/es/') ? 'es' : undefined,
 }));
 ```
 
@@ -281,6 +281,53 @@ const requestContext = injectRequiredNeuralRequestContext();
 The context includes `id`, `url`, `origin`, `host`, `protocol`, optional `locale`, and `trustedProxy`. In the browser, `NEURAL_REQUEST_CONTEXT` resolves to `null`.
 
 Proxy headers are ignored by default. Set `trustProxyHeaders` only behind a trusted proxy, preferably with an explicit header policy.
+
+### Multiple domains and languages
+
+Define the sites once at bootstrap and share the registry across renders.
+
+```ts
+import {
+  defineNeuralRequestDomains,
+  provideNeuralServerRuntime,
+} from '@neuralangular/angular-ssr';
+
+const domains = defineNeuralRequestDomains([
+  {
+    hosts: ['tienda.example', 'www.tienda.example'],
+    locales: ['es-AR', 'en'],
+    canonicalOrigin: 'https://tienda.example',
+  },
+  { hosts: ['shop.example'], locales: ['en-CA', 'fr-CA'] },
+]);
+
+export const runtime = provideNeuralServerRuntime({ domains });
+```
+
+The registry matches the effective host after applying the proxy policy and
+any `allowedHosts` restriction. Unknown hosts throw when the context is
+resolved. Unicode domain names and their ASCII equivalents match the same
+entry. A nondefault port needs its own entry. For a standard port, an explicit
+port entry takes precedence over the bare hostname.
+
+For a request to `www.tienda.example`, `context.host` identifies the alias
+and `context.origin` is `https://tienda.example`. If a site omits
+`canonicalOrigin`, the runtime uses the global canonical origin when configured,
+then the effective protocol and host. `context.url` retains the original request URL.
+
+On `shop.example`, `Accept-Language: en;q=0.3, fr-FR;q=0.9` selects
+`fr-CA`. Negotiation uses quality weights, header order for ties, and the
+closest available variant of a requested language. A more specific range
+governs its matching locales. The wildcard matches remaining languages.
+Missing, malformed or unmatched preferences fall back to the first eligible
+site locale. A weight of zero excludes matching languages. If every locale
+is excluded, `context.locale` is `undefined`. A runtime factory can override
+the header with an explicit `locale`, which must be supported by the site.
+Without a registry, the runtime uses the explicit locale or the highest-weight
+valid, concrete language in the header.
+
+When a shared cache serves HTML translated according to this header, add
+`headers: { Vary: 'Accept-Language' }` to the server route.
 
 ## Transfer Cache Safety
 

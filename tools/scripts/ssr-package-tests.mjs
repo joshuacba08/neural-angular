@@ -70,6 +70,178 @@ assert.notEqual(alphaRuntimeContext.id, betaRuntimeContext.id);
 alphaInjector.destroy();
 betaInjector.destroy();
 
+const domains = ssr.defineNeuralRequestDomains([
+  {
+    hosts: ['Música.example', 'ar.example'],
+    locales: ['es-ar', 'en'],
+    canonicalOrigin: 'https://música.example',
+  },
+  { hosts: ['ca.example'], locales: ['en-CA', 'fr-CA'] },
+  { hosts: ['tw.example:8443'], locales: ['zh-Hans', 'zh-Hant-HK'] },
+]);
+function siteContext(host, language, options = {}) {
+  const request = new Request(`https://${host}/catalog`, {
+    headers: language === undefined ? {} : { 'accept-language': language },
+  });
+  return ssr.createNeuralRequestContext({ domains, request, ...options });
+}
+const arOrigin = new URL('https://música.example').origin;
+assert.equal(siteContext('ar.example', 'de').origin, arOrigin);
+assert.equal(siteContext('música.example').locale, 'es-AR');
+const globalOrigin = { canonicalOrigin: 'https://global.example' };
+assert.equal(siteContext('ar.example', 'es', globalOrigin).origin, arOrigin);
+assert.equal(
+  siteContext('ca.example', 'en', globalOrigin).origin,
+  globalOrigin.canonicalOrigin,
+);
+const portDomains = ssr.defineNeuralRequestDomains([
+  { hosts: ['shop.example'], locales: ['en'] },
+  { hosts: ['shop.example:443'], locales: ['fr'] },
+]);
+for (const [url, locale] of [
+  ['http://shop.example', 'en'],
+  ['https://shop.example', 'fr'],
+  ['https://shop.example:443', 'fr'],
+]) {
+  const context = ssr.createNeuralRequestContext({
+    request: new Request(url),
+    domains: portDomains,
+  });
+  assert.equal(context.locale, locale);
+}
+for (const [header, locale] of [
+  [undefined, 'en-CA'],
+  ['de', 'en-CA'],
+  ['en;q=0.3, fr-FR;q=0.9', 'fr-CA'],
+  ['fr, en', 'fr-CA'],
+  ['fr;q=bad, en', 'en-CA'],
+  ['fr-CA;q=0, fr;q=1, *;q=0.2', 'en-CA'],
+  ['*;q=0, fr-CA', 'fr-CA'],
+  ['*;q=0', undefined],
+  ['en;q=0, fr;q=0', undefined],
+  ['fr_CA, xx;q=1.5, fr;q=0.9999', 'en-CA'],
+])
+  assert.equal(siteContext('ca.example', header).locale, locale, header);
+assert.equal(siteContext('tw.example:8443', 'zh-Hant-TW').locale, 'zh-Hant-HK');
+assert.equal(
+  siteContext('ca.example', 'fr', { locale: 'en-ca' }).locale,
+  'en-CA',
+);
+assert.throws(
+  () => siteContext('ca.example', 'en', { locale: 'de' }),
+  /not configured/,
+);
+assert.throws(() => siteContext('unknown.example'), /not configured/);
+assert.throws(() => siteContext('tw.example'), /not configured/);
+assert.throws(
+  () => siteContext('ca.example', 'en', { allowedHosts: ['ar.example'] }),
+  /not allowed/,
+);
+assert.throws(
+  () =>
+    ssr.defineNeuralRequestDomains([
+      { hosts: ['ar.example', 'AR.example'], locales: ['en'] },
+    ]),
+  /Duplicate/,
+);
+assert.throws(
+  () =>
+    ssr.defineNeuralRequestDomains([{ hosts: ['ar.example'], locales: [] }]),
+  /at least one/,
+);
+assert.throws(
+  () =>
+    ssr.defineNeuralRequestDomains([
+      { hosts: ['ar.example'], locales: ['en_US'] },
+    ]),
+  RangeError,
+);
+assert.throws(
+  () =>
+    ssr.defineNeuralRequestDomains([
+      {
+        hosts: ['ar.example'],
+        locales: ['es'],
+        canonicalOrigin: 'https://ar.example/catalog',
+      },
+    ]),
+  /without credentials/,
+);
+const portOnly = ssr.createNeuralRequestContext({
+  domains,
+  trustProxyHeaders: { headers: ['x-forwarded-port'] },
+  request: new Request('https://tw.example:3000/', {
+    headers: { 'x-forwarded-port': '8443' },
+  }),
+});
+assert.equal(portOnly.host, 'tw.example:8443');
+assert.equal(portOnly.origin, 'https://tw.example:8443');
+
+const proxyDomains = ssr.provideNeuralServerRuntime({
+  domains,
+  allowedHosts: ['ar.example', 'ca.example'],
+  trustProxyHeaders: {
+    headers: ['x-forwarded-host', 'x-forwarded-proto'],
+    trustedHops: 1,
+  },
+});
+const domainContexts = await Promise.all(
+  ['ar.example', 'ca.example', 'ar.example'].map(async (host) => {
+    const request = new Request('http://internal.example:3000/catalog', {
+      headers: {
+        'x-forwarded-host': `untrusted.example, ${host}:443`,
+        'x-forwarded-proto': 'https',
+        'accept-language': 'fr-CA, es;q=0.8',
+      },
+    });
+    const injector = createEnvironmentInjector([
+      { provide: REQUEST, useValue: request },
+      proxyDomains,
+    ]);
+    try {
+      await Promise.resolve();
+      const result = injector.get(ssr.NEURAL_REQUEST_CONTEXT);
+      assert.equal(result.url.href, request.url);
+      assert.equal(result.host, host + ':443');
+      return result;
+    } finally {
+      injector.destroy();
+    }
+  }),
+);
+assert.deepEqual(
+  domainContexts.map((c) => c.locale),
+  ['es-AR', 'fr-CA', 'es-AR'],
+);
+assert.equal(domainContexts[0].origin, arOrigin);
+assert.equal(domainContexts[1].origin, 'https://ca.example');
+assert.equal(new Set(domainContexts.map((c) => c.id)).size, 3);
+const prerenderInjector = createEnvironmentInjector([
+  { provide: REQUEST, useValue: null },
+  proxyDomains,
+]);
+try {
+  assert.equal(prerenderInjector.get(ssr.NEURAL_REQUEST_CONTEXT), null);
+} finally {
+  prerenderInjector.destroy();
+}
+const untrusted = ssr.createNeuralRequestContext({
+  domains,
+  request: new Request('https://ca.example/', {
+    headers: { 'x-forwarded-host': 'ar.example', 'accept-language': 'fr' },
+  }),
+});
+assert.equal(untrusted.locale, 'fr-CA');
+assert.equal(untrusted.host, 'ca.example');
+assert.equal(
+  ssr.createNeuralRequestContext({
+    request: new Request('https://single.example/', {
+      headers: { 'accept-language': 'es;q=0.1, fr-ca;q=0.9' },
+    }),
+  }).locale,
+  'fr-CA',
+);
+
 const swr = ssr.neuralCache.publicSwr({
   sharedMaxAge: 120,
   staleWhileRevalidate: 600,

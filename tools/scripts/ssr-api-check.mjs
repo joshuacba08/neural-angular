@@ -19,6 +19,8 @@ for (const exportName of [
   'injectNeuralRequestContext',
   'injectRequiredNeuralRequestContext',
   'createNeuralRequestContext',
+  'defineNeuralRequestDomains',
+  'NeuralRequestDomains',
   'NeuralRequestContextOptionsFactory',
   'NeuralServerRuntimeOptionsFactory',
   'NeuralProxyTrust',

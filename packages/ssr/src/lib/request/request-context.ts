@@ -5,6 +5,44 @@ import {
   REQUEST,
   type EnvironmentProviders,
 } from '@angular/core';
+import { resolveRequestLocale } from './request-locale.js';
+
+export interface NeuralRequestDomain {
+  readonly hosts: readonly string[];
+  readonly locales: readonly string[];
+  readonly canonicalOrigin?: string;
+}
+
+type DomainSettings = Omit<NeuralRequestDomain, 'hosts'>;
+export type NeuralRequestDomains = ReadonlyMap<string, DomainSettings>;
+
+/** Build once at bootstrap. Each alias shares the same immutable site settings. */
+export function defineNeuralRequestDomains(
+  sites: readonly NeuralRequestDomain[],
+): NeuralRequestDomains {
+  const domains = new Map<string, DomainSettings>();
+  for (const site of sites) {
+    if (!site.hosts.length || !site.locales.length) {
+      throw new Error(
+        'Neural SSR domains require at least one host and locale.',
+      );
+    }
+    const settings = Object.freeze({
+      locales: Object.freeze(Intl.getCanonicalLocales([...site.locales])),
+      canonicalOrigin:
+        site.canonicalOrigin === undefined
+          ? undefined
+          : normalizeAndValidateCanonicalOrigin(site.canonicalOrigin),
+    });
+    for (const entry of site.hosts) {
+      const host = normalizeAndValidateHost(entry);
+      if (domains.has(host))
+        throw new Error(`Duplicate Neural SSR domain host "${host}".`);
+      domains.set(host, settings);
+    }
+  }
+  return domains;
+}
 
 export interface NeuralRequestContext {
   id: string;
@@ -32,6 +70,7 @@ export type NeuralProxyTrust =
 export interface NeuralRequestContextOptions {
   request: Request;
   allowedHosts?: readonly string[];
+  domains?: NeuralRequestDomains;
   trustProxyHeaders?: NeuralProxyTrust;
   canonicalOrigin?: string;
   locale?: string;
@@ -61,7 +100,6 @@ export function createNeuralRequestContext(
 ): NeuralRequestContext {
   const url = new URL(options.request.url);
   const proxyPolicy = normalizeProxyTrust(options.trustProxyHeaders);
-  const directHost = normalizeAndValidateHost(url.host);
   const forwardedHost = readTrustedProxyHeader(
     options.request,
     'x-forwarded-host',
@@ -77,16 +115,30 @@ export function createNeuralRequestContext(
     'x-forwarded-port',
     proxyPolicy,
   );
-  const host = forwardedHost
-    ? normalizeAndValidateHost(withForwardedPort(forwardedHost, forwardedPort))
-    : directHost;
+  const directHost = normalizeAndValidateHost(url.host);
+  const authority =
+    forwardedHost ?? (forwardedPort ? url.hostname : directHost);
+  const host = normalizeAndValidateHost(
+    withForwardedPort(authority, forwardedPort),
+  );
   const protocol = normalizeProtocol(forwardedProto ?? url.protocol);
 
-  assertAllowedHost(host, options.allowedHosts);
+  const { hostname, port } = parseHostAndPort(host);
+  const defaultPort = protocol === 'https:' ? '443' : '80';
+  const hostKeys =
+    port && port !== defaultPort
+      ? [host]
+      : [`${hostname}:${defaultPort}`, hostname];
+  assertAllowedHost(hostKeys, options.allowedHosts);
 
-  const origin = options.canonicalOrigin
-    ? normalizeAndValidateCanonicalOrigin(options.canonicalOrigin)
-    : `${protocol}//${host}`;
+  const domain = hostKeys.map((key) => options.domains?.get(key)).find(Boolean);
+  if (options.domains && !domain) {
+    throw new Error(`Host "${host}" is not configured as a Neural SSR domain.`);
+  }
+  const canonicalOrigin = domain?.canonicalOrigin ?? options.canonicalOrigin;
+  const origin = canonicalOrigin
+    ? normalizeAndValidateCanonicalOrigin(canonicalOrigin)
+    : `${protocol}//${port === defaultPort ? hostname : host}`;
 
   return {
     id: options.requestId ?? createRequestId(options.request),
@@ -94,9 +146,11 @@ export function createNeuralRequestContext(
     origin,
     host,
     protocol,
-    locale:
-      options.locale ??
-      options.request.headers.get('accept-language')?.split(',')[0],
+    locale: resolveRequestLocale(
+      options.request.headers.get('accept-language'),
+      domain?.locales,
+      options.locale,
+    ),
     trustedProxy: proxyPolicy.enabled,
   };
 }
@@ -202,13 +256,12 @@ function readTrustedProxyHeader(
   }
 
   assertHeaderValueIsSafe(value, header);
-  const values = value
-    .split(',')
-    .map((entry) => entry.trim())
-    .filter(Boolean);
+  const values = value.split(',').map((entry) => entry.trim());
 
-  if (values.length === 0) {
-    throw new Error(`Neural SSR proxy header "${header}" is empty.`);
+  if (values.includes('')) {
+    throw new Error(
+      `Neural SSR proxy header "${header}" contains an empty hop.`,
+    );
   }
 
   if (values.length > 1 && !policy.trustedHops) {
@@ -320,9 +373,20 @@ export function normalizeAndValidateHost(host: string): string {
   }
 
   const parsed = parseHostAndPort(normalized);
-  validateHostname(parsed.hostname);
-
-  return parsed.port ? `${parsed.hostname}:${parsed.port}` : parsed.hostname;
+  // Request.url uses ASCII for internationalized domains. Apply the same
+  // conversion to configured names and trusted forwarded hostnames.
+  let hostname = parsed.hostname;
+  if (/[^\x00-\x7f]/.test(hostname)) {
+    if (/[\\?#%]/.test(hostname))
+      throw new Error('Neural SSR host contains invalid characters.');
+    hostname = new URL(`http://${hostname}`).hostname;
+  }
+  validateHostname(hostname);
+  const authority = parsed.port ? `${hostname}:${parsed.port}` : hostname;
+  if (authority.length > 253) {
+    throw new Error('Neural SSR host exceeds the maximum length.');
+  }
+  return authority;
 }
 
 function parseHostAndPort(host: string): { hostname: string; port?: string } {
@@ -398,7 +462,7 @@ function validatePort(port: string): string {
 }
 
 function assertAllowedHost(
-  host: string,
+  hostKeys: string[],
   allowedHosts: readonly string[] | undefined,
 ): void {
   if (!allowedHosts || allowedHosts.length === 0) {
@@ -409,8 +473,8 @@ function assertAllowedHost(
     normalizeAndValidateHost(allowedHost),
   );
 
-  if (!normalizedAllowedHosts.includes(host)) {
-    throw new Error(`Host "${host}" is not allowed by Neural SSR.`);
+  if (!hostKeys.some((host) => normalizedAllowedHosts.includes(host))) {
+    throw new Error(`Host "${hostKeys[0]}" is not allowed by Neural SSR.`);
   }
 }
 
