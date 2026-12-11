@@ -174,13 +174,17 @@ pnpm nx run angular-ssr:e2e
 
 The packages have independent versions. Record release notes in the [changelog](CHANGELOG.md) and make each release tag match its package version.
 
-| Package | Tag |
-| --- | --- |
-| `@neuralangular/angular-ui` | `v<version>` |
-| `@neuralangular/angular-ssr` | `ssr-v<version>` |
-| `@neuralangular/angular-adapters` | `adapters-v<version>` |
+| Package | Tag | GitHub Actions workflow |
+| --- | --- | --- |
+| `@neuralangular/angular-ui` | `v<version>` | `publish.yml` |
+| `@neuralangular/angular-ssr` | `ssr-v<version>` | `publish-ssr.yml` |
+| `@neuralangular/angular-adapters` | `adapters-v<version>` | `publish-adapters.yml` |
 
 Pushing a release tag triggers the corresponding npm publish workflow. When an Adapters release requires a new SSR version, publish SSR and confirm that version is available on npm before pushing the Adapters tag. UI can be published independently.
+
+Each workflow uses [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) with GitHub OIDC. A package maintainer registers `joshuacba08/neural-angular` and the corresponding workflow filename in that package's npm settings, with permission to run `npm publish`. Register each workflow when its first release is ready. npm expires a new connection if it does not complete a publish within two days.
+
+Run the workflow manually with `dry_run=true` to check the build and package contents before pushing a release tag. The first tagged publish validates the npm connection.
 
 ## Documentation
 

@@ -17,7 +17,7 @@ on:
 
 permissions:
   contents: read
-  id-token: write # needed for npm provenance
+  id-token: write # Required for npm Trusted Publishing
 
 jobs:
   publish:
@@ -37,12 +37,14 @@ jobs:
         with:
           version: 11.6.0
 
-      # ── Setup Node (registry-url enables NODE_AUTH_TOKEN for npm publish) ──
+      # ── Setup Node and npm ─────────────────────────────────────────────────
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install npm with Trusted Publishing support
+        run: npm install --global npm@11.21.3 --registry=https://registry.npmjs.org/
 
       - name: Get pnpm store path
         shell: bash
@@ -112,10 +114,8 @@ jobs:
       # ── Publish ───────────────────────────────────────────────────────────
       - name: Publish to npm
         if: ${{ github.event.inputs.dry_run != 'true' }}
-        run: npm publish --access public
+        run: npm publish --access public --registry=https://registry.npmjs.org/
         working-directory: packages/ssr
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       # ── Summary ───────────────────────────────────────────────────────────
       - name: Print publish summary

@@ -4,6 +4,10 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 
 ## Unreleased
 
+### Fixed
+
+- Updated the UI, SSR, and Adapters release workflows to authenticate to npm with GitHub OIDC through Trusted Publishing.
+
 ## Angular UI 0.2.0
 
 ### Added

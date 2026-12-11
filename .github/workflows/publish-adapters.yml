@@ -15,7 +15,7 @@ on:
 
 permissions:
   contents: read
-  id-token: write
+  id-token: write # Required for npm Trusted Publishing
 
 jobs:
   publish:
@@ -35,7 +35,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install npm with Trusted Publishing support
+        run: npm install --global npm@11.21.3 --registry=https://registry.npmjs.org/
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -68,10 +70,8 @@ jobs:
 
       - name: Publish to npm
         if: ${{ github.event.inputs.dry_run != 'true' }}
-        run: npm publish --access public
+        run: npm publish --access public --registry=https://registry.npmjs.org/
         working-directory: packages/adapters
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Print publish summary
         if: ${{ github.event.inputs.dry_run != 'true' }}
