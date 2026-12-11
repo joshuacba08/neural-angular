@@ -8,7 +8,7 @@ The package is intentionally Angular-native: import standalone components, regis
 
 ## Package Status
 
-Current package version: `0.1.2`.
+Current package version: `0.2.0`.
 
 This release exposes one TypeScript package entry point plus CSS style entry points:
 
@@ -22,7 +22,7 @@ This release exposes one TypeScript package entry point plus CSS style entry poi
 - `@neuralangular/angular-ui/styles/material`
 - `@neuralangular/angular-ui/styles/compat`
 
-Per-component package subpath imports such as `@neuralangular/angular-ui/button` are not part of the published export map in `0.1.2`. Import public Angular symbols from the root package entry.
+Per-component package subpath imports such as `@neuralangular/angular-ui/button` are not part of the published export map in `0.2.0`. Import public Angular symbols from the root package entry.
 
 ## Installation
 
@@ -196,7 +196,7 @@ import {
 } from '@neuralangular/angular-ui';
 ```
 
-The source workspace has internal folders such as `packages/ui/src/button`, but those folders are not published as stable package subpaths in `0.1.2`.
+The source workspace has internal folders such as `packages/ui/src/button`, but those folders are not published as stable package subpaths in `0.2.0`.
 
 ## Component Catalog
 
@@ -270,7 +270,7 @@ Useful implementation files:
 
 ## Current Limitations
 
-- Per-component published subpath exports are not exposed in `0.1.2`.
+- Per-component published subpath exports are not exposed in `0.2.0`.
 - Router-aware navigation remains intentionally light.
 - Advanced table behavior is still modest compared with a full data grid.
 - Upload and media components do not include backend transport, thumbnail extraction, FFmpeg, WebCodecs, or cloud storage integration.

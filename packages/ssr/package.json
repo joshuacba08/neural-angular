@@ -1,6 +1,6 @@
 {
   "name": "@neuralangular/angular-ssr",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Angular-first SSR, hydration, route rules, cache policy and request context helpers for Neural Angular.",
   "type": "module",
   "license": "MIT",

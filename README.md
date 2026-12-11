@@ -170,6 +170,18 @@ pnpm nx run @neural/angular-ssr:test
 pnpm nx run angular-ssr:e2e
 ```
 
+## npm releases
+
+The packages have independent versions. Record release notes in the [changelog](CHANGELOG.md) and make each release tag match its package version.
+
+| Package | Tag |
+| --- | --- |
+| `@neuralangular/angular-ui` | `v<version>` |
+| `@neuralangular/angular-ssr` | `ssr-v<version>` |
+| `@neuralangular/angular-adapters` | `adapters-v<version>` |
+
+Pushing a release tag triggers the corresponding npm publish workflow. When an Adapters release requires a new SSR version, publish SSR and confirm that version is available on npm before pushing the Adapters tag. UI can be published independently.
+
 ## Documentation
 
 Useful entry points:

@@ -829,6 +829,12 @@ async function testServerEnv() {
   }
 }
 
+async function readStatus(responsePromise) {
+  const response = await responsePromise;
+  await response.body?.cancel();
+  return response.status;
+}
+
 async function testApiRoute() {
   const server = await import(
     pathToFileURL(
@@ -936,23 +942,21 @@ async function testApiRoute() {
   }
   // An allowed extra origin, and a non-browser client without Origin, pass.
   assert.equal(
-    (
-      await chat.fetch(
-        post({ prompt: 'a' }, { origin: 'https://admin.example.test' }),
-      )
-    ).status,
+    await readStatus(
+      chat.fetch(post({ prompt: 'a' }, { origin: 'https://admin.example.test' })),
+    ),
     200,
   );
   assert.equal(
-    (
-      await chat.fetch(
+    await readStatus(
+      chat.fetch(
         new Request(`${origin}/api/chat`, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: '{"prompt":"curl"}',
         }),
-      )
-    ).status,
+      ),
+    ),
     200,
   );
 
@@ -1078,14 +1082,15 @@ async function testApiRoute() {
     assert.equal(first.headers.get('ratelimit-limit'), '2');
     assert.equal(first.headers.get('ratelimit-remaining'), '1');
     assert.equal(first.headers.get('ratelimit-reset'), '60');
-    assert.equal((await fromIp('203.0.113.1')).status, 200);
+    await first.body?.cancel();
+    assert.equal(await readStatus(fromIp('203.0.113.1')), 200);
     const blocked = await fromIp('203.0.113.1');
     assert.equal(blocked.status, 429);
     assert.equal(blocked.headers.get('retry-after'), '60');
     assert.equal(await errorCode(blocked), 'rate_limited');
-    assert.equal((await fromIp('203.0.113.2')).status, 200);
+    assert.equal(await readStatus(fromIp('203.0.113.2')), 200);
     now += 60_001;
-    assert.equal((await fromIp('203.0.113.1')).status, 200);
+    assert.equal(await readStatus(fromIp('203.0.113.1')), 200);
   } finally {
     Date.now = realNow;
   }
@@ -1101,7 +1106,7 @@ async function testApiRoute() {
       new Request(`${origin}/x`, { headers: { 'x-forwarded-for': ip } }),
       { clientIp: '198.51.100.9' },
     );
-  assert.equal((await spoof('1.1.1.1')).status, 200);
+  assert.equal(await readStatus(spoof('1.1.1.1')), 200);
   assert.equal((await spoof('2.2.2.2')).status, 429);
   // A store that fails denies the request instead of removing the limit.
   logged.length = 0;
@@ -1196,6 +1201,7 @@ async function testApiRoute() {
     'public, max-age=60',
   );
   assert.equal(customResponse.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(await customResponse.text(), 'ok');
   const empty = defineNeuralApiRoute({
     methods: ['DELETE'],
     handler: () => undefined,
@@ -1383,24 +1389,25 @@ async function testSharedRateLimitStore() {
       route.fetch(
         new Request('https://app.test/x', { headers: { 'x-real-ip': ip } }),
       );
-    assert.equal((await from(instanceA)).status, 200);
-    assert.equal((await from(instanceB)).status, 200);
+    assert.equal(await readStatus(from(instanceA)), 200);
+    assert.equal(await readStatus(from(instanceB)), 200);
     const third = await from(instanceA);
     assert.equal(third.status, 200);
     assert.equal(third.headers.get('ratelimit-remaining'), '0');
+    await third.body?.cancel();
     const blocked = await from(instanceB);
     assert.equal(blocked.status, 429);
     assert.equal(blocked.headers.get('retry-after'), '60');
     // Another client and another route sharing the store count separately.
-    assert.equal((await from(instanceB, '203.0.113.8')).status, 200);
+    assert.equal(await readStatus(from(instanceB, '203.0.113.8')), 200);
     const otherRoute = makeInstance(
       createNeuralUpstashRateLimitStore({ url, token }),
       'images',
     );
-    assert.equal((await from(otherRoute)).status, 200);
+    assert.equal(await readStatus(from(otherRoute)), 200);
     // The window ends.
     clock += 60_001;
-    assert.equal((await from(instanceA)).status, 200);
+    assert.equal(await readStatus(from(instanceA)), 200);
 
     // Redis holds hashed keys, not client IPs or route names.
     assert.ok(
@@ -1471,6 +1478,7 @@ async function testSharedRateLimitStore() {
     const opened = await from(open);
     assert.equal(opened.status, 200);
     assert.equal(opened.headers.get('ratelimit-limit'), null);
+    await opened.body?.cancel();
     assert.equal(logs.length, 1);
     mode = 'ok';
 
@@ -1567,9 +1575,11 @@ function testServerEntryIsStandalone() {
       `const m = await import(${JSON.stringify(pathToFileURL(bundlePath).href)});
        const route = m.defineNeuralApiRoute({ methods: ['GET'], handler: () => ({ ok: true }) });
        const response = await route.fetch(new Request('https://a.test/'));
-       if (response.status !== 200) process.exit(2);`,
+       if (response.status !== 200) process.exit(2);
+       await response.body?.cancel();`,
     ],
-    { encoding: 'utf8' },
+    { encoding: 'utf8', timeout: 10_000 },
   );
+  assert.ifError(run.error);
   assert.equal(run.status, 0, run.stderr);
 }

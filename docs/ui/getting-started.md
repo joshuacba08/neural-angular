@@ -13,6 +13,7 @@ Peer dependencies:
 - `@angular/core` `^22.0.0`
 - `@angular/common` `^22.0.0`
 - `@angular/cdk` `^22.0.0`
+- `@angular/forms` `^22.0.0`
 - `@lucide/angular` `^1.18.0`
 - `echarts` `^6.1.0`
 
@@ -79,7 +80,7 @@ import {
 } from '@neuralangular/angular-ui';
 ```
 
-Per-component package subpath imports are not part of the published export map in `0.1.2`.
+Per-component package subpath imports are not part of the published export map in `0.2.0`.
 
 ## Basic Example
 
@@ -135,9 +136,12 @@ export class ExampleComponent {}
 
 The UI package provides components and presentation helpers. It does not provide routing, backend clients, upload transport, model clients, SSR runtime APIs, adapters, or CLI behavior.
 
-Known boundaries in `0.1.2`:
+### Form controls
 
-- Form primitives expose `value` and `valueChange`; they are not ControlValueAccessor implementations yet.
+Import `ReactiveFormsModule` and bind the form controls using `[formControl]` or `formControlName`. You can also use the standalone inputs and change events documented for each component.
+
+### Other boundaries
+
 - Layout primitives avoid router coupling.
 - `NTable` is not a full data grid.
 - Media primitives do not create object URLs, thumbnails, uploads, FFmpeg, or WebCodecs workflows.

@@ -6,7 +6,7 @@ This package is intentionally thin. It builds on Angular's official server rende
 
 ## Status
 
-`@neuralangular/angular-ssr` is an early package. The current package version is `0.2.1`, and the public surface is small and focused:
+`@neuralangular/angular-ssr` is an early package. The current package version is `0.3.0`, and the public surface is small and focused:
 
 - Client hydration helpers.
 - Server rendering provider composition.
@@ -21,7 +21,7 @@ Version 0.2 adds request-scoped runtime configuration for serverless and
 multi-tenant deployments. Provider-specific deployment output remains outside
 this package in `@neuralangular/angular-adapters`.
 
-Version 0.2.1 supports Angular 21 and 22 while preserving the same hydration
+Version 0.3.0 supports Angular 21 and 22 while preserving the same hydration
 configuration semantics across both Angular majors.
 
 ## Installation
