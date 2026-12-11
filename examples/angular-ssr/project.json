@@ -108,8 +108,19 @@
       "options": {
         "command": "node packages/adapters/dist/bin/neural-vercel-build.js --input dist/examples/angular-ssr --output .vercel/output"
       },
-      "cache": true,
+      "// cache": "Off: the secret scan depends on environment variables that the Nx cache does not track.",
+      "cache": false,
       "outputs": ["{workspaceRoot}/.vercel/output"]
+    },
+    "verify": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build", "@neural/angular-adapters:build"],
+      "options": {
+        "command": "node packages/adapters/dist/bin/neural-verify.js --config examples/angular-ssr/neural.verify.json --report dist/examples/angular-ssr-verify-report.json"
+      },
+      "// cache": "Off: it runs the server with generated values on every run.",
+      "cache": false,
+      "outputs": []
     },
     "vercel-check": {
       "executor": "nx:run-commands",

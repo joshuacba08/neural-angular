@@ -90,6 +90,7 @@
       "@neural/angular-ui/voice-orb": ["packages/ui/src/voice-orb/index.ts"],
       "@neural/angular-ssr": ["packages/ssr/src/index.ts"],
       "@neural/angular-ssr/cache": ["packages/ssr/cache/index.ts"],
+      "@neural/angular-ssr/server": ["packages/ssr/server/index.ts"],
       "@neural/angular-ssr/testing": ["packages/ssr/testing/index.ts"],
       "@neural/angular-ui/command-palette": [
         "packages/ui/src/command-palette/index.ts"

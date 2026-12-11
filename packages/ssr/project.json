@@ -31,6 +31,15 @@
       "cache": true,
       "outputs": []
     },
+    "test-redis": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "node tools/scripts/rate-limit-redis-integration.mjs"
+      },
+      "cache": false,
+      "outputs": []
+    },
     "lint": {
       "executor": "nx:run-commands",
       "options": {

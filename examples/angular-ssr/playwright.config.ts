@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import { resolve } from 'node:path';
+import { SECRET_CANARY } from './e2e/canary';
 
 export default defineConfig({
   testDir: './e2e',
@@ -22,9 +23,11 @@ export default defineConfig({
     cwd: resolve(process.cwd()),
     env: {
       PORT: '4100',
+      NEURAL_API_SECRET: SECRET_CANARY,
     },
     url: 'http://localhost:4100',
-    reuseExistingServer: !process.env['CI'],
+    // A server started elsewhere would not hold the canary secret.
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });

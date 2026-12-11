@@ -17,6 +17,7 @@ import {
   HydrationIdlePage,
   HydrationInteractionPage,
   HydrationViewportPage,
+  SecurityCanaryPage,
 } from './validation-pages';
 
 export const appRoutes: Route[] = [
@@ -33,6 +34,7 @@ export const appRoutes: Route[] = [
   { path: 'hydration/client-only', component: HydrationClientOnlyPage, title: 'Client-only hydration' },
   { path: 'data/public', component: DataPublicPage, title: 'Public data transfer cache' },
   { path: 'data/private', component: DataPrivatePage, title: 'Private data transfer cache' },
+  { path: 'security/canary', component: SecurityCanaryPage, title: 'Server secrets' },
   { path: 'concurrency', component: ConcurrencyPage, title: 'Concurrent SSR isolation' },
   { path: 'not-found', component: NotFoundPage, title: 'Not found' },
   { path: '**', component: NotFoundPage, title: 'Not found' },

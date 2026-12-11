@@ -5,6 +5,9 @@
       "@neural/angular-ssr": [
         "packages/ssr/dist/types/neuralangular-angular-ssr.d.ts"
       ],
+      "@neural/angular-ssr/server": [
+        "packages/ssr/dist/types/neuralangular-angular-ssr-server.d.ts"
+      ],
       "@neural/angular-ui": [
         "packages/ui/dist/types/neuralangular-angular-ui.d.ts"
       ]

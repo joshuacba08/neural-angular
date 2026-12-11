@@ -21,7 +21,9 @@
     "README.md"
   ],
   "bin": {
-    "neural-vercel-build": "./dist/bin/neural-vercel-build.js"
+    "neural-vercel-build": "./dist/bin/neural-vercel-build.js",
+    "neural-secret-scan": "./dist/bin/neural-secret-scan.js",
+    "neural-verify": "./dist/bin/neural-verify.js"
   },
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -32,6 +34,16 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
+    },
+    "./security": {
+      "types": "./dist/security/secret-scan.d.ts",
+      "import": "./dist/security/secret-scan.js",
+      "default": "./dist/security/secret-scan.js"
+    },
+    "./verify": {
+      "types": "./dist/verify/index.d.ts",
+      "import": "./dist/verify/index.js",
+      "default": "./dist/verify/index.js"
     },
     "./vercel/build": {
       "types": "./dist/vercel/build-output.d.ts",

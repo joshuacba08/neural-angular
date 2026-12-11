@@ -57,3 +57,9 @@ jobs:
         run: |
           pnpm nx run-many -t typecheck,test --projects @neural/angular-ssr,@neural/angular-adapters
           NEURAL_API_SECRET=NEURAL_CI_SENTINEL pnpm nx run angular-ssr:vercel-check
+
+      - name: Verify the example app with canary secrets
+        run: pnpm nx run angular-ssr:verify
+
+      - name: End-to-end tests of the SSR example (secrets, API routes, caching)
+        run: pnpm nx run angular-ssr:e2e

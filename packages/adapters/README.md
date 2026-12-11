@@ -153,6 +153,133 @@ This entry point uses only Node.js modules. The runtime setting goes into the
 SSR function's `.vc-config.json`. Use the same Node major for the Angular
 build and the deployed function when the application bundles native dependencies.
 
+## Secret scan
+
+Before it copies `browser/` into `.vercel/output/static`, `neural-vercel-build`
+scans it and stops without writing output if it finds:
+
+- the value of a secret variable, as text, base64, base64url, URL-encoded or
+  JSON-escaped. Secret variables are names such as `*_API_KEY`, `*_SECRET`,
+  `*_TOKEN`, `*_PASSWORD` and `DATABASE_URL`, plus any name passed to
+  `--secret-env`. Values come from `.env` files in the working directory and
+  `process.env`; values under 8 characters and `NEURAL_PUBLIC_*` names are
+  ignored;
+- a known credential format: OpenAI or Anthropic `sk-…`, AWS access key IDs,
+  GitHub tokens, Stripe live keys, Slack tokens and PEM private keys;
+- code from `@neuralangular/angular-ssr/server`;
+- `.env` files, keys and certificates, `.git` or `.vercel` directories, and
+  symbolic links.
+
+The error names the file and the variable, never the value.
+
+```bash
+neural-vercel-build --input dist/my-app --secret-env OPENAI_ORG
+neural-secret-scan dist/my-app/browser          # for other hosts
+```
+
+`--skip-secret-scan` publishes without scanning and prints a warning.
+Node.js scripts can call `scanNeuralPublicOutput` or
+`assertNoNeuralSecretLeaks` from `@neuralangular/angular-adapters/security`.
+Because the result depends on environment variables, do not cache the build
+step on its inputs alone.
+
+## Verify an app with canary secrets
+
+`neural-verify` proves, for your built app, that its secrets reach no browser
+output, page, API response or log. It starts the server with fake values
+(canaries) and never gives it your real ones:
+
+```bash
+neural-verify dist/my-app
+```
+
+```text
+  ✔ leak.static         browser/ holds no secret or server-only code
+  ✔ leak.html           14 page(s), bodies and headers
+  ✘ leak.api            1 finding(s)
+      POST /api/chat: OPENAI_API_KEY in the body
+  ✔ leak.logs           server output holds no canary
+  ✔ cache.private       3 page(s) declared private
+  ✘ cache.reflection    1 finding(s)
+      GET /pricing (with Cookie and Authorization): echoes the request's Cookie in a response sent Cache-Control "public, s-maxage=300"
+  ✔ host.poisoning      5 page(s) with a foreign Host and X-Forwarded-Host
+  ✔ api.origin          2 endpoint(s), foreign Origin and Sec-Fetch-Site
+  ⚠ api.rate-limit      1 finding(s) (warning)
+      POST /api/feedback: no RateLimit headers
+```
+
+| Check                                                              | Fails when                                                                                                                                       |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `leak.static`                                                      | `browser/` holds a canary or real secret value, a credential format, server-only code or a secret file                                           |
+| `leak.html`, `leak.api`                                            | a page or API response body or header holds a canary                                                                                             |
+| `leak.logs`                                                        | the server's stdout or stderr holds a canary                                                                                                     |
+| `leak.stack`                                                       | a response holds a stack trace or a server file path                                                                                             |
+| `config.startup`                                                   | the server answers without its required secrets                                                                                                  |
+| `cache.private`                                                    | a route that Angular's manifest declares `private` or `no-store` is sent without them                                                            |
+| `cache.cookie`                                                     | a publicly cacheable response sets a cookie                                                                                                      |
+| `cache.reflection`                                                 | a publicly cacheable response echoes the request's `Cookie` or `Authorization`                                                                   |
+| `host.poisoning`                                                   | a foreign `Host` or `X-Forwarded-Host` is answered below 400 and appears in the body or `Location`                                               |
+| `api.origin`                                                       | a cross-site `Origin` or `Sec-Fetch-Site` on POST, PUT, PATCH or DELETE gets anything but 403                                                    |
+| `api.cache`                                                        | an API response is not `private`, `no-store` or `no-cache`, unless the endpoint has `"cache": "public"`                                          |
+| `api.body-limit`                                                   | a 2 MB body gets anything but 413                                                                                                                |
+| `api.rate-limit` (warning)                                         | an unsafe endpoint sends no `RateLimit` headers                                                                                                  |
+| `headers.nosniff`, `headers.powered-by`, `headers.hsts` (warnings) | `X-Content-Type-Options: nosniff` is missing, `X-Powered-By` is sent, or `Strict-Transport-Security` is missing (only with `"expectHsts": true`) |
+
+Warnings fail the run only with `--strict`.
+
+1. It starts the server once without secrets. `defineNeuralServerEnv` writes
+   its schema (names and formats, never values) when `NEURAL_VERIFY_SCHEMA`
+   is set, so the verifier learns which variables are secrets and checks that
+   the server refuses to start without the required ones.
+2. It creates a canary per secret that passes the app's own `minLength` and
+   `pattern`, keeping prefixes such as `sk-`. Secret-looking names in
+   `.env.example` that the schema does not declare get one too, with a
+   warning.
+3. It starts the server with the canaries on a free `PORT`, requests every
+   route in Angular's manifest, the same-origin links it finds (up to
+   `maxPages`, default 200) and a missing page. It requests each page again
+   with a `Cookie` and `Authorization` canary, and the first five with a
+   foreign `Host` and `X-Forwarded-Host`. Each configured API endpoint gets a
+   valid request, a cross-site `Origin`, `Sec-Fetch-Site: cross-site`, a 2 MB
+   body, invalid JSON, a wrong content type and a wrong method.
+4. It searches `browser/`, every response body and header, and the server's
+   stdout and stderr for each canary: raw, URL-encoded, JSON-escaped, base64
+   and base64url at every alignment, and any 12 characters of it.
+
+Angular's manifest does not list API endpoints or sample values for
+parameters, so list them in `neural.verify.json`:
+
+```json
+{
+  "project": "dist/my-app",
+  "routes": ["/product/sample"],
+  "api": [
+    { "path": "/api/status" },
+    { "path": "/api/catalog", "cache": "public" },
+    { "path": "/api/chat", "method": "POST", "body": { "prompt": "hola" } }
+  ],
+  "secrets": {
+    "canary": { "STRIPE_KEY": "sk_test_a_value_your_validation_accepts" },
+    "skip": [{ "name": "REDIS_TOKEN", "reason": "needs a reachable Redis" }]
+  },
+  "ignore": [{ "check": "leak.stack", "reason": "why this is acceptable" }]
+}
+```
+
+`--build "<command>"` builds twice: once without secrets, so discovery runs
+the current code, then with the canaries, so values inlined at build time are
+found too. If the server dies during discovery, the report says so, with the
+first error line, instead of treating the app as one without a schema. `--start "<command>"` replaces
+`node server/server.mjs`; the server must listen on `$PORT`. Reports name
+variables, never values. Exit codes: 0 passed, 1 a check failed, 2 the
+verifier could not run. `runNeuralVerify` from
+`@neuralangular/angular-adapters/verify` does the same in a test suite.
+
+A pass proves these invariants for the requests made. It does not find
+authorization bugs, routes rendered only in the browser, secrets that the app hashes or splits into pieces shorter
+than 12 characters, or routes it does not reach; the report lists the routes
+it checked. See `docs/architecture/neural-verify-design.md`.
+
 ## Environment variables
 
 Secrets are read at Function runtime through `process.env`. The adapter never
@@ -166,3 +293,5 @@ vercel env run -e preview -- pnpm nx serve angular-ssr
 
 Only access secret variables from server-only entry points, providers, API
 handlers, or services. Do not import them into browser application code.
+Read them with `defineNeuralServerEnv` from `@neuralangular/angular-ssr/server`
+so they are validated at startup and redacted when serialized.

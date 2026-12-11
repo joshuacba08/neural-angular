@@ -1,0 +1,9 @@
+{
+  "project": "dist/app",
+  "build": "node build.mjs",
+  "routes": ["/product/sample"],
+  "api": [
+    { "path": "/api/status" },
+    { "path": "/api/chat", "method": "POST", "body": { "prompt": "hola" } }
+  ]
+}

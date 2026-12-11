@@ -41,6 +41,10 @@
       "types": "./dist/types/neuralangular-angular-ssr-cache.d.ts",
       "default": "./dist/fesm2022/neuralangular-angular-ssr-cache.mjs"
     },
+    "./server": {
+      "types": "./dist/types/neuralangular-angular-ssr-server.d.ts",
+      "default": "./dist/fesm2022/neuralangular-angular-ssr-server.mjs"
+    },
     "./testing": {
       "types": "./dist/types/neuralangular-angular-ssr-testing.d.ts",
       "default": "./dist/fesm2022/neuralangular-angular-ssr-testing.mjs"

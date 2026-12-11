@@ -368,3 +368,88 @@ export class ConcurrencyPage {
     { transferCache: false },
   );
 }
+
+interface AiStatusPayload {
+  kind: string;
+  requestId: string;
+  configured: boolean;
+  signature: string | null;
+  redactionProbe: { text: string; json: string } | null;
+}
+
+@Component({
+  selector: 'example-security-canary-page',
+  standalone: true,
+  imports: [
+    AsyncPipe,
+    RouteShell,
+    NCard,
+    NCardContent,
+    NCardHeader,
+    NCardTitle,
+  ],
+  template: `
+    <example-route-shell
+      title="Server secrets"
+      description="SSR calls an endpoint that uses a server-only key. The page and its Transfer Cache receive the result, never the key."
+      mode="SSR / server-only secret"
+      cache="private, no-store"
+    >
+      @if (payload$ | async; as payload) {
+        <n-card data-testid="ai-status">
+          <n-card-header>
+            <n-card-title>
+              {{ payload.configured ? 'Key configured' : 'Key not configured' }}
+            </n-card-title>
+          </n-card-header>
+          <n-card-content>
+            <p data-testid="ai-signature">
+              Signature {{ payload.signature ?? 'none' }}
+            </p>
+            @if (payload.redactionProbe; as probe) {
+              <p data-testid="ai-redaction">
+                Serialized key: {{ probe.text }} / {{ probe.json }}
+              </p>
+            }
+          </n-card-content>
+        </n-card>
+      }
+
+      <n-card>
+        <n-card-header>
+          <n-card-title>Ask the server</n-card-title>
+        </n-card-header>
+        <n-card-content>
+          <form (submit)="ask($event, prompt.value)">
+            <label for="ai-prompt">Prompt</label>
+            <input id="ai-prompt" #prompt name="prompt" maxlength="500" />
+            <button type="submit" data-testid="ai-ask">Ask</button>
+          </form>
+          @if (answer(); as text) {
+            <p data-testid="ai-answer">{{ text }}</p>
+          }
+        </n-card-content>
+      </n-card>
+    </example-route-shell>
+  `,
+})
+export class SecurityCanaryPage {
+  private readonly http = inject(HttpClient);
+  private readonly apiOrigin = injectApiOrigin();
+  // The endpoint answers private, no-store, so Angular keeps it out of
+  // Transfer Cache and the browser fetches it again after hydration.
+  readonly payload$ = this.http.get<AiStatusPayload>(
+    `${this.apiOrigin}/api/ai/status`,
+  );
+  readonly answer = signal<string | null>(null);
+
+  ask(event: Event, prompt: string): void {
+    event.preventDefault();
+    // A same-origin POST: the browser sends Origin, the route checks it.
+    this.http.post<{ answer: string }>('/api/ai/chat', { prompt }).subscribe({
+      next: (result) => this.answer.set(result.answer),
+      error: (error: { error?: { error?: { message?: string } } }) =>
+        this.answer.set(error.error?.error?.message ?? 'Request failed.'),
+    });
+  }
+}

@@ -60,6 +60,12 @@ import {
   createNeuralMockRequestContext,
   expectSafePrivateCache,
 } from '@neuralangular/angular-ssr/testing';
+
+// Server code only: server.ts and API handlers.
+import {
+  defineNeuralServerEnv,
+  neuralEnv,
+} from '@neuralangular/angular-ssr/server';
 ```
 
 Inside this repository, Nx project names and TypeScript path aliases use `@neural/angular-ssr`. Published application code should use `@neuralangular/angular-ssr`.
@@ -352,6 +358,141 @@ Transfer Cache header inclusion is allowlisted and denylisted. These headers can
 - `x-auth-token`
 
 Requests with credentials or auth-like request headers are excluded unless authenticated requests are explicitly enabled.
+
+## Server Secrets
+
+Read credentials through the `/server` entry point, in a module that only
+`server.ts` and API handlers import:
+
+```ts
+// src/server-env.ts
+import {
+  defineNeuralServerEnv,
+  neuralEnv,
+} from '@neuralangular/angular-ssr/server';
+
+export const serverEnv = defineNeuralServerEnv({
+  OPENAI_API_KEY: neuralEnv.secret({ minLength: 20 }),
+  OPENAI_MODEL: neuralEnv.string({ default: 'gpt-4.1-mini' }),
+  AI_RATE_LIMIT: neuralEnv.integer({ default: 20, min: 1 }),
+});
+
+// src/server.ts
+const openai = new OpenAI({ apiKey: serverEnv.OPENAI_API_KEY.reveal() });
+```
+
+- Validation runs once, when the module loads. A missing or invalid variable
+  stops the server at startup with a `NeuralServerEnvError` that lists every
+  problem by name, never by value. Empty values count as missing.
+- `neuralEnv.secret()` returns a `NeuralSecret`. `String()`, templates,
+  `JSON.stringify`, spreading and `console.log` print `[redacted]`; only
+  `reveal()` returns the value.
+- Secrets cannot use the `NEURAL_PUBLIC_` prefix, which is reserved for values
+  the browser may see.
+- `neuralEnv.url()` accepts `https:` only. Pass `allowLocalHttp: true` to also
+  accept `http:` on localhost, for local services.
+- The entry has no static imports, not even Node.js built-ins, so it also
+  loads in plain Node.js scripts and functions outside an Angular build.
+- The entry throws if it runs in a browser, and its code carries a marker that
+  `neural-vercel-build` and `neural-secret-scan` reject in browser output.
+- `describeNeuralServerEnv(schema)` returns each variable's name, kind,
+  `secret`, `required`, `minLength` and `pattern`, never a value. When the
+  `NEURAL_VERIFY_SCHEMA` environment variable names a file,
+  `defineNeuralServerEnv` appends that description to it before validating.
+  `neural-verify` from `@neuralangular/angular-adapters` uses it to learn
+  which variables are secrets and to create fake values that pass your
+  validation. Leave the variable unset in production; setting it there
+  exposes names and formats only.
+
+### API routes
+
+`defineNeuralApiRoute` declares a JSON endpoint with safe defaults, and
+`toNeuralNodeHandler` mounts it in Express or plain Node.js:
+
+```ts
+import {
+  defineNeuralApiRoute,
+  NeuralApiError,
+  toNeuralNodeHandler,
+} from '@neuralangular/angular-ssr/server';
+
+const chatRoute = defineNeuralApiRoute<{ prompt: string }>({
+  name: 'ai-chat',
+  methods: ['POST'],
+  body: { maxBytes: 4_000, parse: chatSchema.parse },
+  rateLimit: { limit: 10, windowMs: 60_000 },
+  timeoutMs: 15_000,
+  handler: async ({ body, signal }) => {
+    const completion = await openai.chat.completions.create(
+      {
+        model: 'gpt-4.1-mini',
+        messages: [{ role: 'user', content: body.prompt }],
+      },
+      { signal },
+    );
+    return { answer: completion.choices[0]?.message.content ?? '' };
+  },
+});
+
+// Before express.json() or any other body parser.
+app.post('/api/ai/chat', toNeuralNodeHandler(chatRoute));
+```
+
+| Default    | Behavior                                                                                                                                                                                                           |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Methods    | Only those listed; others, `OPTIONS` included, get 405. No CORS headers.                                                                                                                                           |
+| Origin     | POST, PUT, PATCH and DELETE from another origin get 403 (`Origin`, then `Sec-Fetch-Site`). Add trusted origins with `allowedOrigins`. Clients that send neither header, such as `curl`, are not browsers and pass. |
+| Body       | `application/json` only (415), 100 000 bytes unless `body.maxBytes` (413), parsed and passed to `body.parse` (400).                                                                                                |
+| Rate limit | Optional, per client IP: 429 with `Retry-After` and `RateLimit-*` headers. The default store counts per instance; pass a shared `store` in production (see below). A store error answers 503.                      |
+| Timeout    | 60 s unless `timeoutMs`; aborts `signal`, answers 504 and ends a streamed body. A client disconnect also aborts `signal`.                                                                                          |
+| Caching    | `private, no-store` and `nosniff`, unless the handler's `Response` sets `Cache-Control`.                                                                                                                           |
+| Errors     | `NeuralApiError(status, code, message)` reaches the client as `{ error: { code, message }, requestId }`. Any other error becomes a generic 500, and the log goes through `redactNeuralSecrets`.                    |
+
+The handler returns a value (sent as JSON), `undefined` (204) or a `Response`,
+for example a streamed `text/event-stream`. The route's `fetch(request)` method
+also works on runtimes that use Web `Request` and `Response` directly.
+
+#### Shared rate limits
+
+The default store counts in memory, per server instance. On Vercel, where
+requests spread over many instances, use Redis so the limit holds:
+
+```ts
+import { createNeuralUpstashRateLimitStore } from '@neuralangular/angular-ssr/server';
+
+// Reads UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN,
+// or KV_REST_API_URL and KV_REST_API_TOKEN from Vercel's Upstash integration.
+const store = createNeuralUpstashRateLimitStore();
+
+defineNeuralApiRoute({
+  /* ... */ rateLimit: { limit: 10, windowMs: 60_000, store },
+});
+```
+
+It calls Upstash's REST API with `fetch`, so it needs no SDK or connection
+pool. Each request runs one atomic Lua script. Keys are SHA-256 hashes of the
+route name and client, so Redis stores no IP addresses. A store that fails or
+takes longer than `timeoutMs` (default 1 s) makes the route answer 503; set
+`rateLimit.failOpen: true` to let requests through instead.
+
+For another Redis client, pass its `eval`:
+
+```ts
+import { createNeuralRedisRateLimitStore } from '@neuralangular/angular-ssr/server';
+
+const store = createNeuralRedisRateLimitStore({
+  eval: (script, keys, args) =>
+    redis.eval(script, keys.length, ...keys, ...args), // ioredis
+});
+```
+
+Client IPs come from `x-real-ip` and `x-forwarded-for` only when
+`trustProxyHeaders` is on, which is the default on Vercel because its proxy
+overwrites them. Elsewhere the socket address is used.
+
+Never import this entry, or a module that uses it, from code under `src/app`.
+See the [security model](../../docs/architecture/security-model.md) for the
+threats covered and the test behind each rule.
 
 ## Migration From 0.0.1
 

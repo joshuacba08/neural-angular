@@ -60,6 +60,17 @@ try {
     fixtureTarget,
   );
 
+  // The server entry is bundled for the server only.
+  const browserOutput = join(
+    fixtureTarget,
+    'dist/external-angular-ssr-consumer/browser',
+  );
+  for (const file of listFiles(browserOutput)) {
+    if (readFileSync(file, 'utf8').includes('neural:server-only-module')) {
+      throw new Error(`Server-only code reached the browser build: ${file}`);
+    }
+  }
+
   console.log(
     `Neural SSR external consumer check passed using ${packageLabel(packageSpec)}${toolchainLabel()}.`,
   );
@@ -155,4 +166,11 @@ function quoteCmdArg(value) {
   }
 
   return `"${value.replaceAll('"', '\\"')}"`;
+}
+
+function listFiles(directory) {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(directory, entry.name);
+    return entry.isDirectory() ? listFiles(path) : [path];
+  });
 }

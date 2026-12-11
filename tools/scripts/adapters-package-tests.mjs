@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -318,6 +319,8 @@ try {
   rmSync(tempRoot, { force: true, recursive: true });
 }
 
+await testSecretScan();
+
 console.log('Neural Angular adapters package tests passed.');
 
 function listFiles(directory) {
@@ -325,4 +328,244 @@ function listFiles(directory) {
     const path = join(directory, entry.name);
     return entry.isDirectory() ? listFiles(path) : [path];
   });
+}
+
+async function testSecretScan() {
+  const ssrServer = await import(
+    pathToFileURL(
+      resolve(
+        'packages/ssr/dist/fesm2022/neuralangular-angular-ssr-server.mjs',
+      ),
+    ).href
+  );
+  assert.equal(
+    adapters.NEURAL_SERVER_ONLY_MARKER,
+    ssrServer.NEURAL_SERVER_ONLY_MARKER,
+    'Scanner and SSR server entry must agree on the server-only marker.',
+  );
+  assert.equal(adapters.isNeuralSecretEnvName('OPENAI_API_KEY'), true);
+  assert.equal(adapters.isNeuralSecretEnvName('STRIPE_SECRET'), true);
+  assert.equal(adapters.isNeuralSecretEnvName('GITHUB_TOKEN'), true);
+  assert.equal(adapters.isNeuralSecretEnvName('NEURAL_PUBLIC_API_KEY'), false);
+  assert.equal(adapters.isNeuralSecretEnvName('TOKENIZER_MODE'), false);
+  assert.equal(adapters.isNeuralSecretEnvName('PORT'), false);
+
+  const scanRoot = mkdtempSync(join(tmpdir(), 'neural-secret-scan-'));
+  const value = 'canary-7f3c9a2e5b1d4f60a8c2e9b7d3f1a5c4';
+  const env = {
+    OPENAI_API_KEY: value,
+    CUSTOM_VALUE: 'custom-canary-9b8a7c6d5e4f',
+    SHORT_SECRET: 'abc',
+    WEBHOOK_SECRET: 'whsec+canary/value=123',
+    NEURAL_PUBLIC_ANALYTICS_KEY: 'public-analytics-id-1234',
+  };
+  const scan = (root, extra = {}) =>
+    adapters.scanNeuralPublicOutput({ root, env, ...extra });
+  const write = (root, file, contents) => {
+    mkdirSync(join(root, file, '..'), { recursive: true });
+    writeFileSync(join(root, file), contents);
+  };
+
+  try {
+    // A clean build passes, and ignores short values and public names.
+    const clean = join(scanRoot, 'clean');
+    write(clean, 'index.html', '<h1>public-analytics-id-1234 abc</h1>');
+    write(clean, 'main.js', 'console.log("ok")');
+    write(clean, '.env.example', 'OPENAI_API_KEY=');
+    write(
+      clean,
+      'vendor.js',
+      'const header = "-----BEGIN PRIVATE KEY-----"; const k = "sk-short";',
+    );
+    const cleanResult = scan(clean);
+    assert.deepEqual(cleanResult.leaks, []);
+    assert.equal(cleanResult.filesScanned, 4);
+    assert.deepEqual(cleanResult.secretNames, [
+      'OPENAI_API_KEY',
+      'WEBHOOK_SECRET',
+    ]);
+
+    const cases = [
+      [
+        'raw value',
+        'main.js',
+        `const key = "${value}";`,
+        'env-value',
+        /value of OPENAI_API_KEY$/,
+      ],
+      [
+        'base64 value',
+        'chunk.js',
+        `atob("${Buffer.from(value).toString('base64')}")`,
+        'env-value',
+        /base64/,
+      ],
+      [
+        'URL-encoded value',
+        'page.html',
+        `<a href="?k=${encodeURIComponent(env.WEBHOOK_SECRET)}">`,
+        'env-value',
+        /WEBHOOK_SECRET \(URL-encoded\)/,
+      ],
+      [
+        'value in an image',
+        'logo.png',
+        Buffer.concat([Buffer.from([0x89, 0x50]), Buffer.from(value)]),
+        'env-value',
+        /OPENAI_API_KEY/,
+      ],
+      [
+        'OpenAI key format',
+        'main.js',
+        'const k = "sk-proj-abcdefghijklmnopqrstuvwxyz0123456789ABCD";',
+        'secret-pattern',
+        /OpenAI/,
+      ],
+      [
+        'AWS key format',
+        'main.js',
+        'const k = "AKIAIOSFODNN7EXAMPLE";',
+        'secret-pattern',
+        /AWS/,
+      ],
+      [
+        'private key',
+        'cert.txt',
+        `-----BEGIN RSA PRIVATE KEY-----\n${'A'.repeat(64)}\n`,
+        'secret-pattern',
+        /private key/,
+      ],
+      [
+        'server-only import',
+        'main.js',
+        `throw new Error("[${adapters.NEURAL_SERVER_ONLY_MARKER}] x")`,
+        'server-module',
+        /server/,
+      ],
+      ['.env file', '.env', 'X=1', 'sensitive-file', /environment file/],
+      [
+        '.env.local file',
+        'assets/.env.local',
+        'X=1',
+        'sensitive-file',
+        /environment file/,
+      ],
+      [
+        'PEM file',
+        'assets/server.pem',
+        'x',
+        'sensitive-file',
+        /key or certificate/,
+      ],
+      ['git metadata', '.git/config', 'x', 'sensitive-file', /repository/],
+    ];
+    for (const [label, file, contents, kind, detail] of cases) {
+      const root = join(scanRoot, label.replaceAll(/\W+/g, '-'));
+      write(root, 'index.html', '<h1>ok</h1>');
+      write(root, file, contents);
+      const { leaks } = scan(root);
+      assert.equal(leaks.length, 1, `${label}: ${JSON.stringify(leaks)}`);
+      assert.equal(leaks[0].kind, kind, label);
+      assert.equal(leaks[0].file, file.replace(/^\.git\/.*/, '.git'), label);
+      assert.match(leaks[0].detail, detail, label);
+      assert.equal(JSON.stringify(leaks).includes(value), false, label);
+    }
+
+    // A name outside the naming convention is a secret when named explicitly.
+    const custom = join(scanRoot, 'custom');
+    write(custom, 'main.js', 'const v = "custom-canary-9b8a7c6d5e4f";');
+    assert.deepEqual(scan(custom).leaks, []);
+    assert.equal(
+      scan(custom, { secretEnvNames: ['CUSTOM_VALUE'] }).leaks[0].detail,
+      'value of CUSTOM_VALUE',
+    );
+
+    // .env files in cwd are read without changing process.env.
+    const cwd = join(scanRoot, 'cwd');
+    write(cwd, '.env', `FILE_ONLY_SECRET=${value}\n`);
+    const buildEnv = adapters.readNeuralBuildEnv(cwd);
+    assert.equal(buildEnv.FILE_ONLY_SECRET, value);
+    assert.equal(process.env.FILE_ONLY_SECRET, undefined);
+
+    // The error names the file and variable, never the value.
+    const leaky = join(scanRoot, 'raw-value');
+    assert.throws(
+      () => adapters.assertNoNeuralSecretLeaks({ root: leaky, env }),
+      (error) =>
+        error.message.includes('main.js: value of OPENAI_API_KEY') &&
+        !error.message.includes(value),
+    );
+
+    // The Vercel build refuses leaky output and leaves no output behind.
+    const leakyInput = join(scanRoot, 'leaky-dist');
+    const leakyOutput = join(scanRoot, 'leaky-output');
+    write(leakyInput, 'browser/index.html', '<h1>ok</h1>');
+    write(
+      leakyInput,
+      'browser/main.js',
+      `fetch("/", {headers: {a: "${value}"}})`,
+    );
+    write(leakyInput, 'server/server.mjs', 'export default () => {};\n');
+    process.env.NEURAL_SCAN_TEST_API_KEY = value;
+    try {
+      assert.throws(
+        () =>
+          adapters.buildNeuralVercelOutput({
+            inputPath: leakyInput,
+            outputPath: leakyOutput,
+          }),
+        /main\.js: value of NEURAL_SCAN_TEST_API_KEY/,
+      );
+      assert.equal(existsSync(leakyOutput), false);
+
+      const cli = resolve('packages/adapters/dist/bin/neural-vercel-build.js');
+      const failed = spawnSync(
+        process.execPath,
+        [cli, '--input', leakyInput, '--output', leakyOutput],
+        { cwd: scanRoot, encoding: 'utf8' },
+      );
+      assert.equal(failed.status, 1);
+      assert.match(failed.stderr, /NEURAL_SCAN_TEST_API_KEY/);
+      assert.equal(failed.stderr.includes(value), false);
+      assert.equal(existsSync(leakyOutput), false);
+
+      const skipped = spawnSync(
+        process.execPath,
+        [
+          cli,
+          '--input',
+          leakyInput,
+          '--output',
+          leakyOutput,
+          '--skip-secret-scan',
+        ],
+        { cwd: scanRoot, encoding: 'utf8' },
+      );
+      assert.equal(skipped.status, 0, skipped.stderr);
+      assert.match(skipped.stderr, /without a secret scan/);
+
+      const scanCli = resolve(
+        'packages/adapters/dist/bin/neural-secret-scan.js',
+      );
+      const scanFailed = spawnSync(
+        process.execPath,
+        [scanCli, join(leakyInput, 'browser')],
+        { cwd: scanRoot, encoding: 'utf8' },
+      );
+      assert.equal(scanFailed.status, 1);
+      assert.match(scanFailed.stderr, /NEURAL_SCAN_TEST_API_KEY/);
+      assert.equal(scanFailed.stderr.includes(value), false);
+
+      const scanPassed = spawnSync(process.execPath, [scanCli, clean], {
+        cwd: scanRoot,
+        encoding: 'utf8',
+      });
+      assert.equal(scanPassed.status, 0, scanPassed.stderr);
+      assert.match(scanPassed.stdout, /Secret scan passed/);
+    } finally {
+      delete process.env.NEURAL_SCAN_TEST_API_KEY;
+    }
+  } finally {
+    rmSync(scanRoot, { force: true, recursive: true });
+  }
 }

@@ -7,6 +7,7 @@ const typesDir = join(root, 'packages/ssr/dist/types');
 const main = readTypeFile('neuralangular-angular-ssr.d.ts');
 const cache = readTypeFile('neuralangular-angular-ssr-cache.d.ts');
 const testing = readTypeFile('neuralangular-angular-ssr-testing.d.ts');
+const server = readTypeFile('neuralangular-angular-ssr-server.d.ts');
 
 for (const exportName of [
   'provideNeuralServerRuntime',
@@ -61,6 +62,41 @@ for (const exportName of [
     `Testing API is missing ${exportName}.`,
   );
 }
+
+for (const exportName of [
+  'defineNeuralServerEnv',
+  'neuralEnv',
+  'NeuralSecret',
+  'NeuralServerEnvError',
+  'assertNeuralServerOnly',
+  'NEURAL_SERVER_ONLY_MARKER',
+  'NEURAL_PUBLIC_ENV_PREFIX',
+  'defineNeuralApiRoute',
+  'NeuralApiError',
+  'assertNeuralSameOrigin',
+  'toNeuralNodeHandler',
+  'createNeuralMemoryRateLimitStore',
+  'createNeuralUpstashRateLimitStore',
+  'createNeuralRedisRateLimitStore',
+  'NEURAL_RATE_LIMIT_SCRIPT',
+  'describeNeuralServerEnv',
+  'NEURAL_VERIFY_SCHEMA_ENV',
+  'NeuralRateLimitStore',
+  'redactNeuralSecrets',
+  'registerNeuralSecretValue',
+  'describeNeuralError',
+]) {
+  assert.ok(
+    server.includes(exportName),
+    `Server API is missing ${exportName}.`,
+  );
+}
+
+assert.equal(
+  main.includes('defineNeuralServerEnv'),
+  false,
+  'Server-only APIs must stay out of the main SSR entry.',
+);
 
 console.log('Neural SSR API check passed.');
 

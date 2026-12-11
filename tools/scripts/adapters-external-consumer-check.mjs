@@ -58,7 +58,11 @@ try {
       `import { createNeuralVercelRuntimeOptions } from '@neuralangular/angular-adapters/vercel';\n` +
       `if (typeof provideNeuralServerRuntime !== 'function') throw new Error('SSR package missing');\n` +
       `const options = createNeuralVercelRuntimeOptions({ VERCEL: '1', VERCEL_URL: 'external.vercel.app' });\n` +
-      `if (options.allowedHosts?.[0] !== 'external.vercel.app') throw new Error('Adapter package missing');\n`,
+      `if (options.allowedHosts?.[0] !== 'external.vercel.app') throw new Error('Adapter package missing');\n` +
+      `import { scanNeuralPublicOutput } from '@neuralangular/angular-adapters/security';\n` +
+      `import { runNeuralVerify, createNeuralCanary } from '@neuralangular/angular-adapters/verify';\n` +
+      `if (typeof scanNeuralPublicOutput !== 'function' || typeof runNeuralVerify !== 'function') throw new Error('security or verify export missing');\n` +
+      `if (!createNeuralCanary('X').value.startsWith('nvc')) throw new Error('verify export broken');\n`,
   );
 
   run(
@@ -140,11 +144,82 @@ try {
     JSON.parse(readFileSync(installedConfig, 'utf8')).runtime,
     'nodejs26.x',
   );
+  checkInstalledSecurityBins(consumer);
   console.log('Neural adapters external consumer check passed.');
 } finally {
   if (!process.env.SSR_KEEP_EXTERNAL_FIXTURE) {
     rmSync(tempRoot, { force: true, recursive: true });
   }
+}
+
+/**
+ * Runs neural-secret-scan and neural-verify from the installed tarball, so a
+ * wrong "bin" or "files" entry fails here, and neural-verify against a small
+ * server that imports the installed @neuralangular/angular-ssr/server.
+ */
+function checkInstalledSecurityBins(consumer) {
+  assert.equal(
+    runStatus('pnpm', ['exec', 'neural-secret-scan', 'dist/browser'], consumer),
+    0,
+  );
+  writeFileSync(join(consumer, 'dist/browser/.env'), 'API_KEY=x\n');
+  assert.equal(
+    runStatus('pnpm', ['exec', 'neural-secret-scan', 'dist/browser'], consumer),
+    1,
+  );
+  rmSync(join(consumer, 'dist/browser/.env'));
+
+  const app = join(consumer, 'verify-app');
+  mkdirSync(join(app, 'dist/browser'), { recursive: true });
+  mkdirSync(join(app, 'dist/server'), { recursive: true });
+  writeFileSync(join(app, 'dist/browser/index.html'), '<main>App</main>');
+  writeFileSync(
+    join(app, 'dist/server/server.mjs'),
+    `
+    import { createServer } from 'node:http';
+    import {
+      defineNeuralApiRoute,
+      defineNeuralServerEnv,
+      neuralEnv,
+      toNeuralNodeHandler,
+    } from '@neuralangular/angular-ssr/server';
+    const env = defineNeuralServerEnv({ APP_API_KEY: neuralEnv.secret({ minLength: 20 }) });
+    if (process.env.LEAK === '1') console.log('key', env.APP_API_KEY.reveal());
+    const echo = toNeuralNodeHandler(
+      defineNeuralApiRoute({
+        name: 'echo',
+        methods: ['POST'],
+        rateLimit: { limit: 50, windowMs: 60000 },
+        handler: ({ body }) => ({ echo: body }),
+      }),
+    );
+    createServer((request, response) => {
+      if (request.url.startsWith('/api/echo')) return void echo(request, response);
+      response.writeHead(request.url === '/' ? 200 : 404, {
+        'content-type': 'text/html',
+        'cache-control': 'private, no-store',
+        'x-content-type-options': 'nosniff',
+      });
+      response.end('<main>App</main>');
+    }).listen(Number(process.env.PORT));
+  `,
+  );
+  writeFileSync(
+    join(app, 'neural.verify.json'),
+    JSON.stringify({
+      project: 'dist',
+      api: [{ path: '/api/echo', method: 'POST', body: { text: 'hi' } }],
+    }),
+  );
+  const verify = [
+    'exec',
+    'neural-verify',
+    '--config',
+    'verify-app/neural.verify.json',
+    '--strict',
+  ];
+  assert.equal(runStatus('pnpm', verify, consumer), 0);
+  assert.equal(runStatus('pnpm', verify, consumer, { LEAK: '1' }), 1);
 }
 
 function pack(packagePath, marker, destination) {
@@ -167,21 +242,22 @@ function slash(value) {
 }
 
 function run(command, args, cwd) {
+  if (runStatus(command, args, cwd) !== 0) {
+    throw new Error(`${command} ${args.join(' ')} failed.`);
+  }
+}
+
+function runStatus(command, args, cwd, env = {}) {
+  const options = { cwd, env: { ...process.env, ...env }, stdio: 'inherit' };
   const result =
     process.platform === 'win32'
       ? spawnSync(
           'cmd.exe',
           ['/d', '/s', '/c', [command, ...args].map(quote).join(' ')],
-          { cwd, env: process.env, stdio: 'inherit' },
+          options,
         )
-      : spawnSync(command, args, {
-          cwd,
-          env: process.env,
-          stdio: 'inherit',
-        });
-  if (result.status !== 0) {
-    throw new Error(`${command} ${args.join(' ')} failed.`);
-  }
+      : spawnSync(command, args, options);
+  return result.status;
 }
 
 function quote(value) {

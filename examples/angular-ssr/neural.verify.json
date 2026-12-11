@@ -1,0 +1,19 @@
+{
+  "project": "../../dist/examples/angular-ssr",
+  "routes": ["/product/vision-kit"],
+  "api": [
+    { "path": "/api/ai/status" },
+    { "path": "/api/ai/chat", "method": "POST", "body": { "prompt": "hola" } },
+    { "path": "/api/public-profile", "cache": "public" },
+    { "path": "/api/private-profile" },
+    { "path": "/api/concurrency" }
+  ],
+  "secrets": {
+    "skip": [
+      {
+        "name": "UPSTASH_REDIS_REST_TOKEN",
+        "reason": "needs UPSTASH_REDIS_REST_URL and a reachable Redis; covered by @neural/angular-ssr:test-redis"
+      }
+    ]
+  }
+}

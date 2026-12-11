@@ -14,6 +14,9 @@ const usage = `Usage: neural-vercel-build --input <angular-dist> [options]
   --max-duration <n|max>     Function timeout in seconds or plan maximum
   --memory <MB>              Function memory
   --regions <codes>          Comma-separated function regions
+  --secret-env <names>       Comma-separated variables to treat as secrets,
+                             besides names like *_API_KEY, *_SECRET, *_TOKEN
+  --skip-secret-scan         Publish browser/ without scanning it for secrets
   --json                     Print build paths as JSON
   -h, --help                 Show this help
 `;
@@ -28,6 +31,8 @@ function main(): void {
       'max-duration': { type: 'string' },
       memory: { type: 'string' },
       regions: { type: 'string' },
+      'secret-env': { type: 'string' },
+      'skip-secret-scan': { type: 'boolean' },
       json: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
     },
@@ -59,7 +64,15 @@ function main(): void {
         : optionalInteger(values['max-duration'], 'max-duration'),
     memory: optionalInteger(values.memory, 'memory'),
     regions: values.regions?.split(','),
+    secretScan: values['skip-secret-scan']
+      ? false
+      : { secretEnvNames: parseNames(values['secret-env']) },
   });
+  if (values['skip-secret-scan']) {
+    process.stderr.write(
+      'neural-vercel-build: warning: browser/ was published without a secret scan.\n',
+    );
+  }
   const message = values.json
     ? JSON.stringify(result)
     : `Neural Vercel output created at ${result.outputPath}`;
@@ -87,4 +100,11 @@ function optionalInteger(
     throw new Error(`--${name} must be a positive integer.`);
   }
   return parsed;
+}
+
+function parseNames(value: string | undefined): string[] {
+  return (value ?? '')
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean);
 }

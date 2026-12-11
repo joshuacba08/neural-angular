@@ -21,6 +21,15 @@ assert.ok(
   readFileSync(join(root, 'static/index.html'), 'utf8').includes('<app-root'),
 );
 
+// neural-vercel-build scans static/ before publishing; check the result too.
+for (const file of listFiles(join(root, 'static'))) {
+  assert.equal(
+    readFileSync(file).includes(Buffer.from('neural:server-only-module')),
+    false,
+    `Server-only code reached public Vercel asset ${file}`,
+  );
+}
+
 if (secret) {
   for (const file of listFiles(join(root, 'static'))) {
     assert.equal(

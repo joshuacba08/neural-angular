@@ -19,6 +19,7 @@ export const serverRoutes: ServerRoute[] = defineNeuralServerRoutes([
   neuralRoute.client('hydration/client-only', { cache: 'private-no-store' }),
   neuralRoute.server('data/public', { cache: 'public-short' }),
   neuralRoute.server('data/private', { cache: 'private-no-store' }),
+  neuralRoute.server('security/canary', { cache: 'private-no-store' }),
   neuralRoute.server('concurrency', {
     cache: 'private-no-store',
     headers: {

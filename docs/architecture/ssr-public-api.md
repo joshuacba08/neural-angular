@@ -101,6 +101,36 @@ import {
 
 Testing helpers are intentionally small and framework-neutral so app-level SSR tests can run with Angular's official render pipeline.
 
+## Server Entry Point
+
+```ts
+import {
+  assertNeuralServerOnly,
+  defineNeuralServerEnv,
+  neuralEnv,
+  NeuralSecret,
+  NeuralServerEnvError,
+} from '@neuralangular/angular-ssr/server';
+```
+
+Import it only from `server.ts` and API handlers. `defineNeuralServerEnv`
+validates environment variables at startup; `neuralEnv` provides `string`,
+`secret`, `url`, `integer` and `boolean` specs, each with `.optional()`.
+Secrets are `NeuralSecret` values that print `[redacted]` and expose the value
+only through `reveal()`. `describeNeuralServerEnv` describes a schema without
+values (name, kind, `secret`, `required`, `minLength`, `pattern`); when
+`NEURAL_VERIFY_SCHEMA` (`NEURAL_VERIFY_SCHEMA_ENV`) names a file,
+`defineNeuralServerEnv` appends that description to it before validating, for
+`neural-verify`.
+
+`defineNeuralApiRoute` declares a JSON endpoint with method, origin, body,
+rate limit, timeout, caching and error defaults; `toNeuralNodeHandler` mounts
+it in Node.js or Express. `createNeuralMemoryRateLimitStore`,
+`createNeuralUpstashRateLimitStore`, `createNeuralRedisRateLimitStore` and the
+`NeuralRateLimitStore` interface back the rate limit. `redactNeuralSecrets`,
+`registerNeuralSecretValue` and `describeNeuralError` mask credentials in text
+that leaves the process. See the [security model](security-model.md).
+
 ## Validation Targets
 
 Phase 2 adds executable validation instead of placeholder checks:
@@ -110,4 +140,5 @@ Phase 2 adds executable validation instead of placeholder checks:
 - `@neural/angular-ssr:external-check`: packs the package, installs it in the external consumer fixture and typechecks public imports.
 - `@neural/angular-ui:test`: builds UI and imports the public bundle in Node as an SSR smoke test.
 - `angular-ssr:e2e`: builds the production SSR app and runs Playwright against the compiled server.
+- `angular-ssr:verify`: runs `neural-verify` on the production build with canary secrets.
 - `lint` targets currently run the SSR static audit while the repo has no ESLint setup.

@@ -10,8 +10,12 @@ import {
   createNeuralVercelRuntimeOptions,
 } from '@neuralangular/angular-adapters/vercel';
 import express from 'express';
+import { createHmac } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { toNeuralNodeHandler } from '@neural/angular-ssr/server';
+import { chatRoute } from './ai-routes';
+import { serverEnv } from './server-env';
 
 const serverDistFolder = dirname(fileURLToPath(import.meta.url));
 const browserDistFolder = resolve(serverDistFolder, '../browser');
@@ -108,6 +112,35 @@ app.get('/api/concurrency', (req, res) => {
     hit,
   });
 });
+
+/**
+ * Stands in for an endpoint that calls a provider such as OpenAI with a
+ * server-only key. The browser gets the result, never the key.
+ */
+app.get('/api/ai/status', (_req, res) => {
+  const secret = serverEnv.NEURAL_API_SECRET;
+  const requestId = String(res.locals['neuralRequestId']);
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.json({
+    kind: 'ai-status',
+    requestId,
+    configured: secret !== undefined,
+    // A value derived from the key, as a provider response would be.
+    signature: secret
+      ? createHmac('sha256', secret.reveal())
+          .update(requestId)
+          .digest('hex')
+          .slice(0, 16)
+      : null,
+    // What a mistake looks like: serializing the secret prints [redacted].
+    redactionProbe: secret
+      ? { text: `${secret}`, json: JSON.stringify({ secret }) }
+      : null,
+  });
+});
+
+// Mounted before any body parser: the route reads and limits the body itself.
+app.all('/api/ai/chat', toNeuralNodeHandler(chatRoute));
 
 /**
  * Serve static files from /browser

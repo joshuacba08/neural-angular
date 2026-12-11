@@ -20,6 +20,10 @@ import {
   resolve,
   sep,
 } from 'node:path';
+import {
+  assertNoNeuralSecretLeaks,
+  type NeuralSecretScanOptions,
+} from '../security/secret-scan.js';
 
 const nodeRuntimes = ['nodejs22.x', 'nodejs24.x', 'nodejs26.x'] as const;
 export type NeuralVercelNodeRuntime = (typeof nodeRuntimes)[number];
@@ -32,6 +36,11 @@ export interface NeuralVercelBuildOptions {
   maxDuration?: number | 'max';
   memory?: number;
   regions?: readonly string[];
+  /**
+   * Scans `browser/` before publishing it. On by default; the build fails if
+   * a secret or server-only code is found. `false` skips the scan.
+   */
+  secretScan?: false | Omit<NeuralSecretScanOptions, 'root'>;
 }
 
 export interface NeuralVercelBuildResult {
@@ -93,6 +102,9 @@ export function buildNeuralVercelOutput(
   if (options.maxDuration !== 'max')
     assertPositiveInteger(options.maxDuration, 'maxDuration');
   assertPositiveInteger(options.memory, 'memory');
+  if (options.secretScan !== false) {
+    assertNoNeuralSecretLeaks({ ...options.secretScan, root: browserPath });
+  }
 
   mkdirSync(dirname(outputPath), { recursive: true });
   const staging = mkdtempSync(resolve(dirname(outputPath), '.neural-vercel-'));

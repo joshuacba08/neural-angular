@@ -30,14 +30,16 @@
     },
     "test": {
       "executor": "nx:run-commands",
-      "dependsOn": ["build"],
+      "dependsOn": ["build", "@neural/angular-ssr:build"],
       "inputs": [
         "default",
         "^default",
-        "{workspaceRoot}/tools/scripts/adapters-package-tests.mjs"
+        "{workspaceRoot}/tools/scripts/adapters-package-tests.mjs",
+        "{workspaceRoot}/tools/scripts/neural-verify-tests.mjs",
+        "{workspaceRoot}/fixtures/neural-verify-app/**/*"
       ],
       "options": {
-        "command": "node tools/scripts/adapters-package-tests.mjs"
+        "command": "node tools/scripts/adapters-package-tests.mjs && node tools/scripts/neural-verify-tests.mjs"
       },
       "cache": true,
       "outputs": []
