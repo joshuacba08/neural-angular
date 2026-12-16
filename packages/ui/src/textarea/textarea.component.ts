@@ -16,6 +16,9 @@ import type { NTextareaResize, NTextareaSize } from './textarea.types.js';
 
 let nextTextareaId = 0;
 
+/**
+ * Multi-line text field with label, hint and error. Works with Angular forms.
+ */
 @Component({
   selector: 'n-textarea',
   standalone: true,
@@ -185,17 +188,29 @@ export class NTextarea implements ControlValueAccessor {
   readonly textareaId = `n-textarea-${++nextTextareaId}`;
   readonly messageId = `${this.textareaId}-message`;
 
+  /** Field label. */
   readonly label = input<string | undefined>(undefined);
+  /** Help text below the field. */
   readonly hint = input<string | undefined>(undefined);
+  /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
+  /** Text shown while the field is empty. */
   readonly placeholder = input<string | undefined>(undefined);
+  /** Current value. */
   readonly value = input('');
+  /** Initial visible text rows. */
   readonly rows = input(4, { transform: numberAttribute });
+  /** Padding and typography scale. */
   readonly size = input<NTextareaSize>('md');
+  /** Disables editing. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Shows the value without letting the user change it. */
   readonly readonly = input(false, { transform: booleanAttribute });
+  /** Marks the field as required. */
   readonly required = input(false, { transform: booleanAttribute });
+  /** Directions in which the user can resize the field. */
   readonly resize = input<NTextareaResize>('vertical');
+  /** Emitted with the new value when the user changes it. */
   readonly valueChange = output<string>();
 
   private readonly nativeTextarea =

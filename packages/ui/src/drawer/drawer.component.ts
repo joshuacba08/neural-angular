@@ -33,6 +33,10 @@ import type { NDrawerPosition, NDrawerSize } from './drawer.types.js';
 
 let nextDrawerId = 0;
 
+/**
+ * Panel that slides in from an edge, used in a template with `[(visible)]`. To
+ * open one from code use `NDrawerService`.
+ */
 @Component({
   selector: 'n-drawer',
   standalone: true,
@@ -244,19 +248,32 @@ let nextDrawerId = 0;
 })
 export class NDrawerComponent implements OnDestroy {
   protected readonly t = injectNeuralMessages();
+  /** Two-way bound open state for declarative drawers. */
   readonly visible = model(false);
+  /** Title of the drawer. */
   readonly header = input<string | undefined>(undefined);
+  /** Title of the drawer when `header` is not set. */
   readonly title = input<string | undefined>(undefined);
+  /** Text below the title. */
   readonly description = input<string | undefined>(undefined);
+  /** Edge the drawer slides in from, or `full` to cover the viewport. */
   readonly position = input<NDrawerPosition>('right');
+  /** Width of the drawer. */
   readonly size = input<NDrawerSize>('md');
+  /** Blocks the page behind the drawer with a backdrop. */
   readonly modal = input(true, { transform: booleanAttribute });
+  /** Shows the close button. */
   readonly closable = input(true, { transform: booleanAttribute });
+  /** Closes a modal drawer when the backdrop is clicked. */
   readonly dismissableMask = input(true, { transform: booleanAttribute });
+  /** Closes the panel with the Escape key. */
   readonly closeOnEscape = input(true, { transform: booleanAttribute });
+  /** Extra CSS classes for the floating panel. */
   readonly panelClass = input<string | string[] | undefined>(undefined);
 
+  /** Emitted when the drawer opens. */
   readonly show = output<void>();
+  /** Emitted when the drawer closes. */
   readonly hide = output<void>();
 
   readonly data = inject(N_DRAWER_CONTAINER_DATA, { optional: true });

@@ -66,15 +66,6 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
         dontDetail: 'Always debounce or cancel stale in-flight queries inside your (completeMethod) handler.',
       },
     ],
-    specs: [
-      { prop: 'label', type: 'string', defaultVal: "''", description: 'Accessible visible field label.' },
-      { prop: 'placeholder', type: 'string', defaultVal: "''", description: 'Input placeholder text.' },
-      { prop: 'suggestions', type: 'T[]', defaultVal: '[]', description: 'Filtered array of strings or objects.' },
-      { prop: 'field', type: 'string | undefined', defaultVal: 'undefined', description: 'Object property name used for label extraction.' },
-      { prop: 'value', type: 'model<T | null>', defaultVal: 'null', description: 'Two-way signal value binding.' },
-      { prop: 'completeMethod', type: 'output<string>', defaultVal: '-', description: 'Emits the user query string on input.' },
-      { prop: 'select', type: 'output<T>', defaultVal: '-', description: 'Emits the chosen suggestion item.' },
-    ],
     tokens: ['--n-field-bg', '--n-field-border', '--n-field-border-focus', '--n-surface-3', '--n-color-primary-bright', '--n-elevation-3'],
     classes: ['.n-autocomplete', '.nn-input', '.nn-ac-drop', '.nn-ac-item', '.nn-ac-hl'],
     dos: ['Highlight the matched substring for fast visual confirmation.', 'Support both Enter selection and Escape dismissal.'],
@@ -148,15 +139,6 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
         dontDetail: 'Use NTreeSelect with selectionMode="multiple" when users must select multiple branches or search nodes.',
       },
     ],
-    specs: [
-      { prop: 'options', type: 'NCascadeOption<T>[]', defaultVal: '[]', description: 'Nested tree of cascade options.' },
-      { prop: 'label', type: 'string', defaultVal: "''", description: 'Field label.' },
-      { prop: 'placeholder', type: 'string', defaultVal: "'Select an option'", description: 'Placeholder when no leaf is selected.' },
-      { prop: 'size', type: "'sm' | 'md' | 'lg'", defaultVal: "'md'", description: 'Trigger height density.' },
-      { prop: 'showPath', type: 'boolean', defaultVal: 'true', description: 'Displays full ancestor breadcrumb path in trigger.' },
-      { prop: 'clearable', type: 'boolean', defaultVal: 'true', description: 'Shows inline clear action when a value is selected.' },
-      { prop: 'selectionChange', type: 'output<NCascadeSelectChange<T> | null>', defaultVal: '-', description: 'Emits leaf value, option, and full ancestor path.' },
-    ],
     tokens: ['--n-field-bg', '--n-field-border', '--n-surface-1', '--n-surface-2', '--n-elevation-4', '--n-color-primary-bright'],
     classes: ['.n-cascade', '.n-cascade__trigger', '.n-cascade__panel', '.n-cascade__column', '.n-cascade__option'],
     dos: ['Use clear leaf labels and optional branch icons.', 'Provide clearable reset for optional filters.'],
@@ -189,9 +171,6 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
   <input id="workspace" type="text" placeholder=" " formControlName="workspace" />
   <label for="workspace">Workspace Slug</label>
 </n-float-label>`,
-    specs: [
-      { prop: 'ng-content', type: '<input placeholder=" "> + <label>', defaultVal: '-', description: 'Projected native input followed by its associated label.' },
-    ],
     tokens: ['--n-field-bg', '--n-field-border', '--n-field-border-focus', '--n-focus-ring', '--n-color-primary-bright'],
     classes: ['.n-float-label'],
     dos: ['Always add placeholder=" " (single space) on the native input so :not(:placeholder-shown) works identically in SSR and CSR.'],
@@ -225,9 +204,6 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
   </span>
   <input type="text" placeholder="Search deployments..." />
 </n-icon-field>`,
-    specs: [
-      { prop: '[nInputIcon] position', type: "'prefix' | 'suffix'", defaultVal: "'prefix'", description: 'Places the projected icon at the leading or trailing edge.' },
-    ],
     tokens: ['--n-field-bg', '--n-field-border', '--n-field-border-focus', '--n-focus-ring', '--n-text-3'],
     classes: ['.n-icon-field', '.n-icon-field--prefix', '.n-icon-field--suffix'],
     dos: ['Mark decorative field icons aria-hidden="true" and provide an explicit label on the input.'],
@@ -260,10 +236,6 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
   <label for="webhook">Webhook URL</label>
   <input id="webhook" type="url" formControlName="webhook" />
 </n-ifta-label>`,
-    specs: [
-      { prop: 'invalid', type: 'boolean', defaultVal: 'false', description: 'Applies danger border and label color tokens.' },
-      { prop: 'disabled', type: 'boolean', defaultVal: 'false', description: 'Applies muted disabled appearance.' },
-    ],
     tokens: ['--n-field-bg', '--n-field-border', '--n-field-border-focus', '--n-color-primary-bright', '--n-color-danger'],
     classes: ['.n-ifta-label', '.n-ifta-label--invalid', '.n-ifta-label--disabled'],
     dos: ['Use IftaLabel in high-density configuration drawers where static placeholders must remain visible alongside the field label.'],
@@ -294,10 +266,6 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
     usageCode: `import { NColorPicker } from '@neuralangular/angular-ui';
 
 <n-color-picker [(value)]="brandAccentHex" />`,
-    specs: [
-      { prop: 'value', type: 'model<string>', defaultVal: "'4285F4'", description: '6-character uppercase or lowercase hex code (without #).' },
-      { prop: 'change', type: 'output<string>', defaultVal: '-', description: 'Emits the sanitized hex value on swatch click or hex typing.' },
-    ],
     tokens: ['--n-surface-2', '--n-surface-3', '--n-field-bg', '--n-field-border', '--n-elevation-3', '--n-font-mono'],
     classes: ['.n-color-picker', '.n-color-picker__grid', '.cp-sw', '.n-color-picker__preview'],
     dos: ['Display the active hex string alongside the swatch preview for precision design-token workflows.'],
@@ -331,9 +299,6 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
   <n-input placeholder="edge.neuralangular.dev" />
   <n-button variant="primary">Verify</n-button>
 </n-input-group>`,
-    specs: [
-      { prop: 'n-input-group-addon', type: 'Component', defaultVal: '-', description: 'Static text or icon prefix/suffix cell attached to the input.' },
-    ],
     tokens: ['--n-surface-3', '--n-border-1', '--n-text-3', '--n-radius-md', '--n-space-3'],
     classes: ['.n-input-group', '.n-input-group-addon'],
     dos: ['Use InputGroup for protocol prefixes (https://), currency symbols, and inline submit/verify actions.'],
@@ -369,9 +334,6 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
   formControlName="phone"
   placeholder="(999) 999-9999"
 />`,
-    specs: [
-      { prop: 'nInputMask', type: 'string (required)', defaultVal: '-', description: 'Mask pattern using 9 (digit), a (letter), * (alphanumeric), and literal separators.' },
-    ],
     tokens: ['--n-field-bg', '--n-field-border', '--n-font-mono', '--n-radius-md'],
     classes: ['input[nInputMask]'],
     dos: ['Pair every masked input with a matching placeholder showing the expected format (e.g. YYYY-MM-DD).'],
@@ -411,14 +373,6 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
   [stepValue]="1"
   formControlName="workers"
 />`,
-    specs: [
-      { prop: 'label', type: 'string', defaultVal: 'undefined', description: 'Visible label.' },
-      { prop: 'value', type: 'number', defaultVal: '0', description: 'Current numeric value.' },
-      { prop: 'min / max', type: 'number | null', defaultVal: 'null', description: 'Clamping bounds.' },
-      { prop: 'stepValue', type: 'number', defaultVal: '1', description: 'Increment/decrement step.' },
-      { prop: 'size', type: "'sm' | 'md' | 'lg'", defaultVal: "'md'", description: 'Control height density.' },
-      { prop: 'hint / error', type: 'string', defaultVal: 'undefined', description: 'Helper or validation error copy.' },
-    ],
     tokens: ['--n-surface-2', '--n-surface-3', '--n-field-border', '--n-field-border-focus', '--n-font-mono'],
     classes: ['.n-number', '.n-number__wrap', '.n-number__btn', '.n-number__input', '.n-number--invalid'],
     dos: ['Use InputNumber for discrete numeric quotas, worker counts, and retry budgets.'],
@@ -450,11 +404,6 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
     usageCode: `import { NInputOtp } from '@neuralangular/angular-ui';
 
 <n-input-otp [length]="6" formControlName="verificationCode" />`,
-    specs: [
-      { prop: 'length', type: 'number', defaultVal: '6', description: 'Number of discrete code slots.' },
-      { prop: 'value', type: 'model<string>', defaultVal: "''", description: 'Concatenated OTP string.' },
-      { prop: 'disabled', type: 'boolean', defaultVal: 'false', description: 'Disables all OTP slots.' },
-    ],
     tokens: ['--n-field-bg', '--n-field-border', '--n-field-border-focus', '--n-focus-ring', '--n-font-mono'],
     classes: ['.n-otp', '.n-otp__slot'],
     dos: ['Support full clipboard paste of 6-digit codes so MFA flows never force manual digit-by-digit entry.'],
@@ -491,12 +440,6 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
   [showStrength]="true"
   formControlName="secret"
 />`,
-    specs: [
-      { prop: 'label', type: 'string', defaultVal: 'undefined', description: 'Field label.' },
-      { prop: 'showStrength', type: 'boolean', defaultVal: 'false', description: 'Displays live password strength indicator.' },
-      { prop: 'disabled', type: 'boolean', defaultVal: 'false', description: 'Disables input and visibility toggle.' },
-      { prop: 'hint / error', type: 'string', defaultVal: 'undefined', description: 'Helper or validation message.' },
-    ],
     tokens: ['--n-field-bg', '--n-field-border', '--n-color-danger', '--n-color-warning', '--n-color-success'],
     classes: ['.n-password', '.n-password__toggle', '.n-password__meter'],
     dos: ['Enable the strength meter on account creation and key rotation forms, and keep it off on login screens.'],
@@ -550,14 +493,6 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
         },
       ],
     },
-    specs: [
-      { prop: 'label', type: 'string', defaultVal: "''", description: 'Visible field label.' },
-      { prop: 'separator', type: 'string', defaultVal: "','", description: 'Delimiter character that splits typed or pasted tags.' },
-      { prop: 'maxTags', type: 'number | null', defaultVal: 'null', description: 'Optional maximum chip count with live counter.' },
-      { prop: 'allowDuplicates', type: 'boolean', defaultVal: 'false', description: 'Permits duplicate tag entries when true.' },
-      { prop: 'addOnBlur', type: 'boolean', defaultVal: 'true', description: 'Commits pending draft text on blur.' },
-      { prop: 'clearable', type: 'boolean', defaultVal: 'true', description: 'Displays button to clear all tags.' },
-    ],
     tokens: ['--n-field-bg', '--n-field-border', '--n-focus-ring', '--n-radius-md', '--n-font-mono'],
     classes: ['.n-input-tags', '.n-input-tags__box', '.n-input-tags__chip', '.n-input-tags__count'],
     dos: ['Show a helper hint mentioning Enter/comma separators and Backspace removal.'],
@@ -609,11 +544,6 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
         },
       ],
     },
-    specs: [
-      { prop: 'nKeyFilter', type: "NKeyFilterPreset | RegExp", defaultVal: "'alphanum'", description: 'Named character preset or custom regular expression.' },
-      { prop: 'validateOnly', type: 'boolean', defaultVal: 'false', description: 'Allows all keystrokes and enforces the rule solely via Angular Validators.' },
-      { prop: 'blockedKey', type: 'output<string>', defaultVal: '-', description: 'Emits rejected character or rejected pasted string.' },
-    ],
     tokens: ['--n-field-border', '--n-color-danger'],
     classes: ['input[nKeyFilter]', 'textarea[nKeyFilter]'],
     dos: ['Use [validateOnly]="true" when you want assistive error feedback instead of silently dropping keystrokes.'],
@@ -644,12 +574,6 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
     usageCode: `import { NKnob } from '@neuralangular/angular-ui';
 
 <n-knob label="Temp %" [min]="0" [max]="100" [(value)]="temperature" />`,
-    specs: [
-      { prop: 'label', type: 'string | undefined', defaultVal: 'undefined', description: 'Optional uppercase monospace header.' },
-      { prop: 'min / max', type: 'number', defaultVal: '0 / 100', description: 'Numeric range boundaries.' },
-      { prop: 'value', type: 'model<number>', defaultVal: '60', description: 'Current dial value.' },
-      { prop: 'change', type: 'output<number>', defaultVal: '-', description: 'Emits updated numeric value.' },
-    ],
     tokens: ['--n-font-mono', '--n-text-1', '--n-text-4', '--n-color-primary'],
     classes: ['.n-knob', '.n-knob__svg', '.n-knob__arc', '.n-knob__text'],
     dos: ['Use Knob in audio, AI inference hyperparameter, or telemetry dashboards where compact rotary visualizers shine.'],
@@ -684,14 +608,6 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
   Production Namespace
 </n-label>
 <input id="ns-input" type="text" />`,
-    specs: [
-      { prop: 'forId', type: 'string', defaultVal: "''", description: 'Target control ID bound to native [attr.for].' },
-      { prop: 'required', type: 'boolean', defaultVal: 'false', description: 'Renders required asterisk indicator.' },
-      { prop: 'optional', type: 'boolean', defaultVal: 'false', description: 'Renders muted Optional pill badge when not required.' },
-      { prop: 'size', type: "'sm' | 'md' | 'lg'", defaultVal: "'md'", description: 'Typographic scale.' },
-      { prop: 'hint', type: 'string', defaultVal: "''", description: 'Optional sub-caption displayed below the label.' },
-      { prop: 'invalid / disabled', type: 'boolean', defaultVal: 'false', description: 'Visual state modifiers.' },
-    ],
     tokens: ['--n-text-2', '--n-text-3', '--n-color-danger', '--n-surface-3', '--n-border-1'],
     classes: ['.n-label', '.n-label--sm', '.n-label--lg', '.n-label--invalid', '.n-label--disabled'],
     dos: ['Always bind [forId] to the paired control ID so clicking the label focuses the input.'],
@@ -727,13 +643,6 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
   [multiple]="true"
   formControlName="selectedRuntimes"
 />`,
-    specs: [
-      { prop: 'label', type: 'string', defaultVal: "''", description: 'Visible heading bound via aria-labelledby.' },
-      { prop: 'options', type: 'T[]', defaultVal: '[]', description: 'Array of primitive or object options.' },
-      { prop: 'field', type: 'string | undefined', defaultVal: 'undefined', description: 'Property key when options are objects.' },
-      { prop: 'multiple', type: 'boolean', defaultVal: 'false', description: 'Enables multi-selection.' },
-      { prop: 'value', type: 'model<T | T[] | null>', defaultVal: 'null', description: 'Two-way value binding.' },
-    ],
     tokens: ['--n-surface-2', '--n-field-border', '--n-color-primary-bright', '--n-gradient-primary-secondary'],
     classes: ['.nn-listbox', '.nn-lb-item', '.nn-lb-check', '.nn-lb-item--active'],
     dos: ['Use Listbox when users benefit from seeing all available options simultaneously without opening a dropdown.'],
@@ -767,13 +676,7 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
     sourceDir: 'packages/ui/src/rating',
     usageCode: `import { NRating } from '@neuralangular/angular-ui';
 
-<n-rating label="Model Quality" [stars]="5" formControlName="score" />`,
-    specs: [
-      { prop: 'stars', type: 'number', defaultVal: '5', description: 'Total number of star controls.' },
-      { prop: 'value', type: 'model<number>', defaultVal: '0', description: 'Selected star score.' },
-      { prop: 'readonly', type: 'boolean', defaultVal: 'false', description: 'Displays score without allowing interaction.' },
-      { prop: 'disabled', type: 'boolean', defaultVal: 'false', description: 'Disables rating interaction.' },
-    ],
+<n-rating ariaLabel="Model quality" [max]="5" formControlName="score" />`,
     tokens: ['--n-color-warning', '--n-text-4', '--n-focus-ring'],
     classes: ['.n-rating', '.n-rating__star', '.n-rating__star--active'],
     dos: ['Use Rating for qualitative 1–5 feedback scores or model evaluation benchmarks.'],
@@ -808,12 +711,6 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
   [options]="['Prerender', 'SSR', 'Client']"
   formControlName="renderMode"
 />`,
-    specs: [
-      { prop: 'options', type: 'T[]', defaultVal: '[]', description: 'Segmented option list.' },
-      { prop: 'field', type: 'string | undefined', defaultVal: 'undefined', description: 'Label property for object options.' },
-      { prop: 'multiple', type: 'boolean', defaultVal: 'false', description: 'Allows toggling multiple segments.' },
-      { prop: 'value', type: 'model<T | T[] | null>', defaultVal: 'null', description: 'Active selection.' },
-    ],
     tokens: ['--n-surface-2', '--n-field-border', '--n-color-primary', '--n-radius-md'],
     classes: ['.n-select-button', '.n-select-button__item'],
     dos: ['Limit SelectButton to 2–5 short mutually exclusive or toggleable options.'],
@@ -852,13 +749,6 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
   [value]="35"
   (valueChange)="setSplit($event)"
 />`,
-    specs: [
-      { prop: 'label', type: 'string | undefined', defaultVal: 'undefined', description: 'Visible slider label.' },
-      { prop: 'min / max / step', type: 'number', defaultVal: '0 / 100 / 1', description: 'Range scale parameters.' },
-      { prop: 'value', type: 'number', defaultVal: '0', description: 'Current numeric value.' },
-      { prop: 'showValue', type: 'boolean', defaultVal: 'true', description: 'Displays numeric value badge.' },
-      { prop: 'color', type: 'NSliderColor', defaultVal: "'primary'", description: 'Accent fill color token.' },
-    ],
     tokens: ['--n-color-primary', '--n-color-secondary', '--n-surface-3', '--n-focus-ring', '--n-font-mono'],
     classes: ['.n-slider', '.n-slider__track', '.n-slider__value'],
     dos: ['Enable [showValue]="true" so users can see the exact value while dragging or stepping via keyboard.'],
@@ -898,13 +788,6 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
   placeholder="Describe assistant behavior..."
   formControlName="systemPrompt"
 />`,
-    specs: [
-      { prop: 'label', type: 'string', defaultVal: 'undefined', description: 'Field label.' },
-      { prop: 'rows', type: 'number', defaultVal: '4', description: 'Initial visible text rows.' },
-      { prop: 'size', type: "'sm' | 'md' | 'lg'", defaultVal: "'md'", description: 'Padding and typography scale.' },
-      { prop: 'hint / error', type: 'string', defaultVal: 'undefined', description: 'Helper or validation feedback.' },
-      { prop: 'disabled', type: 'boolean', defaultVal: 'false', description: 'Disables editing.' },
-    ],
     tokens: ['--n-field-bg', '--n-field-border', '--n-field-border-focus', '--n-focus-ring', '--n-color-danger'],
     classes: ['.n-textarea', '.n-textarea__control', '.n-textarea--invalid', '.n-textarea--disabled'],
     dos: ['Set [rows] proportional to the expected message length so users do not scroll inside a 2-line box.'],
@@ -942,12 +825,6 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
   offIcon="sparkles"
   formControlName="aiGuard"
 />`,
-    specs: [
-      { prop: 'checked', type: 'model<boolean>', defaultVal: 'false', description: 'Pressed state.' },
-      { prop: 'onLabel / offLabel', type: 'string', defaultVal: "''", description: 'Visible labels for pressed and unpressed states.' },
-      { prop: 'onIcon / offIcon', type: 'string | undefined', defaultVal: 'undefined', description: 'Optional Lucide registry icon names.' },
-      { prop: 'change', type: 'output<boolean>', defaultVal: '-', description: 'Emits the next boolean state.' },
-    ],
     tokens: ['--n-surface-2', '--n-field-border', '--n-color-primary', '--n-focus-ring'],
     classes: ['.n-toggle-button', '.n-toggle-button--active'],
     dos: ['Use ToggleButton in toolbars or filter bars where a button footprint communicates mode activation clearly.'],
@@ -1020,14 +897,6 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
         dontTitle: 'Avoid duplicate node.key values across branches',
         dontDetail: 'Every NTreeSelectNode must carry a globally unique key for deterministic selection and CVA persistence.',
       },
-    ],
-    specs: [
-      { prop: 'options', type: 'NTreeSelectNode<T>[]', defaultVal: '[]', description: 'Hierarchical tree nodes with unique key and label.' },
-      { prop: 'selectionMode', type: "'single' | 'multiple'", defaultVal: "'single'", description: 'Single key or string[] multi-selection.' },
-      { prop: 'display', type: "'comma' | 'chip'", defaultVal: "'comma'", description: 'Trigger display format in multiple mode.' },
-      { prop: 'filter', type: 'boolean', defaultVal: 'false', description: 'Enables live subtree search input inside dropdown.' },
-      { prop: 'clearable', type: 'boolean', defaultVal: 'true', description: 'Adds inline clear button.' },
-      { prop: 'nodeSelect / nodeUnselect', type: 'output<NTreeSelectNode<T>>', defaultVal: '-', description: 'Emits toggled node metadata.' },
     ],
     tokens: ['--n-field-bg', '--n-field-border', '--n-surface-2', '--n-elevation-4', '--n-color-primary-bright'],
     classes: ['.n-tree-select', '.n-tree-select__trigger', '.n-tree-select__panel', '.n-tree-select__row', '.n-tree-select__chip'],

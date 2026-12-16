@@ -4,6 +4,7 @@ import { NIcon } from '../icon/icon.component.js';
 import { NStatusDot } from '../status-dot/status-dot.component.js';
 import type { NDataCardDensity, NDataCardItem, NDataCardVariant } from './data-card.types.js';
 
+/** Card that lists labeled values, with an optional status for each one. */
 @Component({
   selector: 'n-data-card',
   standalone: true,
@@ -199,12 +200,19 @@ import type { NDataCardDensity, NDataCardItem, NDataCardVariant } from './data-c
   ],
 })
 export class NDataCard {
+  /** Title of the card. */
   readonly title = input<string | undefined>(undefined);
+  /** Text below the title. */
   readonly description = input<string | undefined>(undefined);
+  /** Icon name shown in the header. */
   readonly icon = input<string | undefined>(undefined);
+  /** The visual surface variant of the data card. */
   readonly variant = input<NDataCardVariant>('default');
+  /** Padding and spacing layout density. */
   readonly density = input<NDataCardDensity>('comfortable');
+  /** Labeled values to list. */
   readonly items = input<ReadonlyArray<NDataCardItem>>([]);
+  /** Adds hover feedback to the card. */
   readonly interactive = input(false, { transform: booleanAttribute });
 
   statusDot(status: NonNullable<NDataCardItem['status']>): 'online' | 'away' | 'busy' | 'offline' | 'danger' {

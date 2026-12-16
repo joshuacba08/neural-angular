@@ -20,6 +20,7 @@ import {
 import {
   normalizeRect,
   type NFlowConnection,
+  type NFlowConnectionDropEvent,
   type NFlowDefaultEdgeOptions,
   type NFlowEdge,
   type NFlowEdgeType,
@@ -127,6 +128,9 @@ export class NFlowComponent {
   readonly deleteEdgeOnReconnectDrop = input(true, {
     transform: booleanAttribute,
   });
+  readonly editableWaypoints = input(true, { transform: booleanAttribute });
+  readonly proximityConnect = input(false, { transform: booleanAttribute });
+  readonly proximityRadius = input(130, { transform: numberAttribute });
   readonly panOnDrag = input(true, { transform: booleanAttribute });
   readonly zoomOnScroll = input(true, { transform: booleanAttribute });
   readonly selectionOnDrag = input(false, { transform: booleanAttribute });
@@ -149,6 +153,7 @@ export class NFlowComponent {
     handleType: NFlowHandleType;
   }>();
   readonly connectEnd = output<NFlowConnection | null>();
+  readonly connectDropOnPane = output<NFlowConnectionDropEvent>();
   readonly nodeClick = output<{ node: NFlowNode; event: PointerEvent }>();
   readonly nodeDragStart = output<{ node: NFlowNode; event: PointerEvent }>();
   readonly nodeDrag = output<{ node: NFlowNode; event: PointerEvent }>();
@@ -196,6 +201,7 @@ export class NFlowComponent {
       onEdgeReconnectCommit: (evt) => this.edgeReconnect.emit(evt),
       onConnectStartCommit: (origin) => this.connectStart.emit(origin),
       onConnectEndCommit: (conn) => this.connectEnd.emit(conn),
+      onConnectDropOnPaneCommit: (evt) => this.connectDropOnPane.emit(evt),
     });
 
     effect(() => {
@@ -220,6 +226,9 @@ export class NFlowComponent {
       this.store.helperLineThreshold.set(this.helperLineThreshold());
       this.store.reconnectableEdges.set(this.reconnectableEdges());
       this.store.deleteEdgeOnReconnectDrop.set(this.deleteEdgeOnReconnectDrop());
+      this.store.editableWaypoints.set(this.editableWaypoints());
+      this.store.proximityConnect.set(this.proximityConnect());
+      this.store.proximityRadius.set(this.proximityRadius());
       this.store.defaultEdgeOptions.set(this.defaultEdgeOptions());
       this.store.isValidConnection.set(this.isValidConnection());
     });
@@ -278,6 +287,18 @@ export class NFlowComponent {
   autoLayout(options?: NFlowLayoutOptions, fitAfter = true): void {
     this.updateContainerBounds();
     this.store.autoLayout(options, fitAfter);
+  }
+
+  toggleGroupCollapse(groupId: string): void {
+    this.store.toggleGroupCollapse(groupId);
+  }
+
+  groupSelectedNodes(options?: { label?: string; id?: string }): NFlowNode | null {
+    return this.store.groupSelectedNodes(options);
+  }
+
+  ungroupNode(groupId: string): void {
+    this.store.ungroupNode(groupId);
   }
 
   toObject<

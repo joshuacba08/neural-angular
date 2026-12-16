@@ -2,6 +2,7 @@ import { Component, input } from '@angular/core';
 
 import { NIcon } from '../icon/icon.component.js';
 
+/** Title area at the top of a page, with room for actions. */
 @Component({
   selector: 'n-page-header',
   standalone: true,
@@ -108,8 +109,12 @@ import { NIcon } from '../icon/icon.component.js';
   ],
 })
 export class NPageHeader {
+  /** Short text above the title. */
   readonly eyebrow = input<string | undefined>(undefined);
+  /** Title of the page. */
   readonly title = input<string | undefined>(undefined);
+  /** Text below the title. */
   readonly description = input<string | undefined>(undefined);
+  /** Icon name shown next to the title. */
   readonly icon = input<string | undefined>(undefined);
 }

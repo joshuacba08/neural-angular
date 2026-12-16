@@ -24,6 +24,11 @@ export interface NTreeNode<T = any> {
 }
 
 /* ── Recursive node renderer ── */
+/**
+ * One node of an `n-tree`, which renders it.
+ *
+ * @docsPrivate
+ */
 @Component({
   selector: 'n-tree-node',
   standalone: true,
@@ -84,12 +89,19 @@ export interface NTreeNode<T = any> {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NTreeNodeComponent<T = any> {
+  /** Node to render. */
   @Input() node!: NTreeNode<T>;
+  /** Level of the node, starting at 0. */
   @Input() depth = 0;
+  /** Position among its siblings, starting at 1. */
   @Input() position = 1;
+  /** Number of siblings, including the node. */
   @Input() setSize = 1;
+  /** Node that receives focus with the Tab key. */
   @Input() tabStop: NTreeNode<T> | null = null;
+  /** Emitted with the node that the user selects. */
   @Output() nodeSelected = new EventEmitter<NTreeNode<T>>();
+  /** Emitted with the node that receives focus. */
   @Output() nodeFocused = new EventEmitter<NTreeNode<T>>();
 
   private cdr = inject(ChangeDetectorRef);
@@ -135,6 +147,7 @@ export class NTreeNodeComponent<T = any> {
 }
 
 /* ── Root tree container ── */
+/** Hierarchical list whose branches expand and collapse. */
 @Component({
   selector: 'n-tree',
   standalone: true,
@@ -283,11 +296,17 @@ export class NTreeNodeComponent<T = any> {
 })
 export class NTree<T = any> {
   protected readonly t = injectNeuralMessages();
+  /** Array of NTreeNode objects representing the tree structure. */
   @Input() data: NTreeNode<T>[] = [];
+  /** Enables live subtree-aware search filter. */
   @Input() filter = false;
+  /** Text shown in the empty filter field. */
   @Input() filterPlaceholder = 'Filter nodes...';
+  /** Shows Expand all / Collapse toolbar buttons. */
   @Input() showControls = false;
+  /** Accessible name for screen readers. */
   @Input() ariaLabel = 'Tree';
+  /** Emitted with the node that the user selects. */
   @Output() nodeSelect = new EventEmitter<NTreeNode<T>>();
 
   protected readonly filterQuery = signal('');

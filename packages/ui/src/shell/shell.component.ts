@@ -2,6 +2,7 @@ import { Component, input } from '@angular/core';
 
 import type { NShellSidebarMode, NShellVariant } from './shell.types.js';
 
+/** App layout with room for a sidebar, a header and the main content. */
 @Component({
   selector: 'n-shell',
   standalone: true,
@@ -65,7 +66,10 @@ import type { NShellSidebarMode, NShellVariant } from './shell.types.js';
   ],
 })
 export class NShell {
+  /** Spacing of the layout. */
   readonly variant = input<NShellVariant>('default');
+  /** Whether the sidebar stays fixed, flows with the page or is left out. */
   readonly sidebarMode = input<NShellSidebarMode>('fixed');
+  /** CSS maximum width of the main content. */
   readonly contentMaxWidth = input('none');
 }

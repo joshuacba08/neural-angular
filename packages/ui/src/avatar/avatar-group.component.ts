@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 
+/** Stacks several `n-avatar` elements so they overlap. */
 @Component({
   selector: 'n-avatar-group',
   standalone: true,

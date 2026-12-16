@@ -14,6 +14,7 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 
+/** Rating with stars. Works with Angular forms. */
 @Component({
   selector: 'n-rating',
   standalone: true,
@@ -130,12 +131,19 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 })
 export class NRating implements ControlValueAccessor {
   protected readonly t = injectNeuralMessages();
+  /** Selected star score. */
   readonly value = input(0, { transform: numberAttribute });
+  /** Number of stars. */
   readonly max = input(5, { transform: numberAttribute });
+  /** Displays score without allowing interaction. */
   readonly readonly = input(false, { transform: booleanAttribute });
+  /** Disables rating interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Shows the rating as text next to the stars. */
   readonly showValue = input(false, { transform: booleanAttribute });
+  /** Accessible name for screen readers. */
   readonly ariaLabel = input(this.t.rating);
+  /** Emitted with the new value when the user changes it. */
   readonly valueChange = output<number>();
 
   private readonly hoverState = signal<number | null>(null);

@@ -2,6 +2,7 @@ import { Component, input, output, signal } from '@angular/core';
 
 import { NIcon } from '../icon/icon.component.js';
 
+/** One action of an `n-speed-dial`. */
 @Component({
   selector: 'button[n-speed-dial-item], div[n-speed-dial-item]',
   standalone: true,
@@ -42,6 +43,8 @@ import { NIcon } from '../icon/icon.component.js';
           opacity 200ms cubic-bezier(0.4, 0, 0.2, 1),
           transform 250ms cubic-bezier(0.34, 1.56, 0.64, 1);
         opacity: 0;
+        /* Also keeps closed actions out of the tab order. */
+        visibility: hidden;
         transform: translateY(10px) scale(0.8);
         pointer-events: none;
         box-sizing: border-box;
@@ -49,6 +52,7 @@ import { NIcon } from '../icon/icon.component.js';
 
       :host.vis {
         opacity: 1;
+        visibility: visible;
         transform: none;
         pointer-events: auto;
       }
@@ -86,9 +90,13 @@ import { NIcon } from '../icon/icon.component.js';
   ],
 })
 export class NSpeedDialItem {
+  /** Icon name of the action. */
   readonly icon = input.required<string>();
+  /** Name of the action. */
   readonly title = input<string>('');
+  /** Color of the action. */
   readonly tone = input<'default' | 'danger' | 'primary' | 'violet'>('default');
+  /** Emitted when the action is pressed. */
   readonly clickItem = output<Event>();
 
   readonly visible = signal(false);

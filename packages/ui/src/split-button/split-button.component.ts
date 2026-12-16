@@ -31,6 +31,7 @@ export interface NSplitButtonItem {
   command?: (event?: Event) => void;
 }
 
+/** Main action plus a menu of related actions. */
 @Component({
   selector: 'n-split-button',
   standalone: true,
@@ -183,7 +184,6 @@ export interface NSplitButtonItem {
         border-radius: 0 var(--n-radius-full) var(--n-radius-full) 0 !important;
         cursor: pointer;
         flex-shrink: 0;
-        color: inherit;
       }
 
       .nn-split-icon,
@@ -267,14 +267,21 @@ export class NSplitButton {
     },
   ];
 
+  /** Primary action button label. */
   readonly label = input.required<string>();
+  /** Icon name of the main action. */
   readonly icon = input<string | undefined>(undefined);
+  /** Actions of the menu. */
   readonly model = input<NSplitButtonItem[]>([]);
+  /** Emphasis of both buttons. */
   readonly variant = input<'primary' | 'neutral'>('neutral');
 
+  /** Accessible name of the button that opens the menu. */
   readonly menuLabel = input(this.t.moreActions);
 
+  /** Emitted when the main action is pressed. */
   readonly click = output<Event>();
+  /** Emitted with the menu item that the user activates. */
   readonly menuClick = output<NSplitButtonItem>();
 
   readonly isOpen = signal(false);
@@ -328,6 +335,8 @@ export class NSplitButton {
   }
 
   onMainClick(event: Event): void {
+    // The host would also receive the native click and run `(click)` twice.
+    event.stopPropagation();
     this.closeMenu();
     this.click.emit(event);
   }

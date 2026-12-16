@@ -13,6 +13,7 @@ import {
   viewChild,
   ViewContainerRef,
 } from '@angular/core';
+import { type FocusTrap, FocusTrapFactory } from '@angular/cdk/a11y';
 import { Overlay, type OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal } from '@angular/cdk/portal';
 import { Subscription } from 'rxjs';
@@ -28,6 +29,10 @@ import {
 import { N_POPOVER_DATA } from './popover.tokens.js';
 import type { NPopoverPosition } from './popover.types.js';
 
+/**
+ * Floating panel anchored to an element. Open it through a template reference:
+ * `#op`, then `op.toggle($event)`.
+ */
 @Component({
   selector: 'n-popover',
   standalone: true,
@@ -118,13 +123,20 @@ import type { NPopoverPosition } from './popover.types.js';
 })
 export class NPopoverComponent implements OnDestroy {
   protected readonly t = injectNeuralMessages();
+  /** Preferred side of the anchor. Flips when there is no room. */
   readonly position = input<NPopoverPosition>('bottom');
+  /** Closes the panel on a click outside. */
   readonly dismissable = input(true, { transform: booleanAttribute });
+  /** Shows a close button. */
   readonly showCloseIcon = input(false, { transform: booleanAttribute });
+  /** Closes the panel with the Escape key. */
   readonly closeOnEscape = input(true, { transform: booleanAttribute });
+  /** Extra CSS classes for the floating panel. */
   readonly panelClass = input<string | string[] | undefined>(undefined);
 
+  /** Emitted when the panel opens. */
   readonly onShow = output<void>();
+  /** Emitted when the panel closes. */
   readonly onHide = output<void>();
 
   readonly data = inject(N_POPOVER_DATA, { optional: true });
@@ -140,12 +152,15 @@ export class NPopoverComponent implements OnDestroy {
   private readonly overlay = inject(Overlay);
   private readonly viewContainerRef = inject(ViewContainerRef);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly focusTrapFactory = inject(FocusTrapFactory);
+  private focusTrap: FocusTrap | undefined;
   private overlayRef: OverlayRef | undefined;
   private exitingOverlayRef: OverlayRef | undefined;
   private overlaySubs = new Subscription();
   private exitSub = new Subscription();
   private lastTarget: ElementRef<HTMLElement> | HTMLElement | null = null;
 
+  /** Opens or closes the panel next to the element that triggered the event. */
   toggle(
     event: Event | EventTarget | ElementRef<HTMLElement> | HTMLElement,
     target?: ElementRef<HTMLElement> | HTMLElement,
@@ -158,6 +173,7 @@ export class NPopoverComponent implements OnDestroy {
     this.show(event, target);
   }
 
+  /** Opens the panel next to the element that triggered the event. */
   show(
     event: Event | EventTarget | ElementRef<HTMLElement> | HTMLElement,
     target?: ElementRef<HTMLElement> | HTMLElement,
@@ -192,6 +208,10 @@ export class NPopoverComponent implements OnDestroy {
     this.overlayRef.attach(new TemplatePortal(tpl, this.viewContainerRef));
     this.visible.set(true);
     this.onShow.emit();
+    this.focusTrap = this.focusTrapFactory.create(
+      this.overlayRef.overlayElement,
+    );
+    void this.focusTrap.focusFirstTabbableElementWhenReady();
 
     if (this.dismissable()) {
       this.overlaySubs.add(
@@ -210,9 +230,20 @@ export class NPopoverComponent implements OnDestroy {
     }
   }
 
+  /** Closes the panel. */
   hide(emitEvent = true, animate = true): void {
     const wasVisible = this.visible();
     const activeRef = this.overlayRef;
+    if (
+      activeRef?.overlayElement.contains(
+        activeRef.overlayElement.ownerDocument.activeElement,
+      )
+    ) {
+      const target = this.lastTarget;
+      (target instanceof ElementRef ? target.nativeElement : target)?.focus();
+    }
+    this.focusTrap?.destroy();
+    this.focusTrap = undefined;
     this.overlayRef = undefined;
     this.overlaySubs.unsubscribe();
     this.overlaySubs = new Subscription();

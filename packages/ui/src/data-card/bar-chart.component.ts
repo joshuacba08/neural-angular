@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 
+/** Compact bar chart for use inside a card. */
 @Component({
   selector: 'n-bar-chart',
   standalone: true,
@@ -76,9 +77,13 @@ import { Component, computed, input } from '@angular/core';
   ],
 })
 export class NBarChart {
+  /** Value of each bar, from left to right. */
   readonly data = input<readonly number[]>([]);
+  /** Height of the chart in pixels. */
   readonly height = input<number>(64);
+  /** Shows horizontal guide lines. */
   readonly gridLines = input<boolean>(true);
+  /** Texts below the first and last bars. */
   readonly labels = input<{ start: string; end: string } | undefined>(undefined);
 
   readonly computedBars = computed(() => {

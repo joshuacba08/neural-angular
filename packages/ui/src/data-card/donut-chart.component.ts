@@ -1,6 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import type { NDonutSegment } from './data-card.types.js';
 
+/** Donut chart with an optional value in the center. */
 @Component({
   selector: 'n-donut-chart',
   standalone: true,
@@ -164,8 +165,11 @@ import type { NDonutSegment } from './data-card.types.js';
   ],
 })
 export class NDonutChart {
+  /** Parts of the donut. Each value is a percentage. */
   readonly segments = input<ReadonlyArray<NDonutSegment>>([]);
+  /** Main text in the center. */
   readonly centerValue = input<string>('');
+  /** Secondary text in the center. */
   readonly centerLabel = input<string>('');
 
   readonly computedSegments = computed(() => {

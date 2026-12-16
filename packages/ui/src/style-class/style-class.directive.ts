@@ -12,19 +12,37 @@ import {
 } from '@angular/core';
 import { Subscription, timer } from 'rxjs';
 
+/**
+ * Toggles classes or an animation on another element when the host is clicked.
+ */
 @Directive({
   selector: '[nStyleClass]',
   standalone: true,
 })
 export class NStyleClassDirective implements OnDestroy {
+  /**
+   * Element to change: `@self`, `@next`, `@prev`, `@parent`, `@grandparent` or
+   * a CSS selector.
+   */
   readonly selector = input<string>('@next', { alias: 'nStyleClass' });
+  /**
+   * Toggles space-separated utility classes on click without enter/leave
+   * hiding.
+   */
   readonly toggleClass = input<string | undefined>(undefined);
+  /** Classes at the start of the enter animation. */
   readonly enterFromClass = input<string | undefined>(undefined);
+  /** Classes during the enter animation. Defaults to a scale-in animation. */
   readonly enterActiveClass = input<string | undefined>(undefined);
+  /** Classes at the end of the enter animation. */
   readonly enterToClass = input<string | undefined>(undefined);
+  /** Classes at the start of the leave animation. */
   readonly leaveFromClass = input<string | undefined>(undefined);
+  /** Classes during the leave animation. Defaults to a scale-out animation. */
   readonly leaveActiveClass = input<string | undefined>(undefined);
+  /** Classes once the element is hidden. Defaults to `n-hidden`. */
   readonly leaveToClass = input<string | undefined>(undefined);
+  /** Triggers leave animation when Escape is pressed on the trigger. */
   readonly hideOnEscape = input(false, { transform: booleanAttribute });
 
   private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);

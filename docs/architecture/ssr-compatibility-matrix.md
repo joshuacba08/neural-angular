@@ -118,6 +118,7 @@ The static audit target scans `packages/ui/src`, `packages/ssr/src` and `example
 | `table` | universal | Deterministic table rendering. |
 | `tabs` | progressive | Selected tab state hydrates on client. |
 | `textarea` | universal | Native textarea wrapper. |
+| `i18n` | safe | Static texts read through injection; dates and numbers use `LOCALE_ID`, so server and browser render the same output. |
 | `theme` | progressive | Uses `DOCUMENT.defaultView`, media query and optional storage behind guards. |
 | `tiered-menu` | progressive | Recursive menu renders on server; nested flyouts and popup mode hydrate on client. |
 | `timeline` | universal | Static chronological content. |

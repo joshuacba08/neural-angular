@@ -6,6 +6,7 @@ import type {
   NBadgeVariant,
 } from './badge.types.js';
 
+/** Small label for a status, count or version. */
 @Component({
   selector: 'n-badge',
   standalone: true,
@@ -144,8 +145,12 @@ import type {
   ],
 })
 export class NBadge {
+  /** Visual severity or emphasis style for the badge surface. */
   readonly variant = input<NBadgeVariant>('neutral');
+  /** Badge height and padding scale. */
   readonly size = input<NBadgeSize>('sm');
+  /** Badge silhouette. Use square for compact version tags or counters. */
   readonly shape = input<NBadgeShape>('pill');
+  /** Prepends a small status dot that inherits the current badge color. */
   readonly dot = input(false, { transform: booleanAttribute });
 }

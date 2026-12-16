@@ -4,6 +4,7 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type { NAlertVariant } from './alert.types.js';
 
+/** Inline message about the state of the page or a task. */
 @Component({
   selector: 'n-alert',
   standalone: true,
@@ -218,12 +219,24 @@ import type { NAlertVariant } from './alert.types.js';
 })
 export class NAlert {
   protected readonly t = injectNeuralMessages();
+  /** Visual style mapping to status severity and intent. */
   readonly variant = input<NAlertVariant>('info');
+  /**
+   * Override glyph name from the typed Lucide registry. Falls back to severity
+   * default.
+   */
   readonly icon = input<string | undefined>(undefined);
+  /** Main label text or category title. */
   readonly title = input<string | undefined>(undefined);
+  /** Supporting text describing the warning, error, or notification detail. */
   readonly description = input<string | undefined>(undefined);
+  /** Shows close affordance on the right and enables close event emitter. */
   readonly closable = input(false, { transform: booleanAttribute });
 
+  /**
+   * Emitted when the close button is pressed. The app decides whether to remove
+   * the alert.
+   */
   readonly close = output<void>();
 
   readonly computedIcon = computed(() => {

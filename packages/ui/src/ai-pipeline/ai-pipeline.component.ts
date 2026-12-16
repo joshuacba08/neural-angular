@@ -16,6 +16,10 @@ import type {
   NAIPipelineOrientation,
 } from './ai-pipeline.types.js';
 
+/**
+ * Shows the steps of an AI job, such as a generation or an agent run, with
+ * their status and progress.
+ */
 @Component({
   selector: 'n-ai-pipeline',
   standalone: true,
@@ -98,11 +102,17 @@ export class NAIPipeline implements AfterContentInit, AfterContentChecked {
   @ContentChildren(NAIPipelineStep)
   private readonly projectedSteps?: QueryList<NAIPipelineStep>;
 
+  /** Heading above the steps. */
   readonly label = input<string | undefined>(undefined);
+  /** Steps to show, in order, each with its status. */
   readonly steps = input<readonly NAIPipelineStepModel[]>([]);
+  /** Inspector rail or compact job-card layout. */
   readonly orientation = input<NAIPipelineOrientation>('vertical');
+  /** Spacing between steps. */
   readonly density = input<NAIPipelineDensity>('comfortable');
+  /** Shows a progress bar on running steps that report progress. */
   readonly showProgress = input(true, { transform: booleanAttribute });
+  /** Shows the status badge of each step. */
   readonly showStatus = input(true, { transform: booleanAttribute });
 
   ngAfterContentInit(): void {

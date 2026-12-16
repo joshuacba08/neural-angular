@@ -16,6 +16,7 @@ const DEFAULT_COLORS = [
   'var(--n-color-tertiary)',
 ];
 
+/** Bar that splits a total into labeled parts. */
 @Component({
   selector: 'n-meter-group',
   standalone: true,
@@ -156,10 +157,15 @@ const DEFAULT_COLORS = [
 })
 export class NMeterGroup {
   protected readonly t = injectNeuralMessages();
+  /** Segments with label, numeric value, optional icon, and color. */
   readonly value = input<readonly NMeterItem[]>([]);
+  /** Upper bound used to compute segment percentages. */
   readonly max = input(100, { transform: numberAttribute });
+  /** Track and legend orientation. */
   readonly orientation = input<NMeterGroupOrientation>('horizontal');
+  /** Accessible name for screen readers. */
   readonly ariaLabel = input(this.t.totalUsage);
+  /** Places the legend above or below the meter track. */
   readonly labelPosition = input<NMeterGroupLabelPosition>('end');
 
   readonly totalValue = computed(() =>

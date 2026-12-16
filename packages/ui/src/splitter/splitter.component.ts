@@ -13,6 +13,9 @@ import {
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import type { NSplitterLayout, NSplitterResizeEvent } from './splitter.types.js';
 
+/**
+ * Two resizable panes. Mark them with `nSplitterFirst` and `nSplitterSecond`.
+ */
 @Component({
   selector: 'n-splitter',
   standalone: true,
@@ -157,13 +160,20 @@ export class NSplitter {
   protected readonly t = injectNeuralMessages();
   protected readonly Math = Math;
 
+  /** Split axis and gutter cursor direction. */
   readonly layout = input<NSplitterLayout>('horizontal');
+  /** Two-way bound percentage size of the first pane. */
   readonly size = model(50);
+  /** Smallest size of the first pane, as a percentage. */
   readonly minSize = input(15, { transform: numberAttribute });
+  /** Largest size of the first pane, as a percentage. */
   readonly maxSize = input(85, { transform: numberAttribute });
+  /** Interactive drag handle thickness in pixels. */
   readonly gutterSize = input(6, { transform: numberAttribute });
+  /** Percentage increment when resizing with keyboard arrows. */
   readonly step = input(5, { transform: numberAttribute });
 
+  /** Emits { sizes: [first, second] } after drag or keyboard resize. */
   readonly resizeEnd = output<NSplitterResizeEvent>();
 
   readonly dragging = signal(false);

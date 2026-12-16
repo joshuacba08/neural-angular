@@ -2,6 +2,7 @@ import { Component, ContentChildren, input, QueryList, signal } from '@angular/c
 
 import { NCommandPaletteItem } from './command-palette-item.component.js';
 
+/** Titled group of commands inside an `n-command-palette`. */
 @Component({
   selector: 'n-command-palette-group',
   standalone: true,
@@ -43,6 +44,7 @@ import { NCommandPaletteItem } from './command-palette-item.component.js';
   ],
 })
 export class NCommandPaletteGroup {
+  /** Title of the group. */
   readonly label = input.required<string>();
   readonly visible = signal(true);
 

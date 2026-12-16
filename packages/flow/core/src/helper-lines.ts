@@ -24,6 +24,7 @@ export function resolveHelperLines(
   measured?: ReadonlyMap<string, NFlowDimensions>,
   excludedNodeIds?: ReadonlySet<string>,
   threshold = 7,
+  absolutePositions?: ReadonlyMap<string, NFlowPoint>,
 ): NFlowHelperLineResult {
   const dragLeft = candidatePosition.x;
   const dragRight = candidatePosition.x + candidateDimensions.width;
@@ -51,9 +52,10 @@ export function resolveHelperLines(
     }
 
     const otherDims = getNodeDimensions(other, measured);
+    const otherAbs = absolutePositions?.get(other.id) ?? other.position;
     const otherRect: NFlowRect = {
-      x: other.position.x,
-      y: other.position.y,
+      x: otherAbs.x,
+      y: otherAbs.y,
       width: otherDims.width,
       height: otherDims.height,
     };

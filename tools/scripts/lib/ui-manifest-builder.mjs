@@ -37,6 +37,7 @@ export function buildUiManifest(root) {
   const declarations = [];
   const services = [];
   const types = [];
+  const symbols = [];
 
   const moduleSymbol = checker.getSymbolAtLocation(program.getSourceFile(entry));
   for (const exported of checker.getExportsOfModule(moduleSymbol)) {
@@ -58,7 +59,31 @@ export function buildUiManifest(root) {
           source: sourceOf(node, context),
           methods: describeMethods(node, context, { onlyDocumented: false }),
         });
+      } else {
+        symbols.push({
+          name: exported.name,
+          kind: 'class',
+          ...docsOf(node),
+          source: sourceOf(node, context),
+        });
       }
+    } else if (ts.isFunctionDeclaration(node) || ts.isVariableDeclaration(node)) {
+      const isFunction = ts.isFunctionDeclaration(node);
+      symbols.push({
+        name: exported.name,
+        kind: isFunction ? 'function' : 'constant',
+        type: isFunction
+          ? oneLine(
+              checker.signatureToString(
+                checker.getSignatureFromDeclaration(node),
+                node,
+                ts.TypeFormatFlags.NoTruncation,
+              ),
+            )
+          : undefined,
+        ...docsOf(isFunction ? node : node.parent.parent),
+        source: sourceOf(node, context),
+      });
     } else if (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) {
       types.push({
         name: exported.name,
@@ -79,6 +104,7 @@ export function buildUiManifest(root) {
     declarations: declarations.sort(byName),
     services: services.sort(byName),
     types: types.sort(byName),
+    symbols: symbols.sort(byName),
   };
 }
 
@@ -381,6 +407,8 @@ function docsOf(node) {
   return prune({
     description: description || undefined,
     experimental: tag('experimental') ? true : undefined,
+    // Exported for other components to use, not for apps.
+    internal: tag('docsPrivate') ? true : undefined,
     deprecated: deprecated
       ? oneLine(ts.getTextOfJSDocComment(deprecated.comment) ?? '') || true
       : undefined,

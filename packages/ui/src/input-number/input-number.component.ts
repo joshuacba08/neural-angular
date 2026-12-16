@@ -19,6 +19,9 @@ import type { NInputNumberSize } from './input-number.types.js';
 
 let nextInputNumberId = 0;
 
+/**
+ * Number field with buttons to increase and decrease. Works with Angular forms.
+ */
 @Component({
   selector: 'n-input-number',
   standalone: true,
@@ -206,15 +209,25 @@ export class NInputNumber implements ControlValueAccessor {
   readonly inputId = `n-input-number-${++nextInputNumberId}`;
   readonly messageId = `${this.inputId}-message`;
 
+  /** Visible label. */
   readonly label = input<string | undefined>(undefined);
+  /** Help text below the field. */
   readonly hint = input<string | undefined>(undefined);
+  /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
+  /** Current numeric value. */
   readonly value = input(0, { transform: numberAttribute });
+  /** Lowest value allowed. */
   readonly min = input<number | null>(null);
+  /** Highest value allowed. */
   readonly max = input<number | null>(null);
+  /** Increment/decrement step. */
   readonly stepValue = input(1, { transform: numberAttribute });
+  /** Control height density. */
   readonly size = input<NInputNumberSize>('md');
+  /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Emitted with the new value when the user changes it. */
   readonly valueChange = output<number>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

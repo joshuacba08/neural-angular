@@ -4,6 +4,7 @@ import type { NSpinnerMode, NSpinnerSize, NSpinnerVariant } from './spinner.type
 
 let spinnerId = 0;
 
+/** Animated indicator for work without a known duration. */
 @Component({
   selector: 'n-spinner',
   standalone: true,
@@ -193,9 +194,13 @@ let spinnerId = 0;
 export class NSpinner {
   private readonly instanceId = `n-spinner-${++spinnerId}`;
 
+  /** Spinner diameter scale. */
   readonly size = input<NSpinnerSize>('md');
+  /** Color of the spinner. */
   readonly variant = input<NSpinnerVariant>('primary');
+  /** Spinning ring or animated dots. */
   readonly mode = input<NSpinnerMode>('ring');
+  /** Text that describes what is loading. */
   readonly label = input<string | undefined>(undefined);
 
   readonly svgSize = () => (this.size() === 'sm' ? 28 : 40);

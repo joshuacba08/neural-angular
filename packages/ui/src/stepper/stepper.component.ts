@@ -4,6 +4,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { NIcon } from '../icon/icon.component.js';
 import { NStep } from './step.component.js';
 
+/** Shows progress through a sequence of `n-step` elements. */
 @Component({
   selector: 'n-stepper',
   standalone: true,
@@ -198,6 +199,7 @@ import { NStep } from './step.component.js';
   ],
 })
 export class NStepper {
+  /** Index of the active step, starting at 0. */
   readonly activeStep = input(0);
 
   readonly steps = contentChildren(NStep);

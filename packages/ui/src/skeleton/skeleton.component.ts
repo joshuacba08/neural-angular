@@ -2,6 +2,7 @@ import { Component, input } from '@angular/core';
 
 import type { NSkeletonShape } from './skeleton.types.js';
 
+/** Placeholder with the shape of content that is loading. */
 @Component({
   selector: 'n-skeleton',
   standalone: true,
@@ -58,8 +59,12 @@ import type { NSkeletonShape } from './skeleton.types.js';
   ],
 })
 export class NSkeleton {
+  /** Placeholder geometry. */
   readonly shape = input<NSkeletonShape>('rect');
+  /** CSS width. */
   readonly width = input<string | undefined>(undefined);
+  /** CSS height. */
   readonly height = input<string | undefined>(undefined);
+  /** CSS border radius. */
   readonly radius = input<string | undefined>(undefined);
 }

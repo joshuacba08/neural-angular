@@ -41,6 +41,26 @@ export const appConfig: ApplicationConfig = {
 };
 ```
 
+## Language
+
+The components render and announce some texts of their own, such as “Next page” or “Close dialog”.
+They are in English by default. Use `provideNeuralMessages()` to replace them; a Spanish set is
+included, and texts that you leave out stay in English:
+
+```ts
+import { LOCALE_ID } from '@angular/core';
+import { NEURAL_MESSAGES_ES, provideNeuralMessages } from '@neuralangular/angular-ui';
+
+providers: [
+  provideNeuralMessages({ ...NEURAL_MESSAGES_ES, send: 'Preguntar' }),
+  { provide: LOCALE_ID, useValue: 'es' },
+];
+```
+
+Dates and numbers follow Angular's `LOCALE_ID`. The first day of the week does not: set
+`[firstDayOfWeek]="1"` on `n-datepicker` to start on Monday. Like `LOCALE_ID`, the texts are read
+when a component is created, so changing the language at run time needs a reload.
+
 ## Theme
 
 Use `provideNeuralTheme()` to configure the initial theme mode and whether the preference should
@@ -128,7 +148,7 @@ attribute in your shell.
 <div className="n-guide-grid">
   <article className="n-guide-card">
     <strong>Dark-first by default</strong>
-    <p>The visual system currently centers the dark theme and treats light as a supported mode.</p>
+    <p>The dark theme is the default. The light theme has its own palette with the same contrast checks.</p>
   </article>
   <article className="n-guide-card">
     <strong>SSR-friendly</strong>

@@ -1,12 +1,15 @@
 import type {
   NFlowConnection,
+  NFlowEdge,
   NFlowHandleBounds,
   NFlowHandleType,
   NFlowNode,
   NFlowPoint,
+  NFlowProximityCandidate,
   NFlowSnapTarget,
   NFlowValidConnectionFn,
 } from './types.js';
+import { isSameConnection } from './graph.js';
 
 export interface NFlowMagneticSearchOptions {
   /** Radius in flow coordinates within which a handle magnetically snaps. Default: 36 */
@@ -21,6 +24,10 @@ export interface NFlowMagneticSearchOptions {
   connectionMode?: 'strict' | 'loose';
   /** Optional consumer validator invoked on candidate connections. */
   isValidConnection?: NFlowValidConnectionFn;
+  /** Optional resolved absolute positions for subflow child nodes. */
+  absolutePositions?: ReadonlyMap<string, NFlowPoint>;
+  /** Optional set of hidden node IDs (including collapsed group descendants). */
+  hiddenNodeIds?: ReadonlySet<string>;
 }
 
 export interface NFlowMagneticOrigin {
@@ -123,11 +130,18 @@ export function findNearestMagneticHandle(
     }
 
     const node = nodesById.get(handle.nodeId);
-    if (!node || node.hidden || node.connectable === false) {
+    if (
+      !node ||
+      node.hidden ||
+      options.hiddenNodeIds?.has(node.id) ||
+      node.connectable === false
+    ) {
       continue;
     }
 
-    const point = getHandleFlowPoint(node.position, handle);
+    const nodeAbsPos =
+      options.absolutePositions?.get(node.id) ?? node.position;
+    const point = getHandleFlowPoint(nodeAbsPos, handle);
     const distance = Math.hypot(
       point.x - cursorFlowPoint.x,
       point.y - cursorFlowPoint.y,
@@ -166,4 +180,118 @@ export function findNearestMagneticHandle(
   }
 
   return closest;
+}
+
+export interface NFlowProximitySearchOptions {
+  /** Maximum distance between two compatible handles to suggest proximity auto-connect. Default: 130 */
+  proximityRadius?: number;
+  existingEdges?: readonly NFlowEdge[];
+  isValidConnection?: NFlowValidConnectionFn;
+  absolutePositions?: ReadonlyMap<string, NFlowPoint>;
+  hiddenNodeIds?: ReadonlySet<string>;
+}
+
+/**
+ * Finds the closest compatible handle pair between a dragged node and any nearby stationary node,
+ * enabling ghost proximity auto-connect previews on drag.
+ */
+export function findProximityConnection(
+  draggingNodeId: string,
+  nodesById: ReadonlyMap<string, NFlowNode>,
+  handles: Iterable<NFlowHandleBounds>,
+  options: NFlowProximitySearchOptions = {},
+): NFlowProximityCandidate | null {
+  const radius = options.proximityRadius ?? 130;
+  const existingEdges = options.existingEdges ?? [];
+  const isValidConnection = options.isValidConnection;
+
+  const dragNode = nodesById.get(draggingNodeId);
+  if (!dragNode || dragNode.hidden || dragNode.connectable === false) {
+    return null;
+  }
+
+  const allHandles = [...handles];
+  const dragHandles = allHandles.filter(
+    (h) => h.nodeId === draggingNodeId && h.isConnectable,
+  );
+  if (dragHandles.length === 0) {
+    return null;
+  }
+
+  let best: NFlowProximityCandidate | null = null;
+
+  for (const dh of dragHandles) {
+    const dragAbs =
+      options.absolutePositions?.get(dh.nodeId) ?? dragNode.position;
+    const dragPt = getHandleFlowPoint(dragAbs, dh);
+
+    for (const oh of allHandles) {
+      if (
+        !oh.isConnectable ||
+        oh.nodeId === draggingNodeId ||
+        oh.type === dh.type
+      ) {
+        continue;
+      }
+
+      const otherNode = nodesById.get(oh.nodeId);
+      if (
+        !otherNode ||
+        otherNode.hidden ||
+        options.hiddenNodeIds?.has(otherNode.id) ||
+        otherNode.connectable === false
+      ) {
+        continue;
+      }
+
+      if (!arePortTypesCompatible(dh.portType, oh.portType)) {
+        continue;
+      }
+
+      const otherAbs =
+        options.absolutePositions?.get(oh.nodeId) ?? otherNode.position;
+      const otherPt = getHandleFlowPoint(otherAbs, oh);
+      const distance = Math.hypot(
+        otherPt.x - dragPt.x,
+        otherPt.y - dragPt.y,
+      );
+
+      if (distance > radius || (best && distance >= best.distance)) {
+        continue;
+      }
+
+      const isDragSource = dh.type === 'source';
+      const connection: NFlowConnection = isDragSource
+        ? {
+            source: dh.nodeId,
+            sourceHandle: dh.id,
+            target: oh.nodeId,
+            targetHandle: oh.id,
+          }
+        : {
+            source: oh.nodeId,
+            sourceHandle: oh.id,
+            target: dh.nodeId,
+            targetHandle: dh.id,
+          };
+
+      if (existingEdges.some((e) => isSameConnection(e, connection))) {
+        continue;
+      }
+      if (isValidConnection && !isValidConnection(connection)) {
+        continue;
+      }
+
+      best = {
+        connection,
+        sourcePoint: isDragSource ? dragPt : otherPt,
+        targetPoint: isDragSource ? otherPt : dragPt,
+        sourcePosition: isDragSource ? dh.position : oh.position,
+        targetPosition: isDragSource ? oh.position : dh.position,
+        distance,
+      };
+    }
+  }
+
+  return best;
 }

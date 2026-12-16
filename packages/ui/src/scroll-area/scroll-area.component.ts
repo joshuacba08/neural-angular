@@ -6,6 +6,7 @@ import type {
   NScrollAreaScrollbarSize,
 } from './scroll-area.types.js';
 
+/** Scrollable area with a custom scrollbar. */
 @Component({
   selector: 'n-scroll-area',
   standalone: true,
@@ -119,12 +120,20 @@ import type {
 })
 export class NScrollArea {
   protected readonly t = injectNeuralMessages();
+  /** Controls overflow-x and overflow-y axes. */
   readonly orientation = input<NScrollAreaOrientation>('vertical');
+  /** CSS height of the area. */
   readonly height = input<string | undefined>(undefined);
+  /** CSS maximum height of the area. */
   readonly maxHeight = input<string | undefined>(undefined);
+  /** CSS width of the area. */
   readonly width = input<string | undefined>(undefined);
+  /** Thickness of the scrollbar. */
   readonly scrollbarSize = input<NScrollAreaScrollbarSize>('thin');
+  /** Draws a border around the area. */
   readonly bordered = input(true, { transform: booleanAttribute });
+  /** Adds inner spacing. */
   readonly padded = input(true, { transform: booleanAttribute });
+  /** Accessible label for role="region". */
   readonly ariaLabel = input(this.t.scrollableContent);
 }

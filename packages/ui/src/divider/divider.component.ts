@@ -6,6 +6,7 @@ import type {
   NDividerType,
 } from './divider.types.js';
 
+/** Line that separates content, with an optional label. */
 @Component({
   selector: 'n-divider',
   standalone: true,
@@ -122,7 +123,10 @@ import type {
   ],
 })
 export class NDivider {
+  /** Divider orientation and ARIA aria-orientation value. */
   readonly layout = input<NDividerLayout>('horizontal');
+  /** CSS border stroke style. */
   readonly type = input<NDividerType>('solid');
+  /** Position of projected content along the divider. */
   readonly align = input<NDividerAlign>('center');
 }

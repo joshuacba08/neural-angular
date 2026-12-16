@@ -34,6 +34,19 @@
       "continuous": true,
       "parallelism": true
     },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/scripts/ui-catalog-check.mjs"
+      },
+      "cache": true,
+      "inputs": [
+        "default",
+        "{workspaceRoot}/packages/ui/src/**/*.ts",
+        "{workspaceRoot}/tools/scripts/**/*"
+      ],
+      "outputs": []
+    },
     "typecheck": {
       "executor": "nx:run-commands",
       "options": {

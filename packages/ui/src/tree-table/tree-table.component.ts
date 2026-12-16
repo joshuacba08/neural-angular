@@ -27,15 +27,22 @@ interface FlatTreeRow<T> {
   expanded: boolean;
 }
 
+/** Template for the cells of one column of an `n-tree-table`. */
 @Directive({
   selector: '[nTreeTableCell]',
   standalone: true,
 })
 export class NTreeTableCellTemplate {
+  /** Key of the column. */
   readonly field = input.required<string>({ alias: 'nTreeTableCell' });
   constructor(public readonly templateRef: TemplateRef<any>) {}
 }
 
+/**
+ * Table whose rows form a tree that expands and collapses.
+ *
+ * @experimental Its API can change in a minor release.
+ */
 @Component({
   selector: 'n-tree-table',
   standalone: true,
@@ -490,19 +497,32 @@ export class NTreeTableCellTemplate {
 })
 export class NTreeTable<T extends Record<string, any> = Record<string, any>> {
   protected readonly t = injectNeuralMessages();
+  /** Nested row nodes with unique keys. */
   readonly value = input<NTreeTableNode<T>[]>([]);
+  /** Column definitions with sortable and align options. */
   readonly columns = input<NTreeTableColumn[]>([]);
+  /** Title shown in the toolbar. */
   readonly title = input('');
+  /** Checkbox row selection mode. */
   readonly selectionMode = input<'none' | 'single' | 'multiple'>('none');
+  /** Shows a field that filters the rows. */
   readonly filter = input(false);
+  /** Text shown in the empty filter field. */
   readonly filterPlaceholder = input(this.t.filterHierarchy);
+  /** Shows the buttons that expand and collapse all rows. */
   readonly showControls = input(true);
+  /** Keeps the header visible while the rows scroll. */
   readonly stickyHeader = input(true);
+  /** CSS maximum height of the rows, after which they scroll. */
   readonly scrollHeight = input<string>('');
+  /** Height of the rows. */
   readonly density = input<'comfortable' | 'compact'>('comfortable');
 
+  /** Keys of the selected rows. */
   readonly selection = model<string[]>([]);
+  /** Emitted with the row that the user expands. */
   readonly nodeExpand = output<NTreeTableNode<T>>();
+  /** Emitted with the row that the user collapses. */
   readonly nodeCollapse = output<NTreeTableNode<T>>();
 
   @ContentChildren(NTreeTableCellTemplate)
@@ -590,6 +610,7 @@ export class NTreeTable<T extends Record<string, any> = Record<string, any>> {
     return rows.every((r) => sel.has(r.node.key));
   });
 
+  /** Expands every row. */
   expandAll(): void {
     const all = new Set<string>();
     const walk = (nodes: NTreeTableNode<T>[]) => {
@@ -604,10 +625,12 @@ export class NTreeTable<T extends Record<string, any> = Record<string, any>> {
     this.expandedKeys.set(all);
   }
 
+  /** Collapses every row. */
   collapseAll(): void {
     this.expandedKeys.set(new Set());
   }
 
+  /** Returns the visible rows as CSV. */
   exportCsv(): string {
     const cols = this.columns();
     return toCsv([

@@ -48,6 +48,7 @@ const SELECT_IDS = new InjectionToken('Neural select IDs', {
   factory: () => ({ next: 0 }),
 });
 
+/** Dropdown that selects one option. Works with Angular forms. */
 @Component({
   selector: 'n-select',
   standalone: true,
@@ -401,15 +402,25 @@ export class NSelect implements ControlValueAccessor {
     },
   ];
 
+  /** Visible label above the trigger. */
   readonly label = input<string | undefined>(undefined);
+  /** Help text below the field. */
   readonly hint = input<string | undefined>(undefined);
+  /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
+  /** Text displayed when no value is chosen. */
   readonly placeholder = input<string | undefined>(undefined);
+  /** Value of the selected option. */
   readonly value = input('');
+  /** Selectable label/value entries. */
   readonly options = input<readonly NSelectOption[]>([]);
+  /** Height of the field. */
   readonly size = input<NSelectSize>('md');
+  /** Prevents opening or changing value. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Marks the field as required. */
   readonly required = input(false, { transform: booleanAttribute });
+  /** Emitted with the new value when the user changes it. */
   readonly valueChange = output<string>();
 
   private readonly overlay = viewChild(CdkConnectedOverlay);

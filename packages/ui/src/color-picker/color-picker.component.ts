@@ -14,6 +14,7 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 
+/** Picks a color from swatches or a hex code. Works with Angular forms. */
 @Component({
   selector: 'n-color-picker',
   standalone: true,
@@ -200,7 +201,9 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 })
 export class NColorPicker implements ControlValueAccessor {
   protected readonly t = injectNeuralMessages();
+  /** Color as a 6-digit hex code, without the `#`. */
   readonly value = model<string>('4285F4');
+  /** Emits the sanitized hex value on swatch click or hex typing. */
   readonly change = output<string>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

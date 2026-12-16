@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+/** Turns a setting on or off. Works with Angular forms. */
 @Component({
   selector: 'n-switch',
   standalone: true,
@@ -98,7 +99,9 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
   ],
 })
 export class NSwitch implements ControlValueAccessor {
+  /** Active on/off toggle state. */
   readonly checked = input(false, { transform: booleanAttribute });
+  /** Prevents toggling. */
   readonly disabled = input(false, { transform: booleanAttribute });
 
   /** Accessible name. Not needed when the switch is inside a `<label>`. */
@@ -106,6 +109,7 @@ export class NSwitch implements ControlValueAccessor {
   /** ID of the element that names the switch. */
   readonly ariaLabelledby = input('');
 
+  /** Emitted with the new state when the user toggles the switch. */
   readonly checkedChange = output<boolean>();
 
   private readonly formChecked = signal<boolean | undefined>(undefined);

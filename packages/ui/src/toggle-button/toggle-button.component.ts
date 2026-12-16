@@ -11,6 +11,10 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 import { NIcon } from '../icon/icon.component.js';
 
+/**
+ * Button that stays pressed until it is pressed again. Works with Angular
+ * forms.
+ */
 @Component({
   selector: 'n-toggle-button',
   standalone: true,
@@ -104,12 +108,18 @@ import { NIcon } from '../icon/icon.component.js';
   ],
 })
 export class NToggleButton implements ControlValueAccessor {
+  /** Text while pressed. */
   readonly onLabel = input<string>('');
+  /** Text while not pressed. */
   readonly offLabel = input<string>('');
+  /** Icon name while pressed. */
   readonly onIcon = input<string | undefined>(undefined);
+  /** Icon name while not pressed. */
   readonly offIcon = input<string | undefined>(undefined);
 
+  /** Pressed state. */
   readonly checked = model<boolean>(false);
+  /** Emits the next boolean state. */
   readonly change = output<boolean>();
 
   private readonly formChecked = signal<boolean | undefined>(undefined);

@@ -17,6 +17,7 @@ const roleIcons: Record<NAIMessageRole, string> = {
   tool: 'command',
 };
 
+/** One message of a conversation. `n-chat` renders one per message. */
 @Component({
   selector: 'n-chat-message',
   standalone: true,
@@ -228,15 +229,25 @@ export class NChatMessage {
     system: this.t.roleSystem,
     tool: this.t.roleTool,
   };
+  /** Message to show. Its fields take priority over the separate inputs. */
   readonly message = input<NAIMessage | undefined>(undefined);
+  /** Who wrote the message. Used when `message` is not set. */
   readonly role = input<NAIMessageRole>('assistant');
+  /** Text of the message. Used when `message` is not set. */
   readonly content = input('');
+  /** Name of the author. Defaults to the name of the role. */
   readonly author = input<string | undefined>(undefined);
+  /** Avatar of the author. */
   readonly avatar = input<string | undefined>(undefined);
+  /** When the message was written. */
   readonly timestamp = input<string | Date | undefined>(undefined);
+  /** State of the message, such as `streaming` or `error`. */
   readonly status = input<NAIStatus | undefined>(undefined);
+  /** Shows the avatar. */
   readonly showAvatar = input(true, { transform: booleanAttribute });
+  /** Shows the time when the message has one. */
   readonly showTimestamp = input(true, { transform: booleanAttribute });
+  /** Reduces the space around the message. */
   readonly compact = input(false, { transform: booleanAttribute });
 
   readonly resolvedRole = computed(() => this.message()?.role ?? this.role());

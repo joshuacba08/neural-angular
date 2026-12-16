@@ -29,6 +29,7 @@ type ObserverCtorLike = new (
   opts?: ObserverOptionsLike,
 ) => { observe(el: Element): void; disconnect(): void };
 
+/** Adds enter and leave classes as the element scrolls into and out of view. */
 @Directive({
   selector: '[nAnimateOnScroll]',
   standalone: true,

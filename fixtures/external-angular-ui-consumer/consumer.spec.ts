@@ -2476,6 +2476,10 @@ test('operates NSplitButton, NSplitView and NCommandPalette with the keyboard', 
   await expect(menu).toHaveCount(0);
   await expect(chosen).toHaveText('Production');
 
+  // One press emits `click` once: the native event must not reach the host too.
+  await region.getByRole('button', { name: 'Deploy', exact: true }).click();
+  await expect(chosen).toHaveText('Production | Deploy');
+
   const gutter = region.getByRole('separator', { name: 'Resize editor' });
   await expect(gutter).toHaveAttribute('aria-orientation', 'vertical');
   await gutter.press('ArrowRight');
@@ -2493,5 +2497,274 @@ test('operates NSplitButton, NSplitView and NCommandPalette with the keyboard', 
   await expect(option).toHaveAttribute('aria-selected', 'true');
   await expect(search).toHaveAttribute('aria-activedescendant', (await option.getAttribute('id'))!);
   await page.keyboard.press('Enter');
-  await expect(chosen).toHaveText('Production | Open file');
+  await expect(chosen).toHaveText('Production | Deploy | Open file');
+});
+
+test('reports actions from dismissible components', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Dismissible' });
+  for (const name of [
+    'Close alert',
+    'Remove chip',
+    'Preview',
+    'Download',
+    'Retry',
+    'Remove',
+    'Assistant · Listening',
+    // Reported once its exit animation ends.
+    'Close message',
+  ]) {
+    await region.getByRole('button', { name, exact: true }).press('Enter');
+  }
+  await expect(page.getByLabel('Interaction log')).toHaveText(
+    'alert closed | chip removed | preview | download | retry | removed | orb | message closed',
+  );
+  await expect(region.getByText('Saved')).toHaveCount(0);
+});
+
+test('opens NDialog and NDrawer by binding and restores focus', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Overlays' });
+  const openDialog = region.getByRole('button', { name: 'Show settings' });
+  const dialog = page.getByRole('dialog', { name: 'Settings' });
+  await openDialog.press('Enter');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator(':focus')).toHaveCount(1);
+  await dialog.getByRole('button', { name: 'Maximize dialog' }).click();
+  await expect(
+    dialog.getByRole('button', { name: 'Restore dialog size' }),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(openDialog).toBeFocused();
+
+  const openDrawer = region.getByRole('button', { name: 'Show filters' });
+  const drawer = page.getByRole('dialog', { name: 'Filters' });
+  await openDrawer.press('Enter');
+  await expect(drawer.locator(':focus')).toHaveCount(1);
+  await drawer.getByRole('button', { name: 'Close drawer' }).click();
+  await expect(drawer).toHaveCount(0);
+  await expect(openDrawer).toBeFocused();
+});
+
+test('confirms and rejects through NConfirmDialog and NConfirmPopup', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Overlays' });
+  const log = page.getByLabel('Interaction log');
+  const remove = region.getByRole('button', { name: 'Delete project' });
+  const confirm = page.getByRole('alertdialog');
+  await remove.press('Enter');
+  await expect(confirm).toContainText('This cannot be undone.');
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  await expect(log).toHaveText('kept');
+  await expect(confirm).toHaveCount(0);
+  await expect(remove).toBeFocused();
+  await remove.press('Enter');
+  await confirm.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect(log).toHaveText('kept | deleted');
+  await expect(confirm).toHaveCount(0);
+
+  const archive = region.getByRole('button', { name: 'Archive' });
+  await archive.press('Enter');
+  await expect(confirm).toContainText('Archive it?');
+  await confirm.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect(log).toHaveText('kept | deleted | archived');
+  await expect(confirm).toHaveCount(0);
+  await expect(archive).toBeFocused();
+});
+
+test('moves focus into NPopover and back, and closes a toast', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Overlays' });
+  const open = region.getByRole('button', { name: 'Open popover' });
+  const copy = page.getByRole('button', { name: 'Copy link' });
+  await open.press('Enter');
+  await expect(copy).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(copy).toHaveCount(0);
+  await expect(open).toBeFocused();
+
+  await region.getByRole('button', { name: 'Notify' }).click();
+  await expect(page.getByText('Deployed')).toBeVisible();
+  await page.getByRole('button', { name: 'Close toast' }).click();
+  await expect(page.getByText('Deployed')).toHaveCount(0);
+});
+
+test('keeps hidden content of panels and NSpeedDial out of the tab order', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Panels' });
+  const details = region.getByRole('button', { name: 'Collapse panel' });
+  const advanced = region.getByRole('button', { name: 'Advanced', exact: true });
+  await details.press('Enter');
+  await advanced.press('Enter');
+  await expect(advanced).toHaveAttribute('aria-expanded', 'false');
+  const expand = region.getByRole('button', { name: 'Expand panel' });
+  await expand.focus();
+  await pressAndExpectFocus(page, [['Tab', advanced]]);
+  await page.keyboard.press('Tab');
+  const rename = region.getByRole('button', { name: 'Rename project' });
+  await expect(rename).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await expect(region.getByLabel('Project name')).toBeFocused();
+  await region.getByRole('button', { name: 'Close inline editor' }).press('Enter');
+  await expect(rename).toBeFocused();
+
+  const gutter = region.getByRole('separator', { name: 'Resize split panes' });
+  await pressAndExpectFocus(page, [['Tab', gutter]]);
+  await page.keyboard.press('ArrowRight');
+  await expect(gutter).toHaveAttribute('aria-valuenow', '55');
+  await page.keyboard.press('End');
+  await expect(gutter).toHaveAttribute('aria-valuenow', '80');
+
+  const create = region.getByRole('button', { name: 'Create' });
+  const newPage = region.getByRole('button', { name: 'New page' });
+  await pressAndExpectFocus(page, [['Tab', create]]);
+  await page.keyboard.press('Enter');
+  await expect(newPage).toBeVisible();
+  await newPage.press('Enter');
+  await expect(page.getByLabel('Interaction log')).toHaveText('new page');
+  await page.keyboard.press('Escape');
+  await expect(create).toBeFocused();
+  await expect(newPage).toBeHidden();
+});
+
+test('operates NBreadcrumb, NSidebar, NPaginator and NScrollTop', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Navigation' });
+  const log = page.getByLabel('Interaction log');
+  await region.getByRole('button', { name: 'Team' }).click();
+  await region.getByRole('button', { name: 'Inbox' }).click();
+  await expect(region.getByRole('button', { name: 'Billing' })).toBeDisabled();
+  await expect(log).toHaveText('crumb 1 | inbox');
+
+  const pages = region.getByRole('navigation', { name: 'Results pages' });
+  await pages.getByRole('button', { name: 'Last page' }).click();
+  await expect(pages.getByRole('button', { name: 'Page 10' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(pages.getByRole('button', { name: 'Next page' })).toBeDisabled();
+  const jump = pages.getByLabel('Jump to page number');
+  await jump.fill('3');
+  await jump.press('Enter');
+  await expect(log).toHaveText('crumb 1 | inbox | first 90 | first 20');
+
+  const area = region.getByTestId('scroll-area');
+  const back = region.getByRole('button', { name: 'Scroll back to top' });
+  await expect(back).toHaveCount(0);
+  await area.evaluate((element) => element.scrollTo(0, 400));
+  await back.click();
+  await expect.poll(() => area.evaluate((element) => element.scrollTop)).toBe(0);
+});
+
+test('edits NInputTags, NOrderList, NOrgChart, NDataView and NTerminal', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Collections' });
+  const tags = region.getByRole('textbox', { name: 'Labels' });
+  const tagsValue = region.getByLabel('Labels value');
+  await tags.fill('two');
+  await tags.press('Enter');
+  await tags.fill('two');
+  await tags.press('Enter');
+  await expect(tagsValue).toHaveText('one,two');
+  await tags.fill('');
+  await tags.press('Backspace');
+  await expect(tagsValue).toHaveText('one');
+
+  const queue = region.getByRole('listbox', { name: 'Queue' });
+  const first = queue.getByRole('option', { name: 'First' });
+  await first.focus();
+  await page.keyboard.press('Alt+ArrowDown');
+  await expect(region.getByLabel('Queue value')).toHaveText('Second,First,Third');
+  await expect(first).toBeFocused();
+  await page.keyboard.press('Alt+ArrowDown');
+  await expect(region.getByLabel('Queue value')).toHaveText('Second,Third,First');
+  await expect(region.getByText('Moved First to position 3 of 3')).toBeAttached();
+  await region.getByRole('button', { name: 'Undo last reorder' }).click();
+  await expect(region.getByLabel('Queue value')).toHaveText('Second,First,Third');
+
+  const cto = region.getByRole('button', { name: 'CTO', exact: true });
+  await cto.press('Enter');
+  await expect(cto).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('Interaction log')).toHaveText('node CTO');
+  await region.getByRole('button', { name: 'Collapse CEO' }).press('Enter');
+  await expect(cto).toHaveCount(0);
+
+  await region.getByRole('textbox', { name: 'Filter items' }).fill('bet');
+  await expect(region.getByText('Beta')).toBeVisible();
+  await expect(region.getByText('Alpha')).toHaveCount(0);
+
+  const shell = region.getByRole('textbox', { name: 'Shell' });
+  await shell.fill('build');
+  await shell.press('Enter');
+  await expect(region.getByRole('log')).toContainText('ran build');
+  await expect(shell).toHaveValue('');
+  await shell.press('ArrowUp');
+  await expect(shell).toHaveValue('build');
+});
+
+test('renders only the visible rows of a large NTable', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Large table' });
+  const viewport = region.getByRole('region', { name: 'People' });
+  const table = region.getByRole('table', { name: 'People' });
+  const cell = (name: string) => table.getByRole('cell', { name, exact: true });
+  const rowCount = () => table.locator('tbody tr[aria-rowindex]').count();
+  await expect(table).toHaveAttribute('aria-rowcount', '10001');
+  await expect(cell('PERSON 1')).toBeVisible();
+  expect(await rowCount()).toBeLessThan(40);
+
+  // The scroll height must match the rows that are not in the DOM.
+  const heights = await viewport.evaluate((element) => ({
+    content: element.scrollHeight,
+    header: element.querySelector('thead')!.getBoundingClientRect().height,
+  }));
+  expect(Math.abs(heights.content - heights.header - 400_000)).toBeLessThan(40);
+
+  const checkbox = table.getByRole('checkbox', { name: 'Select row 1', exact: true });
+  await checkbox.press('Space');
+  await expect(region.getByLabel('Selected people')).toHaveText('1');
+  await viewport.evaluate((element) => element.scrollTo(0, 200_000));
+  await expect(cell('PERSON 5001')).toBeVisible();
+  await expect(checkbox).toHaveCount(0);
+  await expect(viewport).toBeFocused();
+  expect(await rowCount()).toBeLessThan(40);
+  await viewport.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+  await expect(cell('PERSON 10000')).toBeVisible();
+
+  await table.getByRole('checkbox', { name: 'Select all rows' }).click();
+  await expect(region.getByLabel('Selected people')).toHaveText('10000');
+
+  // Filtering while scrolled down must not leave the table blank.
+  await region.getByRole('textbox', { name: 'Filter table rows' }).fill('person 999');
+  await expect(cell('PERSON 999')).toBeVisible();
+});
+
+test('sorts numbers and dates of NTable by value', async ({ page }) => {
+  const table = page.getByRole('table', { name: 'People' });
+  const firstRow = table.locator('tbody tr[aria-rowindex="2"]');
+  await table.getByRole('button', { name: 'Balance' }).click();
+  await expect(firstRow).toContainText('-5000.0');
+  await table.getByRole('button', { name: 'Balance' }).click();
+  await expect(firstRow).toContainText('4999.0');
+  await table.getByRole('button', { name: 'Joined' }).click();
+  await expect(firstRow).toContainText('PERSON 10000');
+  await table.getByRole('button', { name: 'Joined' }).click();
+  await expect(firstRow).toContainText('2026-01-01');
+});
+
+test('translates the texts of the components and formats dates by locale', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Textos' });
+  await expect(region.getByText('enero 2026')).toBeVisible();
+  await expect(region.getByRole('columnheader').first()).toHaveAttribute(
+    'aria-label',
+    'lunes',
+  );
+  const grid = region.getByRole('grid');
+  const day = grid.getByRole('button', { name: 'miércoles, 14 de enero de 2026' });
+  await day.press('Home');
+  await expect(
+    grid.getByRole('button', { name: 'lunes, 12 de enero de 2026' }),
+  ).toBeFocused();
+  await day.click();
+  await expect(
+    region.getByText('Fecha elegida: miércoles, 14 de enero de 2026.'),
+  ).toBeAttached();
+  const pages = region.getByRole('navigation', { name: 'Paginación' });
+  await expect(pages.getByRole('button', { name: 'Página siguiente' })).toBeEnabled();
+  await expect(pages).toContainText('1–10 de 30');
+  await expect(region.getByText('Sin datos')).toBeVisible();
 });

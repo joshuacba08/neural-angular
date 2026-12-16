@@ -42,6 +42,7 @@ type DropEventLike = EventLike & {
 
 let nextDropzoneId = 0;
 
+/** Area where users drop or browse for files. Works with Angular forms. */
 @Component({
   selector: 'n-dropzone',
   standalone: true,
@@ -411,23 +412,44 @@ export class NDropzone implements ControlValueAccessor {
   readonly inputId = `n-dropzone-${++nextDropzoneId}`;
   readonly descriptionId = `${this.inputId}-description`;
 
+  /** Accepted file types, in the format of the native `accept` attribute. */
   readonly accept = input<string | undefined>(undefined);
+  /** Lets the user pick several files. */
   readonly multiple = input(false, { transform: booleanAttribute });
+  /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /**
+   * Forces the drag state, for example while files are dragged over the page.
+   */
   readonly dragActive = input(false, { transform: booleanAttribute });
+  /** Maximum size of each file, in bytes. */
   readonly maxSize = input<number | undefined>(undefined);
+  /** Maximum number of files. Larger selections are rejected as a whole. */
   readonly maxFiles = input<number | undefined>(undefined);
+  /** Layout of the area. */
   readonly variant = input<NDropzoneVariant>('default');
+  /** Main text. */
   readonly title = input(this.t.dropFiles);
+  /** Text below the title. */
   readonly description = input('');
+  /** Highlighted text that invites the user to browse. */
   readonly accentLabel = input(this.t.browseFilesAccent);
+  /** Title shown while files are dragged over the area. */
   readonly dragTitle = input(this.t.dropToAdd);
+  /** Accessible name of the control that opens the file picker. */
   readonly browseLabel = input(this.t.browseFiles);
+  /** Icon name shown when no files are selected. */
   readonly icon = input('upload-cloud');
+  /** Error message. Puts the area in the error state. */
   readonly error = input<string | undefined>(undefined);
+  /** Selected files. */
   readonly files = model<NDropzoneFile[]>([]);
 
+  /** Emitted with the files that pass validation. */
   readonly filesSelected = output<NDropzoneFile[]>();
+  /**
+   * Emitted with the files that fail validation and the reason for each one.
+   */
   readonly filesRejected = output<NDropzoneRejectedFile[]>();
 
   private readonly dragging = signal(false);

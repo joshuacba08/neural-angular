@@ -12,6 +12,10 @@ export interface NDataViewSortOption {
   order?: 'asc' | 'desc';
 }
 
+/**
+ * Shows a collection as a grid or list, with optional filter, sorting and
+ * pagination.
+ */
 @Component({
   selector: 'n-data-view',
   standalone: true,
@@ -316,18 +320,31 @@ export interface NDataViewSortOption {
 })
 export class NDataView {
   protected readonly t = injectNeuralMessages();
+  /** Collection items to display. */
   readonly data = input<ReadonlyArray<any>>([]);
+  /** Active visual display layout template. */
   readonly layout = model<'grid' | 'list'>('grid');
+  /** Property that identifies each item. */
   readonly dataKey = input<string>('id');
+  /** Renders integrated filter, sort, count, and grid/list switcher bar. */
   readonly showToolbar = input(false);
+  /** Shows the filter field in the toolbar. */
   readonly filter = input(false);
+  /** Properties that the filter searches. */
   readonly filterFields = input<string[]>([]);
+  /** Text shown in the empty filter field. */
   readonly filterPlaceholder = input(this.t.filterItemsPlaceholder);
+  /** Declarative client-side sort presets. */
   readonly sortOptions = input<NDataViewSortOption[]>([]);
+  /** Splits the items into pages. */
   readonly paginator = input(false);
+  /** Items per page. */
   readonly rows = model(6);
+  /** Index of the first item on the current page. */
   readonly first = model(0);
+  /** Renders layout-matched skeleton cards. */
   readonly loading = input(false);
+  /** Text shown when no item matches. */
   readonly emptyMessage = input(this.t.noMatchingItems);
 
   @ContentChild(NGridItem) gridItemTemplate?: NGridItem;

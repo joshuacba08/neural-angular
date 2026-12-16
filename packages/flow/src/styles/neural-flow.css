@@ -718,6 +718,159 @@
   transform: translateY(-50%);
 }
 
+/* Built-in Collapsible Subflow Group Node (<n-flow-group-node>) */
+.nf-node--group {
+  border-radius: 16px;
+}
+
+.nf-group-node {
+  width: 100%;
+  height: 100%;
+  border-radius: 16px;
+  border: 1.5px dashed
+    color-mix(
+      in srgb,
+      var(--nf-group-accent, var(--nf-primary-bright)) 52%,
+      var(--nf-border-strong)
+    );
+  background: color-mix(
+    in srgb,
+    var(--nf-group-accent, var(--nf-primary)) 6%,
+    color-mix(in srgb, var(--nf-surface) 44%, transparent)
+  );
+  backdrop-filter: blur(4px);
+  transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+}
+
+.nf-group-node--selected {
+  border-style: solid;
+  border-color: var(--nf-group-accent, var(--nf-primary-bright));
+  box-shadow: 0 0 0 2px rgba(66, 133, 244, 0.22);
+}
+
+.nf-group-node--collapsed {
+  border-style: solid;
+  background: color-mix(in srgb, var(--nf-surface) 92%, transparent);
+  box-shadow: var(--nf-shadow);
+}
+
+.nf-group-node__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--nf-border);
+}
+
+.nf-group-node--collapsed .nf-group-node__header {
+  border-bottom: none;
+  height: 100%;
+}
+
+.nf-group-node__toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid var(--nf-border-strong);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--nf-text);
+  cursor: pointer;
+}
+
+.nf-group-node__toggle:hover {
+  border-color: var(--nf-primary-bright);
+  color: var(--nf-primary-bright);
+}
+
+.nf-group-node__toggle svg {
+  transition: transform 140ms ease;
+}
+
+.nf-group-node__titles {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.nf-group-node__title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--nf-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nf-group-node__subtitle {
+  font-size: 10.5px;
+  color: var(--nf-text-muted);
+}
+
+.nf-group-node__count {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--nf-border-strong);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--nf-text-muted);
+  white-space: nowrap;
+}
+
+/* Editable Edge Waypoints */
+.nf-edge__waypoint {
+  fill: #ffffff;
+  stroke: var(--nf-primary-bright, #669df6);
+  stroke-width: 2.2;
+  cursor: move;
+  pointer-events: all;
+  transition: r 120ms ease;
+}
+
+.nf-edge__waypoint:hover {
+  fill: var(--nf-primary-bright, #669df6);
+  stroke: #ffffff;
+}
+
+.nf-edge__add-waypoint {
+  cursor: pointer;
+  pointer-events: all;
+  color: var(--nf-text);
+}
+
+.nf-edge__add-waypoint-bg {
+  fill: var(--nf-surface, #141426);
+  stroke: var(--nf-primary-bright, #669df6);
+  stroke-width: 1.5;
+}
+
+.nf-edge__add-waypoint:hover .nf-edge__add-waypoint-bg {
+  fill: var(--nf-primary, #4285f4);
+}
+
+/* Proximity Auto-Connect Ghost Line */
+.nf-proximity-line {
+  pointer-events: none;
+}
+
+.nf-proximity-line__path {
+  stroke: var(--nf-success, #34a853);
+  stroke-width: 2;
+  stroke-dasharray: 5 5;
+  opacity: 0.85;
+  animation: nf-edge-dash 0.55s linear infinite;
+}
+
+.nf-proximity-line__dot {
+  fill: var(--nf-success, #34a853);
+  opacity: 0.9;
+}
+
 /* MiniMap */
 .nf-minimap {
   padding: 6px;

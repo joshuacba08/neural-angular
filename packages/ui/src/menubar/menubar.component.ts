@@ -15,6 +15,11 @@ import { NIcon } from '../icon/icon.component.js';
 import { handleMenuKeydown, menuTabStop } from '../menu/menu-keyboard.js';
 import type { NMenuItem } from '../menu/menu.types.js';
 
+/**
+ * Horizontal app menu with submenus.
+ *
+ * @experimental Its API can change in a minor release.
+ */
 @Component({
   selector: 'n-menubar',
   standalone: true,
@@ -267,10 +272,14 @@ import type { NMenuItem } from '../menu/menu.types.js';
 })
 export class NMenubar implements OnInit {
   protected readonly t = injectNeuralMessages();
+  /** Top-level links and nested dropdown submenu arrays. */
   readonly model = input<readonly NMenuItem[]>([]);
+  /** Optional index of an initially open submenu. */
   readonly initialOpenIndex = input<number | null>(null);
+  /** Accessible name for screen readers. */
   readonly ariaLabel = input(this.t.menubar);
 
+  /** Emitted when any item or submenu command is activated. */
   readonly itemSelect = output<NMenuItem>();
 
   readonly openIndex = signal<number | null>(null);

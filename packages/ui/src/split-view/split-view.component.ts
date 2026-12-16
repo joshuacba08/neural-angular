@@ -12,6 +12,7 @@ import {
 
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 
+/** Two resizable panels. Mark them with `panelFirst` and `panelSecond`. */
 @Component({
   selector: 'n-split-view',
   standalone: true,
@@ -145,11 +146,16 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 })
 export class NSplitView implements OnInit {
   protected readonly t = injectNeuralMessages();
+  /** Whether the panels sit side by side or stacked. */
   readonly direction = input<'horizontal' | 'vertical'>('horizontal');
+  /** Initial size of the first panel, as a percentage. */
   readonly initialSize = input(50, { transform: numberAttribute });
+  /** Smallest size of the first panel, as a percentage. */
   readonly minSize = input(15, { transform: numberAttribute });
+  /** Largest size of the first panel, as a percentage. */
   readonly maxSize = input(85, { transform: numberAttribute });
 
+  /** Accessible name for screen readers. */
   readonly ariaLabel = input(this.t.resizePanels);
 
   readonly splitSize = signal(50);

@@ -11,6 +11,7 @@ import type { NIconName } from '../icon/icon.types.js';
 
 let nextFieldsetId = 0;
 
+/** Groups related controls under a legend and can collapse. */
 @Component({
   selector: 'n-fieldset',
   standalone: true,
@@ -57,6 +58,7 @@ let nextFieldsetId = 0;
       <div
         class="n-fieldset__collapsible"
         [id]="contentId"
+        [attr.inert]="collapsed() ? '' : null"
         [attr.aria-hidden]="collapsed() ? 'true' : null"
       >
         <div class="n-fieldset__inner">
@@ -171,11 +173,16 @@ let nextFieldsetId = 0;
   ],
 })
 export class NFieldset {
+  /** Text caption rendered inside the native <legend> pill. */
   readonly legend = input<string | undefined>(undefined);
+  /** Optional Lucide icon displayed next to the legend. */
   readonly icon = input<NIconName | undefined>(undefined);
+  /** Turns the legend into an accessible collapse/expand button. */
   readonly toggleable = input(false, { transform: booleanAttribute });
+  /** Two-way bound collapsed state. */
   readonly collapsed = model(false);
 
+  /** Emits the new collapsed boolean on toggle. */
   readonly afterToggle = output<boolean>();
 
   readonly contentId = `n-fieldset-content-${++nextFieldsetId}`;

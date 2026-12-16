@@ -6,3 +6,5 @@ export * from './src/graph.js';
 export * from './src/helper-lines.js';
 export * from './src/layout.js';
 export * from './src/clipboard.js';
+export * from './src/hierarchy.js';
+export * from './src/smart-routing.js';

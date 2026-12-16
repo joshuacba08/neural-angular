@@ -3,8 +3,8 @@ import {
   ContentChild,
   Directive,
   ElementRef,
-  TemplateRef,
   LOCALE_ID,
+  TemplateRef,
   afterNextRender,
   computed,
   inject,
@@ -22,6 +22,7 @@ export interface NVirtualLazyLoadEvent {
   last: number;
 }
 
+/** Template for each item of an `n-virtual-scroller`. */
 @Directive({
   selector: '[nVirtualItem]',
   standalone: true,
@@ -30,6 +31,11 @@ export class NVirtualItemTemplate {
   constructor(public readonly templateRef: TemplateRef<any>) {}
 }
 
+/**
+ * Renders only the visible items of a long list with a fixed row height.
+ *
+ * @experimental Its API can change in a minor release.
+ */
 @Component({
   selector: 'n-virtual-scroller',
   standalone: true,
@@ -191,15 +197,24 @@ export class NVirtualScroller<T = any> {
   protected readonly t = injectNeuralMessages();
   // Server and browser must format alike, so never rely on their own locale.
   private readonly numberFormat = new Intl.NumberFormat(inject(LOCALE_ID));
+  /** Items to show. */
   readonly items = input<ReadonlyArray<T>>([]);
+  /** Fixed row height in pixels. */
   readonly itemSize = input(44);
+  /** Viewport height in pixels. */
   readonly scrollHeight = input(320);
+  /** Extra buffer rows rendered above/below viewport. */
   readonly overscan = input(5);
+  /** Exact row count rendered during SSR before hydration. */
   readonly ssrInitialCount = input(12);
+  /** Displays live DOM window & pruned % telemetry HUD. */
   readonly showStats = input(false);
+  /** Shows placeholders instead of the items. */
   readonly loading = input(false);
+  /** Accessible name for screen readers. */
   readonly ariaLabel = input(this.t.virtualItems);
 
+  /** Emitted with the visible range while scrolling, to load more data. */
   readonly lazyLoad = output<NVirtualLazyLoadEvent>();
 
   @ContentChild(NVirtualItemTemplate) itemTemplate?: NVirtualItemTemplate;
@@ -260,6 +275,7 @@ export class NVirtualScroller<T = any> {
     return pct.toFixed(1);
   });
 
+  /** Scrolls to the item at an index. */
   scrollToIndex(index: number, behavior: ScrollBehavior = 'smooth'): void {
     const el = this.viewport()?.nativeElement;
     if (!el) return;

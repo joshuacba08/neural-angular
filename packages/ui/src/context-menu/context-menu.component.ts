@@ -31,6 +31,11 @@ import {
   normalizePanelClass,
 } from '../overlay/overlay-utils.js';
 
+/**
+ * Menu that opens at the pointer on right click.
+ *
+ * @experimental Its API can change in a minor release.
+ */
 @Component({
   selector: 'n-context-menu',
   standalone: true,
@@ -226,12 +231,21 @@ import {
 })
 export class NContextMenu implements OnDestroy {
   protected readonly t = injectNeuralMessages();
+  /**
+   * Tree of items with label, icon, shortcut, danger, separator, and nested
+   * items.
+   */
   readonly model = input<readonly NMenuItem[]>([]);
+  /** Accessible name for screen readers. */
   readonly ariaLabel = input(this.t.contextMenu);
+  /** Extra CSS classes for the floating panel. */
   readonly panelClass = input<string | string[] | undefined>(undefined);
 
+  /** Emitted when a leaf menu item is activated. */
   readonly itemSelect = output<NMenuItem>();
+  /** Emitted when the menu opens. */
   readonly onShow = output<void>();
+  /** Emitted when the menu closes. */
   readonly onHide = output<void>();
 
   readonly visible = signal(false);
@@ -249,11 +263,13 @@ export class NContextMenu implements OnDestroy {
   private trigger: HTMLElement | null = null;
   private exitSub = new Subscription();
 
+  /** Opens the menu at the pointer. Call it from a `contextmenu` event. */
   show(event: MouseEvent): void {
     event.preventDefault();
     this.showAt(event.clientX, event.clientY);
   }
 
+  /** Opens the menu at a position in the viewport, in pixels. */
   showAt(x: number, y: number): void {
     if (!isPlatformBrowser(this.platformId)) {
       return;
@@ -303,6 +319,7 @@ export class NContextMenu implements OnDestroy {
     );
   }
 
+  /** Closes the menu. */
   hide(emitEvent = true, animate = true): void {
     const wasVisible = this.visible();
     const activeRef = this.overlayRef;

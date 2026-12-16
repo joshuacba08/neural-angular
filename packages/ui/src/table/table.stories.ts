@@ -311,3 +311,35 @@ export const DesignSystem: Story = {
     `,
   }),
 };
+
+const largeData = Array.from({ length: 10_000 }, (_, index) => ({
+  id: index + 1,
+  name: `Job ${index + 1}`,
+  frames: (index * 37) % 5_000,
+}));
+
+export const VirtualScroll: Story = {
+  render: () => ({
+    props: {
+      columns: [
+        { key: 'id', label: 'ID', width: '120px' },
+        { key: 'name', label: 'Name' },
+        { key: 'frames', label: 'Frames', align: 'end' },
+      ],
+      data: largeData,
+    },
+    template: `
+      <n-table
+        ariaLabel="Render jobs"
+        virtualScroll
+        scrollHeight="360px"
+        selectionMode="multiple"
+        [virtualRowHeight]="44"
+        [stickyHeader]="true"
+        [sortable]="true"
+        [columns]="columns"
+        [data]="data"
+      />
+    `,
+  }),
+};

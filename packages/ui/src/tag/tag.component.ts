@@ -4,6 +4,7 @@ import { NIcon } from '../icon/icon.component.js';
 import type { NIconName } from '../icon/icon.types.js';
 import type { NTagSeverity } from './tag.types.js';
 
+/** Colored label for a category or state. */
 @Component({
   selector: 'n-tag',
   standalone: true,
@@ -98,9 +99,13 @@ import type { NTagSeverity } from './tag.types.js';
   ],
 })
 export class NTag {
+  /** Text content (falls back to projected ng-content when omitted). */
   readonly value = input<string | undefined>(undefined);
+  /** Semantic palette tint. */
   readonly severity = input<NTagSeverity>('primary');
+  /** Optional leading Lucide icon. */
   readonly icon = input<NIconName | undefined>(undefined);
+  /** Applies full pill border radius. */
   readonly rounded = input(false, { transform: booleanAttribute });
 
   readonly normalizedSeverity = computed(() =>

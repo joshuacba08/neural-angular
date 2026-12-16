@@ -13,6 +13,7 @@ import type { NPanelVariant } from './panel.types.js';
 
 let nextPanelId = 0;
 
+/** Titled container that can collapse. */
 @Component({
   selector: 'n-panel',
   standalone: true,
@@ -64,6 +65,7 @@ let nextPanelId = 0;
       <div
         class="n-panel__collapsible"
         [id]="contentId"
+        [attr.inert]="collapsed() ? '' : null"
         [attr.aria-hidden]="collapsed() ? 'true' : null"
       >
         <div class="n-panel__inner">
@@ -248,13 +250,20 @@ let nextPanelId = 0;
 })
 export class NPanel {
   protected readonly t = injectNeuralMessages();
+  /** Title of the panel. */
   readonly header = input<string | undefined>(undefined);
+  /** Text below the title. */
   readonly subheader = input<string | undefined>(undefined);
+  /** Optional leading Lucide icon rendered in a tinted badge. */
   readonly icon = input<NIconName | undefined>(undefined);
+  /** Surface elevation and border emphasis. */
   readonly variant = input<NPanelVariant>('default');
+  /** Renders a header chevron button to smoothly collapse the panel. */
   readonly toggleable = input(false, { transform: booleanAttribute });
+  /** Two-way bound collapsed state. */
   readonly collapsed = model(false);
 
+  /** Emits the updated collapsed boolean. */
   readonly afterToggle = output<boolean>();
 
   readonly contentId = `n-panel-content-${++nextPanelId}`;

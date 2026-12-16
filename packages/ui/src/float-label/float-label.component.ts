@@ -1,5 +1,9 @@
 import { Component } from '@angular/core';
 
+/**
+ * Wraps a field and its label so that the label moves up on focus or when the
+ * field has a value.
+ */
 @Component({
   selector: 'n-float-label',
   standalone: true,

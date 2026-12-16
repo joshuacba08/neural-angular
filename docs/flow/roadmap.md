@@ -49,14 +49,13 @@ Base arquitectónica zero-dependency y editor funcional listo para pruebas reale
 
 ---
 
-## v0.2.0 — Hierarchy, Subflows & Auto-Layout
+## v0.2.0 — Subflows, Smart A* Routing, Waypoints & Drop-to-Add *(Completado)*
 
-- [ ] **Subflows & Collapsible Groups**: Nodos padre/hijo (`parentId`, `extent: 'parent'`), auto-expansión de contenedores al arrastrar hijos, y grupos colapsables que agregan edges entrantes/salientes.
-- [ ] **Paquete/Entry Point `@neuralangular/angular-flow/layout`**:
-  - Adaptadores modulares para **Dagre**, **ELK.js**, **Force-Directed** y **Tree / Mindmap**.
-  - **Transiciones animadas de layout**: Interpolación fluida de posiciones al reordenar el grafo.
-- [ ] **Proximity Auto-Connect**: Al arrastrar un nodo cerca de otro, sugiere una conexión fantasma que se materializa al soltar.
-- [ ] **Obstacle-Avoiding Smart Routing**: Algoritmo A* / ortogonal en `core/` que esquiva otros nodos automáticamente sin cruzar tarjetas.
+- [x] **Subflows & Collapsible Groups**: Nodos padre/hijo (`parentId`, `extent: 'parent'`, `expandParent`), componente `<n-flow-group-node>`, `groupSelectedNodes` / `ungroupNode`, y colapso con re-enrutado automático de edges externos al grupo.
+- [x] **Obstacle-Avoiding Smart Routing (`type: 'smart'`)**: Router ortogonal A* zero-dependency sobre rejilla Hanan (`getSmartPath`) en `/core` que esquiva automáticamente los nodos intermedios.
+- [x] **Editable Edge Waypoints**: Doble clic o botón `+` para añadir, arrastrar y eliminar puntos intermedios en cualquier edge (`getWaypointPath`, `addEdgeWaypoint`, `moveEdgeWaypoint`, `removeEdgeWaypoint`).
+- [x] **Proximity Auto-Connect**: Vista previa fantasma al acercar un nodo a otro compatible y conexión automática al soltar (`findProximityConnection`).
+- [x] **Drop-to-Add Node Event (`(connectDropOnPane)`)**: Soltar un cable en el vacío dispara el evento con coordenadas exactas para abrir un menú contextual e insertar/conectar un nodo en un solo gesto.
 
 ---
 

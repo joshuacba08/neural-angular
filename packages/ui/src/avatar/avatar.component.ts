@@ -7,6 +7,7 @@ import type {
   NAvatarVariant,
 } from './avatar.types.js';
 
+/** Image or initials that represent a user or workspace. */
 @Component({
   selector: 'n-avatar',
   standalone: true,
@@ -198,12 +199,22 @@ import type {
   ],
 })
 export class NAvatar {
+  /** Image source. When present, the avatar renders an internal <img>. */
   readonly src = input<string | undefined>(undefined);
+  /** Accessible image alt text. Falls back to name for aria-labeling. */
   readonly alt = input<string | undefined>(undefined);
+  /** Display name used to generate initials when no image is provided. */
   readonly name = input('');
+  /** Avatar dimensions and typography scale. */
   readonly size = input<NAvatarSize>('md');
+  /** Surface treatment for initials, icons, and fallback content. */
   readonly variant = input<NAvatarVariant>('blue-violet');
+  /**
+   * Avatar outline. Rounded is supported but deprecated in the design
+   * reference.
+   */
   readonly shape = input<NAvatarShape>('circle');
+  /** Optional presence indicator dot. `busy` is normalized to `active`. */
   readonly status = input<NAvatarStatus>(null);
 
   readonly resolvedStatus = computed(() => {

@@ -23,6 +23,7 @@ import type {
   NMessageVariant,
 } from './message.types.js';
 
+/** Inline message with severity, for forms and pages. */
 @Component({
   selector: 'n-message',
   standalone: true,
@@ -229,18 +230,33 @@ import type {
 })
 export class NMessage implements OnDestroy {
   protected readonly t = injectNeuralMessages();
+  /** Semantic visual tone and ARIA urgency (warn/error use role="alert"). */
   readonly severity = input<NMessageSeverity>('info');
+  /**
+   * Surface treatment: tonal fill, border-only outline, or borderless inline
+   * text.
+   */
   readonly variant = input<NMessageVariant>('filled');
+  /** Padding, typography scale, and icon dimension. */
   readonly size = input<NMessageSize>('normal');
+  /** Text of the message. Projected content can be used instead. */
   readonly text = input<string | undefined>(undefined);
+  /**
+   * Overrides the default Lucide icon (circle-check, info, alert-circle,
+   * circle-x).
+   */
   readonly icon = input<NIconName | undefined>(undefined);
+  /** Shows or hides the leading severity icon. */
   readonly showIcon = input(true, { transform: booleanAttribute });
+  /** Displays a dismiss button that plays exit animation and emits (close). */
   readonly closable = input(false, { transform: booleanAttribute });
+  /** Optional auto-dismiss timeout in milliseconds (runs only in browser). */
   readonly life = input<number | undefined, unknown>(undefined, {
     transform: (val: unknown) =>
       val === undefined || val === null || val === '' ? undefined : numberAttribute(val),
   });
 
+  /** Emitted after the message completes its exit animation. */
   readonly close = output<void>();
 
   readonly visible = signal(true);

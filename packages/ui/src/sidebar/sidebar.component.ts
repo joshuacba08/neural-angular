@@ -6,6 +6,7 @@ import { NBadge } from '../badge/badge.component.js';
 import { NIcon } from '../icon/icon.component.js';
 import type { NSidebarSize, NSidebarVariant } from './sidebar.types.js';
 
+/** Vertical app navigation that can shrink to icons. */
 @Component({
   selector: 'n-sidebar',
   standalone: true,
@@ -132,12 +133,17 @@ import type { NSidebarSize, NSidebarVariant } from './sidebar.types.js';
 })
 export class NSidebar {
   protected readonly t = injectNeuralMessages();
+  /** Full-height docked rail or floating rounded card sidebar. */
   readonly variant = input<NSidebarVariant>('default');
+  /** Width of the sidebar. */
   readonly size = input<NSidebarSize>('md');
+  /** Shrinks the sidebar to a rail of icons. */
   readonly collapsed = input(false, { transform: booleanAttribute });
+  /** Accessible label for the outer <nav> landmark. */
   readonly ariaLabel = input(this.t.mainNavigation);
 }
 
+/** Group of items in an `n-sidebar`. */
 @Component({
   selector: 'n-sidebar-section',
   standalone: true,
@@ -180,9 +186,11 @@ export class NSidebar {
   ],
 })
 export class NSidebarSection {
+  /** Title of the group. */
   readonly label = input<string | undefined>(undefined);
 }
 
+/** Link or button of an `n-sidebar`. */
 @Component({
   selector: 'n-sidebar-item',
   standalone: true,
@@ -308,12 +316,19 @@ export class NSidebarSection {
   ],
 })
 export class NSidebarItem {
+  /** Icon name shown before the label. */
   readonly icon = input<string | undefined>(undefined);
+  /** Text of the item. */
   readonly label = input('');
+  /** Text of a badge after the label. */
   readonly badge = input<string | undefined>(undefined);
+  /** Marks the item as the current page. */
   readonly active = input(false, { transform: booleanAttribute });
+  /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** URL of the item. Without it the item is a button. */
   readonly href = input<string | undefined>(undefined);
+  /** Emitted when the item is pressed. */
   readonly itemClick = output<void>();
 
   handleClick(event: Event): void {

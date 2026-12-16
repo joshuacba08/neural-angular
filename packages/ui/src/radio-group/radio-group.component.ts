@@ -28,6 +28,7 @@ const RADIO_GROUP_IDS = new InjectionToken('Neural radio group IDs', {
   factory: () => ({ next: 0 }),
 });
 
+/** Set of options of which one can be selected. Works with Angular forms. */
 @Component({
   selector: 'n-radio-group',
   standalone: true,
@@ -124,10 +125,15 @@ const RADIO_GROUP_IDS = new InjectionToken('Neural radio group IDs', {
 export class NRadioGroup<
   T extends NRadioValue = NRadioValue,
 > implements ControlValueAccessor {
+  /** Legend label for the radio fieldset. */
   readonly label = input.required<string>();
+  /** Typed choices supporting per-option disabled flag. */
   readonly options = input.required<readonly NRadioOption<T>[]>();
+  /** Selected option value. */
   readonly value = input<T | null>(null);
+  /** Disables the entire radio group. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Emitted with the value of the option that the user selects. */
   readonly valueChange = output<T>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

@@ -34,6 +34,10 @@ import type { NDialogPosition, NDialogSize } from './dialog.types.js';
 
 let nextDialogId = 0;
 
+/**
+ * Modal window, used in a template with `[(visible)]`. To open one from code
+ * use `NDialogService`.
+ */
 @Component({
   selector: 'n-dialog',
   standalone: true,
@@ -265,21 +269,39 @@ let nextDialogId = 0;
 })
 export class NDialogComponent implements OnDestroy {
   protected readonly t = injectNeuralMessages();
+  /** Two-way bound open state for declarative usage. */
   readonly visible = model(false);
+  /** Title of the dialog. */
   readonly header = input<string | undefined>(undefined);
+  /** Title of the dialog when `header` is not set. */
   readonly title = input<string | undefined>(undefined);
+  /** Text below the title. */
   readonly description = input<string | undefined>(undefined);
+  /** Width of the dialog. */
   readonly size = input<NDialogSize>('md');
+  /** Where the dialog appears in the viewport. */
   readonly position = input<NDialogPosition>('center');
+  /** Blocks the page behind the dialog with a backdrop. */
   readonly modal = input(true, { transform: booleanAttribute });
+  /** Shows the close button. */
   readonly closable = input(true, { transform: booleanAttribute });
+  /** Shows a button that toggles full screen. */
   readonly maximizable = input(false, { transform: booleanAttribute });
+  /** Closes a modal dialog when the backdrop is clicked. */
   readonly dismissableMask = input(true, { transform: booleanAttribute });
+  /** Closes the panel with the Escape key. */
   readonly closeOnEscape = input(true, { transform: booleanAttribute });
+  /** Extra CSS classes for the floating panel. */
   readonly panelClass = input<string | string[] | undefined>(undefined);
 
+  /** Emitted when the dialog opens. */
   readonly show = output<void>();
+  /** Emitted when the dialog closes. */
   readonly hide = output<void>();
+  /**
+   * Emitted with `true` when the dialog is maximized and `false` when it is
+   * restored.
+   */
   readonly maximizeChange = output<boolean>();
 
   readonly data = inject(N_DIALOG_CONTAINER_DATA, { optional: true });

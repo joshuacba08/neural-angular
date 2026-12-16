@@ -3,6 +3,7 @@ import { booleanAttribute, Component, input } from '@angular/core';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import type { NStreamingTextState, NStreamingTextSurface } from './streaming-text.types.js';
 
+/** Text that arrives in parts, such as a response from an AI model. */
 @Component({
   selector: 'n-streaming-text',
   standalone: true,
@@ -125,10 +126,16 @@ import type { NStreamingTextState, NStreamingTextSurface } from './streaming-tex
 })
 export class NStreamingText {
   protected readonly t = injectNeuralMessages();
+  /** Text received so far. */
   readonly text = input('');
+  /** State of the stream. */
   readonly state = input<NStreamingTextState>('idle');
+  /** Draws the text as a card, or inline without a surface. */
   readonly surface = input<NStreamingTextSurface>('card');
+  /** Shows a cursor while the text is streaming. */
   readonly cursor = input(true, { transform: booleanAttribute });
+  /** Text that screen readers announce for the cursor. */
   readonly cursorLabel = input(this.t.streaming);
+  /** Uses a monospace font. */
   readonly mono = input(false, { transform: booleanAttribute });
 }

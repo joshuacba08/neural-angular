@@ -35,6 +35,10 @@ export interface NPickListValue<T = any> {
   target: NPickListItem<T>[];
 }
 
+/**
+ * Moves items between an available list and a selected list. Works with Angular
+ * forms.
+ */
 @Component({
   selector: 'n-pick-list',
   standalone: true,
@@ -352,13 +356,20 @@ export interface NPickListValue<T = any> {
 })
 export class NPickList<T = any> implements ControlValueAccessor {
   protected readonly t = injectNeuralMessages();
+  /** Array of items available for selection. */
   @Input() source: NPickListItem<T>[] = [];
+  /** Array of items that have been selected. */
   @Input() target: NPickListItem<T>[] = [];
 
+  /** Header text for the source panel. */
   @Input() sourceHeader = 'Available';
+  /** Header text for the target panel. */
   @Input() targetHeader = 'Queue';
+  /** Enables independent live search filters on both panels. */
   @Input() filter = false;
+  /** Text shown in the empty filter field of the available list. */
   @Input() sourceFilterPlaceholder = 'Filter available...';
+  /** Text shown in the empty filter field of the selected list. */
   @Input() targetFilterPlaceholder = 'Filter selected...';
 
   protected readonly sourceFilter = signal('');
@@ -386,7 +397,9 @@ export class NPickList<T = any> implements ControlValueAccessor {
     this.moveSelectedToSource();
   }
 
+  /** Emitted with the available items after a move. */
   @Output() sourceChange = new EventEmitter<NPickListItem<T>[]>();
+  /** Emitted with the selected items after a move. */
   @Output() targetChange = new EventEmitter<NPickListItem<T>[]>();
 
   private readonly cdr = inject(ChangeDetectorRef);

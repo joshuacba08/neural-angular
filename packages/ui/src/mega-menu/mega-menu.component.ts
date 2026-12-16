@@ -15,6 +15,11 @@ import { handleMenuKeydown, menuTabStop } from '../menu/menu-keyboard.js';
 import type { NMenuItem } from '../menu/menu.types.js';
 import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
 
+/**
+ * Navigation bar whose entries open panels with several columns of links.
+ *
+ * @experimental Its API can change in a minor release.
+ */
 @Component({
   selector: 'n-mega-menu',
   standalone: true,
@@ -289,11 +294,16 @@ import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
 })
 export class NMegaMenu {
   protected readonly t = injectNeuralMessages();
+  /** Root triggers with multi-column { label, items } grids. */
   readonly model = input<readonly NMegaMenuItem[]>([]);
+  /** Horizontal top bar or vertical rail with side-opening panels. */
   readonly orientation = input<NMegaMenuOrientation>('horizontal');
+  /** Optional initially expanded root index. */
   readonly initialOpenIndex = input<number | null>(null);
+  /** Accessible name for screen readers. */
   readonly ariaLabel = input(this.t.megaMenu);
 
+  /** Emitted when a child column link is selected. */
   readonly itemSelect = output<NMenuItem>();
 
   readonly activeIndex = signal<number | null>(null);

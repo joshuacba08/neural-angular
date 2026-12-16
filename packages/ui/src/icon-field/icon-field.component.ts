@@ -2,6 +2,7 @@ import { AfterContentInit, Component, ContentChildren, QueryList } from '@angula
 
 import { NInputIcon } from './input-icon.directive.js';
 
+/** Places icons marked with `nInputIcon` inside a text field. */
 @Component({
   selector: 'n-icon-field',
   standalone: true,

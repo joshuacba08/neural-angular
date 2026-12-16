@@ -18,6 +18,7 @@ const componentRows = [
   { selector: '<n-flow-panel>', symbol: 'NFlowPanelComponent', role: 'Overlay slot positioned in any corner or edge center (top-left, top-right, bottom-left, etc.).' },
   { selector: '<n-flow-node-resizer>', symbol: 'NFlowNodeResizerComponent', role: '8-handle node resizer with min/max bounds, aspect ratio lock, snap-to-grid, and automatic undo checkpoints.' },
   { selector: '<n-flow-node-toolbar>', symbol: 'NFlowNodeToolbarComponent', role: 'Contextual floating action bar anchored to top, bottom, left, or right of selected nodes.' },
+  { selector: '<n-flow-group-node>', symbol: 'NFlowGroupNodeComponent', role: 'Built-in collapsible subflow container with auto-expand parent bounds, child counter, and automatic edge re-anchoring on collapse.' },
   { selector: 'ng-template[nFlowNodeTemplate]', symbol: 'NFlowNodeTemplateDirective', role: 'Inline custom node template directive matching a node type or wildcard *.' },
 ];
 
@@ -31,8 +32,10 @@ const inputRows = [
   { prop: '[snapToGrid] / [snapGrid]', type: 'boolean / [number, number]', desc: 'Snaps dragged node positions to a grid (default [16, 16]).' },
   { prop: '[helperLines] / [helperLineThreshold]', type: 'boolean / number (default: 7)', desc: 'Magnetic alignment guide lines snapping dragged nodes to sibling edges and centers.' },
   { prop: '[reconnectableEdges]', type: 'boolean (default: true)', desc: 'Enables draggable reconnect handles at both ends of selected or hovered edges.' },
+  { prop: '[editableWaypoints]', type: 'boolean (default: true)', desc: 'Allows double-clicking edges or midpoint handles to insert, drag, and delete intermediate waypoints.' },
+  { prop: '[proximityConnect] / [proximityRadius]', type: 'boolean / number (default: 130)', desc: 'Shows a ghost connector when dragging a node near another compatible node and auto-connects on drop.' },
   { prop: '[fitViewOnInit]', type: 'boolean', desc: 'Automatically centers and fits the graph when container dimensions are measured.' },
-  { prop: '(connect) / (edgeReconnect) / (nodeClick) / (edgeClick)', type: 'OutputEmitterRef', desc: 'Typed events emitted for connections, reconnections, clicks, drags, selection, and viewport changes.' },
+  { prop: '(connect) / (edgeReconnect) / (connectDropOnPane)', type: 'OutputEmitterRef', desc: 'Typed events for connections, edge rewiring, and Drop-to-Add wire releases on open canvas.' },
 ];
 ---
 
@@ -107,7 +110,7 @@ const inputRows = [
     </p>
     <ul class="doc-list">
       <li><strong>Viewport</strong>: <code>fitView(options?)</code>, <code>zoomIn(step?)</code>, <code>zoomOut(step?)</code>, <code>zoomTo(zoom, anchor?)</code>, <code>setViewport(vp)</code>, <code>screenToFlowPosition(pt)</code>, <code>flowToScreenPosition(pt)</code>.</li>
-      <li><strong>Graph mutations &amp; History</strong>: <code>addNodes</code>, <code>addEdges</code>, <code>updateNodeData</code>, <code>resizeNode</code>, <code>setNodeStatus</code>, <code>deleteSelected</code>, <code>undo()</code>, <code>redo()</code>, <code>copySelected()</code>, <code>paste()</code>, <code>duplicateSelected()</code>, <code>autoLayout(options?)</code>.</li>
+      <li><strong>Graph mutations, Subflows &amp; History</strong>: <code>addNodes</code>, <code>addEdges</code>, <code>updateNodeData</code>, <code>resizeNode</code>, <code>setNodeStatus</code>, <code>toggleGroupCollapse</code>, <code>groupSelectedNodes</code>, <code>ungroupNode</code>, <code>addEdgeWaypoint</code>, <code>moveEdgeWaypoint</code>, <code>removeEdgeWaypoint</code>, <code>deleteSelected</code>, <code>undo()</code>, <code>redo()</code>, <code>copySelected()</code>, <code>paste()</code>, <code>duplicateSelected()</code>, <code>autoLayout(options?)</code>.</li>
       <li><strong>Selection</strong>: <code>selectNode(id, additive?)</code>, <code>selectEdge(id, additive?)</code>, <code>selectAll()</code>, <code>clearSelection()</code>.</li>
       <li><strong>Serialization</strong>: <code>toObject()</code> returns a clean JSON-serializable <code>&#123; nodes, edges, viewport &#125;</code> snapshot.</li>
     </ul>
@@ -123,7 +126,10 @@ const inputRows = [
       <code>getStraightPath</code>, <code>getEdgePath</code>, <code>findNearestMagneticHandle</code>,{' '}
       <code>addEdge</code>, <code>applyNodeChanges</code>, <code>applyEdgeChanges</code>,{' '}
       <code>getConnectedEdges</code>, <code>getIncomers</code>, <code>getOutgoers</code>, <code>resolveHelperLines</code>,{' '}
-      <code>layoutWorkflowGraph</code>, <code>cloneSubgraph</code>, and <code>arePortTypesCompatible</code>.
+      <code>layoutWorkflowGraph</code>, <code>cloneSubgraph</code>, <code>arePortTypesCompatible</code>,{' '}
+      <code>getSmartPath</code>, <code>getWaypointPath</code>, <code>findProximityConnection</code>,{' '}
+      <code>resolveAbsolutePositions</code>, <code>getEffectiveHiddenNodeIds</code>,{' '}
+      <code>clampChildPositionToParent</code>, and <code>computeExpandedParentBounds</code>.
     </p>
   </section>
 </DocPageLayout>

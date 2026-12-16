@@ -100,7 +100,7 @@ const preview: Preview = {
           'Menu',
           [
             'Breadcrumb',
-            'Command Menu',
+            'Command Palette',
             'Context Menu',
             'Dock',
             'Mega Menu',

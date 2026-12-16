@@ -24,6 +24,7 @@ const COMMAND_PALETTE_IDS = new InjectionToken('Neural command palette IDs', {
   factory: () => ({ next: 0 }),
 });
 
+/** Searchable list of commands that can be used from the keyboard. */
 @Component({
   selector: 'n-command-palette',
   standalone: true,
@@ -175,9 +176,14 @@ export class NCommandPalette implements AfterContentInit, OnDestroy {
   protected readonly t = injectNeuralMessages();
   protected readonly listId = `n-command-palette-${inject(APP_ID)}-${++inject(COMMAND_PALETTE_IDS).next}`;
 
+  /** Search input placeholder text. */
   readonly placeholder = input<string>(this.t.commandPlaceholder);
 
+  /** Emitted with the command that the user runs. */
   readonly selected = output<NCommandPaletteItemClickEvent>();
+  /**
+   * Emitted when the user asks to close the palette, for example with Escape.
+   */
   readonly closed = output<void>();
 
   @ContentChildren(NCommandPaletteItem, { descendants: true }) items!: QueryList<NCommandPaletteItem>;

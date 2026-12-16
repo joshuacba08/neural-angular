@@ -9,6 +9,7 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
   return numberAttribute(value);
 };
 
+/** Summary of a background job, with thumbnail, status and progress. */
 @Component({
   selector: 'n-job-card',
   standalone: true,
@@ -232,13 +233,20 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
 })
 export class NJobCard {
   protected readonly t = injectNeuralMessages();
+  /** URL of the preview image. */
   readonly thumbnail = input<string | undefined>(undefined);
+  /** Name of the job. */
   readonly title = input.required<string>();
+  /** Text below the name. */
   readonly subtitle = input<string>('');
+  /** Text of the status badge. */
   readonly status = input<string | undefined>(undefined);
+  /** Color of the status badge. */
   readonly statusType = input<'primary' | 'success' | 'warning' | 'danger' | 'neutral'>('primary');
+  /** Percentage from 0 to 100. Hidden when not set. */
   readonly progress = input<number | undefined, unknown>(undefined, {
     transform: optionalNumberAttribute,
   });
+  /** Text next to the percentage. */
   readonly progressLabel = input<string>('');
 }

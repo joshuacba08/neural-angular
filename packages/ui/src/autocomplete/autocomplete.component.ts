@@ -24,6 +24,10 @@ const AUTOCOMPLETE_IDS = new InjectionToken('Neural autocomplete IDs', {
   factory: () => ({ next: 0 }),
 });
 
+/**
+ * Text field that suggests options while the user types. Works with Angular
+ * forms.
+ */
 @Component({
   selector: 'n-autocomplete',
   standalone: true,
@@ -228,13 +232,20 @@ export class NAutoComplete implements ControlValueAccessor {
   private readonly elementRef = inject(ElementRef);
   private readonly renderer = inject(Renderer2);
 
+  /** Accessible visible field label. */
   readonly label = input('');
+  /** Input placeholder text. */
   readonly placeholder = input<string>('');
+  /** Filtered array of strings or objects. */
   readonly suggestions = input<any[]>([]);
+  /** Object property name used for label extraction. */
   readonly field = input<string | undefined>(undefined);
 
+  /** Selected suggestion, or the typed text. */
   readonly value = model<any>(null);
+  /** Emits the user query string on input. */
   readonly completeMethod = output<string>();
+  /** Emits the chosen suggestion item. */
   readonly select = output<any>();
 
   readonly query = signal('');

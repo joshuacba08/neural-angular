@@ -22,6 +22,7 @@ const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
   factory: () => ({ next: 0 }),
 });
 
+/** Field that turns typed text into tags. Works with Angular forms. */
 @Component({
   selector: 'n-input-tags',
   standalone: true,
@@ -292,19 +293,32 @@ const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
 })
 export class NInputTags implements ControlValueAccessor {
   protected readonly t = injectNeuralMessages();
+  /** Visible field label. */
   readonly label = input('');
+  /** Text shown while the field is empty. */
   readonly placeholder = input(this.t.typeAndEnter);
+  /** Delimiter character that splits typed or pasted tags. */
   readonly separator = input<string>(',');
+  /** Optional maximum chip count with live counter. */
   readonly maxTags = input<number | null>(null);
+  /** Permits duplicate tag entries when true. */
   readonly allowDuplicates = input(false);
+  /** Commits pending draft text on blur. */
   readonly addOnBlur = input(true);
+  /** Displays button to clear all tags. */
   readonly clearable = input(true);
+  /** Prevents interaction. */
   readonly disabled = input(false);
+  /** Help text below the field. */
   readonly hint = input('');
+  /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input('');
 
+  /** Current tags. */
   readonly value = model<string[]>([]);
+  /** Emitted with each tag that is added. */
   readonly tagAdd = output<string>();
+  /** Emitted with each tag that is removed. */
   readonly tagRemove = output<string>();
 
   protected readonly inputId = `n-input-tags-${inject(APP_ID)}-${++inject(INPUT_TAGS_IDS).next}`;

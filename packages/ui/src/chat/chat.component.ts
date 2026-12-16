@@ -6,6 +6,7 @@ import { NEmptyState } from '../empty-state/empty-state.component.js';
 import type { NChatSurface } from './chat.types.js';
 import { NChatMessage } from './chat-message.component.js';
 
+/** Conversation log for a list of AI messages, with empty and typing states. */
 @Component({
   selector: 'n-chat',
   standalone: true,
@@ -147,12 +148,20 @@ import { NChatMessage } from './chat-message.component.js';
 })
 export class NChat {
   protected readonly t = injectNeuralMessages();
+  /** Messages to show, oldest first. */
   readonly messages = input<readonly NAIMessage[]>([]);
+  /** Heading shown when there are no messages. */
   readonly emptyTitle = input(this.t.emptyChat);
+  /** Text shown below the heading when there are no messages. */
   readonly emptyDescription = input(this.t.emptyChatDescription);
+  /** Shows the avatar of each message. */
   readonly showAvatars = input(true, { transform: booleanAttribute });
+  /** Shows the time of each message that has one. */
   readonly showTimestamps = input(true, { transform: booleanAttribute });
+  /** Reduces the space around messages. */
   readonly compact = input(false, { transform: booleanAttribute });
+  /** Shows the typing indicator after the last message. */
   readonly loading = input(false, { transform: booleanAttribute });
+  /** Draws the log as a card, or inline without a surface. */
   readonly surface = input<NChatSurface>('card');
 }

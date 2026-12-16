@@ -24,6 +24,10 @@ export {
   NFlowDefaultNodeComponent,
   type NFlowDefaultNodeData,
 } from './components/default-node/default-node.component.js';
+export {
+  NFlowGroupNodeComponent,
+  type NFlowGroupNodeData,
+} from './components/group-node/group-node.component.js';
 export { NFlowBackgroundComponent } from './components/background/background.component.js';
 export { NFlowControlsComponent } from './components/controls/controls.component.js';
 export { NFlowMiniMapComponent } from './components/minimap/minimap.component.js';

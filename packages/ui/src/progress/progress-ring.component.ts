@@ -4,6 +4,7 @@ import type { NProgressRingSize, NProgressRingVariant } from './progress.types.j
 
 let progressRingId = 0;
 
+/** Circular progress indicator. */
 @Component({
   selector: 'n-progress-ring',
   standalone: true,
@@ -194,13 +195,21 @@ let progressRingId = 0;
 export class NProgressRing {
   private readonly instanceId = `n-progress-ring-${++progressRingId}`;
 
+  /** Percentage from 0 to 100. */
   readonly value = input(0, { transform: numberAttribute });
+  /** Color of the ring. */
   readonly variant = input<NProgressRingVariant>('primary');
+  /** Diameter of the ring. */
   readonly size = input<NProgressRingSize>('lg');
+  /** Spins without showing a value. */
   readonly indeterminate = input(false, { transform: booleanAttribute });
+  /** Shows the percentage in the center. */
   readonly showValue = input(true, { transform: booleanAttribute });
+  /** Accessible name of the ring. */
   readonly label = input<string | undefined>(undefined);
+  /** Text in the center that names what is measured. */
   readonly metric = input<string | undefined>(undefined);
+  /** Text below the ring. */
   readonly caption = input<string | undefined>(undefined);
 
   readonly percent = computed(() => Math.min(Math.max(Math.round(this.value()), 0), 100));

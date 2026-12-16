@@ -2,6 +2,7 @@ import { booleanAttribute, Component, input } from '@angular/core';
 
 import type { NStatusDotStatus } from './status-dot.types.js';
 
+/** Colored dot that shows a status. */
 @Component({
   selector: 'n-status-dot',
   standalone: true,
@@ -98,7 +99,10 @@ import type { NStatusDotStatus } from './status-dot.types.js';
   ],
 })
 export class NStatusDot {
+  /** Status that sets the color. */
   readonly status = input<NStatusDotStatus>('neutral');
+  /** Animates the dot. */
   readonly pulse = input(false, { transform: booleanAttribute });
+  /** Text next to the dot. */
   readonly label = input<string | undefined>(undefined);
 }

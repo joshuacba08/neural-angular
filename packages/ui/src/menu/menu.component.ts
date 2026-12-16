@@ -38,6 +38,11 @@ import {
 } from './menu-keyboard.js';
 import type { NMenuItem } from './menu.types.js';
 
+/**
+ * Vertical list of actions or links, inline or as a popup.
+ *
+ * @experimental Its API can change in a minor release.
+ */
 @Component({
   selector: 'n-menu',
   standalone: true,
@@ -290,14 +295,27 @@ import type { NMenuItem } from './menu.types.js';
 })
 export class NMenu implements OnDestroy {
   protected readonly t = injectNeuralMessages();
+  /**
+   * Flat or grouped menu items with icon, badge, shortcut, danger, and
+   * separator.
+   */
   readonly model = input<readonly NMenuItem[]>([]);
+  /**
+   * Renders inside an animated CDK Overlay anchored to the trigger when true.
+   */
   readonly popup = input(false, { transform: booleanAttribute });
+  /** Connected overlay placement in popup mode. */
   readonly position = input<NOverlayPosition>('bottom');
+  /** Accessible name for screen readers. */
   readonly ariaLabel = input(this.t.menu);
+  /** Extra CSS classes for the floating panel. */
   readonly panelClass = input<string | string[] | undefined>(undefined);
 
+  /** Emitted with the item that the user activates. */
   readonly itemSelect = output<NMenuItem>();
+  /** Emitted when the popup opens. */
   readonly onShow = output<void>();
+  /** Emitted when the popup closes. */
   readonly onHide = output<void>();
 
   readonly visible = signal(false);
@@ -322,6 +340,7 @@ export class NMenu implements OnDestroy {
   private trigger: HTMLElement | null = null;
   private exitSub = new Subscription();
 
+  /** Opens or closes the popup next to the element that triggered the event. */
   toggle(
     event: Event | EventTarget | ElementRef<HTMLElement> | HTMLElement,
     target?: ElementRef<HTMLElement> | HTMLElement,
@@ -333,6 +352,7 @@ export class NMenu implements OnDestroy {
     }
   }
 
+  /** Opens the popup next to the element that triggered the event. */
   show(
     event: Event | EventTarget | ElementRef<HTMLElement> | HTMLElement,
     target?: ElementRef<HTMLElement> | HTMLElement,
@@ -382,6 +402,7 @@ export class NMenu implements OnDestroy {
     );
   }
 
+  /** Closes the popup. */
   hide(emitEvent = true, animate = true): void {
     const wasVisible = this.visible();
     const activeRef = this.overlayRef;

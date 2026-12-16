@@ -4,6 +4,7 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type { NChipMode, NChipSize, NChipVariant } from './chip.types.js';
 
+/** Compact element for filters and removable tags. */
 @Component({
   selector: 'n-chip',
   standalone: true,
@@ -206,12 +207,19 @@ import type { NChipMode, NChipSize, NChipVariant } from './chip.types.js';
 })
 export class NChip {
   protected readonly t = injectNeuralMessages();
+  /** Filter chips are selectable pills; tag chips are semantic labels. */
   readonly mode = input<NChipMode>('filter');
+  /** Semantic treatment used mainly by tag mode. */
   readonly variant = input<NChipVariant>('default');
+  /** Density scale for filter chips and projected tag content. */
   readonly size = input<NChipSize>('md');
+  /** Active visual state for filter chips. */
   readonly selected = input(false, { transform: booleanAttribute });
+  /** Reduces opacity and disables interaction, including remove actions. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Appends a close affordance and emits the removed event on click. */
   readonly removable = input(false, { transform: booleanAttribute });
+  /** Emitted when the remove button is pressed. The app removes the chip. */
   readonly removed = output<void>();
 
   handleRemove(): void {

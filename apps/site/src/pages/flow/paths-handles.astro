@@ -5,8 +5,9 @@ import FlowTopologyVisual from '../../components/FlowTopologyVisual.astro';
 import { ecosystemMeta } from '../../lib/library-meta';
 
 const toc: TocItem[] = [
-  { id: 'svg-paths', label: '5 Mathematical SVG Path Engines' },
-  { id: 'magnetic-snapping', label: 'Magnetic Handle Snapping' },
+  { id: 'svg-paths', label: '6 SVG Path Engines (incl. Smart A*)' },
+  { id: 'waypoints', label: 'Editable Edge Waypoints' },
+  { id: 'magnetic-snapping', label: 'Magnetic & Proximity Auto-Connect' },
   { id: 'validation', label: 'Connection Validation (isValidConnection)' },
   { id: 'animations', label: 'Dash & Energy Pulse Animations' },
 ];
@@ -80,8 +81,9 @@ const animationCode = `readonly edges = signal<NFlowEdge[]>([
   </div>
 
   <section class="doc-section" id="svg-paths">
-    <h2>5 Mathematical SVG Path Engines</h2>
+    <h2>6 Mathematical SVG Path Engines (including Smart A*)</h2>
     <ul class="doc-list">
+      <li><strong><code>smart</code></strong>: Zero-dependency orthogonal A* obstacle-avoiding router over a compact Hanan visibility grid—automatically routes cleanly around intervening nodes with minimum bends.</li>
       <li><strong><code>bezier</code></strong>: Adaptive cubic Bézier curves aligned to handle normals, handling loopback connections gracefully.</li>
       <li><strong><code>smoothstep</code></strong>: Orthogonal Manhattan routing with quadratic <code>Q</code> rounded corners clamped automatically so tight bends never invert.</li>
       <li><strong><code>step</code></strong>: Crisp 90-degree orthogonal routing (<code>borderRadius = 0</code>).</li>
@@ -91,14 +93,22 @@ const animationCode = `readonly edges = signal<NFlowEdge[]>([
     <CodeBlock title="Pure core path math" lang="typescript" code={pathsCode} />
   </section>
 
-  <section class="doc-section" id="magnetic-snapping">
-    <h2>Magnetic Handle Snapping</h2>
+  <section class="doc-section" id="waypoints">
+    <h2>Editable Edge Waypoints</h2>
     <p>
-      When dragging from any <code>&lt;n-flow-handle&gt;</code>, Neural Flow converts pointer screen coordinates into
-      flow space and evaluates <code>findNearestMagneticHandle()</code> across all registered connectable handles within{' '}
-      <code>connectionRadius</code> (default <code>38px</code>). As soon as the pointer enters the radius, the live
-      connection line magnetically locks onto the exact port center and renders a pulsing green (valid) or red (invalid)
-      halo.
+      Double-click any edge (or click the midpoint <code>+</code> handle on a selected edge) to insert a draggable
+      waypoint. Drag waypoints freely with undo/redo support, or double-click any waypoint to remove it.
+    </p>
+  </section>
+
+  <section class="doc-section" id="magnetic-snapping">
+    <h2>Magnetic &amp; Proximity Auto-Connect</h2>
+    <p>
+      Dragging from any <code>&lt;n-flow-handle&gt;</code> activates <code>findNearestMagneticHandle()</code> inside{' '}
+      <code>connectionRadius</code>, snapping onto compatible ports with a green valid or red invalid halo. Enable{' '}
+      <code>[proximityConnect]="true"</code> to preview and materialize ghost connections simply by dragging a node
+      near another compatible node, or listen to <code>(connectDropOnPane)</code> to spawn a Drop-to-Add Node menu when
+      releasing a wire in empty canvas space.
     </p>
   </section>
 

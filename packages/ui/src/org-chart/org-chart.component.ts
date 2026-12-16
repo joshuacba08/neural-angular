@@ -25,6 +25,11 @@ export interface NOrgChartNode {
   expanded?: boolean;
 }
 
+/**
+ * One node of an `n-org-chart`, which renders it.
+ *
+ * @docsPrivate
+ */
 @Component({
   selector: 'n-org-chart-node',
   standalone: true,
@@ -40,7 +45,18 @@ export interface NOrgChartNode {
         (click)="onSelect()"
       >
         <div class="nn-org-name" [attr.style]="node.labelStyle || null">
-          {{ node.label }}
+          @if (selectable) {
+            <!-- The click reaches the box, which selects the node. -->
+            <button
+              type="button"
+              class="nn-org-select"
+              [attr.aria-pressed]="selectedNode === node"
+            >
+              {{ node.label }}
+            </button>
+          } @else {
+            {{ node.label }}
+          }
         </div>
         @if (node.role) {
           <div class="nn-org-role">{{ node.role }}</div>
@@ -94,10 +110,15 @@ export interface NOrgChartNode {
 })
 export class NOrgChartNodeComponent {
   protected readonly t = injectNeuralMessages();
+  /** Node to render. */
   @Input() node!: NOrgChartNode;
+  /** Shows the button that collapses the children. */
   @Input() collapsible = false;
+  /** Lets the user select the node. */
   @Input() selectable = false;
+  /** Node that is currently selected. */
   @Input() selectedNode: NOrgChartNode | null = null;
+  /** Emitted with the node that the user selects. */
   @Output() nodeSelected = new EventEmitter<NOrgChartNode>();
 
   protected readonly collapsed = signal(false);
@@ -128,6 +149,7 @@ export class NOrgChartNodeComponent {
   }
 }
 
+/** Tree diagram of an organization or another hierarchy. */
 @Component({
   selector: 'n-org-chart',
   standalone: true,
@@ -330,6 +352,21 @@ export class NOrgChartNodeComponent {
         transform: translateY(-2px);
       }
 
+      .nn-org-select {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        cursor: inherit;
+        outline: none;
+      }
+
+      .nn-org-box:has(.nn-org-select:focus-visible) {
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: 3px;
+      }
+
       .nn-org-box--selected {
         box-shadow: 0 0 0 2px var(--n-color-primary), 0 8px 24px rgba(123, 92, 246, 0.28);
       }
@@ -358,14 +395,25 @@ export class NOrgChartNodeComponent {
 export class NOrgChart {
   protected readonly t = injectNeuralMessages();
   protected readonly Math = Math;
+  /** Array of NOrgChartNode objects representing the hierarchical structure. */
   @Input() data: NOrgChartNode[] = [];
+  /** Emitted with the node that the user selects. */
   @Output() nodeSelect = new EventEmitter<NOrgChartNode>();
 
+  /**
+   * Horizontal padding per branch column (px); gap between siblings is 2× this
+   * value.
+   */
   readonly boxSpacing = input(22, { transform: numberAttribute });
+  /** Vertical connector length between hierarchy levels (px). */
   readonly levelGap = input(20, { transform: numberAttribute });
+  /** Vertical gap in single-child chains (px). */
   readonly childGap = input(18, { transform: numberAttribute });
+  /** Adds per-node collapse/expand pill displaying child count. */
   readonly collapsible = input(false);
+  /** Enables interactive node selection. */
   readonly selectionMode = input<'none' | 'single'>('none');
+  /** Displays − / 100% / + zoom toolbar. */
   readonly zoomable = input(false);
 
   protected readonly zoom = signal(1);

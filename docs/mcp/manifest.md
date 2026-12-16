@@ -1,0 +1,59 @@
+# The UI manifest
+
+`packages/ui/ai/manifest.json` describes the public API of
+`@neuralangular/angular-ui`. It is generated: do not edit it by hand.
+
+```bash
+pnpm ui:manifest
+```
+
+Commit the result with the change that caused it.
+
+## Contents
+
+| Key | Contents |
+| --- | --- |
+| `declarations` | Components and directives: selector, inputs, outputs, documented methods, content slots and `--n-*` tokens |
+| `services` | Injectable services and their methods |
+| `types` | Exported interfaces and type aliases |
+| `symbols` | Other exports: functions, constants and classes |
+
+Inputs also have `default`, `values` (allowed strings), `required` and `twoWay`.
+Declarations have `forms: true` when they work with Angular forms.
+
+`schemaVersion` changes only when a reader of the previous format would break.
+The manifest has no package version: read it from the `package.json` next to it.
+
+## Documenting a component
+
+Descriptions come from JSDoc, so the manifest, the site and editors show the
+same text.
+
+```ts
+/** Main action plus a menu of related actions. */
+@Component({ selector: 'n-split-button' /* ... */ })
+export class NSplitButton {
+  /** Actions of the menu. */
+  readonly model = input<NSplitButtonItem[]>([]);
+}
+```
+
+- Every component, directive, input and output needs a description.
+- A public method appears in the manifest only if it has JSDoc. Leave it out
+  when the method exists for the component's own template.
+- `@experimental` marks an API that can change in a minor release.
+- `@deprecated` marks an API to avoid. Say what to use instead.
+- `@docsPrivate` marks an export that apps should not use directly.
+
+## Checks
+
+`pnpm nx run-many -t lint` runs both, and so does CI:
+
+- `@neural/angular-ui:lint` fails when a description is missing or the manifest
+  is out of date.
+- `site:lint` fails when an example in the component catalog uses a component,
+  input, output or value that does not exist, or does not import what it uses.
+
+The site's component pages take their API tables from the manifest. Their
+guidance, examples and accessibility notes are still written by hand in
+`apps/site/src/data/*-catalog.ts`.

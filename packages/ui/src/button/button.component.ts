@@ -6,6 +6,7 @@ import type {
   NButtonVariant,
 } from './button.types.js';
 
+/** Button with several levels of emphasis, sizes and a loading state. */
 @Component({
   selector: 'n-button',
   standalone: true,
@@ -295,13 +296,21 @@ import type {
   ],
 })
 export class NButton {
+  /** Visual treatment of the button. */
   readonly variant = input<NButtonVariant>('primary');
+  /** Button height and horizontal padding. */
   readonly size = input<NButtonSize>('md');
+  /** Native button type attribute. */
   readonly type = input<NButtonType>('button');
+  /** Disables user interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Shows a spinner, disables the button, and sets aria-busy. */
   readonly loading = input(false, { transform: booleanAttribute });
+  /** Expands the button to the full container width. */
   readonly fullWidth = input(false, { transform: booleanAttribute });
+  /** Renders a circular icon button. Pair with ariaLabel. */
   readonly iconOnly = input(false, { transform: booleanAttribute });
+  /** Accessible label when iconOnly is true. */
   readonly ariaLabel = input<string | null>(null);
 
   readonly isDisabled = computed(() => this.disabled() || this.loading());

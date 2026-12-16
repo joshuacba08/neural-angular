@@ -16,6 +16,7 @@ import {
   isSameConnection,
   type NFlowBackgroundVariant,
   type NFlowConnection,
+  type NFlowConnectionDropEvent,
   type NFlowDefaultEdgeOptions,
   type NFlowEdge,
   type NFlowEdgeAnimation,
@@ -31,12 +32,12 @@ import {
   type WorkflowNodeData,
 } from './workflow-node.component';
 
-function createInitialNodes(): NFlowNode<WorkflowNodeData>[] {
+function createInitialNodes(): NFlowNode[] {
   return [
     {
       id: 'trigger',
       type: 'workflow',
-      position: { x: 40, y: 185 },
+      position: { x: 40, y: 195 },
       data: {
         title: 'User Prompt',
         subtitle: 'Webhook / Chat ingress',
@@ -45,12 +46,12 @@ function createInitialNodes(): NFlowNode<WorkflowNodeData>[] {
         badge: 'Trigger',
         status: 'online',
         latency: '12ms',
-      },
+      } satisfies WorkflowNodeData,
     },
     {
       id: 'router',
       type: 'workflow',
-      position: { x: 350, y: 155 },
+      position: { x: 340, y: 165 },
       data: {
         title: 'Intent Router',
         subtitle: 'Classify & route branch',
@@ -63,12 +64,27 @@ function createInitialNodes(): NFlowNode<WorkflowNodeData>[] {
           { id: 'rag', label: 'Knowledge RAG' },
           { id: 'tools', label: 'Tool Execution' },
         ],
+      } satisfies WorkflowNodeData,
+    },
+    {
+      id: 'exec-group',
+      type: 'group',
+      position: { x: 650, y: 24 },
+      width: 304,
+      height: 392,
+      data: {
+        label: 'Parallel Execution Subflow',
+        subtitle: 'Collapsible group · auto-expands',
+        color: '#7b5cf6',
       },
     },
     {
       id: 'rag-node',
       type: 'workflow',
-      position: { x: 690, y: 60 },
+      parentId: 'exec-group',
+      extent: 'parent',
+      expandParent: true,
+      position: { x: 26, y: 74 },
       data: {
         title: 'Vector Retriever',
         subtitle: 'Top-8 semantic chunks',
@@ -77,12 +93,15 @@ function createInitialNodes(): NFlowNode<WorkflowNodeData>[] {
         badge: 'RAG',
         status: 'online',
         latency: '115ms',
-      },
+      } satisfies WorkflowNodeData,
     },
     {
       id: 'tool-node',
       type: 'workflow',
-      position: { x: 690, y: 270 },
+      parentId: 'exec-group',
+      extent: 'parent',
+      expandParent: true,
+      position: { x: 26, y: 236 },
       data: {
         title: 'API Tool Runner',
         subtitle: 'Sandboxed function call',
@@ -91,12 +110,12 @@ function createInitialNodes(): NFlowNode<WorkflowNodeData>[] {
         badge: 'Tool',
         status: 'busy',
         latency: '240ms',
-      },
+      } satisfies WorkflowNodeData,
     },
     {
       id: 'synth',
       type: 'workflow',
-      position: { x: 1020, y: 185 },
+      position: { x: 1020, y: 195 },
       data: {
         title: 'Response Synthesizer',
         subtitle: 'Stream final verified answer',
@@ -105,7 +124,7 @@ function createInitialNodes(): NFlowNode<WorkflowNodeData>[] {
         badge: 'Output',
         status: 'online',
         latency: '310ms',
-      },
+      } satisfies WorkflowNodeData,
     },
   ];
 }
@@ -187,18 +206,25 @@ export class FlowDemo {
   readonly nodes = signal<NFlowNode[]>(createInitialNodes());
   readonly edges = signal<NFlowEdge[]>(createInitialEdges());
 
-  readonly edgeType = signal<NFlowEdgeType>('smoothstep');
+  readonly edgeType = signal<NFlowEdgeType>('smart');
   readonly animation = signal<NFlowEdgeAnimation>('both');
   readonly bgVariant = signal<NFlowBackgroundVariant>('dots');
   readonly snapToGrid = signal(false);
   readonly helperLines = signal(true);
+  readonly proximityConnect = signal(true);
   readonly isSimulating = signal(false);
   readonly showSnapshot = signal(false);
+  readonly dropMenu = signal<{
+    event: NFlowConnectionDropEvent;
+    x: number;
+    y: number;
+  } | null>(null);
   readonly lastEvent = signal(
-    'v0.1.0: selecciona un nodo para Resizer/Toolbar, arrastra para guías de alineación o reconecta un edge desde sus extremos.',
+    'v0.2.0: colapsa el subflow, prueba el ruteo smart (A*), doble clic en un edge para waypoints o suelta un cable en el vacío.',
   );
 
   readonly edgeTypes: readonly NFlowEdgeType[] = [
+    'smart',
     'bezier',
     'smoothstep',
     'step',
@@ -293,6 +319,90 @@ export class FlowDemo {
 
   toggleHelperLines(): void {
     this.helperLines.update((value) => !value);
+  }
+
+  toggleProximityConnect(): void {
+    this.proximityConnect.update((value) => !value);
+  }
+
+  groupSelected(): void {
+    const group = this.flowRef()?.groupSelectedNodes({
+      label: `Subflow #${this.addedCounter++}`,
+    });
+    if (group) {
+      this.lastEvent.set(`Subflow "${group.id}" creado con los nodos seleccionados.`);
+    } else {
+      this.lastEvent.set('Selecciona 1 o más nodos raíz (Shift+Drag) para agruparlos.');
+    }
+  }
+
+  onConnectDropOnPane(event: NFlowConnectionDropEvent): void {
+    const origin = this.flowRef()?.store.containerOrigin() ?? { x: 0, y: 0 };
+    this.dropMenu.set({
+      event,
+      x: Math.max(12, event.screenPosition.x - origin.x),
+      y: Math.max(12, event.screenPosition.y - origin.y),
+    });
+  }
+
+  createNodeFromDrop(kind: 'agent' | 'tool' | 'router' | 'output'): void {
+    const pending = this.dropMenu();
+    this.dropMenu.set(null);
+    const flow = this.flowRef();
+    if (!pending || !flow) {
+      return;
+    }
+
+    const idx = this.addedCounter++;
+    const id = `${kind}-${idx}`;
+    const metaMap = {
+      agent: { title: `AI Agent #${idx}`, subtitle: 'LLM reasoning step', icon: 'sparkles', badge: 'Agent' },
+      tool: { title: `Tool Call #${idx}`, subtitle: 'External API integration', icon: 'terminal', badge: 'Tool' },
+      router: { title: `Router #${idx}`, subtitle: 'Conditional branch', icon: 'git-branch', badge: 'Router' },
+      output: { title: `Output #${idx}`, subtitle: 'Final response sink', icon: 'cpu', badge: 'Output' },
+    } as const;
+    const meta = metaMap[kind];
+
+    const newNode: NFlowNode<WorkflowNodeData> = {
+      id,
+      type: 'workflow',
+      position: {
+        x: Math.round(pending.event.flowPosition.x - 12),
+        y: Math.round(pending.event.flowPosition.y - 44),
+      },
+      data: {
+        ...meta,
+        kind,
+        status: 'online',
+        latency: `${45 + idx * 10}ms`,
+      },
+    };
+
+    flow.store.addNodes([newNode]);
+
+    const connection: NFlowConnection =
+      pending.event.fromHandleType === 'source'
+        ? {
+            source: pending.event.fromNodeId,
+            sourceHandle: pending.event.fromHandleId,
+            target: id,
+            targetHandle: 'in',
+          }
+        : {
+            source: id,
+            sourceHandle: 'out',
+            target: pending.event.fromNodeId,
+            targetHandle: pending.event.fromHandleId,
+          };
+
+    flow.store.addEdges([connection], false);
+    this.lastEvent.set(
+      `Drop-to-Add: creado "${meta.title}" y conectado automáticamente.`,
+    );
+  }
+
+  closeDropMenu(): void {
+    this.dropMenu.set(null);
   }
 
   simulateRun(): void {

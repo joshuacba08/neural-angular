@@ -2,6 +2,10 @@ import { booleanAttribute, Component, input } from '@angular/core';
 
 import type { NCardAccent, NCardRowVariant, NCardVariant } from './card.types.js';
 
+/**
+ * Surface that groups related content. Compose it with the other `n-card-*`
+ * components.
+ */
 @Component({
   selector: 'n-card',
   standalone: true,
@@ -128,7 +132,9 @@ import type { NCardAccent, NCardRowVariant, NCardVariant } from './card.types.js
   ],
 })
 export class NCard {
+  /** Border and emphasis treatment of the card surface. */
   readonly variant = input<NCardVariant>('default');
+  /** Enables hover lift, tint overlay, and pointer cursor. */
   readonly interactive = input(false, { transform: booleanAttribute });
 
   isDefaultBorder(): boolean {
@@ -137,6 +143,7 @@ export class NCard {
   }
 }
 
+/** Top area of an `n-card`, for its icon, title and description. */
 @Component({
   selector: 'n-card-header',
   standalone: true,
@@ -155,6 +162,7 @@ export class NCard {
 })
 export class NCardHeader {}
 
+/** Title of an `n-card`. */
 @Component({
   selector: 'n-card-title',
   standalone: true,
@@ -178,6 +186,7 @@ export class NCardHeader {}
 })
 export class NCardTitle {}
 
+/** Secondary text in an `n-card-header`. */
 @Component({
   selector: 'n-card-description',
   standalone: true,
@@ -197,6 +206,7 @@ export class NCardTitle {}
 })
 export class NCardDescription {}
 
+/** Body of an `n-card`. */
 @Component({
   selector: 'n-card-content',
   standalone: true,
@@ -216,6 +226,7 @@ export class NCardDescription {}
 })
 export class NCardContent {}
 
+/** Actions or summary at the bottom of an `n-card`. */
 @Component({
   selector: 'n-card-footer',
   standalone: true,
@@ -236,6 +247,7 @@ export class NCardContent {}
 })
 export class NCardFooter {}
 
+/** Tinted tile for the icon of an `n-card`. */
 @Component({
   selector: 'n-card-icon',
   standalone: true,
@@ -285,9 +297,11 @@ export class NCardFooter {}
   ],
 })
 export class NCardIcon {
+  /** Accent color of the tile. */
   readonly accent = input<NCardAccent>('gemini');
 }
 
+/** Small line of metadata in an `n-card`. */
 @Component({
   selector: 'n-card-meta',
   standalone: true,
@@ -340,9 +354,14 @@ export class NCardIcon {
   ],
 })
 export class NCardMeta {
+  /** Accent color of the metadata. */
   readonly accent = input<NCardAccent>('primary');
 }
 
+/**
+ * Horizontal card for list entries. Compose it with the `n-card-row-*`
+ * components.
+ */
 @Component({
   selector: 'n-card-row',
   standalone: true,
@@ -447,7 +466,9 @@ export class NCardMeta {
   ],
 })
 export class NCardRow {
+  /** Border and emphasis of the row. */
   readonly variant = input<NCardRowVariant>('default');
+  /** Adds hover feedback to the row. */
   readonly interactive = input(true, { transform: booleanAttribute });
 
   isDefaultBorder(): boolean {
@@ -455,6 +476,7 @@ export class NCardRow {
   }
 }
 
+/** Leading avatar or icon of an `n-card-row`. */
 @Component({
   selector: 'n-card-row-avatar',
   standalone: true,
@@ -505,9 +527,11 @@ export class NCardRow {
   ],
 })
 export class NCardRowAvatar {
+  /** Accent color of the avatar. */
   readonly accent = input<NCardAccent>('primary');
 }
 
+/** Wraps the title and subtitle of an `n-card-row`. */
 @Component({
   selector: 'n-card-row-body',
   standalone: true,
@@ -531,6 +555,7 @@ export class NCardRowAvatar {
 })
 export class NCardRowBody {}
 
+/** Main text of an `n-card-row`. */
 @Component({
   selector: 'n-card-row-title',
   standalone: true,
@@ -549,6 +574,7 @@ export class NCardRowBody {}
 })
 export class NCardRowTitle {}
 
+/** Secondary text of an `n-card-row`. */
 @Component({
   selector: 'n-card-row-subtitle',
   standalone: true,
@@ -566,6 +592,7 @@ export class NCardRowTitle {}
 })
 export class NCardRowSubtitle {}
 
+/** Trailing content of an `n-card-row`, such as a badge or actions. */
 @Component({
   selector: 'n-card-row-trailing',
   standalone: true,

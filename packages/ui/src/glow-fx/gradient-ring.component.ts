@@ -1,5 +1,6 @@
 import { Component, input } from '@angular/core';
 
+/** Animated gradient ring around its content. */
 @Component({
   selector: 'n-gradient-ring',
   standalone: true,
@@ -104,8 +105,12 @@ import { Component, input } from '@angular/core';
   ],
 })
 export class NGradientRing {
+  /** Colors of the ring. */
   readonly variant = input<'gemini' | 'primary' | 'secondary' | 'cyan'>('gemini');
+  /** CSS diameter of the ring. */
   readonly size = input('80px');
+  /** CSS diameter of the content area. */
   readonly innerSize = input<string | undefined>(undefined);
+  /** CSS duration of one turn. */
   readonly duration = input('3s');
 }

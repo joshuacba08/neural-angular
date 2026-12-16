@@ -6,6 +6,7 @@ import { NIcon } from '../icon/icon.component.js';
 import { getMediaKindFromFile } from '../media/media-utils.js';
 import type { NMediaPreviewFit, NMediaPreviewKind, NMediaPreviewRatio } from './media-preview.types.js';
 
+/** Previews an image, video, audio or other file. */
 @Component({
   selector: 'n-media-preview',
   standalone: true,
@@ -173,20 +174,38 @@ import type { NMediaPreviewFit, NMediaPreviewKind, NMediaPreviewRatio } from './
 })
 export class NMediaPreview {
   protected readonly t = injectNeuralMessages();
+  /** URL of the file. */
   readonly src = input<string | undefined>(undefined);
+  /** Type of media. `auto` detects it from the file. */
   readonly kind = input<NMediaPreviewKind>('auto');
+  /** Alternative text for images. */
   readonly alt = input<string | undefined>(undefined);
+  /** Image shown before a video plays. */
   readonly poster = input<string | undefined>(undefined);
+  /** Title of the media. */
   readonly title = input<string | undefined>(undefined);
+  /** Text below the title. */
   readonly description = input<string | undefined>(undefined);
+  /** Whether the media fits inside the frame or covers it. */
   readonly fit = input<NMediaPreviewFit>('contain');
+  /** Aspect ratio of the frame. */
   readonly ratio = input<NMediaPreviewRatio>('video');
+  /** Shows the native playback controls. */
   readonly controls = input(true, { transform: booleanAttribute });
+  /** Mutes videos. */
   readonly muted = input(false, { transform: booleanAttribute });
+  /**
+   * Starts playing as soon as possible. Browsers usually require videos to be
+   * muted.
+   */
   readonly autoplay = input(false, { transform: booleanAttribute });
+  /** Repeats the video or audio. */
   readonly loop = input(false, { transform: booleanAttribute });
+  /** Icon name shown for files that cannot be previewed. */
   readonly icon = input('file-text');
+  /** Heading shown when there is no file. */
   readonly emptyTitle = input(this.t.noPreview);
+  /** Text shown below the heading when there is no file. */
   readonly emptyDescription = input(this.t.noPreviewDescription);
 
   readonly resolvedKind = computed<Exclude<NMediaPreviewKind, 'auto'>>(() => {

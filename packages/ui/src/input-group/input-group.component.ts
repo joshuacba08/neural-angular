@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 
+/** Joins fields, addons and buttons into one control. */
 @Component({
   selector: 'n-input-group',
   standalone: true,

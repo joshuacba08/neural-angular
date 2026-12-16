@@ -15,6 +15,7 @@ const COMMAND_PALETTE_ITEM_IDS = new InjectionToken(
   { providedIn: 'root', factory: () => ({ next: 0 }) },
 );
 
+/** One command of an `n-command-palette`. */
 @Component({
   selector: 'n-command-palette-item',
   standalone: true,
@@ -108,13 +109,20 @@ const COMMAND_PALETTE_ITEM_IDS = new InjectionToken(
 export class NCommandPaletteItem {
   readonly id = `n-command-palette-item-${inject(APP_ID)}-${++inject(COMMAND_PALETTE_ITEM_IDS).next}`;
 
+  /** Identifies the command in the emitted events. */
   readonly value = input.required<string>();
+  /** Text of the command, also used by the search. */
   readonly label = input.required<string>();
+  /** Secondary text of the command. */
   readonly description = input<string | undefined>(undefined);
+  /** Icon name shown before the label. */
   readonly icon = input<string | undefined>(undefined);
+  /** CSS color of the icon. */
   readonly iconColor = input<string | undefined>(undefined);
+  /** Keyboard shortcut to display. It does not register the shortcut. */
   readonly shortcut = input<string | undefined>(undefined);
 
+  /** Emitted when the user runs this command. */
   readonly trigger = output<{ value: string; label: string }>();
 
   readonly visible = signal(true);

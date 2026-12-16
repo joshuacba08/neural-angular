@@ -1,4 +1,6 @@
 import {
+  afterRenderEffect,
+  booleanAttribute,
   Component,
   computed,
   ContentChildren,
@@ -7,11 +9,14 @@ import {
   forwardRef,
   inject,
   input,
+  LOCALE_ID,
   model,
+  numberAttribute,
   output,
   QueryList,
   signal,
   TemplateRef,
+  viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
@@ -22,18 +27,45 @@ import { NIcon } from '../icon/icon.component.js';
 import { toCsv } from './to-csv.js';
 import type { NTableColumn, NTableDensity, NTableVariant, NTableSortEvent } from './table.types.js';
 
-type NTableRow = Record<string, any>;
-type NTableSelection = NTableRow | NTableRow[] | null;
+type NTableSelection<T> = T | T[] | null;
 
+/** Rows rendered before the size of the viewport is known, as on the server. */
+const INITIAL_VIRTUAL_ROWS = 20;
+/** Extra rows rendered above and below the viewport. */
+const VIRTUAL_OVERSCAN = 6;
+
+export interface NTemplateContext<T> {
+  $implicit: any;
+  row: T;
+}
+
+/**
+ * Names an `ng-template` so that its parent component can render it, such as a
+ * cell of `n-table`.
+ */
 @Directive({
   selector: '[nTemplate]',
   standalone: true,
 })
-export class NTemplate {
+export class NTemplate<T = any> {
+  /** Name of the template. */
   readonly name = input.required<string>({ alias: 'nTemplate' });
+  /** Rows of the table. Only used to infer the type of `let-row="row"`. */
+  readonly nTemplateOf = input<ReadonlyArray<T>>();
   constructor(public templateRef: TemplateRef<any>) {}
+
+  static ngTemplateContextGuard<T>(
+    _directive: NTemplate<T>,
+    _context: unknown,
+  ): _context is NTemplateContext<T> {
+    return true;
+  }
 }
 
+/**
+ * Data table with sorting, filtering, selection, expandable rows and
+ * pagination. Works with Angular forms.
+ */
 @Component({
   selector: 'n-table',
   standalone: true,
@@ -74,10 +106,22 @@ export class NTemplate {
         </div>
       }
       @if (data().length && columns().length) {
-        <div class="n-table__scroll" [style.max-height]="scrollHeight() || null">
-          <table>
+        <div
+          #viewport
+          class="n-table__scroll"
+          [class.n-table__scroll--virtual]="virtualized()"
+          [style.max-height]="scrollHeight() || null"
+          [attr.tabindex]="scrollHeight() ? 0 : null"
+          [attr.role]="scrollHeight() && ariaLabel() ? 'region' : null"
+          [attr.aria-label]="scrollHeight() && ariaLabel() ? ariaLabel() : null"
+          (scroll)="onScroll(viewport)"
+        >
+          <table
+            [attr.aria-label]="ariaLabel() || null"
+            [attr.aria-rowcount]="virtualized() ? processedData().length + 1 : null"
+          >
             <thead>
-              <tr>
+              <tr [attr.aria-rowindex]="virtualized() ? 1 : null">
                 @if (expandable()) {
                   <th scope="col" style="width: 38px;"></th>
                 }
@@ -135,8 +179,18 @@ export class NTemplate {
               </tr>
             </thead>
             <tbody>
-              @for (row of processedData(); track row[dataKey()]) {
-                <tr [class.sel]="isRowSelected(row)" (click)="onRowClick(row, $event)">
+              @if (spaceBefore() > 0) {
+                <tr class="n-table__spacer" aria-hidden="true">
+                  <td [attr.colspan]="columnCount()" [style.height.px]="spaceBefore()"></td>
+                </tr>
+              }
+              @for (row of renderedRows(); track rowKey(row); let index = $index) {
+                <tr
+                  [class.sel]="isRowSelected(row)"
+                  [style.height.px]="virtualized() ? virtualRowHeight() : null"
+                  [attr.aria-rowindex]="virtualized() ? range().start + index + 2 : null"
+                  (click)="onRowClick(row, $event)"
+                >
                   @if (expandable()) {
                     <td style="width: 38px; text-align: center;">
                       <button
@@ -156,7 +210,7 @@ export class NTemplate {
                       <input
                         type="checkbox"
                         class="n-table__checkbox"
-                        [attr.aria-label]="t.selectRow(row[dataKey()])"
+                        [attr.aria-label]="t.selectRow(rowLabel(row))"
                         [checked]="isRowSelected(row)"
                         [disabled]="selectionDisabled()"
                         (click)="$event.stopPropagation()"
@@ -170,7 +224,7 @@ export class NTemplate {
                       [class.n-table__cell--end]="column.align === 'end'"
                     >
                       @if (getCellTemplate(column.key)) {
-                        <ng-container *ngTemplateOutlet="getCellTemplate(column.key)!; context: { $implicit: row[column.key], row: row }"></ng-container>
+                        <ng-container *ngTemplateOutlet="getCellTemplate(column.key)!; context: { $implicit: fieldValue(row, column.key), row: row }"></ng-container>
                       } @else {
                         {{ cellValue(row, column) }}
                       }
@@ -179,11 +233,16 @@ export class NTemplate {
                 </tr>
                 @if (expandable() && isRowExpanded(row) && getCellTemplate('expansion')) {
                   <tr class="n-table__expansion-row">
-                    <td [attr.colspan]="columns().length + (selectionMode() ? 1 : 0) + 1">
+                    <td [attr.colspan]="columnCount()">
                       <ng-container *ngTemplateOutlet="getCellTemplate('expansion')!; context: { $implicit: row, row: row }"></ng-container>
                     </td>
                   </tr>
                 }
+              }
+              @if (spaceAfter() > 0) {
+                <tr class="n-table__spacer" aria-hidden="true">
+                  <td [attr.colspan]="columnCount()" [style.height.px]="spaceAfter()"></td>
+                </tr>
               }
             </tbody>
           </table>
@@ -332,6 +391,31 @@ export class NTemplate {
         font-size: var(--n-font-size-12, 12px);
       }
 
+      /* The row height is fixed, so the padding must not make rows taller. */
+      .n-table__scroll--virtual {
+        overflow-anchor: none;
+      }
+
+      .n-table__scroll--virtual tbody td {
+        padding-block: 0;
+      }
+
+      .n-table__spacer,
+      .n-table__spacer:hover td {
+        background: transparent;
+        cursor: default;
+      }
+
+      .n-table__spacer td {
+        padding: 0;
+        border: 0;
+      }
+
+      .n-table__scroll:focus-visible {
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: -2px;
+      }
+
       .n-table__cell--center {
         text-align: center;
       }
@@ -370,6 +454,14 @@ export class NTemplate {
         display: flex;
         align-items: center;
         gap: 6px;
+      }
+
+      .n-table__cell--center .n-table__header-content {
+        justify-content: center;
+      }
+
+      .n-table__cell--end .n-table__header-content {
+        justify-content: flex-end;
       }
 
       .n-table__sort-icon {
@@ -537,60 +629,117 @@ export class NTemplate {
     `,
   ],
 })
-export class NTable implements ControlValueAccessor {
+export class NTable<T extends object = any> implements ControlValueAccessor {
   protected readonly t = injectNeuralMessages();
-  readonly columns = input<ReadonlyArray<NTableColumn<NTableRow>>>([]);
-  readonly data = input<ReadonlyArray<NTableRow>>([]);
+  /** Column keys, labels, sortability, and alignment. */
+  readonly columns = input<ReadonlyArray<NTableColumn<T>>>([]);
+  /** Typed data records to render. */
+  readonly data = input<ReadonlyArray<T>>([]);
+  /** Accessible name of the table. */
+  readonly ariaLabel = input('');
+  /** Density spacing of the table cells. */
   readonly density = input<NTableDensity>('comfortable');
+  /** Visual variants of the table border. */
   readonly variant = input<NTableVariant>('default');
+  /** Heading shown when there are no rows. */
   readonly emptyTitle = input(this.t.emptyTable);
+  /** Text shown below the heading when there are no rows. */
   readonly emptyDescription = input(this.t.emptyTableDescription);
 
   // Sorting
+  /** Enables sorting indicators on columns by default. */
   readonly sortable = input(false);
+  /** Key of the sorted column. */
   readonly sortField = model<string | null>(null);
+  /** Direction of the sort. */
   readonly sortOrder = model<'asc' | 'desc' | null>(null);
+  /** Emitted with the column and direction when the user sorts. */
   readonly sort = output<NTableSortEvent>();
 
   // Selection
+  /** Row selection mode. */
   readonly selectionMode = input<'single' | 'multiple' | null>(null);
+  /** Selected row, or rows when `selectionMode` is `multiple`. */
   readonly selection = model<any[] | any>(null);
+  /** Property that identifies each row. */
   readonly dataKey = input<string>('id');
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly formSelection = signal<NTableSelection | undefined>(undefined);
+  private readonly formSelection = signal<NTableSelection<T> | undefined>(undefined);
   protected readonly selectionDisabled = signal(false);
-  private onChange: (value: NTableSelection) => void = () => {};
+  private onChange: (value: NTableSelection<T>) => void = () => {};
   private onTouched: () => void = () => {};
 
-  private readonly currentSelection = computed<NTableSelection>(() => {
+  private readonly currentSelection = computed<NTableSelection<T>>(() => {
     const selection = this.formSelection();
     return selection === undefined ? this.selection() ?? null : selection;
   });
 
   // Paginator & Enhanced Features
+  /** Splits the rows into pages. */
   readonly paginator = input(false);
+  /** Rows per page. */
   readonly rows = model<number>(10);
+  /** Index of the first row on the current page. */
   readonly first = model<number>(0);
+  /** Total number of rows when `data` holds only part of them. */
   readonly totalRecords = input<number | null>(null);
+  /** Page sizes that the user can choose. */
   readonly rowsPerPageOptions = input<number[]>([10, 25, 50]);
+  /** Word for the records in the pagination text, such as "jobs". */
   readonly paginatorLabel = input(this.t.items);
+  /** Shows a field that filters the rows by any column. */
   readonly globalFilter = input(false);
+  /** Text shown in the empty filter field. */
   readonly filterPlaceholder = input(this.t.searchRows);
+  /** Keeps the header visible while the rows scroll. */
   readonly stickyHeader = input(false);
+  /** CSS maximum height of the rows, after which they scroll. */
   readonly scrollHeight = input<string>('');
+  /** Lets each row expand to show the `expansion` template. */
   readonly expandable = input(false);
+
+  /**
+   * Renders only the rows in view. Needs `scrollHeight`, and every row is
+   * `virtualRowHeight` pixels tall. It has no effect on expandable tables,
+   * whose rows vary in height.
+   */
+  readonly virtualScroll = input(false, { transform: booleanAttribute });
+  /** Height of every row in pixels when `virtualScroll` is on. */
+  readonly virtualRowHeight = input(48, { transform: numberAttribute });
+
+  private readonly viewport = viewChild<ElementRef<HTMLElement>>('viewport');
+  private readonly viewportHeight = signal<number | null>(null);
+  private readonly scrollTop = signal(0);
+  private readonly collator = new Intl.Collator(inject(LOCALE_ID), {
+    numeric: true,
+  });
 
   protected readonly filterQuery = signal('');
   private readonly expandedRowKeys = signal<Set<unknown>>(new Set());
 
   @ContentChildren(NTemplate) templates?: QueryList<NTemplate>;
 
-  writeValue(value: NTableSelection | undefined): void {
+  constructor() {
+    afterRenderEffect((onCleanup) => {
+      const element = this.viewport()?.nativeElement;
+      if (!element || !this.virtualized()) {
+        return;
+      }
+      const observer = new ResizeObserver(() => {
+        this.viewportHeight.set(element.clientHeight);
+        this.scrollTop.set(element.scrollTop);
+      });
+      observer.observe(element);
+      onCleanup(() => observer.disconnect());
+    });
+  }
+
+  writeValue(value: NTableSelection<T> | undefined): void {
     this.formSelection.set(Array.isArray(value) ? [...value] : value ?? null);
   }
 
-  registerOnChange(onChange: (value: NTableSelection) => void): void {
+  registerOnChange(onChange: (value: NTableSelection<T>) => void): void {
     this.onChange = onChange;
   }
 
@@ -658,7 +807,7 @@ export class NTable implements ControlValueAccessor {
     const cols = this.columns();
     return list.filter((row) =>
       cols.some((col) =>
-        String(row[String(col.key)] ?? '')
+        String(this.fieldValue(row, col.key) ?? '')
           .toLowerCase()
           .includes(q),
       ),
@@ -673,8 +822,8 @@ export class NTable implements ControlValueAccessor {
     const order = this.sortOrder();
     if (field && order) {
       list.sort((a, b) => {
-        const valA = a[field];
-        const valB = b[field];
+        const valA = this.fieldValue(a, field);
+        const valB = this.fieldValue(b, field);
         if (valA === valB) {
           return 0;
         }
@@ -684,9 +833,7 @@ export class NTable implements ControlValueAccessor {
         if (valB === null || valB === undefined) {
           return -1;
         }
-        const comparison = String(valA).localeCompare(String(valB), undefined, {
-          numeric: true,
-        });
+        const comparison = this.compare(valA, valB);
         return order === 'asc' ? comparison : -comparison;
       });
     }
@@ -703,19 +850,117 @@ export class NTable implements ControlValueAccessor {
 
   readonly allSelected = computed(() => {
     const list = this.data();
-    if (!list.length) {
-      return false;
-    }
-    const sel = this.currentSelection();
-    if (!Array.isArray(sel)) {
-      return false;
-    }
-    return list.every((row) => this.isRowSelected(row));
+    return (
+      list.length > 0 &&
+      Array.isArray(this.currentSelection()) &&
+      list.every((row) => this.isRowSelected(row))
+    );
   });
 
+  private readonly selectedKeys = computed(() => {
+    const selection = this.currentSelection();
+    if (this.selectionMode() === 'multiple') {
+      return new Set(
+        Array.isArray(selection) ? selection.map((row) => this.rowKey(row)) : [],
+      );
+    }
+    return new Set(
+      selection !== null && !Array.isArray(selection)
+        ? [this.rowKey(selection)]
+        : [],
+    );
+  });
+
+  // Virtual scrolling
+  protected readonly virtualized = computed(
+    () => this.virtualScroll() && !!this.scrollHeight() && !this.expandable(),
+  );
+  private readonly rowHeight = computed(() =>
+    Math.max(1, this.virtualRowHeight()),
+  );
+  protected readonly range = computed(
+    () => {
+      const total = this.processedData().length;
+      if (!this.virtualized()) {
+        return { start: 0, end: total };
+      }
+      const height = this.viewportHeight();
+      if (height === null) {
+        return { start: 0, end: Math.min(total, INITIAL_VIRTUAL_ROWS) };
+      }
+      const visible = Math.ceil(height / this.rowHeight());
+      // Filtering can leave fewer rows than the scroll position assumes.
+      const first = Math.min(
+        Math.floor(this.scrollTop() / this.rowHeight()),
+        Math.max(0, total - visible),
+      );
+      return {
+        start: Math.max(0, first - VIRTUAL_OVERSCAN),
+        end: Math.min(total, first + visible + VIRTUAL_OVERSCAN),
+      };
+    },
+    { equal: (a, b) => a.start === b.start && a.end === b.end },
+  );
+  protected readonly renderedRows = computed(() => {
+    const rows = this.processedData();
+    const { start, end } = this.range();
+    return this.virtualized() ? rows.slice(start, end) : rows;
+  });
+  protected readonly spaceBefore = computed(
+    () => this.range().start * this.rowHeight(),
+  );
+  protected readonly spaceAfter = computed(
+    () => (this.processedData().length - this.range().end) * this.rowHeight(),
+  );
+  protected readonly columnCount = computed(
+    () =>
+      this.columns().length +
+      (this.selectionMode() ? 1 : 0) +
+      (this.expandable() ? 1 : 0),
+  );
+
+  protected onScroll(viewport: HTMLElement): void {
+    if (!this.virtualized()) {
+      return;
+    }
+    this.scrollTop.set(viewport.scrollTop);
+
+    // A focused control whose row leaves the DOM would drop focus on the page.
+    const focused = viewport.ownerDocument.activeElement;
+    const rowIndex = Number(
+      viewport.contains(focused)
+        ? focused?.closest('tbody tr')?.getAttribute('aria-rowindex')
+        : NaN,
+    );
+    const { start, end } = this.range();
+    if (rowIndex && (rowIndex - 2 < start || rowIndex - 2 >= end)) {
+      viewport.focus({ preventScroll: true });
+    }
+  }
+
+  protected fieldValue(row: T, key: string): unknown {
+    return (row as Record<string, unknown>)[key];
+  }
+
+  protected rowKey(row: T): unknown {
+    return this.fieldValue(row, this.dataKey());
+  }
+
+  protected rowLabel(row: T): string {
+    return String(this.rowKey(row));
+  }
+
+  private compare(a: unknown, b: unknown): number {
+    const numeric = (value: unknown) =>
+      typeof value === 'number' || value instanceof Date;
+    return numeric(a) && numeric(b)
+      ? Number(a) - Number(b)
+      : this.collator.compare(String(a), String(b));
+  }
+
   // Cell formatting helper
-  cellValue(row: NTableRow, column: NTableColumn<NTableRow>): string {
-    const value = row[String(column.key)];
+  cellValue(row: T, column: NTableColumn<T>): string {
+    const value = this.fieldValue(row, column.key);
 
     if (column.format) {
       return column.format(value, row);
@@ -729,12 +974,12 @@ export class NTable implements ControlValueAccessor {
   }
 
   // Header click handler for sorting
-  onHeaderClick(column: NTableColumn<NTableRow>): void {
+  onHeaderClick(column: NTableColumn<T>): void {
     if (!this.isColumnSortable(column)) {
       return;
     }
 
-    const field = String(column.key);
+    const field = column.key;
     let order: 'asc' | 'desc' = 'asc';
 
     if (this.sortField() === field) {
@@ -746,12 +991,12 @@ export class NTable implements ControlValueAccessor {
     this.sort.emit({ field, order });
   }
 
-  isColumnSortable(column: NTableColumn<NTableRow>): boolean {
+  isColumnSortable(column: NTableColumn<T>): boolean {
     return column.sortable ?? this.sortable();
   }
 
   // Row click handler for toggling selection
-  onRowClick(row: NTableRow, event: Event): void {
+  onRowClick(row: T, event: Event): void {
     if (!this.selectionMode()) {
       return;
     }
@@ -759,29 +1004,21 @@ export class NTable implements ControlValueAccessor {
   }
 
   // Selection helpers
-  isRowSelected(row: NTableRow): boolean {
-    const sel = this.currentSelection();
-    const key = this.dataKey();
-    const rowKey = row[key];
-
-    if (this.selectionMode() === 'multiple') {
-      return Array.isArray(sel) ? sel.some((item) => item[key] === rowKey) : false;
-    }
-    return sel !== null && !Array.isArray(sel) && sel[key] === rowKey;
+  isRowSelected(row: T): boolean {
+    return this.selectedKeys().has(this.rowKey(row));
   }
 
-  toggleRowSelection(row: NTableRow, event: Event): void {
+  toggleRowSelection(row: T, event: Event): void {
     event.stopPropagation();
     if (this.selectionDisabled()) {
       return;
     }
-    const key = this.dataKey();
-    const rowKey = row[key];
+    const rowKey = this.rowKey(row);
 
     if (this.selectionMode() === 'multiple') {
       const selection = this.currentSelection();
       const current = Array.isArray(selection) ? [...selection] : [];
-      const idx = current.findIndex((item) => item[key] === rowKey);
+      const idx = current.findIndex((item) => this.rowKey(item) === rowKey);
       if (idx === -1) {
         current.push(row);
       } else {
@@ -802,7 +1039,7 @@ export class NTable implements ControlValueAccessor {
     this.updateSelection(checked ? [...this.data()] : []);
   }
 
-  private updateSelection(selection: NTableSelection): void {
+  private updateSelection(selection: NTableSelection<T>): void {
     if (this.formSelection() !== undefined) {
       this.formSelection.set(selection);
       this.onChange(Array.isArray(selection) ? [...selection] : selection);
@@ -848,13 +1085,13 @@ export class NTable implements ControlValueAccessor {
     this.first.set(0);
   }
 
-  protected isRowExpanded(row: NTableRow): boolean {
-    return this.expandedRowKeys().has(row[this.dataKey()]);
+  protected isRowExpanded(row: T): boolean {
+    return this.expandedRowKeys().has(this.rowKey(row));
   }
 
-  protected toggleRowExpand(row: NTableRow, event: MouseEvent): void {
+  protected toggleRowExpand(row: T, event: MouseEvent): void {
     event.stopPropagation();
-    const key = row[this.dataKey()];
+    const key = this.rowKey(row);
     const next = new Set(this.expandedRowKeys());
     if (next.has(key)) {
       next.delete(key);
@@ -864,6 +1101,7 @@ export class NTable implements ControlValueAccessor {
     this.expandedRowKeys.set(next);
   }
 
+  /** Returns the filtered rows as RFC 4180 CSV. */
   exportCsv(): string {
     const cols = this.columns();
     return toCsv([

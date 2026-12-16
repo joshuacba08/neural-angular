@@ -36,6 +36,10 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
   factory: () => ({ next: 0 }),
 });
 
+/**
+ * Dropdown that selects one or several nodes of a tree. Works with Angular
+ * forms.
+ */
 @Component({
   selector: 'n-tree-select',
   standalone: true,
@@ -557,22 +561,38 @@ export class NTreeSelect<T = unknown> implements ControlValueAccessor {
   protected readonly t = injectNeuralMessages();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
+  /** Hierarchical tree nodes with unique key and label. */
   readonly options = input<NTreeSelectNode<T>[]>([]);
+  /** Visible label of the field. */
   readonly label = input('');
+  /** Text shown while the field is empty. */
   readonly placeholder = input(this.t.selectNode);
+  /** Single key or string[] multi-selection. */
   readonly selectionMode = input<NTreeSelectMode>('single');
+  /** Trigger display format in multiple mode. */
   readonly display = input<NTreeSelectDisplay>('comma');
+  /** Enables live subtree search input inside dropdown. */
   readonly filter = input(false);
+  /** Text shown in the empty filter field. */
   readonly filterPlaceholder = input(this.t.filterNodes);
+  /** Text shown when no node matches the filter. */
   readonly emptyMessage = input(this.t.noMatchingNodes);
+  /** Adds inline clear button. */
   readonly clearable = input(true);
+  /** Prevents interaction. */
   readonly disabled = input(false);
+  /** Help text below the field. */
   readonly hint = input('');
+  /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input('');
+  /** Opens the panel on first render. */
   readonly defaultOpen = input(false);
 
+  /** Key of the selected node, or keys when `selectionMode` is `multiple`. */
   readonly value = model<string | string[] | null>(null);
+  /** Emitted with the node that the user selects. */
   readonly nodeSelect = output<NTreeSelectNode<T>>();
+  /** Emitted with the node that the user deselects. */
   readonly nodeUnselect = output<NTreeSelectNode<T>>();
 
   protected readonly triggerId = `n-tree-select-${inject(APP_ID)}-${++inject(TREE_SELECT_IDS).next}`;

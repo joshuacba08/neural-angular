@@ -4,6 +4,7 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type { NBreadcrumbItem } from './breadcrumb.types.js';
 
+/** Trail of links from the root to the current page. */
 @Component({
   selector: 'n-breadcrumb',
   standalone: true,
@@ -180,9 +181,13 @@ import type { NBreadcrumbItem } from './breadcrumb.types.js';
 })
 export class NBreadcrumb {
   protected readonly t = injectNeuralMessages();
+  /** Ordered trail segments with label, icon, url, and disabled flags. */
   readonly items = input.required<NBreadcrumbItem[]>();
+  /** Divider between breadcrumb segments. */
   readonly separator = input<'chevron' | 'slash' | 'dot'>('chevron');
+  /** Applies a gradient to the text of the last item. */
   readonly activeGradient = input(false);
+  /** Emitted when an ancestor segment is clicked. */
   readonly itemClick = output<{ item: NBreadcrumbItem; index: number; event: Event }>();
 
   isNavigable(item: NBreadcrumbItem): boolean {

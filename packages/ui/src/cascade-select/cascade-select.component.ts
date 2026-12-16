@@ -28,6 +28,10 @@ const CASCADE_SELECT_IDS = new InjectionToken('Neural cascade select IDs', {
   factory: () => ({ next: 0 }),
 });
 
+/**
+ * Selects a value from nested options, one column per level. Works with Angular
+ * forms.
+ */
 @Component({
   selector: 'n-cascade-select',
   standalone: true,
@@ -399,19 +403,32 @@ export class NCascadeSelect<T = unknown> implements ControlValueAccessor {
   protected readonly t = injectNeuralMessages();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
+  /** Nested tree of cascade options. */
   readonly options = input<NCascadeOption<T>[]>([]);
+  /** Field label. */
   readonly label = input('');
+  /** Placeholder when no leaf is selected. */
   readonly placeholder = input(this.t.selectOption);
+  /** Trigger height density. */
   readonly size = input<'sm' | 'md' | 'lg'>('md');
+  /** Prevents interaction. */
   readonly disabled = input(false);
+  /** Shows inline clear action when a value is selected. */
   readonly clearable = input(true);
+  /** Displays full ancestor breadcrumb path in trigger. */
   readonly showPath = input(true);
+  /** Text between the levels of the displayed path. */
   readonly pathSeparator = input(' / ');
+  /** Help text below the field. */
   readonly hint = input('');
+  /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input('');
+  /** Opens the panel on first render. */
   readonly defaultOpen = input(false);
 
+  /** Value of the selected leaf option. */
   readonly value = model<T | null>(null);
+  /** Emits leaf value, option, and full ancestor path. */
   readonly selectionChange = output<NCascadeSelectChange<T> | null>();
 
   protected readonly triggerId = `n-cascade-${inject(APP_ID)}-${++inject(CASCADE_SELECT_IDS).next}`;

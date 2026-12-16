@@ -113,7 +113,6 @@ export interface ComponentEntry {
   scientificSpec?: ComponentScientificSpec;
   useCases?: ComponentUseCase[];
   doDontPairs?: ComponentDoDontPair[];
-  specs: ComponentSpecRow[];
   serviceApi?: ComponentServiceApi;
   comparison?: ComponentComparisonRow[];
   tokens: string[];
@@ -163,13 +162,6 @@ export const componentsCatalog: ComponentEntry[] = [
 <n-button variant="primary" size="md">Save changes</n-button>
 <n-button variant="outline">Preview</n-button>
 <n-button variant="primary" [loading]="isSaving">Deploying</n-button>`,
-    specs: [
-      { prop: 'variant', type: "'primary' | 'gemini' | 'accent' | 'danger' | 'outline' | 'tonal' | 'ghost' | 'secondary'", defaultVal: "'primary'", description: 'Visual emphasis level.' },
-      { prop: 'size', type: "'sm' | 'md' | 'lg' | 'xl'", defaultVal: "'md'", description: 'Control height (32px to 56px).' },
-      { prop: 'loading', type: 'boolean', defaultVal: 'false', description: 'Disables interaction, sets aria-busy, and renders spinner.' },
-      { prop: 'iconOnly', type: 'boolean', defaultVal: 'false', description: 'Circular 1:1 icon button mode (requires ariaLabel).' },
-      { prop: 'disabled', type: 'boolean', defaultVal: 'false', description: 'Native disabled button state.' },
-    ],
     tokens: ['--n-gradient-primary-secondary', '--n-gradient-gemini', '--n-color-primary', '--n-radius-full', '--n-duration-base'],
     classes: ['.n-button', '.n-button--primary', '.n-button--outline', '.n-button--loading', '.n-button--ico'],
     dos: ['Use one primary or gemini CTA per screen section to keep visual hierarchy clear.', 'Always supply ariaLabel when iconOnly is enabled.'],
@@ -234,15 +226,10 @@ export const componentsCatalog: ComponentEntry[] = [
 
 <n-split-button
   label="Deploy production"
-  [items]="deployActions"
-  (primaryClick)="deploy()"
+  variant="primary"
+  [model]="deployActions"
+  (click)="deploy()"
 />`,
-    specs: [
-      { prop: 'label', type: 'string', defaultVal: "''", description: 'Primary action button label.' },
-      { prop: 'items', type: 'NSplitButtonItem[]', defaultVal: '[]', description: 'Menu items rendered in the secondary overlay.' },
-      { prop: 'variant', type: "'primary' | 'secondary' | 'outline'", defaultVal: "'primary'", description: 'Visual treatment shared across both halves.' },
-      { prop: 'disabled', type: 'boolean', defaultVal: 'false', description: 'Disables both primary and menu trigger controls.' },
-    ],
     tokens: ['--n-color-primary', '--n-surface-2', '--n-border-1', '--n-radius-full'],
     classes: ['.n-split-button', '.n-split-button__primary', '.n-split-button__trigger', '.n-split-button__menu'],
     dos: ['Place the most frequent action on the main segment and infrequent variants in the menu.'],
@@ -271,18 +258,12 @@ export const componentsCatalog: ComponentEntry[] = [
       { label: 'Radial', id: 'actions-menus-speeddial--radial-up' },
     ],
     sourceDir: 'packages/ui/src/speed-dial',
-    usageCode: `import { NSpeedDial } from '@neuralangular/angular-ui';
+    usageCode: `import { NSpeedDial, NSpeedDialItem } from '@neuralangular/angular-ui';
 
-<n-speed-dial
-  [items]="quickActions"
-  direction="up"
-  ariaLabel="Quick actions"
-/>`,
-    specs: [
-      { prop: 'items', type: 'NSpeedDialItem[]', defaultVal: '[]', description: 'Action nodes shown when expanded.' },
-      { prop: 'direction', type: "'up' | 'down' | 'left' | 'right'", defaultVal: "'up'", description: 'Expansion direction relative to the FAB.' },
-      { prop: 'disabled', type: 'boolean', defaultVal: 'false', description: 'Prevents expanding the dial.' },
-    ],
+<n-speed-dial direction="up" ariaLabel="Quick actions">
+  <button n-speed-dial-item icon="upload" title="Upload" (clickItem)="upload()"></button>
+  <button n-speed-dial-item icon="trash-2" title="Delete" tone="danger" (clickItem)="remove()"></button>
+</n-speed-dial>`,
     tokens: ['--n-gradient-gemini', '--n-elevation-4', '--n-z-overlay', '--n-transition-spring'],
     classes: ['.n-speed-dial', '.n-speed-dial__fab', '.n-speed-dial__item'],
     dos: ['Limit speed dial items to 3–5 concise, high-frequency actions.'],
@@ -322,13 +303,6 @@ export const componentsCatalog: ComponentEntry[] = [
   hint="Used by provideNeuralServerRuntime"
   formControlName="origin"
 />`,
-    specs: [
-      { prop: 'label', type: 'string', defaultVal: 'undefined', description: 'Visible field label linked to the input.' },
-      { prop: 'type', type: "'text' | 'email' | 'url' | 'search' | 'tel' | 'password'", defaultVal: "'text'", description: 'Native HTML input type.' },
-      { prop: 'variant', type: "'default' | 'filled' | 'ghost'", defaultVal: "'default'", description: 'Field surface treatment.' },
-      { prop: 'size', type: "'sm' | 'md' | 'lg'", defaultVal: "'md'", description: 'Control height rhythm.' },
-      { prop: 'hint / error', type: 'string', defaultVal: 'undefined', description: 'Helper text or invalid feedback message.' },
-    ],
     tokens: ['--n-field-bg', '--n-field-border', '--n-field-border-focus', '--n-focus-ring', '--n-color-danger'],
     classes: ['.n-field', '.n-field__label', '.n-field__control', '.n-field--invalid', '.n-field--disabled'],
     dos: ['Pair formControlName with clear error messages below the field.', 'Use native input types (email, url, search) for mobile keyboard hints.'],
@@ -364,12 +338,6 @@ export const componentsCatalog: ComponentEntry[] = [
   [options]="cachePresets"
   formControlName="cache"
 />`,
-    specs: [
-      { prop: 'label', type: 'string', defaultVal: 'undefined', description: 'Visible label above the trigger.' },
-      { prop: 'options', type: 'NSelectOption[]', defaultVal: '[]', description: 'Selectable label/value entries.' },
-      { prop: 'placeholder', type: 'string', defaultVal: 'undefined', description: 'Text displayed when no value is chosen.' },
-      { prop: 'disabled', type: 'boolean', defaultVal: 'false', description: 'Prevents opening or changing value.' },
-    ],
     tokens: ['--n-field-bg', '--n-surface-3', '--n-overlay-panel-shadow', '--n-color-primary'],
     classes: ['.n-select', '.n-select__trigger', '.n-select__panel', '.n-select__option'],
     dos: ['Use NSelect for 5–15 mutually exclusive choices; use NRadioGroup for 2–4 visible options.'],
@@ -406,12 +374,6 @@ export const componentsCatalog: ComponentEntry[] = [
   label="Fail CI on neural-verify warnings (--strict)"
   formControlName="strict"
 />`,
-    specs: [
-      { prop: 'label', type: 'string (required)', defaultVal: '—', description: 'Visible label wrapped around the native checkbox.' },
-      { prop: 'checked', type: 'boolean', defaultVal: 'false', description: 'Checked state for standalone usage.' },
-      { prop: 'disabled', type: 'boolean', defaultVal: 'false', description: 'Disables interaction (synced with Angular Forms).' },
-      { prop: 'checkedChange', type: 'OutputEmitterRef<boolean>', defaultVal: '—', description: 'Emits updated boolean value on toggle.' },
-    ],
     tokens: ['--n-color-primary', '--n-text-1', '--n-text-2', '--n-space-2', '--n-font-size-14'],
     classes: ['.n-checkbox', '.n-checkbox__input', '.n-checkbox--disabled'],
     dos: ['Use checkboxes for independent boolean settings or multi-select option lists.'],
@@ -451,12 +413,6 @@ export const componentsCatalog: ComponentEntry[] = [
   ]"
   formControlName="runtime"
 />`,
-    specs: [
-      { prop: 'label', type: 'string (required)', defaultVal: '—', description: 'Rendered as semantic <legend> for the group.' },
-      { prop: 'options', type: 'readonly NRadioOption<T>[] (required)', defaultVal: '—', description: 'Typed choices supporting per-option disabled flag.' },
-      { prop: 'value', type: 'T | null', defaultVal: 'null', description: 'Currently selected value.' },
-      { prop: 'disabled', type: 'boolean', defaultVal: 'false', description: 'Disables the entire <fieldset>.' },
-    ],
     tokens: ['--n-color-primary', '--n-text-1', '--n-text-2', '--n-font-weight-semibold', '--n-space-2'],
     classes: ['.n-radio-group', '.n-radio-group__legend', '.n-radio-group__option', '.n-radio-group__input'],
     dos: ['Use when 2–5 mutually exclusive options benefit from immediate side-by-side visibility.'],
@@ -488,10 +444,6 @@ export const componentsCatalog: ComponentEntry[] = [
     usageCode: `import { NSwitch } from '@neuralangular/angular-ui';
 
 <n-switch formControlName="incrementalHydration" />`,
-    specs: [
-      { prop: 'checked', type: 'boolean', defaultVal: 'false', description: 'Active on/off toggle state.' },
-      { prop: 'disabled', type: 'boolean', defaultVal: 'false', description: 'Prevents toggling.' },
-    ],
     tokens: ['--n-gradient-primary-secondary', '--n-surface-3', '--n-transition-fast'],
     classes: ['.n-switch', '.n-switch--checked', '.n-switch--disabled'],
     dos: ['Use switches for settings that take effect immediately without a submit button.'],
@@ -523,11 +475,6 @@ export const componentsCatalog: ComponentEntry[] = [
     usageCode: `import { NDatePicker } from '@neuralangular/angular-ui';
 
 <n-datepicker label="Release Window" formControlName="releaseDate" />`,
-    specs: [
-      { prop: 'label', type: 'string', defaultVal: 'undefined', description: 'Visible field label.' },
-      { prop: 'mode', type: "'single' | 'range'", defaultVal: "'single'", description: 'Single date or start/end range selection.' },
-      { prop: 'disabled', type: 'boolean', defaultVal: 'false', description: 'Disables calendar trigger and input.' },
-    ],
     tokens: ['--n-color-primary', '--n-surface-2', '--n-radius-md', '--n-border-1'],
     classes: ['.n-datepicker', '.n-datepicker__calendar', '.n-datepicker__day--today', '.n-datepicker__day--range'],
     dos: ['Clearly distinguish today and active range endpoints inside dense scheduling views.'],
@@ -571,13 +518,6 @@ this.confirmationService.confirm({
   acceptLabel: 'Delete',
   accept: () => this.deleteWorkspace(),
 });`,
-    specs: [
-      { prop: 'visible', type: 'ModelSignal<boolean>', defaultVal: 'false', description: 'Optional two-way declarative open state.' },
-      { prop: 'key', type: 'string | undefined', defaultVal: 'undefined', description: 'Matches targeted confirmation requests from NConfirmationService.' },
-      { prop: 'severity', type: "'info' | 'warning' | 'danger' | 'success'", defaultVal: "'info'", description: 'Controls badge icon tone and default accept button variant.' },
-      { prop: 'position', type: 'NConfirmDialogPosition (9 positions)', defaultVal: "'center'", description: 'CDK global viewport anchor position.' },
-      { prop: 'acceptLabel / rejectLabel', type: 'string', defaultVal: "'Confirm' / 'Cancel'", description: 'Action labels rendered inside the footer.' },
-    ],
     tokens: ['--n-overlay-panel-bg', '--n-overlay-panel-border', '--n-overlay-backdrop-bg', '--n-color-danger', '--n-z-modal'],
     classes: ['.n-confirm-dialog', '.n-confirm-dialog--danger', '.n-confirm-dialog__badge', '.n-confirm-dialog__footer'],
     dos: ['Use severity="danger" for irreversible actions so the accept button uses destructive contrast.', 'Keep confirmation messages concise and explicit about consequences.'],
@@ -605,7 +545,7 @@ this.confirmationService.confirm({
       { label: 'Interactive Trigger', id: 'overlay-confirm-popup--basic' },
     ],
     sourceDir: 'packages/ui/src/confirm-popup',
-    usageCode: `import { NConfirmPopup, NConfirmationService } from '@neuralangular/angular-ui';
+    usageCode: `import { NButton, NConfirmPopup, NConfirmationService } from '@neuralangular/angular-ui';
 
 // Template
 <n-button variant="danger" (click)="confirmRevoke($event)">Revoke key</n-button>
@@ -619,12 +559,6 @@ this.confirmationService.confirm({
   severity: 'danger',
   accept: () => this.revoke(),
 });`,
-    specs: [
-      { prop: 'key', type: 'string | undefined', defaultVal: 'undefined', description: 'Optional key to isolate multiple popup instances.' },
-      { prop: 'position', type: "'top' | 'bottom' | 'left' | 'right'", defaultVal: "'bottom'", description: 'Preferred connected placement with automatic viewport flip.' },
-      { prop: 'severity', type: "'info' | 'warning' | 'danger' | 'success'", defaultVal: "'warning'", description: 'Severity icon and accept button styling.' },
-      { prop: 'dismissable', type: 'boolean', defaultVal: 'true', description: 'Closes popup when clicking outside.' },
-    ],
     tokens: ['--n-overlay-panel-bg', '--n-overlay-panel-border', '--n-overlay-panel-shadow', '--n-color-warning'],
     classes: ['.n-confirm-popup', '.n-confirm-popup__content', '.n-confirm-popup__actions'],
     dos: ['Use ConfirmPopup for inline table row deletes or compact toolbar actions without dimming the whole page.'],
@@ -667,14 +601,6 @@ this.confirmationService.confirm({
     <n-button variant="primary" (click)="save()">Save</n-button>
   </div>
 </n-dialog>`,
-    specs: [
-      { prop: 'visible', type: 'ModelSignal<boolean>', defaultVal: 'false', description: 'Two-way bound open state for declarative usage.' },
-      { prop: 'header / description', type: 'string', defaultVal: 'undefined', description: 'Accessible heading and subtitle in the dialog header.' },
-      { prop: 'size', type: "'sm' | 'md' | 'lg' | 'xl' | 'fullscreen'", defaultVal: "'md'", description: 'Maps to --n-dialog-width-* tokens.' },
-      { prop: 'position', type: 'NDialogPosition (9 positions)', defaultVal: "'center'", description: 'Global CDK overlay anchor.' },
-      { prop: 'maximizable', type: 'boolean', defaultVal: 'false', description: 'Adds fullscreen toggle button to the header.' },
-      { prop: 'modal / dismissableMask', type: 'boolean', defaultVal: 'true / true', description: 'Controls backdrop scrim, scroll blocking, and mask dismissal.' },
-    ],
     tokens: ['--n-overlay-panel-bg', '--n-overlay-backdrop-bg', '--n-dialog-width-md', '--n-z-modal'],
     classes: ['.n-dialog', '.n-dialog--fullscreen', '.n-dialog__header', '.n-dialog__content', '.n-dialog__footer-slot'],
     dos: ['Use declarative <n-dialog [(visible)]> when modal state belongs directly to the parent template.'],
@@ -696,7 +622,7 @@ this.confirmationService.confirm({
         doDetail: 'Pair a muted secondary Cancel action with a single primary Save/Apply verb.',
         dontTitle: 'Nest a second dialog on top of an open dialog',
         dontDetail: 'Stacked modals break spatial orientation and trap Escape key expectations.',
-        codeGood: '<n-dialog [(visible)]="open" size="md"><n-stepper ... /></n-dialog>',
+        codeGood: '<n-dialog [(visible)]="open" size="md"><n-stepper [activeStep]="step()">...</n-stepper></n-dialog>',
         codeBad: '<n-dialog [(visible)]="a"><n-dialog [(visible)]="b" /></n-dialog>',
       },
     ],
@@ -735,12 +661,6 @@ this.confirmationService.confirm({
     <n-button variant="primary" (click)="inspectorOpen = false">Done</n-button>
   </div>
 </n-drawer>`,
-    specs: [
-      { prop: 'visible', type: 'ModelSignal<boolean>', defaultVal: 'false', description: 'Two-way bound open state for declarative drawers.' },
-      { prop: 'position', type: "'left' | 'right' | 'top' | 'bottom' | 'full'", defaultVal: "'right'", description: 'Viewport edge or full-screen overlay mode.' },
-      { prop: 'size', type: "'sm' | 'md' | 'lg' | 'xl'", defaultVal: "'md'", description: 'Maps to --n-drawer-width-* tokens (320px to 720px).' },
-      { prop: 'modal / closable / dismissableMask', type: 'boolean', defaultVal: 'true', description: 'Controls backdrop scrim, close button, and mask dismissal.' },
-    ],
     tokens: ['--n-overlay-panel-bg', '--n-drawer-width-md', '--n-z-modal', '--n-elevation-5'],
     classes: ['.n-drawer', '.n-drawer--left', '.n-drawer--top', '.n-drawer--bottom', '.n-drawer--full'],
     dos: ['Use drawers for secondary inspection, multi-field filters, or navigation without losing page context.'],
@@ -780,12 +700,16 @@ const ref = this.dynamicDialog.open<RegionInput, RegionChoice>(
 );
 
 ref.afterClosed().subscribe((choice) => { /* strongly typed result */ });`,
-    specs: [
-      { prop: 'open(component, config)', type: 'NDynamicDialogRef<TResult>', defaultVal: '—', description: 'Mounts a standalone Angular component or TemplateRef into CDK Overlay.' },
-      { prop: 'N_DYNAMIC_DIALOG_DATA', type: 'InjectionToken<TData>', defaultVal: '—', description: 'Injected inside the dynamic component to read typed config.data.' },
-      { prop: 'NDynamicDialogRef', type: 'Class<TResult>', defaultVal: '—', description: 'Provides close(result?) and single-emit afterClosed() Observable.' },
-      { prop: 'config', type: 'NDynamicDialogConfig<TData>', defaultVal: '{}', description: 'Supports header, description, size, position, modal, maximizable, closable.' },
-    ],
+    serviceApi: {
+      name: 'NDynamicDialogService',
+      description: 'Opens a component or template in a dialog and returns a typed reference to it.',
+      methods: [
+        { prop: 'open(component, config)', type: 'NDynamicDialogRef<TResult>', defaultVal: '—', description: 'Mounts a standalone Angular component or TemplateRef into CDK Overlay.' },
+        { prop: 'N_DYNAMIC_DIALOG_DATA', type: 'InjectionToken<TData>', defaultVal: '—', description: 'Injected inside the dynamic component to read typed config.data.' },
+        { prop: 'NDynamicDialogRef', type: 'Class<TResult>', defaultVal: '—', description: 'Provides close(result?) and single-emit afterClosed() Observable.' },
+        { prop: 'config', type: 'NDynamicDialogConfig<TData>', defaultVal: '{}', description: 'Supports header, description, size, position, modal, maximizable, closable.' },
+      ],
+    },
     tokens: ['--n-dialog-width-md', '--n-overlay-panel-bg', '--n-overlay-panel-border', '--n-overlay-backdrop-bg'],
     classes: ['.n-dialog-overlay-panel', '.n-dialog', '.n-overlay-backdrop'],
     dos: ['Use DynamicDialog when reusable modal workflows are triggered from services, menus, or deep table actions.'],
@@ -820,12 +744,6 @@ ref.afterClosed().subscribe((choice) => { /* strongly typed result */ });`,
 <n-popover #op position="bottom" [showCloseIcon]="true">
   <p>Streaming SSR · SWR 300s · Strict CSP Nonce</p>
 </n-popover>`,
-    specs: [
-      { prop: 'toggle(event) / show(event) / hide()', type: 'Method', defaultVal: '—', description: 'Imperative methods on <n-popover #op> to anchor and toggle visibility.' },
-      { prop: 'position / nPopoverPosition', type: "'top' | 'bottom' | 'left' | 'right'", defaultVal: "'bottom'", description: 'Connected overlay placement with viewport push.' },
-      { prop: 'dismissable / showCloseIcon', type: 'boolean', defaultVal: 'true / false', description: 'Controls click-outside dismissal and optional close button.' },
-      { prop: 'nPopoverTrigger', type: "'click' | 'hover' | 'focus'", defaultVal: "'click'", description: 'Trigger event when using the [nPopover] attribute directive.' },
-    ],
     tokens: ['--n-popover-bg', '--n-overlay-panel-border', '--n-overlay-panel-shadow', '--n-text-1'],
     classes: ['.n-popover', '.n-popover--declarative', '.n-popover__close', '.n-popover-overlay-panel'],
     dos: ['Use Popover for rich contextual inspection, quick filters, or share panels anchored to a button.'],
@@ -861,13 +779,6 @@ ref.afterClosed().subscribe((choice) => { /* strongly typed result */ });`,
 >
   Purge cache
 </n-button>`,
-    specs: [
-      { prop: 'nTooltip', type: 'string', defaultVal: "''", description: 'Text content displayed inside the tooltip bubble.' },
-      { prop: 'nTooltipPosition', type: "'top' | 'bottom' | 'left' | 'right'", defaultVal: "'top'", description: 'Preferred placement and arrow direction.' },
-      { prop: 'nTooltipEvent', type: "'both' | 'hover' | 'focus'", defaultVal: "'both'", description: 'Interaction trigger mode (use focus for form inputs).' },
-      { prop: 'nTooltipShowDelay / nTooltipHideDelay', type: 'number (ms)', defaultVal: '120 / 80', description: 'Debounce timing before attaching or detaching overlay.' },
-      { prop: 'nTooltipDisabled', type: 'boolean', defaultVal: 'false', description: 'Suppresses tooltip display when true.' },
-    ],
     tokens: ['--n-tooltip-bg', '--n-border-2', '--n-text-1'],
     classes: ['.n-tooltip', '.n-tooltip--top', '.n-tooltip--bottom', '.n-tooltip__arrow'],
     dos: ['Keep tooltip copy short (under 10 words) and supplemental rather than essential.'],
@@ -966,17 +877,6 @@ ref.afterClosed().subscribe((choice) => { /* strongly typed result */ });`,
   High-contrast announcement without icon
 </n-message>`,
       },
-    ],
-    specs: [
-      { prop: 'severity', type: "'success' | 'info' | 'warn' | 'error' | 'secondary' | 'contrast' | 'warning' | 'danger'", defaultVal: "'info'", description: 'Semantic visual tone and ARIA urgency (warn/error use role="alert").' },
-      { prop: 'variant', type: "'filled' | 'outlined' | 'simple'", defaultVal: "'filled'", description: 'Surface treatment: tonal fill, border-only outline, or borderless inline text.' },
-      { prop: 'size', type: "'small' | 'normal' | 'large' | 'sm' | 'md' | 'lg'", defaultVal: "'normal'", description: 'Padding, typography scale, and icon dimension.' },
-      { prop: 'text', type: 'string | undefined', defaultVal: 'undefined', description: 'Optional plain-text content (alternative to projected <ng-content>).' },
-      { prop: 'icon', type: 'NIconName | undefined', defaultVal: 'auto by severity', description: 'Overrides the default Lucide icon (circle-check, info, alert-circle, circle-x).' },
-      { prop: 'showIcon', type: 'boolean', defaultVal: 'true', description: 'Shows or hides the leading severity icon.' },
-      { prop: 'closable', type: 'boolean', defaultVal: 'false', description: 'Displays a dismiss button that plays exit animation and emits (close).' },
-      { prop: 'life', type: 'number | undefined', defaultVal: 'undefined', description: 'Optional auto-dismiss timeout in milliseconds (runs only in browser).' },
-      { prop: 'close', type: 'OutputEmitterRef<void>', defaultVal: '—', description: 'Emitted after the message completes its exit animation.' },
     ],
     comparison: [
       { component: 'NMessage', bestFor: 'Inline form validation, section hints, compact status rows', blocking: 'No (in-flow)', persistence: 'Static, closable, or timed via life' },
@@ -1124,15 +1024,6 @@ toast.error('Rate limit exceeded on /api/chat.', {
 });`,
       },
     ],
-    specs: [
-      { prop: 'position', type: "'top-right' | 'top-left' | 'top-center' | 'bottom-right' | 'bottom-left' | 'bottom-center' | 'center'", defaultVal: "'top-right'", description: 'Viewport corner or edge anchor (also controls directional slide-in animation).' },
-      { prop: 'key', type: 'string | undefined', defaultVal: 'undefined', description: 'Filters NMessageService messages targeting this specific container.' },
-      { prop: 'life', type: 'number (ms)', defaultVal: '3000', description: 'Default auto-dismiss timeout unless overridden per message or sticky: true.' },
-      { prop: 'closable', type: 'boolean', defaultVal: 'true', description: 'Displays close button on each toast item.' },
-      { prop: 'preventOpenDuplicates', type: 'boolean', defaultVal: 'false', description: 'Ignores incoming messages matching an already-open toast severity, summary, and detail.' },
-      { prop: 'baseZIndex', type: 'number', defaultVal: '0 (uses --n-z-toast: 500)', description: 'Optional explicit z-index override for custom stacking contexts.' },
-      { prop: 'onClose', type: 'OutputEmitterRef<NToastMessage>', defaultVal: '—', description: 'Emitted after a toast finishes its exit animation.' },
-    ],
     serviceApi: {
       name: 'NMessageService & NToastService',
       description: 'Use NMessageService with declarative <n-toast /> (PrimeNG pattern) or NToastService for zero-template CDK overlay notifications.',
@@ -1213,13 +1104,6 @@ toast.error('Rate limit exceeded on /api/chat.', {
 </n-accordion>`,
       },
     ],
-    specs: [
-      { prop: 'multiple', type: 'boolean', defaultVal: 'false', description: 'Allows more than one NAccordionTab to remain open concurrently.' },
-      { prop: 'header (NAccordionTab)', type: 'string', defaultVal: "''", description: 'Section header title inside the collapsible trigger.' },
-      { prop: 'icon (NAccordionTab)', type: 'NIconName | undefined', defaultVal: 'undefined', description: 'Optional leading Lucide icon.' },
-      { prop: 'selected (NAccordionTab)', type: 'boolean', defaultVal: 'false', description: 'Initial or controlled expanded state of the tab.' },
-      { prop: 'disabled (NAccordionTab)', type: 'boolean', defaultVal: 'false', description: 'Prevents toggling the section.' },
-    ],
     tokens: ['--n-surface-1', '--n-border-subtle', '--n-radius-lg', '--n-text-1', '--n-text-2'],
     classes: ['.n-accordion', '.n-accordion-tab', '.n-accordion-tab--selected'],
     dos: ['Use Accordions to progressively disclose dense documentation, FAQs, or inspector groups.'],
@@ -1258,10 +1142,6 @@ toast.error('Rate limit exceeded on /api/chat.', {
     <n-button variant="primary" size="sm">Inspect report</n-button>
   </n-card-footer>
 </n-card>`,
-    specs: [
-      { prop: 'variant', type: "'default' | 'primary' | 'accent' | 'flat'", defaultVal: "'default'", description: 'Surface and border emphasis.' },
-      { prop: 'interactive', type: 'boolean', defaultVal: 'false', description: 'Enables hover elevation and gradient border shift.' },
-    ],
     tokens: ['--n-surface-1', '--n-surface-2', '--n-border-1', '--n-gradient-border', '--n-radius-lg'],
     classes: ['.n-card', '.n-card--interactive', '.n-card__header', '.n-card__content', '.n-card__footer'],
     dos: ['Group related metadata, status, and actions into one scannable card surface.'],
@@ -1307,11 +1187,6 @@ toast.error('Rate limit exceeded on /api/chat.', {
   <div style="flex:1">Edge Prerender Asset</div>
 </div>`,
       },
-    ],
-    specs: [
-      { prop: 'layout', type: "'horizontal' | 'vertical'", defaultVal: "'horizontal'", description: 'Divider orientation and ARIA aria-orientation value.' },
-      { prop: 'type', type: "'solid' | 'dashed' | 'dotted'", defaultVal: "'solid'", description: 'CSS border stroke style.' },
-      { prop: 'align', type: "'left' | 'center' | 'right' | 'top' | 'bottom'", defaultVal: "'center'", description: 'Position of projected content along the divider.' },
     ],
     tokens: ['--n-border-1', '--n-text-3', '--n-space-4'],
     classes: ['.n-divider', '.n-divider--horizontal', '.n-divider--vertical', '.n-divider--dashed', '.n-divider--dotted', '.n-divider__content'],
@@ -1359,13 +1234,6 @@ toast.error('Rate limit exceeded on /api/chat.', {
 </n-fieldset>`,
       },
     ],
-    specs: [
-      { prop: 'legend', type: 'string | undefined', defaultVal: 'undefined', description: 'Text caption rendered inside the native <legend> pill.' },
-      { prop: 'icon', type: 'NIconName | undefined', defaultVal: 'undefined', description: 'Optional Lucide icon displayed next to the legend.' },
-      { prop: 'toggleable', type: 'boolean', defaultVal: 'false', description: 'Turns the legend into an accessible collapse/expand button.' },
-      { prop: 'collapsed', type: 'ModelSignal<boolean>', defaultVal: 'false', description: 'Two-way bound collapsed state.' },
-      { prop: 'afterToggle', type: 'OutputEmitterRef<boolean>', defaultVal: '—', description: 'Emits the new collapsed boolean on toggle.' },
-    ],
     tokens: ['--n-surface-1', '--n-surface-2', '--n-border-1', '--n-color-primary', '--n-transition-base'],
     classes: ['.n-fieldset', '.n-fieldset--toggleable', '.n-fieldset--collapsed', '.n-fieldset__legend', '.n-fieldset__toggle'],
     dos: ['Use NFieldset to group related form inputs or policy sections that benefit from a clear semantic legend.'],
@@ -1409,14 +1277,6 @@ toast.error('Rate limit exceeded on /api/chat.', {
     <n-button variant="primary" size="sm">Sync manifest</n-button>
   </div>
 </n-panel>`,
-    specs: [
-      { prop: 'header / subheader', type: 'string | undefined', defaultVal: 'undefined', description: 'Title and subtitle rendered in the panel header.' },
-      { prop: 'icon', type: 'NIconName | undefined', defaultVal: 'undefined', description: 'Optional leading Lucide icon rendered in a tinted badge.' },
-      { prop: 'variant', type: "'default' | 'outlined' | 'elevated'", defaultVal: "'default'", description: 'Surface elevation and border emphasis.' },
-      { prop: 'toggleable', type: 'boolean', defaultVal: 'false', description: 'Renders a header chevron button to smoothly collapse the panel.' },
-      { prop: 'collapsed', type: 'ModelSignal<boolean>', defaultVal: 'false', description: 'Two-way bound collapsed state.' },
-      { prop: 'afterToggle', type: 'OutputEmitterRef<boolean>', defaultVal: '—', description: 'Emits the updated collapsed boolean.' },
-    ],
     comparison: [
       { component: 'NPanel', bestFor: 'Collapsible sections with header toolbars, subheaders, and footers', blocking: 'No', persistence: 'Collapsible in-flow' },
       { component: 'NCard', bestFor: 'Dashboard tiles, summary surfaces, and interactive grid cards', blocking: 'No', persistence: 'Always visible' },
@@ -1470,13 +1330,6 @@ toast.error('Rate limit exceeded on /api/chat.', {
 </n-scroll-area>`,
       },
     ],
-    specs: [
-      { prop: 'orientation', type: "'vertical' | 'horizontal' | 'both'", defaultVal: "'vertical'", description: 'Controls overflow-x and overflow-y axes.' },
-      { prop: 'height / maxHeight / width', type: 'string | undefined', defaultVal: 'undefined', description: 'Explicit CSS viewport dimensions (e.g. "240px", "50vh").' },
-      { prop: 'scrollbarSize', type: "'thin' | 'md'", defaultVal: "'thin'", description: 'Scrollbar track width (6px or 10px).' },
-      { prop: 'bordered / padded', type: 'boolean', defaultVal: 'true / true', description: 'Toggles container border and inner spacing.' },
-      { prop: 'ariaLabel', type: 'string', defaultVal: "'Scrollable content'", description: 'Accessible label for role="region".' },
-    ],
     tokens: ['--n-surface-1', '--n-border-1', '--n-color-primary-bright', '--n-focus-ring', '--n-radius-lg'],
     classes: ['.n-scroll-area', '.n-scroll-area--vertical', '.n-scroll-area--horizontal', '.n-scroll-area--both', '.n-scroll-area--md'],
     dos: ['Always provide a descriptive ariaLabel when wrapping logs, tables, or long lists in NScrollArea.'],
@@ -1528,14 +1381,6 @@ toast.error('Rate limit exceeded on /api/chat.', {
 </n-splitter>`,
       },
     ],
-    specs: [
-      { prop: 'layout', type: "'horizontal' | 'vertical'", defaultVal: "'horizontal'", description: 'Split axis and gutter cursor direction.' },
-      { prop: 'size', type: 'ModelSignal<number>', defaultVal: '50', description: 'Two-way bound percentage size of the first pane.' },
-      { prop: 'minSize / maxSize', type: 'number (%)', defaultVal: '15 / 85', description: 'Clamped minimum and maximum percentage bounds.' },
-      { prop: 'gutterSize', type: 'number (px)', defaultVal: '6', description: 'Interactive drag handle thickness in pixels.' },
-      { prop: 'step', type: 'number (%)', defaultVal: '5', description: 'Percentage increment when resizing with keyboard arrows.' },
-      { prop: 'resizeEnd', type: 'OutputEmitterRef<NSplitterResizeEvent>', defaultVal: '—', description: 'Emits { sizes: [first, second] } after drag or keyboard resize.' },
-    ],
     tokens: ['--n-surface-1', '--n-border-1', '--n-color-primary-bright', '--n-radius-lg'],
     classes: ['.n-splitter', '.n-splitter--horizontal', '.n-splitter--vertical', '.n-splitter--dragging', '.n-splitter__gutter'],
     dos: ['Set sensible minSize/maxSize bounds so panes never collapse into unreadable slivers.'],
@@ -1577,11 +1422,6 @@ toast.error('Rate limit exceeded on /api/chat.', {
     <p>Ship to Vercel Build Output v3.</p>
   </n-step>
 </n-stepper>`,
-    specs: [
-      { prop: 'activeStep', type: 'number', defaultVal: '0', description: 'Zero-based index of the active step.' },
-      { prop: 'label (NStep)', type: 'string', defaultVal: "''", description: 'Step caption rendered below the progress circle.' },
-      { prop: 'icon / activeIcon / completedIcon (NStep)', type: 'NIconName', defaultVal: 'per step', description: 'Lucide icons shown for upcoming, active, and completed states.' },
-    ],
     tokens: ['--n-color-success', '--n-progress-fill-primary', '--n-surface-2', '--n-gradient-border-primary'],
     classes: ['.n-stepper', '.n-stepper__step--completed', '.n-stepper__step--active', '.n-stepper__connector', '.n-stepper__content'],
     dos: ['Use NStepper for linear multi-step onboarding, deployment wizards, or AI pipeline stages.'],
@@ -1633,13 +1473,6 @@ toast.error('Rate limit exceeded on /api/chat.', {
 </n-tabs>`,
       },
     ],
-    specs: [
-      { prop: 'value', type: 'string', defaultVal: "''", description: 'Selected tab key (or bound via formControlName).' },
-      { prop: 'variant', type: "'line' | 'pill'", defaultVal: "'line'", description: 'Bottom indicator underline or floating pill bar.' },
-      { prop: 'size', type: "'sm' | 'md'", defaultVal: "'md'", description: 'Tab button height (34px or 40px).' },
-      { prop: 'valueChange', type: 'OutputEmitterRef<string>', defaultVal: '—', description: 'Emitted when the user activates a tab item.' },
-      { prop: 'label / icon / badge / disabled (NTabItem)', type: 'inputs', defaultVal: '—', description: 'Per-tab label, Lucide icon, count badge, and disabled state.' },
-    ],
     tokens: ['--n-color-primary-bright', '--n-gradient-primary-secondary', '--n-surface-2', '--n-border-1'],
     classes: ['.n-tabs', '.n-tabs--pill', '.n-tab-item', '.n-tab-item--selected', '.n-tab-panel'],
     dos: ['Keep tab labels concise (1–2 words) so tabs stay single-line without awkward wrapping.'],
@@ -1680,11 +1513,6 @@ toast.error('Rate limit exceeded on /api/chat.', {
     <n-button variant="primary" size="sm">Deploy</n-button>
   </div>
 </n-toolbar>`,
-    specs: [
-      { prop: 'density', type: "'comfortable' | 'compact'", defaultVal: "'comfortable'", description: 'Header height preset (52px vs 48px).' },
-      { prop: 'bordered', type: 'boolean', defaultVal: 'true', description: 'Displays a subtle bottom hairline divider.' },
-      { prop: 'sticky', type: 'boolean', defaultVal: 'false', description: 'Sticks the toolbar to the viewport top using --n-z-sticky.' },
-    ],
     tokens: ['--n-toolbar-bg', '--n-toolbar-border', '--n-z-sticky', '--n-space-5'],
     classes: ['.n-toolbar', '.n-toolbar--compact', '.n-toolbar--bordered', '.n-toolbar--sticky', '.n-toolbar__start', '.n-toolbar__center', '.n-toolbar__end'],
     dos: ['Group creation/navigation controls in [nToolbarStart], title/status in [nToolbarCenter], and primary CTA in [nToolbarEnd].'],
@@ -1721,12 +1549,6 @@ items: NBreadcrumbItem[] = [
 ];
 
 <n-breadcrumb [items]="items" separator="chevron" [activeGradient]="true" />`,
-    specs: [
-      { prop: 'items', type: 'NBreadcrumbItem[] (required)', defaultVal: '—', description: 'Ordered trail segments with label, icon, url, and disabled flags.' },
-      { prop: 'separator', type: "'chevron' | 'slash' | 'dot'", defaultVal: "'chevron'", description: 'Visual divider rendered between ancestor segments.' },
-      { prop: 'activeGradient', type: 'boolean', defaultVal: 'false', description: 'Applies primary gradient text treatment to the final active segment.' },
-      { prop: 'itemClick', type: 'OutputEmitterRef<{ item, index, event }>', defaultVal: '—', description: 'Emitted when an ancestor segment is clicked.' },
-    ],
     tokens: ['--n-text-1', '--n-text-3', '--n-text-4', '--n-color-primary-bright', '--n-progress-fill-primary'],
     classes: ['.n-breadcrumb', '.n-breadcrumb__link', '.n-breadcrumb__current', '.n-breadcrumb__current--gradient'],
     dos: ['Place breadcrumbs directly above page titles in hierarchical consoles and documentation portals.'],
@@ -1757,14 +1579,10 @@ items: NBreadcrumbItem[] = [
 
 <n-command-palette placeholder="Search routes, commands, or docs…">
   <n-command-palette-group label="Actions">
-    <n-command-palette-item icon="zap" shortcut="⌘D">Deploy to Vercel</n-command-palette-item>
-    <n-command-palette-item icon="shield" shortcut="⌘V">Run Canary Verify</n-command-palette-item>
+    <n-command-palette-item value="deploy" label="Deploy to Vercel" icon="zap" shortcut="⌘D" />
+    <n-command-palette-item value="verify" label="Run Canary Verify" icon="shield" shortcut="⌘V" />
   </n-command-palette-group>
 </n-command-palette>`,
-    specs: [
-      { prop: 'placeholder', type: 'string', defaultVal: "'Search commands…'", description: 'Input placeholder inside the search bar.' },
-      { prop: 'itemSelect', type: 'OutputEmitterRef<NCommandPaletteItemClickEvent>', defaultVal: '—', description: 'Emitted when the user activates an item via click or Enter.' },
-    ],
     tokens: ['--n-surface-2', '--n-gradient-border', '--n-text-1', '--n-text-3', '--n-color-primary-bright'],
     classes: ['.n-command-palette', '.n-command-palette__search', '.n-command-palette__list', '.n-command-palette__footer'],
     dos: ['Pair NCommandPalette with NDialogComponent or a global Ctrl/⌘K shortcut for power-user navigation.'],
@@ -1797,12 +1615,6 @@ items: NBreadcrumbItem[] = [
 
 <div (contextmenu)="cm.show($event)">Right-click target</div>
 <n-context-menu #cm [model]="items" (itemSelect)="onCommand($event)" />`,
-    specs: [
-      { prop: 'model', type: 'readonly NMenuItem[]', defaultVal: '[]', description: 'Tree of items with label, icon, shortcut, danger, separator, and nested items.' },
-      { prop: 'show(event: MouseEvent)', type: 'Method', defaultVal: '—', description: 'Prevents native menu and opens CDK overlay at (clientX, clientY).' },
-      { prop: 'showAt(x, y) / hide()', type: 'Method', defaultVal: '—', description: 'Programmatically opens at coordinates or closes with exit animation.' },
-      { prop: 'itemSelect', type: 'OutputEmitterRef<NMenuItem>', defaultVal: '—', description: 'Emitted when a leaf menu item is activated.' },
-    ],
     tokens: ['--n-overlay-panel-bg', '--n-overlay-panel-border', '--n-overlay-panel-shadow', '--n-color-danger'],
     classes: ['.n-context-menu', '.n-context-menu__item', '.n-context-menu__submenu', '.n-context-menu__item--danger'],
     dos: ['Use ContextMenu for power-user row actions in tables, canvas workspaces, and file trees.'],
@@ -1838,11 +1650,6 @@ items: NDockItem[] = [
 ];
 
 <n-dock [model]="items" position="bottom" (itemSelect)="launch($event)" />`,
-    specs: [
-      { prop: 'model', type: 'readonly NDockItem[]', defaultVal: '[]', description: 'Dock entries with label, icon, active dot, disabled, and command.' },
-      { prop: 'position', type: "'bottom' | 'top' | 'left' | 'right'", defaultVal: "'bottom'", description: 'Edge orientation controlling layout axis and magnification lift direction.' },
-      { prop: 'itemSelect', type: 'OutputEmitterRef<NDockItem>', defaultVal: '—', description: 'Emitted when a dock launcher button is clicked.' },
-    ],
     tokens: ['--n-surface-2', '--n-surface-3', '--n-overlay-panel-border', '--n-ease-spring', '--n-glow-primary-xs'],
     classes: ['.n-dock', '.n-dock__item--hovered', '.n-dock__item--neighbor', '.n-dock__btn', '.n-dock__dot'],
     dos: ['Use NDock in creative studios, media editors, or floating tool palettes with 4–8 distinct icon destinations.'],
@@ -1870,18 +1677,12 @@ items: NDockItem[] = [
       { label: 'Vertical', id: 'menu-mega-menu--vertical' },
     ],
     sourceDir: 'packages/ui/src/mega-menu',
-    usageCode: `import { NMegaMenu, type NMegaMenuItem } from '@neuralangular/angular-ui';
+    usageCode: `import { NButton, NMegaMenu, type NMegaMenuItem } from '@neuralangular/angular-ui';
 
 <n-mega-menu [model]="megaItems" orientation="horizontal">
   <strong nMegaMenuStart>Neural</strong>
   <n-button nMegaMenuEnd variant="primary" size="sm">Deploy</n-button>
 </n-mega-menu>`,
-    specs: [
-      { prop: 'model', type: 'readonly NMegaMenuItem[]', defaultVal: '[]', description: 'Root triggers with multi-column { label, items } grids.' },
-      { prop: 'orientation', type: "'horizontal' | 'vertical'", defaultVal: "'horizontal'", description: 'Horizontal top bar or vertical rail with side-opening panels.' },
-      { prop: 'initialOpenIndex', type: 'number | null', defaultVal: 'null', description: 'Optional initially expanded root index.' },
-      { prop: 'itemSelect', type: 'OutputEmitterRef<NMenuItem>', defaultVal: '—', description: 'Emitted when a child column link is selected.' },
-    ],
     tokens: ['--n-surface-1', '--n-overlay-panel-bg', '--n-overlay-panel-border', '--n-z-overlay'],
     classes: ['.n-mega-menu', '.n-mega-menu--vertical', '.n-mega-menu__panel', '.n-mega-menu__grid'],
     dos: ['Use MegaMenu when top-level navigation categories hold 2–4 distinct columns of grouped links.'],
@@ -1917,12 +1718,6 @@ items: NDockItem[] = [
 <!-- Popup menu -->
 <n-button (click)="menu.toggle($event)">Actions</n-button>
 <n-menu #menu [popup]="true" [model]="items" (itemSelect)="onSelect($event)" />`,
-    specs: [
-      { prop: 'model', type: 'readonly NMenuItem[]', defaultVal: '[]', description: 'Flat or grouped menu items with icon, badge, shortcut, danger, and separator.' },
-      { prop: 'popup', type: 'boolean', defaultVal: 'false', description: 'Renders inside an animated CDK Overlay anchored to the trigger when true.' },
-      { prop: 'position', type: "'top' | 'bottom' | 'left' | 'right'", defaultVal: "'bottom'", description: 'Connected overlay placement in popup mode.' },
-      { prop: 'toggle / show / hide', type: 'Methods', defaultVal: '—', description: 'Imperative popup controls on #menu template reference.' },
-    ],
     tokens: ['--n-surface-1', '--n-overlay-panel-bg', '--n-border-1', '--n-color-primary-alpha-10', '--n-color-danger'],
     classes: ['.n-menu', '.n-menu--popup', '.n-menu__item', '.n-menu__item--active', '.n-menu__item--danger'],
     dos: ['Use [popup]="true" for overflow action menus triggered from buttons or table rows.'],
@@ -1955,11 +1750,6 @@ items: NDockItem[] = [
   <strong nMenubarStart>Neural</strong>
   <n-button nMenubarEnd variant="primary" size="sm">Publish</n-button>
 </n-menubar>`,
-    specs: [
-      { prop: 'model', type: 'readonly NMenuItem[]', defaultVal: '[]', description: 'Top-level links and nested dropdown submenu arrays.' },
-      { prop: 'initialOpenIndex', type: 'number | null', defaultVal: 'null', description: 'Optional index of an initially open submenu.' },
-      { prop: 'itemSelect', type: 'OutputEmitterRef<NMenuItem>', defaultVal: '—', description: 'Emitted when any item or submenu command is activated.' },
-    ],
     tokens: ['--n-surface-1', '--n-overlay-panel-bg', '--n-border-1', '--n-z-overlay'],
     classes: ['.n-menubar', '.n-menubar__trigger', '.n-menubar__dropdown', '.n-menubar__subitem'],
     dos: ['Use NMenubar for top-level desktop application bars with 3–6 primary categories and a right-aligned CTA.'],
@@ -1994,12 +1784,6 @@ items: NDockItem[] = [
     <n-sidebar-item icon="link" label="SSR Routes" badge="14" />
   </n-sidebar-section>
 </n-sidebar>`,
-    specs: [
-      { prop: 'variant', type: "'default' | 'floating'", defaultVal: "'default'", description: 'Full-height docked rail or floating rounded card sidebar.' },
-      { prop: 'size', type: "'sm' | 'md' | 'lg'", defaultVal: "'md'", description: 'Maps to --n-sidebar-width-{sm,md,lg} tokens.' },
-      { prop: 'collapsed', type: 'boolean', defaultVal: 'false', description: 'Compacts sidebar width to 76px icon rail.' },
-      { prop: 'ariaLabel', type: 'string', defaultVal: "'Main navigation'", description: 'Accessible label for the outer <nav> landmark.' },
-    ],
     tokens: ['--n-bg-base', '--n-sidebar-border', '--n-sidebar-width-md', '--n-gradient-primary-secondary'],
     classes: ['.n-sidebar', '.n-sidebar--floating', '.n-sidebar--collapsed', '.n-sidebar-item--active'],
     dos: ['Organize persistent dashboard navigation into 2–4 concise NSidebarSection groups.'],
@@ -2027,7 +1811,7 @@ items: NDockItem[] = [
       { label: 'Popup Mode', id: 'menu-tiered-menu--popup' },
     ],
     sourceDir: 'packages/ui/src/tiered-menu',
-    usageCode: `import { NTieredMenu, type NMenuItem } from '@neuralangular/angular-ui';
+    usageCode: `import { NButton, NTieredMenu, type NMenuItem } from '@neuralangular/angular-ui';
 
 <!-- Inline nested flyouts -->
 <n-tiered-menu [model]="tieredItems" />
@@ -2035,12 +1819,6 @@ items: NDockItem[] = [
 <!-- Popup tiered menu -->
 <n-button (click)="tm.toggle($event)">Regions</n-button>
 <n-tiered-menu #tm [popup]="true" [model]="tieredItems" />`,
-    specs: [
-      { prop: 'model', type: 'readonly NMenuItem[]', defaultVal: '[]', description: 'Recursive NMenuItem tree supporting arbitrary nesting depth.' },
-      { prop: 'popup', type: 'boolean', defaultVal: 'false', description: 'Attaches inside an animated CDK Overlay when triggered.' },
-      { prop: 'initialOpenPath', type: 'string | null', defaultVal: 'null', description: 'Optional dot-delimited path (e.g. "0.0") to pre-open nested levels.' },
-      { prop: 'toggle / show / hide', type: 'Methods', defaultVal: '—', description: 'Controls popup visibility cleanly with exit animations.' },
-    ],
     tokens: ['--n-surface-1', '--n-overlay-panel-bg', '--n-overlay-panel-border', '--n-z-overlay'],
     classes: ['.n-tiered-menu', '.n-tiered-menu--popup', '.n-tiered-menu__flyout', '.n-tiered-menu__item--open'],
     dos: ['Use NTieredMenu when hierarchical actions exceed 1 level of nesting without needing full-width MegaMenu grids.'],
@@ -2185,17 +1963,17 @@ items: NDockItem[] = [
         description:
           'Combine .n-anim-zoom-in with .n-delay-100 / 200 / 300 and .n-duration-700 to create rhythmic multi-card reveals.',
         code: `<article nAnimateOnScroll enterClass="n-anim-zoom-in n-duration-700 n-delay-100" leaveClass="n-anim-zoom-out" [once]="false">
-  <n-avatar initials="EV" variant="primary" size="lg" status="online" />
+  <n-avatar name="Elena Vance" variant="blue-violet" size="lg" status="online" />
   <strong>Dr. Elena Vance</strong>
 </article>
 
 <article nAnimateOnScroll enterClass="n-anim-zoom-in n-duration-700 n-delay-200" leaveClass="n-anim-zoom-out" [once]="false">
-  <n-avatar initials="KS" variant="secondary" size="lg" status="online" />
+  <n-avatar name="Kenji Sato" variant="violet-pink" size="lg" status="online" />
   <strong>Dr. Kenji Sato</strong>
 </article>
 
 <article nAnimateOnScroll enterClass="n-anim-zoom-in n-duration-700 n-delay-300" leaveClass="n-anim-zoom-out" [once]="false">
-  <n-avatar initials="AO" variant="success" size="lg" status="online" />
+  <n-avatar name="Amara Okafor" variant="gemini" size="lg" status="online" />
   <strong>Dr. Amara Okafor</strong>
 </article>`,
       },
@@ -2219,17 +1997,6 @@ items: NDockItem[] = [
   </article>
 </div>`,
       },
-    ],
-    specs: [
-      { prop: 'enterClass', type: 'string', defaultVal: "'n-anim-slide-up'", description: 'Space-separated CSS animation & timing modifier classes added on viewport entry.' },
-      { prop: 'leaveClass', type: 'string | undefined', defaultVal: 'undefined', description: 'Optional CSS exit classes applied when leaving the root (requires once="false").' },
-      { prop: 'threshold', type: 'number', defaultVal: '0.15', description: 'Intersection ratio (0..1) required to trigger reveal.' },
-      { prop: 'rootMargin', type: 'string', defaultVal: "'0px 0px -36px 0px'", description: 'CSS margin expanding or shrinking the root intersection box.' },
-      { prop: 'once', type: 'boolean', defaultVal: 'true', description: 'Disconnects the observer after first entry when true; loops enter/leave when false.' },
-      { prop: 'scrollRoot', type: 'HTMLElement | string | null', defaultVal: 'null', description: 'Custom scroll container ref, CSS selector, "@closest-scroll", or null for browser viewport.' },
-      { prop: 'initialHidden', type: 'boolean', defaultVal: 'true', description: 'Applies opacity: 0 until first intersection (automatically bypassed on reduced-motion).' },
-      { prop: 'entered / left', type: 'OutputEmitterRef<void>', defaultVal: '—', description: 'Lifecycle outputs emitted on intersection state transitions.' },
-      { prop: 'intersectionRatio', type: 'OutputEmitterRef<number>', defaultVal: '—', description: 'Emits the measured 2-decimal IntersectionObserver ratio (0..1).' },
     ],
     tokens: ['--n-ease-decelerate', '--n-ease-spring', '--n-duration-slow', '--n-anim-duration', '--n-anim-delay'],
     classes: [
@@ -2318,11 +2085,7 @@ items: NDockItem[] = [
     sourceDir: 'packages/ui/src/auto-focus',
     usageCode: `import { NAutoFocusDirective } from '@neuralangular/angular-ui';
 
-<input nAutoFocus [nAutoFocusDelay]="0" placeholder="Ready to type..." />`,
-    specs: [
-      { prop: 'nAutoFocus', type: 'boolean | ""', defaultVal: 'true', description: 'Enables or disables automatic focus on mount.' },
-      { prop: 'nAutoFocusDelay', type: 'number', defaultVal: '0', description: 'Optional delay in ms before focusing (useful inside animated dialogs).' },
-    ],
+<input nAutoFocus [selectOnFocus]="true" placeholder="Ready to type..." />`,
     tokens: ['--n-color-primary-bright', '--n-border-2'],
     classes: ['.n-input', ':focus-visible'],
     dos: ['Use inside newly opened dialogs, search palettes, or inline editors where typing is the immediate action.'],
@@ -2349,20 +2112,13 @@ items: NDockItem[] = [
     sourceDir: 'packages/ui/src/avatar',
     usageCode: `import { NAvatar, NAvatarGroup } from '@neuralangular/angular-ui';
 
-<n-avatar initials="AR" variant="primary" size="md" status="online" />
+<n-avatar name="Ana Ruiz" size="md" status="online" />
 
-<n-avatar-group [max]="3">
-  <n-avatar initials="AR" variant="primary" />
-  <n-avatar initials="MS" variant="secondary" />
-  <n-avatar initials="KL" variant="success" />
+<n-avatar-group>
+  <n-avatar name="Ana Ruiz" variant="blue-violet" />
+  <n-avatar name="Mei Sato" variant="violet-pink" />
+  <n-avatar name="Kai Lund" variant="gemini" />
 </n-avatar-group>`,
-    specs: [
-      { prop: 'src / alt', type: 'string', defaultVal: 'undefined', description: 'Image URL and accessible alternate text with automatic initials fallback.' },
-      { prop: 'initials / icon', type: 'string / NIconName', defaultVal: 'undefined', description: 'Fallback initials or Lucide icon when no photo is provided.' },
-      { prop: 'size', type: "'xs' | 'sm' | 'md' | 'lg' | 'xl'", defaultVal: "'md'", description: 'Avatar diameter token scale.' },
-      { prop: 'shape', type: "'circle' | 'rounded' | 'square'", defaultVal: "'circle'", description: 'Corner radius profile.' },
-      { prop: 'status', type: "'online' | 'offline' | 'busy' | 'away'", defaultVal: 'undefined', description: 'Optional presence dot indicator.' },
-    ],
     tokens: ['--n-surface-2', '--n-color-primary', '--n-color-success', '--n-radius-full'],
     classes: ['.n-avatar', '.n-avatar--circle', '.n-avatar__status', '.n-avatar-group'],
     dos: ['Always supply meaningful alt text or initials so avatars remain informative when images fail to load.'],
@@ -2392,11 +2148,6 @@ items: NDockItem[] = [
 <n-badge variant="success">Verified</n-badge>
 <n-badge variant="warning">Strict</n-badge>
 <n-badge variant="danger">Blocked</n-badge>`,
-    specs: [
-      { prop: 'variant', type: "'primary' | 'secondary' | 'success' | 'warning' | 'danger' | 'gemini'", defaultVal: "'primary'", description: 'Semantic color role.' },
-      { prop: 'size', type: "'sm' | 'md' | 'lg'", defaultVal: "'md'", description: 'Pill density.' },
-      { prop: 'dot', type: 'boolean', defaultVal: 'false', description: 'Shows a leading live status dot.' },
-    ],
     tokens: ['--n-color-success', '--n-color-warning', '--n-color-danger', '--n-radius-full'],
     classes: ['.n-badge', '.n-badge--success', '.n-badge--warning', '.n-badge--danger'],
     dos: ['Use concise 1–2 word status text alongside meaningful semantic color.'],
@@ -2428,9 +2179,6 @@ readonly attrs: NBindValue = {
 };
 
 <div [nBind]="attrs">Bound host element</div>`,
-    specs: [
-      { prop: 'nBind', type: 'NBindValue | null | undefined', defaultVal: 'undefined', description: 'Declarative map of attrs, class, style, and on event listeners.' },
-    ],
     tokens: ['--n-border-2', '--n-surface-1'],
     classes: ['(dynamic user-supplied classes)'],
     dos: ['Use when forwarding dynamic pass-through attributes, telemetry data-* flags, or headless hook bindings onto host elements.'],
@@ -2452,19 +2200,13 @@ readonly attrs: NBindValue = {
     liveHeight: 340,
     liveStories: [{ label: 'Blocked Panel', id: 'misc-blockui--basic' }],
     sourceDir: 'packages/ui/src/block-ui',
-    usageCode: `import { NBlockUI } from '@neuralangular/angular-ui';
+    usageCode: `import { NBlockUI, NCard } from '@neuralangular/angular-ui';
 
 <n-block-ui [blocked]="isDeploying()" label="Verifying 14 canary checks…">
   <n-card>
     <p>Release manifest controls are inert while blocked.</p>
   </n-card>
 </n-block-ui>`,
-    specs: [
-      { prop: 'blocked', type: 'boolean', defaultVal: 'false', description: 'Displays the translucent mask and marks projected content inert.' },
-      { prop: 'fullScreen', type: 'boolean', defaultVal: 'false', description: 'Covers the entire viewport instead of the local wrapper.' },
-      { prop: 'label', type: 'string | undefined', defaultVal: 'undefined', description: 'Optional status caption rendered beside the spinner.' },
-      { prop: 'showSpinner', type: 'boolean', defaultVal: 'true', description: 'Shows the built-in NSpinner inside the mask.' },
-    ],
     tokens: ['--n-overlay-backdrop-bg', '--n-overlay-panel-border', '--n-z-modal'],
     classes: ['.n-block-ui', '.n-block-ui__content--blocked', '.n-block-ui__mask', '.n-block-ui__mask--fullscreen'],
     dos: ['Keep local blocking scoped to the mutating panel so users can still inspect other regions of the dashboard.'],
@@ -2493,11 +2235,6 @@ readonly attrs: NBindValue = {
 
 <n-chip [selected]="true">angular-ssr</n-chip>
 <n-chip mode="tag" [removable]="true">Accept-Language</n-chip>`,
-    specs: [
-      { prop: 'selected', type: 'boolean', defaultVal: 'false', description: 'Active filter state.' },
-      { prop: 'mode', type: "'filter' | 'tag'", defaultVal: "'filter'", description: 'Selectable filter pill or removable tag.' },
-      { prop: 'removable', type: 'boolean', defaultVal: 'false', description: 'Shows dismiss button in tag mode.' },
-    ],
     tokens: ['--n-gradient-border', '--n-surface-2', '--n-radius-full'],
     classes: ['.n-chip', '.n-chip--selected', '.n-chip__remove'],
     dos: ['Use chips for scannable facet filters and active query tokens.'],
@@ -2530,9 +2267,6 @@ readonly attrs: NBindValue = {
 >
   Composed utility surface
 </div>`,
-    specs: [
-      { prop: 'nClassNames', type: 'NClassNameInput', defaultVal: 'undefined', description: 'String, Record<string, boolean>, nested array, or nullish value.' },
-    ],
     tokens: ['--n-border-2', '--n-color-primary-bright'],
     classes: ['.n-hover-lift', '.n-anim-pulse-subtle', '(any custom utility class)'],
     dos: ['Use when combining static classes, conditional object maps, and consumer-provided class arrays cleanly in one binding.'],
@@ -2560,9 +2294,6 @@ readonly attrs: NBindValue = {
   <n-input label="API Key" placeholder="na_live_..." />
   <n-button variant="primary">Save Configuration</n-button>
 </n-fluid>`,
-    specs: [
-      { prop: 'enabled', type: 'boolean', defaultVal: 'true', description: 'Toggles fluid full-width propagation for all descendant Neural controls.' },
-    ],
     tokens: ['--n-space-3'],
     classes: ['.n-fluid', '.n-fluid--active'],
     dos: ['Wrap narrow sidebar forms, dialogs, and mobile drawers in <n-fluid> instead of adding width:100% to every field.'],
@@ -2590,10 +2321,6 @@ readonly attrs: NBindValue = {
   <input placeholder="First focusable field" />
   <button type="button" (click)="trapped.set(false)">Release Trap</button>
 </div>`,
-    specs: [
-      { prop: 'nFocusTrap', type: 'boolean | ""', defaultVal: 'true', description: 'Activates or releases Tab/Shift+Tab focus containment.' },
-      { prop: 'nFocusTrapAutoFocus', type: 'boolean', defaultVal: 'false', description: 'Automatically focuses the first focusable descendant when activated.' },
-    ],
     tokens: ['--n-color-primary-bright', '--n-border-2'],
     classes: [':focus-visible'],
     dos: ['Always provide a clear Escape key handler or visible close button so users are never permanently trapped.'],
@@ -2629,12 +2356,6 @@ readonly attrs: NBindValue = {
     <n-input [value]="alias()" (valueChange)="alias.set($event)" />
   </div>
 </n-inplace>`,
-    specs: [
-      { prop: 'active', type: 'model<boolean>', defaultVal: 'false', description: 'Two-way signal controlling display vs editor view.' },
-      { prop: 'closable', type: 'boolean', defaultVal: 'false', description: 'Renders a circular close button next to the active editor.' },
-      { prop: 'disabled', type: 'boolean', defaultVal: 'false', description: 'Prevents activating the inline editor.' },
-      { prop: 'onActivate / onDeactivate', type: 'OutputEmitterRef<void>', defaultVal: '—', description: 'Lifecycle callbacks emitted when toggling state.' },
-    ],
     tokens: ['--n-surface-1', '--n-border-2', '--n-color-primary-bright', '--n-ease-decelerate'],
     classes: ['.n-inplace', '.n-inplace--active', '.n-inplace__display', '.n-inplace__content', '.n-inplace__close'],
     dos: ['Use for lightweight metadata edits such as deployment aliases, titles, or lazy-loaded details.'],
@@ -2671,12 +2392,6 @@ readonly quota: NMeterItem[] = [
 ];
 
 <n-meter-group [value]="quota" [max]="100" orientation="horizontal" />`,
-    specs: [
-      { prop: 'value', type: 'readonly NMeterItem[]', defaultVal: '[]', description: 'Segments with label, numeric value, optional icon, and color.' },
-      { prop: 'max', type: 'number', defaultVal: '100', description: 'Upper bound used to compute segment percentages.' },
-      { prop: 'orientation', type: "'horizontal' | 'vertical'", defaultVal: "'horizontal'", description: 'Track and legend orientation.' },
-      { prop: 'labelPosition', type: "'start' | 'end'", defaultVal: "'end'", description: 'Places the legend above or below the meter track.' },
-    ],
     tokens: ['--n-progress-bg', '--n-color-primary-bright', '--n-color-secondary', '--n-color-success', '--n-font-mono'],
     classes: ['.n-meter-group', '.n-meter-group--vertical', '.n-meter-group__track', '.n-meter-group__bar', '.n-meter-group__labels'],
     dos: ['Limit groups to 3–5 distinct categories so each bar segment and legend swatch remains immediately legible.'],
@@ -2705,11 +2420,6 @@ readonly quota: NMeterItem[] = [
 
 <n-progress [value]="68" label="Uploading bundle" [showValue]="true" />
 <n-progress [indeterminate]="true" variant="secondary" />`,
-    specs: [
-      { prop: 'value', type: 'number', defaultVal: '0', description: 'Completion percentage (0–100).' },
-      { prop: 'indeterminate', type: 'boolean', defaultVal: 'false', description: 'Animated unknown-duration wave.' },
-      { prop: 'showValue', type: 'boolean', defaultVal: 'false', description: 'Displays numeric percentage readout.' },
-    ],
     tokens: ['--n-progress-bg', '--n-progress-fill-primary', '--n-progress-fill-gemini'],
     classes: ['.n-progress', '.n-progress__track', '.n-progress__bar', '.n-progress--indeterminate'],
     dos: ['Prefer determinate progress whenever total steps or bytes are known.'],
@@ -2737,13 +2447,7 @@ readonly quota: NMeterItem[] = [
     usageCode: `import { NSpinner } from '@neuralangular/angular-ui';
 
 <n-spinner variant="primary" size="md" />
-<n-spinner mode="determinate" [value]="74" variant="success" />`,
-    specs: [
-      { prop: 'mode', type: "'indeterminate' | 'determinate'", defaultVal: "'indeterminate'", description: 'Continuous spin or percentage arc.' },
-      { prop: 'value', type: 'number', defaultVal: '0', description: 'Arc completion (0–100) in determinate mode.' },
-      { prop: 'size', type: "'xs' | 'sm' | 'md' | 'lg' | 'xl'", defaultVal: "'md'", description: 'Spinner diameter scale.' },
-      { prop: 'variant', type: "'primary' | 'secondary' | 'success' | 'warning' | 'danger' | 'neutral'", defaultVal: "'primary'", description: 'Stroke accent color.' },
-    ],
+<n-spinner mode="dots" size="sm" label="Loading results" />`,
     tokens: ['--n-color-primary-bright', '--n-color-secondary', '--n-color-success'],
     classes: ['.n-spinner', '.n-spinner__svg', '.n-spinner__track', '.n-spinner__arc'],
     dos: ['Use for compact inline loading feedback inside buttons, BlockUI overlays, or card headers.'],
@@ -2770,10 +2474,6 @@ readonly quota: NMeterItem[] = [
 <button type="button" nRipple nRippleColor="rgba(139, 92, 246, 0.36)">
   Deploy to Edge
 </button>`,
-    specs: [
-      { prop: 'nRippleColor', type: 'string | undefined', defaultVal: 'undefined', description: 'Custom radial wave color override.' },
-      { prop: 'nRippleDisabled', type: 'boolean', defaultVal: 'false', description: 'Disables ink wave creation when true.' },
-    ],
     tokens: ['--n-ease-decelerate'],
     classes: ['.n-ripple-host', '.n-ripple-ink'],
     dos: ['Apply to clickable cards, toolbar tiles, and custom buttons to give crisp tactile confirmation at pointer coordinates.'],
@@ -2808,13 +2508,6 @@ readonly quota: NMeterItem[] = [
   ...
   <n-scroll-top target="parent" [threshold]="80" />
 </div>`,
-    specs: [
-      { prop: 'target', type: "'window' | 'parent'", defaultVal: "'window'", description: 'Scroll container observed by the button.' },
-      { prop: 'threshold', type: 'number', defaultVal: '240', description: 'Vertical scroll offset in pixels before the button appears.' },
-      { prop: 'behavior', type: "'smooth' | 'instant' | 'auto'", defaultVal: "'smooth'", description: 'Native scrollTo behavior.' },
-      { prop: 'icon', type: 'NIconName', defaultVal: "'arrow-up'", description: 'Lucide icon displayed inside the floating button.' },
-      { prop: 'alwaysVisible', type: 'boolean', defaultVal: 'false', description: 'Keeps the button rendered regardless of scroll offset.' },
-    ],
     tokens: ['--n-gradient-primary-secondary', '--n-elevation-4', '--n-glow-primary-xs', '--n-z-overlay'],
     classes: ['.n-scroll-top', '.n-scroll-top--parent'],
     dos: ['Use target="parent" inside scrollable telemetry logs or documentation panes and target="window" on long editorial pages.'],
@@ -2848,11 +2541,6 @@ readonly quota: NMeterItem[] = [
     <n-skeleton width="82%" height="12px" />
   </div>
 </div>`,
-    specs: [
-      { prop: 'shape', type: "'rectangle' | 'circle' | 'text'", defaultVal: "'rectangle'", description: 'Placeholder geometry.' },
-      { prop: 'width / height', type: 'string', defaultVal: "'100%' / '1rem'", description: 'CSS dimensions matching the loaded element.' },
-      { prop: 'animation', type: "'wave' | 'pulse' | 'none'", defaultVal: "'wave'", description: 'Shimmer motion mode.' },
-    ],
     tokens: ['--n-surface-2', '--n-surface-3', '--n-radius-md'],
     classes: ['.n-skeleton', '.n-skeleton--circle', '.n-skeleton--wave', '.n-skeleton--pulse'],
     dos: ['Match skeleton dimensions closely to final content geometry to keep Cumulative Layout Shift (CLS) near zero.'],
@@ -2887,12 +2575,6 @@ readonly quota: NMeterItem[] = [
 </n-button>
 
 <div id="details-panel">Animated target content</div>`,
-    specs: [
-      { prop: 'nStyleClass', type: 'string', defaultVal: "'@next'", description: 'Target selector: @self, @next, @prev, @parent, @grandparent, or CSS selector.' },
-      { prop: 'toggleClass', type: 'string | undefined', defaultVal: 'undefined', description: 'Toggles space-separated utility classes on click without enter/leave hiding.' },
-      { prop: 'enterActiveClass / leaveActiveClass', type: 'string', defaultVal: "'n-anim-scale-in' / 'n-anim-scale-out'", description: 'Motion classes played when showing or hiding the target.' },
-      { prop: 'hideOnEscape', type: 'boolean', defaultVal: 'false', description: 'Triggers leave animation when Escape is pressed on the trigger.' },
-    ],
     tokens: ['--n-ease-decelerate', '--n-ease-accelerate'],
     classes: ['.n-hidden', '.n-anim-scale-in', '.n-anim-scale-out', '.n-hover-lift'],
     dos: ['Use for lightweight disclosure toggles, utility class switches, and micro-interactions without boilerplate signals.'],
@@ -2925,12 +2607,6 @@ readonly quota: NMeterItem[] = [
 <n-tag value="Edge Ready" severity="primary" icon="zap" [rounded]="true" />
 <n-tag value="Verified" severity="success" icon="circle-check" />
 <n-tag value="Rate Limited" severity="warn" />`,
-    specs: [
-      { prop: 'value', type: 'string | undefined', defaultVal: 'undefined', description: 'Text content (falls back to projected ng-content when omitted).' },
-      { prop: 'severity', type: "'primary' | 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast'", defaultVal: "'primary'", description: 'Semantic palette tint.' },
-      { prop: 'icon', type: 'NIconName | undefined', defaultVal: 'undefined', description: 'Optional leading Lucide icon.' },
-      { prop: 'rounded', type: 'boolean', defaultVal: 'false', description: 'Applies full pill border radius.' },
-    ],
     tokens: ['--n-color-primary-bright', '--n-color-success', '--n-color-warning', '--n-color-danger', '--n-radius-full'],
     classes: ['.n-tag', '.n-tag--primary', '.n-tag--success', '.n-tag--warn', '.n-tag--danger', '.n-tag--rounded'],
     dos: ['Use NTag for immutable category/status labels inside tables, release logs, and metadata rows.'],
@@ -2966,13 +2642,6 @@ this.terminalService.commandHandler.subscribe((cmd) => {
   prompt="neural@edge:~$"
   welcomeMessage="Type 'help', 'status', 'verify', or 'clear'"
 />`,
-    specs: [
-      { prop: 'welcomeMessage', type: 'string', defaultVal: "'Neural Angular CLI Terminal…'", description: 'Initial banner printed at the top of the console.' },
-      { prop: 'prompt', type: 'string', defaultVal: "'neural@edge:~$'", description: 'Prefix rendered before every command line.' },
-      { prop: 'title', type: 'string', defaultVal: "'neural-cli'", description: 'Window header title bar label.' },
-      { prop: 'initialEntries', type: 'readonly NTerminalEntry[]', defaultVal: '[]', description: 'Optional pre-populated command/response history.' },
-      { prop: 'command', type: 'OutputEmitterRef<string>', defaultVal: '—', description: 'Emitted directly whenever the user submits a command.' },
-    ],
     serviceApi: {
       name: 'NTerminalService',
       description: 'Injectable RxJS command/response bus shared between <n-terminal> and your command handlers.',
@@ -3017,10 +2686,6 @@ this.terminalService.commandHandler.subscribe((cmd) => {
   title="Canary verification passed"
   description="All 14 security invariants verified with 0 leaks."
 />`,
-    specs: [
-      { prop: 'variant', type: "'info' | 'success' | 'warning' | 'danger'", defaultVal: "'info'", description: 'Semantic severity.' },
-      { prop: 'title / description', type: 'string', defaultVal: 'undefined', description: 'Heading and body copy.' },
-    ],
     tokens: ['--n-color-success-alpha-10', '--n-color-warning-alpha-10', '--n-color-danger-alpha-10', '--n-radius-md'],
     classes: ['.n-alert', '.n-alert--info', '.n-alert--success', '.n-alert--warning', '.n-alert--danger'],
     dos: ['Place inline alerts close to the section or form action they describe.'],
@@ -3047,10 +2712,6 @@ this.terminalService.commandHandler.subscribe((cmd) => {
     usageCode: `import { NAIPipeline } from '@neuralangular/angular-ui';
 
 <n-ai-pipeline [steps]="pipelineSteps" orientation="vertical" />`,
-    specs: [
-      { prop: 'steps', type: 'NAIPipelineStep[]', defaultVal: '[]', description: 'Ordered stages with status (done, running, pending, error).' },
-      { prop: 'orientation', type: "'vertical' | 'horizontal'", defaultVal: "'vertical'", description: 'Inspector rail or compact job-card layout.' },
-    ],
     tokens: ['--n-pipeline-line', '--n-pipeline-step-bg', '--n-color-success', '--n-color-primary'],
     classes: ['.n-ai-pipeline', '.n-ai-pipeline__step', '.n-ai-pipeline__rail'],
     dos: ['Use vertical mode inside side inspectors and horizontal mode inside compact job cards.'],
@@ -3079,14 +2740,12 @@ this.terminalService.commandHandler.subscribe((cmd) => {
     usageCode: `import { NImageCompare } from '@neuralangular/angular-ui';
 
 <n-image-compare
+  beforeSrc="/images/original.jpg"
+  afterSrc="/images/enhanced.jpg"
   beforeLabel="1080p Original"
   afterLabel="4K Enhanced"
-  [position]="50"
+  [(value)]="position"
 />`,
-    specs: [
-      { prop: 'position', type: 'number', defaultVal: '50', description: 'Divider split percentage (0–100).' },
-      { prop: 'beforeLabel / afterLabel', type: 'string', defaultVal: 'undefined', description: 'Corner badges identifying each layer.' },
-    ],
     tokens: ['--n-image-compare-handle-bg', '--n-image-compare-handle-border', '--n-radius-lg'],
     classes: ['.n-image-compare', '.n-image-compare__divider', '.n-image-compare__handle'],
     dos: ['Provide clear before/after labels so visual deltas are immediately interpretable.'],
@@ -3129,15 +2788,6 @@ this.terminalService.commandHandler.subscribe((cmd) => {
   [paginator]="true"
   paginatorLabel="deployments"
 />`,
-    specs: [
-      { prop: 'columns', type: 'NTableColumn[]', defaultVal: '[]', description: 'Column keys, labels, sortability, and alignment.' },
-      { prop: 'data', type: 'T[]', defaultVal: '[]', description: 'Typed data records to render.' },
-      { prop: 'selectionMode', type: "'single' | 'multiple' | null", defaultVal: 'null', description: 'Enables row selection synced with CVA.' },
-      { prop: 'globalFilter', type: 'boolean', defaultVal: 'false', description: 'Renders built-in global search toolbar filtering across all columns.' },
-      { prop: 'expandable', type: 'boolean', defaultVal: 'false', description: 'Enables expandable detail rows via [nTemplate]="\'expansion\'".' },
-      { prop: 'stickyHeader / scrollHeight', type: 'boolean / string', defaultVal: "false / ''", description: 'Pins thead during vertical scrolling.' },
-      { prop: 'exportCsv()', type: '() => string', defaultVal: '-', description: 'Exports filtered rows to RFC-4180 CSV.' },
-    ],
     tokens: ['--n-table-header-bg', '--n-table-border', '--n-table-row-hover-bg', '--n-radius-md'],
     classes: ['.n-table', '.n-table__head', '.n-table__row', '.n-table__cell'],
     dos: ['Use monospace formatting for numeric metrics, timestamps, and file sizes.'],
@@ -3148,7 +2798,7 @@ this.terminalService.commandHandler.subscribe((cmd) => {
         domain: 'Data Operations',
         title: 'High-density audit logs & batch export selection',
         context: 'Operators scan dozens of deployment runs, timestamps, latency metrics, and status badges simultaneously and select batches for export.',
-        recommendedPattern: 'Combine <n-table [selectable]="true"> with JetBrains Mono numeric columns, semantic <n-tag> status cells, and Reactive Forms CVA selection.',
+        recommendedPattern: 'Combine <n-table selectionMode="multiple"> with JetBrains Mono numeric columns, semantic <n-tag> status cells, and Reactive Forms CVA selection.',
         whyItWorks: 'Tabular monospace alignment lets human eyes compare P95 latencies vertically in milliseconds while native <table> semantics preserve screen-reader cell coordinates.',
         antiPattern: 'Rendering multi-paragraph prose or complex nested forms directly inside narrow table cells instead of opening a detail NDrawerComponent.',
       },

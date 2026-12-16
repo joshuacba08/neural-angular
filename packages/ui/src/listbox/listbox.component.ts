@@ -21,6 +21,7 @@ const LISTBOX_IDS = new InjectionToken('Neural listbox IDs', {
   factory: () => ({ next: 0 }),
 });
 
+/** List of options that stays visible. Works with Angular forms. */
 @Component({
   selector: 'n-listbox',
   standalone: true,
@@ -169,12 +170,18 @@ const LISTBOX_IDS = new InjectionToken('Neural listbox IDs', {
 })
 export class NListbox implements ControlValueAccessor {
   protected readonly t = injectNeuralMessages();
+  /** Visible heading bound via aria-labelledby. */
   readonly label = input('');
+  /** Array of primitive or object options. */
   readonly options = input<any[]>([]);
+  /** Property key when options are objects. */
   readonly field = input<string | undefined>(undefined);
+  /** Enables multi-selection. */
   readonly multiple = input<boolean>(false);
 
+  /** Selected option, or options when `multiple` is set. */
   readonly value = model<any>(null);
+  /** Emitted with the new value when the selection changes. */
   readonly select = output<any>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

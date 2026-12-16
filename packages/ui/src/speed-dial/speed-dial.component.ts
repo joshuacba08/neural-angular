@@ -3,21 +3,31 @@ import {
   AfterContentInit,
   contentChildren,
   effect,
+  ElementRef,
   input,
   model,
   numberAttribute,
+  viewChild,
 } from '@angular/core';
 
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import { NSpeedDialItem } from './speed-dial-item.component.js';
 
+/**
+ * Floating button that reveals a few actions. Add each one as a
+ * `button[n-speed-dial-item]`.
+ */
 @Component({
   selector: 'n-speed-dial',
   standalone: true,
   imports: [NIcon],
   template: `
-    <div class="n-speed-dial" [class.n-speed-dial--open]="open()">
+    <div
+      class="n-speed-dial"
+      [class.n-speed-dial--open]="open()"
+      (keydown.escape)="closeFromKeyboard($event)"
+    >
       <div
         class="n-speed-dial__actions"
         [class.n-speed-dial__actions--linear]="type() === 'linear'"
@@ -32,6 +42,7 @@ import { NSpeedDialItem } from './speed-dial-item.component.js';
       </div>
 
       <button
+        #trigger
         type="button"
         class="n-speed-dial__btn"
         [attr.aria-label]="ariaLabel()"
@@ -173,19 +184,30 @@ import { NSpeedDialItem } from './speed-dial-item.component.js';
 })
 export class NSpeedDial implements AfterContentInit {
   protected readonly t = injectNeuralMessages();
+  /** Main button icon name when closed. */
   readonly icon = input<string>('plus');
+  /** Main button icon name when open. */
   readonly activeIcon = input<string>('x');
+  /** FAB visual style theme. */
   readonly buttonVariant = input<'primary' | 'gemini' | 'secondary'>('primary');
+  /** Item positioning layout type. */
   readonly type = input<'linear' | 'semi' | 'radial'>('linear');
+  /** Spread direction of items. */
   readonly direction = input<'up' | 'down' | 'left' | 'right'>('up');
+  /** Radius in px for radial layout. */
   readonly radius = input(80, { transform: numberAttribute });
+  /** Stagger transition delay step in milliseconds. */
   readonly stagger = input(80, { transform: numberAttribute });
 
+  /** Accessible name for screen readers. */
   readonly ariaLabel = input(this.t.quickActions);
 
+  /** Whether the speed dial action list is open. */
   readonly open = model(false);
 
   readonly items = contentChildren(NSpeedDialItem);
+  private readonly trigger =
+    viewChild<ElementRef<HTMLButtonElement>>('trigger');
 
   constructor() {
     effect(() => {
@@ -205,6 +227,14 @@ export class NSpeedDial implements AfterContentInit {
 
   toggle(): void {
     this.open.set(!this.open());
+  }
+
+  protected closeFromKeyboard(event: Event): void {
+    if (this.open()) {
+      event.stopPropagation();
+      this.open.set(false);
+      this.trigger()?.nativeElement.focus();
+    }
   }
 
   private updateChildren(): void {

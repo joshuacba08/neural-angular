@@ -1,8 +1,20 @@
-import { booleanAttribute, Component, input, model, output } from '@angular/core';
+import { InteractivityChecker } from '@angular/cdk/a11y';
+import {
+  afterNextRender,
+  booleanAttribute,
+  Component,
+  ElementRef,
+  inject,
+  Injector,
+  input,
+  model,
+  output,
+} from '@angular/core';
 
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 
+/** Shows a value that turns into an editor when pressed. */
 @Component({
   selector: 'n-inplace',
   standalone: true,
@@ -112,26 +124,59 @@ import { NIcon } from '../icon/icon.component.js';
 })
 export class NInplace {
   protected readonly t = injectNeuralMessages();
+  /** Two-way signal controlling display vs editor view. */
   readonly active = model(false);
+  /** Renders a circular close button next to the active editor. */
   readonly closable = input(false, { transform: booleanAttribute });
+  /** Prevents activating the inline editor. */
   readonly disabled = input(false, { transform: booleanAttribute });
 
+  /** Emitted when the editor opens. */
   readonly onActivate = output<void>();
+  /** Emitted when the editor closes. */
   readonly onDeactivate = output<void>();
 
+  private readonly injector = inject(Injector);
+  private readonly checker = inject(InteractivityChecker);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /** Opens the editor. */
   open(): void {
     if (this.disabled() || this.active()) {
       return;
     }
     this.active.set(true);
     this.onActivate.emit();
+    this.focusNext();
   }
 
+  /** Closes the editor. */
   close(): void {
     if (!this.active()) {
       return;
     }
     this.active.set(false);
     this.onDeactivate.emit();
+    this.focusNext();
+  }
+
+  /** The control that was used disappears, so focus moves to what replaces it. */
+  private focusNext(): void {
+    const host = this.host.nativeElement;
+    if (!host.contains(host.ownerDocument.activeElement)) {
+      return;
+    }
+    afterNextRender(
+      () => {
+        Array.from(host.querySelectorAll<HTMLElement>('*'))
+          .find(
+            (element) =>
+              this.checker.isFocusable(element) &&
+              this.checker.isTabbable(element),
+          )
+          ?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 }

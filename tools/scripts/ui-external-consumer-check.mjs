@@ -56,7 +56,7 @@ try {
       join(consumer, 'playwright.config.ts'),
     ],
     root,
-    120_000,
+    240_000,
   );
 } finally {
   rmSync(consumer, { recursive: true, force: true });

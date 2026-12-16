@@ -73,6 +73,16 @@
       </n-button>
       <n-button
         size="sm"
+        [variant]="proximityConnect() ? 'primary' : 'secondary'"
+        (click)="toggleProximityConnect()"
+      >
+        Proximity
+      </n-button>
+      <n-button size="sm" variant="secondary" (click)="groupSelected()">
+        Group
+      </n-button>
+      <n-button
+        size="sm"
         [variant]="snapToGrid() ? 'primary' : 'secondary'"
         (click)="toggleSnapToGrid()"
       >
@@ -102,11 +112,15 @@
       [snapToGrid]="snapToGrid()"
       [snapGrid]="[16, 16]"
       [helperLines]="helperLines()"
+      [proximityConnect]="proximityConnect()"
       [reconnectableEdges]="true"
+      [editableWaypoints]="true"
       [fitViewOnInit]="true"
       [isValidConnection]="validateConnection"
       (connect)="onConnect($event)"
       (edgeReconnect)="onEdgeReconnect($event)"
+      (connectDropOnPane)="onConnectDropOnPane($event)"
+      (paneClick)="closeDropMenu()"
     >
       <n-flow-background [variant]="bgVariant()" [gap]="22" [size]="1.4" />
       <n-flow-controls position="bottom-left" />
@@ -116,7 +130,7 @@
       />
       <n-flow-panel position="top-left">
         <div class="flow-demo__hud">
-          <n-badge variant="primary">v0.1.0</n-badge>
+          <n-badge variant="primary">v0.2.0</n-badge>
           <span>{{ nodes().length }} nodos · {{ edges().length }} edges</span>
           @if (selectedCount() > 0) {
             <n-badge variant="secondary">{{ selectedCount() }} seleccionados</n-badge>
@@ -125,10 +139,34 @@
       </n-flow-panel>
       <n-flow-panel position="top-right">
         <div class="flow-demo__hint">
-          <span>Ctrl+Z/Y: Undo/Redo · Ctrl+C/V/D: Copy/Dup · Shift+Drag: Box · Del: Borrar</span>
+          <span>Dbl-click Edge: Waypoint · Drop Wire: Quick Add · Ctrl+Z/Y · Shift+Drag</span>
         </div>
       </n-flow-panel>
     </n-flow>
+
+    @if (dropMenu(); as menu) {
+      <div
+        class="flow-demo__drop-menu"
+        [style.left.px]="menu.x"
+        [style.top.px]="menu.y"
+        role="menu"
+        aria-label="Insert connected node"
+      >
+        <div class="flow-demo__drop-title">Drop-to-Add Node</div>
+        <button type="button" (click)="createNodeFromDrop('agent')">
+          <n-icon name="sparkles" size="xs" /> AI Agent
+        </button>
+        <button type="button" (click)="createNodeFromDrop('tool')">
+          <n-icon name="terminal" size="xs" /> API Tool
+        </button>
+        <button type="button" (click)="createNodeFromDrop('router')">
+          <n-icon name="git-branch" size="xs" /> Intent Router
+        </button>
+        <button type="button" (click)="createNodeFromDrop('output')">
+          <n-icon name="cpu" size="xs" /> Output Sink
+        </button>
+      </div>
+    }
   </div>
 
   <footer class="flow-demo__status">

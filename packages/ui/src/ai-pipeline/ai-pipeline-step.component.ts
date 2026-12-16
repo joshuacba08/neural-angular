@@ -27,6 +27,7 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
   return numberAttribute(value as number | string);
 };
 
+/** One step of an `n-ai-pipeline`. Can also be used on its own. */
 @Component({
   selector: 'n-ai-pipeline-step',
   standalone: true,
@@ -344,19 +345,37 @@ export class NAIPipelineStep {
   private readonly contextShowConnector = signal(true);
   private readonly usePipelineContext = signal(false);
 
+  /** Name of the step. */
   readonly title = input<string | undefined>(undefined);
+  /** Text below the title. */
   readonly description = input<string | undefined>(undefined);
+  /** Icon name. Replaces the default icon of the status. */
   readonly icon = input<string | undefined>(undefined);
+  /** Current status of the step. */
   readonly status = input<NAIPipelineStepStatus>('pending');
+  /** Percentage from 0 to 100, shown while the step runs. */
   readonly progress = input<number | undefined>(undefined, {
     transform: optionalNumberAttribute,
   });
+  /** Secondary text, such as a model name or duration. */
   readonly metadata = input<string | undefined>(undefined);
+  /** Marks the step as the current one. Running steps are always active. */
   readonly active = input(false, { transform: booleanAttribute });
+  /** Layout of the step. Ignored inside `n-ai-pipeline`, which sets it. */
   readonly orientation = input<NAIPipelineOrientation>('vertical');
+  /** Spacing of the step. Ignored inside `n-ai-pipeline`, which sets it. */
   readonly density = input<NAIPipelineDensity>('comfortable');
+  /**
+   * Shows the progress bar while the step runs. Ignored inside `n-ai-pipeline`,
+   * which sets it.
+   */
   readonly showProgress = input(true, { transform: booleanAttribute });
+  /** Shows the status badge. Ignored inside `n-ai-pipeline`, which sets it. */
   readonly showStatus = input(true, { transform: booleanAttribute });
+  /**
+   * Shows the line to the next step. Ignored inside `n-ai-pipeline`, which sets
+   * it.
+   */
   readonly showConnector = input(true, { transform: booleanAttribute });
 
   readonly resolvedOrientation = computed(() =>

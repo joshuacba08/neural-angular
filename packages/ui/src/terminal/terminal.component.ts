@@ -19,6 +19,12 @@ export interface NTerminalEntry {
   response: string;
 }
 
+/**
+ * Console that sends commands and shows responses. Connect it with
+ * `NTerminalService`.
+ *
+ * @experimental Its API can change in a minor release.
+ */
 @Component({
   selector: 'n-terminal',
   standalone: true,
@@ -175,12 +181,18 @@ export interface NTerminalEntry {
 })
 export class NTerminal implements OnInit, OnDestroy {
   protected readonly t = injectNeuralMessages();
+  /** Initial banner printed at the top of the console. */
   readonly welcomeMessage = input<string>(this.t.terminalWelcome);
+  /** Prefix rendered before every command line. */
   readonly prompt = input<string>('neural@edge:~$');
+  /** Window header title bar label. */
   readonly title = input<string>('neural-cli');
+  /** Accessible name for screen readers. */
   readonly ariaLabel = input<string>(this.t.terminalInput);
+  /** Optional pre-populated command/response history. */
   readonly initialEntries = input<readonly NTerminalEntry[]>([]);
 
+  /** Emitted directly whenever the user submits a command. */
   readonly command = output<string>();
 
   readonly entries = signal<NTerminalEntry[]>([]);

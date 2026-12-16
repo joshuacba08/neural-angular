@@ -2,6 +2,7 @@ import { booleanAttribute, Component, input } from '@angular/core';
 
 import type { NToolbarDensity } from './toolbar.types.js';
 
+/** Bar of actions with start, center and end areas. */
 @Component({
   selector: 'n-toolbar',
   standalone: true,
@@ -90,7 +91,10 @@ import type { NToolbarDensity } from './toolbar.types.js';
   ],
 })
 export class NToolbar {
+  /** Height and spacing of the bar. */
   readonly density = input<NToolbarDensity>('comfortable');
+  /** Displays a subtle bottom hairline divider. */
   readonly bordered = input(true, { transform: booleanAttribute });
+  /** Sticks the toolbar to the viewport top using --n-z-sticky. */
   readonly sticky = input(false, { transform: booleanAttribute });
 }

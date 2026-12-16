@@ -39,6 +39,11 @@ import {
 } from '../overlay/overlay-utils.js';
 import type { NOverlayPosition } from '../overlay/overlay.types.js';
 
+/**
+ * Menu whose items open nested submenus.
+ *
+ * @experimental Its API can change in a minor release.
+ */
 @Component({
   selector: 'n-tiered-menu',
   standalone: true,
@@ -213,13 +218,20 @@ import type { NOverlayPosition } from '../overlay/overlay.types.js';
 })
 export class NTieredMenu implements OnInit, OnDestroy {
   protected readonly t = injectNeuralMessages();
+  /** Recursive NMenuItem tree supporting arbitrary nesting depth. */
   readonly model = input<readonly NMenuItem[]>([]);
+  /** Attaches inside an animated CDK Overlay when triggered. */
   readonly popup = input(false, { transform: booleanAttribute });
+  /** Side of the trigger where the popup appears. */
   readonly position = input<NOverlayPosition>('bottom');
+  /** Optional dot-delimited path (e.g. "0.0") to pre-open nested levels. */
   readonly initialOpenPath = input<string | null>(null);
+  /** Accessible name for screen readers. */
   readonly ariaLabel = input(this.t.tieredMenu);
+  /** Extra CSS classes for the floating panel. */
   readonly panelClass = input<string | string[] | undefined>(undefined);
 
+  /** Emitted with the item that the user activates. */
   readonly itemSelect = output<NMenuItem>();
 
   readonly visible = signal(false);
@@ -289,6 +301,7 @@ export class NTieredMenu implements OnInit, OnDestroy {
     }
   }
 
+  /** Opens or closes the popup next to the element that triggered the event. */
   toggle(
     event: Event | EventTarget | ElementRef<HTMLElement> | HTMLElement,
     target?: ElementRef<HTMLElement> | HTMLElement,
@@ -300,6 +313,7 @@ export class NTieredMenu implements OnInit, OnDestroy {
     }
   }
 
+  /** Opens the popup next to the element that triggered the event. */
   show(
     event: Event | EventTarget | ElementRef<HTMLElement> | HTMLElement,
     target?: ElementRef<HTMLElement> | HTMLElement,
@@ -348,6 +362,7 @@ export class NTieredMenu implements OnInit, OnDestroy {
     );
   }
 
+  /** Closes the popup. */
   hide(animate = true): void {
     const activeRef = this.overlayRef;
     this.overlayRef = undefined;

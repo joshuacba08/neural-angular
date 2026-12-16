@@ -4,6 +4,7 @@ import { NIcon } from '../icon/icon.component.js';
 import { NProgress } from '../progress/progress.component.js';
 import type { NMetricCardVariant } from './metric-card.types.js';
 
+/** Card that highlights one metric. */
 @Component({
   selector: 'n-metric-card',
   standalone: true,
@@ -167,12 +168,20 @@ import type { NMetricCardVariant } from './metric-card.types.js';
   ],
 })
 export class NMetricCard {
+  /** Name of the metric. */
   readonly title = input<string | undefined>(undefined);
+  /** Text below the name. */
   readonly subtitle = input<string | undefined>(undefined);
+  /** Value of the metric. */
   readonly value = input<string | number | undefined>(undefined);
+  /** Unit shown after the value. */
   readonly unit = input<string | undefined>(undefined);
+  /** Icon name shown in the header. */
   readonly icon = input<string | undefined>(undefined);
+  /** Accent of the card. */
   readonly variant = input<NMetricCardVariant>('default');
+  /** Percentage from 0 to 100. `null` hides the bar. */
   readonly progress = input<number | null>(null, { transform: numberAttribute });
+  /** Text at the bottom of the card. */
   readonly footer = input<string | undefined>(undefined);
 }

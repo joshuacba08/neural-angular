@@ -2,6 +2,11 @@ import { Component, inject } from '@angular/core';
 
 import { N_TOOLTIP_DATA } from './tooltip.tokens.js';
 
+/**
+ * Bubble rendered by the `nTooltip` directive.
+ *
+ * @docsPrivate
+ */
 @Component({
   selector: 'n-tooltip',
   standalone: true,

@@ -45,11 +45,13 @@ function flattenClassNames(inputVal: NClassNameInput, out: Set<string>): void {
   }
 }
 
+/** Adds CSS classes from strings, arrays and condition maps. */
 @Directive({
   selector: '[nClassNames]',
   standalone: true,
 })
 export class NClassNamesDirective {
+  /** String, Record<string, boolean>, nested array, or nullish value. */
   readonly classes = input<NClassNameInput>(undefined, { alias: 'nClassNames' });
 
   private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);

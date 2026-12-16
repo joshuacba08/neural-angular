@@ -40,6 +40,7 @@ import type {
 
 let nextConfirmPopupId = 0;
 
+/** Small confirmation anchored to the button that asked for it. */
 @Component({
   selector: 'n-confirm-popup',
   standalone: true,
@@ -179,22 +180,38 @@ let nextConfirmPopupId = 0;
 })
 export class NConfirmPopup implements OnDestroy {
   protected readonly t = injectNeuralMessages();
+  /** Optional key to isolate multiple popup instances. */
   readonly key = input<string | undefined>(undefined);
+  /** Preferred connected placement with automatic viewport flip. */
   readonly position = input<NOverlayPosition>('bottom');
+  /** Severity icon and accept button styling. */
   readonly severity = input<NConfirmationSeverity>('warning');
+  /** Text of the confirm button. */
   readonly acceptLabel = input(this.t.confirm);
+  /** Text of the reject button. */
   readonly rejectLabel = input(this.t.cancel);
+  /** Shows the confirm button. */
   readonly acceptVisible = input(true, { transform: booleanAttribute });
+  /** Shows the reject button. */
   readonly rejectVisible = input(true, { transform: booleanAttribute });
+  /** Style of the confirm button. Depends on the severity when not set. */
   readonly acceptButtonVariant = input<NButtonVariant | undefined>(undefined);
+  /** Style of the reject button. */
   readonly rejectButtonVariant = input<NButtonVariant>('secondary');
+  /** Closes popup when clicking outside. */
   readonly dismissable = input(true, { transform: booleanAttribute });
+  /** Lets the Escape key reject the request. */
   readonly closeOnEscape = input(true, { transform: booleanAttribute });
+  /** Extra CSS classes for the floating panel. */
   readonly panelClass = input<string | string[] | undefined>(undefined);
 
+  /** Emitted when the user confirms. */
   readonly accepted = output<void>();
+  /** Emitted when the user rejects, with the way they did it. */
   readonly rejected = output<NConfirmationRejectReason>();
+  /** Emitted when the popup opens. */
   readonly show = output<void>();
+  /** Emitted when the popup closes. */
   readonly hide = output<void>();
 
   private readonly portalTemplate = viewChild<TemplateRef<unknown>>('portalTemplate');
@@ -287,6 +304,7 @@ export class NConfirmPopup implements OnDestroy {
     );
   }
 
+  /** Opens the popup next to the target element. */
   confirm(
     target: Event | EventTarget | ElementRef<HTMLElement> | HTMLElement,
     confirmation: Omit<NConfirmation, 'target'>,

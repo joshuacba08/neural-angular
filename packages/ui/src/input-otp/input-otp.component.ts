@@ -32,6 +32,7 @@ type NOtpClipboardEventLike = {
   clipboardData?: { getData(type: string): string } | null;
 };
 
+/** One box per character of a one-time code. Works with Angular forms. */
 @Component({
   selector: 'n-input-otp',
   standalone: true,
@@ -118,12 +119,19 @@ type NOtpClipboardEventLike = {
 })
 export class NInputOtp implements ControlValueAccessor {
   protected readonly t = injectNeuralMessages();
+  /** Number of discrete code slots. */
   readonly length = input(6, { transform: numberAttribute });
+  /** Concatenated OTP string. */
   readonly value = input('');
+  /** Disables all OTP slots. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Character shown in the empty boxes. */
   readonly placeholder = input('·');
+  /** Accessible name for screen readers. */
   readonly ariaLabel = input(this.t.oneTimeCode);
+  /** Emitted with the new value when the user changes it. */
   readonly valueChange = output<string>();
+  /** Emitted with the code when every box is filled. */
   readonly completed = output<string>();
 
   private readonly boxes = viewChildren<ElementRef<NOtpInputLike>>('box');

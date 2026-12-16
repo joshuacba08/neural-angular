@@ -17,6 +17,7 @@ const ICON_SIZE_VARS: Record<NIconSize, string> = {
   xl: 'var(--n-icon-size-xl)',
 };
 
+/** Icon from the Lucide set registered with Neural. */
 @Component({
   selector: 'n-icon',
   standalone: true,
@@ -72,10 +73,18 @@ const ICON_SIZE_VARS: Record<NIconSize, string> = {
   ],
 })
 export class NIcon {
+  /** Registered Lucide icon name available through the Neural provider. */
   readonly name = input<NIconName | ''>('');
+  /** Applies one of the shared icon size tokens. */
   readonly size = input<NIconSize>('md');
+  /**
+   * Accessible label used when decorative is false. Falls back to the icon
+   * name.
+   */
   readonly label = input<string | undefined>(undefined);
+  /** Hides the icon from assistive technologies when it is purely visual. */
   readonly decorative = input(true, { transform: booleanAttribute });
+  /** Adjusts the Lucide stroke weight while preserving the same glyph. */
   readonly strokeWidth = input(2, { transform: numberAttribute });
 
   readonly iconDimension = computed(() => ICON_SIZE_VARS[this.size()]);

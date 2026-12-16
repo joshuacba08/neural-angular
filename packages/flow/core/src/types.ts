@@ -25,7 +25,8 @@ export type NFlowEdgeType =
   | 'smoothstep'
   | 'step'
   | 'straight'
-  | 'simplebezier';
+  | 'simplebezier'
+  | 'smart';
 
 export type NFlowEdgeAnimation = 'none' | 'dash' | 'pulse' | 'both';
 
@@ -71,6 +72,14 @@ export interface NFlowNode<TData = Record<string, unknown>> {
   data: TData;
   width?: number;
   height?: number;
+  /** Optional parent group node ID. When set, `position` is relative to the parent's top-left corner. */
+  parentId?: string;
+  /** Clamps child movement inside its parent container bounds when set to `'parent'`. */
+  extent?: 'parent' | null;
+  /** Automatically expands the parent group when a child moves beyond its inner padding. */
+  expandParent?: boolean;
+  /** Collapses a group node, hiding its descendants and re-anchoring external edges to the group. */
+  collapsed?: boolean;
   selected?: boolean;
   draggable?: boolean;
   selectable?: boolean;
@@ -93,6 +102,8 @@ export interface NFlowEdge<TData = Record<string, unknown>> {
   targetHandle?: string | null;
   type?: NFlowEdgeType;
   label?: string;
+  /** User-editable intermediate control points in flow space. */
+  waypoints?: NFlowPoint[];
   animated?: boolean;
   animation?: NFlowEdgeAnimation;
   pulseColor?: string;
@@ -159,6 +170,24 @@ export interface NFlowConnectionState {
   /** Present when reconnecting an existing edge endpoint instead of creating a new edge. */
   reconnectingEdgeId?: string;
   reconnectingEnd?: 'source' | 'target';
+}
+
+export interface NFlowConnectionDropEvent {
+  fromNodeId: string;
+  fromHandleId: string | null;
+  fromHandleType: NFlowHandleType;
+  fromPortType?: string;
+  flowPosition: NFlowPoint;
+  screenPosition: NFlowPoint;
+}
+
+export interface NFlowProximityCandidate {
+  connection: NFlowConnection;
+  sourcePoint: NFlowPoint;
+  targetPoint: NFlowPoint;
+  sourcePosition: NFlowPosition;
+  targetPosition: NFlowPosition;
+  distance: number;
 }
 
 export interface NFlowHelperLine {

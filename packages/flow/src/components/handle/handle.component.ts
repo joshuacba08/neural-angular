@@ -206,7 +206,7 @@ export class NFlowHandleComponent {
     }
     event.stopPropagation();
     this.releasePointer(event.pointerId);
-    this.store.completeConnection();
+    this.store.completeConnection({ x: event.clientX, y: event.clientY });
   }
 
   protected onPointerCancel(event: PointerEvent): void {

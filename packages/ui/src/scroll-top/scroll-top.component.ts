@@ -18,6 +18,7 @@ import type { NIconName } from '../icon/icon.types.js';
 
 export type NScrollTopTarget = 'window' | 'parent';
 
+/** Button that appears after scrolling down and returns to the top. */
 @Component({
   selector: 'n-scroll-top',
   standalone: true,
@@ -85,11 +86,17 @@ export type NScrollTopTarget = 'window' | 'parent';
 })
 export class NScrollTop implements OnDestroy {
   protected readonly t = injectNeuralMessages();
+  /** Vertical scroll offset in pixels before the button appears. */
   readonly threshold = input(240, { transform: numberAttribute });
+  /** Scroll container observed by the button. */
   readonly target = input<NScrollTopTarget>('window');
+  /** Lucide icon displayed inside the floating button. */
   readonly icon = input<NIconName>('arrow-up');
+  /** Native scrollTo behavior. */
   readonly behavior = input<ScrollBehavior>('smooth');
+  /** Keeps the button rendered regardless of scroll offset. */
   readonly alwaysVisible = input(false, { transform: booleanAttribute });
+  /** Accessible name for screen readers. */
   readonly ariaLabel = input(this.t.scrollToTop);
 
   readonly visible = signal(false);

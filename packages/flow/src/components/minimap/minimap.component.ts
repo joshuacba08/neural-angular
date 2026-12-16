@@ -82,21 +82,25 @@ export class NFlowMiniMapComponent {
 
   protected readonly nodeRects = computed(() => {
     const measured = this.store.nodeMeasurements();
+    const absMap = this.store.absolutePositions();
     const colorFn = this.nodeColor();
     return this.store.visibleNodes().map((node) => {
+      const abs = absMap.get(node.id) ?? node.position;
       const dims = getNodeDimensions(node, measured);
       return {
         id: node.id,
-        x: node.position.x,
-        y: node.position.y,
+        x: abs.x,
+        y: abs.y,
         width: dims.width,
         height: dims.height,
         selected: Boolean(node.selected),
         fill: colorFn
           ? colorFn(node)
-          : node.selected
-            ? 'var(--nf-minimap-node-selected, #669df6)'
-            : 'var(--nf-minimap-node, rgba(138, 180, 248, 0.34))',
+          : node.type === 'group'
+            ? 'rgba(138, 180, 248, 0.12)'
+            : node.selected
+              ? 'var(--nf-minimap-node-selected, #669df6)'
+              : 'var(--nf-minimap-node, rgba(138, 180, 248, 0.34))',
       };
     });
   });

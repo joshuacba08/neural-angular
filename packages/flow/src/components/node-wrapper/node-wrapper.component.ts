@@ -31,6 +31,7 @@ import {
   type NFlowNodeTypes,
 } from '../../tokens.js';
 import { NFlowDefaultNodeComponent } from '../default-node/default-node.component.js';
+import { NFlowGroupNodeComponent } from '../group-node/group-node.component.js';
 
 const NO_DRAG_SELECTOR =
   'input, textarea, select, button, a, [contenteditable="true"], [data-nf-nodrag="true"], .nf-handle';
@@ -51,6 +52,8 @@ const NO_DRAG_SELECTOR =
     '[class.nf-node--selected]': 'isSelected()',
     '[class.nf-node--dragging]': 'isDragging()',
     '[class.nf-node--draggable]': 'isDraggable()',
+    '[class.nf-node--group]': 'node().type === "group"',
+    '[class.nf-node--group-collapsed]': '!!node().collapsed',
     '[class.nf-node--status-queued]': 'node().status === "queued"',
     '[class.nf-node--status-running]': 'node().status === "running"',
     '[class.nf-node--status-success]': 'node().status === "success"',
@@ -118,18 +121,24 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
   );
 
   protected readonly transformStyle = computed(() => {
-    const pos = this.node().position;
+    const pos =
+      this.store.absolutePositions().get(this.node().id) ??
+      this.node().position;
     return `translate3d(${pos.x}px, ${pos.y}px, 0)`;
   });
 
   protected readonly zIndexStyle = computed(() => {
+    const n = this.node();
+    if (n.type === 'group' && !n.collapsed) {
+      return this.isDragging() ? 10 : n.zIndex ?? 0;
+    }
     if (this.isDragging()) {
       return 1000;
     }
     if (this.isSelected()) {
-      return (this.node().zIndex ?? 0) + 100;
+      return (n.zIndex ?? 0) + 100;
     }
-    return this.node().zIndex ?? 1;
+    return n.zIndex ?? (n.parentId ? 15 : 5);
   });
 
   protected readonly customTemplate = computed(() => {
@@ -141,7 +150,13 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
   protected readonly resolvedComponent = computed<Type<unknown>>(() => {
     const type = this.node().type ?? 'default';
     const registry = this.nodeTypes();
-    return registry[type] ?? NFlowDefaultNodeComponent;
+    if (registry[type]) {
+      return registry[type];
+    }
+    if (type === 'group') {
+      return NFlowGroupNodeComponent;
+    }
+    return NFlowDefaultNodeComponent;
   });
 
   protected readonly templateContext = computed<NFlowNodeTemplateContext>(
@@ -290,6 +305,7 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
     this.dragStartPositions.clear();
     this.store.setDraggingNodeIds([]);
     this.store.clearHelperLines();
+    this.store.commitProximityConnection();
     try {
       this.elementRef.nativeElement.releasePointerCapture?.(pointerId);
     } catch {

@@ -9,6 +9,7 @@ import type {
   NTimelineTimeAlign,
 } from './timeline.types.js';
 
+/** List of `n-timeline-item` events in order. */
 @Component({
   selector: 'n-timeline',
   standalone: true,
@@ -109,11 +110,15 @@ import type {
   ],
 })
 export class NTimeline {
+  /** Inter-event spacing density. */
   readonly density = input<NTimelineDensity>('comfortable');
+  /** Vertical rail or horizontal milestone strip. */
   readonly layout = input<NTimelineLayout>('vertical');
+  /** Rail alignment relative to event cards. */
   readonly align = input<NTimelineAlign>('left');
 }
 
+/** One event of an `n-timeline`. */
 @Component({
   selector: 'n-timeline-item',
   standalone: true,
@@ -344,12 +349,20 @@ export class NTimeline {
   ],
 })
 export class NTimelineItem {
+  /** Name of the event. */
   readonly title = input<string | undefined>(undefined);
+  /** Text below the title. */
   readonly description = input<string | undefined>(undefined);
+  /** Time or date, as text. */
   readonly time = input<string | undefined>(undefined);
+  /** Icon name of the marker. */
   readonly icon = input<string | undefined>(undefined);
+  /** Status that sets the color of the marker. */
   readonly status = input<NTimelineItemStatus>('neutral');
+  /** Where the time appears in relation to the title. */
   readonly timeAlign = input<NTimelineTimeAlign>('end');
+  /** Shows the time in the accent color. */
   readonly timeAccent = input(false, { transform: booleanAttribute });
+  /** Marks the event as the current one. */
   readonly active = input(false, { transform: booleanAttribute });
 }

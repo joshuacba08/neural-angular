@@ -16,6 +16,7 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 import type { NSliderColor } from './slider.types.js';
 
+/** Picks a number by dragging along a track. Works with Angular forms. */
 @Component({
   selector: 'n-slider',
   standalone: true,
@@ -146,15 +147,24 @@ import type { NSliderColor } from './slider.types.js';
   ],
 })
 export class NSlider implements ControlValueAccessor {
+  /** Visible slider label. */
   readonly label = input<string | undefined>(undefined);
+  /** Current numeric value. */
   readonly value = input(0, { transform: numberAttribute });
+  /** Lowest value. */
   readonly min = input(0, { transform: numberAttribute });
+  /** Highest value. */
   readonly max = input(100, { transform: numberAttribute });
+  /** Distance between allowed values. */
   readonly step = input(1, { transform: numberAttribute });
+  /** Displays numeric value badge. */
   readonly showValue = input(true, { transform: booleanAttribute });
+  /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Accent fill color token. */
   readonly color = input<NSliderColor>('primary');
 
+  /** Emitted with the new value when the user changes it. */
   readonly valueChange = output<number>();
 
   private readonly nativeInput =

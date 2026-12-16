@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 
+/** Text or icon attached to a field in an `n-input-group`. */
 @Component({
   selector: 'n-input-group-addon',
   standalone: true,

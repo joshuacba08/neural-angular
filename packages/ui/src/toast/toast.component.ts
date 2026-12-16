@@ -32,6 +32,7 @@ interface ManagedToastItem {
 
 let nextManagedToastId = 0;
 
+/** Stack of temporary notifications sent with `NMessageService`. */
 @Component({
   selector: 'n-toast',
   standalone: true,
@@ -333,14 +334,30 @@ let nextManagedToastId = 0;
 })
 export class NToastComponent implements OnDestroy {
   protected readonly t = injectNeuralMessages();
+  /** Filters NMessageService messages targeting this specific container. */
   readonly key = input<string | undefined>(undefined);
+  /**
+   * Viewport corner or edge anchor (also controls directional slide-in
+   * animation).
+   */
   readonly position = input<NToastPosition>('top-right');
+  /**
+   * Default auto-dismiss timeout unless overridden per message or sticky: true.
+   */
   readonly life = input(3000, { transform: numberAttribute });
+  /** Displays close button on each toast item. */
   readonly closable = input(true, { transform: booleanAttribute });
+  /**
+   * Ignores incoming messages matching an already-open toast severity, summary,
+   * and detail.
+   */
   readonly preventOpenDuplicates = input(false, { transform: booleanAttribute });
+  /** Optional explicit z-index override for custom stacking contexts. */
   readonly baseZIndex = input(0, { transform: numberAttribute });
+  /** Messages shown on first render. */
   readonly initialMessages = input<readonly NToastMessage[]>([]);
 
+  /** Emitted after a toast finishes its exit animation. */
   readonly onClose = output<NToastMessage>();
 
   readonly data = inject(N_TOAST_DATA, { optional: true });
@@ -409,6 +426,7 @@ export class NToastComponent implements OnDestroy {
     this.itemTimers.set(uid, exitSub);
   }
 
+  /** Removes every notification. */
   clearAll(): void {
     for (const item of this.items()) {
       this.dismissItem(item.uid);

@@ -1,5 +1,6 @@
 import { booleanAttribute, Component, input } from '@angular/core';
 
+/** Makes the Neural form controls inside it fill the available width. */
 @Component({
   selector: 'n-fluid',
   standalone: true,
@@ -38,5 +39,6 @@ import { booleanAttribute, Component, input } from '@angular/core';
   ],
 })
 export class NFluid {
+  /** Turns the full width on or off. */
   readonly fluid = input(true, { transform: booleanAttribute });
 }

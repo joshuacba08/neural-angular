@@ -10,6 +10,9 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+/**
+ * Row of buttons that selects one or several options. Works with Angular forms.
+ */
 @Component({
   selector: 'n-select-button',
   standalone: true,
@@ -95,11 +98,16 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
   ],
 })
 export class NSelectButton implements ControlValueAccessor {
+  /** Segmented option list. */
   readonly options = input<any[]>([]);
+  /** Label property for object options. */
   readonly field = input<string | undefined>(undefined);
+  /** Allows toggling multiple segments. */
   readonly multiple = input<boolean>(false);
 
+  /** Active selection. */
   readonly value = model<any>(null);
+  /** Emitted with the new value when the selection changes. */
   readonly select = output<any>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

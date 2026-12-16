@@ -97,6 +97,7 @@ import { NFlowStore } from '../../store/flow.store.js';
           [attr.data-edge-id]="item.edge.id"
           [attr.aria-label]="item.edge.ariaLabel ?? item.edge.label ?? item.edge.id"
           (pointerdown)="onEdgePointerDown($event, item.edge)"
+          (dblclick)="onEdgeDoubleClick($event, item.edge)"
           (pointerenter)="store.hoveredEdgeId.set(item.edge.id)"
           (pointerleave)="onEdgePointerLeave(item.edge.id)"
         >
@@ -154,6 +155,43 @@ import { NFlowStore } from '../../store/flow.store.js';
             </circle>
           }
 
+          <!-- Draggable Waypoint Handles & Add-Waypoint Midpoint when selected -->
+          @if (
+            store.editableWaypoints() &&
+            store.interactive() &&
+            item.selected
+          ) {
+            @for (wp of item.waypoints; track $index) {
+              <circle
+                class="nf-edge__waypoint"
+                [attr.cx]="wp.x"
+                [attr.cy]="wp.y"
+                r="6.5"
+                data-nf-nodrag="true"
+                (pointerdown)="onWaypointDown($event, item.edge.id, $index)"
+                (pointermove)="onWaypointMove($event)"
+                (pointerup)="onWaypointUp($event)"
+                (pointercancel)="onWaypointUp($event)"
+                (dblclick)="onWaypointRemove($event, item.edge.id, $index)"
+              >
+                <title>Drag to adjust waypoint · Double-click to remove</title>
+              </circle>
+            }
+
+            @if (item.waypoints.length === 0) {
+              <g
+                class="nf-edge__add-waypoint"
+                [attr.transform]="'translate(' + item.labelX + ',' + item.labelY + ')'"
+                data-nf-nodrag="true"
+                (pointerdown)="onAddMidpointWaypoint($event, item.edge.id, item.labelX, item.labelY)"
+              >
+                <circle r="8" class="nf-edge__add-waypoint-bg" />
+                <path d="M-3.5 0h7M0 -3.5v7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                <title>Add editable waypoint</title>
+              </g>
+            }
+          }
+
           <!-- Draggable Edge Reconnect Anchors when selected or hovered -->
           @if (
             store.reconnectableEdges() &&
@@ -187,6 +225,29 @@ import { NFlowStore } from '../../store/flow.store.js';
               <title>Drag to reconnect edge target</title>
             </circle>
           }
+        </g>
+      }
+
+      <!-- Proximity Auto-Connect Ghost Preview -->
+      @if (store.resolvedProximityLine(); as prox) {
+        <g class="nf-proximity-line" aria-hidden="true">
+          <path
+            class="nf-proximity-line__path"
+            [attr.d]="prox.path"
+            fill="none"
+          />
+          <circle
+            class="nf-proximity-line__dot"
+            [attr.cx]="prox.candidate.sourcePoint.x"
+            [attr.cy]="prox.candidate.sourcePoint.y"
+            r="5"
+          />
+          <circle
+            class="nf-proximity-line__dot"
+            [attr.cx]="prox.candidate.targetPoint.x"
+            [attr.cy]="prox.candidate.targetPoint.y"
+            r="5"
+          />
         </g>
       }
 
@@ -258,6 +319,12 @@ export class NFlowEdgeLayerComponent {
 
   private reconnectPointerId: number | null = null;
   private reconnectTargetEl: Element | null = null;
+  private waypointDrag: {
+    pointerId: number;
+    edgeId: string;
+    index: number;
+    el: Element;
+  } | null = null;
 
   protected onEdgePointerDown(event: PointerEvent, edge: NFlowEdge): void {
     if (event.button !== 0) {
@@ -267,6 +334,92 @@ export class NFlowEdgeLayerComponent {
     const additive = event.shiftKey || event.metaKey || event.ctrlKey;
     this.store.selectEdge(edge.id, additive);
     this.edgeClick.emit({ edge, event });
+  }
+
+  protected onEdgeDoubleClick(event: MouseEvent, edge: NFlowEdge): void {
+    if (!this.store.editableWaypoints() || !this.store.interactive()) {
+      return;
+    }
+    event.stopPropagation();
+    const flowPt = this.store.screenToFlowPosition({
+      x: event.clientX,
+      y: event.clientY,
+    });
+    this.store.addEdgeWaypoint(edge.id, flowPt);
+  }
+
+  protected onAddMidpointWaypoint(
+    event: PointerEvent,
+    edgeId: string,
+    x: number,
+    y: number,
+  ): void {
+    if (event.button !== 0) {
+      return;
+    }
+    event.stopPropagation();
+    this.store.addEdgeWaypoint(edgeId, { x, y });
+  }
+
+  protected onWaypointDown(
+    event: PointerEvent,
+    edgeId: string,
+    index: number,
+  ): void {
+    if (event.button !== 0 || !this.store.interactive()) {
+      return;
+    }
+    event.stopPropagation();
+    event.preventDefault();
+    const el = event.currentTarget as Element;
+    (el as HTMLElement).setPointerCapture?.(event.pointerId);
+    this.store.recordHistorySnapshot();
+    this.waypointDrag = {
+      pointerId: event.pointerId,
+      edgeId,
+      index,
+      el,
+    };
+  }
+
+  protected onWaypointMove(event: PointerEvent): void {
+    if (!this.waypointDrag || this.waypointDrag.pointerId !== event.pointerId) {
+      return;
+    }
+    event.stopPropagation();
+    const flowPt = this.store.screenToFlowPosition({
+      x: event.clientX,
+      y: event.clientY,
+    });
+    this.store.moveEdgeWaypoint(
+      this.waypointDrag.edgeId,
+      this.waypointDrag.index,
+      flowPt,
+    );
+  }
+
+  protected onWaypointUp(event: PointerEvent): void {
+    if (!this.waypointDrag || this.waypointDrag.pointerId !== event.pointerId) {
+      return;
+    }
+    event.stopPropagation();
+    try {
+      (this.waypointDrag.el as HTMLElement).releasePointerCapture?.(
+        event.pointerId,
+      );
+    } catch {
+      // Ignore if pointer capture already released.
+    }
+    this.waypointDrag = null;
+  }
+
+  protected onWaypointRemove(
+    event: MouseEvent,
+    edgeId: string,
+    index: number,
+  ): void {
+    event.stopPropagation();
+    this.store.removeEdgeWaypoint(edgeId, index);
   }
 
   protected onEdgePointerLeave(edgeId: string): void {

@@ -6,8 +6,13 @@ export interface NTableSortEvent {
   order: 'asc' | 'desc';
 }
 
-export interface NTableColumn<T = Record<string, unknown>> {
-  key: keyof T | string;
+/**
+ * A table column. Pass the row type, `NTableColumn<User>`, to type `format`
+ * and to get suggestions for `key`. Keys outside the row type are allowed for
+ * columns that only render a template, such as row actions.
+ */
+export interface NTableColumn<T = any> {
+  key: Extract<keyof T, string> | (string & {});
   label: string;
   align?: 'start' | 'center' | 'end';
   width?: string;

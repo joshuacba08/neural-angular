@@ -13,6 +13,7 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type { NImageCompareBeforeMode, NImageCompareOrientation } from './image-compare.types.js';
 
+/** Compares two images with a draggable divider. Works with Angular forms. */
 @Component({
   selector: 'n-image-compare',
   standalone: true,
@@ -233,16 +234,30 @@ import type { NImageCompareBeforeMode, NImageCompareOrientation } from './image-
 })
 export class NImageCompare implements ControlValueAccessor {
   protected readonly t = injectNeuralMessages();
+  /** URL of the original image. */
   readonly beforeSrc = input('');
+  /** URL of the processed image. */
   readonly afterSrc = input('');
+  /** Alternative text of the original image. */
   readonly beforeAlt = input(this.t.beforeImage);
+  /** Alternative text of the processed image. */
   readonly afterAlt = input(this.t.afterImage);
+  /**
+   * `filter` simulates the original by degrading the processed image. It is
+   * also used when `beforeSrc` is missing or equals `afterSrc`.
+   */
   readonly beforeMode = input<NImageCompareBeforeMode>('image');
+  /** Position of the divider, as a percentage. */
   readonly value = model(50);
+  /** Direction in which the divider moves. */
   readonly orientation = input<NImageCompareOrientation>('horizontal');
+  /** Shows a label on each side. */
   readonly showLabels = input(true, { transform: booleanAttribute });
+  /** Label of the original side. */
   readonly beforeLabel = input(this.t.beforeLabel);
+  /** Label of the processed side. */
   readonly afterLabel = input(this.t.afterLabel);
+  /** Prevents moving the divider. */
   readonly disabled = input(false, { transform: booleanAttribute });
 
   private dragging = false;

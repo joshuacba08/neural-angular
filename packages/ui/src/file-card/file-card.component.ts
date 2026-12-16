@@ -9,6 +9,7 @@ import { NProgress } from '../progress/progress.component.js';
 import type { NBadgeVariant } from '../badge/badge.types.js';
 import type { NFileCardStatus, NFileCardVariant, NFileLike } from './file-card.types.js';
 
+/** Shows a file with its type, size, status and actions. */
 @Component({
   selector: 'n-file-card',
   standalone: true,
@@ -52,7 +53,7 @@ import type { NFileCardStatus, NFileCardVariant, NFileLike } from './file-card.t
       </div>
 
       @if (hasActions()) {
-        <div class="n-file-card__actions" [attr.aria-label]="t.fileActions">
+        <div class="n-file-card__actions" role="group" [attr.aria-label]="t.fileActions">
           @if (previewable()) {
             <n-button variant="ghost" size="sm" (click)="preview.emit()">
               <n-icon name="eye" size="sm" />
@@ -201,22 +202,38 @@ import type { NFileCardStatus, NFileCardVariant, NFileLike } from './file-card.t
 })
 export class NFileCard {
   protected readonly t = injectNeuralMessages();
+  /** File to show. The separate inputs take priority over its fields. */
   readonly file = input<NFileLike | undefined>(undefined);
+  /** File name. */
   readonly name = input<string | undefined>(undefined);
+  /** File size in bytes. */
   readonly size = input<number | undefined>(undefined);
+  /** MIME type of the file. */
   readonly type = input<string | undefined>(undefined);
+  /** File extension. Taken from the name when not set. */
   readonly extension = input<string | undefined>(undefined);
+  /** Processing state of the file. */
   readonly status = input<NFileCardStatus | undefined>(undefined);
+  /** Upload or processing percentage, from 0 to 100. */
   readonly progress = input<number | undefined>(undefined);
+  /** Error message of the file. */
   readonly error = input<string | undefined>(undefined);
+  /** Amount of detail and spacing. */
   readonly variant = input<NFileCardVariant>('default');
+  /** Shows the remove button. */
   readonly removable = input(false, { transform: booleanAttribute });
+  /** Shows the download button. */
   readonly downloadable = input(false, { transform: booleanAttribute });
+  /** Shows the preview button. */
   readonly previewable = input(false, { transform: booleanAttribute });
 
+  /** Emitted when the remove button is pressed. */
   readonly removed = output<void>();
+  /** Emitted when the download button is pressed. */
   readonly download = output<void>();
+  /** Emitted when the preview button is pressed. */
   readonly preview = output<void>();
+  /** Emitted when the retry button of a failed file is pressed. */
   readonly retry = output<void>();
 
   readonly resolvedName = computed(() => this.name() ?? this.file()?.name ?? this.t.untitledFile);

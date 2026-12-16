@@ -2,6 +2,7 @@ import { Component, input } from '@angular/core';
 
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 
+/** Label for a form control, with required, optional and error states. */
 @Component({
   selector: 'n-label',
   standalone: true,
@@ -98,11 +99,18 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 })
 export class NLabel {
   protected readonly t = injectNeuralMessages();
+  /** Target control ID bound to native [attr.for]. */
   readonly forId = input<string>('');
+  /** Renders required asterisk indicator. */
   readonly required = input(false);
+  /** Renders muted Optional pill badge when not required. */
   readonly optional = input(false);
+  /** Shows the label as disabled. */
   readonly disabled = input(false);
+  /** Shows the label in the error color. */
   readonly invalid = input(false);
+  /** Typographic scale. */
   readonly size = input<'sm' | 'md' | 'lg'>('md');
+  /** Optional sub-caption displayed below the label. */
   readonly hint = input('');
 }

@@ -2,6 +2,9 @@ import { booleanAttribute, Component, input } from '@angular/core';
 
 import { NSpinner } from '../spinner/spinner.component.js';
 
+/**
+ * Covers its content with a mask and blocks interaction while work completes.
+ */
 @Component({
   selector: 'n-block-ui',
   standalone: true,
@@ -83,8 +86,12 @@ import { NSpinner } from '../spinner/spinner.component.js';
   ],
 })
 export class NBlockUI {
+  /** Displays the translucent mask and marks projected content inert. */
   readonly blocked = input(false, { transform: booleanAttribute });
+  /** Covers the entire viewport instead of the local wrapper. */
   readonly fullScreen = input(false, { transform: booleanAttribute });
+  /** Shows the built-in NSpinner inside the mask. */
   readonly showSpinner = input(true, { transform: booleanAttribute });
+  /** Optional status caption rendered beside the spinner. */
   readonly label = input<string | undefined>(undefined);
 }

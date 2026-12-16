@@ -2,6 +2,7 @@ import { Component, input } from '@angular/core';
 
 import type { NCommandBarAlign, NCommandBarDensity } from './command-bar.types.js';
 
+/** Row of actions that apply to the view or the current selection. */
 @Component({
   selector: 'n-command-bar',
   standalone: true,
@@ -63,6 +64,8 @@ import type { NCommandBarAlign, NCommandBarDensity } from './command-bar.types.j
   ],
 })
 export class NCommandBar {
+  /** Height and spacing of the bar. */
   readonly density = input<NCommandBarDensity>('comfortable');
+  /** Horizontal alignment of the actions. */
   readonly align = input<NCommandBarAlign>('start');
 }

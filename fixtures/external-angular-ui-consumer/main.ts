@@ -33,6 +33,7 @@ import { ColorAndKnobFields } from './color-and-knob-fields';
 import { DataRegressionFields } from './data-regression-fields';
 import { DropzoneAndPickListFields } from './dropzone-and-pick-list-fields';
 import { ImageCompareAndTableFields } from './image-compare-and-table-fields';
+import { InteractionFields } from './interaction-fields';
 import { KeyboardFields } from './keyboard-fields';
 import { MaskAndPromptFields } from './mask-and-prompt-fields';
 import { MultiSelectAndSwitchFields } from './multi-select-and-switch-fields';
@@ -51,6 +52,7 @@ import { ToggleAndSelectButtons } from './toggle-and-select-buttons';
     DataRegressionFields,
     DropzoneAndPickListFields,
     ImageCompareAndTableFields,
+    InteractionFields,
     KeyboardFields,
     MaskAndPromptFields,
     MultiSelectAndSwitchFields,
@@ -198,6 +200,7 @@ import { ToggleAndSelectButtons } from './toggle-and-select-buttons';
     <app-mask-and-prompt-fields />
     <app-dropzone-and-pick-list-fields />
     <app-data-regression-fields />
+    <app-interaction-fields />
     <app-keyboard-fields />
     <app-image-compare-and-table-fields />
     <app-tabs-and-accordion-fields />

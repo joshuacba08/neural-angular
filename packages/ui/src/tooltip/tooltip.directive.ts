@@ -23,19 +23,26 @@ import type { NTooltipEvent, NTooltipPosition } from './tooltip.types.js';
 
 let nextTooltipId = 0;
 
+/** Shows a short description of the element on hover or focus. */
 @Directive({
   selector: '[nTooltip]',
   standalone: true,
 })
 export class NTooltipDirective implements OnDestroy {
+  /** Text content displayed inside the tooltip bubble. */
   readonly tooltip = input('', { alias: 'nTooltip' });
+  /** Preferred placement and arrow direction. */
   readonly position = input<NTooltipPosition>('top', { alias: 'nTooltipPosition' });
+  /** Interaction trigger mode (use focus for form inputs). */
   readonly event = input<NTooltipEvent>('both', { alias: 'nTooltipEvent' });
+  /** Suppresses tooltip display when true. */
   readonly disabled = input(false, { alias: 'nTooltipDisabled' });
+  /** Milliseconds before the tooltip appears. */
   readonly showDelay = input(120, {
     alias: 'nTooltipShowDelay',
     transform: numberAttribute,
   });
+  /** Milliseconds before the tooltip disappears. */
   readonly hideDelay = input(80, {
     alias: 'nTooltipHideDelay',
     transform: numberAttribute,

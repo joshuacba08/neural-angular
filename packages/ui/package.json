@@ -31,6 +31,7 @@
     "dist/fesm2022",
     "dist/types",
     "src/styles",
+    "ai",
     "README.md"
   ],
   "sideEffects": [
@@ -41,6 +42,7 @@
       "types": "./dist/types/neuralangular-angular-ui.d.ts",
       "default": "./dist/fesm2022/neuralangular-angular-ui.mjs"
     },
+    "./ai/manifest.json": "./ai/manifest.json",
     "./styles": "./src/styles/index.css",
     "./styles/fonts": "./src/styles/neural-fonts.css",
     "./styles/base": "./src/styles/neural-base.css",

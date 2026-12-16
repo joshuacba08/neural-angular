@@ -3,6 +3,7 @@ import { booleanAttribute, Component, computed, input, numberAttribute } from '@
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import type { NProgressIndeterminateMode, NProgressSize, NProgressVariant } from './progress.types.js';
 
+/** Progress bar: determinate, indeterminate or split into steps. */
 @Component({
   selector: 'n-progress',
   standalone: true,
@@ -447,19 +448,33 @@ import type { NProgressIndeterminateMode, NProgressSize, NProgressVariant } from
 })
 export class NProgress {
   protected readonly t = injectNeuralMessages();
+  /** Current value, from 0 to `max`. */
   readonly value = input(0, { transform: numberAttribute });
+  /** Value that means complete. */
   readonly max = input(100, { transform: numberAttribute });
+  /** Color of the bar. */
   readonly variant = input<NProgressVariant>('primary');
+  /** Thickness of the bar. */
   readonly size = input<NProgressSize>('sm');
+  /** Shows an animation instead of a value, for work of unknown duration. */
   readonly indeterminate = input(false, { transform: booleanAttribute });
+  /** Animation used when `indeterminate` is set. */
   readonly indeterminateMode = input<NProgressIndeterminateMode>('fill');
+  /** Text above the bar, also used as its accessible name. */
   readonly label = input<string | undefined>(undefined);
   /** Accessible name used when there is no visible label. */
   readonly ariaLabel = input(this.t.progress);
+  /** Displays numeric percentage readout. */
   readonly showValue = input(false, { transform: booleanAttribute });
+  /** Text below the bar. */
   readonly hint = input<string | undefined>(undefined);
+  /**
+   * Forces the moving highlight on or off. By default the component decides.
+   */
   readonly shimmer = input<boolean | undefined>(undefined);
+  /** Number of completed steps when `totalSteps` is set. */
   readonly step = input(0, { transform: numberAttribute });
+  /** Splits the bar into this many steps. Values above 1 turn it on. */
   readonly totalSteps = input(0, { transform: numberAttribute });
 
   readonly clampedValue = computed(() =>

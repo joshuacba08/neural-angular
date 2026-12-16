@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+/** Formats the text of an input as the user types. Works with Angular forms. */
 @Directive({
   selector: 'input[nInputMask]',
   standalone: true,
@@ -23,6 +24,10 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 export class NInputMaskDirective implements ControlValueAccessor {
   private readonly el = inject<ElementRef<HTMLInputElement>>(ElementRef);
   private readonly renderer = inject(Renderer2);
+  /**
+   * Pattern of the text: `9` is a digit, `a` a letter and `*` either. Other
+   * characters are literal.
+   */
   readonly nInputMask = input.required<string>();
 
   private onChange: (value: string) => void = () => {};

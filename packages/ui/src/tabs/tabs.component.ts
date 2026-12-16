@@ -27,6 +27,10 @@ interface NTabsContext {
 
 const N_TABS_CONTEXT = new InjectionToken<NTabsContext>('N_TABS_CONTEXT');
 
+/**
+ * Set of `n-tab-item` elements that switch between views. Works with Angular
+ * forms.
+ */
 @Component({
   selector: 'n-tabs',
   standalone: true,
@@ -70,9 +74,13 @@ const N_TABS_CONTEXT = new InjectionToken<NTabsContext>('N_TABS_CONTEXT');
   ],
 })
 export class NTabs implements NTabsContext, ControlValueAccessor {
+  /** Selected tab key (or bound via formControlName). */
   readonly value = input('');
+  /** Bottom indicator underline or floating pill bar. */
   readonly variant = input<NTabsVariant>('line');
+  /** Height of the tabs. */
   readonly size = input<NTabsSize>('md');
+  /** Emitted when the user activates a tab item. */
   readonly valueChange = output<string>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -121,6 +129,7 @@ export class NTabs implements NTabsContext, ControlValueAccessor {
   }
 }
 
+/** One tab of an `n-tabs`. */
 @Component({
   selector: 'n-tab-item',
   standalone: true,
@@ -211,10 +220,15 @@ export class NTabs implements NTabsContext, ControlValueAccessor {
 export class NTabItem {
   readonly tabs = inject(N_TABS_CONTEXT, { optional: true });
 
+  /** Identifies the tab. */
   readonly value = input.required<string>();
+  /** Text of the tab. Defaults to `value`. */
   readonly label = input<string | undefined>(undefined);
+  /** Icon name shown before the label. */
   readonly icon = input<string | undefined>(undefined);
+  /** Text of a badge after the label. */
   readonly badge = input<string | undefined>(undefined);
+  /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
 
   selected(): boolean {
@@ -228,6 +242,7 @@ export class NTabItem {
   }
 }
 
+/** Content of a tab, shown while its tab is active. */
 @Component({
   selector: 'n-tab-panel',
   standalone: true,
@@ -253,7 +268,9 @@ export class NTabItem {
 })
 export class NTabPanel {
   readonly tabs = inject(N_TABS_CONTEXT, { optional: true });
+  /** Value of the tab that this panel belongs to. */
   readonly value = input.required<string>();
+  /** Value of the active tab. Set it when the panel is outside `n-tabs`. */
   readonly activeValue = input<string | null | undefined>(undefined);
 
   active(): boolean {

@@ -338,7 +338,7 @@ function simplifyOrthogonalPoints(points: NFlowPoint[]): NFlowPoint[] {
   return simplified;
 }
 
-function buildRoundedPolylinePath(
+export function buildRoundedPolylinePath(
   points: NFlowPoint[],
   borderRadius: number,
 ): string {
@@ -389,7 +389,7 @@ function buildRoundedPolylinePath(
   return d;
 }
 
-function findPolylineLabelPoint(points: NFlowPoint[]): NFlowPoint {
+export function findPolylineLabelPoint(points: NFlowPoint[]): NFlowPoint {
   if (points.length < 2) {
     return points[0] ?? { x: 0, y: 0 };
   }
@@ -462,6 +462,27 @@ export function getStepPath(params: NFlowPathParams): NFlowPathResult {
 }
 
 /**
+ * Routes an edge cleanly through user-defined intermediate waypoints with rounded corners.
+ */
+export function getWaypointPath(
+  source: NFlowPoint,
+  target: NFlowPoint,
+  waypoints: readonly NFlowPoint[],
+  borderRadius = 12,
+): NFlowPathResult {
+  const points: NFlowPoint[] = [source, ...waypoints, target];
+  const path = buildRoundedPolylinePath(points, borderRadius);
+  const label = findPolylineLabelPoint(points);
+  return {
+    path,
+    labelX: label.x,
+    labelY: label.y,
+    offsetX: Math.abs(label.x - source.x),
+    offsetY: Math.abs(label.y - source.y),
+  };
+}
+
+/**
  * Unified path dispatcher by edge type.
  */
 export function getEdgePath(
@@ -474,6 +495,7 @@ export function getEdgePath(
     case 'step':
       return getStepPath(params);
     case 'smoothstep':
+    case 'smart':
       return getSmoothStepPath(params);
     case 'simplebezier':
       return getSimpleBezierPath(params);

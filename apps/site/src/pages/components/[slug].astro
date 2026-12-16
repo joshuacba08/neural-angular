@@ -11,6 +11,8 @@ import {
   type ComponentUseCase,
 } from '../../data/components-catalog';
 import { siteConfig } from '../../data/site';
+import ApiReference from '../../components/ApiReference.astro';
+import { uiApiOf } from '../../data/ui-manifest';
 
 export function getStaticPaths() {
   return componentsCatalog.map((comp) => ({
@@ -24,6 +26,7 @@ interface Props {
 }
 
 const { comp } = Astro.props;
+const api = uiApiOf(comp);
 const sourceUrl = `${siteConfig.githubUrl}/tree/develop/${comp.sourceDir}`;
 
 const resolvedUseCases: ComponentUseCase[] =
@@ -55,7 +58,7 @@ const overviewTocItems = [
 ];
 
 const specsTocItems = [
-  { href: '#api-inputs', label: 'API properties' },
+  ...(api.length > 0 ? [{ href: '#api-inputs', label: 'API reference' }] : []),
   ...(comp.serviceApi ? [{ href: '#service-api', label: comp.serviceApi.name }] : []),
   { href: '#tokens-classes', label: 'Design tokens & classes' },
 ];
@@ -291,31 +294,12 @@ const tocByTabPayload = JSON.stringify({
             role="tabpanel"
             aria-labelledby="tab-specs"
           >
-            <section class="m3c-section-block" id="api-inputs">
-              <h2>API properties</h2>
-              <div class="doc-table-wrap">
-                <table class="doc-table">
-                  <thead>
-                    <tr>
-                      <th>Property</th>
-                      <th>Type</th>
-                      <th>Default</th>
-                      <th>Description</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {comp.specs.map((row) => (
-                      <tr>
-                        <td><code>{row.prop}</code></td>
-                        <td><code>{row.type}</code></td>
-                        <td><code>{row.defaultVal}</code></td>
-                        <td>{row.description}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
+            {api.length > 0 && (
+              <section class="m3c-section-block" id="api-inputs">
+                <h2>API reference</h2>
+                <ApiReference declarations={api} />
+              </section>
+            )}
 
             {comp.serviceApi && (
               <section class="m3c-section-block" id="service-api">

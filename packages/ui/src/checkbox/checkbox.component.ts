@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+/** Checkbox with a visible label. Works with Angular forms. */
 @Component({
   selector: 'n-checkbox',
   standalone: true,
@@ -72,9 +73,13 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
   `,
 })
 export class NCheckbox implements ControlValueAccessor {
+  /** Visible checkbox label. */
   readonly label = input.required<string>();
+  /** Initial checked state when used standalone. */
   readonly checked = input(false, { transform: booleanAttribute });
+  /** Disables interaction and applies muted styling. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Emits updated boolean value on toggle. */
   readonly checkedChange = output<boolean>();
 
   private readonly disabledByForm = signal(false);

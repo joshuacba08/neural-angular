@@ -2,6 +2,7 @@ import { Directive, effect, ElementRef, inject, input, OnDestroy, Renderer2 } fr
 
 import type { NBadgeVariant } from './badge.types.js';
 
+/** Adds a notification badge to the corner of the element. */
 @Directive({
   selector: '[nBadge]',
   standalone: true,
@@ -10,7 +11,12 @@ export class NBadgeDirective implements OnDestroy {
   private readonly el = inject(ElementRef);
   private readonly renderer = inject(Renderer2);
 
+  /**
+   * Badge text. `true` shows a dot; `0`, `false`, empty and nullish values hide
+   * the badge.
+   */
   readonly badgeValue = input<string | number | boolean | null | undefined>(undefined, { alias: 'nBadge' });
+  /** Color of the badge. */
   readonly badgeVariant = input<NBadgeVariant>('danger', { alias: 'nBadgeVariant' });
 
   private badgeElement: any = null;

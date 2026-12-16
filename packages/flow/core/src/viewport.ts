@@ -98,11 +98,15 @@ export function getNodeDimensions(
 export function getNodesBounds(
   nodes: readonly NFlowNode[],
   measured?: ReadonlyMap<string, NFlowDimensions>,
-  options: { includeHiddenNodes?: boolean } = {},
+  options: {
+    includeHiddenNodes?: boolean;
+    absolutePositions?: ReadonlyMap<string, NFlowPoint>;
+    hiddenNodeIds?: ReadonlySet<string>;
+  } = {},
 ): NFlowRect {
   const visible = options.includeHiddenNodes
     ? nodes
-    : nodes.filter((n) => !n.hidden);
+    : nodes.filter((n) => !n.hidden && !options.hiddenNodeIds?.has(n.id));
 
   if (visible.length === 0) {
     return { x: 0, y: 0, width: 0, height: 0 };
@@ -114,11 +118,12 @@ export function getNodesBounds(
   let maxY = Number.NEGATIVE_INFINITY;
 
   for (const node of visible) {
+    const pos = options.absolutePositions?.get(node.id) ?? node.position;
     const dims = getNodeDimensions(node, measured);
-    minX = Math.min(minX, node.position.x);
-    minY = Math.min(minY, node.position.y);
-    maxX = Math.max(maxX, node.position.x + dims.width);
-    maxY = Math.max(maxY, node.position.y + dims.height);
+    minX = Math.min(minX, pos.x);
+    minY = Math.min(minY, pos.y);
+    maxX = Math.max(maxX, pos.x + dims.width);
+    maxY = Math.max(maxY, pos.y + dims.height);
   }
 
   return {

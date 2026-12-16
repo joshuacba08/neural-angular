@@ -40,6 +40,10 @@ import type {
 
 let nextConfirmDialogId = 0;
 
+/**
+ * Modal that asks the user to confirm an action, opened with
+ * `NConfirmationService` or `[(visible)]`.
+ */
 @Component({
   selector: 'n-confirm-dialog',
   standalone: true,
@@ -236,26 +240,46 @@ let nextConfirmDialogId = 0;
 })
 export class NConfirmDialog implements OnDestroy {
   protected readonly t = injectNeuralMessages();
+  /** Optional two-way declarative open state. */
   readonly visible = model(false);
+  /** Matches targeted confirmation requests from NConfirmationService. */
   readonly key = input<string | undefined>(undefined);
+  /** Title of the dialog, unless the confirmation request sets one. */
   readonly header = input(this.t.confirmAction);
+  /** Question or warning, unless the confirmation request sets one. */
   readonly message = input<string | undefined>(undefined);
+  /** Icon name. Defaults to the icon of the severity. */
   readonly icon = input<NIconName | undefined>(undefined);
+  /** Controls badge icon tone and default accept button variant. */
   readonly severity = input<NConfirmationSeverity>('info');
+  /** CDK global viewport anchor position. */
   readonly position = input<NConfirmDialogPosition>('center');
+  /** Text of the confirm button. */
   readonly acceptLabel = input(this.t.confirm);
+  /** Text of the reject button. */
   readonly rejectLabel = input(this.t.cancel);
+  /** Shows the confirm button. */
   readonly acceptVisible = input(true, { transform: booleanAttribute });
+  /** Shows the reject button. */
   readonly rejectVisible = input(true, { transform: booleanAttribute });
+  /** Style of the confirm button. Depends on the severity when not set. */
   readonly acceptButtonVariant = input<NButtonVariant | undefined>(undefined);
+  /** Style of the reject button. */
   readonly rejectButtonVariant = input<NButtonVariant>('secondary');
+  /** Shows a close button, which rejects the request. */
   readonly closable = input(true, { transform: booleanAttribute });
+  /** Lets a click outside the dialog reject the request. */
   readonly dismissableMask = input(true, { transform: booleanAttribute });
+  /** Lets the Escape key reject the request. */
   readonly closeOnEscape = input(true, { transform: booleanAttribute });
+  /** Extra CSS classes for the floating panel. */
   readonly panelClass = input<string | string[] | undefined>(undefined);
 
+  /** Emitted when the user confirms. */
   readonly accepted = output<void>();
+  /** Emitted when the user rejects, with the way they did it. */
   readonly rejected = output<NConfirmationRejectReason>();
+  /** Emitted after the dialog closes. */
   readonly hide = output<void>();
 
   private readonly portalTemplate = viewChild<TemplateRef<unknown>>('portalTemplate');

@@ -13,6 +13,7 @@ import type {
   NStatValueTone,
 } from './stat-card.types.js';
 
+/** Card for one figure of a dashboard, with trend and sparkline. */
 @Component({
   selector: 'n-stat-card',
   standalone: true,
@@ -413,22 +414,39 @@ import type {
 })
 export class NStatCard {
   protected readonly t = injectNeuralMessages();
+  /** Name of the figure. */
   readonly label = input<string | undefined>(undefined);
+  /** Value of the figure. */
   readonly value = input<string | number | undefined>(undefined);
+  /** Unit shown after the value. */
   readonly unit = input<string | undefined>(undefined);
+  /** Secondary text of the card. */
   readonly description = input<string | undefined>(undefined);
+  /** Icon name of the card. */
   readonly icon = input<string | undefined>(undefined);
+  /** Accent of the card. */
   readonly variant = input<NStatCardVariant>('default');
+  /** Amount of detail shown. */
   readonly size = input<NStatCardSize>('default');
+  /** Arrangement of the content. */
   readonly layout = input<NStatCardLayout>('kpi');
+  /** Direction of the change, which adds an arrow to `trendValue`. */
   readonly trend = input<NStatTrend>('neutral');
+  /** Size of the change, such as `12%`. */
   readonly trendValue = input<string | undefined>(undefined);
+  /** Change as complete text. Takes priority over `trend` and `trendValue`. */
   readonly delta = input<string | undefined>(undefined);
+  /** Color of the change. Taken from the trend when not set. */
   readonly deltaTone = input<NStatDeltaTone | undefined>(undefined);
+  /** Color of the value. Taken from the variant when not set. */
   readonly valueTone = input<NStatValueTone | undefined>(undefined);
+  /** Values of the trend line. Needs at least two. */
   readonly sparkline = input<readonly number[]>([]);
+  /** Color of the trend line. */
   readonly sparklineVariant = input<NStatSparklineVariant>('primary');
+  /** Percentage from 0 to 100. Shows a bar when set. */
   readonly progress = input<number | undefined>(undefined);
+  /** Adds hover feedback to the card. */
   readonly interactive = input(false, { transform: booleanAttribute });
 
   readonly isKpiLayout = computed(() => this.layout() === 'kpi' && this.size() === 'default');

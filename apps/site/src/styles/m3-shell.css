@@ -2600,6 +2600,11 @@ html[data-site-theme='light'] .ed-spec-chip {
   align-items: start;
 }
 
+/* Wide tables scroll inside their own wrapper instead of widening the page. */
+.m3c-detail-body > * {
+  min-width: 0;
+}
+
 .m3c-tab-panel {
   display: none;
   flex-direction: column;

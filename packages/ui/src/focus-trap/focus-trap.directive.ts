@@ -11,12 +11,15 @@ import {
 } from '@angular/core';
 import { FocusTrapFactory, type FocusTrap } from '@angular/cdk/a11y';
 
+/** Keeps keyboard focus inside the element. */
 @Directive({
   selector: '[nFocusTrap]',
   standalone: true,
 })
 export class NFocusTrapDirective implements OnDestroy {
+  /** Activates or releases Tab/Shift+Tab focus containment. */
   readonly enabled = input(true, { alias: 'nFocusTrap', transform: booleanAttribute });
+  /** Automatically focuses the first focusable descendant when activated. */
   readonly autoFocus = input(true, { alias: 'nFocusTrapAutoFocus', transform: booleanAttribute });
 
   private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);

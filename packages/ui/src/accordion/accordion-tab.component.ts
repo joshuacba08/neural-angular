@@ -13,6 +13,7 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { NIcon } from '../icon/icon.component.js';
 import { NAccordion } from './accordion.component.js';
 
+/** A collapsible section of an `n-accordion`. */
 @Component({
   selector: 'n-accordion-tab',
   standalone: true,
@@ -137,10 +138,14 @@ import { NAccordion } from './accordion.component.js';
 export class NAccordionTab implements ControlValueAccessor {
   private readonly accordion = inject(NAccordion, { optional: true });
 
+  /** Text of the button that toggles the section. */
   readonly header = input.required<string>();
+  /** Icon name shown before the header. */
   readonly icon = input<string | undefined>(undefined);
+  /** Prevents opening or closing the section. */
   readonly disabled = input(false, { transform: booleanAttribute });
 
+  /** Whether the section is open. */
   readonly selected = model(false);
 
   private readonly formSelected = signal<boolean | undefined>(undefined);

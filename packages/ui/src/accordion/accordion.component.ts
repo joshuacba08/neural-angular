@@ -8,6 +8,7 @@ import {
 
 import { NAccordionTab } from './accordion-tab.component.js';
 
+/** Groups `n-accordion-tab` sections that expand and collapse. */
 @Component({
   selector: 'n-accordion',
   standalone: true,
@@ -36,6 +37,7 @@ import { NAccordionTab } from './accordion-tab.component.js';
   ],
 })
 export class NAccordion {
+  /** Allows more than one NAccordionTab to remain open concurrently. */
   readonly multiple = input(false, { transform: booleanAttribute });
 
   @ContentChildren(NAccordionTab, { descendants: true })

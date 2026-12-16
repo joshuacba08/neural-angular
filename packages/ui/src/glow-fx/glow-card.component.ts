@@ -1,5 +1,6 @@
 import { Component, input } from '@angular/core';
 
+/** Decorative card with a glowing gradient. */
 @Component({
   selector: 'n-glow-card',
   standalone: true,
@@ -86,5 +87,6 @@ import { Component, input } from '@angular/core';
   ],
 })
 export class NGlowCard {
+  /** Glow orb variant / gradient accent theme. */
   readonly variant = input<'blue' | 'pink' | 'gemini'>('blue');
 }

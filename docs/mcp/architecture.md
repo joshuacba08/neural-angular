@@ -1,0 +1,52 @@
+# Neural Angular MCP: architecture
+
+Status: the UI manifest (phase 1) is implemented. The server is proposed.
+
+## Decision
+
+One server, `@neuralangular/mcp`, with one internal domain per package: `ui`,
+`flow`, `ssr` and `deploy`. Common tasks cross packages, such as a chat with a
+history table, server rendering and a Vercel deployment. One server needs one
+installation and gives agents one set of tools. `--domains ui,flow` limits it.
+
+The name leaves `@neuralangular/angular-mcp` free for a library that Angular
+apps could use to act as MCP clients.
+
+## Where the knowledge lives
+
+Each package publishes `ai/manifest.json`, generated from its source. The
+server reads the manifest of the version installed in the user's project, so
+its answers match that version. When a package is not installed or is too old to
+have a manifest, the server uses a bundled copy and says so.
+
+```text
+packages/ui/src  ->  packages/ui/ai/manifest.json  ->  npm package  ->  MCP server
+                                                  ->  site component pages
+```
+
+See [manifest.md](./manifest.md) for the format.
+
+## Tools
+
+| Tool | Purpose | Domains |
+| --- | --- | --- |
+| `get_project_context` | Installed versions, styles, SSR and adapter | all |
+| `search` | Find components, APIs, tokens and recipes | all |
+| `get_api` | Exact API, examples and experimental status | all |
+| `get_recipe` | Complete solutions, such as a streaming chat | all |
+| `validate_usage` | Check a template against the installed API | `ui`, `flow` |
+| `validate_flow` | Check the nodes, edges and handles of a graph | `flow` |
+| `run_verify` | Run `neural-verify`. Off by default: it starts the app | `deploy` |
+
+`validate_usage` will reuse `tools/scripts/lib/ui-usage-validator.mjs`, which
+already checks the examples on the site.
+
+The Angular CLI has its own MCP server for best practices, documentation, builds
+and the dev server. This server does not repeat those tools.
+
+## Phases
+
+1. Manifests. Done for UI; Flow, SSR and adapters are pending.
+2. Server over stdio with the UI and Flow domains, and the `/mcp` page.
+3. SSR and deploy domains, with `run_verify`.
+4. Read-only HTTP server and MCP Apps.

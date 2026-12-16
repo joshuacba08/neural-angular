@@ -23,14 +23,19 @@ import { NPopoverComponent } from './popover.component.js';
 import { N_POPOVER_DATA } from './popover.tokens.js';
 import type { NPopoverContent, NPopoverPosition, NPopoverTrigger } from './popover.types.js';
 
+/** Opens a popover from the element on click, hover or focus. */
 @Directive({
   selector: '[nPopover]',
   standalone: true,
 })
 export class NPopoverDirective implements OnDestroy {
+  /** Text or template to show. */
   readonly content = input<NPopoverContent>('', { alias: 'nPopover' });
+  /** Preferred side of the element. */
   readonly position = input<NPopoverPosition>('bottom', { alias: 'nPopoverPosition' });
+  /** Prevents the popover from opening. */
   readonly disabled = input(false, { alias: 'nPopoverDisabled' });
+  /** Interaction that opens the popover. */
   readonly trigger = input<NPopoverTrigger>('click', { alias: 'nPopoverTrigger' });
 
   private readonly overlay = inject(Overlay);

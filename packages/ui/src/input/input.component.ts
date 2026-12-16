@@ -15,6 +15,9 @@ import type { NInputSize, NInputVariant } from './input.types.js';
 
 let nextInputId = 0;
 
+/**
+ * Single-line text field with label, hint and error. Works with Angular forms.
+ */
 @Component({
   selector: 'n-input',
   standalone: true,
@@ -169,17 +172,29 @@ export class NInput implements ControlValueAccessor {
   readonly inputId = `n-input-${++nextInputId}`;
   readonly messageId = `${this.inputId}-message`;
 
+  /** Visible field label linked to the input. */
   readonly label = input<string | undefined>(undefined);
+  /** Help text below the field. */
   readonly hint = input<string | undefined>(undefined);
+  /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
+  /** Text shown while the field is empty. */
   readonly placeholder = input<string | undefined>(undefined);
+  /** Native HTML input type. */
   readonly type = input('text');
+  /** Current value. */
   readonly value = input('');
+  /** Control height rhythm. */
   readonly size = input<NInputSize>('md');
+  /** Field surface treatment. */
   readonly variant = input<NInputVariant>('default');
+  /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Shows the value without letting the user change it. */
   readonly readonly = input(false, { transform: booleanAttribute });
+  /** Marks the field as required. */
   readonly required = input(false, { transform: booleanAttribute });
+  /** Emitted with the new value when the user changes it. */
   readonly valueChange = output<string>();
 
   private readonly nativeInput =

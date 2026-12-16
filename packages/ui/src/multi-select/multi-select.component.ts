@@ -25,6 +25,10 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
   factory: () => ({ next: 0 }),
 });
 
+/**
+ * Dropdown that selects several options and shows them as chips. Works with
+ * Angular forms.
+ */
 @Component({
   selector: 'n-multi-select',
   standalone: true,
@@ -323,12 +327,18 @@ export class NMultiSelect implements ControlValueAccessor {
   private readonly optionButtons =
     viewChildren<ElementRef<HTMLButtonElement>>('optionButton');
 
+  /** Visible label of the field. */
   readonly label = input('');
+  /** Text of the button that opens the options. */
   readonly placeholder = input<string>(this.t.addOption);
+  /** Options to choose from: strings or objects. */
   readonly options = input<any[]>([]);
+  /** Property with the text of each option when options are objects. */
   readonly field = input<string | undefined>(undefined);
 
+  /** Selected options. */
   readonly value = model<any[]>([]);
+  /** Emitted with all selected options when the selection changes. */
   readonly select = output<any[]>();
 
   readonly isOpen = signal(false);

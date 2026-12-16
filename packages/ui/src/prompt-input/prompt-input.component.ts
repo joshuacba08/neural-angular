@@ -37,6 +37,10 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
 
 let nextPromptInputId = 0;
 
+/**
+ * Text area to write prompts for an AI, with send and clear buttons. Works with
+ * Angular forms.
+ */
 @Component({
   selector: 'n-prompt-input',
   standalone: true,
@@ -385,26 +389,44 @@ export class NPromptInput implements ControlValueAccessor {
   protected readonly t = injectNeuralMessages();
   readonly textareaId = `n-prompt-input-${++nextPromptInputId}`;
 
+  /** Text of the prompt. */
   readonly value = input('');
+  /** Text shown while the field is empty. */
   readonly placeholder = input(this.t.promptPlaceholder);
+  /** Visible label of the field. */
   readonly label = input<string | undefined>(undefined);
+  /** Help text below the field. */
   readonly hint = input<string | undefined>(undefined);
+  /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Blocks the field while a response is in progress. */
   readonly loading = input(false, { transform: booleanAttribute });
+  /** Text size and spacing. */
   readonly size = input<NPromptInputSize>('lg');
+  /** Surface of the field. */
   readonly variant = input<NPromptInputVariant>('surface');
+  /** Initial number of visible rows. */
   readonly minRows = input(3, { transform: numberAttribute });
+  /** Rows after which the text scrolls. */
   readonly maxRows = input(8, { transform: numberAttribute });
+  /** Text of the send button. */
   readonly submitLabel = input(this.t.send);
+  /** Icon name of the send button. */
   readonly submitIcon = input('arrow-right');
+  /** Shows a button that clears the text. */
   readonly clearable = input(true, { transform: booleanAttribute });
+  /** Shows the number of characters. */
   readonly showCounter = input(false, { transform: booleanAttribute });
+  /** Maximum number of characters. */
   readonly maxLength = input<number | undefined>(undefined, {
     transform: optionalNumberAttribute,
   });
 
+  /** Emitted with the new value when the user changes it. */
   readonly valueChange = output<string>();
+  /** Emitted with the text when the user sends the prompt. */
   readonly submitted = output<string>();
+  /** Emitted when the user clears the text. */
   readonly cleared = output<void>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

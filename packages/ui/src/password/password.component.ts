@@ -19,6 +19,10 @@ import type { NPasswordSize, NPasswordStrength } from './password.types.js';
 
 let nextPasswordId = 0;
 
+/**
+ * Password field that can reveal its text and rate its strength. Works with
+ * Angular forms.
+ */
 @Component({
   selector: 'n-password',
   standalone: true,
@@ -271,15 +275,25 @@ export class NPassword implements ControlValueAccessor {
   readonly inputId = `n-password-${++nextPasswordId}`;
   readonly messageId = `${this.inputId}-message`;
 
+  /** Field label. */
   readonly label = input<string | undefined>(undefined);
+  /** Help text below the field. */
   readonly hint = input<string | undefined>(undefined);
+  /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
+  /** Text shown while the field is empty. */
   readonly placeholder = input<string | undefined>(undefined);
+  /** Current value. */
   readonly value = input('');
+  /** Height of the field. */
   readonly size = input<NPasswordSize>('md');
+  /** Disables input and visibility toggle. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Marks the field as required. */
   readonly required = input(false, { transform: booleanAttribute });
+  /** Displays live password strength indicator. */
   readonly showStrength = input(true, { transform: booleanAttribute });
+  /** Emitted with the new value when the user changes it. */
   readonly valueChange = output<string>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

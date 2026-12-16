@@ -117,6 +117,23 @@ export const appConfig = {
 </html>
 ```
 
+Component texts are in English by default. Use `provideNeuralMessages()` to translate them, and Angular's `LOCALE_ID` for dates and numbers. A Spanish set is included:
+
+```ts
+import { LOCALE_ID } from '@angular/core';
+import {
+  NEURAL_MESSAGES_ES,
+  provideNeuralMessages,
+} from '@neuralangular/angular-ui';
+
+export const appConfig = {
+  providers: [
+    provideNeuralMessages(NEURAL_MESSAGES_ES),
+    { provide: LOCALE_ID, useValue: 'es' },
+  ],
+};
+```
+
 Register icons when your app uses `NIcon` or icon-driven components:
 
 ```ts
@@ -278,11 +295,12 @@ Useful implementation files:
 
 ## Current Limitations
 
-- The theme is designed for dark mode. The light theme only sets `color-scheme` and has no palette yet.
+- `NTable` virtual scrolling needs a fixed row height and does not apply to expandable tables.
+- Component texts are read when a component is created. Changing the language at run time needs a reload.
 - `NMenu`, `NContextMenu`, `NTieredMenu`, `NMenubar`, `NMegaMenu`, `NDock`, `NTreeTable`, `NVirtualScroller`, `NOrderList`, `NPaginator`, and `NTerminal` are experimental: their inputs and outputs can change in a minor release.
 - Per-component published subpath exports are not exposed in `0.2.0`.
 - Router-aware navigation remains intentionally light.
-- Advanced table behavior is still modest compared with a full data grid.
+- `NTable` has no column resizing, reordering, pinning, grouping, or inline editing.
 - Upload and media components do not include backend transport, thumbnail extraction, FFmpeg, WebCodecs, or cloud storage integration.
 - AI components are UI primitives. They do not include model clients, speech APIs, WebSocket clients, EventSource clients, markdown rendering, or persistence.
 - Some newer primitives are MVP-level and should be hardened with focused API reviews before being treated as long-term stable.

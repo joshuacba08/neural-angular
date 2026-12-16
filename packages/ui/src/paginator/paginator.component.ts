@@ -11,6 +11,11 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type { NPaginatorState } from './paginator.types.js';
 
+/**
+ * Buttons to move between the pages of a list.
+ *
+ * @experimental Its API can change in a minor release.
+ */
 @Component({
   selector: 'n-paginator',
   standalone: true,
@@ -281,20 +286,35 @@ export class NPaginator {
   protected readonly t = injectNeuralMessages();
   protected readonly Math = Math;
 
+  /** Total dataset cardinality. */
   readonly totalRecords = input(0);
+  /** Items per page. */
   readonly rows = model(10);
+  /** Zero-based start offset. */
   readonly first = model(0);
+  /** Maximum number of page buttons, at least 3. */
   readonly pageLinkSize = input(5);
+  /** Optional page-size dropdown choices. */
   readonly rowsPerPageOptions = input<number[]>([]);
+  /** Shows the buttons that jump to the first and last pages. */
   readonly showFirstLast = input(true);
+  /** Shows the range of visible records. */
   readonly showCurrentPageReport = input(true);
+  /**
+   * Text of the report. Supports `{first}`, `{last}`, `{totalRecords}`,
+   * `{currentPage}` and `{totalPages}`.
+   */
   readonly currentPageReportTemplate = input(
     this.t.pageReport,
   );
+  /** Adds direct Go-to-page numeric input. */
   readonly showJumpToPage = input(false);
+  /** Reduced padding for embedded panels. */
   readonly compact = input(false);
+  /** Accessible name for screen readers. */
   readonly ariaLabel = input(this.t.pagination);
 
+  /** Emitted with the new page state when the page or page size changes. */
   readonly pageChange = output<NPaginatorState>();
 
   protected readonly jumpDraft = signal('');

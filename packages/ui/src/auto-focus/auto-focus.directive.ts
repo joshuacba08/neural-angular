@@ -9,12 +9,15 @@ import {
   PLATFORM_ID,
 } from '@angular/core';
 
+/** Focuses the element once it renders in the browser. */
 @Directive({
   selector: '[nAutoFocus]',
   standalone: true,
 })
 export class NAutoFocusDirective {
+  /** Enables or disables automatic focus on mount. */
   readonly enabled = input(true, { alias: 'nAutoFocus', transform: booleanAttribute });
+  /** Also selects the text when the element is an input. */
   readonly selectOnFocus = input(false, { transform: booleanAttribute });
 
   private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);

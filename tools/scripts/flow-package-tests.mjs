@@ -50,6 +50,13 @@ for (const symbol of [
   'layoutWorkflowGraph',
   'cloneSubgraph',
   'arePortTypesCompatible',
+  'resolveAbsolutePositions',
+  'getEffectiveHiddenNodeIds',
+  'clampChildPositionToParent',
+  'computeExpandedParentBounds',
+  'getSmartPath',
+  'getWaypointPath',
+  'findProximityConnection',
 ]) {
   assert.equal(
     typeof core[symbol],
@@ -67,6 +74,7 @@ for (const symbol of [
   'NFlowComponent',
   'NFlowHandleComponent',
   'NFlowDefaultNodeComponent',
+  'NFlowGroupNodeComponent',
   'NFlowBackgroundComponent',
   'NFlowControlsComponent',
   'NFlowMiniMapComponent',
@@ -557,7 +565,78 @@ for (const symbol of [
   store.autoLayout({ direction: 'TB' }, false);
   assert.ok(store.canUndo());
 
+  // 9. v0.2.0: Subflows, Collapsible Groups, Smart A* Routing, Waypoints, Proximity & Drop-to-Add
+  const groupNodes = [
+    { id: 'g1', type: 'group', position: { x: 100, y: 50 }, width: 320, height: 240, data: { label: 'Subflow' } },
+    { id: 'c1', parentId: 'g1', position: { x: 30, y: 60 }, width: 160, height: 60, data: {} },
+    { id: 'ext', position: { x: 560, y: 120 }, width: 160, height: 60, data: {} },
+  ];
+  const absMap = core.resolveAbsolutePositions(groupNodes);
+  assert.deepEqual(absMap.get('c1'), { x: 130, y: 110 });
+
+  // Obstacle-avoiding A* smart routing avoids an intervening obstacle rectangle
+  const smartRes = core.getSmartPath({
+    sourceX: 0,
+    sourceY: 100,
+    sourcePosition: 'right',
+    targetX: 400,
+    targetY: 100,
+    targetPosition: 'left',
+    obstacles: [{ x: 150, y: 40, width: 100, height: 120 }],
+  });
+  assert.ok(smartRes.path.startsWith('M0,100'));
+  assert.ok(smartRes.path.includes('Q'), 'Smart A* detour should produce rounded corners around the obstacle.');
+
+  // Waypoint path
+  const wpRes = core.getWaypointPath({ x: 0, y: 0 }, { x: 200, y: 0 }, [{ x: 100, y: 90 }]);
+  assert.ok(wpRes.path.includes('Q100,90'));
+
+  // Collapsible group hides child & re-anchors external edge to collapsed group
+  store.setNodes(groupNodes);
+  store.setEdges([{ id: 'e-c1-ext', source: 'c1', target: 'ext' }]);
+  assert.equal(store.visibleNodes().length, 3);
+  store.toggleGroupCollapse('g1');
+  assert.equal(store.effectiveHiddenNodeIds().has('c1'), true);
+  assert.equal(store.visibleNodes().length, 2);
+  assert.equal(store.resolvedEdges().length, 1, 'External edge should stay visible re-anchored to collapsed group.');
+
+  // Editable edge waypoints in NFlowStore (verifies both snap-to-grid and free movement)
+  store.addEdgeWaypoint('e-c1-ext', { x: 420, y: 60 });
+  assert.equal(store.edges()[0].waypoints.length, 1);
+  store.moveEdgeWaypoint('e-c1-ext', 0, { x: 430, y: 75 });
+  assert.deepEqual(store.edges()[0].waypoints[0], { x: 432, y: 80 });
+  store.snapToGrid.set(false);
+  store.moveEdgeWaypoint('e-c1-ext', 0, { x: 430, y: 75 });
+  assert.deepEqual(store.edges()[0].waypoints[0], { x: 430, y: 75 });
+  store.removeEdgeWaypoint('e-c1-ext', 0);
+  assert.equal(store.edges()[0].waypoints, undefined);
+
+  // Drop-to-Add Node callback when releasing wire in open canvas space
+  let droppedOnPane = null;
+  store.bindHostCallbacks({
+    onConnectDropOnPaneCommit: (evt) => {
+      droppedOnPane = evt;
+    },
+  });
+  store.toggleGroupCollapse('g1'); // expand back
+  store.startConnection('ext', 'out', 'source', 'right');
+  store.updateConnection({ x: 920, y: 240 });
+  store.completeConnection({ x: 920, y: 240 });
+  assert.ok(droppedOnPane, 'Expected connectDropOnPane callback on open-canvas release.');
+  assert.equal(droppedOnPane.fromNodeId, 'ext');
+
+  // Grouping selected root nodes & ungrouping
+  store.setNodes([
+    { id: 'r1', position: { x: 40, y: 40 }, width: 180, height: 80, selected: true, data: {} },
+    { id: 'r2', position: { x: 40, y: 160 }, width: 180, height: 80, selected: true, data: {} },
+  ]);
+  const createdGroup = store.groupSelectedNodes({ label: 'Grouped Flow' });
+  assert.ok(createdGroup);
+  assert.equal(store.nodesById().get('r1').parentId, createdGroup.id);
+  store.ungroupNode(createdGroup.id);
+  assert.equal(store.nodesById().get('r1').parentId, undefined);
+
   injector.destroy();
 }
 
-console.log('Neural Flow v0.1.0 package tests passed (core math, helper lines, DAG layout, clipboard, typed ports, undo/redo, edge reconnect, Angular DI store, SSR import).');
+console.log('Neural Flow v0.2.0 package tests passed (subflows, collapsible groups, A* smart routing, waypoints, proximity, drop-to-add, undo/redo, helper lines, DAG layout, SSR import).');

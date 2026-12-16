@@ -17,9 +17,16 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - **Angular UI:** Added `NTabPanel` to show content for the active tab.
 - **Angular UI:** Added motion utilities, also available from `@neuralangular/angular-ui/styles/motion`.
 - **Angular UI:** Added the `@neuralangular/angular-ui/styles/overlay` and `@neuralangular/angular-ui/styles/utilities` entry points for apps that import styles separately. The full stylesheet already includes both.
+- **Angular UI:** Added a palette for the light theme. Before, `n-theme-light` kept the dark colors.
+- **Angular UI:** Component texts can be translated with `provideNeuralMessages()`, and `NEURAL_MESSAGES_ES` provides them in Spanish. Dates and numbers follow Angular's `LOCALE_ID`.
+- **Angular UI:** `NTable` supports virtual scrolling with `virtualScroll`, `scrollHeight`, and `virtualRowHeight`, and has an `ariaLabel` input. Rows need a fixed height, and expandable tables are not supported.
+- **Angular UI:** `NTable`, `NTableColumn`, and `NTemplate` accept the row type, so formatters and cell templates can be type-checked.
+- **Angular UI:** Added `firstDayOfWeek` to `NDatePicker`.
+- **Angular UI:** Added `@neuralangular/angular-ui/ai/manifest.json`, a machine-readable description of every component, directive, service and type in the package, for editors and AI tools.
 
 ### Improved
 
+- **Angular UI:** Every component, directive, input and output has a description that editors show on hover. The component pages of the site list the complete API, generated from the source.
 - **Angular UI:** Dialogs accept a position and can be maximized, drawers support a `full` position, and both can be non-modal.
 - **Angular UI:** Toasts support a `center` position, sticky messages, and the `secondary` and `contrast` variants.
 - **Angular UI:** Tooltips can open on hover, focus, or both, close with Escape, and link to their host through `aria-describedby`.
@@ -35,16 +42,24 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - **Angular UI:** Added accessible name inputs to `NProgress`, `NSwitch`, `NSpeedDial`, `NSplitButton`, `NSplitView`, `NMeterGroup`, `NTree`, and `NVirtualScroller`, and an `ariaLabel` field for breadcrumb items.
 - **Angular UI:** `NCommandPalette` announces its options and the active option to screen readers.
 - **Angular UI:** Secondary and muted text, badges, and the danger button have more contrast. The `--n-text-2` and `--n-text-3` tokens are lighter, so apps that use them will look slightly different.
-- **Angular UI:** CI and the release workflow check every Storybook story against WCAG 2.1 A and AA with axe. The release workflow also runs the package and browser tests before publishing.
+- **Angular UI:** CI and the release workflow check every Storybook story against WCAG 2.1 A and AA with axe, in the dark and light themes. The release workflow also runs the package and browser tests before publishing.
 
 ### Changed
 
 - **Angular UI:** `NRating` exposes its stars as a group of toggle buttons instead of a slider that could not receive focus. Tests that look for the `slider` role need the `group` role.
+- **Angular UI:** `NVoiceOrb` shows its states in English by default, like the other components. They were in Spanish.
+- **Angular UI:** `NPopoverComponent` moves focus into its content when it opens and returns it to the trigger when it closes.
 
 ### Fixed
 
 - **Angular UI:** The `NTable` pagination text uses “items” instead of the hardcoded “jobs”.
 - **Angular UI:** `NAlert` with the `warning` variant no longer throws because of an unregistered icon. It uses the same icon as `NMessage` and `NToast`.
+- **Angular UI:** `NTable` sorts numbers and dates by value. Negative numbers and `Date` values were sorted as text.
+- **Angular UI:** `NTable` headers follow the `align` value of their column.
+- **Angular UI:** Selecting all rows of a large `NTable` no longer slows down with the square of the number of rows.
+- **Angular UI:** Content of a collapsed `NPanel` or `NFieldset` and the actions of a closed `NSpeedDial` can no longer receive focus.
+- **Angular UI:** `NOrgChart` nodes can be selected with the keyboard, and `NInplace` keeps focus when it opens and closes.
+- **Angular UI:** `NSplitButton` emits `click` once when the main action is pressed. Before, the handler ran twice.
 - Added the MIT license file to the repository and to the UI, SSR, and Adapters packages.
 - Updated the UI, SSR, and Adapters release workflows to authenticate to npm with GitHub OIDC through Trusted Publishing.
 

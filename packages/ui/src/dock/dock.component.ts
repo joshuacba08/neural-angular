@@ -13,6 +13,11 @@ import { NIcon } from '../icon/icon.component.js';
 import { handleMenuKeydown, menuTabStop } from '../menu/menu-keyboard.js';
 import type { NDockItem, NDockPosition } from './dock.types.js';
 
+/**
+ * Bar of app launchers whose icons grow on hover.
+ *
+ * @experimental Its API can change in a minor release.
+ */
 @Component({
   selector: 'n-dock',
   standalone: true,
@@ -211,10 +216,16 @@ import type { NDockItem, NDockPosition } from './dock.types.js';
 })
 export class NDock {
   protected readonly t = injectNeuralMessages();
+  /** Dock entries with label, icon, active dot, disabled, and command. */
   readonly model = input<readonly NDockItem[]>([]);
+  /**
+   * Edge orientation controlling layout axis and magnification lift direction.
+   */
   readonly position = input<NDockPosition>('bottom');
+  /** Accessible name for screen readers. */
   readonly ariaLabel = input(this.t.dock);
 
+  /** Emitted when a dock launcher button is clicked. */
   readonly itemSelect = output<NDockItem>();
 
   readonly hoveredIndex = signal<number | null>(null);

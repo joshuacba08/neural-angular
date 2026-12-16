@@ -66,6 +66,7 @@ const CONTROL_KEYS = new Set([
   'Dead',
 ]);
 
+/** Limits which characters can be typed or pasted into a field. */
 @Directive({
   selector: 'input[nKeyFilter], textarea[nKeyFilter]',
   standalone: true,
@@ -82,8 +83,13 @@ export class NKeyFilterDirective implements Validator {
     ElementRef,
   );
 
+  /** Named character preset or custom regular expression. */
   readonly nKeyFilter = input<NKeyFilterPreset | RegExp>('alphanum');
+  /**
+   * Allows all keystrokes and enforces the rule solely via Angular Validators.
+   */
   readonly validateOnly = input(false);
+  /** Emits rejected character or rejected pasted string. */
   readonly blockedKey = output<string>();
 
   validate(control: AbstractControl): ValidationErrors | null {

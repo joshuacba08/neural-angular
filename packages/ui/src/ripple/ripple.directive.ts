@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { Subscription, timer } from 'rxjs';
 
+/** Adds a ripple effect where the element is pressed. */
 @Directive({
   selector: '[nRipple]',
   standalone: true,
@@ -20,7 +21,9 @@ import { Subscription, timer } from 'rxjs';
   },
 })
 export class NRippleDirective implements OnDestroy {
+  /** Disables ink wave creation when true. */
   readonly disabled = input(false, { alias: 'nRippleDisabled', transform: booleanAttribute });
+  /** Custom radial wave color override. */
   readonly color = input<string | undefined>(undefined, { alias: 'nRippleColor' });
 
   private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);

@@ -150,7 +150,7 @@ export const docsSidebarGroups: DocsTreeGroup[] = [
   {
     title: 'Workflow Engine',
     items: [
-      { label: 'Neural Flow Hub', href: '/flow', badge: 'v0.1.0', badgeTone: 'new' },
+      { label: 'Neural Flow Hub', href: '/flow', badge: 'v0.2.0', badgeTone: 'new' },
       { label: 'Quick Start', href: '/flow/learn' },
       { label: 'Custom Angular Nodes', href: '/flow/custom-nodes' },
       { label: 'Paths & Magnetic Handles', href: '/flow/paths-handles' },

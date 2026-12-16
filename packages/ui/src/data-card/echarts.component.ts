@@ -14,6 +14,10 @@ import {
 import type { EChartsType } from 'echarts';
 import { NeuralThemeService } from '../theme/theme.service.js';
 
+/**
+ * Renders an Apache ECharts chart that follows the Neural theme and resizes
+ * with its container.
+ */
 @Component({
   selector: 'n-echarts',
   standalone: true,
@@ -38,8 +42,11 @@ import { NeuralThemeService } from '../theme/theme.service.js';
   ],
 })
 export class NECharts {
+  /** ECharts option object. */
   readonly options = input<any>({});
+  /** CSS height of the chart. */
   readonly height = input<string>('200px');
+  /** Color theme of the chart. Follows the app theme when not set. */
   readonly theme = input<'light' | 'dark' | undefined>(undefined);
 
   @ViewChild('chartContainer', { static: true })

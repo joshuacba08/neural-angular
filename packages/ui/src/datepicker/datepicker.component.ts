@@ -34,6 +34,7 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
   factory: () => ({ next: 0 }),
 });
 
+/** Calendar that selects a date or a range. Works with Angular forms. */
 @Component({
   selector: 'n-datepicker',
   standalone: true,
@@ -379,13 +380,18 @@ export class NDatePicker implements ControlValueAccessor {
   protected readonly rangeInteriorId = `${this.calendarId}-interior`;
   private pendingDayFocus: number | null = null;
 
+  /** Visible field label. */
   readonly label = input('');
+  /** Selects one date or a start and end date. */
   readonly selectionMode = input<'single' | 'range'>('single');
   /** First column of the calendar: 0 is Sunday and 1 is Monday. */
   readonly firstDayOfWeek = input(0, { transform: numberAttribute });
 
+  /** Selected date or range. */
   readonly value = model<any>(null);
+  /** Emitted when the selection changes. */
   readonly select = output<any>();
+  /** Emitted with the selection when the user presses the apply button. */
   readonly apply = output<any>();
 
   private readonly formValue = signal<DatePickerValue | undefined>(undefined);

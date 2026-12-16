@@ -83,6 +83,7 @@ import {
         label="Deploy"
         menuLabel="Deploy options"
         [model]="deployActions"
+        (click)="record({ label: 'Deploy' })"
         (menuClick)="record($event)"
       />
       <n-split-view ariaLabel="Resize editor" [minSize]="20" [maxSize]="70">

@@ -21,6 +21,10 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 
+/**
+ * Template for each item of an `n-order-list`. Receives the item, `index` and
+ * `selected`.
+ */
 @Directive({
   selector: '[nOrderListItem]',
   standalone: true,
@@ -29,6 +33,12 @@ export class NOrderListItemTemplate {
   constructor(public readonly templateRef: TemplateRef<any>) {}
 }
 
+/**
+ * List that users reorder by dragging, with buttons or with the keyboard. Works
+ * with Angular forms.
+ *
+ * @experimental Its API can change in a minor release.
+ */
 @Component({
   selector: 'n-order-list',
   standalone: true,
@@ -406,20 +416,34 @@ export class NOrderListItemTemplate {
 })
 export class NOrderList<T = any> implements ControlValueAccessor {
   protected readonly t = injectNeuralMessages();
+  /** Panel heading with live item count badge. */
   readonly header = input('');
+  /** Display property for object items. */
   readonly field = input<string>('label');
+  /** Property that identifies each item when items are objects. */
   readonly dataKey = input<string>('id');
+  /** Enables CDK Drag & Drop reordering. */
   readonly dragDrop = input(true);
+  /** Shows live search input inside header. */
   readonly filter = input(false);
+  /** Text shown in the empty filter field. */
   readonly filterPlaceholder = input(this.t.filterItemsPlaceholder);
+  /** Allows selecting several items, with Ctrl or Cmd. */
   readonly multiple = input(true);
+  /** Displays zero-padded 01..N execution order indices. */
   readonly showRankIndex = input(true);
+  /** Reveals one-click undo button after any move. */
   readonly showUndo = input(true);
+  /** Side of the list where the move buttons appear. */
   readonly controlsPosition = input<'left' | 'right'>('left');
+  /** Prevents interaction. */
   readonly disabled = input(false);
 
+  /** Ordered array of items (also CVA-bound). */
   readonly value = model<T[]>([]);
+  /** Emitted with the items in their new order. */
   readonly reorder = output<T[]>();
+  /** Emitted with the selected items. */
   readonly selectionChange = output<T[]>();
 
   @ContentChild(NOrderListItemTemplate) itemTemplate?: NOrderListItemTemplate;

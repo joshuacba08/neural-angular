@@ -3,6 +3,7 @@ import { Component, input } from '@angular/core';
 import { NIcon } from '../icon/icon.component.js';
 import type { NEmptyStateOrientation, NEmptyStateVariant } from './empty-state.types.js';
 
+/** Placeholder for views without content, with room for an action. */
 @Component({
   selector: 'n-empty-state',
   standalone: true,
@@ -158,9 +159,19 @@ import type { NEmptyStateOrientation, NEmptyStateVariant } from './empty-state.t
   ],
 })
 export class NEmptyState {
+  /** Optional icon name rendered in the leading tile. */
   readonly icon = input<string | undefined>(undefined);
+  /** Primary empty-state heading. */
   readonly title = input<string | undefined>(undefined);
+  /** Supporting copy that explains the state and suggested next step. */
   readonly description = input<string | undefined>(undefined);
+  /**
+   * Semantic tone for empty queues, informational results, or recoverable
+   * errors.
+   */
   readonly variant = input<NEmptyStateVariant>('primary');
+  /**
+   * Vertical stacks content; horizontal aligns icon and content side by side.
+   */
   readonly orientation = input<NEmptyStateOrientation>('vertical');
 }

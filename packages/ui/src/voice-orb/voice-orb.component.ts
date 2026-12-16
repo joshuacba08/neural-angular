@@ -5,6 +5,7 @@ import { NIcon } from '../icon/icon.component.js';
 import type { NIconSize } from '../icon/icon.types.js';
 import type { NVoiceOrbSize, NVoiceOrbState } from './voice-orb.types.js';
 
+/** Animated orb that shows the state of a voice assistant. */
 @Component({
   selector: 'n-voice-orb',
   standalone: true,
@@ -334,12 +335,18 @@ import type { NVoiceOrbSize, NVoiceOrbState } from './voice-orb.types.js';
 })
 export class NVoiceOrb {
   protected readonly t = injectNeuralMessages();
+  /** State of the assistant. */
   readonly state = input<NVoiceOrbState>('idle');
+  /** Diameter of the orb. */
   readonly size = input<NVoiceOrbSize>('md');
+  /** Text below the orb. */
   readonly label = input<string | undefined>(undefined);
+  /** Turns the orb into a button. */
   readonly interactive = input(false, { transform: booleanAttribute });
+  /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
 
+  /** Emitted when the interactive orb is pressed. */
   readonly orbClick = output<void>();
 
   readonly iconSize = computed<NIconSize>(() => {

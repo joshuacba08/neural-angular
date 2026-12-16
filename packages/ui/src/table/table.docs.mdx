@@ -99,6 +99,14 @@ Client-sliced pages with custom items-per-page select box and responsive paginat
 
 <Canvas of={TableStories.Paged} layout="padded" sourceState="shown" />
 
+### Virtual Scrolling
+
+Set `virtualScroll` and `scrollHeight` to render only the rows in view. Every row is
+`virtualRowHeight` pixels tall (48 by default), so cell content must fit in that height.
+Virtual scrolling has no effect on expandable tables, because their rows vary in height.
+
+<Canvas of={TableStories.VirtualScroll} layout="padded" sourceState="shown" />
+
   </section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
@@ -156,13 +164,40 @@ The `columns` input accepts an array of objects matching the `NTableColumn` inte
       </tr>
       <tr>
         <td><code>format</code></td>
-        <td><code>(value: unknown, row: any) => string</code></td>
+        <td><code>(value: unknown, row: T) => string</code></td>
         <td><code>null</code></td>
         <td>Custom formatter function to transform cell value into a string.</td>
       </tr>
     </tbody>
   </table>
 </div>
+
+### Typed Rows
+
+Pass your row type to `NTableColumn` so that `format` receives a typed row. In a template, bind
+the rows to `nTemplateOf` to give `let-row="row"` the same type:
+
+```ts
+interface User {
+  id: number;
+  name: string;
+}
+
+readonly users: User[] = [];
+readonly columns: NTableColumn<User>[] = [
+  { key: 'name', label: 'Name', format: (_value, user) => user.name.trim() },
+];
+```
+
+```html
+<n-table [columns]="columns" [data]="users">
+  <ng-template nTemplate="name" [nTemplateOf]="users" let-row="row">
+    {{ row.name }}
+  </ng-template>
+</n-table>
+```
+
+The `selection` value is not typed, because its shape depends on `selectionMode`.
 
 ### Custom Cell Templates
 

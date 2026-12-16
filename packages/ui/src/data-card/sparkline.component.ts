@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 
+/** Small line that shows a trend. */
 @Component({
   selector: 'n-sparkline',
   standalone: true,
@@ -56,7 +57,9 @@ import { Component, computed, input } from '@angular/core';
   ],
 })
 export class NSparkline {
+  /** Values of the line, oldest first. */
   readonly points = input<readonly number[]>([]);
+  /** Color of the line. */
   readonly variant = input<'primary' | 'accent' | 'gemini'>('primary');
 
   readonly pointsString = computed(() => {

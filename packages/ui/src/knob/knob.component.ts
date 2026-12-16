@@ -12,6 +12,10 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 
+/**
+ * Dial to pick a number by dragging or with the keyboard. Works with Angular
+ * forms.
+ */
 @Component({
   selector: 'n-knob',
   standalone: true,
@@ -140,11 +144,16 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 })
 export class NKnob implements ControlValueAccessor {
   protected readonly t = injectNeuralMessages();
+  /** Visible label of the dial. */
   readonly label = input<string | undefined>(undefined);
+  /** Lowest value. */
   readonly min = input<number>(0);
+  /** Highest value. */
   readonly max = input<number>(100);
 
+  /** Current dial value. */
   readonly value = model<number>(60);
+  /** Emits updated numeric value. */
   readonly change = output<number>();
 
   readonly circumference = 188.5; // 2 * pi * r = 2 * 3.14159 * 30

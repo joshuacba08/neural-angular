@@ -27,11 +27,17 @@
       "options": {
         "commands": [
           "node tools/scripts/ssr-audit.mjs",
-          "node tools/scripts/ui-text-audit.mjs"
+          "node tools/scripts/ui-text-audit.mjs",
+          "node tools/scripts/ui-manifest.mjs --check"
         ],
         "parallel": false
       },
       "cache": true,
+      "inputs": [
+        "default",
+        "{workspaceRoot}/docs/architecture/ssr-compatibility-matrix.md",
+        "{workspaceRoot}/tools/scripts/**/*"
+      ],
       "outputs": []
     },
     "test-consumer": {

@@ -4,20 +4,31 @@ import {
   addEdge,
   calculateFitViewViewport,
   clamp,
+  clampChildPositionToParent,
   cloneSubgraph,
+  computeExpandedParentBounds,
+  computeGroupBoundsForNodes,
   findNearestMagneticHandle,
+  findProximityConnection,
+  findVisibleCollapsedAncestor,
   flowToScreenPosition,
   getEdgePath,
+  getEffectiveHiddenNodeIds,
   getHandleAnchorPoint,
   getNodeDimensions,
   getNodesBounds,
+  getSmartPath,
+  getWaypointPath,
   layoutWorkflowGraph,
   rectsIntersect,
+  resolveAbsolutePositions,
   resolveHelperLines,
   screenToFlowPosition,
   snapPositionToGrid,
+  sortNodesForRendering,
   zoomAtPoint,
   type NFlowConnection,
+  type NFlowConnectionDropEvent,
   type NFlowConnectionState,
   type NFlowDefaultEdgeOptions,
   type NFlowDimensions,
@@ -35,6 +46,7 @@ import {
   type NFlowNode,
   type NFlowPoint,
   type NFlowPosition,
+  type NFlowProximityCandidate,
   type NFlowRect,
   type NFlowSnapshot,
   type NFlowSnapTarget,
@@ -51,6 +63,7 @@ export interface NFlowResolvedEdge {
   readonly sourceY: number;
   readonly targetX: number;
   readonly targetY: number;
+  readonly waypoints: readonly NFlowPoint[];
   readonly animation: NFlowEdgeAnimation;
   readonly pulseColor: string;
   readonly pulseDuration: number;
@@ -78,12 +91,21 @@ export interface NFlowResolvedConnectionLine {
   readonly snapTarget: NFlowSnapTarget | null;
 }
 
+export interface NFlowResolvedProximityLine {
+  readonly path: string;
+  readonly candidate: NFlowProximityCandidate;
+}
+
 interface NFlowHistoryEntry {
   readonly nodes: NFlowNode[];
   readonly edges: NFlowEdge[];
 }
 
 const MAX_HISTORY_ENTRIES = 50;
+const COLLAPSED_GROUP_SIZE: Readonly<NFlowDimensions> = {
+  width: 248,
+  height: 52,
+};
 
 const OPPOSITE_POSITION: Record<NFlowPosition, NFlowPosition> = {
   top: 'bottom',
@@ -142,6 +164,7 @@ function cloneGraphState(
     })),
     edges: edges.map((edge) => ({
       ...edge,
+      waypoints: edge.waypoints?.map((pt) => ({ ...pt })),
       data: edge.data ? { ...edge.data } : undefined,
     })),
   };
@@ -173,6 +196,9 @@ export class NFlowStore {
   readonly allowSelfConnections = signal(false);
   readonly reconnectableEdges = signal(true);
   readonly deleteEdgeOnReconnectDrop = signal(true);
+  readonly editableWaypoints = signal(true);
+  readonly proximityConnect = signal(false);
+  readonly proximityRadius = signal(130);
   readonly defaultEdgeOptions = signal<NFlowDefaultEdgeOptions>({});
   readonly isValidConnection = signal<NFlowValidConnectionFn | undefined>(
     undefined,
@@ -188,9 +214,13 @@ export class NFlowStore {
   readonly draggingNodeIds = signal<ReadonlySet<string>>(new Set());
   readonly connectionState = signal<NFlowConnectionState | null>(null);
   readonly helperLines = signal<NFlowHelperLine[]>([]);
+  readonly proximityCandidate = signal<NFlowProximityCandidate | null>(null);
   readonly selectionBox = signal<NFlowRect | null>(null);
   readonly hoveredEdgeId = signal<string | null>(null);
   readonly isPanning = signal(false);
+
+  // Remember expanded group sizes when collapsing/expanding
+  private readonly expandedGroupSizes = new Map<string, NFlowDimensions>();
 
   // Transactional Undo/Redo & Clipboard state
   private readonly past = signal<NFlowHistoryEntry[]>([]);
@@ -225,8 +255,11 @@ export class NFlowStore {
   private onConnectEndCommit?: (
     connection: NFlowConnection | null,
   ) => void;
+  private onConnectDropOnPaneCommit?: (
+    event: NFlowConnectionDropEvent,
+  ) => void;
 
-  // Derived signals
+  // Derived signals (hierarchy-aware!)
   readonly nodesById = computed(() => {
     const map = new Map<string, NFlowNode>();
     for (const node of this.nodes()) {
@@ -235,9 +268,19 @@ export class NFlowStore {
     return map;
   });
 
-  readonly visibleNodes = computed(() =>
-    this.nodes().filter((node) => !node.hidden),
+  readonly absolutePositions = computed(() =>
+    resolveAbsolutePositions(this.nodes()),
   );
+
+  readonly effectiveHiddenNodeIds = computed(() =>
+    getEffectiveHiddenNodeIds(this.nodes()),
+  );
+
+  readonly visibleNodes = computed(() => {
+    const hidden = this.effectiveHiddenNodeIds();
+    const visible = this.nodes().filter((node) => !hidden.has(node.id));
+    return sortNodesForRendering(visible);
+  });
 
   readonly selectedNodes = computed(() =>
     this.nodes().filter((node) => node.selected),
@@ -248,11 +291,16 @@ export class NFlowStore {
   );
 
   readonly nodesBounds = computed(() =>
-    getNodesBounds(this.nodes(), this.nodeMeasurements()),
+    getNodesBounds(this.nodes(), this.nodeMeasurements(), {
+      absolutePositions: this.absolutePositions(),
+      hiddenNodeIds: this.effectiveHiddenNodeIds(),
+    }),
   );
 
   readonly resolvedEdgesAndMarkers = computed(() => {
     const nodesMap = this.nodesById();
+    const absMap = this.absolutePositions();
+    const hiddenIds = this.effectiveHiddenNodeIds();
     const measured = this.nodeMeasurements();
     const handleMap = this.handles();
     const defaults = this.defaultEdgeOptions();
@@ -261,32 +309,81 @@ export class NFlowStore {
     const markerMap = new Map<string, NFlowResolvedMarker>();
     const resolved: NFlowResolvedEdge[] = [];
 
+    // Precompute obstacle rectangles once for any 'smart' routed edge
+    const hasSmartEdge =
+      defaults.type === 'smart' ||
+      this.edges().some((e) => e.type === 'smart');
+    const obstacleRectsById = new Map<string, NFlowRect>();
+    if (hasSmartEdge) {
+      for (const node of this.visibleNodes()) {
+        if (node.type === 'group' && !node.collapsed) {
+          continue;
+        }
+        const abs = absMap.get(node.id) ?? node.position;
+        const dims = this.getEffectiveNodeDimensions(node, measured);
+        obstacleRectsById.set(node.id, {
+          x: abs.x,
+          y: abs.y,
+          width: dims.width,
+          height: dims.height,
+        });
+      }
+    }
+
     for (const edge of this.edges()) {
       if (edge.hidden || edge.id === reconnectingId) {
         continue;
       }
 
-      const sourceNode = nodesMap.get(edge.source);
-      const targetNode = nodesMap.get(edge.target);
-      if (!sourceNode || !targetNode || sourceNode.hidden || targetNode.hidden) {
+      const rawSource = nodesMap.get(edge.source);
+      const rawTarget = nodesMap.get(edge.target);
+      if (!rawSource || !rawTarget) {
         continue;
       }
 
-      const sourceDims = getNodeDimensions(sourceNode, measured);
-      const targetDims = getNodeDimensions(targetNode, measured);
+      const sourceNode = hiddenIds.has(rawSource.id)
+        ? findVisibleCollapsedAncestor(rawSource.id, nodesMap, hiddenIds)
+        : rawSource;
+      const targetNode = hiddenIds.has(rawTarget.id)
+        ? findVisibleCollapsedAncestor(rawTarget.id, nodesMap, hiddenIds)
+        : rawTarget;
 
-      const sourceHandle = this.findHandleForEdge(
-        handleMap,
-        edge.source,
-        'source',
-        edge.sourceHandle,
-      );
-      const targetHandle = this.findHandleForEdge(
-        handleMap,
-        edge.target,
-        'target',
-        edge.targetHandle,
-      );
+      if (!sourceNode || !targetNode) {
+        continue;
+      }
+
+      // Skip internal edges when both endpoints collapsed into the same group
+      if (
+        sourceNode.id === targetNode.id &&
+        (sourceNode.id !== rawSource.id || targetNode.id !== rawTarget.id)
+      ) {
+        continue;
+      }
+
+      const sourceReanchored = sourceNode.id !== rawSource.id;
+      const targetReanchored = targetNode.id !== rawTarget.id;
+
+      const sourceAbs = absMap.get(sourceNode.id) ?? sourceNode.position;
+      const targetAbs = absMap.get(targetNode.id) ?? targetNode.position;
+      const sourceDims = this.getEffectiveNodeDimensions(sourceNode, measured);
+      const targetDims = this.getEffectiveNodeDimensions(targetNode, measured);
+
+      const sourceHandle = sourceReanchored
+        ? undefined
+        : this.findHandleForEdge(
+            handleMap,
+            edge.source,
+            'source',
+            edge.sourceHandle,
+          );
+      const targetHandle = targetReanchored
+        ? undefined
+        : this.findHandleForEdge(
+            handleMap,
+            edge.target,
+            'target',
+            edge.targetHandle,
+          );
 
       const sourcePosition: NFlowPosition =
         sourceHandle?.position ?? sourceNode.sourcePosition ?? 'right';
@@ -294,30 +391,60 @@ export class NFlowStore {
         targetHandle?.position ?? targetNode.targetPosition ?? 'left';
 
       const sourcePoint = getHandleAnchorPoint(
-        sourceNode.position,
+        sourceAbs,
         sourceDims,
         sourcePosition,
         sourceHandle,
       );
       const targetPoint = getHandleAnchorPoint(
-        targetNode.position,
+        targetAbs,
         targetDims,
         targetPosition,
         targetHandle,
       );
 
       const edgeType: NFlowEdgeType = edge.type ?? defaults.type ?? 'bezier';
-      const pathResult = getEdgePath(edgeType, {
-        sourceX: sourcePoint.x,
-        sourceY: sourcePoint.y,
-        sourcePosition,
-        targetX: targetPoint.x,
-        targetY: targetPoint.y,
-        targetPosition,
-        curvature: edge.curvature ?? defaults.curvature,
-        borderRadius: edge.borderRadius ?? defaults.borderRadius,
-        offset: edge.pathOffset ?? defaults.pathOffset,
-      });
+      const waypoints = edge.waypoints ?? [];
+
+      let pathResult;
+      if (waypoints.length > 0) {
+        pathResult = getWaypointPath(
+          sourcePoint,
+          targetPoint,
+          waypoints,
+          edge.borderRadius ?? defaults.borderRadius ?? 12,
+        );
+      } else if (edgeType === 'smart') {
+        const obstacles: NFlowRect[] = [];
+        for (const [obsId, rect] of obstacleRectsById) {
+          if (obsId !== sourceNode.id && obsId !== targetNode.id) {
+            obstacles.push(rect);
+          }
+        }
+        pathResult = getSmartPath({
+          sourceX: sourcePoint.x,
+          sourceY: sourcePoint.y,
+          sourcePosition,
+          targetX: targetPoint.x,
+          targetY: targetPoint.y,
+          targetPosition,
+          borderRadius: edge.borderRadius ?? defaults.borderRadius,
+          offset: edge.pathOffset ?? defaults.pathOffset,
+          obstacles,
+        });
+      } else {
+        pathResult = getEdgePath(edgeType, {
+          sourceX: sourcePoint.x,
+          sourceY: sourcePoint.y,
+          sourcePosition,
+          targetX: targetPoint.x,
+          targetY: targetPoint.y,
+          targetPosition,
+          curvature: edge.curvature ?? defaults.curvature,
+          borderRadius: edge.borderRadius ?? defaults.borderRadius,
+          offset: edge.pathOffset ?? defaults.pathOffset,
+        });
+      }
 
       const selected = Boolean(edge.selected);
       const hovered = hoveredId === edge.id;
@@ -384,6 +511,7 @@ export class NFlowStore {
         sourceY: sourcePoint.y,
         targetX: targetPoint.x,
         targetY: targetPoint.y,
+        waypoints,
         animation,
         pulseColor:
           edge.pulseColor ??
@@ -450,6 +578,23 @@ export class NFlowStore {
       };
     });
 
+  readonly resolvedProximityLine =
+    computed<NFlowResolvedProximityLine | null>(() => {
+      const candidate = this.proximityCandidate();
+      if (!candidate) {
+        return null;
+      }
+      const { path } = getEdgePath(this.connectionLineType(), {
+        sourceX: candidate.sourcePoint.x,
+        sourceY: candidate.sourcePoint.y,
+        sourcePosition: candidate.sourcePosition,
+        targetX: candidate.targetPoint.x,
+        targetY: candidate.targetPoint.y,
+        targetPosition: candidate.targetPosition,
+      });
+      return { path, candidate };
+    });
+
   /** @internal */
   bindHostCallbacks(callbacks: {
     onNodesCommit?: (nodes: NFlowNode[]) => void;
@@ -470,6 +615,7 @@ export class NFlowStore {
       handleType: NFlowHandleType;
     }) => void;
     onConnectEndCommit?: (connection: NFlowConnection | null) => void;
+    onConnectDropOnPaneCommit?: (event: NFlowConnectionDropEvent) => void;
   }): void {
     this.onNodesCommit = callbacks.onNodesCommit;
     this.onEdgesCommit = callbacks.onEdgesCommit;
@@ -479,6 +625,7 @@ export class NFlowStore {
     this.onEdgeReconnectCommit = callbacks.onEdgeReconnectCommit;
     this.onConnectStartCommit = callbacks.onConnectStartCommit;
     this.onConnectEndCommit = callbacks.onConnectEndCommit;
+    this.onConnectDropOnPaneCommit = callbacks.onConnectDropOnPaneCommit;
   }
 
   /** @internal */
@@ -517,6 +664,7 @@ export class NFlowStore {
     this.past.set(stack.slice(0, -1));
     this.future.update((f) => [...f, current]);
     this.helperLines.set([]);
+    this.proximityCandidate.set(null);
     this.setNodes(previous.nodes);
     this.setEdges(previous.edges);
     this.emitSelection();
@@ -533,6 +681,7 @@ export class NFlowStore {
     this.future.set(stack.slice(0, -1));
     this.past.update((p) => [...p, current]);
     this.helperLines.set([]);
+    this.proximityCandidate.set(null);
     this.setNodes(nextEntry.nodes);
     this.setEdges(nextEntry.edges);
     this.emitSelection();
@@ -542,6 +691,228 @@ export class NFlowStore {
   clearHistory(): void {
     this.past.set([]);
     this.future.set([]);
+  }
+
+  // Subflows & Collapsible Groups
+  toggleGroupCollapse(groupId: string): void {
+    const group = this.nodesById().get(groupId);
+    if (!group) {
+      return;
+    }
+    this.recordHistorySnapshot();
+    const collapsing = !group.collapsed;
+
+    if (collapsing) {
+      const dims = getNodeDimensions(group, this.nodeMeasurements());
+      this.expandedGroupSizes.set(groupId, dims);
+      this.setNodes(
+        this.nodes().map((n) =>
+          n.id === groupId
+            ? {
+                ...n,
+                collapsed: true,
+                width: COLLAPSED_GROUP_SIZE.width,
+                height: COLLAPSED_GROUP_SIZE.height,
+              }
+            : n,
+        ),
+      );
+      this.updateNodeDimensions(groupId, COLLAPSED_GROUP_SIZE);
+    } else {
+      const restored = this.expandedGroupSizes.get(groupId) ?? {
+        width: 380,
+        height: 260,
+      };
+      this.setNodes(
+        this.nodes().map((n) =>
+          n.id === groupId
+            ? {
+                ...n,
+                collapsed: false,
+                width: restored.width,
+                height: restored.height,
+              }
+            : n,
+        ),
+      );
+      this.updateNodeDimensions(groupId, restored);
+    }
+  }
+
+  groupSelectedNodes(options: { label?: string; id?: string } = {}): NFlowNode | null {
+    if (!this.interactive()) {
+      return null;
+    }
+    const candidates = this.selectedNodes().filter(
+      (n) => !n.parentId && n.type !== 'group',
+    );
+    if (candidates.length === 0) {
+      return null;
+    }
+
+    this.recordHistorySnapshot();
+    const absMap = this.absolutePositions();
+    const bounds = computeGroupBoundsForNodes(
+      candidates,
+      absMap,
+      this.nodeMeasurements(),
+    );
+
+    const existingIds = new Set(this.nodes().map((n) => n.id));
+    let groupId = options.id ?? `group-${existingIds.size + 1}`;
+    let counter = 1;
+    while (existingIds.has(groupId)) {
+      groupId = `group-${existingIds.size + ++counter}`;
+    }
+
+    const groupNode: NFlowNode = {
+      id: groupId,
+      type: 'group',
+      position: { x: bounds.x, y: bounds.y },
+      width: bounds.width,
+      height: bounds.height,
+      selected: true,
+      data: {
+        label: options.label ?? 'Subflow Group',
+        subtitle: `${candidates.length} grouped steps`,
+      },
+    };
+
+    const candidateIds = new Set(candidates.map((n) => n.id));
+    const updatedNodes = this.nodes().map((node) => {
+      if (!candidateIds.has(node.id)) {
+        return node.selected ? { ...node, selected: false } : node;
+      }
+      const abs = absMap.get(node.id) ?? node.position;
+      return {
+        ...node,
+        parentId: groupId,
+        extent: 'parent' as const,
+        expandParent: true,
+        selected: false,
+        position: {
+          x: Math.round(abs.x - bounds.x),
+          y: Math.round(abs.y - bounds.y),
+        },
+      };
+    });
+
+    this.setNodes([groupNode, ...updatedNodes]);
+    this.emitSelection();
+    return groupNode;
+  }
+
+  ungroupNode(groupId: string): void {
+    if (!this.interactive()) {
+      return;
+    }
+    const group = this.nodesById().get(groupId);
+    if (!group) {
+      return;
+    }
+    this.recordHistorySnapshot();
+    const absMap = this.absolutePositions();
+
+    const nextNodes = this.nodes()
+      .filter((n) => n.id !== groupId)
+      .map((node) => {
+        if (node.parentId !== groupId) {
+          return node;
+        }
+        const abs = absMap.get(node.id) ?? node.position;
+        return {
+          ...node,
+          parentId: group.parentId,
+          extent: null,
+          position: { x: Math.round(abs.x), y: Math.round(abs.y) },
+        };
+      });
+
+    this.setNodes(nextNodes);
+    this.emitSelection();
+  }
+
+  // Editable Edge Waypoints
+  addEdgeWaypoint(
+    edgeId: string,
+    point: NFlowPoint,
+    insertIndex?: number,
+  ): void {
+    if (!this.interactive() || !this.editableWaypoints()) {
+      return;
+    }
+    const edge = this.edges().find((e) => e.id === edgeId);
+    if (!edge) {
+      return;
+    }
+    this.recordHistorySnapshot();
+    const current = [...(edge.waypoints ?? [])];
+    const cleanPt = { x: Math.round(point.x), y: Math.round(point.y) };
+    if (
+      typeof insertIndex === 'number' &&
+      insertIndex >= 0 &&
+      insertIndex <= current.length
+    ) {
+      current.splice(insertIndex, 0, cleanPt);
+    } else {
+      current.push(cleanPt);
+    }
+    this.setEdges(
+      this.edges().map((e) =>
+        e.id === edgeId ? { ...e, waypoints: current, selected: true } : e,
+      ),
+    );
+  }
+
+  moveEdgeWaypoint(edgeId: string, index: number, point: NFlowPoint): void {
+    const snap = this.snapToGrid();
+    const nextPt = snap
+      ? snapPositionToGrid(point, this.snapGrid())
+      : { x: Math.round(point.x), y: Math.round(point.y) };
+
+    this.setEdges(
+      this.edges().map((edge) => {
+        if (edge.id !== edgeId || !edge.waypoints || !edge.waypoints[index]) {
+          return edge;
+        }
+        const nextWaypoints = edge.waypoints.map((pt, i) =>
+          i === index ? nextPt : pt,
+        );
+        return { ...edge, waypoints: nextWaypoints };
+      }),
+    );
+  }
+
+  removeEdgeWaypoint(edgeId: string, index: number): void {
+    if (!this.interactive()) {
+      return;
+    }
+    const edge = this.edges().find((e) => e.id === edgeId);
+    if (!edge?.waypoints || !edge.waypoints[index]) {
+      return;
+    }
+    this.recordHistorySnapshot();
+    const remaining = edge.waypoints.filter((_, i) => i !== index);
+    this.setEdges(
+      this.edges().map((e) =>
+        e.id === edgeId
+          ? { ...e, waypoints: remaining.length > 0 ? remaining : undefined }
+          : e,
+      ),
+    );
+  }
+
+  clearEdgeWaypoints(edgeId: string): void {
+    const edge = this.edges().find((e) => e.id === edgeId);
+    if (!edge?.waypoints?.length) {
+      return;
+    }
+    this.recordHistorySnapshot();
+    this.setEdges(
+      this.edges().map((e) =>
+        e.id === edgeId ? { ...e, waypoints: undefined } : e,
+      ),
+    );
   }
 
   // Clipboard: Copy / Paste / Duplicate
@@ -650,26 +1021,58 @@ export class NFlowStore {
       return;
     }
     this.recordHistorySnapshot();
-    this.setNodes(this.nodes().filter((n) => n.id !== nodeId));
+    this.setNodes(
+      this.nodes().filter((n) => n.id !== nodeId && n.parentId !== nodeId),
+    );
+    const remainingIds = new Set(this.nodes().map((n) => n.id));
     this.setEdges(
-      this.edges().filter((e) => e.source !== nodeId && e.target !== nodeId),
+      this.edges().filter(
+        (e) => remainingIds.has(e.source) && remainingIds.has(e.target),
+      ),
     );
     this.emitSelection();
   }
 
-  // Zero-dependency DAG Auto-Layout
+  // Zero-dependency DAG Auto-Layout (root-level preserving subflow children cleanly)
   autoLayout(options: NFlowLayoutOptions = {}, fitAfter = true): void {
     if (this.nodes().length === 0) {
       return;
     }
     this.recordHistorySnapshot();
-    const laidOut = layoutWorkflowGraph(
-      this.nodes(),
-      this.edges(),
+    const rootNodes = this.nodes().filter((n) => !n.parentId);
+    const childNodes = this.nodes().filter((n) => Boolean(n.parentId));
+    const rootIds = new Set(rootNodes.map((n) => n.id));
+
+    // Project edges up to root ancestors so grouped subflows participate accurately in ranking
+    const nodesMap = this.nodesById();
+    const rootOf = (id: string): string => {
+      let cur = nodesMap.get(id);
+      const seen = new Set<string>([id]);
+      while (cur?.parentId && !seen.has(cur.parentId)) {
+        seen.add(cur.parentId);
+        const parent = nodesMap.get(cur.parentId);
+        if (!parent) break;
+        cur = parent;
+      }
+      return cur?.id ?? id;
+    };
+
+    const projectedEdges: NFlowEdge[] = [];
+    for (const edge of this.edges()) {
+      const s = rootOf(edge.source);
+      const t = rootOf(edge.target);
+      if (s !== t && rootIds.has(s) && rootIds.has(t)) {
+        projectedEdges.push({ ...edge, source: s, target: t });
+      }
+    }
+
+    const laidOutRoots = layoutWorkflowGraph(
+      rootNodes,
+      projectedEdges,
       this.nodeMeasurements(),
       options,
     );
-    this.setNodes(laidOut);
+    this.setNodes([...laidOutRoots, ...childNodes]);
     if (fitAfter) {
       this.fitView();
     }
@@ -877,6 +1280,8 @@ export class NFlowStore {
     }
     const bounds = getNodesBounds(this.nodes(), this.nodeMeasurements(), {
       includeHiddenNodes: options.includeHiddenNodes,
+      absolutePositions: this.absolutePositions(),
+      hiddenNodeIds: this.effectiveHiddenNodeIds(),
     });
     if (bounds.width <= 0 && bounds.height <= 0) {
       this.setViewport({ x: 0, y: 0, zoom: 1 });
@@ -961,14 +1366,17 @@ export class NFlowStore {
 
   selectNodesInFlowRect(flowRect: NFlowRect): void {
     const measured = this.nodeMeasurements();
+    const absMap = this.absolutePositions();
+    const hiddenIds = this.effectiveHiddenNodeIds();
     const nextNodes = this.nodes().map((node) => {
-      if (node.hidden || node.selectable === false) {
+      if (hiddenIds.has(node.id) || node.selectable === false) {
         return node;
       }
+      const abs = absMap.get(node.id) ?? node.position;
       const dims = getNodeDimensions(node, measured, DEFAULT_NODE_DIMENSIONS);
       const nodeRect: NFlowRect = {
-        x: node.position.x,
-        y: node.position.y,
+        x: abs.x,
+        y: abs.y,
         width: dims.width,
         height: dims.height,
       };
@@ -988,9 +1396,10 @@ export class NFlowStore {
   }
 
   selectAll(): void {
+    const hiddenIds = this.effectiveHiddenNodeIds();
     this.setNodes(
       this.nodes().map((node) =>
-        node.selectable === false || node.hidden
+        node.selectable === false || hiddenIds.has(node.id)
           ? node
           : { ...node, selected: true },
       ),
@@ -1037,6 +1446,13 @@ export class NFlowStore {
         .filter((n) => n.selected)
         .map((n) => n.id),
     );
+    // Cascade delete children of removed groups
+    for (const node of this.nodes()) {
+      if (node.parentId && removedNodeIds.has(node.parentId)) {
+        removedNodeIds.add(node.id);
+      }
+    }
+
     const removedEdgeIds = new Set(
       this.edges()
         .filter((e) => e.selected)
@@ -1063,7 +1479,7 @@ export class NFlowStore {
     this.emitSelection();
   }
 
-  // Node dragging with Snap-to-Grid & Magnetic Alignment Helper Lines
+  // Node dragging with Hierarchy Extent/ExpandParent, Helper Lines & Proximity Auto-Connect
   moveNodesByStartPositions(
     startPositions: ReadonlyMap<string, NFlowPoint>,
     deltaFlowX: number,
@@ -1072,6 +1488,10 @@ export class NFlowStore {
   ): void {
     const snap = this.snapToGrid();
     const grid = this.snapGrid();
+    const measured = this.nodeMeasurements();
+    const nodesMap = this.nodesById();
+    const absMap = this.absolutePositions();
+
     let adjustedDeltaX = deltaFlowX;
     let adjustedDeltaY = deltaFlowY;
 
@@ -1083,45 +1503,151 @@ export class NFlowStore {
       startPositions.has(anchorId)
     ) {
       const anchorOrigin = startPositions.get(anchorId)!;
-      const anchorNode = this.nodesById().get(anchorId);
+      const anchorNode = nodesMap.get(anchorId);
       if (anchorNode) {
-        const dims = getNodeDimensions(anchorNode, this.nodeMeasurements());
+        const parentAbs = anchorNode.parentId
+          ? (absMap.get(anchorNode.parentId) ?? { x: 0, y: 0 })
+          : { x: 0, y: 0 };
+        const dims = this.getEffectiveNodeDimensions(anchorNode, measured);
         const movingSet = new Set(startPositions.keys());
-        const candidatePos: NFlowPoint = {
-          x: anchorOrigin.x + deltaFlowX,
-          y: anchorOrigin.y + deltaFlowY,
+        const candidateAbs: NFlowPoint = {
+          x: parentAbs.x + anchorOrigin.x + deltaFlowX,
+          y: parentAbs.y + anchorOrigin.y + deltaFlowY,
         };
         const helper = resolveHelperLines(
           anchorId,
-          candidatePos,
+          candidateAbs,
           dims,
-          this.nodes(),
-          this.nodeMeasurements(),
+          this.visibleNodes(),
+          measured,
           movingSet,
           this.helperLineThreshold(),
+          absMap,
         );
-        adjustedDeltaX = helper.snappedPosition.x - anchorOrigin.x;
-        adjustedDeltaY = helper.snappedPosition.y - anchorOrigin.y;
+        adjustedDeltaX = helper.snappedPosition.x - parentAbs.x - anchorOrigin.x;
+        adjustedDeltaY = helper.snappedPosition.y - parentAbs.y - anchorOrigin.y;
         this.helperLines.set(helper.lines);
       }
     } else if (this.helperLines().length > 0) {
       this.helperLines.set([]);
     }
 
-    const next = this.nodes().map((node) => {
+    // Track optional parent auto-expansion when dragging child nodes
+    const parentExpansions = new Map<
+      string,
+      { rect: NFlowRect; childShift: NFlowPoint }
+    >();
+
+    let nextNodes = this.nodes().map((node) => {
       const origin = startPositions.get(node.id);
       if (!origin) {
         return node;
       }
+      // If this node's parent is also moving, relative position stays constant
+      if (node.parentId && startPositions.has(node.parentId)) {
+        return node;
+      }
+
       const rawPoint: NFlowPoint = {
         x: origin.x + adjustedDeltaX,
         y: origin.y + adjustedDeltaY,
       };
-      const position = snap ? snapPositionToGrid(rawPoint, grid) : rawPoint;
+      let position = snap ? snapPositionToGrid(rawPoint, grid) : rawPoint;
+
+      if (node.parentId) {
+        const parent = nodesMap.get(node.parentId);
+        if (parent) {
+          const parentDims = this.getEffectiveNodeDimensions(parent, measured);
+          const childDims = this.getEffectiveNodeDimensions(node, measured);
+
+          if (node.expandParent) {
+            const expanded = computeExpandedParentBounds(
+              parent,
+              parentDims,
+              position,
+              childDims,
+            );
+            if (expanded) {
+              parentExpansions.set(parent.id, {
+                rect: expanded.parentRect,
+                childShift: expanded.childShift,
+              });
+            }
+          } else if (node.extent === 'parent') {
+            position = clampChildPositionToParent(
+              position,
+              childDims,
+              parentDims,
+            );
+          }
+        }
+      }
+
       return { ...node, position };
     });
 
-    this.setNodes(next);
+    if (parentExpansions.size > 0) {
+      nextNodes = nextNodes.map((node) => {
+        const exp = parentExpansions.get(node.id);
+        if (exp) {
+          this.updateNodeDimensions(node.id, {
+            width: exp.rect.width,
+            height: exp.rect.height,
+          });
+          return {
+            ...node,
+            position: { x: exp.rect.x, y: exp.rect.y },
+            width: exp.rect.width,
+            height: exp.rect.height,
+          };
+        }
+        if (node.parentId && parentExpansions.has(node.parentId)) {
+          const shift = parentExpansions.get(node.parentId)!.childShift;
+          if (shift.x !== 0 || shift.y !== 0) {
+            return {
+              ...node,
+              position: {
+                x: node.position.x + shift.x,
+                y: node.position.y + shift.y,
+              },
+            };
+          }
+        }
+        return node;
+      });
+    }
+
+    this.setNodes(nextNodes);
+
+    // Update proximity auto-connect preview when dragging a single node
+    if (this.proximityConnect() && anchorId && startPositions.size === 1) {
+      const candidate = findProximityConnection(
+        anchorId,
+        this.nodesById(),
+        this.handles().values(),
+        {
+          proximityRadius: this.proximityRadius(),
+          existingEdges: this.edges(),
+          isValidConnection: this.isValidConnection(),
+          absolutePositions: this.absolutePositions(),
+          hiddenNodeIds: this.effectiveHiddenNodeIds(),
+        },
+      );
+      this.proximityCandidate.set(candidate);
+    } else if (this.proximityCandidate()) {
+      this.proximityCandidate.set(null);
+    }
+  }
+
+  commitProximityConnection(): NFlowConnection | null {
+    const candidate = this.proximityCandidate();
+    this.proximityCandidate.set(null);
+    if (!candidate) {
+      return null;
+    }
+    this.addEdges([candidate.connection], true);
+    this.onConnectCommit?.(candidate.connection);
+    return candidate.connection;
   }
 
   clearHelperLines(): void {
@@ -1134,7 +1660,7 @@ export class NFlowStore {
     this.draggingNodeIds.set(new Set(ids));
   }
 
-  // Magnetic connection & Edge Reconnection lifecycle
+  // Magnetic connection, Edge Reconnection & Drop-to-Add lifecycle
   startConnection(
     nodeId: string,
     handleId: string | null,
@@ -1150,10 +1676,11 @@ export class NFlowStore {
       return;
     }
 
-    const dims = getNodeDimensions(node, this.nodeMeasurements());
+    const abs = this.absolutePositions().get(nodeId) ?? node.position;
+    const dims = this.getEffectiveNodeDimensions(node, this.nodeMeasurements());
     const handle = this.handles().get(makeHandleKey(nodeId, handleType, handleId));
     const fromPoint = getHandleAnchorPoint(
-      node.position,
+      abs,
       dims,
       handle?.position ?? position,
       handle,
@@ -1177,9 +1704,6 @@ export class NFlowStore {
     });
   }
 
-  /**
-   * Starts dragging one endpoint of an existing edge to magnetically rewire it.
-   */
   startEdgeReconnect(edgeId: string, draggingEnd: 'source' | 'target'): void {
     if (!this.interactive() || !this.reconnectableEdges()) {
       return;
@@ -1189,7 +1713,6 @@ export class NFlowStore {
       return;
     }
 
-    // Keep the opposite endpoint anchored
     const anchorType: NFlowHandleType =
       draggingEnd === 'target' ? 'source' : 'target';
     const anchorNodeId = draggingEnd === 'target' ? edge.source : edge.target;
@@ -1202,7 +1725,11 @@ export class NFlowStore {
     if (!anchorNode) {
       return;
     }
-    const dims = getNodeDimensions(anchorNode, this.nodeMeasurements());
+    const abs = this.absolutePositions().get(anchorNodeId) ?? anchorNode.position;
+    const dims = this.getEffectiveNodeDimensions(
+      anchorNode,
+      this.nodeMeasurements(),
+    );
     const handle = this.findHandleForEdge(
       this.handles(),
       anchorNodeId,
@@ -1214,12 +1741,7 @@ export class NFlowStore {
       (anchorType === 'source'
         ? (anchorNode.sourcePosition ?? 'right')
         : (anchorNode.targetPosition ?? 'left'));
-    const fromPoint = getHandleAnchorPoint(
-      anchorNode.position,
-      dims,
-      anchorPosition,
-      handle,
-    );
+    const fromPoint = getHandleAnchorPoint(abs, dims, anchorPosition, handle);
 
     this.connectionState.set({
       fromNodeId: anchorNodeId,
@@ -1262,6 +1784,8 @@ export class NFlowStore {
         allowSelfConnections: this.allowSelfConnections(),
         connectionMode: this.connectionMode(),
         isValidConnection: this.isValidConnection(),
+        absolutePositions: this.absolutePositions(),
+        hiddenNodeIds: this.effectiveHiddenNodeIds(),
       },
     );
 
@@ -1272,7 +1796,7 @@ export class NFlowStore {
     });
   }
 
-  completeConnection(): NFlowConnection | null {
+  completeConnection(dropScreenPoint?: NFlowPoint): NFlowConnection | null {
     const current = this.connectionState();
     this.connectionState.set(null);
 
@@ -1282,7 +1806,7 @@ export class NFlowStore {
 
     const target = current.snapTarget;
 
-    // Handle existing edge reconnection flow
+    // Existing edge reconnection flow
     if (current.reconnectingEdgeId) {
       const oldEdge = this.edges().find(
         (e) => e.id === current.reconnectingEdgeId,
@@ -1321,8 +1845,28 @@ export class NFlowStore {
       return null;
     }
 
-    // Standard new connection flow
-    if (!target || !target.valid) {
+    // Drop on open canvas -> notify host for Drop-to-Add Node Menu!
+    if (!target) {
+      const dragDist = Math.hypot(
+        current.toPoint.x - current.fromPoint.x,
+        current.toPoint.y - current.fromPoint.y,
+      );
+      if (dragDist >= 18) {
+        this.onConnectDropOnPaneCommit?.({
+          fromNodeId: current.fromNodeId,
+          fromHandleId: current.fromHandleId,
+          fromHandleType: current.fromHandleType,
+          fromPortType: current.fromPortType,
+          flowPosition: { ...current.toPoint },
+          screenPosition:
+            dropScreenPoint ?? this.flowToScreenPosition(current.toPoint),
+        });
+      }
+      this.onConnectEndCommit?.(null);
+      return null;
+    }
+
+    if (!target.valid) {
       this.onConnectEndCommit?.(null);
       return null;
     }
@@ -1343,9 +1887,6 @@ export class NFlowStore {
     }
   }
 
-  /**
-   * Returns a JSON-serializable snapshot of the current graph and viewport.
-   */
   toObject<
     TNodeData = Record<string, unknown>,
     TEdgeData = Record<string, unknown>,
@@ -1358,10 +1899,21 @@ export class NFlowStore {
       })),
       edges: this.edges().map((edge) => ({
         ...edge,
+        waypoints: edge.waypoints?.map((pt) => ({ ...pt })),
         data: edge.data ? ({ ...edge.data } as TEdgeData) : undefined,
       })),
       viewport: { ...this.viewport() },
     };
+  }
+
+  private getEffectiveNodeDimensions(
+    node: NFlowNode,
+    measured: ReadonlyMap<string, NFlowDimensions>,
+  ): NFlowDimensions {
+    if (node.collapsed) {
+      return COLLAPSED_GROUP_SIZE;
+    }
+    return getNodeDimensions(node, measured);
   }
 
   private findHandleForEdge(
@@ -1392,9 +1944,6 @@ export class NFlowStore {
   }
 }
 
-/**
- * Injects the enclosing `<n-flow>` reactive store inside custom nodes, edges, or panels.
- */
 export function injectNFlow(): NFlowStore {
   return inject(NFlowStore);
 }
