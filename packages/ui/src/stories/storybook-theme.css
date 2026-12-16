@@ -475,7 +475,7 @@ body {
 
 .n-avatar-showcase__label {
   margin: 0;
-  color: var(--n-text-4);
+  color: var(--n-text-3);
   font-family: var(--n-font-mono);
   font-size: var(--n-font-size-10);
   letter-spacing: 0.09em;
@@ -506,7 +506,7 @@ body {
 }
 
 .n-avatar-status-item__label--away {
-  color: var(--n-text-4);
+  color: var(--n-text-3);
 }
 
 .n-avatar-counter {

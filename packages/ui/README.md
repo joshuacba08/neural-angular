@@ -262,6 +262,8 @@ Run package tasks through Nx from the repository root:
 pnpm nx run @neural/angular-ui:build
 pnpm nx run @neural/angular-ui:typecheck
 pnpm nx run @neural/angular-ui:test
+pnpm nx run @neural/angular-ui:test-consumer
+pnpm nx run @neural/angular-ui:test-a11y
 pnpm nx run @neural/angular-ui:lint
 pnpm nx run @neural/angular-ui:storybook
 pnpm nx run @neural/angular-ui:build-storybook
@@ -276,6 +278,8 @@ Useful implementation files:
 
 ## Current Limitations
 
+- The theme is designed for dark mode. The light theme only sets `color-scheme` and has no palette yet.
+- `NMenu`, `NContextMenu`, `NTieredMenu`, `NMenubar`, `NMegaMenu`, `NDock`, `NTreeTable`, `NVirtualScroller`, `NOrderList`, `NPaginator`, and `NTerminal` are experimental: their inputs and outputs can change in a minor release.
 - Per-component published subpath exports are not exposed in `0.2.0`.
 - Router-aware navigation remains intentionally light.
 - Advanced table behavior is still modest compared with a full data grid.

@@ -18,6 +18,7 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 import { NEmptyState } from '../empty-state/empty-state.component.js';
 import { NIcon } from '../icon/icon.component.js';
+import { toCsv } from './to-csv.js';
 import type { NTableColumn, NTableDensity, NTableVariant, NTableSortEvent } from './table.types.js';
 
 type NTableRow = Record<string, any>;
@@ -100,10 +101,20 @@ export class NTemplate {
                     [class.n-table__cell--center]="column.align === 'center'"
                     [class.n-table__cell--end]="column.align === 'end'"
                     [class.n-table__header--sortable]="isColumnSortable(column)"
+                    [attr.aria-sort]="
+                      sortField() === column.key
+                        ? (sortOrder() === 'asc' ? 'ascending' : 'descending')
+                        : null
+                    "
                     (click)="onHeaderClick(column)"
                   >
                     <div class="n-table__header-content">
-                      <span>{{ column.label }}</span>
+                      @if (isColumnSortable(column) && column.label) {
+                        <!-- The click reaches the header cell, which sorts the column. -->
+                        <button type="button" class="n-table__sort-btn">{{ column.label }}</button>
+                      } @else {
+                        <span>{{ column.label }}</span>
+                      }
                       @if (isColumnSortable(column)) {
                         <span class="n-table__sort-icon">
                           @if (sortField() === column.key) {
@@ -341,6 +352,17 @@ export class NTemplate {
 
       .n-table__header--sortable:hover {
         color: var(--n-text-1, #ffffff);
+      }
+
+      .n-table__sort-btn {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        letter-spacing: inherit;
+        text-transform: inherit;
+        cursor: pointer;
       }
 
       .n-table__header-content {
@@ -842,10 +864,11 @@ export class NTable implements ControlValueAccessor {
 
   exportCsv(): string {
     const cols = this.columns();
-    const header = cols.map((c) => JSON.stringify(c.label)).join(',');
-    const rows = this.filteredData().map((row) =>
-      cols.map((c) => JSON.stringify(this.cellValue(row, c))).join(','),
-    );
-    return [header, ...rows].join('\n');
+    return toCsv([
+      cols.map((c) => c.label),
+      ...this.filteredData().map((row) =>
+        cols.map((c) => this.cellValue(row, c)),
+      ),
+    ]);
   }
 }

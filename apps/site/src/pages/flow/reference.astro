@@ -1,0 +1,124 @@
+---
+import DocPageLayout, { type TocItem } from '../../components/DocPageLayout.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'components', label: 'Angular Components' },
+  { id: 'flow-inputs', label: '<n-flow> Inputs & Outputs' },
+  { id: 'store-api', label: 'NFlowStore Imperative API' },
+  { id: 'core-exports', label: '@neuralangular/angular-flow/core' },
+];
+
+const componentRows = [
+  { selector: '<n-flow>', symbol: 'NFlowComponent', role: 'Root interactive workflow canvas with per-instance NFlowStore, GPU viewport transform, pan/zoom, marquee selection, and keyboard handling.' },
+  { selector: '<n-flow-handle>', symbol: 'NFlowHandleComponent', role: 'Named source/target port placed on any node border (top, right, bottom, left) with ResizeObserver anchor tracking and magnetic snapping.' },
+  { selector: '<n-flow-background>', symbol: 'NFlowBackgroundComponent', role: 'Infinite zoom-synced SVG grid background (dots, lines, cross).' },
+  { selector: '<n-flow-controls>', symbol: 'NFlowControlsComponent', role: 'Floating glassmorphic toolbar with Zoom In, Zoom Out, Zoom %, Fit View, and Lock/Unlock.' },
+  { selector: '<n-flow-minimap>', symbol: 'NFlowMiniMapComponent', role: 'Interactive SVG overview showing scaled nodes and a clickable/draggable viewport frame.' },
+  { selector: '<n-flow-panel>', symbol: 'NFlowPanelComponent', role: 'Overlay slot positioned in any corner or edge center (top-left, top-right, bottom-left, etc.).' },
+  { selector: 'ng-template[nFlowNodeTemplate]', symbol: 'NFlowNodeTemplateDirective', role: 'Inline custom node template directive matching a node type or wildcard *.' },
+];
+
+const inputRows = [
+  { prop: '[(nodes)] / [(edges)]', type: 'model<NFlowNode[] / NFlowEdge[]>', desc: 'Two-way reactive graph state.' },
+  { prop: '[nodeTypes]', type: 'Record<string, Type<unknown>>', desc: 'Map of node type names to standalone Angular components.' },
+  { prop: '[defaultEdgeOptions]', type: 'NFlowDefaultEdgeOptions', desc: 'Default type, animation, markers, strokeWidth, pulseColor, and pulseDuration.' },
+  { prop: '[connectionRadius]', type: 'number (default: 38)', desc: 'Magnetic snapping capture radius in flow coordinates.' },
+  { prop: '[connectionMode]', type: "'strict' | 'loose'", desc: 'Strict enforces source ↔ target; loose allows any connectable pair.' },
+  { prop: '[isValidConnection]', type: '(conn: NFlowConnection) => boolean', desc: 'Custom magnetic snap & drop validator.' },
+  { prop: '[snapToGrid] / [snapGrid]', type: 'boolean / [number, number]', desc: 'Snaps dragged node positions to a grid (default [16, 16]).' },
+  { prop: '[fitViewOnInit]', type: 'boolean', desc: 'Automatically centers and fits the graph when container dimensions are measured.' },
+  { prop: '(connect) / (nodeClick) / (edgeClick)', type: 'OutputEmitterRef', desc: 'Typed events emitted for connections, clicks, drags, selection, and viewport changes.' },
+];
+---
+
+<DocPageLayout
+  title="API Reference — Neural Flow | Neural Angular"
+  description="Complete API reference for @neuralangular/angular-flow components, inputs, outputs, NFlowStore, and @neuralangular/angular-flow/core."
+  pathname="/flow/reference"
+  sourcePath="flow/reference.astro"
+  sidebar="flow"
+  sectionLabel="Neural Flow"
+  eyebrow="Reference"
+  headline="Components, Store & Core API"
+  lede="Every component is standalone and ChangeDetectionStrategy.OnPush. All geometry helpers are re-exported from both the main entry point and the zero-dep /core entry point."
+  packageName={ecosystemMeta.flow.name}
+  packageVersion={ecosystemMeta.flow.version}
+  toc={toc}
+  prev={{ href: '/flow/paths-handles', label: 'Paths & Magnetic Handles', eyebrow: 'Learn' }}
+  next={{ href: '/flow/examples', label: 'AI Agents & Media Flows', eyebrow: 'Examples' }}
+>
+  <section class="doc-section" id="components">
+    <h2>Angular Components</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Selector</th>
+            <th>Export</th>
+            <th>Responsibility</th>
+          </tr>
+        </thead>
+        <tbody>
+          {componentRows.map((row) => (
+            <tr>
+              <td><code>{row.selector}</code></td>
+              <td><code>{row.symbol}</code></td>
+              <td>{row.role}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="flow-inputs">
+    <h2><code>&lt;n-flow&gt;</code> Inputs &amp; Outputs</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Binding</th>
+            <th>Type</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          {inputRows.map((row) => (
+            <tr>
+              <td><code>{row.prop}</code></td>
+              <td><code>{row.type}</code></td>
+              <td>{row.desc}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="store-api">
+    <h2><code>NFlowStore</code> Imperative API</h2>
+    <p>
+      Inject via <code>injectNFlow()</code> inside any child node or overlay panel, or access <code>flowRef().store</code>:
+    </p>
+    <ul class="doc-list">
+      <li><strong>Viewport</strong>: <code>fitView(options?)</code>, <code>zoomIn(step?)</code>, <code>zoomOut(step?)</code>, <code>zoomTo(zoom, anchor?)</code>, <code>setViewport(vp)</code>, <code>screenToFlowPosition(pt)</code>, <code>flowToScreenPosition(pt)</code>.</li>
+      <li><strong>Graph mutations</strong>: <code>addNodes(nodes)</code>, <code>addEdges(edges)</code>, <code>updateNodeData(id, patch)</code>, <code>deleteSelected()</code>.</li>
+      <li><strong>Selection</strong>: <code>selectNode(id, additive?)</code>, <code>selectEdge(id, additive?)</code>, <code>selectAll()</code>, <code>clearSelection()</code>.</li>
+      <li><strong>Serialization</strong>: <code>toObject()</code> returns a clean JSON-serializable <code>&#123; nodes, edges, viewport &#125;</code> snapshot.</li>
+    </ul>
+  </section>
+
+  <section class="doc-section" id="core-exports">
+    <h2><code>@neuralangular/angular-flow/core</code></h2>
+    <p>
+      Pure TypeScript module safe for Node, SSR, unit tests, and Web Workers: <code>screenToFlowPosition</code>,{' '}
+      <code>flowToScreenPosition</code>, <code>zoomAtPoint</code>, <code>snapPositionToGrid</code>,{' '}
+      <code>getNodesBounds</code>, <code>calculateFitViewViewport</code>, <code>getBezierPath</code>,{' '}
+      <code>getSimpleBezierPath</code>, <code>getSmoothStepPath</code>, <code>getStepPath</code>,{' '}
+      <code>getStraightPath</code>, <code>getEdgePath</code>, <code>findNearestMagneticHandle</code>,{' '}
+      <code>addEdge</code>, <code>applyNodeChanges</code>, <code>applyEdgeChanges</code>,{' '}
+      <code>getConnectedEdges</code>, <code>getIncomers</code>, and <code>getOutgoers</code>.
+    </p>
+  </section>
+</DocPageLayout>

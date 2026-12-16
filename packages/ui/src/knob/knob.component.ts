@@ -94,7 +94,7 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
         font-family: var(--n-font-mono);
         letter-spacing: 0.08em;
         text-transform: uppercase;
-        color: var(--n-text-4);
+        color: var(--n-text-3);
         margin-bottom: 8px;
         align-self: flex-start;
       }
@@ -129,7 +129,7 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
       .n-knob__hint {
         font-family: var(--n-font-mono);
         font-size: 9.5px;
-        color: var(--n-text-4);
+        color: var(--n-text-3);
         margin-top: 4px;
         text-transform: lowercase;
       }

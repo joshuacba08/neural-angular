@@ -1,0 +1,125 @@
+---
+import DocPageLayout, { type TocItem } from '../../components/DocPageLayout.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'vision', label: 'Why an Angular-Native Engine' },
+  { id: 'milestones', label: 'Release Milestones (v0.0.1 → v1.0.0)' },
+  { id: 'ai-differentiators', label: 'AI-Era Differentiators' },
+];
+
+const milestones = [
+  {
+    version: 'v0.0.1',
+    status: 'Shipped',
+    milestone: 'MVP Fundacional',
+    details:
+      'Zero-dep /core math engine, GPU Pan/Zoom/Grid, Custom Angular Nodes (Components + ng-template), Multi-Handles + Magnetic Snapping + Validation, 5 SVG Paths, Markers, HTML Labels, Dash + Pulse Animations, Multi-Select/Marquee, Controls, MiniMap, JSON Snapshot.',
+  },
+  {
+    version: 'v0.1.0',
+    status: 'Next',
+    milestone: 'Advanced Editing Essentials',
+    details:
+      'Transactional Undo/Redo stack (Ctrl+Z/Y), Copy/Paste/Duplicate subgraphs, magnetic alignment helper lines with spacing distance badges, Edge reconnection & editable waypoints, <n-flow-node-resizer>, <n-flow-node-toolbar>.',
+  },
+  {
+    version: 'v0.2.0',
+    status: 'Planned',
+    milestone: 'Hierarchy & Auto-Layout',
+    details:
+      'Parent/child subflows & collapsible groups, @neuralangular/angular-flow/layout (Dagre, ELK.js, Force, Tree) with smooth animated layout transitions, proximity auto-connect, and obstacle-avoiding A* edge routing.',
+  },
+  {
+    version: 'v0.3.0',
+    status: 'Planned',
+    milestone: 'High-Scale Engine (5,000+ Nodes)',
+    details:
+      'Quadtree / R-Tree spatial index in /core (O(log n) snapping & culling), native viewport virtualization, automatic zoom Level-of-Detail (LOD), and optional Canvas/WebGL hybrid edge renderer.',
+  },
+  {
+    version: 'v0.4.0',
+    status: 'Planned',
+    milestone: 'Execution & AI-Native',
+    details:
+      'Typed Ports with schema compatibility & color coding, Live Execution Telemetry overlay (idle/queued/running/success/error + latency/tokens), data-driven edge pulses, Time-Travel Execution Replay, Visual Graph Diff.',
+  },
+  {
+    version: 'v0.5.0',
+    status: 'Planned',
+    milestone: 'Blueprint UX, Collab & A11y',
+    details:
+      'Drop-to-Add Node Command Menu (drop a wire in empty space to insert a compatible node), multiplayer cursors & CRDT adapters (Yjs/WebSockets), WCAG 2.2 AA full keyboard graph navigation, PNG/SVG/Mermaid export.',
+  },
+  {
+    version: 'v1.0.0',
+    status: 'Target',
+    milestone: 'Production Ecosystem Release',
+    details:
+      'Frozen SemVer API, ng add schematics, static SSR diagram rendering with progressive hydration via @neuralangular/angular-ssr, full Playwright E2E suite, and published FPS benchmarks.',
+  },
+];
+---
+
+<DocPageLayout
+  title="Roadmap v0.0.1 → v1.0.0 — Neural Flow | Neural Angular"
+  description="Milestone architecture for @neuralangular/angular-flow from MVP v0.0.1 to a full production AI workflow engine in v1.0.0."
+  pathname="/flow/roadmap"
+  sourcePath="flow/roadmap.astro"
+  sidebar="flow"
+  sectionLabel="Neural Flow"
+  eyebrow="Roadmap · v1.0"
+  headline="From v0.0.1 foundation to a full v1.0.0 workflow platform"
+  lede="Every milestone builds on our zero-dependency TypeScript core and Angular 22 Signals store—shipping real value at every minor release without breaking architecture."
+  packageName={ecosystemMeta.flow.name}
+  packageVersion={ecosystemMeta.flow.version}
+  toc={toc}
+  prev={{ href: '/flow/examples', label: 'AI Agents & Media Flows', eyebrow: 'Examples' }}
+  next={{ href: '/components', label: 'Explore 61+ UI Components', eyebrow: 'Neural UI' }}
+>
+  <section class="doc-section" id="vision">
+    <h2>Why build an Angular-native engine?</h2>
+    <p>
+      Angular teams building AI agents, prompt refinement studios, visual ETL builders, and automation tools deserve a
+      first-class, Signals-native graph engine designed directly for Angular’s reactive model. Neural Flow establishes
+      that foundation at <strong>v0.0.1</strong> and scales cleanly toward typed AI execution primitives, high-scale
+      virtualization, and collaborative editing.
+    </p>
+  </section>
+
+  <section class="doc-section" id="milestones">
+    <h2>Release Milestones (<code>v0.0.1 &rarr; v1.0.0</code>)</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Version</th>
+            <th>Status</th>
+            <th>Milestone</th>
+            <th>Deliverables</th>
+          </tr>
+        </thead>
+        <tbody>
+          {milestones.map((row) => (
+            <tr>
+              <td><code>{row.version}</code></td>
+              <td><strong>{row.status}</strong></td>
+              <td>{row.milestone}</td>
+              <td>{row.details}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="ai-differentiators">
+    <h2>AI-Era Differentiators</h2>
+    <ul class="doc-list">
+      <li><strong>Typed Ports &amp; Semantic Snapping</strong>: Ports know whether they carry <code>prompt</code>, <code>json</code>, <code>embedding</code>, <code>stream</code>, or <code>media</code> payloads and validate compatibility before drop.</li>
+      <li><strong>Live Execution &amp; Time-Travel Replay</strong>: Inspect token latency, payloads on edges, and replay an agent run step-by-step directly on the canvas.</li>
+      <li><strong>Drop-to-Add Node Menu</strong>: Release a wire in open space to spawn and auto-connect the next compatible node in a single gesture.</li>
+      <li><strong>Unified Neural Angular Stack</strong>: Combine Neural Flow canvases with AI chat layouts (<code>NChat</code>, <code>NPromptInput</code>, <code>NStreamingText</code>, <code>NVoiceOrb</code>), enterprise dashboards, and canary-verified SSR in a single Angular-first ecosystem.</li>
+    </ul>
+  </section>
+</DocPageLayout>

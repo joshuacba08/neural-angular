@@ -1,0 +1,125 @@
+---
+import DocPageLayout, { type TocItem } from '../../components/DocPageLayout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import FlowTopologyVisual from '../../components/FlowTopologyVisual.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'svg-paths', label: '5 Mathematical SVG Path Engines' },
+  { id: 'magnetic-snapping', label: 'Magnetic Handle Snapping' },
+  { id: 'validation', label: 'Connection Validation (isValidConnection)' },
+  { id: 'animations', label: 'Dash & Energy Pulse Animations' },
+];
+
+const pathsCode = `import {
+  getBezierPath,
+  getSmoothStepPath,
+  getStepPath,
+  getStraightPath,
+  getSimpleBezierPath,
+} from '@neuralangular/angular-flow/core';
+
+const { path, labelX, labelY } = getSmoothStepPath({
+  sourceX: 120,
+  sourceY: 80,
+  sourcePosition: 'right',
+  targetX: 460,
+  targetY: 220,
+  targetPosition: 'left',
+  borderRadius: 10,
+  offset: 24,
+});`;
+
+const validationCode = `import { isSameConnection, type NFlowConnection } from '@neuralangular/angular-flow';
+
+// Pass [connectionRadius]="42" and [isValidConnection]="validateConnection" to <n-flow>
+readonly validateConnection = (connection: NFlowConnection): boolean => {
+  // Prevent self-loops
+  if (connection.source === connection.target) {
+    return false;
+  }
+  // Prevent duplicate edges on the same handle pair
+  return !this.edges().some((edge) => isSameConnection(edge, connection));
+};`;
+
+const animationCode = `readonly edges = signal<NFlowEdge[]>([
+  {
+    id: 'e-rag',
+    source: 'router',
+    sourceHandle: 'rag',
+    target: 'retriever',
+    targetHandle: 'in',
+    type: 'smoothstep',
+    label: 'semantic',
+    animation: 'both',       // 'none' | 'dash' | 'pulse' | 'both'
+    pulseColor: '#7b5cf6',
+    pulseDuration: 1.9,      // seconds per traversal
+    markerEnd: 'arrowclosed',
+  },
+]);`;
+---
+
+<DocPageLayout
+  title="Paths & Magnetic Handles — Neural Flow | Neural Angular"
+  description="Mathematical SVG connector paths, magnetic handle snapping, connection validation, markers, labels, and dash/pulse animations in Neural Flow."
+  pathname="/flow/paths-handles"
+  sourcePath="flow/paths-handles.astro"
+  sidebar="flow"
+  sectionLabel="Neural Flow"
+  eyebrow="Learn · Paths & Handles"
+  headline="Magnetic handles & animated SVG connectors"
+  lede="Every path and magnetic snap calculation lives in @neuralangular/angular-flow/core—pure, deterministic TypeScript with zero DOM assumptions."
+  packageName={ecosystemMeta.flow.name}
+  packageVersion={ecosystemMeta.flow.version}
+  toc={toc}
+  prev={{ href: '/flow/custom-nodes', label: 'Custom Angular Nodes', eyebrow: 'Previous guide' }}
+  next={{ href: '/flow/reference', label: 'Components & Core API', eyebrow: 'Reference' }}
+>
+  <div slot="hero-visual" style="width: 100%; display: flex;">
+    <FlowTopologyVisual label="MAGNETIC SNAPPING & PATH ENGINE" />
+  </div>
+
+  <section class="doc-section" id="svg-paths">
+    <h2>5 Mathematical SVG Path Engines</h2>
+    <ul class="doc-list">
+      <li><strong><code>bezier</code></strong>: Adaptive cubic Bézier curves aligned to handle normals, handling loopback connections gracefully.</li>
+      <li><strong><code>smoothstep</code></strong>: Orthogonal Manhattan routing with quadratic <code>Q</code> rounded corners clamped automatically so tight bends never invert.</li>
+      <li><strong><code>step</code></strong>: Crisp 90-degree orthogonal routing (<code>borderRadius = 0</code>).</li>
+      <li><strong><code>straight</code></strong>: Direct point-to-point connector with exact midpoint label coordinates.</li>
+      <li><strong><code>simplebezier</code></strong>: Lightweight midpoint projection Bézier curve.</li>
+    </ul>
+    <CodeBlock title="Pure core path math" lang="typescript" code={pathsCode} />
+  </section>
+
+  <section class="doc-section" id="magnetic-snapping">
+    <h2>Magnetic Handle Snapping</h2>
+    <p>
+      When dragging from any <code>&lt;n-flow-handle&gt;</code>, Neural Flow converts pointer screen coordinates into
+      flow space and evaluates <code>findNearestMagneticHandle()</code> across all registered connectable handles within{' '}
+      <code>connectionRadius</code> (default <code>38px</code>). As soon as the pointer enters the radius, the live
+      connection line magnetically locks onto the exact port center and renders a pulsing green (valid) or red (invalid)
+      halo.
+    </p>
+  </section>
+
+  <section class="doc-section" id="validation">
+    <h2>Connection Validation (<code>isValidConnection</code>)</h2>
+    <p>
+      Strict mode connects <code>source &harr; target</code> (even when dragging backwards from a target port to a
+      source port—the connection direction is normalized automatically). Supply <code>[isValidConnection]</code> to
+      enforce domain rules such as cycle prevention, port type matching, or maximum fan-in.
+    </p>
+    <CodeBlock title="Validation predicate" lang="typescript" code={validationCode} />
+  </section>
+
+  <section class="doc-section" id="animations">
+    <h2>Dash &amp; Energy Pulse Animations</h2>
+    <p>
+      Visualize live data, tokens, or automation steps with <code>animation: 'dash' | 'pulse' | 'both'</code>.{' '}
+      <code>dash</code> runs at 60fps in pure CSS, while <code>pulse</code> animates a glowing SVG packet along the
+      exact connector path using native <code>&lt;animateMotion&gt;</code>. Both automatically honor{' '}
+      <code>@media (prefers-reduced-motion: reduce)</code>.
+    </p>
+    <CodeBlock title="Animated edge with markers & pulse" lang="typescript" code={animationCode} />
+  </section>
+</DocPageLayout>

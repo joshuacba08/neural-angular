@@ -1,6 +1,15 @@
-import { Component, input, output, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  Injector,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 
 import { NIcon } from '../icon/icon.component.js';
+import { handleMenuKeydown, menuTabStop } from '../menu/menu-keyboard.js';
 import type { NDockItem, NDockPosition } from './dock.types.js';
 
 @Component({
@@ -16,7 +25,13 @@ import type { NDockItem, NDockPosition } from './dock.types.js';
       [class.n-dock--right]="position() === 'right'"
       [attr.aria-label]="ariaLabel()"
     >
-      <ul class="n-dock__list" role="menubar" (mouseleave)="hoveredIndex.set(null)">
+      <ul
+        class="n-dock__list"
+        role="menubar"
+        [attr.aria-orientation]="vertical() ? 'vertical' : 'horizontal'"
+        (keydown)="onKeydown($event)"
+        (mouseleave)="hoveredIndex.set(null)"
+      >
         @for (item of model(); track $index; let idx = $index) {
           <li
             class="n-dock__item"
@@ -32,6 +47,8 @@ import type { NDockItem, NDockPosition } from './dock.types.js';
               [disabled]="item.disabled"
               [attr.aria-label]="item.label || 'Dock action'"
               role="menuitem"
+              [attr.tabindex]="item === tabStop() ? 0 : -1"
+              (focus)="focusedItem.set(item)"
               (click)="selectItem($event, item)"
             >
               @if (item.icon) {
@@ -200,9 +217,22 @@ export class NDock {
 
   readonly hoveredIndex = signal<number | null>(null);
 
+  private readonly injector = inject(Injector);
+  protected readonly vertical = computed(
+    () => this.position() === 'left' || this.position() === 'right',
+  );
+  protected readonly focusedItem = signal<NDockItem | null>(null);
+  protected readonly tabStop = computed(() =>
+    menuTabStop(this.model(), this.focusedItem()),
+  );
+
   isNeighbor(index: number): boolean {
     const hovered = this.hoveredIndex();
     return hovered !== null && Math.abs(hovered - index) === 1;
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    handleMenuKeydown(event, this.injector);
   }
 
   selectItem(event: Event, item: NDockItem): void {

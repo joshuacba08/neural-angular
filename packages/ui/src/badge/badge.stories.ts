@@ -200,6 +200,7 @@ export const NotificationBadges: Story = {
         <!-- Red circle notification count 4 on a bell button -->
         <button
           type="button"
+          aria-label="4 notifications"
           [nBadge]="4"
           nBadgeVariant="danger"
           style="position:relative;width:40px;height:40px;border-radius:50%;background:var(--n-surface-3);border:1px solid var(--n-border-1);color:var(--n-text-2);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;outline:none"
@@ -210,6 +211,7 @@ export const NotificationBadges: Story = {
         <!-- Gradient notification count 12 on an inbox button -->
         <button
           type="button"
+          aria-label="12 inbox messages"
           [nBadge]="12"
           nBadgeVariant="gradient"
           style="position:relative;width:40px;height:40px;border-radius:50%;background:var(--n-surface-3);border:1px solid var(--n-border-1);color:var(--n-text-2);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;outline:none"
@@ -220,6 +222,7 @@ export const NotificationBadges: Story = {
         <!-- Green status indicator dot on a chat bubble button -->
         <button
           type="button"
+          aria-label="New chat messages"
           [nBadge]="true"
           nBadgeVariant="success"
           style="position:relative;width:40px;height:40px;border-radius:50%;background:var(--n-surface-3);border:1px solid var(--n-border-1);color:var(--n-text-2);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;outline:none"

@@ -76,7 +76,7 @@ import type {
       .n-badge--neutral {
         border-color: var(--n-border-1);
         background: rgba(255, 255, 255, 0.06);
-        color: var(--n-text-3);
+        color: var(--n-text-2);
       }
 
       .n-badge--gradient {
@@ -88,13 +88,13 @@ import type {
       .n-badge--primary {
         border-color: transparent;
         background: var(--n-color-primary-alpha-10);
-        color: var(--n-color-primary);
+        color: var(--n-color-primary-bright);
       }
 
       .n-badge--secondary {
         border-color: transparent;
         background: var(--n-color-secondary-alpha-10);
-        color: var(--n-color-secondary);
+        color: var(--n-color-secondary-bright);
       }
 
       .n-badge--tertiary {
@@ -118,7 +118,7 @@ import type {
       .n-badge--danger {
         border-color: transparent;
         background: var(--n-color-danger-alpha-10);
-        color: var(--n-color-danger);
+        color: color-mix(in srgb, var(--n-color-danger) 80%, var(--n-text-1));
       }
 
       .n-badge--info {

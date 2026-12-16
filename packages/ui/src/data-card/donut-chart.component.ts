@@ -157,7 +157,7 @@ import type { NDonutSegment } from './data-card.types.js';
       .n-donut-chart__legend-value {
         font-family: var(--n-font-mono, monospace);
         font-size: var(--n-font-size-10, 10px);
-        color: var(--n-text-3, rgba(255, 255, 255, 0.34));
+        color: var(--n-text-3);
         line-height: 1.4;
       }
     `,

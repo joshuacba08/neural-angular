@@ -2,7 +2,13 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const root = process.cwd();
-const auditRoots = ['packages/ui/src', 'packages/ssr/src', 'examples/angular-ssr/src'];
+const auditRoots = [
+  'packages/ui/src',
+  'packages/ssr/src',
+  'packages/flow/src',
+  'packages/flow/core',
+  'examples/angular-ssr/src',
+];
 const browserPatterns = [
   /\bwindow\b/g,
   /\bdocument\b/g,

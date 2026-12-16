@@ -1,0 +1,316 @@
+import {
+  NgComponentOutlet,
+  NgTemplateOutlet,
+  isPlatformBrowser,
+} from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  PLATFORM_ID,
+  TemplateRef,
+  Type,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import type { NFlowNode, NFlowPoint } from '@neuralangular/angular-flow/core';
+
+import { NFlowStore } from '../../store/flow.store.js';
+import {
+  N_FLOW_NODE_CONTEXT,
+  N_FLOW_NODE_HOST,
+  type NFlowNodeContext,
+  type NFlowNodeHostRef,
+  type NFlowNodeTemplateContext,
+  type NFlowNodeTypes,
+} from '../../tokens.js';
+import { NFlowDefaultNodeComponent } from '../default-node/default-node.component.js';
+
+const NO_DRAG_SELECTOR =
+  'input, textarea, select, button, a, [contenteditable="true"], [data-nf-nodrag="true"], .nf-handle';
+
+@Component({
+  selector: 'n-flow-node-wrapper',
+  standalone: true,
+  imports: [NgComponentOutlet, NgTemplateOutlet],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [
+    {
+      provide: N_FLOW_NODE_HOST,
+      useExisting: NFlowNodeWrapperComponent,
+    },
+  ],
+  host: {
+    class: 'nf-node',
+    '[class.nf-node--selected]': 'isSelected()',
+    '[class.nf-node--dragging]': 'isDragging()',
+    '[class.nf-node--draggable]': 'isDraggable()',
+    '[class]': 'node().className ?? ""',
+    '[style.transform]': 'transformStyle()',
+    '[style.z-index]': 'zIndexStyle()',
+    '[attr.data-node-id]': 'node().id',
+    '[attr.aria-label]': 'node().ariaLabel ?? node().id',
+    '[attr.aria-selected]': 'isSelected()',
+    '(pointerdown)': 'onPointerDown($event)',
+    '(pointermove)': 'onPointerMove($event)',
+    '(pointerup)': 'onPointerUp($event)',
+    '(pointercancel)': 'onPointerCancel($event)',
+  },
+  template: `
+    @if (customTemplate(); as tpl) {
+      <ng-container
+        [ngTemplateOutlet]="tpl"
+        [ngTemplateOutletContext]="templateContext()"
+      />
+    } @else {
+      <ng-container
+        [ngComponentOutlet]="resolvedComponent()"
+        [ngComponentOutletInjector]="nodeInjector"
+      />
+    }
+  `,
+})
+export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
+  readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly store = inject(NFlowStore);
+  private readonly parentInjector = inject(Injector);
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly node = input.required<NFlowNode>();
+  readonly nodeTypes = input<NFlowNodeTypes>({});
+  readonly nodeTemplates = input<
+    ReadonlyMap<string, TemplateRef<NFlowNodeTemplateContext>>
+  >(new Map());
+
+  readonly nodeClick = output<{ node: NFlowNode; event: PointerEvent }>();
+  readonly nodeDragStart = output<{ node: NFlowNode; event: PointerEvent }>();
+  readonly nodeDrag = output<{ node: NFlowNode; event: PointerEvent }>();
+  readonly nodeDragStop = output<{ node: NFlowNode; event: PointerEvent }>();
+
+  readonly layoutVersion = signal(0);
+
+  get nodeId(): string {
+    return this.node().id;
+  }
+
+  protected readonly isSelected = computed(() => Boolean(this.node().selected));
+
+  protected readonly isDragging = computed(() =>
+    this.store.draggingNodeIds().has(this.node().id),
+  );
+
+  protected readonly isDraggable = computed(
+    () => this.store.interactive() && this.node().draggable !== false,
+  );
+
+  protected readonly transformStyle = computed(() => {
+    const pos = this.node().position;
+    return `translate3d(${pos.x}px, ${pos.y}px, 0)`;
+  });
+
+  protected readonly zIndexStyle = computed(() => {
+    if (this.isDragging()) {
+      return 1000;
+    }
+    if (this.isSelected()) {
+      return (this.node().zIndex ?? 0) + 100;
+    }
+    return this.node().zIndex ?? 1;
+  });
+
+  protected readonly customTemplate = computed(() => {
+    const type = this.node().type ?? 'default';
+    const templates = this.nodeTemplates();
+    return templates.get(type) ?? templates.get('*') ?? null;
+  });
+
+  protected readonly resolvedComponent = computed<Type<unknown>>(() => {
+    const type = this.node().type ?? 'default';
+    const registry = this.nodeTypes();
+    return registry[type] ?? NFlowDefaultNodeComponent;
+  });
+
+  protected readonly templateContext = computed<NFlowNodeTemplateContext>(
+    () => ({
+      $implicit: this.node(),
+      node: this.node(),
+      data: this.node().data,
+      selected: this.isSelected(),
+      dragging: this.isDragging(),
+    }),
+  );
+
+  protected readonly nodeInjector: Injector;
+
+  private activePointerId: number | null = null;
+  private dragStartScreen: NFlowPoint | null = null;
+  private dragStartPositions = new Map<string, NFlowPoint>();
+  private hasMoved = false;
+
+  constructor() {
+    const nodeContext: NFlowNodeContext = {
+      get id() {
+        return wrapper.node().id;
+      },
+      node: computed(() => this.node()),
+      data: computed(() => this.node().data),
+      selected: this.isSelected,
+      dragging: this.isDragging,
+    };
+    const wrapper = this;
+
+    this.nodeInjector = Injector.create({
+      parent: this.parentInjector,
+      providers: [
+        { provide: N_FLOW_NODE_CONTEXT, useValue: nodeContext },
+        { provide: N_FLOW_NODE_HOST, useValue: this },
+      ],
+    });
+
+    afterNextRender(() => {
+      this.observeNodeSize();
+    });
+
+    this.destroyRef.onDestroy(() => {
+      this.store.removeNodeMeasurement(this.node().id);
+    });
+  }
+
+  protected onPointerDown(event: PointerEvent): void {
+    if (event.button !== 0) {
+      return;
+    }
+
+    const target = event.target as HTMLElement | null;
+    if (target?.closest(NO_DRAG_SELECTOR)) {
+      return;
+    }
+
+    event.stopPropagation();
+
+    const currentNode = this.node();
+    const isAdditive = event.shiftKey || event.metaKey || event.ctrlKey;
+
+    if (!currentNode.selected || isAdditive) {
+      this.store.selectNode(currentNode.id, isAdditive);
+    }
+
+    if (!this.isDraggable()) {
+      this.nodeClick.emit({ node: currentNode, event });
+      return;
+    }
+
+    this.activePointerId = event.pointerId;
+    this.dragStartScreen = { x: event.clientX, y: event.clientY };
+    this.hasMoved = false;
+    this.dragStartPositions.clear();
+
+    // Move all selected draggable nodes together if this node is selected
+    const selected = this.store.selectedNodes();
+    const movingNodes =
+      selected.some((n) => n.id === currentNode.id) && selected.length > 0
+        ? selected.filter((n) => n.draggable !== false)
+        : [currentNode];
+
+    for (const moving of movingNodes) {
+      this.dragStartPositions.set(moving.id, { ...moving.position });
+    }
+
+    this.elementRef.nativeElement.setPointerCapture?.(event.pointerId);
+  }
+
+  protected onPointerMove(event: PointerEvent): void {
+    if (this.activePointerId !== event.pointerId || !this.dragStartScreen) {
+      return;
+    }
+
+    const dxScreen = event.clientX - this.dragStartScreen.x;
+    const dyScreen = event.clientY - this.dragStartScreen.y;
+
+    if (!this.hasMoved && Math.hypot(dxScreen, dyScreen) < 3) {
+      return;
+    }
+
+    if (!this.hasMoved) {
+      this.hasMoved = true;
+      this.store.setDraggingNodeIds(this.dragStartPositions.keys());
+      this.nodeDragStart.emit({ node: this.node(), event });
+    }
+
+    const zoom = this.store.viewport().zoom || 1;
+    this.store.moveNodesByStartPositions(
+      this.dragStartPositions,
+      dxScreen / zoom,
+      dyScreen / zoom,
+    );
+    this.nodeDrag.emit({ node: this.node(), event });
+  }
+
+  protected onPointerUp(event: PointerEvent): void {
+    if (this.activePointerId !== event.pointerId) {
+      return;
+    }
+    const moved = this.hasMoved;
+    this.finishDrag(event.pointerId);
+
+    if (moved) {
+      this.nodeDragStop.emit({ node: this.node(), event });
+    } else {
+      this.nodeClick.emit({ node: this.node(), event });
+    }
+  }
+
+  protected onPointerCancel(event: PointerEvent): void {
+    if (this.activePointerId !== event.pointerId) {
+      return;
+    }
+    this.finishDrag(event.pointerId);
+  }
+
+  private finishDrag(pointerId: number): void {
+    this.activePointerId = null;
+    this.dragStartScreen = null;
+    this.hasMoved = false;
+    this.dragStartPositions.clear();
+    this.store.setDraggingNodeIds([]);
+    try {
+      this.elementRef.nativeElement.releasePointerCapture?.(pointerId);
+    } catch {
+      // Ignore if pointer capture already released.
+    }
+  }
+
+  private observeNodeSize(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    const el = this.elementRef.nativeElement;
+    const measure = () => {
+      const zoom = this.store.viewport().zoom || 1;
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        this.store.updateNodeDimensions(this.node().id, {
+          width: rect.width / zoom,
+          height: rect.height / zoom,
+        });
+        this.layoutVersion.update((v) => v + 1);
+      }
+    };
+
+    measure();
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(() => measure());
+      observer.observe(el);
+      this.destroyRef.onDestroy(() => observer.disconnect());
+    }
+  }
+}

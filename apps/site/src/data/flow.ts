@@ -1,0 +1,93 @@
+export interface FlowNavItem {
+  label: string;
+  href: string;
+  icon: string;
+  description: string;
+  badge?: string;
+  badgeTone?: 'new' | 'updated';
+}
+
+export interface FlowNavGroup {
+  title: string;
+  items: FlowNavItem[];
+}
+
+export const flowNavGroups: FlowNavGroup[] = [
+  {
+    title: 'Overview',
+    items: [
+      {
+        label: 'Neural Flow Hub',
+        href: '/flow',
+        icon: 'sparkles',
+        description: 'Interactive showcase, AI use cases, and core capabilities.',
+        badge: 'v0.0.1',
+        badgeTone: 'new',
+      },
+    ],
+  },
+  {
+    title: 'Learn',
+    items: [
+      {
+        label: 'Quick Start',
+        href: '/flow/learn',
+        icon: 'rocket',
+        description: 'Install, import styles, bind [(nodes)]/[(edges)], and pan/zoom in 2 minutes.',
+      },
+      {
+        label: 'Custom Angular Nodes',
+        href: '/flow/custom-nodes',
+        icon: 'boxes',
+        description: 'Build interactive standalone Angular nodes with injectNFlowNode() and Neural UI.',
+        badge: 'Signals',
+        badgeTone: 'updated',
+      },
+      {
+        label: 'Paths & Magnetic Handles',
+        href: '/flow/paths-handles',
+        icon: 'cable',
+        description: '5 SVG path engines, magnetic connectionRadius snapping, markers, and pulse animations.',
+        badge: 'New',
+        badgeTone: 'new',
+      },
+    ],
+  },
+  {
+    title: 'Reference',
+    items: [
+      {
+        label: 'Components & Core API',
+        href: '/flow/reference',
+        icon: 'code-2',
+        description: 'Full Inputs/Outputs, NFlowStore imperative API, and @neuralangular/angular-flow/core.',
+      },
+    ],
+  },
+  {
+    title: 'Examples & Use Cases',
+    items: [
+      {
+        label: 'AI Agents & Media Flows',
+        href: '/flow/examples',
+        icon: 'workflow',
+        description: 'AI agent routers, prompt refinement pipelines, and generative media studios.',
+        badge: '3 Blueprints',
+        badgeTone: 'new',
+      },
+    ],
+  },
+  {
+    title: 'Roadmap',
+    items: [
+      {
+        label: 'v0.0.1 → v1.0.0',
+        href: '/flow/roadmap',
+        icon: 'milestone',
+        description: 'Milestone roadmap from v0.0.1 foundation to a full production workflow platform for AI-era Angular applications.',
+        badge: 'v1.0',
+        badgeTone: 'updated',
+      },
+    ],
+  },
+];

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { join } from 'node:path';
 
 const origin = 'http://ui-consumer.test';
@@ -1033,20 +1033,32 @@ test('binds NSlider to Reactive Forms and preserves numeric valueChange', async 
   await expect(page.getByLabel('Standalone slider value')).toHaveText('11');
 });
 
+/** Checks which star is pressed; a rating of 0 presses none. */
+async function expectRating(rating: Locator, value: number) {
+  await expect(rating.getByRole('button', { pressed: true })).toHaveCount(
+    value ? 1 : 0,
+  );
+  if (value) {
+    await expect(
+      rating.getByRole('button', { name: `${value} / 5`, exact: true }),
+    ).toHaveAttribute('aria-pressed', 'true');
+  }
+}
+
 test('binds NRating to Reactive Forms and preserves rating toggles and read-only state', async ({
   page,
 }) => {
   const settings = page.getByRole('form', { name: 'Rating settings' });
-  const score = settings.getByRole('slider', { name: 'Review score' });
+  const score = settings.getByRole('group', { name: 'Review score' });
   const third = settings.getByRole('button', { name: '3 / 5', exact: true });
   const fourth = settings.getByRole('button', { name: '4 / 5', exact: true });
   const fifth = settings.getByRole('button', { name: '5 / 5', exact: true });
   const value = settings.getByLabel('Review value');
   const edits = settings.getByLabel('Review edits');
 
-  await expect(score).toHaveAttribute('aria-valuenow', '2');
+  await expectRating(score, 2);
   await fourth.press('Space');
-  await expect(score).toHaveAttribute('aria-valuenow', '4');
+  await expectRating(score, 4);
   await expect(value).toHaveText('2');
   await fourth.press('Tab');
   await expect(fifth).toBeFocused();
@@ -1056,17 +1068,17 @@ test('binds NRating to Reactive Forms and preserves rating toggles and read-only
   await expect(settings.getByLabel('Review touched')).toHaveText('true');
 
   await settings.getByRole('button', { name: 'Write rating' }).click();
-  await expect(score).toHaveAttribute('aria-valuenow', '3');
+  await expectRating(score, 3);
   await expect(settings.locator('.n-rating__value')).toHaveText('3 / 5');
   await expect(edits).toHaveText('1');
   await third.click();
-  await expect(score).toHaveAttribute('aria-valuenow', '0');
+  await expectRating(score, 0);
   await third.press('Tab');
   await fifth.press('Tab');
   await expect(value).toHaveText('0');
   await settings.getByRole('button', { name: 'Reset rating' }).click();
   await expect(value).toHaveText('(null)');
-  await expect(score).toHaveAttribute('aria-valuenow', '0');
+  await expectRating(score, 0);
   await expect(edits).toHaveText('2');
 
   await settings.getByRole('button', { name: 'Disable rating' }).click();
@@ -1078,14 +1090,11 @@ test('binds NRating to Reactive Forms and preserves rating toggles and read-only
     .click();
   await expect(third).toBeDisabled();
   await settings.getByRole('button', { name: 'Write rating' }).click();
-  await expect(score).toHaveAttribute('aria-valuenow', '3');
+  await expectRating(score, 3);
   await expect(edits).toHaveText('2');
 
   const standalone = page.getByRole('region', { name: 'Standalone review' });
-  await expect(standalone.getByRole('slider')).toHaveAttribute(
-    'aria-valuenow',
-    '3',
-  );
+  await expectRating(standalone.getByRole('group'), 3);
   await standalone.getByRole('button', { name: '3 / 5', exact: true }).click();
   await expect(standalone.getByLabel('Standalone rating value')).toHaveText(
     '0',
@@ -2167,4 +2176,322 @@ test('does not initialize a chart removed while the module is loading', async ({
   } finally {
     releaseRequest.resolve();
   }
+});
+
+async function dragTo(page: Page, item: Locator, over: Locator, ratio: number) {
+  await item.scrollIntoViewIfNeeded();
+  const from = (await item.boundingBox())!;
+  const to = (await over.boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height * ratio, {
+    steps: 12,
+  });
+  await page.mouse.up();
+}
+
+test('moves the dragged NPickList item while the lists are filtered', async ({ page }) => {
+  const queue = page.getByRole('region', { name: 'Filtered queue' });
+  const source = queue.getByLabel('Filtered source');
+  const target = queue.getByLabel('Filtered target');
+  const item = (name: string) => queue.getByRole('button', { name, exact: true });
+
+  await queue.getByLabel('Filter source items').fill('match');
+  await dragTo(page, item('Match one'), item('Match two'), 0.8);
+  await expect(source).toHaveText(
+    'Apple, Banana, Match two, Match one, Match three',
+  );
+
+  await queue.getByLabel('Filter target items').fill('kept');
+  await dragTo(page, item('Match three'), item('Kept two'), 0.2);
+  await expect(source).toHaveText('Apple, Banana, Match two, Match one');
+  await expect(target).toHaveText('Kept one, Other, Match three, Kept two');
+});
+
+test('exports RFC 4180 CSV from NTable and NTreeTable', async ({ page }) => {
+  const csv = async (id: string) =>
+    JSON.parse((await page.getByTestId(id).textContent())!);
+  expect(await csv('table-csv')).toBe(
+    '"Name","Note ""x"""\r\n"Monitor 27"" 4K","a,b\nc\\d"',
+  );
+  expect(await csv('tree-csv')).toBe('"Name"\r\n"Root ""1"""\r\n"  Child"');
+});
+
+for (const selector of ['n-table', 'n-tree-table']) {
+  test(`sorts ${selector} columns with the keyboard`, async ({ page }) => {
+    const table = page
+      .getByRole('region', { name: 'Sortable tables' })
+      .locator(selector);
+    const header = table.getByRole('columnheader', { name: 'Name' });
+    const cells = table.locator('tbody td');
+    await expect(header).not.toHaveAttribute('aria-sort');
+    await table.getByRole('button', { name: 'Name', exact: true }).press('Enter');
+    await expect(header).toHaveAttribute('aria-sort', 'ascending');
+    await expect(cells).toHaveText(['a', 'b', 'c']);
+    await table.getByRole('button', { name: 'Name', exact: true }).press('Enter');
+    await expect(header).toHaveAttribute('aria-sort', 'descending');
+    await expect(cells).toHaveText(['c', 'b', 'a']);
+  });
+}
+
+test('emits the original NTree node on selection, also while filtered', async ({ page }) => {
+  const tree = page.getByRole('region', { name: 'Selectable tree' });
+  const selected = tree.getByLabel('Selected nodes');
+  await tree.getByText('Leaf node', { exact: true }).click();
+  await expect(selected).toHaveText('Leaf node:true');
+  await tree.getByLabel('Filter tree nodes').fill('leaf');
+  await tree.getByText('Branch node', { exact: true }).click();
+  await expect(selected).toHaveText('Leaf node:true | Branch node:true');
+});
+
+test('places alternate NTimeline items on both sides of a shared rail', async ({ page }) => {
+  const timeline = page.getByRole('region', { name: 'Alternate timeline' });
+  const dots = timeline.locator('.n-timeline-item__dot');
+  const bodies = timeline.locator('.n-timeline-item__body');
+  const dot = await Promise.all([0, 1, 2].map((i) => dots.nth(i).boundingBox()));
+  const body = await Promise.all([0, 1, 2].map((i) => bodies.nth(i).boundingBox()));
+  expect(dot[1]!.x).toBeCloseTo(dot[0]!.x, 0);
+  expect(dot[2]!.x).toBeCloseTo(dot[0]!.x, 0);
+  expect(body[0]!.x).toBeGreaterThan(dot[0]!.x);
+  expect(body[1]!.x + body[1]!.width).toBeLessThanOrEqual(dot[1]!.x);
+  expect(body[2]!.x).toBeGreaterThan(dot[2]!.x);
+  expect(Math.abs(body[1]!.y - dot[1]!.y)).toBeLessThan(10);
+});
+
+/** Presses each key in turn and checks which element has focus afterwards. */
+async function pressAndExpectFocus(
+  page: Page,
+  steps: [key: string, focused: Locator][],
+) {
+  for (const [key, focused] of steps) {
+    await page.keyboard.press(key);
+    await expect(focused, `focus after ${key}`).toBeFocused();
+  }
+}
+
+test('navigates popup menus with the keyboard and restores focus', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Keyboard menus' });
+  const chosen = region.getByLabel('Chosen items');
+  const trigger = region.getByRole('button', { name: 'Open menu' });
+  const menu = page.getByRole('menu', { name: 'Popup actions' });
+  const item = (name: string) => menu.getByRole('menuitem', { name });
+
+  await trigger.focus();
+  await pressAndExpectFocus(page, [
+    ['Enter', item('Copy')],
+    ['ArrowDown', item('Paste')],
+    ['ArrowDown', item('Remove')],
+    ['ArrowDown', item('Copy')],
+    ['ArrowUp', item('Remove')],
+    ['Home', item('Copy')],
+    ['End', item('Remove')],
+    ['p', item('Paste')],
+    ['Escape', trigger],
+  ]);
+  await expect(menu).toHaveCount(0);
+
+  await page.keyboard.press('Enter');
+  await expect(item('Copy')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(trigger).toBeFocused();
+  await expect(chosen).toHaveText('Copy');
+
+  const contextTrigger = region.getByRole('button', { name: 'Open context menu' });
+  const context = page.getByRole('menu', { name: 'Context menu' });
+  const entry = (name: string) => context.getByRole('menuitem', { name, exact: true });
+  await contextTrigger.focus();
+  await pressAndExpectFocus(page, [
+    ['Enter', entry('File')],
+    ['ArrowRight', entry('New')],
+    ['ArrowDown', entry('Open')],
+    ['ArrowLeft', entry('File')],
+    ['ArrowDown', entry('Help')],
+    ['End', entry('Edit')],
+    ['Enter', entry('Undo')],
+    ['Escape', entry('Edit')],
+  ]);
+  await expect(entry('Edit')).toHaveAttribute('aria-expanded', 'false');
+  await pressAndExpectFocus(page, [['Escape', contextTrigger]]);
+  await expect(context).toHaveCount(0);
+  await expect(chosen).toHaveText('Copy');
+});
+
+test('navigates NMenubar, NMegaMenu, NTieredMenu and NDock with the keyboard', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Keyboard menus' });
+  const chosen = region.getByLabel('Chosen items');
+
+  const bar = region.locator('n-menubar');
+  const barItem = (name: string) => bar.getByRole('menuitem', { name, exact: true });
+  await expect(bar.locator('[role="menuitem"][tabindex="0"]')).toHaveCount(1);
+  await barItem('File').focus();
+  await pressAndExpectFocus(page, [
+    ['ArrowRight', barItem('Help')],
+    ['ArrowLeft', barItem('File')],
+    ['ArrowDown', barItem('New')],
+    ['ArrowDown', barItem('Open')],
+    ['Escape', barItem('File')],
+  ]);
+  await expect(barItem('File')).toHaveAttribute('aria-expanded', 'false');
+  await pressAndExpectFocus(page, [
+    ['ArrowUp', barItem('Open')],
+    ['ArrowLeft', barItem('Edit')],
+  ]);
+  await expect(barItem('Undo')).toBeVisible();
+  await expect(barItem('Open')).toHaveCount(0);
+  await pressAndExpectFocus(page, [
+    ['ArrowDown', barItem('Undo')],
+    ['Enter', barItem('Edit')],
+  ]);
+  await expect(barItem('Undo')).toHaveCount(0);
+  await expect(chosen).toHaveText('Undo');
+
+  const mega = region.locator('n-mega-menu');
+  const megaItem = (name: string) => mega.getByRole('menuitem', { name, exact: true });
+  await megaItem('Products').focus();
+  await pressAndExpectFocus(page, [
+    ['ArrowDown', megaItem('Agents')],
+    ['ArrowDown', megaItem('Hosting')],
+    ['ArrowRight', megaItem('Pricing')],
+  ]);
+  await expect(megaItem('Hosting')).toHaveCount(0);
+
+  const tiered = region.locator('n-tiered-menu');
+  const tieredItem = (name: string) => tiered.getByRole('menuitem', { name, exact: true });
+  await tieredItem('File').focus();
+  await pressAndExpectFocus(page, [
+    ['ArrowRight', tieredItem('New')],
+    ['ArrowDown', tieredItem('Open')],
+    ['ArrowLeft', tieredItem('File')],
+  ]);
+  await expect(tieredItem('Open')).toHaveCount(0);
+  await pressAndExpectFocus(page, [
+    ['ArrowRight', tieredItem('New')],
+    [' ', tieredItem('File')],
+  ]);
+  await expect(chosen).toHaveText('Undo | New');
+
+  const dock = region.locator('n-dock');
+  const dockItem = (name: string) => dock.getByRole('menuitem', { name, exact: true });
+  await dockItem('Mail').focus();
+  await pressAndExpectFocus(page, [
+    ['ArrowRight', dockItem('Music')],
+    ['End', dockItem('Photos')],
+    ['ArrowRight', dockItem('Mail')],
+  ]);
+  await page.keyboard.press('Enter');
+  await expect(chosen).toHaveText('Undo | New | Mail');
+});
+
+test('navigates NTree with the keyboard', async ({ page }) => {
+  const tree = page.getByRole('tree', { name: 'Files' });
+  const row = (name: string) => tree.getByRole('treeitem', { name, exact: true });
+  await expect(tree.locator('[role="treeitem"][tabindex="0"]')).toHaveCount(1);
+  await row('src').focus();
+  // Collapsed children are skipped.
+  await pressAndExpectFocus(page, [
+    ['ArrowDown', row('README')],
+    ['Home', row('src')],
+    ['ArrowRight', row('src')],
+  ]);
+  await expect(row('src')).toHaveAttribute('aria-expanded', 'true');
+  await pressAndExpectFocus(page, [
+    ['ArrowRight', row('main.ts')],
+    ['ArrowDown', row('app.ts')],
+    ['ArrowLeft', row('src')],
+    ['End', row('README')],
+    ['Enter', row('README')],
+  ]);
+  await expect(page.getByLabel('Chosen items')).toHaveText('README');
+});
+
+test('selects from NTreeSelect and NCascadeSelect with the keyboard', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Keyboard trees' });
+  const folder = region.getByRole('combobox', { name: 'Folder', exact: true });
+  const active = region.locator('.n-tree-select__row--active');
+  await folder.focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(active).toContainText('Work');
+  await expect(folder).toHaveAttribute('aria-activedescendant', (await active.getAttribute('id'))!);
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(active).toContainText('Plans');
+  await page.keyboard.press('ArrowDown');
+  await expect(active).toContainText('Notes');
+  await page.keyboard.press('Enter');
+  await expect(region.getByLabel('Chosen folder')).toHaveText('notes');
+  await expect(folder).toBeFocused();
+  await expect(folder).toHaveAttribute('aria-expanded', 'false');
+
+  const cascade = region.getByRole('combobox', { name: 'Region' });
+  const option = (name: string) => region.getByRole('treeitem', { name, exact: true });
+  await cascade.focus();
+  await pressAndExpectFocus(page, [
+    ['ArrowDown', option('Europe')],
+    ['ArrowRight', option('Spain')],
+    ['ArrowDown', option('France')],
+    ['ArrowLeft', option('Europe')],
+    ['ArrowDown', option('Asia')],
+    ['ArrowRight', option('Japan')],
+    ['Enter', cascade],
+  ]);
+  await expect(region.getByLabel('Chosen region')).toHaveText('jp');
+
+  await page.keyboard.press('ArrowDown');
+  await expect(option('Japan')).toBeFocused();
+  await region.getByRole('button', { name: 'After trees' }).focus();
+  await expect(cascade).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('filters and selects NTreeSelect nodes without leaving the filter', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Keyboard trees' });
+  const field = region.getByRole('combobox', { name: 'Filtered folder' });
+  const filter = region.getByLabel('Filter tree options');
+  const active = region.locator('.n-tree-select__row--active');
+  await field.click();
+  await filter.fill('notes');
+  await expect(active).toContainText('Work');
+  await page.keyboard.press('ArrowDown');
+  await expect(active).toContainText('Notes');
+  await expect(filter).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(field).toContainText('Notes');
+  await expect(field).toBeFocused();
+});
+
+test('operates NSplitButton, NSplitView and NCommandPalette with the keyboard', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Keyboard actions' });
+  const chosen = page.getByLabel('Chosen items');
+  const caret = region.getByRole('button', { name: 'Deploy options' });
+  const menu = page.getByRole('menu', { name: 'Deploy options' });
+  const item = (name: string) => menu.getByRole('menuitem', { name });
+  await caret.focus();
+  await pressAndExpectFocus(page, [
+    ['Enter', item('Staging')],
+    ['ArrowDown', item('Production')],
+    ['Escape', caret],
+    ['Enter', item('Staging')],
+    ['End', item('Production')],
+    ['Enter', caret],
+  ]);
+  await expect(menu).toHaveCount(0);
+  await expect(chosen).toHaveText('Production');
+
+  const gutter = region.getByRole('separator', { name: 'Resize editor' });
+  await expect(gutter).toHaveAttribute('aria-orientation', 'vertical');
+  await gutter.press('ArrowRight');
+  await expect(gutter).toHaveAttribute('aria-valuenow', '52');
+  await gutter.press('End');
+  await expect(gutter).toHaveAttribute('aria-valuenow', '70');
+  await gutter.press('Home');
+  await expect(gutter).toHaveAttribute('aria-valuenow', '20');
+
+  await region.getByRole('button', { name: 'Show palette' }).click();
+  const search = region.getByRole('combobox', { name: 'Search commands' });
+  const option = region.getByRole('option', { name: 'Open file' });
+  await expect(search).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(option).toHaveAttribute('aria-selected', 'true');
+  await expect(search).toHaveAttribute('aria-activedescendant', (await option.getAttribute('id'))!);
+  await page.keyboard.press('Enter');
+  await expect(chosen).toHaveText('Production | Open file');
 });

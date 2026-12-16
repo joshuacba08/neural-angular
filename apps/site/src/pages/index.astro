@@ -3,6 +3,7 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import CodeBlock from '../components/CodeBlock.astro';
 import SsrTopologyVisual from '../components/SsrTopologyVisual.astro';
+import FlowTopologyVisual from '../components/FlowTopologyVisual.astro';
 import CanaryMatrixVisual from '../components/CanaryMatrixVisual.astro';
 import { showcaseCaptures, siteConfig } from '../data/site';
 import { ecosystemMeta } from '../lib/library-meta';
@@ -25,13 +26,20 @@ const col2 = [
   {
     kind: 'sci',
     theme: 'theme-light',
+    code: 'FLOW · v' + ecosystemMeta.flow.version,
+    big: 'Magnetic',
+    sub: 'Zero-dep Signals node graphs.',
+    href: '/flow',
+  },
+  { kind: 'img', capture: showcaseCaptures[2], ratio: 'ratio-tall' },
+  {
+    kind: 'sci',
+    theme: 'theme-light',
     code: 'CANARY · T1–T14',
     big: '0 leaks',
     sub: 'Verified server-only secrets.',
     href: '/security',
   },
-  { kind: 'img', capture: showcaseCaptures[2], ratio: 'ratio-tall' },
-  { kind: 'img', capture: showcaseCaptures[5], ratio: 'ratio-square' },
 ];
 
 const col3 = [
@@ -82,6 +90,7 @@ export const serverRoutes = defineNeuralServerRoutes([
 
 const labGraphCode = `# Acyclic packages · adopt independently
 @neuralangular/angular-ui@${ecosystemMeta.ui.version}       -> Angular 22 + CDK
+@neuralangular/angular-flow@${ecosystemMeta.flow.version}    -> Zero-dep Signals node graph engine
 @neuralangular/angular-ssr@${ecosystemMeta.ssr.version}      -> Angular 21 & 22 SSR
 @neuralangular/angular-adapters@${ecosystemMeta.adapters.version} -> Vercel Build Output v3
 
@@ -98,7 +107,7 @@ const invariants = [
 ---
 
 <SiteLayout
-  title="Neural Angular — Angular-Native SSR, Security, Vercel & UI Core"
+  title="Neural Angular — The AI-Era Angular Frontend Ecosystem (Flow, AI UI, SSR & Security)"
   description={siteConfig.heroDescription}
   pathname="/"
 >
@@ -108,18 +117,28 @@ const invariants = [
       <div class="ed-hero-copy">
         <h1>Neural Angular</h1>
         <p>
-          Angular-native SSR, canary security, Vercel edge caching, and dark-first UI.
+          The Angular ecosystem for the AI-era frontend: magnetic node-based workflows, Gemini-style AI chat &amp; prompt tools, dashboards, canary-verified SSR, and dark-first UI.
         </p>
 
-        <a href="/get-started" class="ed-hero-cta" id="hero-btn-start">
-          Get started
-        </a>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+          <a href="/get-started" class="ed-hero-cta" id="hero-btn-start">
+            Get started
+          </a>
+          <a
+            href="/flow"
+            class="ed-hero-cta"
+            style="background: transparent; border: 1px solid var(--ed-border-strong, rgba(255,255,255,0.18)); color: var(--ed-text, #f1f1f5);"
+          >
+            Explore Neural Flow &rarr;
+          </a>
+        </div>
 
         <div class="ed-hero-meta-row">
+          <a href="/flow">Flow v{ecosystemMeta.flow.version}</a>
+          <a href="/ui">UI v{ecosystemMeta.ui.version}</a>
           <a href="/ssr">SSR v{ecosystemMeta.ssr.version}</a>
           <a href="/vercel">Adapters v{ecosystemMeta.adapters.version}</a>
-          <a href="/ui">UI v{ecosystemMeta.ui.version}</a>
-          <a href="/tutorials">Playground &rarr;</a>
+          <a href="/playground">Playground &rarr;</a>
         </div>
       </div>
 
@@ -227,9 +246,30 @@ const invariants = [
 
     <!-- Band 1: Core Architecture -->
     <section class="ed-band" id="core-architecture" data-reveal>
-      <h2 class="ed-band-title">Built for Angular’s own niche</h2>
+      <h2 class="ed-band-title">Built for the AI-era Angular frontend</h2>
 
-      <!-- Row 1: 50/50 Scientific Schematic + Concise Editorial Card -->
+      <!-- Row 1: Neural Flow Featured Core -->
+      <a class="ed-pair-row" href="/flow">
+        <div class="ed-pair-visual">
+          <FlowTopologyVisual />
+        </div>
+        <div class="ed-pair-copy">
+          <span class="ed-pair-eyebrow">@neuralangular/angular-flow · v{ecosystemMeta.flow.version} · NEW PILLAR</span>
+          <h3>Node-Based Workflows for AI Agents &amp; Automations</h3>
+          <p>
+            Zero-dependency Signals graph engine for Angular with magnetic handle snapping,
+            animated Bezier &amp; SmoothStep paths, MiniMap, and real Angular components inside every node.
+          </p>
+          <div class="ed-pair-metric-strip">
+            <span class="ed-spec-chip">Zero-dep core</span>
+            <span class="ed-spec-chip">Magnetic snap</span>
+            <span class="ed-spec-chip">AI &amp; Media Flows</span>
+            <span class="ed-spec-chip">v0.0.1 &rarr; 1.0.0</span>
+          </div>
+        </div>
+      </a>
+
+      <!-- Row 2: 50/50 Scientific Schematic + Concise Editorial Card -->
       <a class="ed-pair-row" href="/ssr">
         <div class="ed-pair-visual">
           <SsrTopologyVisual />

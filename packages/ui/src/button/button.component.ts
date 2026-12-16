@@ -157,12 +157,11 @@ import type {
       }
 
       .n-button--danger {
-        background: var(--n-color-danger);
+        background: color-mix(in srgb, var(--n-color-danger) 88%, #000);
         color: #fff;
       }
 
       .n-button--danger:hover:not(:disabled) {
-        filter: brightness(1.1);
         box-shadow: var(--n-glow-danger-sm);
       }
 

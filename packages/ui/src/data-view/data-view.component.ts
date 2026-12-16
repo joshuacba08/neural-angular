@@ -235,7 +235,7 @@ export interface NDataViewSortOption {
         padding: 28px 16px;
         text-align: center;
         font-size: 13px;
-        color: var(--n-text-4);
+        color: var(--n-text-3);
         border-radius: var(--n-radius-md);
         border: 1px dashed var(--n-border-1);
       }

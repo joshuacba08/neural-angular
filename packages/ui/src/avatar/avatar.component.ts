@@ -20,6 +20,7 @@ import type {
       [class.n-avatar--xl]="size() === 'xl'"
       [class.n-avatar--rounded]="shape() === 'rounded'"
       [class.n-avatar--away]="resolvedStatus() === 'away'"
+      [attr.role]="alt() || name() ? 'img' : null"
       [attr.aria-label]="alt() || name() || null"
     >
       <span
@@ -147,7 +148,7 @@ import type {
       }
 
       .n-avatar--away {
-        opacity: 0.55;
+        opacity: 0.8;
       }
 
       .n-avatar__image {

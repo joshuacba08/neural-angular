@@ -15,6 +15,7 @@ import type {
   template: `
     <ol
       class="n-timeline"
+      role="list"
       [class.n-timeline--compact]="density() === 'compact'"
       [class.n-timeline--horizontal]="layout() === 'horizontal'"
       [class.n-timeline--align-right]="align() === 'right'"
@@ -63,6 +64,28 @@ import type {
         text-align: right;
       }
 
+      .n-timeline--align-alternate:not(.n-timeline--horizontal) ::ng-deep > n-timeline-item > .n-timeline-item {
+        grid-template-columns: minmax(0, 1fr) var(--n-timeline-dot-size) minmax(0, 1fr);
+      }
+
+      .n-timeline--align-alternate:not(.n-timeline--horizontal) ::ng-deep > n-timeline-item > .n-timeline-item > .n-timeline-item__rail {
+        grid-area: 1 / 2;
+      }
+
+      .n-timeline--align-alternate:not(.n-timeline--horizontal) ::ng-deep > n-timeline-item > .n-timeline-item > .n-timeline-item__body {
+        grid-area: 1 / 3;
+      }
+
+      .n-timeline--align-alternate:not(.n-timeline--horizontal) ::ng-deep > n-timeline-item:nth-child(even) > .n-timeline-item > .n-timeline-item__body {
+        grid-area: 1 / 1;
+        text-align: right;
+      }
+
+      .n-timeline--align-alternate:not(.n-timeline--horizontal) ::ng-deep > n-timeline-item:nth-child(even) .n-timeline-item__header--inline,
+      .n-timeline--align-alternate:not(.n-timeline--horizontal) ::ng-deep > n-timeline-item:nth-child(even) .n-timeline-item__slot {
+        justify-content: flex-end;
+      }
+
       .n-timeline--horizontal ::ng-deep .n-timeline-item {
         grid-template-columns: 1fr;
         grid-template-rows: auto 1fr;
@@ -98,6 +121,7 @@ export class NTimeline {
   template: `
     <li
       class="n-timeline-item"
+      role="listitem"
       [class.n-timeline-item--active]="active()"
       [class.n-timeline-item--success]="status() === 'success'"
       [class.n-timeline-item--warning]="status() === 'warning'"

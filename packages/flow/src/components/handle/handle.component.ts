@@ -1,0 +1,265 @@
+import { isPlatformBrowser } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  PLATFORM_ID,
+  afterNextRender,
+  booleanAttribute,
+  computed,
+  effect,
+  inject,
+  input,
+} from '@angular/core';
+import type {
+  NFlowHandleType,
+  NFlowPosition,
+} from '@neuralangular/angular-flow/core';
+
+import { NFlowStore } from '../../store/flow.store.js';
+import { N_FLOW_NODE_HOST } from '../../tokens.js';
+
+@Component({
+  selector: 'n-flow-handle',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    class: 'nf-handle',
+    '[class.nf-handle--source]': 'type() === "source"',
+    '[class.nf-handle--target]': 'type() === "target"',
+    '[class.nf-handle--top]': 'position() === "top"',
+    '[class.nf-handle--right]': 'position() === "right"',
+    '[class.nf-handle--bottom]': 'position() === "bottom"',
+    '[class.nf-handle--left]': 'position() === "left"',
+    '[class.nf-handle--connectable]': 'isConnectable() && store.interactive()',
+    '[class.nf-handle--connecting-origin]': 'isConnectionOrigin()',
+    '[class.nf-handle--magnetic-valid]': 'magneticStatus() === "valid"',
+    '[class.nf-handle--magnetic-invalid]': 'magneticStatus() === "invalid"',
+    '[attr.data-handle-id]': 'id() ?? null',
+    '[attr.data-handle-type]': 'type()',
+    '[attr.data-handle-position]': 'position()',
+    '[attr.aria-label]': 'ariaLabel()',
+    '[attr.title]': 'label() ?? null',
+    'data-nf-nodrag': 'true',
+    role: 'button',
+    '(pointerdown)': 'onPointerDown($event)',
+    '(pointermove)': 'onPointerMove($event)',
+    '(pointerup)': 'onPointerUp($event)',
+    '(pointercancel)': 'onPointerCancel($event)',
+  },
+  template: `
+    <span class="nf-handle__dot" aria-hidden="true"></span>
+    @if (magneticStatus() !== null) {
+      <span class="nf-handle__halo" aria-hidden="true"></span>
+    }
+  `,
+})
+export class NFlowHandleComponent {
+  protected readonly store = inject(NFlowStore);
+  private readonly nodeHost = inject(N_FLOW_NODE_HOST, { optional: true });
+  private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly type = input.required<NFlowHandleType>();
+  readonly position = input<NFlowPosition>('right');
+  readonly id = input<string | null>(null);
+  readonly isConnectable = input(true, { transform: booleanAttribute });
+  readonly label = input<string | undefined>(undefined);
+
+  private activePointerId: number | null = null;
+  private lastRegistration: {
+    nodeId: string;
+    type: NFlowHandleType;
+    id: string | null;
+  } | null = null;
+
+  protected readonly ariaLabel = computed(() => {
+    const custom = this.label();
+    if (custom) {
+      return custom;
+    }
+    const handleId = this.id();
+    return handleId
+      ? `${this.type()} handle ${handleId}`
+      : `${this.type()} handle`;
+  });
+
+  protected readonly isConnectionOrigin = computed(() => {
+    const state = this.store.connectionState();
+    const nodeId = this.nodeHost?.nodeId;
+    if (!state || !nodeId) {
+      return false;
+    }
+    return (
+      state.fromNodeId === nodeId &&
+      state.fromHandleType === this.type() &&
+      state.fromHandleId === (this.id() ?? null)
+    );
+  });
+
+  protected readonly magneticStatus = computed<'valid' | 'invalid' | null>(
+    () => {
+      const snap = this.store.connectionState()?.snapTarget;
+      const nodeId = this.nodeHost?.nodeId;
+      if (!snap || !nodeId) {
+        return null;
+      }
+      const isMatch =
+        snap.nodeId === nodeId &&
+        snap.handleType === this.type() &&
+        snap.handleId === (this.id() ?? null);
+      if (!isMatch) {
+        return null;
+      }
+      return snap.valid ? 'valid' : 'invalid';
+    },
+  );
+
+  constructor() {
+    afterNextRender(() => {
+      this.measureAndRegister();
+    });
+
+    effect(() => {
+      // Re-measure whenever handle inputs or parent node layout change
+      this.type();
+      this.position();
+      this.id();
+      this.isConnectable();
+      this.nodeHost?.layoutVersion();
+
+      if (isPlatformBrowser(this.platformId)) {
+        queueMicrotask(() => this.measureAndRegister());
+      }
+    });
+
+    this.destroyRef.onDestroy(() => {
+      if (this.lastRegistration) {
+        this.store.unregisterHandle(
+          this.lastRegistration.nodeId,
+          this.lastRegistration.type,
+          this.lastRegistration.id,
+        );
+      }
+    });
+  }
+
+  protected onPointerDown(event: PointerEvent): void {
+    if (event.button !== 0 || !this.store.interactive() || !this.isConnectable()) {
+      return;
+    }
+    const nodeId = this.nodeHost?.nodeId;
+    if (!nodeId) {
+      return;
+    }
+
+    event.stopPropagation();
+    event.preventDefault();
+
+    this.measureAndRegister();
+    this.activePointerId = event.pointerId;
+    this.elementRef.nativeElement.setPointerCapture?.(event.pointerId);
+
+    this.store.startConnection(
+      nodeId,
+      this.id() ?? null,
+      this.type(),
+      this.position(),
+    );
+    const flowPoint = this.store.screenToFlowPosition({
+      x: event.clientX,
+      y: event.clientY,
+    });
+    this.store.updateConnection(flowPoint);
+  }
+
+  protected onPointerMove(event: PointerEvent): void {
+    if (this.activePointerId !== event.pointerId) {
+      return;
+    }
+    event.stopPropagation();
+    const flowPoint = this.store.screenToFlowPosition({
+      x: event.clientX,
+      y: event.clientY,
+    });
+    this.store.updateConnection(flowPoint);
+  }
+
+  protected onPointerUp(event: PointerEvent): void {
+    if (this.activePointerId !== event.pointerId) {
+      return;
+    }
+    event.stopPropagation();
+    this.releasePointer(event.pointerId);
+    this.store.completeConnection();
+  }
+
+  protected onPointerCancel(event: PointerEvent): void {
+    if (this.activePointerId !== event.pointerId) {
+      return;
+    }
+    this.releasePointer(event.pointerId);
+    this.store.cancelConnection();
+  }
+
+  private releasePointer(pointerId: number): void {
+    this.activePointerId = null;
+    try {
+      this.elementRef.nativeElement.releasePointerCapture?.(pointerId);
+    } catch {
+      // Pointer capture may already have been released by the browser.
+    }
+  }
+
+  private measureAndRegister(): void {
+    if (!isPlatformBrowser(this.platformId) || !this.nodeHost) {
+      return;
+    }
+
+    const nodeEl = this.nodeHost.elementRef.nativeElement;
+    const handleEl = this.elementRef.nativeElement;
+    const nodeRect = nodeEl.getBoundingClientRect();
+    const handleRect = handleEl.getBoundingClientRect();
+    if (nodeRect.width <= 0 || nodeRect.height <= 0) {
+      return;
+    }
+
+    const zoom = this.store.viewport().zoom || 1;
+    const nextNodeId = this.nodeHost.nodeId;
+    const nextType = this.type();
+    const nextId = this.id() ?? null;
+
+    if (
+      this.lastRegistration &&
+      (this.lastRegistration.nodeId !== nextNodeId ||
+        this.lastRegistration.type !== nextType ||
+        this.lastRegistration.id !== nextId)
+    ) {
+      this.store.unregisterHandle(
+        this.lastRegistration.nodeId,
+        this.lastRegistration.type,
+        this.lastRegistration.id,
+      );
+    }
+
+    this.lastRegistration = {
+      nodeId: nextNodeId,
+      type: nextType,
+      id: nextId,
+    };
+
+    this.store.registerHandle({
+      id: nextId,
+      nodeId: nextNodeId,
+      type: nextType,
+      position: this.position(),
+      x: (handleRect.left - nodeRect.left) / zoom,
+      y: (handleRect.top - nodeRect.top) / zoom,
+      width: handleRect.width / zoom,
+      height: handleRect.height / zoom,
+      isConnectable: this.isConnectable(),
+    });
+  }
+}

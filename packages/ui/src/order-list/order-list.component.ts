@@ -389,7 +389,7 @@ export class NOrderListItemTemplate {
         padding: 20px;
         text-align: center;
         font-size: 12.5px;
-        color: var(--n-text-4);
+        color: var(--n-text-3);
       }
 
       .n-order-list__sr-only {

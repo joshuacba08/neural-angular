@@ -30,8 +30,10 @@ import {
 import { AutocompleteAndListboxFields } from './autocomplete-and-listbox-fields';
 import { CheckboxAndRadioFields } from './checkbox-and-radio-fields';
 import { ColorAndKnobFields } from './color-and-knob-fields';
+import { DataRegressionFields } from './data-regression-fields';
 import { DropzoneAndPickListFields } from './dropzone-and-pick-list-fields';
 import { ImageCompareAndTableFields } from './image-compare-and-table-fields';
+import { KeyboardFields } from './keyboard-fields';
 import { MaskAndPromptFields } from './mask-and-prompt-fields';
 import { MultiSelectAndSwitchFields } from './multi-select-and-switch-fields';
 import { NumberAndDateFields } from './number-and-date-fields';
@@ -46,8 +48,10 @@ import { ToggleAndSelectButtons } from './toggle-and-select-buttons';
     AutocompleteAndListboxFields,
     CheckboxAndRadioFields,
     ColorAndKnobFields,
+    DataRegressionFields,
     DropzoneAndPickListFields,
     ImageCompareAndTableFields,
+    KeyboardFields,
     MaskAndPromptFields,
     MultiSelectAndSwitchFields,
     NumberAndDateFields,
@@ -193,6 +197,8 @@ import { ToggleAndSelectButtons } from './toggle-and-select-buttons';
     <app-toggle-and-select-buttons />
     <app-mask-and-prompt-fields />
     <app-dropzone-and-pick-list-fields />
+    <app-data-regression-fields />
+    <app-keyboard-fields />
     <app-image-compare-and-table-fields />
     <app-tabs-and-accordion-fields />
     <app-checkbox-and-radio-fields />

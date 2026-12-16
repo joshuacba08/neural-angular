@@ -44,12 +44,12 @@ import { NButton } from '../button/button.component.js';
 
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:4px">
         <div class="n-hover-lift" style="padding:16px;border-radius:14px;border:1px solid var(--n-border-1);background:var(--n-surface-1);cursor:pointer">
-          <code style="font-size:11.5px;color:var(--n-color-secondary)">.n-hover-lift</code>
+          <code style="font-size:11.5px;color:var(--n-color-secondary-bright)">.n-hover-lift</code>
           <p style="margin:6px 0 0;font-size:12px;color:var(--n-text-2)">Hover for -2px elevation lift</p>
         </div>
 
         <div class="n-hover-scale n-press-scale" style="padding:16px;border-radius:14px;border:1px solid var(--n-border-1);background:var(--n-surface-1);cursor:pointer">
-          <code style="font-size:11.5px;color:var(--n-color-secondary)">.n-hover-scale .n-press-scale</code>
+          <code style="font-size:11.5px;color:var(--n-color-secondary-bright)">.n-hover-scale .n-press-scale</code>
           <p style="margin:6px 0 0;font-size:12px;color:var(--n-text-2)">Hover to expand, press to compress</p>
         </div>
       </div>

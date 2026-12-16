@@ -1,0 +1,587 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import FlowSidebar from '../../components/FlowSidebar.astro';
+import SiteFooter from '../../components/SiteFooter.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+import '../../styles/flow-hub.css';
+---
+
+<SiteLayout
+  title="Neural Flow — Node-Based Workflows for AI-Era Angular"
+  description="Angular-native node-based workflow engine powered by Signals and a zero-dependency geometry core for AI agents, prompt studios, automations, and generative media."
+  pathname="/flow"
+>
+  <div class="ngd-shell">
+    <FlowSidebar activePath="/flow" />
+
+    <div class="ngd-content-pane">
+      <main class="fl-wrap">
+        <!-- 1. Hero + Live Draggable Mini-Canvas -->
+        <section class="fl-hero" aria-label="Neural Flow overview">
+          <div>
+            <span class="fl-eyebrow">
+              @neuralangular/angular-flow · v{ecosystemMeta.flow.version} · ZERO-DEP SIGNALS
+            </span>
+            <h1>Node-Based UIs for AI-Era Angular</h1>
+            <p>
+              Build AI agent orchestrators, prompt refinement chains, automation builders, and generative media studios natively in Angular 22. Zero external graph runtime—100% Signals, magnetic handle snapping, and real Angular components inside every node.
+            </p>
+
+            <div class="fl-hero-actions">
+              <a class="fl-btn fl-btn--primary" href="/flow/learn">
+                Get Started &rarr;
+              </a>
+              <a class="fl-btn fl-btn--ghost" href="/flow/examples">
+                Use Cases &amp; Examples
+              </a>
+              <a class="fl-btn fl-btn--ghost" href="/flow/roadmap">
+                Roadmap 0.0.1 &rarr; 1.0.0
+              </a>
+            </div>
+
+            <div class="fl-install-pill">
+              <code>pnpm add @neuralangular/angular-flow</code>
+            </div>
+          </div>
+
+          <!-- Interactive Draggable Live Preview Canvas -->
+          <div class="fl-live-stage" id="fl-hero-canvas" aria-label="Interactive draggable Neural Flow preview">
+            <span class="fl-live-badge">
+              <span>●</span> Interactive preview — drag any node
+            </span>
+
+            <svg class="fl-live-svg" id="fl-hero-svg">
+              <defs>
+                <marker id="fl-hero-arrow" viewBox="-10 -6 12 12" refX="0" refY="0" markerWidth="10" markerHeight="10" orient="auto">
+                  <polyline points="-8,-4 0,0 -8,4 -8,-4" fill="#669df6" />
+                </marker>
+                <marker id="fl-hero-arrow-green" viewBox="-10 -6 12 12" refX="0" refY="0" markerWidth="10" markerHeight="10" orient="auto">
+                  <polyline points="-8,-4 0,0 -8,4 -8,-4" fill="#58d68d" />
+                </marker>
+              </defs>
+              <path id="fl-edge-a" fill="none" stroke="#669df6" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#fl-hero-arrow)" class="ed-flow-dash" />
+              <path id="fl-edge-b" fill="none" stroke="#58d68d" stroke-width="2.2" marker-end="url(#fl-hero-arrow-green)" />
+              <circle id="fl-pulse-a" r="3.6" fill="#669df6">
+                <animateMotion id="fl-anim-a" dur="2.1s" repeatCount="indefinite" path="M0,0 L10,10" />
+              </circle>
+              <circle id="fl-pulse-b" r="3.8" fill="#58d68d">
+                <animateMotion id="fl-anim-b" dur="1.9s" repeatCount="indefinite" path="M0,0 L10,10" />
+              </circle>
+            </svg>
+
+            <div class="fl-live-node" data-fl-node="n1" data-x="22" data-y="62">
+              <div class="fl-live-node__kicker">
+                <span>TRIGGER</span>
+                <span style="color:#58d68d;">●</span>
+              </div>
+              <strong class="fl-live-node__title">Prompt Input</strong>
+              <span class="fl-live-node__sub">System + User context</span>
+              <span class="fl-live-port fl-live-port--right"></span>
+            </div>
+
+            <div class="fl-live-node" data-fl-node="n2" data-x="184" data-y="168">
+              <div class="fl-live-node__kicker">
+                <span>ROUTER</span>
+                <span style="color:#a78bfa;">Signals</span>
+              </div>
+              <strong class="fl-live-node__title">Agent Orchestrator</strong>
+              <span class="fl-live-node__sub">RAG + Tool calling</span>
+              <span class="fl-live-port fl-live-port--left"></span>
+              <span class="fl-live-port fl-live-port--right"></span>
+            </div>
+
+            <div class="fl-live-node" data-fl-node="n3" data-x="338" data-y="68">
+              <div class="fl-live-node__kicker">
+                <span>OUTPUT</span>
+                <span style="color:#58d68d;">Done</span>
+              </div>
+              <strong class="fl-live-node__title">Stream Response</strong>
+              <span class="fl-live-node__sub">Verified · 118ms</span>
+              <span class="fl-live-port fl-live-port--left"></span>
+            </div>
+
+            <div class="fl-live-controls">
+              <button type="button" id="fl-hero-reset" title="Reset node positions">Reset</button>
+              <button type="button" id="fl-hero-mode" title="Toggle path type">Bezier</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. "What you can build" Use Cases Showcase -->
+        <section class="fl-showcase" aria-label="Use cases">
+          <div class="fl-showcase-head">
+            <div>
+              <span class="fl-showcase-kicker">Use Cases</span>
+              <h2>What you can build</h2>
+            </div>
+            <div>
+              <p>
+                From AI agent orchestrators and prompt refinement studios to generative media pipelines and automation canvases—built natively with Angular 22.
+              </p>
+              <a class="fl-btn fl-btn--ghost" href="/flow/examples" style="margin-top: 12px; padding: 7px 14px; font-size: 12.5px;">
+                See all blueprints &rarr;
+              </a>
+            </div>
+          </div>
+
+          <div class="fl-usecase-stage">
+            <!-- Panel 1: Generative Media (real generated risograph artwork + interactive variation selector) -->
+            <div class="fl-usecase-panel is-active" data-fl-panel="media">
+              <svg viewBox="0 0 940 296" fill="none" style="width:100%;height:auto;display:block;" role="img" aria-label="Generative media workflow from prompt and style to 4 risograph lighthouse variations, 4x upscale, and image to video">
+                <defs>
+                  <clipPath id="fl-clip-v1"><rect x="308" y="96" width="94" height="68" rx="8" /></clipPath>
+                  <clipPath id="fl-clip-v2"><rect x="410" y="96" width="94" height="68" rx="8" /></clipPath>
+                  <clipPath id="fl-clip-v3"><rect x="308" y="172" width="94" height="68" rx="8" /></clipPath>
+                  <clipPath id="fl-clip-v4"><rect x="410" y="172" width="94" height="68" rx="8" /></clipPath>
+                  <clipPath id="fl-clip-upscale"><rect x="574" y="102" width="136" height="118" rx="9" /></clipPath>
+                  <clipPath id="fl-clip-video"><rect x="768" y="102" width="136" height="102" rx="9" /></clipPath>
+                </defs>
+
+                <!-- Edges -->
+                <path d="M 218 86 C 254 86, 258 148, 294 148" stroke="#a78bfa" stroke-width="2" class="ed-flow-dash" />
+                <path d="M 218 214 C 254 214, 258 148, 294 148" stroke="#e879f9" stroke-width="2" class="ed-flow-dash" />
+                <path d="M 518 148 C 538 148, 540 148, 560 148" stroke="#58d68d" stroke-width="2.2" />
+                <path d="M 724 148 C 740 148, 742 148, 754 148" stroke="#f59e0b" stroke-width="2.2" />
+                <circle r="3.5" fill="#e879f9"><animateMotion dur="2s" repeatCount="indefinite" path="M 218 86 C 254 86, 258 148, 294 148" /></circle>
+                <circle r="3.5" fill="#58d68d"><animateMotion dur="1.7s" repeatCount="indefinite" path="M 518 148 C 538 148, 540 148, 560 148" /></circle>
+                <circle r="3.5" fill="#f59e0b"><animateMotion dur="1.8s" repeatCount="indefinite" path="M 724 148 C 740 148, 742 148, 754 148" /></circle>
+
+                <!-- Prompt Node -->
+                <rect x="22" y="38" width="196" height="96" rx="12" fill="#151828" stroke="rgba(111,164,255,0.45)" />
+                <text x="36" y="60" fill="#6fa4ff" font-family="JetBrains Mono, monospace" font-size="10">PROMPT · text</text>
+                <rect x="34" y="72" width="172" height="48" rx="8" fill="#0d0f1b" stroke="rgba(255,255,255,0.08)" />
+                <text x="44" y="92" fill="#e2e8f0" font-family="Plus Jakarta Sans, sans-serif" font-size="10.5">A lighthouse on a cliff at dusk,</text>
+                <text x="44" y="108" fill="#94a3b8" font-family="Plus Jakarta Sans, sans-serif" font-size="10.5">risograph editorial print</text>
+                <circle cx="218" cy="86" r="4.5" fill="#6fa4ff" />
+
+                <!-- Style Node -->
+                <rect x="22" y="172" width="196" height="84" rx="12" fill="#1c1528" stroke="rgba(232,121,249,0.45)" />
+                <text x="36" y="194" fill="#e879f9" font-family="JetBrains Mono, monospace" font-size="10">STYLE · color reference</text>
+                <rect x="36" y="210" width="38" height="24" rx="5" fill="#312e81" />
+                <rect x="80" y="210" width="38" height="24" rx="5" fill="#0891b2" />
+                <rect x="124" y="210" width="38" height="24" rx="5" fill="#a855f7" />
+                <rect x="168" y="210" width="38" height="24" rx="5" fill="#f59e0b" />
+                <circle cx="218" cy="214" r="4.5" fill="#e879f9" />
+
+                <!-- Image Model Node (4 clickable real variations) -->
+                <rect x="294" y="40" width="224" height="216" rx="14" fill="#18162c" stroke="#8f7bff" stroke-width="1.4" />
+                <text x="310" y="64" fill="#c4b5fd" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">IMAGE MODEL</text>
+                <text x="310" y="79" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="9">4 variations · click to select</text>
+                <rect x="466" y="51" width="38" height="18" rx="9" fill="rgba(88,214,141,0.18)" />
+                <text x="474" y="63" fill="#58d68d" font-family="JetBrains Mono, monospace" font-size="9">Done</text>
+
+                <g data-fl-var="/flow/lighthouse-v1.jpg" style="cursor:pointer;">
+                  <image href="/flow/lighthouse-v1.jpg" x="308" y="96" width="94" height="68" preserveAspectRatio="xMidYMid slice" clip-path="url(#fl-clip-v1)" />
+                  <rect class="fl-var-ring" x="308" y="96" width="94" height="68" rx="8" fill="none" stroke="#e879f9" stroke-width="2.2" />
+                </g>
+                <g data-fl-var="/flow/lighthouse-v2.jpg" style="cursor:pointer;">
+                  <image href="/flow/lighthouse-v2.jpg" x="410" y="96" width="94" height="68" preserveAspectRatio="xMidYMid slice" clip-path="url(#fl-clip-v2)" />
+                  <rect class="fl-var-ring" x="410" y="96" width="94" height="68" rx="8" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1.2" />
+                </g>
+                <g data-fl-var="/flow/lighthouse-v3.jpg" style="cursor:pointer;">
+                  <image href="/flow/lighthouse-v3.jpg" x="308" y="172" width="94" height="68" preserveAspectRatio="xMidYMid slice" clip-path="url(#fl-clip-v3)" />
+                  <rect class="fl-var-ring" x="308" y="172" width="94" height="68" rx="8" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1.2" />
+                </g>
+                <g data-fl-var="/flow/lighthouse-v4.png" style="cursor:pointer;">
+                  <image href="/flow/lighthouse-v4.png" x="410" y="172" width="94" height="68" preserveAspectRatio="xMidYMid slice" clip-path="url(#fl-clip-v4)" />
+                  <rect class="fl-var-ring" x="410" y="172" width="94" height="68" rx="8" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1.2" />
+                </g>
+
+                <circle cx="294" cy="148" r="4.5" fill="#a78bfa" />
+                <circle cx="518" cy="148" r="4.5" fill="#58d68d" />
+
+                <!-- Upscale Node -->
+                <rect x="560" y="54" width="164" height="184" rx="14" fill="#132221" stroke="rgba(88,214,141,0.55)" />
+                <text x="574" y="76" fill="#58d68d" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">UPSCALE</text>
+                <text x="574" y="90" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="8.5">4x · 2048px</text>
+                <rect x="674" y="64" width="36" height="16" rx="8" fill="rgba(88,214,141,0.18)" />
+                <text x="681" y="75" fill="#58d68d" font-family="JetBrains Mono, monospace" font-size="8.5">Done</text>
+                <image id="fl-upscale-img" href="/flow/lighthouse-v1.jpg" x="574" y="102" width="136" height="118" preserveAspectRatio="xMidYMid slice" clip-path="url(#fl-clip-upscale)" />
+                <rect x="574" y="102" width="136" height="118" rx="9" fill="none" stroke="rgba(88,214,141,0.35)" stroke-width="1" />
+                <circle cx="560" cy="148" r="4.5" fill="#58d68d" />
+                <circle cx="724" cy="148" r="4.5" fill="#f59e0b" />
+
+                <!-- Image to Video Node -->
+                <rect x="754" y="54" width="164" height="184" rx="14" fill="#231c15" stroke="rgba(245,158,11,0.55)" />
+                <text x="768" y="76" fill="#fbbf24" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">IMAGE TO VIDEO</text>
+                <text x="768" y="90" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="8.5">4s · slow push-in</text>
+                <image id="fl-video-img" href="/flow/lighthouse-v1.jpg" x="768" y="102" width="136" height="102" preserveAspectRatio="xMidYMid slice" clip-path="url(#fl-clip-video)" />
+                <rect x="768" y="102" width="136" height="102" rx="9" fill="rgba(6,6,14,0.16)" stroke="rgba(245,158,11,0.35)" stroke-width="1" />
+                <!-- Play badge -->
+                <circle cx="836" cy="153" r="15" fill="rgba(10,10,20,0.72)" stroke="rgba(255,255,255,0.45)" stroke-width="1.2" />
+                <polygon points="832,147 843,153 832,159" fill="#ffffff" />
+                <!-- Video scrubber bar -->
+                <rect x="768" y="213" width="136" height="6" rx="3" fill="rgba(255,255,255,0.14)" />
+                <rect x="768" y="213" width="92" height="6" rx="3" fill="#e879f9" />
+                <circle cx="754" cy="148" r="4.5" fill="#f59e0b" />
+              </svg>
+            </div>
+
+            <!-- Panel 2: AI Agents & Prompt Refinement -->
+            <div class="fl-usecase-panel" data-fl-panel="agents">
+              <svg viewBox="0 0 920 280" fill="none" style="width:100%;height:auto;display:block;" role="img" aria-label="AI Agent workflow with intent router, vector RAG, sandboxed tool call, and streaming synthesizer">
+                <path d="M 196 140 L 256 140" stroke="#6fa4ff" stroke-width="2" class="ed-flow-dash" />
+                <path d="M 436 118 L 472 118 Q 482 118 482 108 L 482 78 Q 482 68 492 68 L 528 68" stroke="#a78bfa" stroke-width="2" class="ed-flow-dash" />
+                <path d="M 436 164 L 472 164 Q 482 164 482 174 L 482 204 Q 482 214 492 214 L 528 214" stroke="#fbbf24" stroke-width="2" class="ed-flow-dash" />
+                <path d="M 702 68 L 728 68 Q 738 68 738 78 L 738 130 Q 738 140 748 140 L 764 140" stroke="#58d68d" stroke-width="2" />
+                <path d="M 702 214 L 728 214 Q 738 214 738 204 L 738 150 Q 738 140 748 140 L 764 140" stroke="#58d68d" stroke-width="2" />
+
+                <rect x="20" y="96" width="176" height="88" rx="12" fill="#151828" stroke="#6fa4ff" />
+                <text x="34" y="122" fill="#6fa4ff" font-family="JetBrains Mono, monospace" font-size="10">USER PROMPT</text>
+                <text x="34" y="144" fill="#f8fafc" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" font-weight="600">Chat &amp; Refiner</text>
+                <text x="34" y="164" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="10">tokens: 342</text>
+
+                <rect x="256" y="82" width="180" height="116" rx="12" fill="#1d1832" stroke="#8f7bff" stroke-width="1.4" />
+                <text x="272" y="108" fill="#c4b5fd" font-family="JetBrains Mono, monospace" font-size="10">AGENT ROUTER</text>
+                <text x="272" y="130" fill="#f8fafc" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="600">Gemini Tool Planner</text>
+                <text x="272" y="154" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="10">out: rag · tools</text>
+                <text x="272" y="176" fill="#58d68d" font-family="JetBrains Mono, monospace" font-size="10">48ms · confidence 0.96</text>
+
+                <rect x="528" y="28" width="174" height="82" rx="12" fill="#1a162e" stroke="#a78bfa" />
+                <text x="542" y="54" fill="#c4b5fd" font-family="JetBrains Mono, monospace" font-size="10">VECTOR RAG</text>
+                <text x="542" y="76" fill="#f8fafc" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" font-weight="600">Semantic Retrieval</text>
+                <text x="542" y="94" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="10">top-k=8 · 115ms</text>
+
+                <rect x="528" y="172" width="174" height="82" rx="12" fill="#231c15" stroke="#fbbf24" />
+                <text x="542" y="198" fill="#fbbf24" font-family="JetBrains Mono, monospace" font-size="10">TOOL CALL</text>
+                <text x="542" y="220" fill="#f8fafc" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" font-weight="600">API / DB Action</text>
+                <text x="542" y="238" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="10">sandbox · 210ms</text>
+
+                <rect x="764" y="96" width="140" height="88" rx="12" fill="#12231b" stroke="#58d68d" />
+                <text x="778" y="122" fill="#58d68d" font-family="JetBrains Mono, monospace" font-size="10">SYNTHESIZER</text>
+                <text x="778" y="144" fill="#f8fafc" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" font-weight="600">Stream UI</text>
+                <text x="778" y="164" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="10">verified ✓</text>
+              </svg>
+            </div>
+
+            <!-- Panel 3: Workflow Automation -->
+            <div class="fl-usecase-panel" data-fl-panel="automation">
+              <svg viewBox="0 0 920 280" fill="none" style="width:100%;height:auto;display:block;" role="img" aria-label="Workflow automation pipeline with webhook trigger, condition guard, CRM sync, and Slack notification">
+                <path d="M 210 140 L 284 140" stroke="#6fa4ff" stroke-width="2" class="ed-flow-dash" />
+                <path d="M 484 140 C 524 140, 524 84, 574 84" stroke="#58d68d" stroke-width="2" />
+                <path d="M 484 140 C 524 140, 524 198, 574 198" stroke="#f43f5e" stroke-width="2" stroke-dasharray="5 5" />
+                <path d="M 744 84 L 792 84" stroke="#58d68d" stroke-width="2" />
+
+                <rect x="24" y="96" width="186" height="88" rx="12" fill="#151828" stroke="#6fa4ff" />
+                <text x="40" y="122" fill="#6fa4ff" font-family="JetBrains Mono, monospace" font-size="10">WEBHOOK TRIGGER</text>
+                <text x="40" y="144" fill="#f8fafc" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="600">Invoice Created</text>
+                <text x="40" y="164" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="10">POST /api/hooks</text>
+
+                <rect x="284" y="90" width="200" height="100" rx="12" fill="#1b1830" stroke="#8f7bff" />
+                <text x="300" y="116" fill="#c4b5fd" font-family="JetBrains Mono, monospace" font-size="10">CONDITION GUARD</text>
+                <text x="300" y="140" fill="#f8fafc" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="600">Amount &gt; $5,000?</text>
+                <text x="300" y="164" fill="#58d68d" font-family="JetBrains Mono, monospace" font-size="10">true -> Approve · false -> Log</text>
+
+                <rect x="574" y="42" width="170" height="84" rx="12" fill="#12231b" stroke="#58d68d" />
+                <text x="590" y="68" fill="#58d68d" font-family="JetBrains Mono, monospace" font-size="10">ACTION · TRUE</text>
+                <text x="590" y="90" fill="#f8fafc" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="600">Slack Approval</text>
+                <text x="590" y="110" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="10">#finance-ops</text>
+
+                <rect x="792" y="42" width="108" height="84" rx="12" fill="#151828" stroke="#6fa4ff" />
+                <text x="806" y="74" fill="#6fa4ff" font-family="JetBrains Mono, monospace" font-size="10">SYNC</text>
+                <text x="806" y="98" fill="#f8fafc" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" font-weight="600">ERP DB</text>
+
+                <rect x="574" y="156" width="170" height="84" rx="12" fill="#24131a" stroke="#f43f5e" />
+                <text x="590" y="182" fill="#fb7185" font-family="JetBrains Mono, monospace" font-size="10">ACTION · FALSE</text>
+                <text x="590" y="204" fill="#f8fafc" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="600">Audit Archive</text>
+                <text x="590" y="224" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="10">auto-settled</text>
+              </svg>
+            </div>
+          </div>
+
+          <div class="fl-usecase-tabs" role="tablist" aria-label="Use case switcher">
+            <button type="button" class="fl-usecase-tab is-active" data-fl-tab="media" role="tab" aria-selected="true">
+              <strong>Generative Media</strong>
+              <span>Prompts, style palettes, and image/video models wired into visual pipelines.</span>
+            </button>
+            <button type="button" class="fl-usecase-tab" data-fl-tab="agents" role="tab" aria-selected="false">
+              <strong>AI Agents &amp; Prompt Studios</strong>
+              <span>An agent with its tools, RAG branches, prompt refiners, and streaming output.</span>
+            </button>
+            <button type="button" class="fl-usecase-tab" data-fl-tab="automation" role="tab" aria-selected="false">
+              <strong>Workflow Automation</strong>
+              <span>Trigger, condition guard, and integration actions that execute deterministically.</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 3. Connected Zig-Zag Storytelling -->
+        <section class="fl-story" aria-label="Core capabilities">
+          <!-- Block 1 -->
+          <div class="fl-story-row">
+            <div class="fl-story-copy">
+              <h3>Ready out-of-the-box</h3>
+              <p>
+                Everything you expect from a production graph canvas is built in with zero external dependencies: smooth node dragging, cursor-anchored zoom, panning, Shift+drag marquee multi-selection, magnetic handle snapping, and keyboard deletion.
+              </p>
+              <a class="fl-btn fl-btn--primary" href="/flow/learn">Quick Start &rarr;</a>
+            </div>
+            <div class="fl-story-card">
+              <svg viewBox="0 0 420 180" fill="none" style="width:100%;max-width:400px;height:auto;">
+                <path d="M 140 58 C 140 112, 280 70, 280 122" stroke="#8ab4f8" stroke-width="2" />
+                <rect x="64" y="18" width="152" height="40" rx="10" fill="#161626" stroke="rgba(255,255,255,0.22)" />
+                <text x="140" y="42" text-anchor="middle" fill="#f8fafc" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="600">Hello</text>
+                <circle cx="140" cy="58" r="4" fill="#669df6" />
+                <rect x="204" y="122" width="152" height="40" rx="10" fill="#161626" stroke="#669df6" />
+                <text x="280" y="146" text-anchor="middle" fill="#f8fafc" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="600">World</text>
+                <circle cx="280" cy="122" r="4" fill="#58d68d" />
+                <!-- Mini Controls badge -->
+                <rect x="14" y="106" width="24" height="62" rx="6" fill="#141426" stroke="rgba(255,255,255,0.16)" />
+                <text x="26" y="123" text-anchor="middle" fill="#cbd5e1" font-size="12">+</text>
+                <text x="26" y="142" text-anchor="middle" fill="#cbd5e1" font-size="12">−</text>
+                <text x="26" y="160" text-anchor="middle" fill="#cbd5e1" font-size="9">⊡</text>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Dashed Connector 1 -> 2 -->
+          <svg class="fl-connector-bridge" viewBox="0 0 1000 58" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M 740 0 L 740 24 Q 740 30 734 30 L 266 30 Q 260 30 260 36 L 260 58" fill="none" stroke="#d946ef" stroke-width="2" stroke-dasharray="5 5" class="ed-flow-dash" />
+            <circle cx="740" cy="5" r="4.5" fill="#0c0c16" stroke="#d946ef" stroke-width="2" />
+            <circle cx="260" cy="53" r="4.5" fill="#0c0c16" stroke="#d946ef" stroke-width="2" />
+          </svg>
+
+          <!-- Block 2 -->
+          <div class="fl-story-row fl-story-row--reverse">
+            <div class="fl-story-card">
+              <div style="width: 240px; padding: 14px; border-radius: 14px; border: 1px solid rgba(123,92,246,0.45); background: #141426; box-shadow: 0 12px 28px rgba(0,0,0,0.45);">
+                <div style="font-size: 12px; font-weight: 600; color: #f8fafc; margin-bottom: 10px;">Node Creator (Angular Component)</div>
+                <div style="font-size: 10.5px; color: #94a3b8; margin-bottom: 4px;">Prompt Variable</div>
+                <div style="height: 28px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.12); background: #0a0a16; margin-bottom: 10px; padding: 5px 8px; font-size: 11px; color: #e2e8f0;">customer_intent</div>
+                <div style="font-size: 10.5px; color: #94a3b8; margin-bottom: 4px;">Model Tier</div>
+                <div style="height: 28px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.12); background: #0a0a16; margin-bottom: 12px; padding: 5px 8px; font-size: 11px; color: #c4b5fd;">Gemini 2.5 Pro ▾</div>
+                <div style="height: 30px; border-radius: 8px; background: linear-gradient(135deg,#4285f4,#7b5cf6,#d946ef); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 11.5px; font-weight: 600;">Add to Workflow</div>
+              </div>
+            </div>
+            <div class="fl-story-copy">
+              <h3>Powered by us. Designed by Angular.</h3>
+              <p>
+                Neural Flow nodes are genuine Angular 22 standalone components. Inject reactive node state via <code>injectNFlowNode()</code> and embed forms, dropdowns, charts, Gemini prompt inputs, or any <code>@neuralangular/angular-ui</code> component directly inside your graph.
+              </p>
+              <a class="fl-btn fl-btn--primary" href="/flow/custom-nodes">Custom nodes guide &rarr;</a>
+            </div>
+          </div>
+
+          <!-- Dashed Connector 2 -> 3 -->
+          <svg class="fl-connector-bridge" viewBox="0 0 1000 58" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M 260 0 L 260 24 Q 260 30 266 30 L 734 30 Q 740 30 740 36 L 740 58" fill="none" stroke="#669df6" stroke-width="2" stroke-dasharray="5 5" class="ed-flow-dash" />
+            <circle cx="260" cy="5" r="4.5" fill="#0c0c16" stroke="#669df6" stroke-width="2" />
+            <circle cx="740" cy="53" r="4.5" fill="#0c0c16" stroke="#669df6" stroke-width="2" />
+          </svg>
+
+          <!-- Block 3 -->
+          <div class="fl-story-row">
+            <div class="fl-story-copy">
+              <h3>All the right plugins</h3>
+              <p>
+                Ship interactive editors faster with built-in <code>&lt;n-flow-background&gt;</code>, <code>&lt;n-flow-controls&gt;</code>, <code>&lt;n-flow-minimap&gt;</code>, and <code>&lt;n-flow-panel&gt;</code>—plus a clear roadmap toward alignment helper lines, subflows, auto-layout, typed ports, and live execution replay.
+              </p>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <a class="fl-btn fl-btn--primary" href="/flow/reference">API Reference &rarr;</a>
+                <a class="fl-btn fl-btn--ghost" href="/flow/roadmap">Roadmap v1.0</a>
+              </div>
+            </div>
+            <div class="fl-story-card">
+              <svg viewBox="0 0 420 185" fill="none" style="width:100%;max-width:400px;height:auto;">
+                <path d="M 90 54 L 90 112 L 180 112" stroke="#669df6" stroke-width="2" />
+                <path d="M 234 112 L 320 112 L 320 54" stroke="#d946ef" stroke-width="2" />
+                <rect x="64" y="18" width="52" height="36" rx="8" fill="#2563eb" />
+                <text x="90" y="41" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">A</text>
+                <rect x="180" y="94" width="54" height="36" rx="8" fill="#9333ea" />
+                <text x="207" y="117" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">C</text>
+                <rect x="294" y="18" width="52" height="36" rx="8" fill="#ec4899" />
+                <text x="320" y="41" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">D</text>
+                <!-- MiniMap preview -->
+                <rect x="284" y="114" width="118" height="60" rx="8" fill="#111120" stroke="rgba(255,255,255,0.18)" />
+                <rect x="296" y="126" width="16" height="10" rx="2" fill="#2563eb" />
+                <rect x="334" y="144" width="16" height="10" rx="2" fill="#9333ea" />
+                <rect x="372" y="126" width="16" height="10" rx="2" fill="#ec4899" />
+                <rect x="292" y="121" width="102" height="46" rx="4" fill="rgba(66,133,244,0.12)" stroke="#669df6" stroke-width="1" />
+              </svg>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Neural Angular AI-Era Ecosystem Pillars -->
+        <section aria-label="Why Neural Angular for AI-era frontends">
+          <div style="margin-bottom: 18px;">
+            <span class="fl-showcase-kicker" style="color: #669df6;">The AI-Era Angular Stack</span>
+            <h2 style="margin: 0; font-size: clamp(1.45rem, 2.3vw, 2rem); color: var(--ed-text, #f8fafc);">
+              Angular as the premier frontend for AI tools &amp; enterprise apps
+            </h2>
+          </div>
+
+          <div class="fl-pillars">
+            <a class="fl-pillar-card" href="/flow/roadmap">
+              <span>01 · WORKFLOWS &amp; AGENTS</span>
+              <h4>Neural Flow (v0.0.1 &rarr; 1.0.0)</h4>
+              <p>Magnetic node graphs for automations, prompt chains, RAG pipelines, and visual agent orchestration.</p>
+            </a>
+            <a class="fl-pillar-card" href="/components">
+              <span>02 · AI CHAT &amp; DASHBOARDS</span>
+              <h4>Neural UI (61+ Components)</h4>
+              <p>Gemini-style AI chat layouts, Prompt Input, Streaming Text, Voice Orb, Data Cards, and enterprise tables.</p>
+            </a>
+            <a class="fl-pillar-card" href="/ssr">
+              <span>03 · PRODUCTION RUNTIME</span>
+              <h4>SSR, Security &amp; Vercel v3</h4>
+              <p>Zero-leak WeakMap secrets, hardened AI API routes, rate limits, and localized CDN caching.</p>
+            </a>
+          </div>
+        </section>
+      </main>
+
+      <SiteFooter variant="embedded" />
+    </div>
+  </div>
+
+  <script is:inline>
+    (() => {
+      // 1. Use case tabs
+      document.querySelectorAll('[data-fl-tab]').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const id = tab.getAttribute('data-fl-tab');
+          document.querySelectorAll('[data-fl-tab]').forEach((t) => {
+            const active = t === tab;
+            t.classList.toggle('is-active', active);
+            t.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+          document.querySelectorAll('[data-fl-panel]').forEach((p) => {
+            p.classList.toggle('is-active', p.getAttribute('data-fl-panel') === id);
+          });
+        });
+      });
+
+      // 1b. Clickable variation switcher in Generative Media panel
+      const varGroups = document.querySelectorAll('[data-fl-var]');
+      const upscaleImg = document.getElementById('fl-upscale-img');
+      const videoImg = document.getElementById('fl-video-img');
+      varGroups.forEach((group) => {
+        group.addEventListener('click', () => {
+          const src = group.getAttribute('data-fl-var');
+          if (!src) return;
+          upscaleImg?.setAttribute('href', src);
+          videoImg?.setAttribute('href', src);
+          varGroups.forEach((g) => {
+            const ring = g.querySelector('.fl-var-ring');
+            if (!ring) return;
+            const active = g === group;
+            ring.setAttribute('stroke', active ? '#e879f9' : 'rgba(255,255,255,0.16)');
+            ring.setAttribute('stroke-width', active ? '2.2' : '1.2');
+          });
+        });
+      });
+
+      // 2. Interactive draggable mini-canvas in hero
+      const stage = document.getElementById('fl-hero-canvas');
+      if (!stage) return;
+
+      const nodes = Array.from(stage.querySelectorAll('[data-fl-node]'));
+      const edgeA = document.getElementById('fl-edge-a');
+      const edgeB = document.getElementById('fl-edge-b');
+      const animA = document.getElementById('fl-anim-a');
+      const animB = document.getElementById('fl-anim-b');
+      const resetBtn = document.getElementById('fl-hero-reset');
+      const modeBtn = document.getElementById('fl-hero-mode');
+
+      const initialPos = {};
+      const state = {};
+      let mode = 'bezier';
+
+      nodes.forEach((el) => {
+        const id = el.getAttribute('data-fl-node');
+        const x = Number(el.getAttribute('data-x') || 0);
+        const y = Number(el.getAttribute('data-y') || 0);
+        initialPos[id] = { x, y };
+        state[id] = { x, y, el };
+      });
+
+      function buildPath(sx, sy, tx, ty) {
+        if (mode === 'smoothstep') {
+          const midX = (sx + tx) / 2;
+          return `M${sx},${sy} L${midX},${sy} L${midX},${ty} L${tx},${ty}`;
+        }
+        const dx = Math.max(40, Math.abs(tx - sx) * 0.5);
+        return `M${sx},${sy} C${sx + dx},${sy} ${tx - dx},${ty} ${tx},${ty}`;
+      }
+
+      function render() {
+        for (const key of Object.keys(state)) {
+          const n = state[key];
+          n.el.style.transform = `translate3d(${n.x}px, ${n.y}px, 0)`;
+        }
+        const n1 = state.n1;
+        const n2 = state.n2;
+        const n3 = state.n3;
+        if (!n1 || !n2 || !n3) return;
+
+        const w1 = n1.el.offsetWidth || 158;
+        const h1 = n1.el.offsetHeight || 68;
+        const w2 = n2.el.offsetWidth || 158;
+        const h2 = n2.el.offsetHeight || 68;
+        const h3 = n3.el.offsetHeight || 68;
+
+        const d1 = buildPath(n1.x + w1, n1.y + h1 / 2, n2.x, n2.y + h2 / 2);
+        const d2 = buildPath(n2.x + w2, n2.y + h2 / 2, n3.x, n3.y + h3 / 2);
+
+        edgeA?.setAttribute('d', d1);
+        edgeB?.setAttribute('d', d2);
+        animA?.setAttribute('path', d1);
+        animB?.setAttribute('path', d2);
+      }
+
+      nodes.forEach((el) => {
+        const id = el.getAttribute('data-fl-node');
+        let startX = 0;
+        let startY = 0;
+        let origX = 0;
+        let origY = 0;
+        let pointerId = null;
+
+        el.addEventListener('pointerdown', (ev) => {
+          pointerId = ev.pointerId;
+          startX = ev.clientX;
+          startY = ev.clientY;
+          origX = state[id].x;
+          origY = state[id].y;
+          el.classList.add('is-dragging');
+          el.setPointerCapture?.(ev.pointerId);
+        });
+
+        el.addEventListener('pointermove', (ev) => {
+          if (pointerId !== ev.pointerId) return;
+          const maxW = stage.clientWidth - (el.offsetWidth || 158) - 8;
+          const maxH = stage.clientHeight - (el.offsetHeight || 68) - 8;
+          state[id].x = Math.max(8, Math.min(maxW, origX + (ev.clientX - startX)));
+          state[id].y = Math.max(36, Math.min(maxH, origY + (ev.clientY - startY)));
+          render();
+        });
+
+        const end = (ev) => {
+          if (pointerId !== ev.pointerId) return;
+          pointerId = null;
+          el.classList.remove('is-dragging');
+          try { el.releasePointerCapture?.(ev.pointerId); } catch {}
+        };
+        el.addEventListener('pointerup', end);
+        el.addEventListener('pointercancel', end);
+      });
+
+      resetBtn?.addEventListener('click', () => {
+        for (const key of Object.keys(initialPos)) {
+          state[key].x = initialPos[key].x;
+          state[key].y = initialPos[key].y;
+        }
+        render();
+      });
+
+      modeBtn?.addEventListener('click', () => {
+        mode = mode === 'bezier' ? 'smoothstep' : 'bezier';
+        modeBtn.textContent = mode === 'bezier' ? 'Bezier' : 'SmoothStep';
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</SiteLayout>

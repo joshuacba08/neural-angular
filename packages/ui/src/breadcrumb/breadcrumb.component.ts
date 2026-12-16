@@ -17,6 +17,7 @@ import type { NBreadcrumbItem } from './breadcrumb.types.js';
                 <a
                   [href]="item.url!"
                   class="n-breadcrumb__link"
+                  [attr.aria-label]="accessibleName(item)"
                   [class.n-breadcrumb__link--disabled]="item.disabled"
                   (click)="onItemClick($event, item, $index)"
                 >
@@ -35,6 +36,7 @@ import type { NBreadcrumbItem } from './breadcrumb.types.js';
                 <button
                   type="button"
                   class="n-breadcrumb__link"
+                  [attr.aria-label]="accessibleName(item)"
                   [class.n-breadcrumb__link--disabled]="item.disabled"
                   [disabled]="item.disabled"
                   (click)="onItemClick($event, item, $index)"
@@ -200,6 +202,11 @@ export class NBreadcrumb {
     }
 
     this.itemClick.emit({ item, index, event });
+  }
+
+  /** Names icon-only items; items with a label are named by their text. */
+  protected accessibleName(item: NBreadcrumbItem): string | null {
+    return item.ariaLabel ?? (item.label ? null : (item.icon ? this.resolveIcon(item.icon) : null));
   }
 
   resolveIcon(icon: string): string {

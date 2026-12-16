@@ -49,6 +49,13 @@
           (click)="setActiveTab('workflow')"
         />
         <n-sidebar-item
+          icon="git-branch"
+          label="Neural Flow"
+          [active]="activeTab === 'flow'"
+          badge="0.0.1"
+          (click)="setActiveTab('flow')"
+        />
+        <n-sidebar-item
           icon="table"
           label="Table &amp; DataView"
           [active]="activeTab === 'data-display'"
@@ -113,6 +120,12 @@
             label="Workflow"
             icon="activity"
             badge="3"
+          />
+          <n-tab-item
+            value="flow"
+            label="Neural Flow"
+            icon="git-branch"
+            badge="0.0.1"
           />
           <n-tab-item
             value="data-display"
@@ -477,6 +490,10 @@
             <p role="alert">Unable to load data display.</p>
           }
         </div>
+
+        @if (activeTab === 'flow') {
+          <app-flow-demo />
+        }
       </section>
     </div>
   </n-shell>

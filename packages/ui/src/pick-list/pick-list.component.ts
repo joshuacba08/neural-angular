@@ -448,27 +448,46 @@ export class NPickList<T = any> implements ControlValueAccessor {
     if (this.formDisabled()) {
       return;
     }
+    const lists = this.currentLists();
+    const from = event.previousContainer.data;
+    const to = event.container.data;
+    // CDK indexes count rendered items only, so map them to the full lists.
+    const visibleFrom = this.visibleItems(from, lists);
+    const visibleTo = this.visibleItems(to, lists);
+    const fromIndex = from.indexOf(visibleFrom[event.previousIndex]);
+
     if (event.previousContainer === event.container) {
       moveItemInArray(
-        event.container.data,
-        event.previousIndex,
-        event.currentIndex,
+        to,
+        fromIndex,
+        to.indexOf(visibleTo[event.currentIndex]),
       );
     } else {
-      transferArrayItem(
-        event.previousContainer.data,
-        event.container.data,
-        event.previousIndex,
-        event.currentIndex,
-      );
+      const next = visibleTo[event.currentIndex];
+      const last = visibleTo[visibleTo.length - 1];
+      const toIndex = next
+        ? to.indexOf(next)
+        : last
+          ? to.indexOf(last) + 1
+          : to.length;
+      transferArrayItem(from, to, fromIndex, toIndex);
     }
-    this.commit(this.currentLists());
+    this.commit(lists);
 
     // CDK can move the dragged element out of the list before emitting the drop.
     const host = this.host.nativeElement;
     if (!host.contains(host.ownerDocument.activeElement)) {
       this.onTouched();
     }
+  }
+
+  private visibleItems(
+    list: NPickListItem<T>[],
+    lists: NPickListValue<T>,
+  ): NPickListItem<T>[] {
+    return list === lists.source
+      ? this.filteredSource(list)
+      : this.filteredTarget(list);
   }
 
   private move(

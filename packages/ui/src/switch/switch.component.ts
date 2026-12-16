@@ -27,6 +27,8 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
       [class.n-switch--disabled]="isDisabled()"
       [disabled]="isDisabled()"
       [attr.aria-checked]="isChecked()"
+      [attr.aria-label]="ariaLabel() || null"
+      [attr.aria-labelledby]="ariaLabelledby() || null"
       role="switch"
       (click)="toggle()"
       (blur)="onTouched()"
@@ -98,6 +100,11 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 export class NSwitch implements ControlValueAccessor {
   readonly checked = input(false, { transform: booleanAttribute });
   readonly disabled = input(false, { transform: booleanAttribute });
+
+  /** Accessible name. Not needed when the switch is inside a `<label>`. */
+  readonly ariaLabel = input('');
+  /** ID of the element that names the switch. */
+  readonly ariaLabelledby = input('');
 
   readonly checkedChange = output<boolean>();
 

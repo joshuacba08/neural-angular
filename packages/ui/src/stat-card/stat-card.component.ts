@@ -74,6 +74,7 @@ import type {
           <div
             class="n-stat-card__progress"
             role="progressbar"
+            [attr.aria-label]="label() || 'Progress'"
             [attr.aria-valuenow]="progress()"
             aria-valuemin="0"
             aria-valuemax="100"
@@ -357,7 +358,7 @@ import type {
       .n-stat-card--compact-layout .n-stat-card__meta {
         margin-top: 3px;
         margin-bottom: 0;
-        color: var(--n-text-4);
+        color: var(--n-text-3);
         font-size: 10.5px;
       }
 

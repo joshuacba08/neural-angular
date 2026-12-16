@@ -7,8 +7,8 @@ import { NCommandPaletteItem } from './command-palette-item.component.js';
   standalone: true,
   template: `
     @if (visible()) {
-      <div class="cmd-group">
-        <div class="cmd-group__header">{{ label() }}</div>
+      <div class="cmd-group" role="group" [attr.aria-label]="label()">
+        <div class="cmd-group__header" aria-hidden="true">{{ label() }}</div>
         <div class="cmd-group__content">
           <ng-content />
         </div>
@@ -27,7 +27,7 @@ import { NCommandPaletteItem } from './command-palette-item.component.js';
         font-weight: 700;
         letter-spacing: 0.1em;
         text-transform: uppercase;
-        color: var(--n-text-4);
+        color: var(--n-text-3);
       }
 
       :host-context(:first-of-type) .cmd-group__header {

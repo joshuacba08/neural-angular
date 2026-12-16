@@ -13,6 +13,7 @@ import {
 import { CommonModule } from '@angular/common';
 
 import { NIcon } from '../icon/icon.component.js';
+import { toCsv } from '../table/to-csv.js';
 import type {
   NTreeTableColumn,
   NTreeTableNode,
@@ -104,10 +105,20 @@ export class NTreeTableCellTemplate {
                   [class.n-tt-center]="col.align === 'center'"
                   [class.n-tt-end]="col.align === 'end'"
                   [class.n-tree-table__th--sortable]="!!col.sortable"
+                  [attr.aria-sort]="
+                    sortField() === col.field
+                      ? (sortOrder() === 'asc' ? 'ascending' : 'descending')
+                      : null
+                  "
                   (click)="onSort(col)"
                 >
                   <span class="n-tree-table__th-inner">
-                    <span>{{ col.header }}</span>
+                    @if (col.sortable && col.header) {
+                      <!-- The click reaches the header cell, which sorts the column. -->
+                      <button type="button" class="n-tree-table__sort-btn">{{ col.header }}</button>
+                    } @else {
+                      <span>{{ col.header }}</span>
+                    }
                     @if (col.sortable) {
                       @if (sortField() === col.field) {
                         <n-icon
@@ -351,6 +362,17 @@ export class NTreeTableCellTemplate {
         color: var(--n-text-1);
       }
 
+      .n-tree-table__sort-btn {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        letter-spacing: inherit;
+        text-transform: inherit;
+        cursor: pointer;
+      }
+
       .n-tree-table__th-inner {
         display: inline-flex;
         align-items: center;
@@ -460,7 +482,7 @@ export class NTreeTableCellTemplate {
       .n-tree-table__empty {
         padding: 24px;
         text-align: center;
-        color: var(--n-text-4);
+        color: var(--n-text-3);
       }
     `,
   ],
@@ -586,17 +608,15 @@ export class NTreeTable<T extends Record<string, any> = Record<string, any>> {
 
   exportCsv(): string {
     const cols = this.columns();
-    const header = cols.map((c) => JSON.stringify(c.header)).join(',');
-    const lines = this.visibleRows().map((r) =>
-      cols
-        .map((c, idx) => {
+    return toCsv([
+      cols.map((c) => c.header),
+      ...this.visibleRows().map((r) =>
+        cols.map((c, idx) => {
           const val = r.node.data?.[c.field] ?? '';
-          const prefix = idx === 0 && r.depth > 0 ? '  '.repeat(r.depth) : '';
-          return JSON.stringify(`${prefix}${val}`);
-        })
-        .join(','),
-    );
-    return [header, ...lines].join('\n');
+          return idx === 0 ? `${'  '.repeat(r.depth)}${val}` : val;
+        }),
+      ),
+    ]);
   }
 
   protected toggleExpand(key: string, event: MouseEvent): void {

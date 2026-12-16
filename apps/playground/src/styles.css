@@ -1,4 +1,5 @@
 @import '../../../packages/ui/src/styles/index.css';
+@import '../../../packages/flow/src/styles/neural-flow.css';
 
 * {
   box-sizing: border-box;

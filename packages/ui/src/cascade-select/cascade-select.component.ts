@@ -4,6 +4,8 @@ import {
   ElementRef,
   HostListener,
   InjectionToken,
+  Injector,
+  afterNextRender,
   computed,
   forwardRef,
   inject,
@@ -99,6 +101,7 @@ const CASCADE_SELECT_IDS = new InjectionToken('Neural cascade select IDs', {
           [id]="panelId"
           role="tree"
           [attr.aria-label]="label() || placeholder() || 'Cascading options'"
+          (keydown)="onPanelKeydown($event)"
         >
           @for (level of levels(); track levelIndex; let levelIndex = $index) {
             <div class="n-cascade__column" role="group">
@@ -110,6 +113,8 @@ const CASCADE_SELECT_IDS = new InjectionToken('Neural cascade select IDs', {
                   type="button"
                   class="n-cascade__option"
                   role="treeitem"
+                  tabindex="-1"
+                  [attr.aria-level]="levelIndex + 1"
                   [class.n-cascade__option--active]="expanded"
                   [class.n-cascade__option--selected]="selected"
                   [class.n-cascade__option--disabled]="!!item.disabled"
@@ -250,7 +255,7 @@ const CASCADE_SELECT_IDS = new InjectionToken('Neural cascade select IDs', {
       }
 
       .n-cascade__value--placeholder {
-        color: var(--n-text-4);
+        color: var(--n-text-3);
       }
 
       .n-cascade__actions {
@@ -411,6 +416,7 @@ export class NCascadeSelect<T = unknown> implements ControlValueAccessor {
   protected readonly panelId = `${this.triggerId}-panel`;
   protected readonly messageId = `${this.triggerId}-msg`;
 
+  private readonly injector = inject(Injector);
   private readonly formDisabled = signal(false);
   private readonly formValue = signal<T | null | undefined>(undefined);
   readonly isOpen = signal(false);
@@ -518,6 +524,13 @@ export class NCascadeSelect<T = unknown> implements ControlValueAccessor {
   }
 
   closePanel(): void {
+    // Closing removes the focused option, so return focus to the trigger first.
+    const panel = this.host.nativeElement.querySelector('.n-cascade__panel');
+    if (panel?.contains(panel.ownerDocument.activeElement)) {
+      this.host.nativeElement
+        .querySelector<HTMLElement>('.n-cascade__trigger')
+        ?.focus();
+    }
     this.isOpen.set(false);
     this.onTouched();
   }
@@ -592,14 +605,93 @@ export class NCascadeSelect<T = unknown> implements ControlValueAccessor {
     }
     if (event.key === 'Escape' && this.isOpen()) {
       event.preventDefault();
+      event.stopPropagation();
       this.closePanel();
     } else if (
-      (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') &&
-      !this.isOpen()
+      event.key === 'ArrowDown' ||
+      ((event.key === 'Enter' || event.key === ' ') && !this.isOpen())
     ) {
       event.preventDefault();
       this.openPanel();
+      const path = this.selectedPath();
+      const level = Math.max(0, path.length - 1);
+      this.focusOption(level, path[level]);
     }
+  }
+
+  protected onPanelKeydown(event: KeyboardEvent): void {
+    const option = (event.target as HTMLElement).closest('[role="treeitem"]');
+    const columns = this.columns();
+    const level = columns.findIndex((column) =>
+      column.some((entry) => entry === option),
+    );
+    if (level < 0) {
+      return;
+    }
+    const enabled = columns[level].filter((entry) => !entry.disabled);
+    const index = enabled.findIndex((entry) => entry === option);
+
+    switch (event.key) {
+      case 'ArrowDown':
+        enabled[(index + 1) % enabled.length].focus();
+        break;
+      case 'ArrowUp':
+        enabled[(index - 1 + enabled.length) % enabled.length].focus();
+        break;
+      case 'Home':
+        enabled[0].focus();
+        break;
+      case 'End':
+        enabled[enabled.length - 1].focus();
+        break;
+      case 'ArrowRight': {
+        const item = this.levels()[level][columns[level].indexOf(enabled[index])];
+        if (this.hasChildren(item)) {
+          this.onOptionHover(level, item);
+          this.focusOption(level + 1);
+        }
+        break;
+      }
+      case 'ArrowLeft':
+        if (level > 0) {
+          this.focusOption(level - 1, this.expandedPath()[level - 1]);
+        }
+        break;
+      case 'Escape':
+        this.closePanel();
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  @HostListener('focusout', ['$event'])
+  protected onFocusOut(event: FocusEvent): void {
+    const next = event.relatedTarget as Node | null;
+    if (this.isOpen() && next && !this.host.nativeElement.contains(next)) {
+      this.closePanel();
+    }
+  }
+
+  private columns(): HTMLButtonElement[][] {
+    return Array.from(
+      this.host.nativeElement.querySelectorAll('.n-cascade__column'),
+      (column) =>
+        Array.from(column.querySelectorAll<HTMLButtonElement>('[role="treeitem"]')),
+    );
+  }
+
+  private focusOption(level: number, item?: NCascadeOption<T>): void {
+    afterNextRender(
+      () => {
+        const column = this.columns()[level] ?? [];
+        const index = item ? (this.levels()[level]?.indexOf(item) ?? -1) : -1;
+        (column[index] ?? column.find((entry) => !entry.disabled))?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   @HostListener('document:click', ['$event'])

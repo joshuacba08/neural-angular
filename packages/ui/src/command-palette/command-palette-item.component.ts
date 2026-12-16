@@ -1,6 +1,19 @@
-import { Component, input, output, signal } from '@angular/core';
+import {
+  APP_ID,
+  Component,
+  inject,
+  InjectionToken,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 
 import { NIcon } from '../icon/icon.component.js';
+
+const COMMAND_PALETTE_ITEM_IDS = new InjectionToken(
+  'Neural command palette item IDs',
+  { providedIn: 'root', factory: () => ({ next: 0 }) },
+);
 
 @Component({
   selector: 'n-command-palette-item',
@@ -10,6 +23,9 @@ import { NIcon } from '../icon/icon.component.js';
     @if (visible()) {
       <div
         class="cmd-item"
+        role="option"
+        [id]="id"
+        [attr.aria-selected]="active()"
         [class.on]="active()"
         (click)="triggerAction()"
       >
@@ -90,6 +106,8 @@ import { NIcon } from '../icon/icon.component.js';
   ],
 })
 export class NCommandPaletteItem {
+  readonly id = `n-command-palette-item-${inject(APP_ID)}-${++inject(COMMAND_PALETTE_ITEM_IDS).next}`;
+
   readonly value = input.required<string>();
   readonly label = input.required<string>();
   readonly description = input<string | undefined>(undefined);

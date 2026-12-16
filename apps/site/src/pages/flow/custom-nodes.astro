@@ -1,0 +1,127 @@
+---
+import DocPageLayout, { type TocItem } from '../../components/DocPageLayout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'component-nodes', label: 'Component-Based Nodes (nodeTypes)' },
+  { id: 'template-nodes', label: 'Inline ng-template Nodes' },
+  { id: 'interactive-controls', label: 'Forms & Controls Inside Nodes' },
+  { id: 'dynamic-sizing', label: 'Dynamic Sizing & ResizeObserver' },
+];
+
+const componentNodeCode = `import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { NFlowHandleComponent, injectNFlowNode } from '@neuralangular/angular-flow';
+import { NBadge, NIcon, NStatusDot, type NStatusDotStatus } from '@neuralangular/angular-ui';
+
+export interface AgentNodeData extends Record<string, unknown> {
+  title: string;
+  model: string;
+  status: NStatusDotStatus;
+}
+
+@Component({
+  selector: 'app-agent-node',
+  standalone: true,
+  imports: [NFlowHandleComponent, NBadge, NIcon, NStatusDot],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: \`
+    <div class="agent-card" [class.is-selected]="ctx.selected()">
+      <n-flow-handle type="target" position="left" id="in" label="Input" />
+
+      <div class="agent-card__head">
+        <n-icon name="sparkles" size="sm" />
+        <strong>{{ ctx.data().title }}</strong>
+        <n-status-dot [status]="ctx.data().status" />
+      </div>
+
+      <n-badge variant="primary">{{ ctx.data().model }}</n-badge>
+
+      <n-flow-handle type="source" position="right" id="rag" label="RAG Branch" />
+      <n-flow-handle type="source" position="bottom" id="tools" label="Tool Call" />
+    </div>
+  \`,
+})
+export class AgentNodeComponent {
+  // Reactive Signals: ctx.node(), ctx.data(), ctx.selected(), ctx.dragging()
+  protected readonly ctx = injectNFlowNode<AgentNodeData>();
+}`;
+
+const registerCode = `readonly nodeTypes: NFlowNodeTypes = {
+  agent: AgentNodeComponent,
+};
+
+// In template:
+// <n-flow [(nodes)]="nodes" [(edges)]="edges" [nodeTypes]="nodeTypes" />`;
+
+const templateNodeCode = `<n-flow [(nodes)]="nodes" [(edges)]="edges">
+  <ng-template nFlowNodeTemplate="prompt" let-node let-selected="selected">
+    <div class="prompt-card" [class.is-selected]="selected">
+      <strong>{{ node.data['title'] }}</strong>
+      <textarea
+        data-nf-nodrag="true"
+        placeholder="Refine your system prompt..."
+      ></textarea>
+      <n-flow-handle type="source" position="right" id="out" />
+    </div>
+  </ng-template>
+</n-flow>`;
+---
+
+<DocPageLayout
+  title="Custom Angular Nodes — Neural Flow | Neural Angular"
+  description="Build rich interactive Angular 22 standalone components inside Neural Flow nodes with injectNFlowNode(), nFlowNodeTemplate, and @neuralangular/angular-ui."
+  pathname="/flow/custom-nodes"
+  sourcePath="flow/custom-nodes.astro"
+  sidebar="flow"
+  sectionLabel="Neural Flow"
+  eyebrow="Learn · Custom Nodes"
+  headline="Real Angular components inside every node"
+  lede="Embed Reactive Forms, Gemini prompt inputs, dropdowns, badges, charts, or full Neural UI cards directly inside your graph—with zero imperative bridges."
+  packageName={ecosystemMeta.flow.name}
+  packageVersion={ecosystemMeta.flow.version}
+  toc={toc}
+  prev={{ href: '/flow/learn', label: 'Quick Start', eyebrow: 'Previous guide' }}
+  next={{ href: '/flow/paths-handles', label: 'Paths & Magnetic Handles', eyebrow: 'Next guide' }}
+>
+  <section class="doc-section" id="component-nodes">
+    <h2>Component-Based Nodes (<code>nodeTypes</code>)</h2>
+    <p>
+      Register any standalone Angular component under a string key in <code>[nodeTypes]</code>. Inside the component,
+      call <code>injectNFlowNode&lt;TData&gt;()</code> to access reactive signals for <code>node()</code>,{' '}
+      <code>data()</code>, <code>selected()</code>, and <code>dragging()</code>, plus <code>injectNFlow()</code> to
+      update node data or control the viewport.
+    </p>
+    <CodeBlock title="agent-node.component.ts" lang="typescript" code={componentNodeCode} />
+    <CodeBlock title="Registering nodeTypes" lang="typescript" code={registerCode} />
+  </section>
+
+  <section class="doc-section" id="template-nodes">
+    <h2>Inline <code>ng-template</code> Nodes</h2>
+    <p>
+      For fast prototypes or domain-specific layouts, project an <code>ng-template</code> with the{' '}
+      <code>nFlowNodeTemplate</code> directive directly inside <code>&lt;n-flow&gt;</code>. Use <code>'*'</code> as a
+      wildcard fallback template for all node types.
+    </p>
+    <CodeBlock title="Inline template node" lang="html" code={templateNodeCode} />
+  </section>
+
+  <section class="doc-section" id="interactive-controls">
+    <h2>Forms &amp; Controls Inside Nodes</h2>
+    <p>
+      <code>NFlowNodeWrapperComponent</code> automatically ignores pointer-drag initiation on native interactive
+      elements (<code>input</code>, <code>textarea</code>, <code>select</code>, <code>button</code>, <code>a</code>,{' '}
+      <code>[contenteditable="true"]</code>, and <code>.nf-handle</code>). For custom interactive regions (like sliders
+      or drag-to-scrub widgets), simply add <code>data-nf-nodrag="true"</code>.
+    </p>
+  </section>
+
+  <section class="doc-section" id="dynamic-sizing">
+    <h2>Dynamic Sizing &amp; <code>ResizeObserver</code></h2>
+    <p>
+      When a custom Angular node expands (for example, opening an accordion, showing streamed tokens, or adding dynamic
+      output ports), Neural Flow automatically re-measures the node and every child <code>&lt;n-flow-handle&gt;</code>{' '}
+      via an SSR-safe <code>ResizeObserver</code>, keeping all connected SVG edges glued pixel-perfect to their ports.
+    </p>
+  </section>
+</DocPageLayout>

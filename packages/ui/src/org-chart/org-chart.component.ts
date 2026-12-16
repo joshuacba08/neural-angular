@@ -195,7 +195,7 @@ export class NOrgChartNodeComponent {
 
       .nn-org-role {
         font-size: 9.5px;
-        color: var(--n-text-3, rgba(255, 255, 255, 0.34));
+        color: var(--n-text-3);
         margin-top: 2px;
         font-family: var(--n-font-mono, 'JetBrains Mono', monospace);
       }

@@ -14,6 +14,8 @@
     "storybook": "nx run @neural/angular-ui:storybook",
     "ssr:build": "nx run @neural/angular-ssr:build",
     "ssr:example": "nx run angular-ssr:build",
+    "flow:build": "nx run @neural/angular-flow:build",
+    "flow:test": "nx run @neural/angular-flow:test",
     "adapters:build": "nx run @neural/angular-adapters:build",
     "vercel:build": "nx run angular-ssr:vercel-build",
     "vercel:check": "nx run angular-ssr:vercel-check",

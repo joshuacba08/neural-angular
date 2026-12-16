@@ -134,6 +134,20 @@ export const Compact: Story = {
   },
 };
 
+export const Alternate: Story = {
+  render: (args) => ({
+    props: args,
+    template: `
+      <n-timeline [align]="align" style="max-width: 640px">
+        <n-timeline-item title="Import" description="Source file added." time="21:08" icon="check" status="success" timeAlign="inline" />
+        <n-timeline-item title="Upscale" description="Frames processed on GPU 0." time="21:12" icon="sparkles" status="running" timeAlign="inline" />
+        <n-timeline-item title="Export" description="Waiting for upscale." time="21:30" status="pending" timeAlign="inline" />
+      </n-timeline>
+    `,
+  }),
+  args: { align: 'alternate' },
+};
+
 export const Playground: Story = {
   ...ActivityFeed,
 };

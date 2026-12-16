@@ -1,7 +1,17 @@
-import { Component, input, OnInit, output, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  Injector,
+  input,
+  OnInit,
+  output,
+  signal,
+} from '@angular/core';
 
 import { NBadge } from '../badge/badge.component.js';
 import { NIcon } from '../icon/icon.component.js';
+import { handleMenuKeydown, menuTabStop } from '../menu/menu-keyboard.js';
 import type { NMenuItem } from '../menu/menu.types.js';
 
 @Component({
@@ -9,7 +19,8 @@ import type { NMenuItem } from '../menu/menu.types.js';
   standalone: true,
   imports: [NIcon, NBadge],
   host: {
-    '(keydown.escape)': 'openIndex.set(null)',
+    '(keydown)': 'onKeydown($event)',
+    '(focusout)': 'onFocusOut($event)',
   },
   template: `
     <nav class="n-menubar" [attr.aria-label]="ariaLabel()">
@@ -26,6 +37,8 @@ import type { NMenuItem } from '../menu/menu.types.js';
                 [class.n-menubar__trigger--active]="item.active"
                 [href]="item.url"
                 role="menuitem"
+                [attr.tabindex]="item === tabStop() ? 0 : -1"
+                (focus)="focusedItem.set(item)"
                 (click)="activate($event, item, idx)"
               >
                 @if (item.icon) {
@@ -43,6 +56,8 @@ import type { NMenuItem } from '../menu/menu.types.js';
                 [class.n-menubar__trigger--active]="item.active || openIndex() === idx"
                 [disabled]="item.disabled"
                 role="menuitem"
+                [attr.tabindex]="item === tabStop() ? 0 : -1"
+                (focus)="focusedItem.set(item)"
                 [attr.aria-haspopup]="item.items?.length ? 'menu' : null"
                 [attr.aria-expanded]="item.items?.length ? openIndex() === idx : null"
                 (click)="activate($event, item, idx)"
@@ -61,7 +76,7 @@ import type { NMenuItem } from '../menu/menu.types.js';
             }
 
             @if (item.items?.length && openIndex() === idx) {
-              <ul class="n-menubar__dropdown" role="menu">
+              <ul class="n-menubar__dropdown" role="menu" [attr.aria-label]="item.label || null">
                 @for (sub of item.items; track $index) {
                   @if (sub.separator) {
                     <li class="n-menubar__sep" role="separator"></li>
@@ -73,6 +88,7 @@ import type { NMenuItem } from '../menu/menu.types.js';
                         [class.n-menubar__subitem--danger]="sub.danger"
                         [disabled]="sub.disabled"
                         role="menuitem"
+                        tabindex="-1"
                         (click)="activateChild($event, sub)"
                       >
                         @if (sub.icon) {
@@ -221,7 +237,8 @@ import type { NMenuItem } from '../menu/menu.types.js';
           color var(--n-transition-fast);
       }
 
-      .n-menubar__subitem:hover:not(:disabled) {
+      .n-menubar__subitem:hover:not(:disabled),
+      .n-menubar__subitem:focus-visible {
         background: rgba(255, 255, 255, 0.06);
         color: var(--n-text-1);
       }
@@ -256,10 +273,27 @@ export class NMenubar implements OnInit {
 
   readonly openIndex = signal<number | null>(null);
 
+  private readonly injector = inject(Injector);
+  protected readonly focusedItem = signal<NMenuItem | null>(null);
+  protected readonly tabStop = computed(() =>
+    menuTabStop(this.model(), this.focusedItem()),
+  );
+
   ngOnInit(): void {
     const initial = this.initialOpenIndex();
     if (initial !== null) {
       this.openIndex.set(initial);
+    }
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    handleMenuKeydown(event, this.injector);
+  }
+
+  protected onFocusOut(event: FocusEvent): void {
+    const next = event.relatedTarget as Node | null;
+    if (next && !(event.currentTarget as HTMLElement).contains(next)) {
+      this.openIndex.set(null);
     }
   }
 

@@ -1,0 +1,140 @@
+---
+import DocPageLayout, { type TocItem } from '../../components/DocPageLayout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import FlowTopologyVisual from '../../components/FlowTopologyVisual.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'install', label: 'Installation & Styles' },
+  { id: 'first-graph', label: 'Your First Interactive Canvas' },
+  { id: 'two-way-signals', label: 'Two-Way Signals Binding' },
+  { id: 'shortcuts', label: 'Viewport & Keyboard Shortcuts' },
+];
+
+const installCode = `pnpm add @neuralangular/angular-flow`;
+
+const stylesCode = `/* styles.css — inherits --n-* design tokens automatically with standalone fallbacks */
+@import '@neuralangular/angular-flow/styles';`;
+
+const firstGraphCode = `import { Component, signal } from '@angular/core';
+import {
+  NFlowBackgroundComponent,
+  NFlowComponent,
+  NFlowControlsComponent,
+  NFlowMiniMapComponent,
+  NFlowPanelComponent,
+  type NFlowEdge,
+  type NFlowNode,
+} from '@neuralangular/angular-flow';
+
+@Component({
+  selector: 'app-workflow-canvas',
+  standalone: true,
+  imports: [
+    NFlowComponent,
+    NFlowBackgroundComponent,
+    NFlowControlsComponent,
+    NFlowMiniMapComponent,
+    NFlowPanelComponent,
+  ],
+  template: \`
+    <div style="height: 580px">
+      <n-flow
+        [(nodes)]="nodes"
+        [(edges)]="edges"
+        [defaultEdgeOptions]="{
+          type: 'smoothstep',
+          animation: 'both',
+          markerEnd: 'arrowclosed'
+        }"
+        [connectionRadius]="42"
+        [fitViewOnInit]="true"
+      >
+        <n-flow-background variant="dots" [gap]="22" />
+        <n-flow-controls position="bottom-left" />
+        <n-flow-minimap position="bottom-right" />
+        <n-flow-panel position="top-left">
+          <span>{{ nodes().length }} nodes · {{ edges().length }} edges</span>
+        </n-flow-panel>
+      </n-flow>
+    </div>
+  \`,
+})
+export class WorkflowCanvasComponent {
+  readonly nodes = signal<NFlowNode[]>([
+    { id: '1', type: 'input', position: { x: 40, y: 140 }, data: { label: 'Trigger' } },
+    { id: '2', type: 'default', position: { x: 340, y: 140 }, data: { label: 'AI Agent' } },
+    { id: '3', type: 'output', position: { x: 640, y: 140 }, data: { label: 'Output' } },
+  ]);
+
+  readonly edges = signal<NFlowEdge[]>([
+    { id: 'e1-2', source: '1', target: '2', label: 'prompt' },
+    { id: 'e2-3', source: '2', target: '3', label: 'response' },
+  ]);
+}`;
+---
+
+<DocPageLayout
+  title="Quick Start — Neural Flow | Neural Angular"
+  description="Install @neuralangular/angular-flow and build your first interactive node-based workflow canvas in Angular 22 with Signals."
+  pathname="/flow/learn"
+  sourcePath="flow/learn.astro"
+  sidebar="flow"
+  sectionLabel="Neural Flow"
+  eyebrow="Learn · Quick Start"
+  headline="Build your first flow in 2 minutes"
+  lede="Zero external graph dependencies, native Angular 22 Signals, and SSR-safe by default. Bind nodes and edges directly with model() two-way binding."
+  packageName={ecosystemMeta.flow.name}
+  packageVersion={ecosystemMeta.flow.version}
+  installCommand={`pnpm add ${ecosystemMeta.flow.name}`}
+  toc={toc}
+  prev={{ href: '/flow', label: 'Neural Flow Hub', eyebrow: 'Overview' }}
+  next={{ href: '/flow/custom-nodes', label: 'Custom Angular Nodes', eyebrow: 'Next guide' }}
+>
+  <div slot="hero-visual" style="width: 100%; display: flex;">
+    <FlowTopologyVisual label="QUICK START · SIGNALS CANVAS" />
+  </div>
+
+  <section class="doc-section" id="install">
+    <h2>Installation &amp; Styles</h2>
+    <p>
+      <code>@neuralangular/angular-flow</code> requires only <code>@angular/core</code> and <code>@angular/common</code>
+      (<code>{ecosystemMeta.flow.angularRange}</code>). It works completely standalone or paired with{' '}
+      <code>@neuralangular/angular-ui</code>.
+    </p>
+    <CodeBlock title="Terminal" lang="bash" code={installCode} />
+    <CodeBlock title="src/styles.css" lang="css" code={stylesCode} />
+  </section>
+
+  <section class="doc-section" id="first-graph">
+    <h2>Your First Interactive Canvas</h2>
+    <p>
+      Give the container an explicit height and compose built-in overlays (<code>&lt;n-flow-background&gt;</code>,{' '}
+      <code>&lt;n-flow-controls&gt;</code>, <code>&lt;n-flow-minimap&gt;</code>, <code>&lt;n-flow-panel&gt;</code>)
+      directly inside <code>&lt;n-flow&gt;</code>.
+    </p>
+    <CodeBlock title="workflow-canvas.component.ts" lang="typescript" code={firstGraphCode} />
+  </section>
+
+  <section class="doc-section" id="two-way-signals">
+    <h2>Two-Way Signals Binding</h2>
+    <p>
+      <code>&lt;n-flow&gt;</code> exposes Angular <code>model()</code> inputs for <code>nodes</code> and <code>edges</code>.
+      When a user drags nodes, connects two handles magnetically, selects elements, or presses <code>Delete</code>, your
+      signals update immutably without manual boilerplate. Set <code>[autoConnect]="false"</code> if you want full manual
+      control over <code>(connect)</code>.
+    </p>
+  </section>
+
+  <section class="doc-section" id="shortcuts">
+    <h2>Viewport &amp; Keyboard Shortcuts</h2>
+    <ul class="doc-list">
+      <li><strong>Mouse Wheel / Trackpad Pinch</strong>: Smooth zoom anchored at the cursor position.</li>
+      <li><strong>Drag Background</strong>: Pan the infinite viewport.</li>
+      <li><strong>Shift + Drag Background</strong>: Marquee box multi-selection.</li>
+      <li><strong>Shift + Click / Ctrl + Click</strong>: Additive selection for moving multiple nodes in lockstep.</li>
+      <li><strong>Delete / Backspace</strong>: Delete selected nodes and their connected edges.</li>
+      <li><strong>Ctrl/Cmd + A · + / - / 0 · Escape</strong>: Select all, zoom/fit view, or cancel active connection.</li>
+    </ul>
+  </section>
+</DocPageLayout>

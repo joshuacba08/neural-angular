@@ -1,0 +1,485 @@
+/* ============================================================================
+ * Neural Flow Hub (/flow) — AI-Era Landing Styles
+ * Uses official .ngd-shell + .ngd-content-pane + SiteFooter variant="embedded".
+ * ============================================================================ */
+
+.fl-wrap {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 36px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 56px;
+}
+
+@media (max-width: 768px) {
+  .fl-wrap {
+    padding: 20px 16px 40px;
+    gap: 40px;
+  }
+}
+
+/* Hero Split */
+.fl-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 28px;
+  align-items: center;
+  padding: 32px;
+  border-radius: 24px;
+  border: 1px solid var(--ed-border, rgba(255, 255, 255, 0.1));
+  background:
+    radial-gradient(circle at 82% 20%, rgba(123, 92, 246, 0.22), transparent 46%),
+    radial-gradient(circle at 18% 85%, rgba(66, 133, 244, 0.16), transparent 45%),
+    var(--ed-surface, #11111d);
+}
+
+@media (max-width: 960px) {
+  .fl-hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 22px;
+  }
+}
+
+.fl-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: var(--ed-mono, 'JetBrains Mono', monospace);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #8ab4f8;
+  background: rgba(66, 133, 244, 0.14);
+  border: 1px solid rgba(102, 157, 246, 0.3);
+}
+
+.fl-hero h1 {
+  margin: 14px 0 12px;
+  font-size: clamp(2rem, 3.4vw, 3rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--ed-text, #f5f5fa);
+}
+
+.fl-hero p {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.6;
+  color: var(--ed-text-muted, rgba(255, 255, 255, 0.68));
+}
+
+.fl-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.fl-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 140ms ease, background 140ms ease, border-color 140ms ease;
+}
+
+.fl-btn:hover {
+  transform: translateY(-1px);
+}
+
+.fl-btn--primary {
+  background: linear-gradient(135deg, #4285f4 0%, #7b5cf6 55%, #d946ef 100%);
+  color: #ffffff;
+}
+
+.fl-btn--ghost {
+  border: 1px solid var(--ed-border-strong, rgba(255, 255, 255, 0.18));
+  color: var(--ed-text, #f1f1f5);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.fl-btn--ghost:hover {
+  border-color: #669df6;
+}
+
+.fl-install-pill {
+  margin-top: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--ed-border, rgba(255, 255, 255, 0.1));
+  background: rgba(6, 6, 14, 0.65);
+  font-family: var(--ed-mono, 'JetBrains Mono', monospace);
+  font-size: 12px;
+  color: #a5b4fc;
+}
+
+/* Live Interactive Hero Canvas */
+.fl-live-stage {
+  position: relative;
+  height: 360px;
+  border-radius: 18px;
+  border: 1px solid rgba(138, 180, 248, 0.22);
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.13) 1px, transparent 1px) 0 0 / 20px 20px,
+    #070712;
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+}
+
+.fl-live-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-family: var(--ed-mono, monospace);
+  color: #a5f3fc;
+  background: rgba(10, 10, 22, 0.85);
+  border: 1px solid rgba(102, 157, 246, 0.25);
+}
+
+.fl-live-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.fl-live-node {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 158px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(18, 18, 34, 0.94);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+  cursor: grab;
+  z-index: 2;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.fl-live-node:hover {
+  border-color: #669df6;
+}
+
+.fl-live-node.is-dragging {
+  cursor: grabbing;
+  border-color: #d946ef;
+  box-shadow: 0 0 0 2px rgba(217, 70, 239, 0.35), 0 16px 32px rgba(0, 0, 0, 0.65);
+  z-index: 5;
+}
+
+.fl-live-node__kicker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--ed-mono, monospace);
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #8ab4f8;
+}
+
+.fl-live-node__title {
+  display: block;
+  margin-top: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #f8fafc;
+}
+
+.fl-live-node__sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.fl-live-port {
+  position: absolute;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #141426;
+  border: 2px solid #669df6;
+  transform: translateY(-50%);
+}
+
+.fl-live-port--left {
+  left: -5px;
+  border-color: #a78bfa;
+}
+
+.fl-live-port--right {
+  right: -5px;
+  border-color: #58d68d;
+}
+
+.fl-live-controls {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  z-index: 4;
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 8px;
+  background: rgba(15, 15, 28, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.fl-live-controls button {
+  padding: 4px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #e2e8f0;
+  font-family: var(--ed-mono, monospace);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.fl-live-controls button:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* "What you can build" Showcase Panel */
+.fl-showcase {
+  padding: 32px;
+  border-radius: 24px;
+  border: 1px solid var(--ed-border, rgba(255, 255, 255, 0.1));
+  background:
+    radial-gradient(circle at 90% 10%, rgba(217, 70, 239, 0.16), transparent 40%),
+    radial-gradient(circle at 10% 90%, rgba(66, 133, 244, 0.14), transparent 40%),
+    #0c0c16;
+}
+
+.fl-showcase-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.fl-showcase-kicker {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #e879f9;
+  margin-bottom: 6px;
+}
+
+.fl-showcase-head h2 {
+  margin: 0;
+  font-size: clamp(1.6rem, 2.6vw, 2.3rem);
+  letter-spacing: -0.025em;
+  color: #f8fafc;
+}
+
+.fl-showcase-head p {
+  margin: 0;
+  max-width: 390px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.fl-usecase-stage {
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.1) 1px, transparent 1px) 0 0 / 20px 20px,
+    #070710;
+  padding: 20px;
+  overflow-x: auto;
+}
+
+.fl-usecase-panel {
+  display: none;
+}
+
+.fl-usecase-panel.is-active {
+  display: block;
+}
+
+.fl-usecase-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 20px;
+}
+
+@media (max-width: 780px) {
+  .fl-usecase-tabs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.fl-usecase-tab {
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.02);
+  color: rgba(255, 255, 255, 0.65);
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+}
+
+.fl-usecase-tab strong {
+  display: block;
+  font-size: 14px;
+  color: #f8fafc;
+  margin-bottom: 4px;
+}
+
+.fl-usecase-tab span {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.fl-usecase-tab.is-active {
+  border-color: rgba(232, 121, 249, 0.55);
+  background: linear-gradient(135deg, rgba(123, 92, 246, 0.14), rgba(217, 70, 239, 0.08));
+  color: rgba(255, 255, 255, 0.88);
+}
+
+/* Connected Zig-Zag Storytelling */
+.fl-story {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.fl-story-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 32px;
+  align-items: center;
+}
+
+.fl-story-row--reverse {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+}
+
+@media (max-width: 900px) {
+  .fl-story-row,
+  .fl-story-row--reverse {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.fl-story-copy h3 {
+  margin: 0 0 10px;
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+  letter-spacing: -0.025em;
+  color: var(--ed-text, #f5f5fa);
+}
+
+.fl-story-copy p {
+  margin: 0 0 18px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ed-text-muted, rgba(255, 255, 255, 0.68));
+}
+
+.fl-story-card {
+  position: relative;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.1) 1px, transparent 1px) 0 0 / 20px 20px,
+    #090913;
+  padding: 20px;
+  min-height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fl-connector-bridge {
+  width: 100%;
+  height: 58px;
+  display: block;
+}
+
+@media (max-width: 900px) {
+  .fl-connector-bridge {
+    height: 32px;
+  }
+}
+
+/* AI-Era Pillars Banner */
+.fl-pillars {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 860px) {
+  .fl-pillars {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.fl-pillar-card {
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid var(--ed-border, rgba(255, 255, 255, 0.1));
+  background: var(--ed-surface, #11111d);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 140ms ease, transform 140ms ease;
+}
+
+.fl-pillar-card:hover {
+  border-color: #669df6;
+  transform: translateY(-2px);
+}
+
+.fl-pillar-card span {
+  display: inline-block;
+  font-family: var(--ed-mono, monospace);
+  font-size: 11px;
+  color: #8ab4f8;
+  margin-bottom: 8px;
+}
+
+.fl-pillar-card h4 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  color: var(--ed-text, #f8fafc);
+}
+
+.fl-pillar-card p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ed-text-muted, rgba(255, 255, 255, 0.65));
+}

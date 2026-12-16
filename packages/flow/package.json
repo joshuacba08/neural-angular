@@ -1,0 +1,54 @@
+{
+  "name": "@neuralangular/angular-flow",
+  "version": "0.0.1",
+  "description": "Angular-first node-based workflow and graph editor powered by Signals and a zero-dependency geometry engine.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Neural Angular Contributors",
+  "homepage": "https://github.com/joshuacba08/neural-angular",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/joshuacba08/neural-angular.git",
+    "directory": "packages/flow"
+  },
+  "bugs": {
+    "url": "https://github.com/joshuacba08/neural-angular/issues"
+  },
+  "keywords": [
+    "angular",
+    "flow",
+    "workflow",
+    "node-editor",
+    "graph",
+    "diagram",
+    "signals",
+    "neural"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "dist/fesm2022",
+    "dist/types",
+    "src/styles",
+    "README.md"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/types/neuralangular-angular-flow.d.ts",
+      "default": "./dist/fesm2022/neuralangular-angular-flow.mjs"
+    },
+    "./core": {
+      "types": "./dist/types/neuralangular-angular-flow-core.d.ts",
+      "default": "./dist/fesm2022/neuralangular-angular-flow-core.mjs"
+    },
+    "./styles": "./src/styles/neural-flow.css"
+  },
+  "peerDependencies": {
+    "@angular/common": "^21.0.0 || ^22.0.0",
+    "@angular/core": "^21.0.0 || ^22.0.0"
+  }
+}

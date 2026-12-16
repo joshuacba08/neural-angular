@@ -1,0 +1,126 @@
+---
+interface Props {
+  label?: string;
+}
+
+const { label = 'FIG 02 · MAGNETIC NODE GRAPH & SVG PATH ENGINE' } = Astro.props;
+---
+
+<div class="ed-sci-canvas">
+  <div class="ed-sci-canvas-head">
+    <span>{label}</span>
+    <span>ZERO-DEP · SIGNALS · 60FPS</span>
+  </div>
+
+  <svg
+    class="ed-sci-svg"
+    viewBox="0 0 520 220"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    role="img"
+    aria-label="Neural Flow node-based workflow graph with animated Bezier connectors and magnetic handle snapping"
+  >
+    <defs>
+      <pattern id="nf-sci-dots" width="18" height="18" patternUnits="userSpaceOnUse">
+        <circle cx="2" cy="2" r="1" fill="rgba(255,255,255,0.11)" />
+      </pattern>
+      <marker
+        id="nf-sci-arrow"
+        viewBox="-10 -6 12 12"
+        refX="0"
+        refY="0"
+        markerWidth="10"
+        markerHeight="10"
+        orient="auto"
+      >
+        <polyline points="-8,-4 0,0 -8,4 -8,-4" fill="#6fa4ff" />
+      </marker>
+      <marker
+        id="nf-sci-arrow-green"
+        viewBox="-10 -6 12 12"
+        refX="0"
+        refY="0"
+        markerWidth="10"
+        markerHeight="10"
+        orient="auto"
+      >
+        <polyline points="-8,-4 0,0 -8,4 -8,-4" fill="#58d68d" />
+      </marker>
+    </defs>
+
+    <!-- Subtle canvas grid -->
+    <rect x="12" y="10" width="496" height="196" rx="10" fill="url(#nf-sci-dots)" />
+
+    <!-- Animated SVG Connectors -->
+    <path
+      id="nf-edge-1"
+      d="M 118 108 C 148 108, 152 108, 182 108"
+      stroke="#6fa4ff"
+      stroke-opacity="0.82"
+      stroke-width="2"
+      marker-end="url(#nf-sci-arrow)"
+      class="ed-flow-dash"
+    />
+    <path
+      id="nf-edge-2"
+      d="M 294 94 L 318 94 Q 326 94 326 86 L 326 62 Q 326 54 334 54 L 372 54"
+      stroke="#8f7bff"
+      stroke-opacity="0.82"
+      stroke-width="2"
+      marker-end="url(#nf-sci-arrow)"
+      class="ed-flow-dash"
+    />
+    <path
+      id="nf-edge-3"
+      d="M 294 124 L 318 124 Q 326 124 326 132 L 326 154 Q 326 162 334 162 L 372 162"
+      stroke="#58d68d"
+      stroke-opacity="0.88"
+      stroke-width="2.2"
+      marker-end="url(#nf-sci-arrow-green)"
+    />
+
+    <!-- Travelling energy pulses -->
+    <circle r="3.4" fill="#6fa4ff">
+      <animateMotion dur="2s" repeatCount="indefinite" path="M 118 108 C 148 108, 152 108, 182 108" />
+    </circle>
+    <circle r="3.4" fill="#b7a7ff">
+      <animateMotion dur="2.4s" repeatCount="indefinite" path="M 294 94 L 318 94 Q 326 94 326 86 L 326 62 Q 326 54 334 54 L 372 54" />
+    </circle>
+    <circle r="3.6" fill="#58d68d">
+      <animateMotion dur="2.2s" repeatCount="indefinite" path="M 294 124 L 318 124 Q 326 124 326 132 L 326 154 Q 326 162 334 162 L 372 162" />
+    </circle>
+
+    <!-- Node 1: Trigger -->
+    <rect x="24" y="78" width="94" height="60" rx="11" fill="#181826" stroke="rgba(111,164,255,0.55)" stroke-width="1.2" />
+    <text x="34" y="99" fill="#6fa4ff" font-family="JetBrains Mono, monospace" font-size="8.5">TRIGGER</text>
+    <text x="34" y="116" fill="#f1f1f5" font-family="JetBrains Mono, monospace" font-size="9.5">Prompt In</text>
+    <text x="34" y="129" fill="#a5a5b6" font-family="JetBrains Mono, monospace" font-size="7.5">12ms · ready</text>
+    <circle cx="118" cy="108" r="4.5" fill="#181826" stroke="#6fa4ff" stroke-width="1.8" />
+
+    <!-- Node 2: Multi-Port Router -->
+    <rect x="182" y="66" width="112" height="84" rx="12" fill="#1d1a2e" stroke="#8f7bff" stroke-width="1.4" />
+    <text x="193" y="85" fill="#b7a7ff" font-family="JetBrains Mono, monospace" font-size="8.5">ROUTER NODE</text>
+    <text x="193" y="102" fill="#f1f1f5" font-family="JetBrains Mono, monospace" font-size="9.5">Intent Split</text>
+    <text x="246" y="97" fill="#a5a5b6" font-family="JetBrains Mono, monospace" font-size="7.5">rag</text>
+    <text x="240" y="127" fill="#a5a5b6" font-family="JetBrains Mono, monospace" font-size="7.5">tools</text>
+    <circle cx="182" cy="108" r="4.5" fill="#1d1a2e" stroke="#b7a7ff" stroke-width="1.8" />
+    <circle cx="294" cy="94" r="4.5" fill="#1d1a2e" stroke="#6fa4ff" stroke-width="1.8" />
+    <circle cx="294" cy="124" r="4.5" fill="#1d1a2e" stroke="#58d68d" stroke-width="1.8" />
+
+    <!-- Node 3: RAG Agent -->
+    <rect x="372" y="26" width="122" height="56" rx="11" fill="#181826" stroke="rgba(143,123,255,0.5)" stroke-width="1.2" />
+    <text x="384" y="45" fill="#b7a7ff" font-family="JetBrains Mono, monospace" font-size="8">CUSTOM ANGULAR NODE</text>
+    <text x="384" y="62" fill="#f1f1f5" font-family="JetBrains Mono, monospace" font-size="9.5">Vector RAG</text>
+    <text x="384" y="74" fill="#a5a5b6" font-family="JetBrains Mono, monospace" font-size="7.5">smoothstep · pulse</text>
+    <circle cx="372" cy="54" r="4.5" fill="#181826" stroke="#b7a7ff" stroke-width="1.8" />
+
+    <!-- Node 4: Magnetic Snap Target -->
+    <rect x="372" y="134" width="122" height="56" rx="11" fill="#13211b" stroke="rgba(88,214,141,0.65)" stroke-width="1.4" />
+    <text x="384" y="153" fill="#58d68d" font-family="JetBrains Mono, monospace" font-size="8">MAGNETIC SNAP ✓</text>
+    <text x="384" y="170" fill="#f1f1f5" font-family="JetBrains Mono, monospace" font-size="9.5">Tool Runner</text>
+    <text x="384" y="182" fill="#a5a5b6" font-family="JetBrains Mono, monospace" font-size="7.5">radius=42px · valid</text>
+    <!-- Magnetic snap halo -->
+    <circle cx="372" cy="162" r="11" fill="none" stroke="#58d68d" stroke-width="1.6" stroke-opacity="0.7" class="ed-pulse-dot" />
+    <circle cx="372" cy="162" r="4.8" fill="#58d68d" stroke="#ffffff" stroke-width="1.6" />
+  </svg>
+</div>

@@ -19,6 +19,7 @@ function readWorkspacePackage(relativePath: string): PackageJsonShape {
 const uiPkg = readWorkspacePackage('../../packages/ui/package.json');
 const ssrPkg = readWorkspacePackage('../../packages/ssr/package.json');
 const adaptersPkg = readWorkspacePackage('../../packages/adapters/package.json');
+const flowPkg = readWorkspacePackage('../../packages/flow/package.json');
 
 const uiIndexContent = readFileSync(
   resolve(process.cwd(), '../../packages/ui/src/index.ts'),
@@ -41,6 +42,10 @@ const adaptersEntryPoints = Object.keys(adaptersPkg.exports ?? {}).filter(
 );
 
 const adaptersBinCommands = Object.keys(adaptersPkg.bin ?? {});
+
+const flowEntryPoints = Object.keys(flowPkg.exports ?? {}).filter(
+  (entry) => entry !== './package.json',
+);
 
 export const ecosystemMeta = {
   ui: {
@@ -78,6 +83,17 @@ export const ecosystemMeta = {
     entryPointCount: adaptersEntryPoints.length,
     cliCommands: adaptersBinCommands,
     cliCommandCount: adaptersBinCommands.length,
+  },
+  flow: {
+    name: flowPkg.name,
+    version: flowPkg.version,
+    description:
+      flowPkg.description ??
+      'Angular-first node-based workflow and graph editor powered by Signals and a zero-dependency geometry engine.',
+    angularRange: flowPkg.peerDependencies?.['@angular/core'] ?? '^21.0.0 || ^22.0.0',
+    nodeRange: flowPkg.engines?.node ?? '>=20',
+    entryPoints: flowEntryPoints,
+    entryPointCount: flowEntryPoints.length,
   },
 };
 

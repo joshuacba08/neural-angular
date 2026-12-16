@@ -31,7 +31,9 @@ import { NSpeedDialItem } from './speed-dial-item.component.js';
       </div>
 
       <button
+        type="button"
         class="n-speed-dial__btn"
+        [attr.aria-label]="ariaLabel()"
         [class.n-speed-dial__btn--primary]="buttonVariant() === 'primary'"
         [class.n-speed-dial__btn--gemini]="buttonVariant() === 'gemini'"
         [class.n-speed-dial__btn--secondary]="buttonVariant() === 'secondary'"
@@ -176,6 +178,8 @@ export class NSpeedDial implements AfterContentInit {
   readonly direction = input<'up' | 'down' | 'left' | 'right'>('up');
   readonly radius = input(80, { transform: numberAttribute });
   readonly stagger = input(80, { transform: numberAttribute });
+
+  readonly ariaLabel = input('Quick actions');
 
   readonly open = model(false);
 

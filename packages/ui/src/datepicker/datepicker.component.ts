@@ -258,7 +258,7 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
 
       .n-datepicker__grid-label {
         font-size: 9px;
-        color: var(--n-text-4);
+        color: var(--n-text-3);
         padding: 3px 0;
         font-family: var(--n-font-mono);
         text-transform: uppercase;
@@ -294,7 +294,7 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
       }
 
       .dp-day--muted {
-        color: var(--n-text-4);
+        color: var(--n-text-3);
         opacity: 0.5;
       }
 

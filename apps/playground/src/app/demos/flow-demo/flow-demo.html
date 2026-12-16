@@ -1,0 +1,120 @@
+<section class="flow-demo">
+  <header class="flow-demo__toolbar">
+    <div class="flow-demo__group">
+      <span class="flow-demo__label">Path</span>
+      <div class="flow-demo__pills">
+        @for (type of edgeTypes; track type) {
+          <button
+            type="button"
+            class="flow-demo__pill"
+            [class.flow-demo__pill--active]="edgeType() === type"
+            (click)="edgeType.set(type)"
+          >
+            {{ type }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="flow-demo__group">
+      <span class="flow-demo__label">Animación</span>
+      <div class="flow-demo__pills">
+        @for (mode of animations; track mode) {
+          <button
+            type="button"
+            class="flow-demo__pill"
+            [class.flow-demo__pill--active]="animation() === mode"
+            (click)="animation.set(mode)"
+          >
+            {{ mode }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="flow-demo__group">
+      <span class="flow-demo__label">Grid</span>
+      <div class="flow-demo__pills">
+        @for (variant of bgVariants; track variant) {
+          <button
+            type="button"
+            class="flow-demo__pill"
+            [class.flow-demo__pill--active]="bgVariant() === variant"
+            (click)="bgVariant.set(variant)"
+          >
+            {{ variant }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="flow-demo__actions">
+      <n-button
+        size="sm"
+        [variant]="snapToGrid() ? 'primary' : 'secondary'"
+        (click)="toggleSnapToGrid()"
+      >
+        Snap 16px
+      </n-button>
+      <n-button size="sm" variant="secondary" (click)="addAgentNode()">
+        <n-icon name="plus" size="sm" />
+        Add Node
+      </n-button>
+      <n-button size="sm" variant="ghost" (click)="fitView()">
+        Fit View
+      </n-button>
+      <n-button size="sm" variant="ghost" (click)="toggleSnapshot()">
+        {{ showSnapshot() ? 'Ocultar JSON' : 'Ver JSON' }}
+      </n-button>
+      <n-button size="sm" variant="ghost" (click)="resetFlow()">
+        Reset
+      </n-button>
+    </div>
+  </header>
+
+  <div class="flow-demo__canvas-frame">
+    <n-flow
+      [(nodes)]="nodes"
+      [(edges)]="edges"
+      [nodeTypes]="nodeTypes"
+      [defaultEdgeOptions]="defaultEdgeOptions()"
+      [connectionLineType]="edgeType()"
+      [connectionRadius]="42"
+      [snapToGrid]="snapToGrid()"
+      [snapGrid]="[16, 16]"
+      [fitViewOnInit]="true"
+      [isValidConnection]="validateConnection"
+      (connect)="onConnect($event)"
+    >
+      <n-flow-background [variant]="bgVariant()" [gap]="22" [size]="1.4" />
+      <n-flow-controls position="bottom-left" />
+      <n-flow-minimap
+        position="bottom-right"
+        [nodeColor]="minimapNodeColor"
+      />
+      <n-flow-panel position="top-left">
+        <div class="flow-demo__hud">
+          <n-badge variant="primary">v0.0.1</n-badge>
+          <span>{{ nodes().length }} nodos · {{ edges().length }} edges</span>
+          @if (selectedCount() > 0) {
+            <n-badge variant="secondary">{{ selectedCount() }} seleccionados</n-badge>
+          }
+        </div>
+      </n-flow-panel>
+      <n-flow-panel position="top-right">
+        <div class="flow-demo__hint">
+          <span>Scroll: Zoom · Drag: Pan · Shift+Drag: Selección · Del: Borrar</span>
+        </div>
+      </n-flow-panel>
+    </n-flow>
+  </div>
+
+  <footer class="flow-demo__status">
+    <n-icon name="activity" size="sm" />
+    <span>{{ lastEvent() }}</span>
+  </footer>
+
+  @if (showSnapshot()) {
+    <pre class="flow-demo__snapshot"><code>{{ snapshotJson() }}</code></pre>
+  }
+</section>

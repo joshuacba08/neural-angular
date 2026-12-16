@@ -31,7 +31,7 @@ export const Default: Story = {
     },
     template: `
       <div style="display: flex; align-items: center; gap: 14px;">
-        <n-switch [checked]="state" [disabled]="disabled" (checkedChange)="onToggle($event)" />
+        <n-switch ariaLabel="Edge SWR caching" [checked]="state" [disabled]="disabled" (checkedChange)="onToggle($event)" />
         <span style="font-size: 13px; color: var(--n-text-2);">
           Edge SWR Caching: <strong style="color: var(--n-text-1);">{{ state ? 'Enabled' : 'Off' }}</strong>
         </span>
@@ -44,9 +44,9 @@ export const States: Story = {
   render: () => ({
     template: `
       <div style="display: flex; align-items: center; gap: 22px;">
-        <n-switch [checked]="false" />
-        <n-switch [checked]="true" />
-        <n-switch [checked]="true" [disabled]="true" />
+        <n-switch ariaLabel="Off" [checked]="false" />
+        <n-switch ariaLabel="On" [checked]="true" />
+        <n-switch ariaLabel="On and disabled" [checked]="true" [disabled]="true" />
       </div>
     `,
   }),

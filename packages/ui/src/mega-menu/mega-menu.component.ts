@@ -1,7 +1,16 @@
-import { Component, input, output, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  Injector,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 
 import { NBadge } from '../badge/badge.component.js';
 import { NIcon } from '../icon/icon.component.js';
+import { handleMenuKeydown, menuTabStop } from '../menu/menu-keyboard.js';
 import type { NMenuItem } from '../menu/menu.types.js';
 import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
 
@@ -10,7 +19,8 @@ import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
   standalone: true,
   imports: [NIcon, NBadge],
   host: {
-    '(keydown.escape)': 'activeIndex.set(null)',
+    '(keydown)': 'onKeydown($event)',
+    '(focusout)': 'onFocusOut($event)',
   },
   template: `
     <nav
@@ -22,12 +32,15 @@ import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
         <ng-content select="[nMegaMenuStart]" />
       </div>
 
-      <ul class="n-mega-menu__root" role="menubar">
+      <ul
+        class="n-mega-menu__root"
+        role="menubar"
+        [attr.aria-orientation]="orientation()"
+      >
         @for (root of model(); track $index; let idx = $index) {
           <li
             class="n-mega-menu__root-item"
             role="none"
-            (mouseleave)="orientation() === 'horizontal' ? null : null"
           >
             <button
               type="button"
@@ -35,6 +48,8 @@ import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
               [class.n-mega-menu__trigger--open]="activeIndex() === idx"
               [disabled]="root.disabled"
               role="menuitem"
+              [attr.tabindex]="root === tabStop() ? 0 : -1"
+              (focus)="focusedItem.set(root)"
               [attr.aria-haspopup]="root.columns?.length ? 'menu' : null"
               [attr.aria-expanded]="root.columns?.length ? activeIndex() === idx : null"
               (click)="toggleRoot($event, root, idx)"
@@ -56,14 +71,14 @@ import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
             </button>
 
             @if (root.columns?.length && activeIndex() === idx) {
-              <div class="n-mega-menu__panel" role="menu">
+              <div class="n-mega-menu__panel" role="menu" [attr.aria-label]="root.label">
                 <div class="n-mega-menu__grid">
                   @for (col of root.columns; track $index) {
                     <div class="n-mega-menu__col">
                       @if (col.label) {
                         <div class="n-mega-menu__col-title">{{ col.label }}</div>
                       }
-                      <ul class="n-mega-menu__col-list">
+                      <ul class="n-mega-menu__col-list" role="group" [attr.aria-label]="col.label || null">
                         @for (child of col.items; track $index) {
                           <li role="none">
                             @if (child.url && !child.disabled) {
@@ -71,6 +86,7 @@ import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
                                 class="n-mega-menu__link"
                                 [href]="child.url"
                                 role="menuitem"
+                                tabindex="-1"
                                 (click)="activateChild($event, child)"
                               >
                                 @if (child.icon) {
@@ -87,6 +103,7 @@ import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
                                 class="n-mega-menu__link"
                                 [disabled]="child.disabled"
                                 role="menuitem"
+                                tabindex="-1"
                                 (click)="activateChild($event, child)"
                               >
                                 @if (child.icon) {
@@ -261,7 +278,8 @@ import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
           color var(--n-transition-fast);
       }
 
-      .n-mega-menu__link:hover:not(:disabled) {
+      .n-mega-menu__link:hover:not(:disabled),
+      .n-mega-menu__link:focus-visible {
         background: rgba(255, 255, 255, 0.055);
         color: var(--n-text-1);
       }
@@ -278,10 +296,27 @@ export class NMegaMenu {
 
   readonly activeIndex = signal<number | null>(null);
 
+  private readonly injector = inject(Injector);
+  protected readonly focusedItem = signal<NMegaMenuItem | null>(null);
+  protected readonly tabStop = computed(() =>
+    menuTabStop(this.model(), this.focusedItem()),
+  );
+
   ngOnInit(): void {
     const initial = this.initialOpenIndex();
     if (initial !== null) {
       this.activeIndex.set(initial);
+    }
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    handleMenuKeydown(event, this.injector);
+  }
+
+  protected onFocusOut(event: FocusEvent): void {
+    const next = event.relatedTarget as Node | null;
+    if (next && !(event.currentTarget as HTMLElement).contains(next)) {
+      this.activeIndex.set(null);
     }
   }
 

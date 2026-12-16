@@ -66,7 +66,7 @@ import { Component, computed, input } from '@angular/core';
       }
 
       .n-bar-chart__label-item {
-        color: var(--n-text-4, rgba(255, 255, 255, 0.16));
+        color: var(--n-text-3);
         font-family: var(--n-font-mono, monospace);
         font-size: var(--n-font-size-10, 10px);
         font-weight: var(--n-font-weight-medium, 500);

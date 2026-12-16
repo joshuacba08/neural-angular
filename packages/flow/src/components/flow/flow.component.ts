@@ -1,0 +1,460 @@
+import { isPlatformBrowser } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  PLATFORM_ID,
+  TemplateRef,
+  afterNextRender,
+  booleanAttribute,
+  computed,
+  contentChildren,
+  effect,
+  inject,
+  input,
+  model,
+  numberAttribute,
+  output,
+} from '@angular/core';
+import {
+  normalizeRect,
+  type NFlowConnection,
+  type NFlowDefaultEdgeOptions,
+  type NFlowEdge,
+  type NFlowEdgeType,
+  type NFlowFitViewOptions,
+  type NFlowHandleType,
+  type NFlowNode,
+  type NFlowPoint,
+  type NFlowSnapshot,
+  type NFlowValidConnectionFn,
+  type NFlowViewport,
+} from '@neuralangular/angular-flow/core';
+
+import { NFlowNodeTemplateDirective } from '../../directives/node-template.directive.js';
+import { NFlowStore } from '../../store/flow.store.js';
+import type { NFlowNodeTemplateContext, NFlowNodeTypes } from '../../tokens.js';
+import { NFlowEdgeLayerComponent } from '../edge-layer/edge-layer.component.js';
+import { NFlowNodeWrapperComponent } from '../node-wrapper/node-wrapper.component.js';
+
+@Component({
+  selector: 'n-flow',
+  standalone: true,
+  imports: [NFlowEdgeLayerComponent, NFlowNodeWrapperComponent],
+  providers: [NFlowStore],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    class: 'nf-flow',
+    '[class.nf-flow--panning]': 'store.isPanning()',
+    '[class.nf-flow--connecting]': 'store.connectionState() !== null',
+    '[class.nf-flow--locked]': '!store.interactive()',
+    tabindex: '0',
+    role: 'application',
+    '[attr.aria-label]': 'ariaLabel()',
+    '(pointerdown)': 'onPanePointerDown($event)',
+    '(pointermove)': 'onPanePointerMove($event)',
+    '(pointerup)': 'onPanePointerUp($event)',
+    '(pointercancel)': 'onPanePointerUp($event)',
+    '(keydown)': 'onKeyDown($event)',
+  },
+  template: `
+    <ng-content select="n-flow-background" />
+
+    <div
+      class="nf-viewport"
+      [style.transform]="viewportTransform()"
+    >
+      <n-flow-edge-layer (edgeClick)="edgeClick.emit($event)" />
+
+      <div class="nf-nodes-layer">
+        @for (node of store.visibleNodes(); track node.id) {
+          <n-flow-node-wrapper
+            [node]="node"
+            [nodeTypes]="nodeTypes()"
+            [nodeTemplates]="nodeTemplateMap()"
+            (nodeClick)="nodeClick.emit($event)"
+            (nodeDragStart)="nodeDragStart.emit($event)"
+            (nodeDrag)="nodeDrag.emit($event)"
+            (nodeDragStop)="nodeDragStop.emit($event)"
+          />
+        }
+      </div>
+    </div>
+
+    @if (store.selectionBox(); as box) {
+      <div
+        class="nf-selection-box"
+        [style.left.px]="box.x"
+        [style.top.px]="box.y"
+        [style.width.px]="box.width"
+        [style.height.px]="box.height"
+        aria-hidden="true"
+      ></div>
+    }
+
+    <div class="nf-overlays">
+      <ng-content select="n-flow-controls, n-flow-minimap, n-flow-panel" />
+    </div>
+  `,
+})
+export class NFlowComponent {
+  readonly store = inject(NFlowStore);
+  private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly destroyRef = inject(DestroyRef);
+
+  // Two-way bindable graph state
+  readonly nodes = model<NFlowNode[]>([]);
+  readonly edges = model<NFlowEdge[]>([]);
+
+  // Configuration inputs
+  readonly nodeTypes = input<NFlowNodeTypes>({});
+  readonly defaultEdgeOptions = input<NFlowDefaultEdgeOptions>({});
+  readonly minZoom = input(0.2, { transform: numberAttribute });
+  readonly maxZoom = input(3, { transform: numberAttribute });
+  readonly connectionRadius = input(38, { transform: numberAttribute });
+  readonly connectionLineType = input<NFlowEdgeType>('bezier');
+  readonly connectionMode = input<'strict' | 'loose'>('strict');
+  readonly allowSelfConnections = input(false, { transform: booleanAttribute });
+  readonly autoConnect = input(true, { transform: booleanAttribute });
+  readonly snapToGrid = input(false, { transform: booleanAttribute });
+  readonly snapGrid = input<readonly [number, number]>([16, 16]);
+  readonly panOnDrag = input(true, { transform: booleanAttribute });
+  readonly zoomOnScroll = input(true, { transform: booleanAttribute });
+  readonly selectionOnDrag = input(false, { transform: booleanAttribute });
+  readonly fitViewOnInit = input(false, { transform: booleanAttribute });
+  readonly interactive = input(true, { transform: booleanAttribute });
+  readonly isValidConnection = input<NFlowValidConnectionFn | undefined>(
+    undefined,
+  );
+  readonly ariaLabel = input('Interactive workflow canvas');
+
+  // Events
+  readonly connect = output<NFlowConnection>();
+  readonly connectStart = output<{
+    nodeId: string;
+    handleId: string | null;
+    handleType: NFlowHandleType;
+  }>();
+  readonly connectEnd = output<NFlowConnection | null>();
+  readonly nodeClick = output<{ node: NFlowNode; event: PointerEvent }>();
+  readonly nodeDragStart = output<{ node: NFlowNode; event: PointerEvent }>();
+  readonly nodeDrag = output<{ node: NFlowNode; event: PointerEvent }>();
+  readonly nodeDragStop = output<{ node: NFlowNode; event: PointerEvent }>();
+  readonly edgeClick = output<{ edge: NFlowEdge; event: PointerEvent }>();
+  readonly paneClick = output<PointerEvent>();
+  readonly viewportChange = output<NFlowViewport>();
+  readonly selectionChange = output<{
+    nodes: NFlowNode[];
+    edges: NFlowEdge[];
+  }>();
+
+  private readonly projectedTemplates = contentChildren(
+    NFlowNodeTemplateDirective,
+  );
+
+  protected readonly nodeTemplateMap = computed(() => {
+    const map = new Map<string, TemplateRef<NFlowNodeTemplateContext>>();
+    for (const directive of this.projectedTemplates()) {
+      map.set(directive.nFlowNodeTemplate() || 'default', directive.templateRef);
+    }
+    return map;
+  });
+
+  protected readonly viewportTransform = computed(() => {
+    const vp = this.store.viewport();
+    return `translate3d(${vp.x}px, ${vp.y}px, 0) scale(${vp.zoom})`;
+  });
+
+  private activePointerId: number | null = null;
+  private interactionMode: 'pan' | 'marquee' | null = null;
+  private pointerStartScreen: NFlowPoint | null = null;
+  private panStartViewport: NFlowViewport | null = null;
+  private marqueeStartLocal: NFlowPoint | null = null;
+  private hasDraggedPane = false;
+  private initialFitApplied = false;
+
+  constructor() {
+    this.store.bindHostCallbacks({
+      onNodesCommit: (nextNodes) => this.nodes.set(nextNodes),
+      onEdgesCommit: (nextEdges) => this.edges.set(nextEdges),
+      onViewportCommit: (vp) => this.viewportChange.emit(vp),
+      onSelectionCommit: (sel) => this.selectionChange.emit(sel),
+      onConnectCommit: (conn) => this.connect.emit(conn),
+      onConnectStartCommit: (origin) => this.connectStart.emit(origin),
+      onConnectEndCommit: (conn) => this.connectEnd.emit(conn),
+    });
+
+    effect(() => {
+      this.store.syncExternalNodes(this.nodes());
+    });
+
+    effect(() => {
+      this.store.syncExternalEdges(this.edges());
+    });
+
+    effect(() => {
+      this.store.minZoom.set(this.minZoom());
+      this.store.maxZoom.set(this.maxZoom());
+      this.store.connectionRadius.set(this.connectionRadius());
+      this.store.connectionLineType.set(this.connectionLineType());
+      this.store.connectionMode.set(this.connectionMode());
+      this.store.allowSelfConnections.set(this.allowSelfConnections());
+      this.store.autoConnect.set(this.autoConnect());
+      this.store.snapToGrid.set(this.snapToGrid());
+      this.store.snapGrid.set(this.snapGrid());
+      this.store.defaultEdgeOptions.set(this.defaultEdgeOptions());
+      this.store.isValidConnection.set(this.isValidConnection());
+    });
+
+    effect(() => {
+      this.store.interactive.set(this.interactive());
+    });
+
+    afterNextRender(() => {
+      this.setupBrowserListeners();
+    });
+  }
+
+  // Public imperative methods mirrored from NFlowStore for template refs / viewChild()
+  fitView(options?: NFlowFitViewOptions): void {
+    this.updateContainerBounds();
+    this.store.fitView(options);
+  }
+
+  zoomIn(step?: number): void {
+    this.store.zoomIn(step);
+  }
+
+  zoomOut(step?: number): void {
+    this.store.zoomOut(step);
+  }
+
+  setViewport(viewport: NFlowViewport): void {
+    this.store.setViewport(viewport);
+  }
+
+  deleteSelected(): void {
+    this.store.deleteSelected();
+  }
+
+  toObject<
+    TNodeData = Record<string, unknown>,
+    TEdgeData = Record<string, unknown>,
+  >(): NFlowSnapshot<TNodeData, TEdgeData> {
+    return this.store.toObject<TNodeData, TEdgeData>();
+  }
+
+  protected onPanePointerDown(event: PointerEvent): void {
+    if (event.button !== 0 && event.button !== 1) {
+      return;
+    }
+
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('[data-nf-nodrag="true"], .nf-node, .nf-edge')) {
+      return;
+    }
+
+    this.updateContainerBounds();
+    this.elementRef.nativeElement.focus({ preventScroll: true });
+
+    const useMarquee =
+      event.button === 0 && (event.shiftKey || this.selectionOnDrag());
+
+    if (!useMarquee && !this.panOnDrag() && event.button !== 1) {
+      this.store.clearSelection();
+      this.paneClick.emit(event);
+      return;
+    }
+
+    this.activePointerId = event.pointerId;
+    this.pointerStartScreen = { x: event.clientX, y: event.clientY };
+    this.hasDraggedPane = false;
+    this.elementRef.nativeElement.setPointerCapture?.(event.pointerId);
+
+    if (useMarquee) {
+      this.interactionMode = 'marquee';
+      const origin = this.store.containerOrigin();
+      this.marqueeStartLocal = {
+        x: event.clientX - origin.x,
+        y: event.clientY - origin.y,
+      };
+    } else {
+      this.interactionMode = 'pan';
+      this.panStartViewport = { ...this.store.viewport() };
+      this.store.isPanning.set(true);
+    }
+  }
+
+  protected onPanePointerMove(event: PointerEvent): void {
+    if (this.activePointerId !== event.pointerId || !this.pointerStartScreen) {
+      return;
+    }
+
+    const dx = event.clientX - this.pointerStartScreen.x;
+    const dy = event.clientY - this.pointerStartScreen.y;
+
+    if (!this.hasDraggedPane && Math.hypot(dx, dy) < 3) {
+      return;
+    }
+    this.hasDraggedPane = true;
+
+    if (this.interactionMode === 'pan' && this.panStartViewport) {
+      this.store.setViewport({
+        x: this.panStartViewport.x + dx,
+        y: this.panStartViewport.y + dy,
+        zoom: this.panStartViewport.zoom,
+      });
+    } else if (this.interactionMode === 'marquee' && this.marqueeStartLocal) {
+      const origin = this.store.containerOrigin();
+      const currentLocal: NFlowPoint = {
+        x: event.clientX - origin.x,
+        y: event.clientY - origin.y,
+      };
+      const localRect = normalizeRect(this.marqueeStartLocal, currentLocal);
+      this.store.selectionBox.set(localRect);
+
+      const vp = this.store.viewport();
+      this.store.selectNodesInFlowRect({
+        x: (localRect.x - vp.x) / vp.zoom,
+        y: (localRect.y - vp.y) / vp.zoom,
+        width: localRect.width / vp.zoom,
+        height: localRect.height / vp.zoom,
+      });
+    }
+  }
+
+  protected onPanePointerUp(event: PointerEvent): void {
+    if (this.activePointerId !== event.pointerId) {
+      return;
+    }
+
+    const dragged = this.hasDraggedPane;
+    this.activePointerId = null;
+    this.interactionMode = null;
+    this.pointerStartScreen = null;
+    this.panStartViewport = null;
+    this.marqueeStartLocal = null;
+    this.hasDraggedPane = false;
+    this.store.isPanning.set(false);
+    this.store.selectionBox.set(null);
+
+    try {
+      this.elementRef.nativeElement.releasePointerCapture?.(event.pointerId);
+    } catch {
+      // Ignore if pointer capture already released.
+    }
+
+    if (!dragged) {
+      this.store.clearSelection();
+      this.paneClick.emit(event);
+    }
+  }
+
+  protected onKeyDown(event: KeyboardEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (
+      target &&
+      (target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' ||
+        target.isContentEditable)
+    ) {
+      return;
+    }
+
+    if (event.key === 'Delete' || event.key === 'Backspace') {
+      event.preventDefault();
+      this.store.deleteSelected();
+      return;
+    }
+
+    if (event.key === 'Escape') {
+      this.store.cancelConnection();
+      this.store.clearSelection();
+      return;
+    }
+
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
+      event.preventDefault();
+      this.store.selectAll();
+      return;
+    }
+
+    if (event.key === '+' || event.key === '=') {
+      event.preventDefault();
+      this.store.zoomIn();
+      return;
+    }
+
+    if (event.key === '-') {
+      event.preventDefault();
+      this.store.zoomOut();
+      return;
+    }
+
+    if (event.key === '0') {
+      event.preventDefault();
+      this.fitView();
+    }
+  }
+
+  private setupBrowserListeners(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    const host = this.elementRef.nativeElement;
+    this.updateContainerBounds();
+
+    const onWheel = (event: WheelEvent) => {
+      if (!this.zoomOnScroll()) {
+        return;
+      }
+      event.preventDefault();
+      this.updateContainerBounds();
+
+      const origin = this.store.containerOrigin();
+      const anchorLocal: NFlowPoint = {
+        x: event.clientX - origin.x,
+        y: event.clientY - origin.y,
+      };
+      const intensity = event.ctrlKey ? 0.008 : 0.0018;
+      const factor = Math.exp(-event.deltaY * intensity);
+      this.store.zoomTo(this.store.viewport().zoom * factor, anchorLocal);
+    };
+
+    host.addEventListener('wheel', onWheel, { passive: false });
+    this.destroyRef.onDestroy(() => host.removeEventListener('wheel', onWheel));
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(() => {
+        this.updateContainerBounds();
+        if (this.fitViewOnInit() && !this.initialFitApplied) {
+          this.initialFitApplied = true;
+          this.store.fitView();
+        }
+      });
+      observer.observe(host);
+      this.destroyRef.onDestroy(() => observer.disconnect());
+    }
+
+    if (this.fitViewOnInit() && !this.initialFitApplied) {
+      const size = this.store.containerSize();
+      if (size.width > 0 && size.height > 0) {
+        this.initialFitApplied = true;
+        queueMicrotask(() => this.store.fitView());
+      }
+    }
+  }
+
+  private updateContainerBounds(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+    const rect = this.elementRef.nativeElement.getBoundingClientRect();
+    this.store.containerOrigin.set({ x: rect.left, y: rect.top });
+    this.store.containerSize.set({ width: rect.width, height: rect.height });
+  }
+}

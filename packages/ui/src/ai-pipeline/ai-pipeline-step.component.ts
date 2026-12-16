@@ -33,6 +33,7 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
   template: `
     <li
       class="n-ai-pipeline-step"
+      role="listitem"
       [class.n-ai-pipeline-step--horizontal]="resolvedOrientation() === 'horizontal'"
       [class.n-ai-pipeline-step--compact]="resolvedDensity() === 'compact'"
       [class.n-ai-pipeline-step--queue]="isQueueEmbed()"
@@ -92,6 +93,7 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
 
           @if (resolvedShowProgress() && progress() !== undefined && isRunning()) {
             <n-progress
+              [ariaLabel]="title() || 'Progress'"
               [value]="progress() ?? 0"
               [variant]="progressVariant()"
               size="sm"

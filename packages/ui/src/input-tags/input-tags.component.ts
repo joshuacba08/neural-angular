@@ -47,21 +47,25 @@ const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
         class="n-input-tags__box"
         (click)="focusInput()"
       >
-        <div class="n-input-tags__list" role="list" [attr.aria-label]="label() || 'Tags'">
-          @for (tag of currentTags(); track tag + '-' + $index) {
-            <span class="n-input-tags__chip" role="listitem">
-              <span class="n-input-tags__chip-text">{{ tag }}</span>
-              @if (!isDisabled()) {
-                <button
-                  type="button"
-                  class="n-input-tags__chip-remove"
-                  [attr.aria-label]="'Remove ' + tag"
-                  (click)="removeAt($index, $event)"
-                >
-                  <n-icon name="x" size="xs" aria-hidden="true" />
-                </button>
+        <div class="n-input-tags__list">
+          @if (currentTags().length > 0) {
+            <div class="n-input-tags__chips" role="list" [attr.aria-label]="label() || 'Tags'">
+              @for (tag of currentTags(); track tag + '-' + $index) {
+                <span class="n-input-tags__chip" role="listitem">
+                  <span class="n-input-tags__chip-text">{{ tag }}</span>
+                  @if (!isDisabled()) {
+                    <button
+                      type="button"
+                      class="n-input-tags__chip-remove"
+                      [attr.aria-label]="'Remove ' + tag"
+                      (click)="removeAt($index, $event)"
+                    >
+                      <n-icon name="x" size="xs" aria-hidden="true" />
+                    </button>
+                  }
+                </span>
               }
-            </span>
+            </div>
           }
 
           <input
@@ -69,6 +73,7 @@ const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
             type="text"
             class="n-input-tags__input"
             [id]="inputId"
+            [attr.aria-label]="label() ? null : 'Add tag'"
             [value]="draft()"
             [disabled]="isDisabled() || isAtMax()"
             [placeholder]="currentTags().length === 0 ? placeholder() : (isAtMax() ? 'Limit reached' : 'Add tag...')"
@@ -176,6 +181,10 @@ const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
         min-width: 0;
       }
 
+      .n-input-tags__chips {
+        display: contents;
+      }
+
       .n-input-tags__chip {
         display: inline-flex;
         align-items: center;
@@ -230,7 +239,7 @@ const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
       }
 
       .n-input-tags__input::placeholder {
-        color: var(--n-text-4);
+        color: var(--n-text-3);
       }
 
       .n-input-tags__clear {
@@ -272,7 +281,7 @@ const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
       .n-input-tags__count {
         font-family: var(--n-font-mono);
         font-size: 11px;
-        color: var(--n-text-4);
+        color: var(--n-text-3);
         white-space: nowrap;
         flex-shrink: 0;
       }

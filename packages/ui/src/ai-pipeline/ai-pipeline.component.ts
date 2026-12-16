@@ -30,6 +30,7 @@ import type {
 
     <ol
       class="n-ai-pipeline"
+      role="list"
       [class.n-ai-pipeline--vertical]="orientation() === 'vertical'"
       [class.n-ai-pipeline--horizontal]="orientation() === 'horizontal'"
       [class.n-ai-pipeline--compact]="density() === 'compact'"

@@ -32,7 +32,7 @@ import type { NProgressIndeterminateMode, NProgressSize, NProgressVariant } from
           [class.n-progress__segments--md]="size() === 'md'"
           [class.n-progress__segments--lg]="size() === 'lg'"
           role="progressbar"
-          [attr.aria-label]="label() || null"
+          [attr.aria-label]="label() || ariaLabel()"
           [attr.aria-valuemin]="0"
           [attr.aria-valuemax]="totalSteps()"
           [attr.aria-valuenow]="clampedStep()"
@@ -61,7 +61,7 @@ import type { NProgressIndeterminateMode, NProgressSize, NProgressVariant } from
           [class.n-progress__track--lg]="size() === 'lg'"
           [class.n-progress__track--indeterminate]="indeterminate()"
           role="progressbar"
-          [attr.aria-label]="label() || null"
+          [attr.aria-label]="label() || ariaLabel()"
           [attr.aria-valuemin]="indeterminate() ? null : 0"
           [attr.aria-valuemax]="indeterminate() ? null : max()"
           [attr.aria-valuenow]="indeterminate() ? null : clampedValue()"
@@ -452,6 +452,8 @@ export class NProgress {
   readonly indeterminate = input(false, { transform: booleanAttribute });
   readonly indeterminateMode = input<NProgressIndeterminateMode>('fill');
   readonly label = input<string | undefined>(undefined);
+  /** Accessible name used when there is no visible label. */
+  readonly ariaLabel = input('Progress');
   readonly showValue = input(false, { transform: booleanAttribute });
   readonly hint = input<string | undefined>(undefined);
   readonly shimmer = input<boolean | undefined>(undefined);

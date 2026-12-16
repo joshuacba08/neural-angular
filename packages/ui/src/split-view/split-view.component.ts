@@ -1,5 +1,6 @@
 import {
   Component,
+  computed,
   ElementRef,
   HostListener,
   input,
@@ -30,8 +31,13 @@ import {
         class="n-split-view__gutter"
         [class.n-split-view__gutter--active]="dragging()"
         role="separator"
-        [attr.aria-orientation]="direction()"
+        [attr.aria-label]="ariaLabel()"
+        [attr.aria-orientation]="direction() === 'horizontal' ? 'vertical' : 'horizontal'"
+        [attr.aria-valuemin]="minSize()"
+        [attr.aria-valuemax]="maxSize()"
+        [attr.aria-valuenow]="roundedSize()"
         tabindex="0"
+        (keydown)="onKeydown($event)"
         (mousedown)="onMouseDown($event)"
         (touchstart)="onTouchStart($event)"
       >
@@ -141,7 +147,10 @@ export class NSplitView implements OnInit {
   readonly minSize = input(15, { transform: numberAttribute });
   readonly maxSize = input(85, { transform: numberAttribute });
 
+  readonly ariaLabel = input('Resize panels');
+
   readonly splitSize = signal(50);
+  protected readonly roundedSize = computed(() => Math.round(this.splitSize()));
   readonly dragging = signal(false);
 
   private readonly container = viewChild.required<ElementRef<HTMLElement>>('container');
@@ -157,6 +166,34 @@ export class NSplitView implements OnInit {
 
   onTouchStart(event: TouchEvent): void {
     this.startDrag();
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    const horizontal = this.direction() === 'horizontal';
+    const step = event.shiftKey ? 10 : 2;
+    switch (event.key) {
+      case horizontal ? 'ArrowLeft' : 'ArrowUp':
+        this.setSize(this.splitSize() - step);
+        break;
+      case horizontal ? 'ArrowRight' : 'ArrowDown':
+        this.setSize(this.splitSize() + step);
+        break;
+      case 'Home':
+        this.setSize(this.minSize());
+        break;
+      case 'End':
+        this.setSize(this.maxSize());
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+  }
+
+  private setSize(percent: number): void {
+    this.splitSize.set(
+      Math.max(this.minSize(), Math.min(this.maxSize(), percent)),
+    );
   }
 
   private startDrag(): void {
@@ -197,7 +234,6 @@ export class NSplitView implements OnInit {
       pct = (offset / rect.height) * 100;
     }
 
-    pct = Math.max(this.minSize(), Math.min(this.maxSize(), pct));
-    this.splitSize.set(pct);
+    this.setSize(pct);
   }
 }

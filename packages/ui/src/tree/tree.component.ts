@@ -30,12 +30,20 @@ export interface NTreeNode<T = any> {
   template: `
     <div
       class="nn-tr-row"
+      role="treeitem"
       [class.on]="node.expanded && hasChildren"
+      [attr.tabindex]="node === tabStop ? 0 : -1"
+      [attr.aria-level]="depth + 1"
+      [attr.aria-posinset]="position"
+      [attr.aria-setsize]="setSize"
+      [attr.aria-expanded]="hasChildren ? !!node.expanded : null"
+      (focus)="nodeFocused.emit(node)"
+      (keydown)="handleKeydown($event)"
       [style.padding-left.px]="depth * 18 + 8"
-      (click)="toggle()"
+      (click)="handleClick()"
     >
       <!-- Toggle chevron (hidden on leaves) -->
-      <span class="nn-tr-toggle" [class.open]="node.expanded" [class.leaf]="!hasChildren">
+      <span class="nn-tr-toggle" aria-hidden="true" [class.open]="node.expanded" [class.leaf]="!hasChildren">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
              stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
              width="12" height="12">
@@ -53,11 +61,22 @@ export interface NTreeNode<T = any> {
     </div>
 
     <!-- Children container with animated open/close -->
-    <div class="nn-tr-kids" [class.open]="node.expanded" *ngIf="hasChildren">
+    <div
+      class="nn-tr-kids"
+      role="group"
+      [class.open]="node.expanded"
+      [attr.inert]="node.expanded ? null : ''"
+      *ngIf="hasChildren"
+    >
       <n-tree-node
-        *ngFor="let child of node.children"
+        *ngFor="let child of node.children; let index = index"
         [node]="child"
         [depth]="depth + 1"
+        [position]="index + 1"
+        [setSize]="node.children!.length"
+        [tabStop]="tabStop"
+        (nodeSelected)="nodeSelected.emit($event)"
+        (nodeFocused)="nodeFocused.emit($event)"
       ></n-tree-node>
     </div>
   `,
@@ -66,6 +85,11 @@ export interface NTreeNode<T = any> {
 export class NTreeNodeComponent<T = any> {
   @Input() node!: NTreeNode<T>;
   @Input() depth = 0;
+  @Input() position = 1;
+  @Input() setSize = 1;
+  @Input() tabStop: NTreeNode<T> | null = null;
+  @Output() nodeSelected = new EventEmitter<NTreeNode<T>>();
+  @Output() nodeFocused = new EventEmitter<NTreeNode<T>>();
 
   private cdr = inject(ChangeDetectorRef);
 
@@ -85,6 +109,27 @@ export class NTreeNodeComponent<T = any> {
       this.node.expanded = !this.node.expanded;
       this.cdr.markForCheck();
     }
+  }
+
+  protected handleClick(): void {
+    this.toggle();
+    this.nodeSelected.emit(this.node);
+  }
+
+  protected handleKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' || event.key === ' ') {
+      this.handleClick();
+    } else if (
+      this.hasChildren &&
+      event.key === (this.node.expanded ? 'ArrowLeft' : 'ArrowRight')
+    ) {
+      this.toggle();
+    } else {
+      // The tree moves focus between rows.
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
   }
 }
 
@@ -113,11 +158,23 @@ export class NTreeNodeComponent<T = any> {
         </div>
       </div>
 
-      <n-tree-node
-        *ngFor="let node of filteredNodes()"
-        [node]="node"
-        [depth]="0"
-      ></n-tree-node>
+      <div
+        *ngIf="filteredNodes().length"
+        role="tree"
+        [attr.aria-label]="ariaLabel"
+        (keydown)="handleKeydown($event)"
+      >
+        <n-tree-node
+          *ngFor="let node of filteredNodes(); let index = index"
+          [node]="node"
+          [depth]="0"
+          [position]="index + 1"
+          [setSize]="filteredNodes().length"
+          [tabStop]="tabStop()"
+          (nodeSelected)="handleSelect($event)"
+          (nodeFocused)="focusedNode = $event"
+        ></n-tree-node>
+      </div>
     </div>
   `,
   encapsulation: ViewEncapsulation.None,
@@ -187,6 +244,10 @@ export class NTreeNodeComponent<T = any> {
       transition: background 120ms;
     }
     .nn-tr-row:hover { background: rgba(255,255,255,.04); }
+    .nn-tr-row:focus-visible {
+      outline: 2px solid var(--n-color-primary-bright);
+      outline-offset: -2px;
+    }
     .nn-tr-row.on {
       background: rgba(66,133,244,.1);
       color: var(--nn-blue-bright, #669DF6);
@@ -224,10 +285,23 @@ export class NTree<T = any> {
   @Input() filter = false;
   @Input() filterPlaceholder = 'Filter nodes...';
   @Input() showControls = false;
+  @Input() ariaLabel = 'Tree';
   @Output() nodeSelect = new EventEmitter<NTreeNode<T>>();
 
   protected readonly filterQuery = signal('');
+  protected focusedNode: NTreeNode<T> | null = null;
+  private filterCache?: {
+    data: NTreeNode<T>[];
+    query: string;
+    nodes: NTreeNode<T>[];
+  };
   private readonly cdr = inject(ChangeDetectorRef);
+  // Filtering renders copies of matching nodes; selection reports the originals.
+  private readonly originals = new WeakMap<NTreeNode<T>, NTreeNode<T>>();
+
+  protected handleSelect(node: NTreeNode<T>): void {
+    this.nodeSelect.emit(this.originals.get(node) ?? node);
+  }
 
   setAllExpanded(expanded: boolean): void {
     const walk = (nodes: NTreeNode<T>[]) => {
@@ -239,27 +313,92 @@ export class NTree<T = any> {
       }
     };
     walk(this.data);
+    walk(this.filteredNodes());
     this.cdr.markForCheck();
+  }
+
+  /** Keeps one visible row in the tab order: the last focused one, or the first. */
+  protected tabStop(): NTreeNode<T> | null {
+    const nodes = this.filteredNodes();
+    const isVisible = (list: NTreeNode<T>[]): boolean =>
+      list.some(
+        (node) =>
+          node === this.focusedNode ||
+          (!!node.expanded && isVisible(node.children ?? [])),
+      );
+    return isVisible(nodes) ? this.focusedNode : (nodes[0] ?? null);
+  }
+
+  protected handleKeydown(event: KeyboardEvent): void {
+    const rows = Array.from(
+      (event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>(
+        '[role="treeitem"]',
+      ),
+    ).filter((row) => !row.closest('[inert]'));
+    const index = rows.indexOf(event.target as HTMLElement);
+    if (index < 0) {
+      return;
+    }
+
+    const level = (row: HTMLElement) => Number(row.getAttribute('aria-level'));
+    let next: HTMLElement | undefined;
+    switch (event.key) {
+      case 'ArrowDown':
+        next = rows[index + 1];
+        break;
+      case 'ArrowUp':
+        next = rows[index - 1];
+        break;
+      case 'Home':
+        next = rows[0];
+        break;
+      case 'End':
+        next = rows[rows.length - 1];
+        break;
+      case 'ArrowRight':
+        if (rows[index + 1] && level(rows[index + 1]) > level(rows[index])) {
+          next = rows[index + 1];
+        }
+        break;
+      case 'ArrowLeft':
+        next = rows
+          .slice(0, index)
+          .reverse()
+          .find((row) => level(row) < level(rows[index]));
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    next?.focus();
   }
 
   protected filteredNodes(): NTreeNode<T>[] {
     const q = this.filterQuery().trim().toLowerCase();
     if (!q) return this.data;
+    if (this.filterCache?.data === this.data && this.filterCache.query === q) {
+      return this.filterCache.nodes;
+    }
 
     const filterTree = (nodes: NTreeNode<T>[]): NTreeNode<T>[] => {
       const out: NTreeNode<T>[] = [];
       for (const n of nodes) {
         const kids = n.children ? filterTree(n.children) : [];
         if (n.label.toLowerCase().includes(q) || kids.length > 0) {
-          out.push({
+          const copy = {
             ...n,
             expanded: kids.length > 0 ? true : n.expanded,
             children: kids.length > 0 ? kids : n.children,
-          });
+          };
+          this.originals.set(copy, n);
+          out.push(copy);
         }
       }
       return out;
     };
-    return filterTree(this.data);
+    const nodes = filterTree(this.data);
+    // Reuse the copies between checks so rows keep their focus and expanded state.
+    this.filterCache = { data: this.data, query: q, nodes };
+    return nodes;
   }
 }

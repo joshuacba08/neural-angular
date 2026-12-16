@@ -1,8 +1,13 @@
 import {
+  afterNextRender,
   Component,
+  ElementRef,
+  inject,
+  Injector,
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import {
   CdkConnectedOverlay,
@@ -11,6 +16,11 @@ import {
 } from '@angular/cdk/overlay';
 
 import { NIcon } from '../icon/icon.component.js';
+import {
+  focusMenuItem,
+  handleMenuKeydown,
+  restoreMenuFocus,
+} from '../menu/menu-keyboard.js';
 
 export interface NSplitButtonItem {
   label: string;
@@ -47,6 +57,8 @@ export interface NSplitButtonItem {
         [class]="btnClass + ' nn-split-caret'"
         [attr.aria-expanded]="isOpen()"
         [attr.aria-haspopup]="'menu'"
+        [attr.aria-label]="menuLabel()"
+        #caret
         (click)="toggleMenu($event)"
       >
         <n-icon
@@ -66,9 +78,16 @@ export interface NSplitButtonItem {
         [cdkConnectedOverlayPanelClass]="'n-split-button-overlay-panel'"
         (backdropClick)="closeMenu()"
         (detach)="closeMenu()"
+        (overlayKeydown)="onOverlayKeydown($event)"
       >
         @if (model().length > 0) {
-          <div class="nn-split-menu" role="menu">
+          <div
+            #menu
+            class="nn-split-menu"
+            role="menu"
+            [attr.aria-label]="menuLabel()"
+            (keydown)="onMenuKeydown($event)"
+          >
             @for (item of model(); track $index) {
               @if (item.separator) {
                 <div class="nn-split-sep" role="separator"></div>
@@ -77,6 +96,7 @@ export interface NSplitButtonItem {
                   type="button"
                   class="nn-split-mi"
                   role="menuitem"
+                  tabindex="-1"
                   (click)="onItemClick(item, $event)"
                 >
                   @if (item.icon) {
@@ -209,7 +229,8 @@ export interface NSplitButtonItem {
         transition: background 120ms;
       }
 
-      .nn-split-mi:hover {
+      .nn-split-mi:hover,
+      .nn-split-mi:focus-visible {
         background: rgba(255, 255, 255, 0.05);
         color: var(--n-text-1);
       }
@@ -249,10 +270,17 @@ export class NSplitButton {
   readonly model = input<NSplitButtonItem[]>([]);
   readonly variant = input<'primary' | 'neutral'>('neutral');
 
+  readonly menuLabel = input('More actions');
+
   readonly click = output<Event>();
   readonly menuClick = output<NSplitButtonItem>();
 
   readonly isOpen = signal(false);
+
+  private readonly injector = inject(Injector);
+  private readonly caret =
+    viewChild.required<ElementRef<HTMLElement>>('caret');
+  private readonly menu = viewChild<ElementRef<HTMLElement>>('menu');
 
   get btnClass(): string {
     return this.variant() === 'primary' ? 'nn-btn nn-btn-gm' : 'nn-btn nn-btn-f';
@@ -260,10 +288,40 @@ export class NSplitButton {
 
   toggleMenu(event: Event): void {
     event.stopPropagation();
-    this.isOpen.update((open) => !open);
+    if (this.isOpen()) {
+      this.closeMenu();
+    } else {
+      this.isOpen.set(true);
+      this.focusFirstItem();
+    }
+  }
+
+  private focusFirstItem(): void {
+    afterNextRender(() => focusMenuItem(this.menu()?.nativeElement), {
+      injector: this.injector,
+    });
+  }
+
+  protected onMenuKeydown(event: KeyboardEvent): void {
+    if (!handleMenuKeydown(event, this.injector) && event.key === 'Escape') {
+      // Close before CDK detaches the overlay, while focus can still be restored.
+      event.preventDefault();
+      event.stopPropagation();
+      this.closeMenu();
+    }
+  }
+
+  protected onOverlayKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Tab') {
+      this.closeMenu();
+    }
   }
 
   closeMenu(): void {
+    const menu = this.menu()?.nativeElement;
+    if (menu) {
+      restoreMenuFocus(menu, this.caret().nativeElement);
+    }
     this.isOpen.set(false);
   }
 

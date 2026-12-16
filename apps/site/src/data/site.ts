@@ -43,10 +43,11 @@ export interface ShowcaseCapture {
 
 export const siteConfig = {
   brand: 'Neural Angular',
-  tagline: 'Angular-first SSR, security, Vercel & UI core',
+  tagline: 'The AI-era Angular frontend ecosystem: Node Flows, AI UI, Security & SSR',
   packageName: '@neuralangular/angular-ui',
   ssrPackageName: '@neuralangular/angular-ssr',
   adaptersPackageName: '@neuralangular/angular-adapters',
+  flowPackageName: '@neuralangular/angular-flow',
   domain: 'neuralangular.oroyajs.com',
   siteUrl:
     import.meta.env.PUBLIC_SITE_URL ?? 'https://neuralangular.oroyajs.com',
@@ -62,11 +63,14 @@ export const siteConfig = {
   npmAdaptersUrl:
     import.meta.env.PUBLIC_NPM_ADAPTERS_URL ??
     'https://www.npmjs.com/package/@neuralangular/angular-adapters',
+  npmFlowUrl:
+    import.meta.env.PUBLIC_NPM_FLOW_URL ??
+    'https://www.npmjs.com/package/@neuralangular/angular-flow',
   githubUrl:
     import.meta.env.PUBLIC_GITHUB_URL ??
     'https://github.com/joshuacba08/neural-angular',
   heroDescription:
-    'An Angular-native production ecosystem for verified SSR security, multi-domain Vercel CDN caching, hardened API routes, and a dark-first UI design system—built for Angular’s own niche, not as a Next.js clone.',
+    'The Angular-native ecosystem for the AI-era frontend: magnetic node-based workflow builders, Gemini-style AI chat and prompt workspaces, enterprise dashboards, canary-verified SSR, and dark-first UI.',
   navLinks: [
     {
       href: '/get-started',
@@ -91,6 +95,14 @@ export const siteConfig = {
       icon: 'layout-grid',
       summary: 'Visual catalog, specs, guidelines, and accessibility for Angular 22 UI components',
       matchPrefixes: ['/components'],
+    },
+    {
+      href: '/flow',
+      label: 'Flow',
+      shortLabel: 'Flow',
+      icon: 'git-branch',
+      summary: 'Angular-native node-based workflow engine for AI agents, automations, prompt chains, and generative media pipelines',
+      matchPrefixes: ['/flow'],
     },
     {
       href: '/playground',
@@ -133,6 +145,18 @@ export const docsSidebarGroups: DocsTreeGroup[] = [
       { label: 'Canary Verify CLI', href: '/security#neural-verify', badge: 'New', badgeTone: 'new' },
       { label: 'Vercel Build Output v3', href: '/vercel', badge: 'v0.2', badgeTone: 'updated' },
       { label: 'Localized CDN Caching', href: '/vercel#multi-domain' },
+    ],
+  },
+  {
+    title: 'Workflow Engine',
+    items: [
+      { label: 'Neural Flow Hub', href: '/flow', badge: 'v0.0.1', badgeTone: 'new' },
+      { label: 'Quick Start', href: '/flow/learn' },
+      { label: 'Custom Angular Nodes', href: '/flow/custom-nodes' },
+      { label: 'Paths & Magnetic Handles', href: '/flow/paths-handles' },
+      { label: 'API Reference', href: '/flow/reference' },
+      { label: 'AI & Media Examples', href: '/flow/examples' },
+      { label: 'Roadmap (0.0.1 → 1.0.0)', href: '/flow/roadmap', badge: 'v1.0', badgeTone: 'updated' },
     ],
   },
   {
@@ -243,6 +267,55 @@ export const showcaseCaptures: ShowcaseCapture[] = [
 ];
 
 export const searchIndex: SearchItem[] = [
+  {
+    title: 'Neural Flow — Overview & Interactive Showcase',
+    category: 'Guide',
+    description: 'Angular-native node-based workflow engine for AI agents, prompt chains, automations, and generative media pipelines.',
+    href: '/flow',
+    keywords: 'flow workflow node graph diagram ai agents automation generative media canvas signals',
+  },
+  {
+    title: 'Neural Flow — Quick Start & Learn',
+    category: 'Guide',
+    description: 'Install @neuralangular/angular-flow, configure [(nodes)]/[(edges)], and build your first interactive canvas.',
+    href: '/flow/learn',
+    keywords: 'flow quick start learn install setup nodes edges viewport shortcuts',
+  },
+  {
+    title: 'Neural Flow — Custom Angular Nodes',
+    category: 'Guide',
+    description: 'Build interactive Angular 22 standalone nodes with injectNFlowNode(), nFlowNodeTemplate, and @neuralangular/angular-ui components.',
+    href: '/flow/custom-nodes',
+    keywords: 'custom nodes nodeTypes injectNFlowNode nFlowNodeTemplate nodrag forms buttons cards',
+  },
+  {
+    title: 'Neural Flow — Paths, Handles & Magnetic Snapping',
+    category: 'API & CLI',
+    description: '5 SVG path engines (bezier, smoothstep, step, straight, simplebezier), magnetic connectionRadius, isValidConnection, markers, and pulse animations.',
+    href: '/flow/paths-handles',
+    keywords: 'magnetic snap connectionRadius isValidConnection bezier smoothstep step straight animateMotion pulse handle',
+  },
+  {
+    title: 'Neural Flow — API Reference & Core Math',
+    category: 'API & CLI',
+    description: 'Complete reference for <n-flow>, <n-flow-handle>, <n-flow-background>, <n-flow-controls>, <n-flow-minimap>, NFlowStore, and @neuralangular/angular-flow/core.',
+    href: '/flow/reference',
+    keywords: 'api reference n-flow n-flow-handle minimap controls panel store core math',
+  },
+  {
+    title: 'Neural Flow — AI Agents & Generative Media Examples',
+    category: 'Guide',
+    description: 'Production-inspired workflow blueprints: AI Agent Orchestrator, Prompt Refinement Chain, and Generative Media Studio.',
+    href: '/flow/examples',
+    keywords: 'examples use cases ai agents prompt refinement generative media automation workflow',
+  },
+  {
+    title: 'Neural Flow — Roadmap (v0.0.1 → v1.0.0)',
+    category: 'Guide',
+    description: 'Milestone roadmap from MVP v0.0.1 to v1.0.0: alignment helper lines, undo/redo, subflows, ELK/Dagre auto-layout, Quadtree LOD, typed ports, and live execution replay.',
+    href: '/flow/roadmap',
+    keywords: 'roadmap flow undo redo helper lines subflows elk dagre quadtree typed ports execution replay',
+  },
   {
     title: 'Monaco IDE Playground',
     category: 'Guide',

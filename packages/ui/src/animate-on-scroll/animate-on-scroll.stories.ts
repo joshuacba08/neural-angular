@@ -29,6 +29,9 @@ import { NAnimateOnScrollDirective } from './animate-on-scroll.directive.js';
       <div
         #stage
         class="n-aos-stage"
+        tabindex="0"
+        role="region"
+        aria-label="Scrollable demo"
         style="box-sizing:border-box;height:400px;overflow-y:auto;border:1px solid var(--n-border-2);border-radius:18px;background:radial-gradient(circle at 50% 0%,rgba(124,92,255,0.12),transparent 58%),#070811;padding:28px 24px 64px;scroll-behavior:smooth"
       >
         <div style="height:350px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center">
@@ -105,6 +108,9 @@ class AosHeroDemo {
 
       <div
         #stage
+        tabindex="0"
+        role="region"
+        aria-label="Scrollable demo"
         style="box-sizing:border-box;height:410px;overflow-y:auto;border:1px solid var(--n-border-2);border-radius:18px;background:#070811;padding:24px 22px 64px;scroll-behavior:smooth"
       >
         <div style="height:390px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px">
@@ -214,6 +220,9 @@ class AosEnterLeaveDemo {
 
       <div
         #stage
+        tabindex="0"
+        role="region"
+        aria-label="Scrollable demo"
         style="box-sizing:border-box;height:400px;overflow-y:auto;border:1px solid var(--n-border-2);border-radius:18px;background:#070811;padding:24px 22px 64px;scroll-behavior:smooth"
       >
         <div style="height:380px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px">
@@ -258,7 +267,7 @@ class AosEnterLeaveDemo {
           >
             <n-avatar initials="KS" variant="secondary" size="lg" status="online" />
             <strong style="font-size:15.5px;color:var(--n-text-1)">Dr. Kenji Sato</strong>
-            <span style="font-size:11.5px;font-family:var(--n-font-mono);color:var(--n-color-secondary)">
+            <span style="font-size:11.5px;font-family:var(--n-font-mono);color:var(--n-color-secondary-bright)">
               delay: 200ms · Edge CDN
             </span>
             <p style="margin:0;font-size:12px;color:var(--n-text-2);line-height:1.5">
@@ -312,6 +321,9 @@ class AosAvatarsDemo {
 
       <div
         #stage
+        tabindex="0"
+        role="region"
+        aria-label="Scrollable demo"
         style="box-sizing:border-box;height:400px;overflow-y:auto;border:1px solid var(--n-border-2);border-radius:18px;background:#070811;padding:24px 22px 64px;scroll-behavior:smooth"
       >
         <div style="height:380px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px">
@@ -415,6 +427,9 @@ class AosMetricsDemo {
 
       <div
         #stage
+        tabindex="0"
+        role="region"
+        aria-label="Scrollable demo"
         style="box-sizing:border-box;height:390px;overflow-y:auto;border:1px solid var(--n-border-2);border-radius:18px;background:#070811;padding:22px 20px 64px;scroll-behavior:smooth"
       >
         <div style="height:365px;display:grid;place-items:center;text-align:center;color:var(--n-text-3);font-family:var(--n-font-mono);font-size:12px">
@@ -447,7 +462,7 @@ class AosMetricsDemo {
             (entered)="log('blur-in (700ms)')"
             style="padding:18px;border:1px solid var(--n-border-2);border-radius:14px;background:var(--n-surface-1)"
           >
-            <code style="font-size:11.5px;color:var(--n-color-secondary)">.n-anim-blur-in .n-delay-100</code>
+            <code style="font-size:11.5px;color:var(--n-color-secondary-bright)">.n-anim-blur-in .n-delay-100</code>
             <p style="margin:8px 0 0;font-size:12.5px;color:var(--n-text-2)">Optical focus pull from 8px blur to razor-sharp typography.</p>
           </div>
 
@@ -511,6 +526,9 @@ class AosPhysicsDemo {
       </div>
       <div
         #stage
+        tabindex="0"
+        role="region"
+        aria-label="Scrollable demo"
         style="box-sizing:border-box;height:340px;overflow-y:auto;border:1px solid var(--n-border-2);border-radius:16px;background:#070811;padding:24px;scroll-behavior:smooth"
       >
         <div style="height:320px;display:grid;place-items:center;color:var(--n-text-3);font-size:12.5px">

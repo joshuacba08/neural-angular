@@ -302,7 +302,7 @@ export const DesignSystem: Story = {
             <span style="font-family:var(--n-font-mono);font-size:11px;color:var(--n-text-3)">{{ value }}</span>
           </ng-template>
           <ng-template nTemplate="actions" let-value>
-            <button style="background:transparent;border:none;cursor:pointer;color:var(--n-text-3);padding:4px">
+            <button type="button" aria-label="Row actions" style="background:transparent;border:none;cursor:pointer;color:var(--n-text-3);padding:4px">
               <n-icon name="more-horizontal" size="xs" />
             </button>
           </ng-template>

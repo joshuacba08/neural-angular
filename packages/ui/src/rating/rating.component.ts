@@ -27,11 +27,8 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
     <div class="n-rating">
       <div
         class="n-rating__stars"
-        role="slider"
+        role="group"
         [attr.aria-label]="ariaLabel()"
-        [attr.aria-valuemin]="0"
-        [attr.aria-valuemax]="max()"
-        [attr.aria-valuenow]="currentValue()"
         (mouseleave)="clearHover()"
       >
         @for (star of stars(); track $index; let i = $index) {
@@ -41,6 +38,7 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
             [class.n-rating__star--on]="i < active()"
             [disabled]="isDisabled() || readonly()"
             [attr.aria-label]="i + 1 + ' / ' + max()"
+            [attr.aria-pressed]="i + 1 === currentValue()"
             (click)="rate(i + 1)"
             (mouseenter)="setHover(i + 1)"
           >

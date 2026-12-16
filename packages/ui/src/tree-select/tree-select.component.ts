@@ -4,6 +4,8 @@ import {
   ElementRef,
   HostListener,
   InjectionToken,
+  Injector,
+  afterNextRender,
   computed,
   forwardRef,
   inject,
@@ -66,6 +68,7 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
         [attr.aria-expanded]="isOpen()"
         [attr.aria-haspopup]="'tree'"
         [attr.aria-controls]="isOpen() ? panelId : null"
+        [attr.aria-activedescendant]="activeRowId()"
         [attr.aria-invalid]="error() ? 'true' : null"
         [attr.aria-describedby]="hint() || error() ? messageId : null"
         (click)="toggleOpen()"
@@ -122,10 +125,6 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
       @if (isOpen()) {
         <div
           class="n-tree-select__panel"
-          [id]="panelId"
-          role="tree"
-          [attr.aria-multiselectable]="selectionMode() === 'multiple' ? 'true' : null"
-          [attr.aria-label]="label() || placeholder() || 'Tree options'"
         >
           @if (filter()) {
             <div class="n-tree-select__search">
@@ -137,17 +136,30 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
                 [value]="filterQuery()"
                 [placeholder]="filterPlaceholder()"
                 aria-label="Filter tree options"
+                [attr.aria-controls]="panelId"
+                [attr.aria-activedescendant]="activeRowId()"
                 (input)="filterQuery.set(filterInput.value)"
+                (keydown)="onPanelKeydown($event, true)"
               />
             </div>
           }
 
-          <div class="n-tree-select__nodes">
+          <div
+            class="n-tree-select__nodes"
+            role="tree"
+            [id]="panelId"
+            [attr.aria-multiselectable]="selectionMode() === 'multiple' ? 'true' : null"
+            [attr.aria-label]="label() || placeholder() || 'Tree options'"
+          >
             @for (row of visibleRows(); track row.node.key) {
               @let selected = isSelected(row.node.key);
               <div
                 class="n-tree-select__row"
                 role="treeitem"
+                [id]="panelId + '-' + $index"
+                [class.n-tree-select__row--active]="row.node.key === activeKey()"
+                [attr.aria-level]="row.depth + 1"
+                [attr.aria-disabled]="row.node.disabled ? 'true' : null"
                 [class.n-tree-select__row--selected]="selected"
                 [class.n-tree-select__row--disabled]="!!row.node.disabled"
                 [style.padding-left.px]="row.depth * 18 + 10"
@@ -158,6 +170,7 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
                 @if (row.hasChildren) {
                   <button
                     type="button"
+                    tabindex="-1"
                     class="n-tree-select__toggle"
                     [class.n-tree-select__toggle--open]="row.expanded"
                     [attr.aria-label]="(row.expanded ? 'Collapse ' : 'Expand ') + row.node.label"
@@ -292,7 +305,7 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
       }
 
       .n-tree-select__placeholder {
-        color: var(--n-text-4);
+        color: var(--n-text-3);
       }
 
       .n-tree-select__text {
@@ -435,6 +448,11 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
         color: var(--n-text-1);
       }
 
+      .n-tree-select__row--active {
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: -2px;
+      }
+
       .n-tree-select__row--selected {
         background: rgba(123, 92, 246, 0.16);
         color: var(--n-color-primary-bright);
@@ -519,7 +537,7 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
         padding: 18px 12px;
         text-align: center;
         font-size: 12.5px;
-        color: var(--n-text-4);
+        color: var(--n-text-3);
       }
 
       .n-tree-select__message {
@@ -644,6 +662,26 @@ export class NTreeSelect<T = unknown> implements ControlValueAccessor {
     return rows;
   });
 
+  private readonly injector = inject(Injector);
+  private readonly activeNodeKey = signal<string | null>(null);
+
+  /** The row that keyboard commands act on: the last active one, the selection, or the first row. */
+  protected readonly activeKey = computed<string | null>(() => {
+    const keys = this.visibleRows().map((row) => row.node.key);
+    const active = this.activeNodeKey();
+    if (active !== null && keys.includes(active)) {
+      return active;
+    }
+    return this.selectedKeys().find((key) => keys.includes(key)) ?? keys[0] ?? null;
+  });
+
+  protected readonly activeRowId = computed(() => {
+    const index = this.visibleRows().findIndex(
+      (row) => row.node.key === this.activeKey(),
+    );
+    return this.isOpen() && index >= 0 ? `${this.panelId}-${index}` : null;
+  });
+
   ngOnInit(): void {
     if (!this.initialized) {
       this.initialized = true;
@@ -711,6 +749,7 @@ export class NTreeSelect<T = unknown> implements ControlValueAccessor {
   }
 
   protected onRowClick(row: FlattenedTreeNode<T>): void {
+    this.activeNodeKey.set(row.node.key);
     if (row.node.disabled) {
       return;
     }
@@ -767,17 +806,127 @@ export class NTreeSelect<T = unknown> implements ControlValueAccessor {
     if (this.isDisabled()) {
       return;
     }
-    if (event.key === 'Escape' && this.isOpen()) {
-      event.preventDefault();
-      this.isOpen.set(false);
-      this.onTouched();
+    if (this.isOpen()) {
+      this.onPanelKeydown(event);
     } else if (
-      (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') &&
-      !this.isOpen()
+      event.key === 'ArrowDown' ||
+      event.key === 'Enter' ||
+      event.key === ' '
     ) {
       event.preventDefault();
+      this.activeNodeKey.set(null);
       this.isOpen.set(true);
+      this.scrollToActiveRow();
     }
+  }
+
+  protected onPanelKeydown(event: KeyboardEvent, typing = false): void {
+    if (event.isComposing) {
+      return;
+    }
+    // While typing in the filter, these keys edit the text.
+    if (
+      typing &&
+      [' ', 'Home', 'End', 'ArrowLeft', 'ArrowRight'].includes(event.key)
+    ) {
+      return;
+    }
+
+    const rows = this.visibleRows();
+    const index = rows.findIndex((row) => row.node.key === this.activeKey());
+    const row = rows[index];
+    let next: FlattenedTreeNode<T> | undefined;
+
+    switch (event.key) {
+      case 'Escape':
+        this.isOpen.set(false);
+        this.onTouched();
+        this.focusTrigger();
+        break;
+      case 'ArrowDown':
+        next = rows[index + 1];
+        break;
+      case 'ArrowUp':
+        next = rows[index - 1];
+        break;
+      case 'Home':
+        next = rows[0];
+        break;
+      case 'End':
+        next = rows[rows.length - 1];
+        break;
+      case 'ArrowRight':
+        if (row?.hasChildren && !row.expanded) {
+          this.setExpanded(row.node.key, true);
+        } else if (row?.hasChildren) {
+          next = rows[index + 1];
+        }
+        break;
+      case 'ArrowLeft':
+        if (row?.hasChildren && row.expanded) {
+          this.setExpanded(row.node.key, false);
+        } else if (row) {
+          next = rows
+            .slice(0, index)
+            .reverse()
+            .find((candidate) => candidate.depth < row.depth);
+        }
+        break;
+      case 'Enter':
+      case ' ':
+        if (row) {
+          this.onRowClick(row);
+          if (!this.isOpen()) {
+            this.focusTrigger();
+          }
+        }
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    if (next) {
+      this.activeNodeKey.set(next.node.key);
+      this.scrollToActiveRow();
+    }
+  }
+
+  @HostListener('focusout', ['$event'])
+  protected onFocusOut(event: FocusEvent): void {
+    const next = event.relatedTarget as Node | null;
+    if (this.isOpen() && next && !this.host.nativeElement.contains(next)) {
+      this.isOpen.set(false);
+      this.onTouched();
+    }
+  }
+
+  private setExpanded(key: string, expanded: boolean): void {
+    const next = new Set(this.expandedKeys());
+    if (expanded) {
+      next.add(key);
+    } else {
+      next.delete(key);
+    }
+    this.activeNodeKey.set(key);
+    this.expandedKeys.set(next);
+  }
+
+  private focusTrigger(): void {
+    this.host.nativeElement
+      .querySelector<HTMLElement>('.n-tree-select__trigger')
+      ?.focus();
+  }
+
+  private scrollToActiveRow(): void {
+    afterNextRender(
+      () =>
+        this.host.nativeElement
+          .querySelector('.n-tree-select__row--active')
+          ?.scrollIntoView({ block: 'nearest' }),
+      { injector: this.injector },
+    );
   }
 
   @HostListener('document:click', ['$event'])

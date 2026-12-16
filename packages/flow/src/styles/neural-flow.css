@@ -1,0 +1,582 @@
+/* ============================================================================
+ * Neural Flow (@neuralangular/angular-flow) — Base Styles & Design Tokens
+ * Inherits from @neuralangular/angular-ui (--n-*) with standalone fallbacks.
+ * ============================================================================ */
+
+:root {
+  --nf-bg: var(--n-bg-canvas, #06060e);
+  --nf-surface: var(--n-surface-2, #141426);
+  --nf-surface-raised: var(--n-surface-3, #1a1a2e);
+  --nf-border: var(--n-border-1, rgba(255, 255, 255, 0.08));
+  --nf-border-strong: var(--n-border-2, rgba(255, 255, 255, 0.16));
+  --nf-text: var(--n-text-1, rgba(255, 255, 255, 0.92));
+  --nf-text-muted: var(--n-text-2, rgba(255, 255, 255, 0.58));
+  --nf-primary: var(--n-color-primary, #4285f4);
+  --nf-primary-bright: var(--n-color-primary-bright, #669df6);
+  --nf-secondary: var(--n-color-secondary, #7b5cf6);
+  --nf-success: var(--n-color-success, #34a853);
+  --nf-danger: var(--n-color-danger, #ea4335);
+  --nf-grid-color: rgba(255, 255, 255, 0.12);
+  --nf-edge-stroke: rgba(138, 180, 248, 0.45);
+  --nf-edge-stroke-hover: #8ab4f8;
+  --nf-edge-stroke-selected: #669df6;
+  --nf-edge-pulse-color: #669df6;
+  --nf-handle-bg: #1a1a2e;
+  --nf-handle-border: #669df6;
+  --nf-minimap-bg: rgba(10, 10, 21, 0.86);
+  --nf-minimap-node: rgba(138, 180, 248, 0.34);
+  --nf-minimap-node-selected: #669df6;
+  --nf-minimap-viewport-fill: rgba(66, 133, 244, 0.12);
+  --nf-minimap-viewport-stroke: rgba(102, 157, 246, 0.72);
+  --nf-radius: var(--n-radius-md, 12px);
+  --nf-shadow: var(--n-elevation-2, 0 8px 24px rgba(0, 0, 0, 0.45));
+  --nf-font: var(--n-font-body, system-ui, -apple-system, sans-serif);
+}
+
+.n-theme-light,
+[data-n-theme="light"] {
+  --nf-bg: #f6f8fc;
+  --nf-surface: #ffffff;
+  --nf-surface-raised: #f1f5f9;
+  --nf-border: rgba(15, 23, 42, 0.1);
+  --nf-border-strong: rgba(15, 23, 42, 0.2);
+  --nf-text: #0f172a;
+  --nf-text-muted: #475569;
+  --nf-grid-color: rgba(15, 23, 42, 0.14);
+  --nf-edge-stroke: rgba(66, 133, 244, 0.55);
+  --nf-handle-bg: #ffffff;
+  --nf-minimap-bg: rgba(255, 255, 255, 0.9);
+  --nf-minimap-node: rgba(66, 133, 244, 0.35);
+  --nf-shadow: 0 8px 24px rgba(15, 23, 42, 0.1);
+}
+
+/* Canvas root */
+.nf-flow {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 360px;
+  overflow: hidden;
+  background: var(--nf-bg);
+  color: var(--nf-text);
+  font-family: var(--nf-font);
+  user-select: none;
+  touch-action: none;
+  outline: none;
+  cursor: grab;
+}
+
+.nf-flow:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--nf-primary-bright);
+}
+
+.nf-flow--panning {
+  cursor: grabbing;
+}
+
+.nf-flow--connecting {
+  cursor: crosshair;
+}
+
+/* Infinite reactive background */
+.nf-background {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.nf-background__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* GPU-accelerated viewport layer */
+.nf-viewport {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: 1;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+/* Edge SVG & label layers */
+.nf-edge-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.nf-edges-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.nf-edge {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.nf-edge__hit {
+  pointer-events: stroke;
+}
+
+.nf-edge__selection-glow {
+  opacity: 0.22;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.nf-edge__path {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 140ms ease, stroke-width 140ms ease;
+  pointer-events: none;
+}
+
+.nf-edge__path--dash {
+  stroke-dasharray: 6 5;
+  animation: nf-edge-dash 0.65s linear infinite;
+}
+
+.nf-edge__pulse {
+  pointer-events: none;
+}
+
+/* Live magnetic connection line */
+.nf-connection-line {
+  pointer-events: none;
+}
+
+.nf-connection-line__path {
+  stroke: var(--nf-primary-bright);
+  stroke-width: 2.25;
+  stroke-dasharray: 6 4;
+  stroke-linecap: round;
+  animation: nf-edge-dash 0.45s linear infinite;
+}
+
+.nf-connection-line__path--snapped-valid {
+  stroke: var(--nf-success);
+  stroke-width: 2.75;
+  stroke-dasharray: none;
+  animation: none;
+}
+
+.nf-connection-line__path--snapped-invalid {
+  stroke: var(--nf-danger);
+  stroke-width: 2.5;
+  stroke-dasharray: 4 4;
+}
+
+.nf-connection-line__cursor-dot {
+  fill: var(--nf-primary-bright);
+}
+
+.nf-connection-line__magnet-ring {
+  stroke-width: 2.25;
+  animation: nf-magnet-pulse 0.9s ease-in-out infinite;
+}
+
+.nf-connection-line__magnet-ring--valid {
+  stroke: var(--nf-success);
+}
+
+.nf-connection-line__magnet-ring--invalid {
+  stroke: var(--nf-danger);
+}
+
+.nf-edge-labels {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.nf-edge-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--nf-border-strong);
+  background: var(--nf-surface);
+  color: var(--nf-text-muted);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+}
+
+.nf-edge-label:hover,
+.nf-edge-label--selected {
+  border-color: var(--nf-primary-bright);
+  color: var(--nf-text);
+  background: var(--nf-surface-raised);
+}
+
+/* Nodes layer */
+.nf-nodes-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+}
+
+.nf-node {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  will-change: transform;
+}
+
+.nf-node--draggable {
+  cursor: grab;
+}
+
+.nf-node--dragging {
+  cursor: grabbing;
+}
+
+/* Default node aesthetic */
+.nf-default-node {
+  position: relative;
+  min-width: 196px;
+  padding: 12px 14px;
+  border-radius: var(--nf-radius);
+  border: 1px solid var(--nf-border-strong);
+  background: var(--nf-surface);
+  color: var(--nf-text);
+  box-shadow: var(--nf-shadow);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.nf-default-node:hover {
+  border-color: rgba(102, 157, 246, 0.55);
+}
+
+.nf-default-node--selected {
+  border-color: var(--nf-primary-bright);
+  box-shadow:
+    0 0 0 2px rgba(66, 133, 244, 0.28),
+    var(--nf-shadow);
+}
+
+.nf-default-node--input {
+  border-left: 3px solid var(--nf-primary);
+}
+
+.nf-default-node--output {
+  border-right: 3px solid var(--nf-secondary);
+}
+
+.nf-default-node__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nf-default-node__title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.nf-default-node__badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(66, 133, 244, 0.16);
+  color: var(--nf-primary-bright);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.nf-default-node__subtitle {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  color: var(--nf-text-muted);
+  line-height: 1.4;
+}
+
+/* Handles & magnetic snapping indicators */
+.nf-handle {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.nf-handle--right {
+  top: 50%;
+  right: 0;
+  transform: translate(50%, -50%);
+}
+
+.nf-handle--left {
+  top: 50%;
+  left: 0;
+  transform: translate(-50%, -50%);
+}
+
+.nf-handle--top {
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.nf-handle--bottom {
+  bottom: 0;
+  left: 50%;
+  transform: translate(-50%, 50%);
+}
+
+.nf-handle__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--nf-handle-bg);
+  border: 2px solid var(--nf-handle-border);
+  box-shadow: 0 0 0 2px rgba(6, 6, 14, 0.65);
+  transition: transform 120ms ease, background 120ms ease, border-color 120ms ease;
+}
+
+.nf-handle--source .nf-handle__dot {
+  border-color: var(--nf-primary-bright);
+}
+
+.nf-handle--target .nf-handle__dot {
+  border-color: var(--nf-secondary);
+}
+
+.nf-handle--connectable:hover .nf-handle__dot,
+.nf-handle--connecting-origin .nf-handle__dot {
+  transform: scale(1.35);
+  background: var(--nf-primary-bright);
+}
+
+.nf-handle--magnetic-valid .nf-handle__dot {
+  transform: scale(1.45);
+  background: var(--nf-success);
+  border-color: #ffffff;
+}
+
+.nf-handle--magnetic-invalid .nf-handle__dot {
+  transform: scale(1.35);
+  background: var(--nf-danger);
+  border-color: #ffffff;
+}
+
+.nf-handle__halo {
+  position: absolute;
+  inset: -4px;
+  border-radius: 999px;
+  border: 2px solid var(--nf-success);
+  opacity: 0.75;
+  pointer-events: none;
+  animation: nf-halo-ping 0.9s ease-out infinite;
+}
+
+.nf-handle--magnetic-invalid .nf-handle__halo {
+  border-color: var(--nf-danger);
+}
+
+/* Marquee selection box */
+.nf-selection-box {
+  position: absolute;
+  z-index: 20;
+  pointer-events: none;
+  border: 1px solid var(--nf-primary-bright);
+  background: rgba(66, 133, 244, 0.14);
+  border-radius: 4px;
+}
+
+/* Overlays: Panel, Controls, MiniMap */
+.nf-overlays {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.nf-panel,
+.nf-controls,
+.nf-minimap {
+  position: absolute;
+  pointer-events: auto;
+  z-index: 12;
+}
+
+.nf-panel--top-left {
+  top: 14px;
+  left: 14px;
+}
+
+.nf-panel--top-center {
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.nf-panel--top-right {
+  top: 14px;
+  right: 14px;
+}
+
+.nf-panel--bottom-left {
+  bottom: 14px;
+  left: 14px;
+}
+
+.nf-panel--bottom-center {
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.nf-panel--bottom-right {
+  bottom: 14px;
+  right: 14px;
+}
+
+/* Controls toolbar */
+.nf-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--nf-border-strong);
+  background: color-mix(in srgb, var(--nf-surface) 88%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--nf-shadow);
+}
+
+.nf-controls__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--nf-text);
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.nf-controls__btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--nf-primary-bright);
+}
+
+.nf-controls__btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.nf-controls__btn--active {
+  background: rgba(66, 133, 244, 0.22);
+  color: var(--nf-primary-bright);
+}
+
+.nf-controls__zoom-readout {
+  min-width: 42px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--nf-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* MiniMap */
+.nf-minimap {
+  padding: 6px;
+  border-radius: 10px;
+  border: 1px solid var(--nf-border-strong);
+  background: var(--nf-minimap-bg);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--nf-shadow);
+}
+
+.nf-minimap--interactive {
+  cursor: pointer;
+}
+
+.nf-minimap__svg {
+  display: block;
+  border-radius: 6px;
+}
+
+.nf-minimap__viewport {
+  fill: var(--nf-minimap-viewport-fill);
+  stroke: var(--nf-minimap-viewport-stroke);
+  stroke-width: 14;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Keyframes */
+@keyframes nf-edge-dash {
+  to {
+    stroke-dashoffset: -22;
+  }
+}
+
+@keyframes nf-magnet-pulse {
+  0%,
+  100% {
+    opacity: 0.95;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@keyframes nf-halo-ping {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nf-edge__path--dash,
+  .nf-connection-line__path,
+  .nf-connection-line__magnet-ring,
+  .nf-handle__halo {
+    animation: none;
+  }
+
+  .nf-edge__pulse {
+    display: none;
+  }
+}

@@ -37,6 +37,13 @@
         "command": "node tools/scripts/ui-external-consumer-check.mjs"
       }
     },
+    "test-a11y": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build-storybook"],
+      "options": {
+        "command": "node tools/scripts/storybook-a11y.mjs"
+      }
+    },
     "storybook": {
       "executor": "@storybook/angular:start-storybook",
       "options": {

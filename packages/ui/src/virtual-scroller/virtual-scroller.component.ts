@@ -48,6 +48,8 @@ export class NVirtualItemTemplate {
         #viewport
         class="n-vscroll__viewport"
         role="list"
+        tabindex="0"
+        [attr.aria-label]="ariaLabel()"
         [style.height.px]="scrollHeight()"
         (scroll)="onScroll($event)"
       >
@@ -161,7 +163,7 @@ export class NVirtualItemTemplate {
       .n-vscroll__idx {
         font-family: var(--n-font-mono);
         font-size: 11px;
-        color: var(--n-text-4);
+        color: var(--n-text-3);
         min-width: 52px;
       }
 
@@ -189,6 +191,7 @@ export class NVirtualScroller<T = any> {
   readonly ssrInitialCount = input(12);
   readonly showStats = input(false);
   readonly loading = input(false);
+  readonly ariaLabel = input('Items');
 
   readonly lazyLoad = output<NVirtualLazyLoadEvent>();
 

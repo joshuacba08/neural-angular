@@ -105,9 +105,9 @@ export const BeforeAfter: Story = {
     template: `
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:440px">
         <div style="padding:18px;border-radius:12px;background:var(--n-surface-2);border:1px solid var(--n-border-0)">
-          <div style="font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--n-text-4);margin-bottom:10px">Before</div>
-          <div style="font-family:var(--n-font-mono);font-size:26px;font-weight:700;color:rgba(255,255,255,.28);letter-spacing:-.03em;margin-bottom:4px">1080p</div>
-          <div style="font-size:11px;color:var(--n-text-4)">2.4 GB · 15:21</div>
+          <div style="font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--n-text-3);margin-bottom:10px">Before</div>
+          <div style="font-family:var(--n-font-mono);font-size:26px;font-weight:700;color:var(--n-text-3);letter-spacing:-.03em;margin-bottom:4px">1080p</div>
+          <div style="font-size:11px;color:var(--n-text-3)">2.4 GB · 15:21</div>
         </div>
         <div style="padding:18px;border-radius:12px;border:1px solid transparent;background:linear-gradient(var(--n-surface-2),var(--n-surface-2)) padding-box,var(--n-gradient-border) border-box;box-shadow:var(--n-glow-gradient-sm)">
           <div style="font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;margin-bottom:10px;background:var(--n-gradient-gemini);background-clip:text;-webkit-background-clip:text;color:transparent;-webkit-text-fill-color:transparent">After</div>

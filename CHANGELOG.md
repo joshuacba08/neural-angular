@@ -7,16 +7,17 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 ### Added
 
 - **Angular UI:** Added layout components `NDivider`, `NFieldset`, `NPanel`, `NScrollArea`, and `NSplitter`.
-- **Angular UI:** Added menus `NMenu`, `NContextMenu`, `NTieredMenu`, `NMenubar`, `NMegaMenu`, and `NDock`. Arrow key navigation is not implemented yet.
-- **Angular UI:** Added form controls `NCascadeSelect`, `NTreeSelect`, and `NInputTags` with Reactive Forms support, plus `NLabel`, `NIftaLabel`, and the `nKeyFilter` directive. The `NTreeSelect` panel does not support arrow key navigation yet.
+- **Angular UI:** Added menus `NMenu`, `NContextMenu`, `NTieredMenu`, `NMenubar`, `NMegaMenu`, and `NDock`. They support arrow keys, Home, End, and Escape, and popup menus return focus to their trigger. These menus are experimental.
+- **Angular UI:** Added form controls `NCascadeSelect`, `NTreeSelect`, and `NInputTags` with Reactive Forms support, plus `NLabel`, `NIftaLabel`, and the `nKeyFilter` directive. `NCascadeSelect` and `NTreeSelect` can be operated with the arrow keys.
 - **Angular UI:** Added `NConfirmDialog`, `NConfirmPopup`, and `NMessage` with the `NConfirmationService` and `NMessageService` services, and `NDynamicDialogService` as a typed wrapper over `NDialogService`.
-- **Angular UI:** Added `NBlockUI`, `NFluid`, `NInplace`, `NMeterGroup`, `NScrollTop`, `NTag`, and `NTerminal`.
-- **Angular UI:** Added data components `NPaginator`, `NTreeTable`, `NVirtualScroller`, and `NOrderList`. `NOrderList` supports Reactive Forms, drag and drop, and reordering with Alt+Up and Alt+Down. `NVirtualScroller` requires a fixed row height. Column sorting in `NTreeTable` is not available from the keyboard yet.
+- **Angular UI:** Added `NBlockUI`, `NFluid`, `NInplace`, `NMeterGroup`, `NScrollTop`, `NTag`, and `NTerminal`. `NTerminal` is experimental.
+- **Angular UI:** Added data components `NPaginator`, `NTreeTable`, `NVirtualScroller`, and `NOrderList`. `NOrderList` supports Reactive Forms, drag and drop, and reordering with Alt+Up and Alt+Down. `NTreeTable` exports visible rows as CSV. `NVirtualScroller` requires a fixed row height. These four components are experimental.
 - **Angular UI:** Added the directives `nAnimateOnScroll`, `nAutoFocus`, `nBind`, `nClassNames`, `nFocusTrap`, `nRipple`, and `nStyleClass`.
 - **Angular UI:** Added declarative `n-dialog`, `n-drawer`, `n-popover`, and `n-toast` usage alongside the existing services and directives.
 - **Angular UI:** Added `NTabPanel` to show content for the active tab.
 - **Angular UI:** Added motion utilities, also available from `@neuralangular/angular-ui/styles/motion`.
-- **Angular UI:** Added alias exports for existing components, including `NInputText`, `NInputPassword`, `NInputMask`, `NInputColor`, `NToggleSwitch`, `NProgressBar`, `NProgressSpinner`, and `NCommandMenu`.
+- **Angular UI:** Added the `@neuralangular/angular-ui/styles/overlay` and `@neuralangular/angular-ui/styles/utilities` entry points for apps that import styles separately. The full stylesheet already includes both.
+- **Angular UI:** Added alias exports for existing components, including `NInputText`, `NInputPassword`, `NInputMask`, `NInputColor`, `NToggleSwitch`, `NProgressBar`, `NProgressSpinner`, `NCommandMenu`, and `NOrganizationChart`.
 
 ### Improved
 
@@ -24,9 +25,26 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - **Angular UI:** Toasts support a `center` position, sticky messages, and the `secondary` and `contrast` variants.
 - **Angular UI:** Tooltips can open on hover, focus, or both, close with Escape, and link to their host through `aria-describedby`.
 - **Angular UI:** Dialogs, drawers, popovers, and toasts play an exit animation before they are removed.
+- **Angular UI:** `NTable` supports a global filter, expandable rows, a sticky header with a maximum height, a configurable pagination label, and RFC 4180 CSV export through `exportCsv()`.
+- **Angular UI:** `NDataView` has an optional toolbar with filtering, sorting, and a layout switcher, plus pagination and a loading state. It shows a message when there are no items.
+- **Angular UI:** `NTree` supports filtering, controls to expand or collapse all nodes, and a `nodeSelect` event when a node is clicked.
+- **Angular UI:** `NPickList` supports filtering both lists, shows item counts in its headers, and moves an item on double click.
+- **Angular UI:** `NTimeline` supports a horizontal layout and right or alternating alignment. Alternating alignment applies to the vertical layout.
+- **Angular UI:** `NOrgChart` supports collapsible branches, node selection, and zoom controls.
+
+- **Angular UI:** `NTree`, `NSplitButton`, `NSplitView`, and column sorting in `NTable` can be operated with the keyboard. `NTable` also reports the sorted column to screen readers.
+- **Angular UI:** Added accessible name inputs to `NProgress`, `NSwitch`, `NSpeedDial`, `NSplitButton`, `NSplitView`, `NMeterGroup`, `NTree`, and `NVirtualScroller`, and an `ariaLabel` field for breadcrumb items.
+- **Angular UI:** `NCommandPalette` announces its options and the active option to screen readers.
+- **Angular UI:** Secondary and muted text, badges, and the danger button have more contrast. The `--n-text-2` and `--n-text-3` tokens are lighter, so apps that use them will look slightly different.
+- **Angular UI:** CI and the release workflow check every Storybook story against WCAG 2.1 A and AA with axe. The release workflow also runs the package and browser tests before publishing.
+
+### Changed
+
+- **Angular UI:** `NRating` exposes its stars as a group of toggle buttons instead of a slider that could not receive focus. Tests that look for the `slider` role need the `group` role.
 
 ### Fixed
 
+- **Angular UI:** The `NTable` pagination text uses “items” instead of the hardcoded “jobs”.
 - **Angular UI:** `NAlert` with the `warning` variant no longer throws because of an unregistered icon. It uses the same icon as `NMessage` and `NToast`.
 - Added the MIT license file to the repository and to the UI, SSR, and Adapters packages.
 - Updated the UI, SSR, and Adapters release workflows to authenticate to npm with GitHub OIDC through Trusted Publishing.

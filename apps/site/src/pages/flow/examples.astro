@@ -1,0 +1,104 @@
+---
+import DocPageLayout, { type TocItem } from '../../components/DocPageLayout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'ai-agent-orchestrator', label: 'AI Agent & Tool Router' },
+  { id: 'prompt-refinement', label: 'Prompt Refinement & Eval Chain' },
+  { id: 'generative-media', label: 'Generative Media Studio' },
+  { id: 'local-playground', label: 'Run Live in Workspace Playground' },
+];
+
+const agentBlueprintCode = `const nodes: NFlowNode[] = [
+  { id: 'prompt', type: 'workflow', position: { x: 40, y: 185 }, data: { title: 'User Prompt', kind: 'trigger' } },
+  {
+    id: 'router',
+    type: 'workflow',
+    position: { x: 350, y: 155 },
+    data: {
+      title: 'Intent Router',
+      kind: 'router',
+      outputs: [
+        { id: 'rag', label: 'Knowledge RAG' },
+        { id: 'tools', label: 'Tool Execution' },
+      ],
+    },
+  },
+  { id: 'rag', type: 'workflow', position: { x: 690, y: 60 }, data: { title: 'Vector Retriever', kind: 'agent' } },
+  { id: 'tool', type: 'workflow', position: { x: 690, y: 270 }, data: { title: 'API Tool Runner', kind: 'tool' } },
+  { id: 'synth', type: 'workflow', position: { x: 1020, y: 185 }, data: { title: 'Response Synthesizer', kind: 'output' } },
+];
+
+const edges: NFlowEdge[] = [
+  { id: 'e1', source: 'prompt', sourceHandle: 'out', target: 'router', targetHandle: 'in', label: 'prompt' },
+  { id: 'e2', source: 'router', sourceHandle: 'rag', target: 'rag', targetHandle: 'in', label: 'semantic', pulseColor: '#7b5cf6' },
+  { id: 'e3', source: 'router', sourceHandle: 'tools', target: 'tool', targetHandle: 'in', label: 'action', pulseColor: '#fbbc05' },
+  { id: 'e4', source: 'rag', sourceHandle: 'out', target: 'synth', targetHandle: 'in', label: 'context', pulseColor: '#34a853' },
+  { id: 'e5', source: 'tool', sourceHandle: 'out', target: 'synth', targetHandle: 'in', label: 'result', pulseColor: '#34a853' },
+];`;
+
+const promptChainCode = `// Combine Neural Flow with @neuralangular/angular-ui (NPromptInput, NStreamingText, NBadge)
+const promptNodes: NFlowNode[] = [
+  { id: 'raw', position: { x: 40, y: 140 }, data: { label: 'Raw Prompt Draft', badge: 'Input' } },
+  { id: 'guard', position: { x: 320, y: 80 }, data: { label: 'PII & Policy Guard', badge: 'Safety' } },
+  { id: 'rewrite', position: { x: 320, y: 210 }, data: { label: 'Few-Shot Optimizer', badge: 'LLM' } },
+  { id: 'eval', position: { x: 620, y: 140 }, data: { label: 'A/B Rubric Evaluator', badge: 'Score 9.4' } },
+];`;
+
+const playgroundCmd = `pnpm exec nx run playground:serve
+# Open the "Neural Flow (0.0.1)" tab in the left sidebar`;
+---
+
+<DocPageLayout
+  title="AI & Media Examples — Neural Flow | Neural Angular"
+  description="Production-inspired node-based workflow blueprints built with Neural Flow and Angular 22: AI Agents, Prompt Refinement Chains, and Generative Media Studios."
+  pathname="/flow/examples"
+  sourcePath="flow/examples.astro"
+  sidebar="flow"
+  sectionLabel="Neural Flow"
+  eyebrow="Examples & Use Cases"
+  headline="Workflow blueprints for the AI era"
+  lede="Neural Angular brings node-based AI orchestration, Gemini-style chat interfaces, and enterprise dashboards together in one coherent Angular 22 ecosystem."
+  packageName={ecosystemMeta.flow.name}
+  packageVersion={ecosystemMeta.flow.version}
+  toc={toc}
+  prev={{ href: '/flow/reference', label: 'Components & Core API', eyebrow: 'Reference' }}
+  next={{ href: '/flow/roadmap', label: 'Roadmap v0.0.1 → v1.0.0', eyebrow: 'Roadmap' }}
+>
+  <section class="doc-section" id="ai-agent-orchestrator">
+    <h2>AI Agent &amp; Tool Router</h2>
+    <p>
+      Multi-port routing where a single LLM intent classifier splits execution into parallel RAG retrieval and
+      sandboxed tool calls before converging into a streaming synthesizer node.
+    </p>
+    <CodeBlock title="ai-agent-workflow.ts" lang="typescript" code={agentBlueprintCode} />
+  </section>
+
+  <section class="doc-section" id="prompt-refinement">
+    <h2>Prompt Refinement &amp; Eval Chain</h2>
+    <p>
+      Pair Neural Flow nodes with <code>NPromptInput</code>, <code>NStreamingText</code>, and <code>NBadge</code> from{' '}
+      <code>@neuralangular/angular-ui</code> to let teams iterate, guard, and benchmark prompts visually.
+    </p>
+    <CodeBlock title="prompt-refinement.ts" lang="typescript" code={promptChainCode} />
+  </section>
+
+  <section class="doc-section" id="generative-media">
+    <h2>Generative Media Studio</h2>
+    <p>
+      Wire text prompts and color-palette references into multi-variation image models, 4x upscalers, and
+      image-to-video nodes—with live <code>NImageCompare</code> previews right inside custom Angular nodes.
+    </p>
+  </section>
+
+  <section class="doc-section" id="local-playground">
+    <h2>Run Live in Workspace Playground</h2>
+    <p>
+      The monorepo ships a full interactive AI Agent Workflow Builder demo in <code>apps/playground</code> where you
+      can test magnetic handle snapping, switch all 5 SVG path types and animations live, toggle 16px snap-to-grid, add
+      nodes dynamically, and inspect JSON snapshots.
+    </p>
+    <CodeBlock title="Launch playground demo" lang="bash" code={playgroundCmd} />
+  </section>
+</DocPageLayout>

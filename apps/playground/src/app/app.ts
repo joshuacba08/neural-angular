@@ -46,12 +46,14 @@ import {
 } from '@neural/angular-ui';
 
 import { DataDisplayDemo } from './demos/data-display-demo/data-display-demo';
+import { FlowDemo } from './demos/flow-demo/flow-demo';
 import { StepperDemo } from './demos/stepper-demo/stepper-demo';
 import { VramHistoryDemo } from './demos/vram-history-demo/vram-history-demo';
 
 @Component({
   imports: [
     DataDisplayDemo,
+    FlowDemo,
     StepperDemo,
     VramHistoryDemo,
     NAvatar,

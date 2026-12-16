@@ -1,8 +1,11 @@
 import {
   AfterContentInit,
+  APP_ID,
   Component,
   ContentChildren,
   ElementRef,
+  inject,
+  InjectionToken,
   input,
   OnDestroy,
   output,
@@ -14,6 +17,11 @@ import { NIcon } from '../icon/icon.component.js';
 import { NCommandPaletteGroup } from './command-palette-group.component.js';
 import { NCommandPaletteItem } from './command-palette-item.component.js';
 import type { NCommandPaletteItemClickEvent } from './command-palette.types.js';
+
+const COMMAND_PALETTE_IDS = new InjectionToken('Neural command palette IDs', {
+  providedIn: 'root',
+  factory: () => ({ next: 0 }),
+});
 
 @Component({
   selector: 'n-command-palette',
@@ -28,13 +36,25 @@ import type { NCommandPaletteItemClickEvent } from './command-palette.types.js';
           type="text"
           [placeholder]="placeholder()"
           class="n-command-palette__input"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded="true"
+          [attr.aria-label]="placeholder()"
+          [attr.aria-controls]="listId"
+          [attr.aria-activedescendant]="activeItemId()"
           (input)="onSearchChange(searchInput.value)"
           (keydown)="onKeyDown($event)"
         />
         <kbd class="n-command-palette__kb">⎋ esc</kbd>
       </div>
 
-      <div class="n-command-palette__list" #listContainer>
+      <div
+        class="n-command-palette__list"
+        role="listbox"
+        [id]="listId"
+        [attr.aria-label]="placeholder()"
+        #listContainer
+      >
         <ng-content />
       </div>
 
@@ -131,7 +151,7 @@ import type { NCommandPaletteItemClickEvent } from './command-palette.types.js';
       .n-command-palette__footer-hint {
         font-family: var(--n-font-mono);
         font-size: 9.5px;
-        color: var(--n-text-4);
+        color: var(--n-text-3);
         display: flex;
         align-items: center;
         gap: 4px;
@@ -144,13 +164,15 @@ import type { NCommandPaletteItemClickEvent } from './command-palette.types.js';
         border-radius: 4px;
         background: rgba(255, 255, 255, 0.06);
         border: 1px solid var(--n-border-1);
-        color: var(--n-text-4);
+        color: var(--n-text-3);
         line-height: 1;
       }
     `,
   ],
 })
 export class NCommandPalette implements AfterContentInit, OnDestroy {
+  protected readonly listId = `n-command-palette-${inject(APP_ID)}-${++inject(COMMAND_PALETTE_IDS).next}`;
+
   readonly placeholder = input<string>('Type a command or search...');
 
   readonly selected = output<NCommandPaletteItemClickEvent>();
@@ -249,6 +271,10 @@ export class NCommandPalette implements AfterContentInit, OnDestroy {
         this.closed.emit();
         break;
     }
+  }
+
+  protected activeItemId(): string | null {
+    return this.getVisibleItems().find((item) => item.active())?.id ?? null;
   }
 
   private getVisibleItems(): NCommandPaletteItem[] {

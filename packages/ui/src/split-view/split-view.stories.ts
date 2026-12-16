@@ -126,7 +126,7 @@ export const ThreePane: Story = {
               <div style="font-size: 11px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Anime Ep12.mp4</div>
               <div style="font-family: var(--n-font-mono); font-size: 9px; color: var(--n-color-primary-light)">67% · AI Enhance</div>
             </div>
-            <div style="padding: 5px 7px; border-radius: 6px; opacity: 0.5;">
+            <div style="padding: 5px 7px; border-radius: 6px;">
               <div style="font-size: 11px; color: var(--n-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Cinematic Short.mp4</div>
               <div style="font-family: var(--n-font-mono); font-size: 9px; color: var(--n-color-success)">Done</div>
             </div>
@@ -176,7 +176,7 @@ export const Workspace: Story = {
                 <div style="font-size: 11px; font-weight: 500;">Anime Ep12.mp4</div>
                 <div style="font-family: var(--n-font-mono); font-size: 9px; color: var(--n-color-primary-light)">67% · AI Enhance</div>
               </div>
-              <div style="padding: 5px 7px; border-radius: 6px; opacity: 0.5;">
+              <div style="padding: 5px 7px; border-radius: 6px;">
                 <div style="font-size: 11px; color: var(--n-text-2)">Cinematic Short.mp4</div>
                 <div style="font-family: var(--n-font-mono); font-size: 9px; color: var(--n-color-success)">Done</div>
               </div>

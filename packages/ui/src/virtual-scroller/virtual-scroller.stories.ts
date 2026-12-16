@@ -54,7 +54,7 @@ export const Playground: Story = {
         >
           <ng-template nVirtualItem let-item let-idx="index">
             <div style="width: 100%; padding: 0 14px; display: grid; grid-template-columns: 72px 1fr 64px 58px 72px; align-items: center; gap: 10px; font-size: 12.5px;">
-              <span style="font-family: var(--n-font-mono); color: var(--n-text-4);">#{{ item.id }}</span>
+              <span style="font-family: var(--n-font-mono); color: var(--n-text-3);">#{{ item.id }}</span>
               <span style="color: var(--n-text-1); font-weight: 500;">{{ item.route }}</span>
               <span style="font-family: var(--n-font-mono); color: var(--n-color-primary-bright);">{{ item.region }}</span>
               <span style="font-family: var(--n-font-mono); color: #58d68d;">{{ item.status }}</span>

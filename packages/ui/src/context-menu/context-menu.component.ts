@@ -1,7 +1,9 @@
-import { isPlatformBrowser, NgTemplateOutlet } from '@angular/common';
+import { DOCUMENT, isPlatformBrowser, NgTemplateOutlet } from '@angular/common';
 import {
+  afterNextRender,
   Component,
   inject,
+  Injector,
   input,
   OnDestroy,
   output,
@@ -16,6 +18,11 @@ import { TemplatePortal } from '@angular/cdk/portal';
 import { Subscription } from 'rxjs';
 
 import { NIcon } from '../icon/icon.component.js';
+import {
+  focusMenuItem,
+  handleMenuKeydown,
+  restoreMenuFocus,
+} from '../menu/menu-keyboard.js';
 import type { NMenuItem } from '../menu/menu.types.js';
 import {
   disposeOverlayWithAnimation,
@@ -29,8 +36,13 @@ import {
   imports: [NgTemplateOutlet, NIcon],
   template: `
     <ng-template #contextPortal>
-      <div class="n-context-menu" role="menu" aria-label="Context menu">
-        <ul class="n-context-menu__list">
+      <div class="n-context-menu">
+        <ul
+          class="n-context-menu__list"
+          role="menu"
+          [attr.aria-label]="ariaLabel()"
+          (keydown)="onKeydown($event)"
+        >
           @for (item of model(); track $index; let idx = $index) {
             @if (item.separator) {
               <li class="n-context-menu__sep" role="separator"></li>
@@ -47,6 +59,7 @@ import {
                   [class.n-context-menu__item--danger]="item.danger"
                   [disabled]="item.disabled"
                   role="menuitem"
+                  tabindex="-1"
                   [attr.aria-haspopup]="item.items?.length ? 'menu' : null"
                   [attr.aria-expanded]="item.items?.length ? activeSubmenu() === idx : null"
                   (click)="activate($event, item, idx)"
@@ -64,7 +77,11 @@ import {
                 </button>
 
                 @if (item.items?.length && activeSubmenu() === idx) {
-                  <ul class="n-context-menu__submenu" role="menu">
+                  <ul
+                    class="n-context-menu__submenu"
+                    role="menu"
+                    [attr.aria-label]="item.label || null"
+                  >
                     @for (sub of item.items; track $index) {
                       @if (sub.separator) {
                         <li class="n-context-menu__sep" role="separator"></li>
@@ -76,6 +93,7 @@ import {
                             [class.n-context-menu__item--danger]="sub.danger"
                             [disabled]="sub.disabled"
                             role="menuitem"
+                            tabindex="-1"
                             (click)="activate($event, sub, -1)"
                           >
                             @if (sub.icon) {
@@ -207,6 +225,7 @@ import {
 })
 export class NContextMenu implements OnDestroy {
   readonly model = input<readonly NMenuItem[]>([]);
+  readonly ariaLabel = input('Context menu');
   readonly panelClass = input<string | string[] | undefined>(undefined);
 
   readonly itemSelect = output<NMenuItem>();
@@ -220,9 +239,12 @@ export class NContextMenu implements OnDestroy {
   private readonly overlay = inject(Overlay);
   private readonly viewContainerRef = inject(ViewContainerRef);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
   private overlayRef: OverlayRef | undefined;
   private exitingOverlayRef: OverlayRef | undefined;
   private overlaySubs = new Subscription();
+  private trigger: HTMLElement | null = null;
   private exitSub = new Subscription();
 
   show(event: MouseEvent): void {
@@ -260,14 +282,19 @@ export class NContextMenu implements OnDestroy {
       disposeOnNavigation: true,
     });
 
-    this.overlayRef.attach(new TemplatePortal(tpl, this.viewContainerRef));
+    const overlayRef = this.overlayRef;
+    this.trigger = this.document.activeElement as HTMLElement | null;
+    overlayRef.attach(new TemplatePortal(tpl, this.viewContainerRef));
     this.visible.set(true);
+    afterNextRender(() => focusMenuItem(overlayRef.overlayElement), {
+      injector: this.injector,
+    });
     this.onShow.emit();
 
     this.overlaySubs.add(this.overlayRef.backdropClick().subscribe(() => this.hide()));
     this.overlaySubs.add(
       this.overlayRef.keydownEvents().subscribe((keyEvent) => {
-        if (keyEvent.key === 'Escape') {
+        if (keyEvent.key === 'Escape' || keyEvent.key === 'Tab') {
           this.hide();
         }
       }),
@@ -284,6 +311,8 @@ export class NContextMenu implements OnDestroy {
     this.visible.set(false);
 
     if (activeRef) {
+      restoreMenuFocus(activeRef.overlayElement, this.trigger);
+      this.trigger = null;
       if (animate) {
         this.flushExiting();
         this.exitingOverlayRef = activeRef;
@@ -304,6 +333,10 @@ export class NContextMenu implements OnDestroy {
     if (wasVisible && emitEvent) {
       this.onHide.emit();
     }
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    handleMenuKeydown(event, this.injector);
   }
 
   activate(event: Event, item: NMenuItem, idx: number): void {

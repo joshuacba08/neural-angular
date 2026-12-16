@@ -28,6 +28,7 @@ const DEFAULT_COLORS = [
       <div
         class="n-meter-group__track"
         role="meter"
+        [attr.aria-label]="ariaLabel()"
         [attr.aria-valuemin]="0"
         [attr.aria-valuemax]="max()"
         [attr.aria-valuenow]="totalValue()"
@@ -156,6 +157,7 @@ export class NMeterGroup {
   readonly value = input<readonly NMeterItem[]>([]);
   readonly max = input(100, { transform: numberAttribute });
   readonly orientation = input<NMeterGroupOrientation>('horizontal');
+  readonly ariaLabel = input('Total usage');
   readonly labelPosition = input<NMeterGroupLabelPosition>('end');
 
   readonly totalValue = computed(() =>
