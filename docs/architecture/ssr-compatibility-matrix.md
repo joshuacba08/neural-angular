@@ -28,6 +28,7 @@ The static audit target scans `packages/ui/src`, `packages/ssr/src` and `example
 | `breadcrumb` | universal | Link/list markup. |
 | `button` | universal | Native button semantics and stable attributes. |
 | `card` | universal | Content projection only. |
+| `cascade-select` | progressive | Trigger and value render on the server; the panel, keyboard and outside-click handling hydrate on client. |
 | `chat` | universal | Message list markup; streaming remains separate. |
 | `checkbox` | universal | Native checkbox renders its checked and disabled states. |
 | `chip` | universal | Static/action chip markup. |
@@ -56,6 +57,7 @@ The static audit target scans `packages/ui/src`, `packages/ssr/src` and `example
 | `glow-fx` | progressive | Visual effects must remain optional and browser-safe. |
 | `icon` | universal | Icon rendering is deterministic. |
 | `icon-field` | universal | Form-field layout. |
+| `ifta-label` | universal | Form-field presentation. |
 | `image-compare` | client-only | Pointer/layout reads require stable placeholder before activation. |
 | `inplace` | universal | Deterministic display/edit toggle with CSS reveal transition. |
 | `input` | universal | Native input wrapper. |
@@ -63,8 +65,11 @@ The static audit target scans `packages/ui/src`, `packages/ssr/src` and `example
 | `input-mask` | progressive | Mask logic activates on the client. |
 | `input-number` | universal | Native numeric control wrapper. |
 | `input-otp` | progressive | Focus choreography activates on the client. |
+| `input-tags` | progressive | Existing tags render on the server; adding and removing tags hydrates on client. |
 | `job-card` | universal | Static structured content. |
+| `key-filter` | progressive | Keydown and paste filtering activates on the client. |
 | `knob` | progressive | Document pointer listeners must run only after user interaction. |
+| `label` | universal | Static label markup. |
 | `listbox` | universal | ARIA listbox shell with deterministic options. |
 | `media` | client-only | Native media APIs require browser activation. |
 | `media-preview` | progressive | Stable SSR preview; rich preview behavior hydrates. |
@@ -75,9 +80,11 @@ The static audit target scans `packages/ui/src`, `packages/ssr/src` and `example
 | `message` | universal | Inline message markup renders deterministically; optional life/close timers are browser-guarded. |
 | `metric-card` | universal | Static metric display. |
 | `multi-select` | progressive | Uses document click handling after activation. |
+| `order-list` | progressive | Items render on the server; selection, reordering and drag-and-drop hydrate on client. |
 | `org-chart` | universal | Structural tree markup. |
 | `overlay` | progressive | CDK overlay provider is SSR-safe; overlays instantiate on client. |
 | `page-header` | universal | Static layout. |
+| `paginator` | universal | Page controls and report are computed from inputs. |
 | `panel` | universal | Static semantic panel container with CSS collapse transition. |
 | `password` | progressive | Toggle interaction hydrates on client. |
 | `pick-list` | progressive | Selection and movement hydrate on client. |
@@ -120,6 +127,9 @@ The static audit target scans `packages/ui/src`, `packages/ssr/src` and `example
 | `toolbar` | universal | Action layout. |
 | `tooltip` | progressive | Overlay positioning and hover/focus behavior hydrate on client. |
 | `tree` | progressive | Tree markup is stable; expand/collapse hydrates. |
+| `tree-select` | progressive | Trigger and value render on the server; the panel, filter and outside-click handling hydrate on client. |
+| `tree-table` | progressive | Rows expanded in the input data render on the server; expand, sort, filter and selection hydrate on client. |
+| `virtual-scroller` | progressive | Renders the first `ssrInitialCount` rows on the server; scroll windowing starts inside `afterNextRender`. |
 | `voice-orb` | client-only | Audio/speech animation behavior requires browser activation. |
 
 No UI component may import the SSR package. UI remains independently SSR-safe through Angular platform primitives, guarded browser-only effects and stable placeholders.

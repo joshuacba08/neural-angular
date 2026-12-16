@@ -1,0 +1,638 @@
+import {
+  Component,
+  ContentChild,
+  Directive,
+  TemplateRef,
+  computed,
+  forwardRef,
+  input,
+  model,
+  output,
+  signal,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import {
+  type CdkDragDrop,
+  DragDropModule,
+  moveItemInArray,
+} from '@angular/cdk/drag-drop';
+import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+
+import { NIcon } from '../icon/icon.component.js';
+
+@Directive({
+  selector: '[nOrderListItem]',
+  standalone: true,
+})
+export class NOrderListItemTemplate {
+  constructor(public readonly templateRef: TemplateRef<any>) {}
+}
+
+@Component({
+  selector: 'n-order-list',
+  standalone: true,
+  imports: [CommonModule, DragDropModule, NIcon],
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => NOrderList),
+      multi: true,
+    },
+  ],
+  template: `
+    <div
+      class="n-order-list"
+      [class.n-order-list--disabled]="isDisabled()"
+      [class.n-order-list--controls-right]="controlsPosition() === 'right'"
+    >
+      <div class="n-order-list__controls" role="toolbar" aria-label="Reorder controls">
+        <button
+          type="button"
+          class="n-order-list__btn"
+          title="Move to top"
+          aria-label="Move selected to top"
+          [disabled]="isDisabled() || !canMoveUp()"
+          (click)="moveTop()"
+        >
+          <n-icon name="chevrons-left" size="xs" class="n-ol-rot90" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          class="n-order-list__btn"
+          title="Move up (Alt+Up)"
+          aria-label="Move selected up"
+          [disabled]="isDisabled() || !canMoveUp()"
+          (click)="moveUp()"
+        >
+          <n-icon name="chevron-up" size="xs" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          class="n-order-list__btn"
+          title="Move down (Alt+Down)"
+          aria-label="Move selected down"
+          [disabled]="isDisabled() || !canMoveDown()"
+          (click)="moveDown()"
+        >
+          <n-icon name="chevron-down" size="xs" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          class="n-order-list__btn"
+          title="Move to bottom"
+          aria-label="Move selected to bottom"
+          [disabled]="isDisabled() || !canMoveDown()"
+          (click)="moveBottom()"
+        >
+          <n-icon name="chevrons-right" size="xs" class="n-ol-rot90" aria-hidden="true" />
+        </button>
+        @if (showUndo() && previousSnapshot()) {
+          <button
+            type="button"
+            class="n-order-list__btn n-order-list__btn--undo"
+            title="Undo last reorder"
+            aria-label="Undo last reorder"
+            [disabled]="isDisabled()"
+            (click)="undoLastMove()"
+          >
+            <n-icon name="rotate-ccw" size="xs" aria-hidden="true" />
+          </button>
+        }
+      </div>
+
+      <div class="n-order-list__panel">
+        @if (header() || filter()) {
+          <div class="n-order-list__header">
+            @if (header()) {
+              <div class="n-order-list__header-row">
+                <span class="n-order-list__title">{{ header() }}</span>
+                <span class="n-order-list__badge">{{ currentItems().length }}</span>
+              </div>
+            }
+            @if (filter()) {
+              <div class="n-order-list__search">
+                <n-icon name="search" size="xs" class="n-order-list__search-ico" aria-hidden="true" />
+                <input
+                  #filterInput
+                  type="text"
+                  class="n-order-list__search-input"
+                  [value]="filterQuery()"
+                  [placeholder]="filterPlaceholder()"
+                  aria-label="Filter items"
+                  (input)="filterQuery.set(filterInput.value)"
+                />
+              </div>
+            }
+          </div>
+        }
+
+        <div
+          class="n-order-list__list"
+          role="listbox"
+          [attr.aria-label]="header() || 'Orderable list'"
+          [attr.aria-multiselectable]="multiple() ? 'true' : null"
+          cdkDropList
+          [cdkDropListDisabled]="isDisabled() || !dragDrop() || filterQuery().length > 0"
+          (cdkDropListDropped)="onDrop($event)"
+        >
+          @for (item of visibleItems(); track trackItem(item, $index)) {
+            @let selected = isSelected(item);
+            @let fullIdx = indexOfItem(item);
+            <div
+              class="n-order-list__item"
+              role="option"
+              tabindex="0"
+              [class.n-order-list__item--selected]="selected"
+              [attr.aria-selected]="selected"
+              cdkDrag
+              [cdkDragDisabled]="isDisabled() || !dragDrop() || filterQuery().length > 0"
+              (click)="toggleSelect(item, $event)"
+              (keydown)="onItemKeydown($event, item)"
+            >
+              @if (showRankIndex()) {
+                <span class="n-order-list__rank">{{ formatRank(fullIdx) }}</span>
+              }
+
+              <div class="n-order-list__item-body">
+                @if (itemTemplate) {
+                  <ng-container
+                    *ngTemplateOutlet="itemTemplate.templateRef; context: { $implicit: item, index: fullIdx, selected: selected }"
+                  />
+                } @else {
+                  <span class="n-order-list__item-label">{{ itemLabel(item) }}</span>
+                }
+              </div>
+
+              @if (dragDrop() && filterQuery().length === 0) {
+                <span class="n-order-list__grip" aria-hidden="true">⋮⋮</span>
+              }
+            </div>
+          } @empty {
+            <div class="n-order-list__empty">No items match filter</div>
+          }
+        </div>
+      </div>
+
+      <span class="n-order-list__sr-only" aria-live="polite" role="status">
+        {{ liveAnnouncement() }}
+      </span>
+    </div>
+  `,
+  styles: [
+    `
+      :host {
+        display: block;
+        width: 100%;
+      }
+
+      .n-order-list {
+        display: flex;
+        align-items: stretch;
+        gap: 12px;
+        width: 100%;
+        box-sizing: border-box;
+      }
+
+      .n-order-list--controls-right {
+        flex-direction: row-reverse;
+      }
+
+      .n-order-list--disabled {
+        opacity: 0.56;
+      }
+
+      .n-order-list__controls {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+
+      .n-order-list__btn {
+        width: 34px;
+        height: 34px;
+        border-radius: var(--n-radius-sm);
+        border: 1px solid var(--n-border-1);
+        background: var(--n-surface-2);
+        color: var(--n-text-2);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+      }
+
+      .n-order-list__btn:hover:not(:disabled) {
+        background: rgba(66, 133, 244, 0.14);
+        border-color: var(--n-color-primary);
+        color: var(--n-text-1);
+      }
+
+      .n-order-list__btn:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+      }
+
+      .n-order-list__btn--undo {
+        margin-top: 6px;
+        border-color: rgba(123, 92, 246, 0.4);
+        color: var(--n-color-primary-bright);
+      }
+
+      .n-ol-rot90 {
+        transform: rotate(90deg);
+      }
+
+      .n-order-list__panel {
+        flex: 1;
+        min-width: 0;
+        border-radius: var(--n-radius-lg);
+        border: 1px solid var(--n-field-border);
+        background: var(--n-surface-2);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .n-order-list__header {
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--n-border-0);
+        background: var(--n-surface-3);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .n-order-list__header-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .n-order-list__title {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--n-text-1);
+      }
+
+      .n-order-list__badge {
+        font-family: var(--n-font-mono);
+        font-size: 11px;
+        padding: 2px 7px;
+        border-radius: var(--n-radius-full, 999px);
+        background: var(--n-surface-2);
+        border: 1px solid var(--n-border-1);
+        color: var(--n-text-3);
+      }
+
+      .n-order-list__search {
+        position: relative;
+      }
+
+      .n-order-list__search-ico {
+        position: absolute;
+        left: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--n-text-3);
+        pointer-events: none;
+      }
+
+      .n-order-list__search-input {
+        width: 100%;
+        height: 32px;
+        padding: 0 10px 0 30px;
+        border-radius: var(--n-radius-sm);
+        border: 1px solid var(--n-field-border);
+        background: var(--n-field-bg);
+        color: var(--n-text-1);
+        font: inherit;
+        font-size: 12.5px;
+        outline: none;
+        box-sizing: border-box;
+      }
+
+      .n-order-list__search-input:focus {
+        border-color: var(--n-field-border-focus);
+      }
+
+      .n-order-list__list {
+        max-height: 290px;
+        overflow-y: auto;
+        padding: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .n-order-list__item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 12px;
+        border-radius: var(--n-radius-md);
+        border: 1px solid transparent;
+        background: var(--n-surface-1);
+        color: var(--n-text-2);
+        font-size: 13px;
+        cursor: pointer;
+        user-select: none;
+        transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+      }
+
+      .n-order-list__item:hover {
+        background: rgba(66, 133, 244, 0.08);
+        color: var(--n-text-1);
+      }
+
+      .n-order-list__item:focus-visible {
+        outline: 2px solid var(--n-color-primary);
+        outline-offset: -2px;
+      }
+
+      .n-order-list__item--selected {
+        background: rgba(123, 92, 246, 0.16);
+        border-color: rgba(123, 92, 246, 0.38);
+        color: var(--n-text-1);
+      }
+
+      .n-order-list__rank {
+        font-family: var(--n-font-mono);
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--n-color-primary-bright);
+        min-width: 22px;
+      }
+
+      .n-order-list__item-body {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .n-order-list__item-label {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .n-order-list__grip {
+        color: var(--n-text-4);
+        font-size: 12px;
+        letter-spacing: -1px;
+        cursor: grab;
+      }
+
+      .n-order-list__empty {
+        padding: 20px;
+        text-align: center;
+        font-size: 12.5px;
+        color: var(--n-text-4);
+      }
+
+      .n-order-list__sr-only {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+    `,
+  ],
+})
+export class NOrderList<T = any> implements ControlValueAccessor {
+  readonly header = input('');
+  readonly field = input<string>('label');
+  readonly dataKey = input<string>('id');
+  readonly dragDrop = input(true);
+  readonly filter = input(false);
+  readonly filterPlaceholder = input('Filter items...');
+  readonly multiple = input(true);
+  readonly showRankIndex = input(true);
+  readonly showUndo = input(true);
+  readonly controlsPosition = input<'left' | 'right'>('left');
+  readonly disabled = input(false);
+
+  readonly value = model<T[]>([]);
+  readonly reorder = output<T[]>();
+  readonly selectionChange = output<T[]>();
+
+  @ContentChild(NOrderListItemTemplate) itemTemplate?: NOrderListItemTemplate;
+
+  private readonly formValue = signal<T[] | undefined>(undefined);
+  private readonly formDisabled = signal(false);
+  protected readonly filterQuery = signal('');
+  protected readonly selectedItems = signal<T[]>([]);
+  protected readonly previousSnapshot = signal<T[] | null>(null);
+  protected readonly liveAnnouncement = signal('');
+
+  private onChange: (value: T[]) => void = () => {};
+  private onTouched: () => void = () => {};
+
+  protected readonly isDisabled = computed(
+    () => this.disabled() || this.formDisabled(),
+  );
+
+  protected readonly currentItems = computed<T[]>(
+    () => this.formValue() ?? this.value(),
+  );
+
+  protected readonly visibleItems = computed<T[]>(() => {
+    const q = this.filterQuery().trim().toLowerCase();
+    const list = this.currentItems();
+    if (!q) {
+      return list;
+    }
+    return list.filter((item) => this.itemLabel(item).toLowerCase().includes(q));
+  });
+
+  protected readonly canMoveUp = computed(() => {
+    const sel = this.selectedItems();
+    const items = this.currentItems();
+    return sel.length > 0 && sel.some((item) => items.indexOf(item) > 0);
+  });
+
+  protected readonly canMoveDown = computed(() => {
+    const sel = this.selectedItems();
+    const items = this.currentItems();
+    const last = items.length - 1;
+    return sel.length > 0 && sel.some((item) => {
+      const idx = items.indexOf(item);
+      return idx >= 0 && idx < last;
+    });
+  });
+
+  writeValue(value: T[] | null): void {
+    this.formValue.set(Array.isArray(value) ? [...value] : []);
+  }
+
+  registerOnChange(fn: (value: T[]) => void): void {
+    this.onChange = fn;
+  }
+
+  registerOnTouched(fn: () => void): void {
+    this.onTouched = fn;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.formDisabled.set(disabled);
+  }
+
+  protected trackItem(item: T, index: number): unknown {
+    if (item && typeof item === 'object' && this.dataKey() in (item as any)) {
+      return (item as any)[this.dataKey()];
+    }
+    return index;
+  }
+
+  protected itemLabel(item: T): string {
+    if (item && typeof item === 'object') {
+      const val = (item as any)[this.field()];
+      if (val !== undefined) {
+        return String(val);
+      }
+    }
+    return String(item ?? '');
+  }
+
+  protected formatRank(index: number): string {
+    return String(index + 1).padStart(2, '0');
+  }
+
+  protected indexOfItem(item: T): number {
+    return this.currentItems().indexOf(item);
+  }
+
+  protected isSelected(item: T): boolean {
+    return this.selectedItems().includes(item);
+  }
+
+  protected toggleSelect(item: T, event?: MouseEvent): void {
+    if (this.isDisabled()) {
+      return;
+    }
+    const multi = this.multiple() && (event?.ctrlKey || event?.metaKey || this.selectedItems().includes(item));
+    let next: T[];
+    if (multi) {
+      next = this.isSelected(item)
+        ? this.selectedItems().filter((i) => i !== item)
+        : [...this.selectedItems(), item];
+    } else {
+      next = [item];
+    }
+    this.selectedItems.set(next);
+    this.selectionChange.emit(next);
+    this.onTouched();
+  }
+
+  protected onItemKeydown(event: KeyboardEvent, item: T): void {
+    if (this.isDisabled()) {
+      return;
+    }
+    if (event.altKey && event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!this.isSelected(item)) {
+        this.selectedItems.set([item]);
+      }
+      this.moveUp();
+    } else if (event.altKey && event.key === 'ArrowDown') {
+      event.preventDefault();
+      if (!this.isSelected(item)) {
+        this.selectedItems.set([item]);
+      }
+      this.moveDown();
+    } else if (event.key === ' ' || event.key === 'Enter') {
+      event.preventDefault();
+      this.toggleSelect(item);
+    }
+  }
+
+  protected onDrop(event: CdkDragDrop<T[]>): void {
+    if (this.isDisabled() || event.previousIndex === event.currentIndex) {
+      return;
+    }
+    const next = [...this.currentItems()];
+    this.previousSnapshot.set([...next]);
+    moveItemInArray(next, event.previousIndex, event.currentIndex);
+    this.commitOrder(
+      next,
+      `Moved ${this.itemLabel(next[event.currentIndex])} to position ${event.currentIndex + 1} of ${next.length}`,
+    );
+  }
+
+  moveUp(): void {
+    const items = [...this.currentItems()];
+    const sel = new Set(this.selectedItems());
+    if (sel.size === 0) return;
+    this.previousSnapshot.set([...items]);
+    let movedItem: T | null = null;
+    let movedTo = -1;
+    for (let i = 1; i < items.length; i++) {
+      if (sel.has(items[i]) && !sel.has(items[i - 1])) {
+        [items[i - 1], items[i]] = [items[i], items[i - 1]];
+        movedItem = items[i - 1];
+        movedTo = i;
+      }
+    }
+    if (movedItem) {
+      this.commitOrder(items, `Moved ${this.itemLabel(movedItem)} to position ${movedTo} of ${items.length}`);
+    }
+  }
+
+  moveDown(): void {
+    const items = [...this.currentItems()];
+    const sel = new Set(this.selectedItems());
+    if (sel.size === 0) return;
+    this.previousSnapshot.set([...items]);
+    let movedItem: T | null = null;
+    let movedTo = -1;
+    for (let i = items.length - 2; i >= 0; i--) {
+      if (sel.has(items[i]) && !sel.has(items[i + 1])) {
+        [items[i + 1], items[i]] = [items[i], items[i + 1]];
+        movedItem = items[i + 1];
+        movedTo = i + 2;
+      }
+    }
+    if (movedItem) {
+      this.commitOrder(items, `Moved ${this.itemLabel(movedItem)} to position ${movedTo} of ${items.length}`);
+    }
+  }
+
+  moveTop(): void {
+    const items = [...this.currentItems()];
+    const sel = new Set(this.selectedItems());
+    if (sel.size === 0) return;
+    this.previousSnapshot.set([...items]);
+    const next = [...items.filter((i) => sel.has(i)), ...items.filter((i) => !sel.has(i))];
+    this.commitOrder(next, `Moved ${sel.size} item(s) to top of list`);
+  }
+
+  moveBottom(): void {
+    const items = [...this.currentItems()];
+    const sel = new Set(this.selectedItems());
+    if (sel.size === 0) return;
+    this.previousSnapshot.set([...items]);
+    const next = [...items.filter((i) => !sel.has(i)), ...items.filter((i) => sel.has(i))];
+    this.commitOrder(next, `Moved ${sel.size} item(s) to bottom of list`);
+  }
+
+  undoLastMove(): void {
+    const snap = this.previousSnapshot();
+    if (!snap) return;
+    this.previousSnapshot.set(null);
+    this.commitOrder(snap, 'Reverted last reorder');
+  }
+
+  private commitOrder(next: T[], announcement: string): void {
+    if (this.formValue() !== undefined) {
+      this.formValue.set(next);
+      this.onChange(next);
+    }
+    this.value.set(next);
+    this.reorder.emit(next);
+    this.liveAnnouncement.set(announcement);
+  }
+}

@@ -1,0 +1,64 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as OrderListStories from './order-list.stories';
+
+<Meta of={OrderListStories} />
+
+# OrderList
+
+`NOrderList` reorders prioritized collections via Angular CDK Drag & Drop, toolbar buttons (Top/Up/Down/Bottom), or `Alt+ArrowUp` / `Alt+ArrowDown` keyboard shortcuts with live ARIA rank announcements, rank index badges, and one-click undo.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="order-list-doc-tabs" id="order-list-doc-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="order-list-doc-tabs" id="order-list-doc-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="order-list-doc-tabs" id="order-list-doc-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="order-list-doc-tabs" id="order-list-doc-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="OrderList documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="order-list-doc-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="order-list-doc-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="order-list-doc-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="order-list-doc-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NOrderList } from '@neuralangular/angular-ui';
+```
+
+### Drag & Drop, Rank Badges & Undo
+
+<Canvas of={OrderListStories.Basic} layout="centered" sourceState="shown" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+<ArgTypes of={OrderListStories} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+Consumes `--n-surface-1`, `--n-surface-2`, `--n-surface-3`, `--n-field-border`, `--n-color-primary-bright`, and `--n-font-mono`.
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+<Canvas of={OrderListStories.Playground} layout="centered" />
+<Controls of={OrderListStories.Playground} />
+
+  </section>
+</div>

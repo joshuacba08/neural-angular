@@ -1,29 +1,125 @@
-import { Component, input, model, ContentChild } from '@angular/core';
+import { Component, ContentChild, computed, input, model, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+
+import { NIcon } from '../icon/icon.component.js';
+import { NPaginator } from '../paginator/paginator.component.js';
 import { NGridItem, NListItem } from './data-view-item.directive.js';
+
+export interface NDataViewSortOption {
+  label: string;
+  field: string;
+  order?: 'asc' | 'desc';
+}
 
 @Component({
   selector: 'n-data-view',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, NIcon, NPaginator],
   template: `
-    <div
-      class="n-data-view"
-      [class.n-data-view--grid]="layout() === 'grid'"
-      [class.n-data-view--list]="layout() === 'list'"
-    >
-      @if (layout() === 'grid' && gridItemTemplate) {
-        @for (item of data(); track trackByFn(item)) {
-          <ng-container
-            *ngTemplateOutlet="gridItemTemplate.templateRef; context: { $implicit: item }"
-          ></ng-container>
-        }
-      } @else if (layout() === 'list' && listItemTemplate) {
-        @for (item of data(); track trackByFn(item)) {
-          <ng-container
-            *ngTemplateOutlet="listItemTemplate.templateRef; context: { $implicit: item }"
-          ></ng-container>
-        }
+    <div class="n-data-view-shell">
+      @if (showToolbar()) {
+        <div class="n-dv-toolbar">
+          <div class="n-dv-toolbar__left">
+            @if (filter()) {
+              <div class="n-dv-search">
+                <n-icon name="search" size="xs" class="n-dv-search__ico" aria-hidden="true" />
+                <input
+                  #searchInput
+                  type="text"
+                  class="n-dv-search__input"
+                  [value]="filterQuery()"
+                  [placeholder]="filterPlaceholder()"
+                  aria-label="Filter items"
+                  (input)="onFilterInput(searchInput.value)"
+                />
+              </div>
+            }
+
+            @if (sortOptions().length > 0) {
+              <select
+                class="n-dv-sort"
+                aria-label="Sort items"
+                (change)="onSortChange($event)"
+              >
+                <option value="">Sort by...</option>
+                @for (opt of sortOptions(); track opt.label; let idx = $index) {
+                  <option [value]="idx">{{ opt.label }}</option>
+                }
+              </select>
+            }
+          </div>
+
+          <div class="n-dv-toolbar__right">
+            <span class="n-dv-count">{{ filteredData().length }} items</span>
+            <div class="n-dv-switcher" role="group" aria-label="Layout mode">
+              <button
+                type="button"
+                class="n-dv-sw-btn"
+                [class.is-active]="layout() === 'grid'"
+                aria-label="Grid layout"
+                [attr.aria-pressed]="layout() === 'grid'"
+                (click)="layout.set('grid')"
+              >
+                <n-icon name="box" size="xs" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                class="n-dv-sw-btn"
+                [class.is-active]="layout() === 'list'"
+                aria-label="List layout"
+                [attr.aria-pressed]="layout() === 'list'"
+                (click)="layout.set('list')"
+              >
+                <n-icon name="file-text" size="xs" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+
+      @if (loading()) {
+        <div
+          class="n-data-view"
+          [class.n-data-view--grid]="layout() === 'grid'"
+          [class.n-data-view--list]="layout() === 'list'"
+        >
+          @for (n of skeletonSlots(); track n) {
+            <div class="n-dv-skeleton"></div>
+          }
+        </div>
+      } @else if (pagedData().length === 0) {
+        <div class="n-dv-empty">{{ emptyMessage() }}</div>
+      } @else {
+        <div
+          class="n-data-view"
+          [class.n-data-view--grid]="layout() === 'grid'"
+          [class.n-data-view--list]="layout() === 'list'"
+        >
+          @if (layout() === 'grid' && gridItemTemplate) {
+            @for (item of pagedData(); track trackByFn(item)) {
+              <ng-container
+                *ngTemplateOutlet="gridItemTemplate.templateRef; context: { $implicit: item }"
+              ></ng-container>
+            }
+          } @else if (layout() === 'list' && listItemTemplate) {
+            @for (item of pagedData(); track trackByFn(item)) {
+              <ng-container
+                *ngTemplateOutlet="listItemTemplate.templateRef; context: { $implicit: item }"
+              ></ng-container>
+            }
+          }
+        </div>
+      }
+
+      @if (paginator() && filteredData().length > rows()) {
+        <div class="n-dv-paginator">
+          <n-paginator
+            [totalRecords]="filteredData().length"
+            [(rows)]="rows"
+            [(first)]="first"
+            [compact]="true"
+          />
+        </div>
       }
     </div>
   `,
@@ -32,6 +128,116 @@ import { NGridItem, NListItem } from './data-view-item.directive.js';
       :host {
         display: block;
         width: 100%;
+      }
+
+      .n-data-view-shell {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+      }
+
+      .n-dv-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: var(--n-radius-md);
+        border: 1px solid var(--n-border-1);
+        background: var(--n-surface-2);
+      }
+
+      .n-dv-toolbar__left,
+      .n-dv-toolbar__right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .n-dv-search {
+        position: relative;
+      }
+
+      .n-dv-search__ico {
+        position: absolute;
+        left: 9px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--n-text-3);
+        pointer-events: none;
+      }
+
+      .n-dv-search__input,
+      .n-dv-sort {
+        height: 32px;
+        border-radius: var(--n-radius-sm);
+        border: 1px solid var(--n-field-border);
+        background: var(--n-field-bg);
+        color: var(--n-text-1);
+        font: inherit;
+        font-size: 12.5px;
+        outline: none;
+        box-sizing: border-box;
+      }
+
+      .n-dv-search__input {
+        width: 196px;
+        padding: 0 10px 0 28px;
+      }
+
+      .n-dv-sort {
+        padding: 0 10px;
+      }
+
+      .n-dv-count {
+        font-family: var(--n-font-mono);
+        font-size: 11px;
+        color: var(--n-text-3);
+      }
+
+      .n-dv-switcher {
+        display: inline-flex;
+        padding: 2px;
+        border-radius: var(--n-radius-sm);
+        border: 1px solid var(--n-border-1);
+        background: var(--n-surface-1);
+      }
+
+      .n-dv-sw-btn {
+        width: 28px;
+        height: 26px;
+        border: 0;
+        border-radius: 5px;
+        background: transparent;
+        color: var(--n-text-3);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+      }
+
+      .n-dv-sw-btn.is-active {
+        background: rgba(123, 92, 246, 0.22);
+        color: var(--n-color-primary-bright);
+      }
+
+      .n-dv-skeleton {
+        height: 84px;
+        border-radius: var(--n-radius-md);
+        background: var(--n-surface-2);
+        border: 1px solid var(--n-border-0);
+      }
+
+      .n-dv-empty {
+        padding: 28px 16px;
+        text-align: center;
+        font-size: 13px;
+        color: var(--n-text-4);
+        border-radius: var(--n-radius-md);
+        border: 1px dashed var(--n-border-1);
       }
 
       .n-data-view {
@@ -111,9 +317,78 @@ export class NDataView {
   readonly data = input<ReadonlyArray<any>>([]);
   readonly layout = model<'grid' | 'list'>('grid');
   readonly dataKey = input<string>('id');
+  readonly showToolbar = input(false);
+  readonly filter = input(false);
+  readonly filterFields = input<string[]>([]);
+  readonly filterPlaceholder = input('Filter items...');
+  readonly sortOptions = input<NDataViewSortOption[]>([]);
+  readonly paginator = input(false);
+  readonly rows = model(6);
+  readonly first = model(0);
+  readonly loading = input(false);
+  readonly emptyMessage = input('No matching items');
 
   @ContentChild(NGridItem) gridItemTemplate?: NGridItem;
   @ContentChild(NListItem) listItemTemplate?: NListItem;
+
+  protected readonly filterQuery = signal('');
+  protected readonly activeSort = signal<NDataViewSortOption | null>(null);
+  protected readonly skeletonSlots = computed(() =>
+    Array.from({ length: Math.min(6, Math.max(3, this.rows())) }, (_, i) => i),
+  );
+
+  protected readonly filteredData = computed(() => {
+    let list = [...this.data()];
+    const q = this.filterQuery().trim().toLowerCase();
+    if (q) {
+      const fields = this.filterFields();
+      list = list.filter((item) => {
+        if (fields.length > 0 && item && typeof item === 'object') {
+          return fields.some((f) =>
+            String(item[f] ?? '')
+              .toLowerCase()
+              .includes(q),
+          );
+        }
+        return JSON.stringify(item).toLowerCase().includes(q);
+      });
+    }
+    const sort = this.activeSort();
+    if (sort) {
+      const dir = sort.order === 'desc' ? -1 : 1;
+      list.sort((a, b) => {
+        const av = a?.[sort.field];
+        const bv = b?.[sort.field];
+        if (av === bv) return 0;
+        return typeof av === 'number' && typeof bv === 'number'
+          ? (av - bv) * dir
+          : String(av ?? '').localeCompare(String(bv ?? '')) * dir;
+      });
+    }
+    return list;
+  });
+
+  protected readonly pagedData = computed(() => {
+    const list = this.filteredData();
+    if (!this.paginator()) return list;
+    return list.slice(this.first(), this.first() + this.rows());
+  });
+
+  protected onFilterInput(val: string): void {
+    this.filterQuery.set(val);
+    this.first.set(0);
+  }
+
+  protected onSortChange(event: Event): void {
+    const raw = (event.target as HTMLSelectElement).value;
+    if (raw === '') {
+      this.activeSort.set(null);
+      return;
+    }
+    const opt = this.sortOptions()[Number(raw)] ?? null;
+    this.activeSort.set(opt);
+    this.first.set(0);
+  }
 
   trackByFn(item: any): any {
     return item[this.dataKey()] ?? item;

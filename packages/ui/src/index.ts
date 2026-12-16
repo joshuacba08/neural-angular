@@ -115,6 +115,11 @@ export * from './input-tags/index.js';
 export * from './key-filter/index.js';
 export * from './label/index.js';
 export * from './tree-select/index.js';
+export * from './paginator/index.js';
+export * from './order-list/index.js';
+export * from './tree-table/index.js';
+export * from './virtual-scroller/index.js';
+
 
 
 

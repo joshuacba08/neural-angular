@@ -1,0 +1,68 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as PaginatorStories from './paginator.stories';
+
+<Meta of={PaginatorStories} />
+
+# Paginator
+
+`NPaginator` navigates large server- or client-side datasets with smart ellipsis windowing, rows-per-page selection, customizable report templates, and Neural Angular's direct Jump-to-Page clamped input.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="paginator-doc-tabs" id="paginator-doc-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="paginator-doc-tabs" id="paginator-doc-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="paginator-doc-tabs" id="paginator-doc-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="paginator-doc-tabs" id="paginator-doc-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="Paginator documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="paginator-doc-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="paginator-doc-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="paginator-doc-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="paginator-doc-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NPaginator } from '@neuralangular/angular-ui';
+```
+
+### Full Featured with Jump-to-Page
+
+<Canvas of={PaginatorStories.FullFeatured} layout="centered" sourceState="shown" />
+
+### Compact Density
+
+<Canvas of={PaginatorStories.Compact} layout="centered" sourceState="hidden" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+<ArgTypes of={PaginatorStories} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+Consumes `--n-surface-2`, `--n-border-1`, `--n-gradient-primary-secondary`, `--n-field-bg`, `--n-font-mono`, and `--n-radius-md`.
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+<Canvas of={PaginatorStories.Playground} layout="centered" />
+<Controls of={PaginatorStories.Playground} />
+
+  </section>
+</div>

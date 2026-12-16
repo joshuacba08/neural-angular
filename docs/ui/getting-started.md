@@ -35,6 +35,9 @@ Granular CSS entry points are available when you need manual layering:
 @import '@neuralangular/angular-ui/styles/base';
 @import '@neuralangular/angular-ui/styles/fonts';
 @import '@neuralangular/angular-ui/styles/compat';
+@import '@neuralangular/angular-ui/styles/motion';
+@import '@neuralangular/angular-ui/styles/overlay';
+@import '@neuralangular/angular-ui/styles/utilities';
 ```
 
 ## Providers

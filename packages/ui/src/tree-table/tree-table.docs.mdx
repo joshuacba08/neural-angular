@@ -1,0 +1,64 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as TreeTableStories from './tree-table.stories';
+
+<Meta of={TreeTableStories} />
+
+# TreeTable
+
+`NTreeTable` displays multi-column hierarchical data using flattened O(N) projection, subtree-aware live filtering, per-column sorting, multi-row checkbox selection, sticky headers, and CSV export (`exportCsv()`).
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="tree-table-doc-tabs" id="tree-table-doc-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="tree-table-doc-tabs" id="tree-table-doc-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="tree-table-doc-tabs" id="tree-table-doc-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="tree-table-doc-tabs" id="tree-table-doc-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="TreeTable documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="tree-table-doc-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="tree-table-doc-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="tree-table-doc-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="tree-table-doc-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NTreeTable, type NTreeTableColumn, type NTreeTableNode } from '@neuralangular/angular-ui';
+```
+
+### Multi-Column Hierarchy, Search & Selection
+
+<Canvas of={TreeTableStories.Basic} layout="centered" sourceState="shown" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+<ArgTypes of={TreeTableStories} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+Consumes `--n-surface-2`, `--n-surface-3`, `--n-border-0`, `--n-border-1`, `--n-color-primary-bright`, and `--n-font-mono`.
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+<Canvas of={TreeTableStories.Playground} layout="centered" />
+<Controls of={TreeTableStories.Playground} />
+
+  </section>
+</div>

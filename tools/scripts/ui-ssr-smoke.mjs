@@ -112,6 +112,22 @@ for (const exportName of [
   'NSwitch',
   'NToggleSwitch',
   'NTreeSelect',
+  'NDataView',
+  'NOrderList',
+  'NOrderListItemTemplate',
+  'NOrgChart',
+  'NOrganizationChart',
+  'NPaginator',
+  'NPickList',
+  'NTable',
+  'NTemplate',
+  'NTimeline',
+  'NTimelineItem',
+  'NTree',
+  'NTreeTable',
+  'NTreeTableCellTemplate',
+  'NVirtualScroller',
+  'NVirtualItemTemplate',
 ]) {
   assert.ok(exportName in ui, `Expected ${exportName} to be exported from UI bundle.`);
 }

@@ -21,6 +21,9 @@ This release exposes one TypeScript package entry point plus CSS style entry poi
 - `@neuralangular/angular-ui/styles/light`
 - `@neuralangular/angular-ui/styles/material`
 - `@neuralangular/angular-ui/styles/compat`
+- `@neuralangular/angular-ui/styles/motion`
+- `@neuralangular/angular-ui/styles/overlay`
+- `@neuralangular/angular-ui/styles/utilities`
 
 Per-component package subpath imports such as `@neuralangular/angular-ui/button` are not part of the published export map in `0.2.0`. Import public Angular symbols from the root package entry.
 
@@ -63,6 +66,9 @@ Use the granular CSS entry points only when you want to assemble the style layer
 @import '@neuralangular/angular-ui/styles/base';
 @import '@neuralangular/angular-ui/styles/fonts';
 @import '@neuralangular/angular-ui/styles/compat';
+@import '@neuralangular/angular-ui/styles/motion';
+@import '@neuralangular/angular-ui/styles/overlay';
+@import '@neuralangular/angular-ui/styles/utilities';
 ```
 
 ## Fonts
@@ -276,6 +282,7 @@ Useful implementation files:
 - Upload and media components do not include backend transport, thumbnail extraction, FFmpeg, WebCodecs, or cloud storage integration.
 - AI components are UI primitives. They do not include model clients, speech APIs, WebSocket clients, EventSource clients, markdown rendering, or persistence.
 - Some newer primitives are MVP-level and should be hardened with focused API reviews before being treated as long-term stable.
+- **Tailwind CSS v4 coexistence:** `@neuralangular/angular-ui` works alongside Tailwind CSS v4 for page layouts and `@theme inline` token mapping, and component styles are unaffected by Tailwind Preflight (`@layer base`). However, Angular component styles are intentionally emitted unlayered so they remain resilient against legacy/global stylesheets; overriding properties already declared on a component `:host` (such as `display` or `margin`) requires component inputs (e.g., `[fullWidth]="true"`) or Tailwind v4's `!` modifier (e.g., `hidden!`, `mb-0!`). Avoid importing `@neuralangular/angular-ui/styles/base` (or the full `styles` bundle) if you want Tailwind Preflight to own `body` and native `input` base rules.
 
 ## Design Direction
 

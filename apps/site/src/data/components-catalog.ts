@@ -1,3 +1,4 @@
+import { dataComponentsCatalog } from './data-components-catalog';
 import { extendedFormComponentsCatalog } from './form-components-catalog';
 import { siteConfig } from './site';
 
@@ -91,6 +92,7 @@ export interface ComponentEntry {
   category:
     | 'Actions'
     | 'Selection & Forms'
+    | 'Data'
     | 'Overlay'
     | 'Messages'
     | 'Panel'
@@ -128,6 +130,7 @@ const sb = (path: string) => `${siteConfig.storybookUrl}?path=${path}`;
 export const componentCategories: ComponentEntry['category'][] = [
   'Actions',
   'Selection & Forms',
+  'Data',
   'Overlay',
   'Messages',
   'Panel',
@@ -3096,13 +3099,14 @@ this.terminalService.commandHandler.subscribe((cmd) => {
     ],
     ariaNotes: 'Implements slider ARIA semantics (aria-valuenow) and ControlValueAccessor.',
   },
+  ...dataComponentsCatalog,
   {
     slug: 'table',
-    name: 'Data tables',
+    name: 'Table',
     symbol: 'NTable',
     selector: 'n-table',
-    category: 'AI & Data',
-    summary: 'High-density sortable and selectable tables engineered for dashboards and audit logs.',
+    category: 'Data',
+    summary: 'High-density sortable, selectable, filterable, and expandable data tables with sticky headers, CSV export, and CVA.',
     heroTone: 'emerald',
     badge: 'CVA',
     cvaSupported: true,
@@ -3114,13 +3118,26 @@ this.terminalService.commandHandler.subscribe((cmd) => {
       { label: 'Paged', id: 'components-table--paged' },
     ],
     sourceDir: 'packages/ui/src/table',
-    usageCode: `import { NTable } from '@neuralangular/angular-ui';
+    usageCode: `import { NTable, NTemplate } from '@neuralangular/angular-ui';
 
-<n-table [columns]="columns" [rows]="exports" [selectable]="true" />`,
+<n-table
+  [columns]="columns"
+  [data]="deployments"
+  [globalFilter]="true"
+  [expandable]="true"
+  [stickyHeader]="true"
+  selectionMode="multiple"
+  [paginator]="true"
+  paginatorLabel="deployments"
+/>`,
     specs: [
-      { prop: 'columns', type: 'NTableColumn[]', defaultVal: '[]', description: 'Column keys, labels, and alignment.' },
-      { prop: 'rows', type: 'T[]', defaultVal: '[]', description: 'Typed data records to render.' },
-      { prop: 'selectable', type: 'boolean', defaultVal: 'false', description: 'Enables row selection synced with CVA.' },
+      { prop: 'columns', type: 'NTableColumn[]', defaultVal: '[]', description: 'Column keys, labels, sortability, and alignment.' },
+      { prop: 'data', type: 'T[]', defaultVal: '[]', description: 'Typed data records to render.' },
+      { prop: 'selectionMode', type: "'single' | 'multiple' | null", defaultVal: 'null', description: 'Enables row selection synced with CVA.' },
+      { prop: 'globalFilter', type: 'boolean', defaultVal: 'false', description: 'Renders built-in global search toolbar filtering across all columns.' },
+      { prop: 'expandable', type: 'boolean', defaultVal: 'false', description: 'Enables expandable detail rows via [nTemplate]="\'expansion\'".' },
+      { prop: 'stickyHeader / scrollHeight', type: 'boolean / string', defaultVal: "false / ''", description: 'Pins thead during vertical scrolling.' },
+      { prop: 'exportCsv()', type: '() => string', defaultVal: '-', description: 'Exports filtered rows to RFC-4180 CSV.' },
     ],
     tokens: ['--n-table-header-bg', '--n-table-border', '--n-table-row-hover-bg', '--n-radius-md'],
     classes: ['.n-table', '.n-table__head', '.n-table__row', '.n-table__cell'],

@@ -82,13 +82,17 @@ function readPublicUiExports() {
 }
 
 function assertUiDoesNotDependOnSsr() {
+  // Match module specifiers only: stories may mention the package name as text.
+  const ssrImport =
+    /\b(?:from|import|require)\s*\(?\s*['"`]@neural(?:angular)?\/angular-ssr(?:\/[^'"`]*)?['"`]/;
+
   for (const file of walk(join(root, 'packages/ui/src'))) {
     if (!file.endsWith('.ts')) {
       continue;
     }
 
     const source = readFileSync(file, 'utf8');
-    if (source.includes('@neural/angular-ssr') || source.includes('@neuralangular/angular-ssr')) {
+    if (ssrImport.test(source)) {
       throw new Error(`UI package must not import SSR package: ${normalize(relative(root, file))}`);
     }
   }

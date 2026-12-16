@@ -50,12 +50,35 @@ export class NTemplate {
       [class.n-table--compact]="density() === 'compact'"
       [class.n-table--bordered]="variant() === 'bordered'"
       [class.n-table--surface]="variant() === 'surface'"
+      [class.n-table--sticky]="stickyHeader()"
     >
+      @if (globalFilter()) {
+        <div class="n-table__toolbar">
+          <div class="n-table__search">
+            <n-icon name="search" size="xs" class="n-table__search-ico" aria-hidden="true" />
+            <input
+              #globalFilterInput
+              type="text"
+              class="n-table__search-input"
+              [value]="filterQuery()"
+              [placeholder]="filterPlaceholder()"
+              aria-label="Filter table rows"
+              (input)="onGlobalFilterInput(globalFilterInput.value)"
+            />
+          </div>
+          <span class="n-table__toolbar-count">
+            {{ filteredData().length }} {{ paginatorLabel() }}
+          </span>
+        </div>
+      }
       @if (data().length && columns().length) {
-        <div class="n-table__scroll">
+        <div class="n-table__scroll" [style.max-height]="scrollHeight() || null">
           <table>
             <thead>
               <tr>
+                @if (expandable()) {
+                  <th scope="col" style="width: 38px;"></th>
+                }
                 @if (selectionMode()) {
                   <th scope="col" style="width: 44px; padding-left: 16px;">
                     @if (selectionMode() === 'multiple') {
@@ -102,6 +125,20 @@ export class NTemplate {
             <tbody>
               @for (row of processedData(); track row[dataKey()]) {
                 <tr [class.sel]="isRowSelected(row)" (click)="onRowClick(row, $event)">
+                  @if (expandable()) {
+                    <td style="width: 38px; text-align: center;">
+                      <button
+                        type="button"
+                        class="n-table__expand-btn"
+                        [class.is-open]="isRowExpanded(row)"
+                        [attr.aria-expanded]="isRowExpanded(row)"
+                        aria-label="Toggle row details"
+                        (click)="toggleRowExpand(row, $event)"
+                      >
+                        <n-icon name="chevron-right" size="xs" aria-hidden="true" />
+                      </button>
+                    </td>
+                  }
                   @if (selectionMode()) {
                     <td style="padding-left: 16px; width: 44px;">
                       <input
@@ -128,6 +165,13 @@ export class NTemplate {
                     </td>
                   }
                 </tr>
+                @if (expandable() && isRowExpanded(row) && getCellTemplate('expansion')) {
+                  <tr class="n-table__expansion-row">
+                    <td [attr.colspan]="columns().length + (selectionMode() ? 1 : 0) + 1">
+                      <ng-container *ngTemplateOutlet="getCellTemplate('expansion')!; context: { $implicit: row, row: row }"></ng-container>
+                    </td>
+                  </tr>
+                }
               }
             </tbody>
           </table>
@@ -136,7 +180,7 @@ export class NTemplate {
         @if (paginator()) {
           <div class="n-table__paginator">
             <span class="n-table__paginator-info">
-              {{ first() + 1 }}–{{ lastRecordIndex() }} of {{ totalCount() }} jobs
+              {{ first() + 1 }}–{{ lastRecordIndex() }} of {{ totalCount() }} {{ paginatorLabel() }}
             </span>
 
             <div class="nn-pag">
@@ -374,6 +418,78 @@ export class NTemplate {
         padding: 0 2px;
       }
 
+      .n-table__toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--n-border-0);
+        background: var(--n-surface-3);
+      }
+
+      .n-table__search {
+        position: relative;
+      }
+
+      .n-table__search-ico {
+        position: absolute;
+        left: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--n-text-3);
+        pointer-events: none;
+      }
+
+      .n-table__search-input {
+        height: 32px;
+        width: 220px;
+        padding: 0 10px 0 30px;
+        border-radius: var(--n-radius-sm, 6px);
+        border: 1px solid var(--n-field-border);
+        background: var(--n-field-bg);
+        color: var(--n-text-1);
+        font: inherit;
+        font-size: 12.5px;
+        outline: none;
+        box-sizing: border-box;
+      }
+
+      .n-table__toolbar-count {
+        font-family: var(--n-font-mono);
+        font-size: 11px;
+        color: var(--n-text-3);
+      }
+
+      .n-table--sticky thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+      }
+
+      .n-table__expand-btn {
+        width: 22px;
+        height: 22px;
+        border: 0;
+        border-radius: 4px;
+        background: transparent;
+        color: var(--n-text-3);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: transform 140ms ease, background 120ms ease;
+      }
+
+      .n-table__expand-btn.is-open {
+        transform: rotate(90deg);
+        color: var(--n-color-primary-bright);
+      }
+
+      .n-table__expansion-row td {
+        background: var(--n-surface-1);
+      }
+
       .n-table__paginator-select {
         height: 32px;
         font-size: 12px;
@@ -428,12 +544,21 @@ export class NTable implements ControlValueAccessor {
     return selection === undefined ? this.selection() ?? null : selection;
   });
 
-  // Paginator
+  // Paginator & Enhanced Features
   readonly paginator = input(false);
   readonly rows = model<number>(10);
   readonly first = model<number>(0);
   readonly totalRecords = input<number | null>(null);
   readonly rowsPerPageOptions = input<number[]>([10, 25, 50]);
+  readonly paginatorLabel = input('items');
+  readonly globalFilter = input(false);
+  readonly filterPlaceholder = input('Search rows...');
+  readonly stickyHeader = input(false);
+  readonly scrollHeight = input<string>('');
+  readonly expandable = input(false);
+
+  protected readonly filterQuery = signal('');
+  private readonly expandedRowKeys = signal<Set<unknown>>(new Set());
 
   @ContentChildren(NTemplate) templates?: QueryList<NTemplate>;
 
@@ -471,7 +596,7 @@ export class NTable implements ControlValueAccessor {
   }
 
   // Computed properties
-  readonly totalCount = computed(() => this.totalRecords() ?? this.data().length);
+  readonly totalCount = computed(() => this.totalRecords() ?? this.filteredData().length);
   readonly pageCount = computed(() => Math.ceil(this.totalCount() / this.rows()));
   readonly currentPage = computed(() => Math.floor(this.first() / this.rows()) + 1);
 
@@ -502,8 +627,22 @@ export class NTable implements ControlValueAccessor {
     return items;
   });
 
+  readonly filteredData = computed(() => {
+    const q = this.filterQuery().trim().toLowerCase();
+    const list = this.data();
+    if (!q) return [...list];
+    const cols = this.columns();
+    return list.filter((row) =>
+      cols.some((col) =>
+        String(row[String(col.key)] ?? '')
+          .toLowerCase()
+          .includes(q),
+      ),
+    );
+  });
+
   readonly processedData = computed(() => {
-    let list = [...this.data()];
+    let list = [...this.filteredData()];
 
     // 1. Client-side sorting
     const field = this.sortField();
@@ -678,5 +817,35 @@ export class NTable implements ControlValueAccessor {
     const r = Number((event.target as HTMLSelectElement).value);
     this.rows.set(r);
     this.first.set(0);
+  }
+
+  protected onGlobalFilterInput(val: string): void {
+    this.filterQuery.set(val);
+    this.first.set(0);
+  }
+
+  protected isRowExpanded(row: NTableRow): boolean {
+    return this.expandedRowKeys().has(row[this.dataKey()]);
+  }
+
+  protected toggleRowExpand(row: NTableRow, event: MouseEvent): void {
+    event.stopPropagation();
+    const key = row[this.dataKey()];
+    const next = new Set(this.expandedRowKeys());
+    if (next.has(key)) {
+      next.delete(key);
+    } else {
+      next.add(key);
+    }
+    this.expandedRowKeys.set(next);
+  }
+
+  exportCsv(): string {
+    const cols = this.columns();
+    const header = cols.map((c) => JSON.stringify(c.label)).join(',');
+    const rows = this.filteredData().map((row) =>
+      cols.map((c) => JSON.stringify(this.cellValue(row, c))).join(','),
+    );
+    return [header, ...rows].join('\n');
   }
 }

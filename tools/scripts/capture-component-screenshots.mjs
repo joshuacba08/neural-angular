@@ -98,7 +98,16 @@ const targets = [
   { slug: 'terminal', id: 'misc-terminal--interactive', width: 780, height: 440 },
   { slug: 'ai-pipeline', id: 'app-patterns-ai-pipeline--default', width: 760, height: 480 },
   { slug: 'image-compare', id: 'app-patterns-image-compare--default', width: 780, height: 480 },
+  { slug: 'data-view', id: 'components-dataview--grid-view', width: 800, height: 440 },
+  { slug: 'order-list', id: 'data-orderlist--basic', width: 700, height: 460 },
+  { slug: 'org-chart', id: 'data-display-orgchart--design-system', width: 820, height: 460 },
+  { slug: 'paginator', id: 'data-paginator--full-featured', width: 800, height: 300 },
+  { slug: 'pick-list', id: 'data-display-picklist--design-system', width: 760, height: 420 },
   { slug: 'table', id: 'components-table--basic', width: 840, height: 480 },
+  { slug: 'timeline', id: 'app-patterns-timeline--activity-feed', width: 760, height: 460 },
+  { slug: 'tree', id: 'data-display-tree--design-system', width: 720, height: 420 },
+  { slug: 'tree-table', id: 'data-treetable--basic', width: 820, height: 460 },
+  { slug: 'virtual-scroller', id: 'data-virtualscroller--ten-thousand-rows', width: 780, height: 440 },
 ];
 
 const mimeTypes = {

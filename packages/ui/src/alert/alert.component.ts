@@ -233,7 +233,7 @@ export class NAlert {
       case 'success':
         return 'check-circle-2';
       case 'warning':
-        return 'alert-triangle';
+        return 'alert-circle';
       case 'danger':
         return 'x-circle';
       case 'info':

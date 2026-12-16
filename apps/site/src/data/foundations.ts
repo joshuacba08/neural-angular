@@ -50,7 +50,7 @@ export const foundationsNavGroups: FoundationNavGroup[] = [
         label: 'Styling Modes',
         href: '/foundations/styling-modes',
         icon: 'blocks',
-        description: 'Styled Mode, Modular/Tokens-Only layering, Scoped Isolation, and zero-conflict Tailwind CSS v4 (@theme + @layer) integration.',
+        description: 'Styled Mode, Modular/Tokens-Only layering, Scoped Isolation, and Tailwind CSS v4 coexistence & cascade limitations.',
         keywords: 'styled unstyled isolated mode tailwind css layer theme integration cascade specificity',
         badge: 'New',
         badgeTone: 'new',

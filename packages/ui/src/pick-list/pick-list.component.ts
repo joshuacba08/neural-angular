@@ -55,7 +55,20 @@ export interface NPickListValue<T = any> {
     >
       <!-- Source Panel -->
       <div class="nn-pl-panel">
-        <div class="nn-pl-hdr" *ngIf="sourceHeader">{{ sourceHeader }}</div>
+        <div class="nn-pl-hdr" *ngIf="sourceHeader">
+          <span>{{ sourceHeader }}</span>
+          <span class="nn-pl-count">{{ lists.source.length }}</span>
+        </div>
+        <div class="nn-pl-filter" *ngIf="filter">
+          <input
+            type="text"
+            class="nn-pl-filter-input"
+            [value]="sourceFilter()"
+            [placeholder]="sourceFilterPlaceholder"
+            aria-label="Filter source items"
+            (input)="sourceFilter.set($any($event.target).value)"
+          />
+        </div>
 
         <div
           class="nn-pl-list"
@@ -65,13 +78,14 @@ export interface NPickListValue<T = any> {
           style="min-height: 100px;"
         >
           <button
-            *ngFor="let item of lists.source"
+            *ngFor="let item of filteredSource(lists.source)"
             type="button"
             class="nn-pl-item"
             [class.on]="item.selected"
             [attr.aria-pressed]="!!item.selected"
             [disabled]="formDisabled()"
             (click)="toggleSelection(item)"
+            (dblclick)="quickTransferToTarget(item)"
             cdkDrag
           >
             <!-- Custom Drag Preview -->
@@ -133,7 +147,20 @@ export interface NPickListValue<T = any> {
 
       <!-- Target Panel -->
       <div class="nn-pl-panel">
-        <div class="nn-pl-hdr" *ngIf="targetHeader">{{ targetHeader }}</div>
+        <div class="nn-pl-hdr" *ngIf="targetHeader">
+          <span>{{ targetHeader }}</span>
+          <span class="nn-pl-count">{{ lists.target.length }}</span>
+        </div>
+        <div class="nn-pl-filter" *ngIf="filter">
+          <input
+            type="text"
+            class="nn-pl-filter-input"
+            [value]="targetFilter()"
+            [placeholder]="targetFilterPlaceholder"
+            aria-label="Filter target items"
+            (input)="targetFilter.set($any($event.target).value)"
+          />
+        </div>
 
         <div
           class="nn-pl-list"
@@ -143,13 +170,14 @@ export interface NPickListValue<T = any> {
           style="min-height: 100px;"
         >
           <button
-            *ngFor="let item of lists.target"
+            *ngFor="let item of filteredTarget(lists.target)"
             type="button"
             class="nn-pl-item"
             [class.on]="item.selected"
             [attr.aria-pressed]="!!item.selected"
             [disabled]="formDisabled()"
             (click)="toggleSelection(item)"
+            (dblclick)="quickTransferToSource(item)"
             cdkDrag
           >
             <div class="cdk-drag-preview" *cdkDragPreview>
@@ -202,6 +230,9 @@ export interface NPickListValue<T = any> {
       min-width: 160px;
     }
     .nn-pl-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       padding: 7px 12px;
       background: var(--nn-surface-3, #1c1c36);
       border-bottom: 1px solid var(--nn-b0, rgba(255,255,255,.04));
@@ -210,6 +241,31 @@ export interface NPickListValue<T = any> {
       letter-spacing: .08em;
       text-transform: uppercase;
       color: var(--nn-t3, rgba(255,255,255,.38));
+    }
+    .nn-pl-count {
+      font-family: var(--n-font-mono);
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--n-text-2);
+    }
+    .nn-pl-filter {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--nn-b0, rgba(255,255,255,.04));
+    }
+    .nn-pl-filter-input {
+      width: 100%;
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 6px;
+      border: 1px solid var(--n-field-border);
+      background: var(--n-field-bg);
+      color: var(--n-text-1);
+      font: inherit;
+      font-size: 12px;
+      outline: none;
+      box-sizing: border-box;
     }
     .nn-pl-list {
       display: flex;
@@ -299,6 +355,34 @@ export class NPickList<T = any> implements ControlValueAccessor {
 
   @Input() sourceHeader = 'Available';
   @Input() targetHeader = 'Queue';
+  @Input() filter = false;
+  @Input() sourceFilterPlaceholder = 'Filter available...';
+  @Input() targetFilterPlaceholder = 'Filter selected...';
+
+  protected readonly sourceFilter = signal('');
+  protected readonly targetFilter = signal('');
+
+  protected filteredSource(list: NPickListItem<T>[]): NPickListItem<T>[] {
+    const q = this.sourceFilter().trim().toLowerCase();
+    return q ? list.filter((i) => i.label.toLowerCase().includes(q)) : list;
+  }
+
+  protected filteredTarget(list: NPickListItem<T>[]): NPickListItem<T>[] {
+    const q = this.targetFilter().trim().toLowerCase();
+    return q ? list.filter((i) => i.label.toLowerCase().includes(q)) : list;
+  }
+
+  protected quickTransferToTarget(item: NPickListItem<T>): void {
+    if (this.formDisabled()) return;
+    item.selected = true;
+    this.moveSelectedToTarget();
+  }
+
+  protected quickTransferToSource(item: NPickListItem<T>): void {
+    if (this.formDisabled()) return;
+    item.selected = true;
+    this.moveSelectedToSource();
+  }
 
   @Output() sourceChange = new EventEmitter<NPickListItem<T>[]>();
   @Output() targetChange = new EventEmitter<NPickListItem<T>[]>();

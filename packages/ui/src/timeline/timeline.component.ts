@@ -2,8 +2,10 @@ import { booleanAttribute, Component, input } from '@angular/core';
 
 import { NIcon } from '../icon/icon.component.js';
 import type {
+  NTimelineAlign,
   NTimelineDensity,
   NTimelineItemStatus,
+  NTimelineLayout,
   NTimelineTimeAlign,
 } from './timeline.types.js';
 
@@ -11,7 +13,13 @@ import type {
   selector: 'n-timeline',
   standalone: true,
   template: `
-    <ol class="n-timeline" [class.n-timeline--compact]="density() === 'compact'">
+    <ol
+      class="n-timeline"
+      [class.n-timeline--compact]="density() === 'compact'"
+      [class.n-timeline--horizontal]="layout() === 'horizontal'"
+      [class.n-timeline--align-right]="align() === 'right'"
+      [class.n-timeline--align-alternate]="align() === 'alternate'"
+    >
       <ng-content />
     </ol>
   `,
@@ -32,11 +40,55 @@ import type {
       .n-timeline--compact {
         gap: var(--n-space-2);
       }
+
+      .n-timeline--horizontal {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(160px, 1fr);
+        gap: var(--n-space-4);
+        overflow-x: auto;
+        padding-bottom: 6px;
+      }
+
+      .n-timeline--align-right ::ng-deep .n-timeline-item {
+        grid-template-columns: minmax(0, 1fr) var(--n-timeline-dot-size);
+      }
+
+      .n-timeline--align-right ::ng-deep .n-timeline-item__rail {
+        order: 2;
+      }
+
+      .n-timeline--align-right ::ng-deep .n-timeline-item__body {
+        order: 1;
+        text-align: right;
+      }
+
+      .n-timeline--horizontal ::ng-deep .n-timeline-item {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+        gap: 10px;
+      }
+
+      .n-timeline--horizontal ::ng-deep .n-timeline-item__rail {
+        justify-content: flex-start;
+      }
+
+      .n-timeline--horizontal ::ng-deep .n-timeline-item__rail::after {
+        top: 50%;
+        left: calc(var(--n-timeline-dot-size) + 6px);
+        right: calc(-1 * var(--n-space-4));
+        bottom: auto;
+        width: auto;
+        height: 2px;
+        transform: translateY(-50%);
+      }
     `,
   ],
 })
 export class NTimeline {
   readonly density = input<NTimelineDensity>('comfortable');
+  readonly layout = input<NTimelineLayout>('vertical');
+  readonly align = input<NTimelineAlign>('left');
 }
 
 @Component({

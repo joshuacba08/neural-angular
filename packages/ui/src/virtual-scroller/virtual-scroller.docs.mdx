@@ -1,0 +1,64 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as VirtualScrollerStories from './virtual-scroller.stories';
+
+<Meta of={VirtualScrollerStories} />
+
+# VirtualScroller
+
+`NVirtualScroller` renders 10,000+ rows in O(1) DOM memory with GPU-composited `translate3d` positioning, deterministic SSR initial slicing (`ssrInitialCount`), lazy-load range events, and an opt-in live DOM pruning telemetry HUD (`[showStats]`).
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="virtual-scroller-doc-tabs" id="virtual-scroller-doc-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="virtual-scroller-doc-tabs" id="virtual-scroller-doc-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="virtual-scroller-doc-tabs" id="virtual-scroller-doc-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="virtual-scroller-doc-tabs" id="virtual-scroller-doc-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="VirtualScroller documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="virtual-scroller-doc-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="virtual-scroller-doc-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="virtual-scroller-doc-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="virtual-scroller-doc-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NVirtualScroller, NVirtualItemTemplate } from '@neuralangular/angular-ui';
+```
+
+### 10,000 Edge Telemetry Rows with Live DOM Pruning HUD
+
+<Canvas of={VirtualScrollerStories.TenThousandRows} layout="centered" sourceState="shown" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+<ArgTypes of={VirtualScrollerStories} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+Consumes `--n-surface-2`, `--n-surface-3`, `--n-border-0`, `--n-border-1`, `--n-color-primary-bright`, and `--n-font-mono`.
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+<Canvas of={VirtualScrollerStories.Playground} layout="centered" />
+<Controls of={VirtualScrollerStories.Playground} />
+
+  </section>
+</div>

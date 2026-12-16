@@ -1,11 +1,14 @@
 import {
   Component,
   Input,
+  Output,
+  EventEmitter,
   ViewEncapsulation,
   ChangeDetectionStrategy,
   forwardRef,
   numberAttribute,
   input,
+  signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
@@ -17,6 +20,7 @@ export interface NOrgChartNode {
   labelStyle?: string;
   children?: NOrgChartNode[];
   layout?: 'horizontal' | 'vertical';
+  expanded?: boolean;
 }
 
 @Component({
@@ -27,8 +31,11 @@ export interface NOrgChartNode {
     <div class="n-org-node">
       <div
         class="nn-org-box"
+        [class.nn-org-box--selectable]="selectable"
+        [class.nn-org-box--selected]="selectedNode === node"
         [ngClass]="node.styleClass || ''"
         [attr.style]="node.inlineStyle || null"
+        (click)="onSelect()"
       >
         <div class="nn-org-name" [attr.style]="node.labelStyle || null">
           {{ node.label }}
@@ -36,14 +43,31 @@ export interface NOrgChartNode {
         @if (node.role) {
           <div class="nn-org-role">{{ node.role }}</div>
         }
+        @if (collapsible && node.children?.length) {
+          <button
+            type="button"
+            class="nn-org-toggle"
+            [attr.aria-expanded]="isExpanded()"
+            [attr.aria-label]="(isExpanded() ? 'Collapse ' : 'Expand ') + node.label"
+            (click)="toggleCollapse($event)"
+          >
+            {{ isExpanded() ? '−' : '+' + node.children!.length }}
+          </button>
+        }
       </div>
 
-      @if (node.children?.length) {
+      @if (node.children?.length && isExpanded()) {
         @if (effectiveLayout === 'horizontal') {
           <ul class="n-org-node__children n-org-node__children--horizontal">
             @for (child of node.children; track child.label) {
               <li class="n-org-node__branch">
-                <n-org-chart-node [node]="child" />
+                <n-org-chart-node
+                  [node]="child"
+                  [collapsible]="collapsible"
+                  [selectable]="selectable"
+                  [selectedNode]="selectedNode"
+                  (nodeSelected)="nodeSelected.emit($event)"
+                />
               </li>
             }
           </ul>
@@ -51,7 +75,13 @@ export interface NOrgChartNode {
           <div class="n-org-node__children n-org-node__children--vertical">
             @for (child of node.children; track child.label) {
               <div class="n-org-node__vertical-link" aria-hidden="true"></div>
-              <n-org-chart-node [node]="child" />
+              <n-org-chart-node
+                [node]="child"
+                [collapsible]="collapsible"
+                [selectable]="selectable"
+                [selectedNode]="selectedNode"
+                (nodeSelected)="nodeSelected.emit($event)"
+              />
             }
           </div>
         }
@@ -62,6 +92,33 @@ export interface NOrgChartNode {
 })
 export class NOrgChartNodeComponent {
   @Input() node!: NOrgChartNode;
+  @Input() collapsible = false;
+  @Input() selectable = false;
+  @Input() selectedNode: NOrgChartNode | null = null;
+  @Output() nodeSelected = new EventEmitter<NOrgChartNode>();
+
+  protected readonly collapsed = signal(false);
+
+  ngOnInit(): void {
+    if (this.node?.expanded === false) {
+      this.collapsed.set(true);
+    }
+  }
+
+  protected isExpanded(): boolean {
+    return !this.collapsed();
+  }
+
+  protected toggleCollapse(event: MouseEvent): void {
+    event.stopPropagation();
+    this.collapsed.set(!this.collapsed());
+  }
+
+  protected onSelect(): void {
+    if (this.selectable) {
+      this.nodeSelected.emit(this.node);
+    }
+  }
 
   get effectiveLayout(): 'horizontal' | 'vertical' {
     return this.node.layout || 'horizontal';
@@ -69,19 +126,35 @@ export class NOrgChartNodeComponent {
 }
 
 @Component({
-  selector: 'n-org-chart',
+  selector: 'n-org-chart, n-organization-chart',
   standalone: true,
   imports: [CommonModule, NOrgChartNodeComponent],
   template: `
-    <div
-      class="n-org-chart"
-      [style.--n-org-box-spacing.px]="boxSpacing()"
-      [style.--n-org-level-gap.px]="levelGap()"
-      [style.--n-org-child-gap.px]="childGap()"
-    >
-      @for (node of data; track node.label) {
-        <n-org-chart-node [node]="node" />
+    <div class="n-org-shell">
+      @if (zoomable()) {
+        <div class="n-org-zoom-bar">
+          <button type="button" class="n-org-zoom-btn" (click)="adjustZoom(-0.1)" aria-label="Zoom out">−</button>
+          <button type="button" class="n-org-zoom-btn" (click)="zoom.set(1)">{{ Math.round(zoom() * 100) }}%</button>
+          <button type="button" class="n-org-zoom-btn" (click)="adjustZoom(0.1)" aria-label="Zoom in">+</button>
+        </div>
       }
+      <div
+        class="n-org-chart"
+        [style.transform]="zoom() !== 1 ? 'scale(' + zoom() + ')' : null"
+        [style.--n-org-box-spacing.px]="boxSpacing()"
+        [style.--n-org-level-gap.px]="levelGap()"
+        [style.--n-org-child-gap.px]="childGap()"
+      >
+        @for (node of data; track node.label) {
+          <n-org-chart-node
+            [node]="node"
+            [collapsible]="collapsible()"
+            [selectable]="selectionMode() !== 'none'"
+            [selectedNode]="selectedNode()"
+            (nodeSelected)="handleSelect($event)"
+          />
+        }
+      </div>
     </div>
   `,
   encapsulation: ViewEncapsulation.None,
@@ -209,13 +282,100 @@ export class NOrgChartNodeComponent {
         background: var(--n-border-1, rgba(255, 255, 255, 0.07));
         flex-shrink: 0;
       }
+
+      .n-org-shell {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .n-org-zoom-bar {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px;
+        border-radius: var(--n-radius-sm, 8px);
+        border: 1px solid var(--n-border-1);
+        background: var(--n-surface-2);
+      }
+
+      .n-org-zoom-btn {
+        min-width: 28px;
+        height: 26px;
+        padding: 0 8px;
+        border: 0;
+        border-radius: 5px;
+        background: transparent;
+        color: var(--n-text-2);
+        font-family: var(--n-font-mono);
+        font-size: 11px;
+        cursor: pointer;
+      }
+
+      .n-org-zoom-btn:hover {
+        background: rgba(255, 255, 255, 0.07);
+        color: var(--n-text-1);
+      }
+
+      .nn-org-box--selectable {
+        cursor: pointer;
+        transition: transform 140ms ease, box-shadow 140ms ease;
+      }
+
+      .nn-org-box--selectable:hover {
+        transform: translateY(-2px);
+      }
+
+      .nn-org-box--selected {
+        box-shadow: 0 0 0 2px var(--n-color-primary), 0 8px 24px rgba(123, 92, 246, 0.28);
+      }
+
+      .nn-org-toggle {
+        position: absolute;
+        bottom: -11px;
+        left: 50%;
+        transform: translateX(-50%);
+        height: 20px;
+        min-width: 20px;
+        padding: 0 6px;
+        border-radius: 999px;
+        border: 1px solid var(--n-border-2);
+        background: var(--n-surface-3, #1c1c36);
+        color: var(--n-color-primary-bright);
+        font-family: var(--n-font-mono);
+        font-size: 10px;
+        font-weight: 700;
+        cursor: pointer;
+        z-index: 2;
+      }
     `,
   ],
 })
 export class NOrgChart {
+  protected readonly Math = Math;
   @Input() data: NOrgChartNode[] = [];
+  @Output() nodeSelect = new EventEmitter<NOrgChartNode>();
 
   readonly boxSpacing = input(22, { transform: numberAttribute });
   readonly levelGap = input(20, { transform: numberAttribute });
   readonly childGap = input(18, { transform: numberAttribute });
+  readonly collapsible = input(false);
+  readonly selectionMode = input<'none' | 'single'>('none');
+  readonly zoomable = input(false);
+
+  protected readonly zoom = signal(1);
+  protected readonly selectedNode = signal<NOrgChartNode | null>(null);
+
+  protected adjustZoom(delta: number): void {
+    const next = Math.max(0.6, Math.min(1.4, Number((this.zoom() + delta).toFixed(2))));
+    this.zoom.set(next);
+  }
+
+  protected handleSelect(node: NOrgChartNode): void {
+    this.selectedNode.set(node);
+    this.nodeSelect.emit(node);
+  }
 }
+
+export { NOrgChart as NOrganizationChart };

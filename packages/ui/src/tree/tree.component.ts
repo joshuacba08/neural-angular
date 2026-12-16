@@ -1,10 +1,13 @@
 import {
   Component,
+  EventEmitter,
   Input,
+  Output,
   ViewEncapsulation,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   inject,
+  signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NIcon } from '../icon/icon.component.js';
@@ -89,11 +92,29 @@ export class NTreeNodeComponent<T = any> {
 @Component({
   selector: 'n-tree',
   standalone: true,
-  imports: [CommonModule, NTreeNodeComponent],
+  imports: [CommonModule, NTreeNodeComponent, NIcon],
   template: `
     <div class="nn-tree">
+      <div class="nn-tree-toolbar" *ngIf="filter || showControls">
+        <div class="nn-tree-search" *ngIf="filter">
+          <n-icon name="search" size="xs" class="nn-tree-search-ico" aria-hidden="true"></n-icon>
+          <input
+            type="text"
+            class="nn-tree-search-input"
+            [value]="filterQuery()"
+            [placeholder]="filterPlaceholder"
+            aria-label="Filter tree nodes"
+            (input)="filterQuery.set($any($event.target).value)"
+          />
+        </div>
+        <div class="nn-tree-actions" *ngIf="showControls">
+          <button type="button" class="nn-tree-btn" (click)="setAllExpanded(true)">Expand all</button>
+          <button type="button" class="nn-tree-btn" (click)="setAllExpanded(false)">Collapse</button>
+        </div>
+      </div>
+
       <n-tree-node
-        *ngFor="let node of data"
+        *ngFor="let node of filteredNodes()"
         [node]="node"
         [depth]="0"
       ></n-tree-node>
@@ -103,6 +124,58 @@ export class NTreeNodeComponent<T = any> {
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
     .nn-tree { font-size: 13px; }
+    .nn-tree-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .nn-tree-search {
+      position: relative;
+      flex: 1;
+      min-width: 160px;
+    }
+    .nn-tree-search-ico {
+      position: absolute;
+      left: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--n-text-3);
+      pointer-events: none;
+    }
+    .nn-tree-search-input {
+      width: 100%;
+      height: 32px;
+      padding: 0 10px 0 28px;
+      border-radius: var(--n-radius-sm, 8px);
+      border: 1px solid var(--n-field-border);
+      background: var(--n-field-bg);
+      color: var(--n-text-1);
+      font: inherit;
+      font-size: 12.5px;
+      outline: none;
+      box-sizing: border-box;
+    }
+    .nn-tree-actions {
+      display: inline-flex;
+      gap: 6px;
+    }
+    .nn-tree-btn {
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid var(--n-border-1);
+      background: var(--n-surface-2);
+      color: var(--n-text-2);
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .nn-tree-btn:hover {
+      background: rgba(255,255,255,.06);
+      color: var(--n-text-1);
+    }
 
     .nn-tr-row {
       display: flex;
@@ -148,4 +221,45 @@ export class NTreeNodeComponent<T = any> {
 })
 export class NTree<T = any> {
   @Input() data: NTreeNode<T>[] = [];
+  @Input() filter = false;
+  @Input() filterPlaceholder = 'Filter nodes...';
+  @Input() showControls = false;
+  @Output() nodeSelect = new EventEmitter<NTreeNode<T>>();
+
+  protected readonly filterQuery = signal('');
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  setAllExpanded(expanded: boolean): void {
+    const walk = (nodes: NTreeNode<T>[]) => {
+      for (const n of nodes) {
+        if (n.children?.length) {
+          n.expanded = expanded;
+          walk(n.children);
+        }
+      }
+    };
+    walk(this.data);
+    this.cdr.markForCheck();
+  }
+
+  protected filteredNodes(): NTreeNode<T>[] {
+    const q = this.filterQuery().trim().toLowerCase();
+    if (!q) return this.data;
+
+    const filterTree = (nodes: NTreeNode<T>[]): NTreeNode<T>[] => {
+      const out: NTreeNode<T>[] = [];
+      for (const n of nodes) {
+        const kids = n.children ? filterTree(n.children) : [];
+        if (n.label.toLowerCase().includes(q) || kids.length > 0) {
+          out.push({
+            ...n,
+            expanded: kids.length > 0 ? true : n.expanded,
+            children: kids.length > 0 ? kids : n.children,
+          });
+        }
+      }
+      return out;
+    };
+    return filterTree(this.data);
+  }
 }

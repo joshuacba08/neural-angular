@@ -9,21 +9,22 @@ const toc = [
   { id: 'modular-layers', label: 'Modular / Tokens-Only' },
   { id: 'isolated-mode', label: 'Scoped & Isolated Mode' },
   { id: 'tailwind-integration', label: 'Tailwind CSS v4 & v3' },
+  { id: 'tailwind-limitations', label: 'Tailwind v4 Limitations' },
 ];
 ---
 
 <DocPageLayout
   title="Styling Modes & Tailwind — Foundations | Neural Angular"
-  description="Understand how @neuralangular/angular-ui styles work without Tailwind lock-in: Styled Mode, Modular Tokens-Only layers, Scoped/Isolated containers, and zero-conflict Tailwind CSS v4 integration."
+  description="Understand how @neuralangular/angular-ui styles work without Tailwind lock-in: Styled Mode, Modular Tokens-Only layers, Scoped/Isolated containers, and Tailwind CSS v4 coexistence with documented cascade limitations."
   pathname="/foundations/styling-modes"
   sidebar="foundations"
   sectionLabel="Foundations"
   eyebrow="Styling Modes"
   headline="Styling Modes & Tailwind CSS"
-  lede="@neuralangular/angular-ui does not depend on Tailwind CSS—it is built on pure CSS custom properties (--n-*), modular CSS layers, and Angular CDK. Adopt full Styled Mode out of the box, compose selective layers, isolate widgets in legacy apps, or bridge seamlessly into Tailwind v4."
+  lede="@neuralangular/angular-ui does not depend on Tailwind CSS—it is built on pure CSS custom properties (--n-*), modular stylesheets, and Angular CDK. Adopt full Styled Mode out of the box, compose selective stylesheets, isolate widgets in legacy apps, or pair with Tailwind CSS v4 for page layouts and token utilities."
   packageName="@neuralangular/angular-ui"
   packageVersion={ecosystemMeta.ui.version}
-  tip="Because every component consumes standard CSS variables (--n-*), Neural Angular works identically with plain CSS, SCSS, Angular Material M3, or Tailwind CSS v4 (@layer + @theme)."
+  tip="Because every component consumes standard CSS variables (--n-*), Neural Angular coexists with plain CSS, SCSS, Angular Material M3, or Tailwind CSS v4 (@theme inline). Component styles are emitted unlayered by design—see Tailwind v4 Limitations below for host-override rules."
   toc={toc}
   prev={{ href: '/foundations', label: 'Foundations Overview', eyebrow: 'Previous' }}
   next={{ href: '/foundations/theme', label: 'Theme & Dark/Light', eyebrow: 'Next foundation' }}
@@ -66,9 +67,9 @@ const toc = [
           </tr>
           <tr>
             <td><strong>Tailwind CSS v4 / v3</strong></td>
-            <td><code>@layer neural</code> + <code>@theme</code> mapping</td>
+            <td>Granular imports in <code>@layer neural</code> + <code>@theme inline</code></td>
             <td>Teams writing Tailwind utility layouts alongside Neural components</td>
-            <td>Deterministic cascade; Tailwind utilities always override cleanly</td>
+            <td>Global styles layered cleanly; component <code>:host</code> styles remain unlayered (use component inputs or <code>!</code> for host overrides)</td>
           </tr>
         </tbody>
       </table>
@@ -187,23 +188,25 @@ const toc = [
   </section>
 
   <section class="doc-section" id="tailwind-integration">
-    <h2>Tailwind CSS v4 &amp; v3 integration</h2>
+    <h2>Tailwind CSS v4 &amp; v3 coexistence</h2>
     <p>
-      Using Tailwind CSS for page layout grids while keeping <code>@neuralangular/angular-ui</code>
-      for complex accessible components (overlays, tables, Reactive Forms, telemetry) is a first-class
-      pattern. Declare a CSS cascade layer order so Tailwind utilities always win cleanly without
-      <code>!important</code>:
+      Using Tailwind CSS for page layout grids, spacing, and custom markup while keeping
+      <code>@neuralangular/angular-ui</code> for complex accessible components (overlays, tables,
+      Reactive Forms, AI primitives) is supported with one important caveat: place Neural's
+      <strong>non-invasive global stylesheets</strong> inside a CSS cascade layer below
+      <code>utilities</code>, omit <code>styles/base</code> so Tailwind Preflight owns global
+      element resets, and bridge <code>--n-*</code> tokens with <code>@theme inline</code>.
     </p>
 
     <CodeBlock
-      title="src/styles.css — Tailwind CSS v4 (@layer + @theme)"
+      title="src/styles.css — Tailwind CSS v4 (@layer + @theme inline)"
       lang="css"
-      code={`/* 1. Lock deterministic CSS Cascade Layer precedence */
+      code={`/* 1. Declare CSS Cascade Layer order before @import statements */
 @layer theme, base, neural, components, utilities;
 
 @import 'tailwindcss';
 
-/* 2. Place Neural Angular UI inside the 'neural' layer below Tailwind utilities */
+/* 2. Load only non-invasive Neural global styles inside 'neural' (skip styles/base) */
 @import '@neuralangular/angular-ui/styles/tokens' layer(neural);
 @import '@neuralangular/angular-ui/styles/dark' layer(neural);
 @import '@neuralangular/angular-ui/styles/overlay' layer(neural);
@@ -227,12 +230,81 @@ const toc = [
       title="Component template combining Tailwind layout + Neural components"
       lang="html"
       code={`<section class="grid gap-6 md:grid-cols-2 p-6 bg-n-surface-1 rounded-n-lg border border-n-border">
-  <n-card [elevated]="true" class="n-hover-lift">
+  <n-card variant="elevated" class="n-hover-lift">
     <h3 class="text-lg font-semibold mb-2">Hybrid Architecture</h3>
-    <n-button variant="gemini" class="mt-4 w-full">Deploy to Vercel</n-button>
+    <!-- Use component inputs for internal sizing ([fullWidth]); Tailwind handles external spacing (mt-4) -->
+    <n-button variant="gemini" [fullWidth]="true" class="mt-4">Deploy to Vercel</n-button>
   </n-card>
 </section>`}
     />
+  </section>
+
+  <section class="doc-section" id="tailwind-limitations">
+    <h2>Known limitations with Tailwind CSS v4</h2>
+
+    <div class="doc-callout warn">
+      <strong>Unlayered Angular component styles (by design):</strong> Neural Angular does
+      <strong>not</strong> wrap Angular component <code>styles: [...]</code> in <code>@layer</code>.
+      Just like Angular Material, keeping component styles unlayered protects components from being
+      broken by unlayered corporate stylesheets, Bootstrap, or legacy CSS resets in Scoped/Isolated
+      apps—and prevents Tailwind v4 Preflight (<code>@layer base</code>) from stripping component
+      styling.
+    </div>
+
+    <p>
+      Because Tailwind CSS v4 places all utility classes inside <code>@layer utilities</code> and
+      unlayered author rules always win over layered rules under the CSS Cascade Layers spec, keep
+      the following practical boundaries in mind:
+    </p>
+
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Scenario</th>
+            <th>Behavior in Tailwind CSS v4</th>
+            <th>Recommended pattern</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Layout &amp; wrappers</strong></td>
+            <td>Works out of the box (<code>grid</code>, <code>flex</code>, <code>gap-*</code>, <code>p-*</code>, <code>bg-n-*</code>)</td>
+            <td>Use Tailwind on surrounding containers and plain HTML elements.</td>
+          </tr>
+          <tr>
+            <td><strong>Unset host properties</strong></td>
+            <td>Works directly when the component <code>:host</code> does not declare that property (e.g., <code>mt-4</code>, <code>col-span-2</code>, <code>self-end</code>)</td>
+            <td>Apply spacing/grid placement classes directly on the component tag.</td>
+          </tr>
+          <tr>
+            <td><strong>Properties already declared on <code>:host</code></strong></td>
+            <td>Unlayered <code>:host</code> beats <code>@layer utilities</code> (e.g., <code>hidden</code> or <code>flex</code> on <code>n-card</code>/<code>n-button</code>, or <code>mb-0</code>/<code>text-xl</code> on <code>n-card-title</code>)</td>
+            <td>Use Tailwind v4's important modifier (<code>hidden!</code>, <code>flex!</code>, <code>mb-0!</code>) or control visibility with Angular <code>@if</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Internal element sizing &amp; variants</strong></td>
+            <td>Host classes like <code>w-full</code> resize the custom element host, not inner controls such as <code>&lt;button class="n-button"&gt;</code></td>
+            <td>Prefer the component API (<code>[fullWidth]="true"</code>, <code>variant</code>, <code>size</code>) and <code>--n-*</code> CSS variables.</td>
+          </tr>
+          <tr>
+            <td><strong>Global base stylesheet</strong></td>
+            <td>Importing <code>@neuralangular/angular-ui/styles</code> or <code>styles/base</code> styles <code>body</code> and native <code>input</code> elements globally</td>
+            <td>Import granular sheets (<code>tokens</code>, <code>dark</code>, <code>overlay</code>, <code>motion</code>) inside <code>layer(neural)</code> and omit <code>styles/base</code>.</td>
+          </tr>
+          <tr>
+            <td><strong><code>ViewEncapsulation.None</code> &amp; <code>::ng-deep</code></strong></td>
+            <td>A small set of components (<code>n-tree</code>, <code>n-org-chart</code>, <code>n-pick-list</code>, and form-wrapper helpers) emit unlayered selectors</td>
+            <td>Theme these components via <code>--n-*</code> custom properties instead of overriding internal classes with Tailwind utilities.</td>
+          </tr>
+          <tr>
+            <td><strong>Light theme tokens</strong></td>
+            <td><code>styles/light</code> currently ships only <code>color-scheme: light</code>; <code>@theme inline</code> inherits the dark-first defaults</td>
+            <td>Define custom light <code>--n-*</code> overrides under <code>[data-n-theme="light"]</code> when supporting a light mode.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </section>
 
   <script is:inline>

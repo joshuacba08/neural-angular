@@ -4,8 +4,31 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 
 ## Unreleased
 
+### Added
+
+- **Angular UI:** Added layout components `NDivider`, `NFieldset`, `NPanel`, `NScrollArea`, and `NSplitter`.
+- **Angular UI:** Added menus `NMenu`, `NContextMenu`, `NTieredMenu`, `NMenubar`, `NMegaMenu`, and `NDock`. Arrow key navigation is not implemented yet.
+- **Angular UI:** Added form controls `NCascadeSelect`, `NTreeSelect`, and `NInputTags` with Reactive Forms support, plus `NLabel`, `NIftaLabel`, and the `nKeyFilter` directive. The `NTreeSelect` panel does not support arrow key navigation yet.
+- **Angular UI:** Added `NConfirmDialog`, `NConfirmPopup`, and `NMessage` with the `NConfirmationService` and `NMessageService` services, and `NDynamicDialogService` as a typed wrapper over `NDialogService`.
+- **Angular UI:** Added `NBlockUI`, `NFluid`, `NInplace`, `NMeterGroup`, `NScrollTop`, `NTag`, and `NTerminal`.
+- **Angular UI:** Added data components `NPaginator`, `NTreeTable`, `NVirtualScroller`, and `NOrderList`. `NOrderList` supports Reactive Forms, drag and drop, and reordering with Alt+Up and Alt+Down. `NVirtualScroller` requires a fixed row height. Column sorting in `NTreeTable` is not available from the keyboard yet.
+- **Angular UI:** Added the directives `nAnimateOnScroll`, `nAutoFocus`, `nBind`, `nClassNames`, `nFocusTrap`, `nRipple`, and `nStyleClass`.
+- **Angular UI:** Added declarative `n-dialog`, `n-drawer`, `n-popover`, and `n-toast` usage alongside the existing services and directives.
+- **Angular UI:** Added `NTabPanel` to show content for the active tab.
+- **Angular UI:** Added motion utilities, also available from `@neuralangular/angular-ui/styles/motion`.
+- **Angular UI:** Added alias exports for existing components, including `NInputText`, `NInputPassword`, `NInputMask`, `NInputColor`, `NToggleSwitch`, `NProgressBar`, `NProgressSpinner`, and `NCommandMenu`.
+
+### Improved
+
+- **Angular UI:** Dialogs accept a position and can be maximized, drawers support a `full` position, and both can be non-modal.
+- **Angular UI:** Toasts support a `center` position, sticky messages, and the `secondary` and `contrast` variants.
+- **Angular UI:** Tooltips can open on hover, focus, or both, close with Escape, and link to their host through `aria-describedby`.
+- **Angular UI:** Dialogs, drawers, popovers, and toasts play an exit animation before they are removed.
+
 ### Fixed
 
+- **Angular UI:** `NAlert` with the `warning` variant no longer throws because of an unregistered icon. It uses the same icon as `NMessage` and `NToast`.
+- Added the MIT license file to the repository and to the UI, SSR, and Adapters packages.
 - Updated the UI, SSR, and Adapters release workflows to authenticate to npm with GitHub OIDC through Trusted Publishing.
 
 ## Angular UI 0.2.0

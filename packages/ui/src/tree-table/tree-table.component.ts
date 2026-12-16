@@ -1,0 +1,663 @@
+import {
+  Component,
+  ContentChildren,
+  Directive,
+  QueryList,
+  TemplateRef,
+  computed,
+  input,
+  model,
+  output,
+  signal,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+
+import { NIcon } from '../icon/icon.component.js';
+import type {
+  NTreeTableColumn,
+  NTreeTableNode,
+} from './tree-table.types.js';
+
+interface FlatTreeRow<T> {
+  node: NTreeTableNode<T>;
+  depth: number;
+  hasChildren: boolean;
+  expanded: boolean;
+}
+
+@Directive({
+  selector: '[nTreeTableCell]',
+  standalone: true,
+})
+export class NTreeTableCellTemplate {
+  readonly field = input.required<string>({ alias: 'nTreeTableCell' });
+  constructor(public readonly templateRef: TemplateRef<any>) {}
+}
+
+@Component({
+  selector: 'n-tree-table',
+  standalone: true,
+  imports: [CommonModule, NIcon],
+  template: `
+    <div class="n-tree-table" [class.n-tree-table--compact]="density() === 'compact'">
+      @if (filter() || showControls() || title()) {
+        <div class="n-tree-table__toolbar">
+          <div class="n-tree-table__toolbar-left">
+            @if (title()) {
+              <span class="n-tree-table__title">{{ title() }}</span>
+            }
+            <span class="n-tree-table__count">
+              {{ visibleRows().length }} visible
+            </span>
+          </div>
+
+          <div class="n-tree-table__toolbar-right">
+            @if (filter()) {
+              <div class="n-tree-table__search">
+                <n-icon name="search" size="xs" class="n-tree-table__search-ico" aria-hidden="true" />
+                <input
+                  #searchEl
+                  type="text"
+                  class="n-tree-table__search-input"
+                  [value]="filterQuery()"
+                  [placeholder]="filterPlaceholder()"
+                  aria-label="Filter tree table rows"
+                  (input)="filterQuery.set(searchEl.value)"
+                />
+              </div>
+            }
+
+            @if (showControls()) {
+              <button type="button" class="n-tree-table__tool-btn" (click)="expandAll()">
+                Expand all
+              </button>
+              <button type="button" class="n-tree-table__tool-btn" (click)="collapseAll()">
+                Collapse
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      <div class="n-tree-table__scroll" [style.max-height]="scrollHeight() || null">
+        <table role="treegrid" [attr.aria-label]="title() || 'Tree table'">
+          <thead [class.n-tree-table__thead--sticky]="stickyHeader()">
+            <tr>
+              @if (selectionMode() !== 'none') {
+                <th scope="col" class="n-tree-table__sel-col">
+                  @if (selectionMode() === 'multiple') {
+                    <input
+                      type="checkbox"
+                      class="n-tree-table__chk"
+                      aria-label="Select all visible rows"
+                      [checked]="allVisibleSelected()"
+                      (change)="toggleAllVisible()"
+                    />
+                  }
+                </th>
+              }
+
+              @for (col of columns(); track col.field) {
+                <th
+                  scope="col"
+                  [style.width]="col.width || null"
+                  [class.n-tt-center]="col.align === 'center'"
+                  [class.n-tt-end]="col.align === 'end'"
+                  [class.n-tree-table__th--sortable]="!!col.sortable"
+                  (click)="onSort(col)"
+                >
+                  <span class="n-tree-table__th-inner">
+                    <span>{{ col.header }}</span>
+                    @if (col.sortable) {
+                      @if (sortField() === col.field) {
+                        <n-icon
+                          [name]="sortOrder() === 'asc' ? 'arrow-up' : 'arrow-down'"
+                          size="xs"
+                          aria-hidden="true"
+                        />
+                      } @else {
+                        <n-icon name="arrow-up-down" size="xs" class="n-tt-sort-muted" aria-hidden="true" />
+                      }
+                    }
+                  </span>
+                </th>
+              }
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (row of visibleRows(); track row.node.key) {
+              @let selected = isSelected(row.node.key);
+              <tr
+                [class.n-tree-table__row--selected]="selected"
+                [attr.aria-level]="row.depth + 1"
+                [attr.aria-expanded]="row.hasChildren ? row.expanded : null"
+                [attr.aria-selected]="selectionMode() !== 'none' ? selected : null"
+                (click)="onRowClick(row.node)"
+              >
+                @if (selectionMode() !== 'none') {
+                  <td class="n-tree-table__sel-col">
+                    <input
+                      type="checkbox"
+                      class="n-tree-table__chk"
+                      [checked]="selected"
+                      [attr.aria-label]="'Select ' + row.node.key"
+                      (click)="$event.stopPropagation()"
+                      (change)="toggleRowSelection(row.node)"
+                    />
+                  </td>
+                }
+
+                @for (col of columns(); track col.field; let colIdx = $index) {
+                  <td
+                    [class.n-tt-center]="col.align === 'center'"
+                    [class.n-tt-end]="col.align === 'end'"
+                  >
+                    @if (colIdx === 0) {
+                      <div
+                        class="n-tree-table__tree-cell"
+                        [style.padding-left.px]="row.depth * 20"
+                      >
+                        @if (row.depth > 0) {
+                          <span class="n-tree-table__guide" aria-hidden="true"></span>
+                        }
+                        @if (row.hasChildren) {
+                          <button
+                            type="button"
+                            class="n-tree-table__toggle"
+                            [class.n-tree-table__toggle--open]="row.expanded"
+                            [attr.aria-label]="(row.expanded ? 'Collapse ' : 'Expand ') + row.node.key"
+                            (click)="toggleExpand(row.node.key, $event)"
+                          >
+                            <n-icon name="chevron-right" size="xs" aria-hidden="true" />
+                          </button>
+                        } @else {
+                          <span class="n-tree-table__spacer" aria-hidden="true"></span>
+                        }
+
+                        @if (row.node.icon) {
+                          <n-icon
+                            [name]="row.node.icon"
+                            size="sm"
+                            class="n-tree-table__node-ico"
+                            aria-hidden="true"
+                          />
+                        }
+
+                        @if (getCellTemplate(col.field); as tpl) {
+                          <ng-container
+                            *ngTemplateOutlet="tpl; context: { $implicit: row.node.data[col.field], node: row.node, row: row.node.data }"
+                          />
+                        } @else {
+                          <span class="n-tree-table__primary-val">{{ row.node.data[col.field] }}</span>
+                        }
+                      </div>
+                    } @else {
+                      @if (getCellTemplate(col.field); as tpl) {
+                        <ng-container
+                          *ngTemplateOutlet="tpl; context: { $implicit: row.node.data[col.field], node: row.node, row: row.node.data }"
+                        />
+                      } @else {
+                        {{ row.node.data[col.field] }}
+                      }
+                    }
+                  </td>
+                }
+              </tr>
+            } @empty {
+              <tr>
+                <td [attr.colspan]="columns().length + (selectionMode() !== 'none' ? 1 : 0)" class="n-tree-table__empty">
+                  No matching rows
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `,
+  styles: [
+    `
+      :host {
+        display: block;
+        width: 100%;
+      }
+
+      .n-tree-table {
+        border-radius: var(--n-radius-lg);
+        border: 1px solid var(--n-border-1);
+        background: var(--n-surface-2);
+        overflow: hidden;
+      }
+
+      .n-tree-table__toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--n-border-0);
+        background: var(--n-surface-3);
+      }
+
+      .n-tree-table__toolbar-left,
+      .n-tree-table__toolbar-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .n-tree-table__title {
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--n-text-1);
+      }
+
+      .n-tree-table__count {
+        font-family: var(--n-font-mono);
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: var(--n-radius-full, 999px);
+        background: var(--n-surface-2);
+        border: 1px solid var(--n-border-1);
+        color: var(--n-text-3);
+      }
+
+      .n-tree-table__search {
+        position: relative;
+      }
+
+      .n-tree-table__search-ico {
+        position: absolute;
+        left: 9px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--n-text-3);
+        pointer-events: none;
+      }
+
+      .n-tree-table__search-input {
+        height: 30px;
+        width: 196px;
+        padding: 0 10px 0 28px;
+        border-radius: var(--n-radius-sm);
+        border: 1px solid var(--n-field-border);
+        background: var(--n-field-bg);
+        color: var(--n-text-1);
+        font: inherit;
+        font-size: 12px;
+        outline: none;
+        box-sizing: border-box;
+      }
+
+      .n-tree-table__search-input:focus {
+        border-color: var(--n-field-border-focus);
+      }
+
+      .n-tree-table__tool-btn {
+        height: 30px;
+        padding: 0 10px;
+        border-radius: var(--n-radius-sm);
+        border: 1px solid var(--n-border-1);
+        background: var(--n-surface-2);
+        color: var(--n-text-2);
+        font-size: 12px;
+        cursor: pointer;
+        transition: background 120ms ease, color 120ms ease;
+      }
+
+      .n-tree-table__tool-btn:hover {
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--n-text-1);
+      }
+
+      .n-tree-table__scroll {
+        overflow: auto;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+
+      .n-tree-table__thead--sticky th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+      }
+
+      th {
+        text-align: left;
+        padding: 10px 14px;
+        font-size: 11px;
+        font-family: var(--n-font-mono);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--n-text-3);
+        background: var(--n-surface-3);
+        border-bottom: 1px solid var(--n-border-1);
+        white-space: nowrap;
+      }
+
+      .n-tree-table__th--sortable {
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .n-tree-table__th--sortable:hover {
+        color: var(--n-text-1);
+      }
+
+      .n-tree-table__th-inner {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .n-tt-sort-muted {
+        opacity: 0.35;
+      }
+
+      td {
+        padding: 10px 14px;
+        color: var(--n-text-2);
+        border-bottom: 1px solid var(--n-border-0);
+        vertical-align: middle;
+      }
+
+      .n-tree-table--compact td,
+      .n-tree-table--compact th {
+        padding: 7px 12px;
+      }
+
+      tbody tr {
+        transition: background 120ms ease;
+      }
+
+      tbody tr:hover {
+        background: rgba(66, 133, 244, 0.06);
+      }
+
+      .n-tree-table__row--selected {
+        background: rgba(123, 92, 246, 0.14) !important;
+        color: var(--n-text-1);
+      }
+
+      .n-tree-table__sel-col {
+        width: 40px;
+        text-align: center;
+      }
+
+      .n-tree-table__chk {
+        accent-color: var(--n-color-primary);
+        cursor: pointer;
+      }
+
+      .n-tt-center {
+        text-align: center;
+      }
+
+      .n-tt-end {
+        text-align: right;
+      }
+
+      .n-tree-table__tree-cell {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+
+      .n-tree-table__guide {
+        width: 8px;
+        height: 1px;
+        background: var(--n-border-2);
+        flex-shrink: 0;
+      }
+
+      .n-tree-table__toggle {
+        width: 20px;
+        height: 20px;
+        border: 0;
+        border-radius: 4px;
+        background: transparent;
+        color: var(--n-text-3);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: transform 140ms ease, background 120ms ease;
+      }
+
+      .n-tree-table__toggle:hover {
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--n-text-1);
+      }
+
+      .n-tree-table__toggle--open {
+        transform: rotate(90deg);
+      }
+
+      .n-tree-table__spacer {
+        width: 20px;
+        flex-shrink: 0;
+      }
+
+      .n-tree-table__node-ico {
+        color: var(--n-color-primary-bright);
+        flex-shrink: 0;
+      }
+
+      .n-tree-table__primary-val {
+        color: var(--n-text-1);
+        font-weight: 500;
+      }
+
+      .n-tree-table__empty {
+        padding: 24px;
+        text-align: center;
+        color: var(--n-text-4);
+      }
+    `,
+  ],
+})
+export class NTreeTable<T extends Record<string, any> = Record<string, any>> {
+  readonly value = input<NTreeTableNode<T>[]>([]);
+  readonly columns = input<NTreeTableColumn[]>([]);
+  readonly title = input('');
+  readonly selectionMode = input<'none' | 'single' | 'multiple'>('none');
+  readonly filter = input(false);
+  readonly filterPlaceholder = input('Filter hierarchy...');
+  readonly showControls = input(true);
+  readonly stickyHeader = input(true);
+  readonly scrollHeight = input<string>('');
+  readonly density = input<'comfortable' | 'compact'>('comfortable');
+
+  readonly selection = model<string[]>([]);
+  readonly nodeExpand = output<NTreeTableNode<T>>();
+  readonly nodeCollapse = output<NTreeTableNode<T>>();
+
+  @ContentChildren(NTreeTableCellTemplate)
+  cellTemplates?: QueryList<NTreeTableCellTemplate>;
+
+  protected readonly filterQuery = signal('');
+  protected readonly sortField = signal<string | null>(null);
+  protected readonly sortOrder = signal<'asc' | 'desc'>('asc');
+  private readonly expandedKeys = signal<Set<string>>(new Set());
+  private initialized = false;
+
+  ngOnInit(): void {
+    if (!this.initialized) {
+      this.initialized = true;
+      const initial = new Set<string>();
+      const walk = (nodes: NTreeTableNode<T>[]) => {
+        for (const node of nodes) {
+          if (node.expanded) {
+            initial.add(node.key);
+          }
+          if (node.children) {
+            walk(node.children);
+          }
+        }
+      };
+      walk(this.value());
+      this.expandedKeys.set(initial);
+    }
+  }
+
+  protected readonly visibleRows = computed<FlatTreeRow<T>[]>(() => {
+    const query = this.filterQuery().trim().toLowerCase();
+    const expanded = this.expandedKeys();
+    const sField = this.sortField();
+    const sOrder = this.sortOrder();
+    const cols = this.columns();
+
+    const matchesNode = (node: NTreeTableNode<T>): boolean => {
+      if (!query) return true;
+      const hitSelf = cols.some((col) =>
+        String(node.data?.[col.field] ?? '')
+          .toLowerCase()
+          .includes(query),
+      );
+      if (hitSelf) return true;
+      return (node.children ?? []).some((child) => matchesNode(child));
+    };
+
+    const sortNodes = (nodes: NTreeTableNode<T>[]): NTreeTableNode<T>[] => {
+      if (!sField) return nodes;
+      return [...nodes].sort((a, b) => {
+        const av = a.data?.[sField];
+        const bv = b.data?.[sField];
+        if (av === bv) return 0;
+        const cmp =
+          typeof av === 'number' && typeof bv === 'number'
+            ? av - bv
+            : String(av ?? '').localeCompare(String(bv ?? ''));
+        return sOrder === 'asc' ? cmp : -cmp;
+      });
+    };
+
+    const rows: FlatTreeRow<T>[] = [];
+    const flatten = (nodes: NTreeTableNode<T>[], depth: number) => {
+      for (const node of sortNodes(nodes)) {
+        if (!matchesNode(node)) continue;
+        const hasChildren = !!node.children && node.children.length > 0;
+        const isExpanded =
+          query.length > 0 ? hasChildren : expanded.has(node.key);
+        rows.push({ node, depth, hasChildren, expanded: isExpanded });
+        if (hasChildren && isExpanded && node.children) {
+          flatten(node.children, depth + 1);
+        }
+      }
+    };
+
+    flatten(this.value(), 0);
+    return rows;
+  });
+
+  protected readonly allVisibleSelected = computed(() => {
+    const rows = this.visibleRows();
+    if (rows.length === 0) return false;
+    const sel = new Set(this.selection());
+    return rows.every((r) => sel.has(r.node.key));
+  });
+
+  expandAll(): void {
+    const all = new Set<string>();
+    const walk = (nodes: NTreeTableNode<T>[]) => {
+      for (const n of nodes) {
+        if (n.children?.length) {
+          all.add(n.key);
+          walk(n.children);
+        }
+      }
+    };
+    walk(this.value());
+    this.expandedKeys.set(all);
+  }
+
+  collapseAll(): void {
+    this.expandedKeys.set(new Set());
+  }
+
+  exportCsv(): string {
+    const cols = this.columns();
+    const header = cols.map((c) => JSON.stringify(c.header)).join(',');
+    const lines = this.visibleRows().map((r) =>
+      cols
+        .map((c, idx) => {
+          const val = r.node.data?.[c.field] ?? '';
+          const prefix = idx === 0 && r.depth > 0 ? '  '.repeat(r.depth) : '';
+          return JSON.stringify(`${prefix}${val}`);
+        })
+        .join(','),
+    );
+    return [header, ...lines].join('\n');
+  }
+
+  protected toggleExpand(key: string, event: MouseEvent): void {
+    event.stopPropagation();
+    const next = new Set(this.expandedKeys());
+    const found = this.visibleRows().find((r) => r.node.key === key)?.node;
+    if (next.has(key)) {
+      next.delete(key);
+      if (found) this.nodeCollapse.emit(found);
+    } else {
+      next.add(key);
+      if (found) this.nodeExpand.emit(found);
+    }
+    this.expandedKeys.set(next);
+  }
+
+  protected onSort(col: NTreeTableColumn): void {
+    if (!col.sortable) return;
+    if (this.sortField() === col.field) {
+      this.sortOrder.set(this.sortOrder() === 'asc' ? 'desc' : 'asc');
+    } else {
+      this.sortField.set(col.field);
+      this.sortOrder.set('asc');
+    }
+  }
+
+  protected isSelected(key: string): boolean {
+    return this.selection().includes(key);
+  }
+
+  protected onRowClick(node: NTreeTableNode<T>): void {
+    if (this.selectionMode() !== 'none') {
+      this.toggleRowSelection(node);
+    }
+  }
+
+  protected toggleRowSelection(node: NTreeTableNode<T>): void {
+    if (node.selectable === false || this.selectionMode() === 'none') return;
+    if (this.selectionMode() === 'single') {
+      this.selection.set(this.isSelected(node.key) ? [] : [node.key]);
+      return;
+    }
+    const curr = this.selection();
+    this.selection.set(
+      curr.includes(node.key)
+        ? curr.filter((k) => k !== node.key)
+        : [...curr, node.key],
+    );
+  }
+
+  protected toggleAllVisible(): void {
+    if (this.allVisibleSelected()) {
+      this.selection.set([]);
+    } else {
+      this.selection.set(this.visibleRows().map((r) => r.node.key));
+    }
+  }
+
+  protected getCellTemplate(field: string): TemplateRef<any> | null {
+    return (
+      this.cellTemplates?.find((t) => t.field() === field)?.templateRef ?? null
+    );
+  }
+}

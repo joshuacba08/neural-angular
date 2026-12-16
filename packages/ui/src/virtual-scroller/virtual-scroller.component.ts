@@ -1,0 +1,267 @@
+import {
+  Component,
+  ContentChild,
+  Directive,
+  ElementRef,
+  TemplateRef,
+  afterNextRender,
+  computed,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+
+export interface NVirtualLazyLoadEvent {
+  first: number;
+  last: number;
+}
+
+@Directive({
+  selector: '[nVirtualItem]',
+  standalone: true,
+})
+export class NVirtualItemTemplate {
+  constructor(public readonly templateRef: TemplateRef<any>) {}
+}
+
+@Component({
+  selector: 'n-virtual-scroller',
+  standalone: true,
+  imports: [CommonModule],
+  template: `
+    <div class="n-vscroll">
+      @if (showStats()) {
+        <div class="n-vscroll__hud" aria-live="polite">
+          <span>
+            DOM Window: <strong>{{ visibleSlice().length }}</strong> /
+            {{ items().length.toLocaleString() }} rows
+          </span>
+          <span class="n-vscroll__hud-pill">
+            {{ prunedPercent() }}% DOM pruned
+          </span>
+        </div>
+      }
+
+      <div
+        #viewport
+        class="n-vscroll__viewport"
+        role="list"
+        [style.height.px]="scrollHeight()"
+        (scroll)="onScroll($event)"
+      >
+        <div class="n-vscroll__spacer" [style.height.px]="totalHeight()">
+          <div
+            class="n-vscroll__content"
+            [style.transform]="'translate3d(0, ' + offsetY() + 'px, 0)'"
+          >
+            @for (entry of visibleSlice(); track entry.index) {
+              <div
+                class="n-vscroll__row"
+                role="listitem"
+                [style.height.px]="itemSize()"
+              >
+                @if (loading()) {
+                  <div class="n-vscroll__skeleton"></div>
+                } @else if (itemTemplate) {
+                  <ng-container
+                    *ngTemplateOutlet="itemTemplate.templateRef; context: { $implicit: entry.item, index: entry.index, first: entry.index === 0, last: entry.index === items().length - 1 }"
+                  />
+                } @else {
+                  <div class="n-vscroll__default-row">
+                    <span class="n-vscroll__idx">#{{ entry.index + 1 }}</span>
+                    <span>{{ entry.item }}</span>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  `,
+  styles: [
+    `
+      :host {
+        display: block;
+        width: 100%;
+      }
+
+      .n-vscroll {
+        border-radius: var(--n-radius-lg);
+        border: 1px solid var(--n-border-1);
+        background: var(--n-surface-2);
+        overflow: hidden;
+      }
+
+      .n-vscroll__hud {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 8px 14px;
+        border-bottom: 1px solid var(--n-border-0);
+        background: var(--n-surface-3);
+        font-family: var(--n-font-mono);
+        font-size: 11.5px;
+        color: var(--n-text-3);
+      }
+
+      .n-vscroll__hud strong {
+        color: var(--n-color-primary-bright);
+      }
+
+      .n-vscroll__hud-pill {
+        padding: 2px 8px;
+        border-radius: var(--n-radius-full, 999px);
+        background: rgba(88, 214, 141, 0.14);
+        border: 1px solid rgba(88, 214, 141, 0.3);
+        color: #58d68d;
+        font-weight: 600;
+      }
+
+      .n-vscroll__viewport {
+        position: relative;
+        overflow-y: auto;
+        overflow-x: hidden;
+        contain: strict;
+      }
+
+      .n-vscroll__spacer {
+        position: relative;
+        width: 100%;
+      }
+
+      .n-vscroll__content {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        will-change: transform;
+      }
+
+      .n-vscroll__row {
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        border-bottom: 1px solid var(--n-border-0);
+      }
+
+      .n-vscroll__default-row {
+        width: 100%;
+        padding: 0 14px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 13px;
+        color: var(--n-text-2);
+      }
+
+      .n-vscroll__idx {
+        font-family: var(--n-font-mono);
+        font-size: 11px;
+        color: var(--n-text-4);
+        min-width: 52px;
+      }
+
+      .n-vscroll__skeleton {
+        margin: 0 14px;
+        height: 14px;
+        width: 68%;
+        border-radius: 6px;
+        background: linear-gradient(
+          90deg,
+          var(--n-surface-3) 25%,
+          var(--n-surface-4) 50%,
+          var(--n-surface-3) 75%
+        );
+        background-size: 200% 100%;
+      }
+    `,
+  ],
+})
+export class NVirtualScroller<T = any> {
+  readonly items = input<ReadonlyArray<T>>([]);
+  readonly itemSize = input(44);
+  readonly scrollHeight = input(320);
+  readonly overscan = input(5);
+  readonly ssrInitialCount = input(12);
+  readonly showStats = input(false);
+  readonly loading = input(false);
+
+  readonly lazyLoad = output<NVirtualLazyLoadEvent>();
+
+  @ContentChild(NVirtualItemTemplate) itemTemplate?: NVirtualItemTemplate;
+  private readonly viewport =
+    viewChild<ElementRef<HTMLElement>>('viewport');
+
+  private readonly scrollTop = signal(0);
+  private readonly hydrated = signal(false);
+  private lastEmittedRange = '';
+
+  constructor() {
+    afterNextRender(() => {
+      this.hydrated.set(true);
+    });
+  }
+
+  protected readonly totalHeight = computed(
+    () => this.items().length * Math.max(1, this.itemSize()),
+  );
+
+  protected readonly range = computed(() => {
+    const total = this.items().length;
+    if (total === 0) {
+      return { start: 0, end: 0 };
+    }
+    if (!this.hydrated()) {
+      return { start: 0, end: Math.min(total, Math.max(1, this.ssrInitialCount())) };
+    }
+    const size = Math.max(1, this.itemSize());
+    const visibleCount = Math.ceil(this.scrollHeight() / size);
+    const rawStart = Math.floor(this.scrollTop() / size);
+    const start = Math.max(0, rawStart - this.overscan());
+    const end = Math.min(total, rawStart + visibleCount + this.overscan());
+    return { start, end };
+  });
+
+  protected readonly offsetY = computed(
+    () => this.range().start * Math.max(1, this.itemSize()),
+  );
+
+  protected readonly visibleSlice = computed(() => {
+    const list = this.items();
+    const { start, end } = this.range();
+    const out: Array<{ item: T; index: number }> = [];
+    for (let i = start; i < end; i++) {
+      out.push({ item: list[i], index: i });
+    }
+    return out;
+  });
+
+  protected readonly prunedPercent = computed(() => {
+    const total = this.items().length;
+    if (total === 0) return '0.0';
+    const pct = Math.max(0, (1 - this.visibleSlice().length / total) * 100);
+    return pct.toFixed(1);
+  });
+
+  scrollToIndex(index: number, behavior: ScrollBehavior = 'smooth'): void {
+    const el = this.viewport()?.nativeElement;
+    if (!el) return;
+    const clamped = Math.max(0, Math.min(this.items().length - 1, index));
+    el.scrollTo({ top: clamped * this.itemSize(), behavior });
+  }
+
+  protected onScroll(event: Event): void {
+    const el = event.target as HTMLElement;
+    this.scrollTop.set(el.scrollTop);
+    const { start, end } = this.range();
+    const key = `${start}:${end}`;
+    if (key !== this.lastEmittedRange) {
+      this.lastEmittedRange = key;
+      this.lazyLoad.emit({ first: start, last: end });
+    }
+  }
+}
