@@ -11,6 +11,7 @@ const MODELS = [
 
 const meta: Meta<NMultiSelect> = {
   title: 'Forms/MultiSelect',
+  tags: ['!autodocs'],
   component: NMultiSelect,
   decorators: [moduleMetadata({ imports: [NMultiSelect] })],
   args: { label: 'Regions', options: REGIONS },
@@ -40,3 +41,5 @@ export const ObjectOptions: Story = {
     `,
   }),
 };
+
+export const Playground: Story = {};

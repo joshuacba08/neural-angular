@@ -92,31 +92,33 @@ import type { NCardAccent, NCardRowVariant, NCardVariant } from './card.types.js
         cursor: pointer;
       }
 
-      .n-card--interactive:hover {
-        transform: translateY(-2px);
-        box-shadow: var(--n-elevation-3), var(--n-glow-gradient-sm);
-      }
+      @media (hover: hover) {
+        .n-card--interactive:hover {
+          transform: translateY(-2px);
+          box-shadow: var(--n-elevation-3), var(--n-glow-gradient-sm);
+        }
 
-      .n-card--interactive:not(.n-card--outlined):hover {
-        background:
-          linear-gradient(var(--n-surface-2), var(--n-surface-2)) padding-box,
-          var(--n-gradient-border) border-box;
-      }
+        .n-card--interactive:not(.n-card--outlined):hover {
+          background:
+            linear-gradient(var(--n-surface-2), var(--n-surface-2)) padding-box,
+            var(--n-gradient-border) border-box;
+        }
 
-      .n-card--interactive.n-card--primary:not(.n-card--outlined):hover {
-        background:
-          linear-gradient(var(--n-surface-2), var(--n-surface-2)) padding-box,
-          var(--n-gradient-border-primary) border-box;
-      }
+        .n-card--interactive.n-card--primary:not(.n-card--outlined):hover {
+          background:
+            linear-gradient(var(--n-surface-2), var(--n-surface-2)) padding-box,
+            var(--n-gradient-border-primary) border-box;
+        }
 
-      .n-card--interactive.n-card--secondary:not(.n-card--outlined):hover {
-        background:
-          linear-gradient(var(--n-surface-2), var(--n-surface-2)) padding-box,
-          var(--n-gradient-border-secondary) border-box;
-      }
+        .n-card--interactive.n-card--secondary:not(.n-card--outlined):hover {
+          background:
+            linear-gradient(var(--n-surface-2), var(--n-surface-2)) padding-box,
+            var(--n-gradient-border-secondary) border-box;
+        }
 
-      .n-card--interactive:hover::before {
-        opacity: 1;
+        .n-card--interactive:hover::before {
+          opacity: 1;
+        }
       }
 
       @media (prefers-reduced-motion: reduce) {
@@ -431,26 +433,28 @@ export class NCardMeta {
         cursor: pointer;
       }
 
-      .n-card-row--interactive:hover {
-        transform: translateY(-1px);
-        box-shadow: var(--n-elevation-2), var(--n-glow-gradient-sm);
-      }
+      @media (hover: hover) {
+        .n-card-row--interactive:hover {
+          transform: translateY(-1px);
+          box-shadow: var(--n-elevation-2), var(--n-glow-gradient-sm);
+        }
 
-      .n-card-row--interactive.n-card-row--default:hover,
-      .n-card-row--interactive.n-card-row--primary:hover {
-        background:
-          linear-gradient(var(--n-surface-2), var(--n-surface-2)) padding-box,
-          var(--n-gradient-border) border-box;
-      }
+        .n-card-row--interactive.n-card-row--default:hover,
+        .n-card-row--interactive.n-card-row--primary:hover {
+          background:
+            linear-gradient(var(--n-surface-2), var(--n-surface-2)) padding-box,
+            var(--n-gradient-border) border-box;
+        }
 
-      .n-card-row--interactive.n-card-row--secondary:hover {
-        background:
-          linear-gradient(var(--n-surface-2), var(--n-surface-2)) padding-box,
-          var(--n-gradient-border-secondary) border-box;
-      }
+        .n-card-row--interactive.n-card-row--secondary:hover {
+          background:
+            linear-gradient(var(--n-surface-2), var(--n-surface-2)) padding-box,
+            var(--n-gradient-border-secondary) border-box;
+        }
 
-      .n-card-row--interactive:hover::before {
-        opacity: 1;
+        .n-card-row--interactive:hover::before {
+          opacity: 1;
+        }
       }
 
       @media (prefers-reduced-motion: reduce) {

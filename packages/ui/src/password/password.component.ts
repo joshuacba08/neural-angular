@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { NRequiredMark } from '../forms/field-parts.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NativeTextValueAccessor } from '../forms/native-text-value-accessor.js';
 import { NIcon } from '../icon/icon.component.js';
@@ -26,7 +27,7 @@ let nextPasswordId = 0;
 @Component({
   selector: 'n-password',
   standalone: true,
-  imports: [NIcon],
+  imports: [NIcon, NRequiredMark],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -46,7 +47,12 @@ let nextPasswordId = 0;
       [attr.aria-disabled]="isDisabled() || null"
     >
       @if (label()) {
-        <label class="n-password__label" [for]="inputId">{{ label() }}</label>
+        <label class="n-password__label" [for]="inputId"
+          >{{ label() }}
+          @if (required()) {
+            <n-required-mark />
+          }
+        </label>
       }
 
       <div class="n-password__shell">
@@ -56,7 +62,7 @@ let nextPasswordId = 0;
           [id]="inputId"
           [type]="visible() ? 'text' : 'password'"
           [value]="displayValue()"
-          [placeholder]="placeholder()"
+          [attr.placeholder]="placeholder()"
           [disabled]="isDisabled()"
           [required]="required()"
           autocomplete="new-password"
@@ -148,9 +154,11 @@ let nextPasswordId = 0;
         color: var(--n-field-placeholder);
       }
 
-      .n-password__control:hover:not(:disabled) {
-        background: var(--n-field-bg-hover);
-        border-color: var(--n-field-border-hover);
+      @media (hover: hover) {
+        .n-password__control:hover:not(:disabled) {
+          background: var(--n-field-bg-hover);
+          border-color: var(--n-field-border-hover);
+        }
       }
 
       .n-password__control:focus-visible {
@@ -194,9 +202,18 @@ let nextPasswordId = 0;
           background var(--n-transition-fast);
       }
 
-      .n-password__toggle:hover:not(:disabled) {
-        background: color-mix(in srgb, var(--n-text-1) 8%, transparent);
-        color: var(--n-text-1);
+      /* Larger touch area that does not change the layout. */
+      .n-password__toggle::after {
+        content: '';
+        position: absolute;
+        inset: min(0px, calc((100% - var(--n-touch-target, 0px)) / 2));
+      }
+
+      @media (hover: hover) {
+        .n-password__toggle:hover:not(:disabled) {
+          background: color-mix(in srgb, var(--n-text-1) 8%, transparent);
+          color: var(--n-text-1);
+        }
       }
 
       .n-password__toggle:focus-visible {
@@ -253,7 +270,7 @@ let nextPasswordId = 0;
         box-shadow: 0 0 0 3px var(--n-color-danger-alpha-10);
       }
 
-      .n-password--disabled {
+      .n-password--disabled > :not(.n-password__message) {
         opacity: 0.58;
       }
 

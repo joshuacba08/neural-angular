@@ -65,11 +65,14 @@ const targets = [
   { slug: 'menu', id: 'menu-menu--basic', width: 700, height: 440 },
   { slug: 'menubar', id: 'menu-menubar--basic', width: 820, height: 420 },
   { slug: 'sidebar', id: 'menu-sidebar--basic', width: 820, height: 460 },
+  { slug: 'app-bar', id: 'menu-app-bar--basic', width: 640, height: 240 },
+  { slug: 'bottom-nav', id: 'menu-bottom-nav--basic', width: 640, height: 400 },
   { slug: 'tiered-menu', id: 'menu-tiered-menu--basic', width: 820, height: 420 },
   { slug: 'confirm-dialog', id: 'overlay-confirm-dialog--preview-open', width: 760, height: 440 },
   { slug: 'confirm-popup', id: 'overlay-confirm-popup--preview-open', width: 760, height: 440 },
   { slug: 'dialog', id: 'overlay-dialog--preview-open', width: 780, height: 460 },
   { slug: 'drawer', id: 'overlay-drawer--preview-open', width: 800, height: 480 },
+  { slug: 'bottom-sheet', id: 'overlay-bottom-sheet--preview-open', width: 800, height: 480 },
   { slug: 'dynamic-dialog', id: 'overlay-dynamic-dialog--preview-open', width: 780, height: 460 },
   { slug: 'popover', id: 'overlay-popover--preview-open', width: 760, height: 440 },
   { slug: 'tooltip', id: 'overlay-tooltip--preview-open', width: 760, height: 420 },
@@ -108,6 +111,10 @@ const targets = [
   { slug: 'tree', id: 'data-display-tree--design-system', width: 720, height: 420 },
   { slug: 'tree-table', id: 'data-treetable--basic', width: 820, height: 460 },
   { slug: 'virtual-scroller', id: 'data-virtualscroller--ten-thousand-rows', width: 780, height: 440 },
+  { slug: 'carousel', id: 'media-carousel--basic', width: 840, height: 360 },
+  { slug: 'gallery', id: 'media-gallery--basic', width: 760, height: 480 },
+  { slug: 'file-upload', id: 'file-fileupload--advanced', width: 760, height: 480 },
+  { slug: 'filter-service', id: 'utilities-filterservice--interactive', width: 740, height: 380 },
 ];
 
 const mimeTypes = {

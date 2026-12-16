@@ -1,5 +1,6 @@
 import {
   APP_ID,
+  booleanAttribute,
   Component,
   computed,
   ElementRef,
@@ -13,6 +14,8 @@ import {
   viewChildren,
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+
+import { NFieldMessage, NRequiredMark } from '../forms/field-parts.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { OptionTypeahead } from '../forms/option-typeahead.js';
 
@@ -25,6 +28,7 @@ const LISTBOX_IDS = new InjectionToken('Neural listbox IDs', {
 @Component({
   selector: 'n-listbox',
   standalone: true,
+  imports: [NFieldMessage, NRequiredMark],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -35,17 +39,26 @@ const LISTBOX_IDS = new InjectionToken('Neural listbox IDs', {
   host: { '(focusout)': 'handleFocusOut($event)' },
   template: `
     @if (label()) {
-      <div class="nn-listbox__label" [id]="labelId">{{ label() }}</div>
+      <div class="nn-listbox__label" [id]="labelId">
+        {{ label() }}
+        @if (required()) {
+          <n-required-mark />
+        }
+      </div>
     }
     <div
       #list
       class="nn-listbox"
+      [class.nn-listbox--invalid]="!!error()"
       role="listbox"
-      [tabIndex]="formDisabled() || options().length === 0 ? -1 : 0"
+      [tabIndex]="isDisabled() || options().length === 0 ? -1 : 0"
       [attr.aria-labelledby]="label() ? labelId : null"
       [attr.aria-label]="label() ? null : t.options"
       [attr.aria-multiselectable]="multiple() ? 'true' : null"
-      [attr.aria-disabled]="formDisabled()"
+      [attr.aria-required]="required() ? 'true' : null"
+      [attr.aria-invalid]="error() ? 'true' : null"
+      [attr.aria-describedby]="descriptionId()"
+      [attr.aria-disabled]="isDisabled()"
       [attr.aria-activedescendant]="activeOptionId()"
       (focus)="handleFocus()"
       (keydown)="handleKeydown($event)"
@@ -72,6 +85,9 @@ const LISTBOX_IDS = new InjectionToken('Neural listbox IDs', {
         </div>
       }
     </div>
+    @if (descriptionId(); as id) {
+      <n-field-message [id]="id" [hint]="hint()" [error]="error()" />
+    }
   `,
   styles: [
     `
@@ -112,15 +128,18 @@ const LISTBOX_IDS = new InjectionToken('Neural listbox IDs', {
         border-bottom: 1px solid var(--n-border-0);
         box-sizing: border-box;
         text-align: start;
+        min-height: var(--n-touch-target, auto);
       }
 
       .nn-lb-item:last-child {
         border-bottom: none;
       }
 
-      .nn-listbox[aria-disabled='false'] .nn-lb-item:hover {
-        background: rgb(var(--n-ink) / 0.04);
-        color: var(--n-text-1);
+      @media (hover: hover) {
+        .nn-listbox[aria-disabled='false'] .nn-lb-item:hover {
+          background: rgb(var(--n-ink) / 0.04);
+          color: var(--n-text-1);
+        }
       }
 
       .nn-listbox:focus-visible .nn-lb-item--active {
@@ -165,6 +184,11 @@ const LISTBOX_IDS = new InjectionToken('Neural listbox IDs', {
         font-weight: 700;
         line-height: 1;
       }
+
+      .nn-listbox--invalid {
+        border-color: var(--n-color-danger);
+        box-shadow: 0 0 0 3px var(--n-color-danger-alpha-10);
+      }
     `,
   ],
 })
@@ -172,12 +196,20 @@ export class NListbox implements ControlValueAccessor {
   protected readonly t = injectNeuralMessages();
   /** Visible heading bound via aria-labelledby. */
   readonly label = input('');
+  /** Help text below the field. */
+  readonly hint = input<string | undefined>(undefined);
+  /** Error message. Replaces the hint and marks the field as invalid. */
+  readonly error = input<string | undefined>(undefined);
   /** Array of primitive or object options. */
   readonly options = input<any[]>([]);
   /** Property key when options are objects. */
   readonly field = input<string | undefined>(undefined);
   /** Enables multi-selection. */
   readonly multiple = input<boolean>(false);
+  /** Prevents interaction. */
+  readonly disabled = input(false, { transform: booleanAttribute });
+  /** Marks the field as required. Validation stays in your form. */
+  readonly required = input(false, { transform: booleanAttribute });
 
   /** Selected option, or options when `multiple` is set. */
   readonly value = model<any>(null);
@@ -189,10 +221,17 @@ export class NListbox implements ControlValueAccessor {
     viewChildren<ElementRef<HTMLElement>>('optionRow');
   private readonly controlId = `n-listbox-${inject(APP_ID)}-${++inject(LISTBOX_IDS).next}`;
   protected readonly labelId = `${this.controlId}-label`;
+  private readonly messageId = `${this.controlId}-message`;
+  protected readonly descriptionId = computed(() =>
+    this.error() || this.hint() ? this.messageId : null,
+  );
   private readonly focusedIndex = signal<number | null>(null);
   private readonly typeahead = new OptionTypeahead();
   private readonly formValue = signal<unknown>(undefined);
-  protected readonly formDisabled = signal(false);
+  private readonly formDisabled = signal(false);
+  protected readonly isDisabled = computed(
+    () => this.disabled() || this.formDisabled(),
+  );
   protected readonly activeIndex = computed(() => {
     const options = this.options();
     const index =
@@ -205,7 +244,7 @@ export class NListbox implements ControlValueAccessor {
   });
   protected readonly activeOptionId = computed(() => {
     const index = this.activeIndex();
-    return this.formDisabled() || index < 0 ? null : this.optionId(index);
+    return this.isDisabled() || index < 0 ? null : this.optionId(index);
   });
   private onChange: (value: unknown) => void = () => {};
   private onTouched: () => void = () => {};
@@ -240,7 +279,7 @@ export class NListbox implements ControlValueAccessor {
 
   protected handleFocus(): void {
     const index = this.activeIndex();
-    if (!this.formDisabled() && index >= 0) {
+    if (!this.isDisabled() && index >= 0) {
       this.focusOption(index);
     }
   }
@@ -250,7 +289,7 @@ export class NListbox implements ControlValueAccessor {
     option: any,
     list: HTMLElement,
   ): void {
-    if (this.formDisabled()) {
+    if (this.isDisabled()) {
       return;
     }
     this.focusedIndex.set(index);
@@ -260,7 +299,7 @@ export class NListbox implements ControlValueAccessor {
 
   protected handleKeydown(event: KeyboardEvent): void {
     const index = this.activeIndex();
-    if (this.formDisabled() || index < 0 || event.isComposing) {
+    if (this.isDisabled() || index < 0 || event.isComposing) {
       return;
     }
 
@@ -308,7 +347,7 @@ export class NListbox implements ControlValueAccessor {
   }
 
   selectOption(option: any): void {
-    if (this.formDisabled()) {
+    if (this.isDisabled()) {
       return;
     }
     const value = this.currentValue();

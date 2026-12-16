@@ -1,6 +1,7 @@
 import { Component, computed, contentChildren, input } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import { NStep } from './step.component.js';
 
@@ -11,15 +12,15 @@ import { NStep } from './step.component.js';
   imports: [NIcon, NgTemplateOutlet],
   template: `
     <div class="n-stepper">
-      <div class="n-stepper__header" role="tablist">
+      <div class="n-stepper__header" role="list">
         @for (step of steps(); track $index; let last = $last) {
           <div
             class="n-stepper__step"
             [class.n-stepper__step--completed]="$index < activeStep()"
             [class.n-stepper__step--active]="$index === activeStep()"
             [class.n-stepper__step--upcoming]="$index > activeStep()"
-            role="tab"
-            [attr.aria-selected]="$index === activeStep()"
+            role="listitem"
+            [attr.aria-current]="$index === activeStep() ? 'step' : null"
           >
             <div class="n-stepper__circle">
               @if ($index < activeStep()) {
@@ -31,11 +32,15 @@ import { NStep } from './step.component.js';
               }
             </div>
             <span class="n-stepper__label">{{ step.label() }}</span>
+            @if ($index < activeStep()) {
+              <span class="n-stepper__status">{{ t.stepCompleted }}</span>
+            }
           </div>
 
           @if (!last) {
             <div
               class="n-stepper__connector"
+              aria-hidden="true"
               [class.n-stepper__connector--completed]="$index < activeStep() - 1"
               [class.n-stepper__connector--active]="$index === activeStep() - 1"
               [class.n-stepper__connector--upcoming]="$index >= activeStep()"
@@ -45,7 +50,11 @@ import { NStep } from './step.component.js';
       </div>
 
       @if (activeStepTemplate()) {
-        <div class="n-stepper__content" role="tabpanel">
+        <div
+          class="n-stepper__content"
+          role="group"
+          [attr.aria-label]="activeStepLabel()"
+        >
           <ng-container [ngTemplateOutlet]="activeStepTemplate()!" />
         </div>
       }
@@ -124,6 +133,15 @@ import { NStep } from './step.component.js';
         white-space: nowrap;
       }
 
+      .n-stepper__status {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
       .n-stepper__step--completed .n-stepper__label {
         color: var(--n-color-success, #34a853);
       }
@@ -199,10 +217,15 @@ import { NStep } from './step.component.js';
   ],
 })
 export class NStepper {
+  protected readonly t = injectNeuralMessages();
   /** Index of the active step, starting at 0. */
   readonly activeStep = input(0);
 
   readonly steps = contentChildren(NStep);
+
+  protected readonly activeStepLabel = computed(
+    () => this.steps()[this.activeStep()]?.label() ?? null,
+  );
 
   readonly activeStepTemplate = computed(() => {
     const stepArray = this.steps();

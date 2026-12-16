@@ -1,24 +1,39 @@
+import { CdkTrapFocus } from '@angular/cdk/a11y';
 import {
-  APP_ID,
-  Component,
-  ElementRef,
-  InjectionToken,
-  Injector,
-  LOCALE_ID,
+  CdkConnectedOverlay,
+  CdkOverlayOrigin,
+  type ConnectedPosition,
+} from '@angular/cdk/overlay';
+import { NgTemplateOutlet } from '@angular/common';
+import {
   afterNextRender,
+  APP_ID,
+  booleanAttribute,
+  Component,
   computed,
+  ElementRef,
   forwardRef,
   inject,
+  InjectionToken,
+  Injector,
   input,
+  linkedSignal,
+  LOCALE_ID,
   model,
   numberAttribute,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import {
+  NFieldMessage,
+  NRequiredMark,
+} from '../forms/field-parts.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
+import type { NDatePickerDisplay, NDisabledDates } from './datepicker.types.js';
 
 type DatePickerRange = [Date | null, Date | null];
 type DatePickerValue = Date | DatePickerRange | null;
@@ -29,16 +44,35 @@ const dayOffsets: Readonly<Partial<Record<string, number>>> = {
   ArrowUp: -7,
   ArrowDown: 7,
 };
+function startOfDay(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+function startOfMonth(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), 1);
+}
+
 const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
   providedIn: 'root',
   factory: () => ({ next: 0 }),
 });
 
-/** Calendar that selects a date or a range. Works with Angular forms. */
+/**
+ * Selects a date or a range, in a visible calendar or in a field that opens it.
+ * Works with Angular forms.
+ */
 @Component({
   selector: 'n-datepicker',
   standalone: true,
-  imports: [NIcon],
+  imports: [
+    CdkConnectedOverlay,
+    CdkOverlayOrigin,
+    CdkTrapFocus,
+    NFieldMessage,
+    NgTemplateOutlet,
+    NIcon,
+    NRequiredMark,
+  ],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -46,135 +80,232 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
       multi: true,
     },
   ],
-  host: { '(focusout)': 'handleFocusOut($event)' },
+  host: {
+    '[class.n-datepicker-host--popup]': 'popup()',
+    '(focusout)': 'handleFocusOut($event)',
+  },
   template: `
-    <div class="n-datepicker">
+    @if (popup()) {
       @if (label()) {
-        <div class="n-datepicker__label" [id]="labelId">{{ label() }}</div>
-      }
-      <!-- Calendar Header -->
-      <div class="n-datepicker__header">
-        <button
-          type="button"
-          class="n-datepicker__nav-btn"
-          [attr.aria-label]="t.previousMonth"
-          [disabled]="formDisabled()"
-          (click)="prevMonth()"
-        >
-          <n-icon name="chevron-left" size="sm" aria-hidden="true" />
-        </button>
-        <span
-          class="n-datepicker__title"
-          [id]="monthId"
-          aria-live="polite"
-          aria-atomic="true"
-          >{{ monthLabel() }}</span
-        >
-        <button
-          type="button"
-          class="n-datepicker__nav-btn"
-          [attr.aria-label]="t.nextMonth"
-          [disabled]="formDisabled()"
-          (click)="nextMonth()"
-        >
-          <n-icon name="chevron-right" size="sm" aria-hidden="true" />
-        </button>
-      </div>
-
-      <span class="n-datepicker__sr-only" [id]="helpId">
-        {{ t.calendarHelp }}
-      </span>
-      <span class="n-datepicker__sr-only" [id]="statusId" role="status">{{
-        selectionStatus()
-      }}</span>
-      @if (selectionMode() === 'range') {
-        <span class="n-datepicker__sr-only" [id]="rangeStartId"
-          >{{ t.rangeStart }}</span
-        >
-        <span class="n-datepicker__sr-only" [id]="rangeEndId">{{ t.rangeEnd }}</span>
-        <span class="n-datepicker__sr-only" [id]="rangeInteriorId"
-          >{{ t.insideRange }}</span
+        <label class="n-datepicker__label" [id]="labelId" [for]="triggerId"
+          >{{ label() }}@if (required()) {<n-required-mark />}</label
         >
       }
-
-      <!-- Calendar Grid -->
       <div
-        class="n-datepicker__grid"
-        role="grid"
-        [attr.aria-labelledby]="label() ? labelId + ' ' + monthId : monthId"
-        [attr.aria-describedby]="helpId + ' ' + statusId"
-        [attr.aria-disabled]="formDisabled() ? 'true' : null"
-        [attr.aria-multiselectable]="
-          selectionMode() === 'range' ? 'true' : null
-        "
+        class="n-datepicker__field"
+        [class.n-datepicker__field--open]="open()"
+        [class.n-datepicker__field--invalid]="!!error()"
+        [class.n-datepicker__field--clearable]="canClear()"
+        cdkOverlayOrigin
+        #origin="cdkOverlayOrigin"
       >
-        <div class="n-datepicker__week" role="row">
-          @for (name of weekdayNames(); track name; let i = $index) {
-            <div
-              class="n-datepicker__grid-label"
-              role="columnheader"
-              [attr.aria-label]="name"
-            >
-              {{ weekdayLabels()[i] }}
-            </div>
-          }
-        </div>
-        @for (week of weeks(); track $index) {
-          <div class="n-datepicker__week" role="row">
-            @for (cell of week; track cell.date.getTime()) {
-              @let selected = isSelected(cell.date);
-              @let inRange = isRange(cell.date);
-              <div role="gridcell" [attr.aria-selected]="selected || inRange">
-                <button
-                  type="button"
-                  class="dp-day"
-                  [class.dp-day--muted]="!cell.isCurrentMonth"
-                  [class.dp-sel]="selected"
-                  [class.dp-range]="inRange"
-                  [attr.aria-label]="formatDate(cell.date)"
-                  [attr.aria-current]="isToday(cell.date) ? 'date' : null"
-                  [attr.aria-describedby]="
-                    rangeDescriptionId(cell.date, inRange)
-                  "
-                  [attr.data-date]="cell.date.getTime()"
-                  [disabled]="formDisabled()"
-                  [tabIndex]="
-                    !formDisabled() && cell.date.getTime() === tabStop()
-                      ? 0
-                      : -1
-                  "
-                  (focus)="focusedDate.set(cell.date.getTime())"
-                  (keydown)="onDayKeydown($event, cell.date)"
-                  (click)="onDayClick(cell.date)"
-                >
-                  {{ cell.day }}
-                </button>
-              </div>
-            }
-          </div>
+        <button
+          #trigger
+          type="button"
+          class="n-datepicker__trigger"
+          [id]="triggerId"
+          role="combobox"
+          aria-haspopup="dialog"
+          [disabled]="isDisabled()"
+          [attr.aria-expanded]="open()"
+          [attr.aria-controls]="open() ? panelId : null"
+          [attr.aria-labelledby]="label() ? labelId : null"
+          [attr.aria-label]="label() ? null : placeholderText()"
+          [attr.aria-required]="required() ? 'true' : null"
+          [attr.aria-invalid]="error() ? 'true' : null"
+          [attr.aria-describedby]="descriptionId()"
+          (click)="openCalendar()"
+          (keydown)="handleTriggerKeydown($event)"
+        >
+          <span
+            class="n-datepicker__value"
+            [class.n-datepicker__value--placeholder]="!displayValue()"
+            >{{ displayValue() || placeholderText() }}</span
+          >
+          <n-icon name="calendar" size="sm" aria-hidden="true" />
+        </button>
+        @if (canClear()) {
+          <button
+            type="button"
+            class="n-datepicker__clear"
+            [attr.aria-label]="t.clearSelection"
+            (click)="clear()"
+          >
+            <n-icon name="x" size="xs" aria-hidden="true" />
+          </button>
         }
       </div>
 
-      <!-- Action Footer -->
-      <div class="n-datepicker__footer">
-        <button
-          type="button"
-          class="nn-btn nn-btn-gm nn-btn-sm"
-          [disabled]="formDisabled()"
-          (click)="selectToday()"
+      <ng-template
+        cdkConnectedOverlay
+        [cdkConnectedOverlayOpen]="open()"
+        [cdkConnectedOverlayOrigin]="origin"
+        [cdkConnectedOverlayHasBackdrop]="true"
+        [cdkConnectedOverlayBackdropClass]="'cdk-overlay-transparent-backdrop'"
+        [cdkConnectedOverlayPositions]="overlayPositions"
+        [cdkConnectedOverlayPush]="true"
+        (backdropClick)="closeCalendar()"
+        (detach)="closeCalendar()"
+      >
+        <div
+          #panel
+          class="n-datepicker__panel"
+          [id]="panelId"
+          role="dialog"
+          aria-modal="true"
+          [attr.aria-label]="label() || placeholderText()"
+          cdkTrapFocus
+          (keydown.escape)="handleEscape($event)"
+          (focusout)="handleFocusOut($event)"
         >
-          {{ t.today }}
-        </button>
-        <button
-          type="button"
-          class="nn-btn nn-btn-f nn-btn-sm"
-          [disabled]="formDisabled()"
-          (click)="applySelection()"
+          <ng-container [ngTemplateOutlet]="calendar" />
+        </div>
+      </ng-template>
+    } @else {
+      <ng-container [ngTemplateOutlet]="calendar" />
+    }
+    @if (descriptionId(); as id) {
+      <n-field-message [id]="id" [hint]="hint()" [error]="error()" />
+    }
+
+    <ng-template #calendar>
+      <div class="n-datepicker" [class.n-datepicker--invalid]="!!error() && !popup()">
+        @if (label() && !popup()) {
+          <div class="n-datepicker__label" [id]="labelId"
+            >{{ label() }}@if (required()) {<n-required-mark spoken />}</div
+          >
+        }
+        <!-- Calendar Header -->
+        <div class="n-datepicker__header">
+          <button
+            type="button"
+            class="n-datepicker__nav-btn"
+            [attr.aria-label]="t.previousMonth"
+            [disabled]="isDisabled()"
+            [attr.aria-disabled]="canGoBack() ? null : 'true'"
+            (click)="prevMonth()"
+          >
+            <n-icon name="chevron-left" size="sm" aria-hidden="true" />
+          </button>
+          <span
+            class="n-datepicker__title"
+            [id]="monthId"
+            aria-live="polite"
+            aria-atomic="true"
+            >{{ monthLabel() }}</span
+          >
+          <button
+            type="button"
+            class="n-datepicker__nav-btn"
+            [attr.aria-label]="t.nextMonth"
+            [disabled]="isDisabled()"
+            [attr.aria-disabled]="canGoForward() ? null : 'true'"
+            (click)="nextMonth()"
+          >
+            <n-icon name="chevron-right" size="sm" aria-hidden="true" />
+          </button>
+        </div>
+
+        <span class="n-datepicker__sr-only" [id]="helpId">
+          {{ t.calendarHelp }}
+        </span>
+        <span class="n-datepicker__sr-only" [id]="statusId" role="status">{{
+          selectionStatus()
+        }}</span>
+        @if (selectionMode() === 'range') {
+          <span class="n-datepicker__sr-only" [id]="rangeStartId"
+            >{{ t.rangeStart }}</span
+          >
+          <span class="n-datepicker__sr-only" [id]="rangeEndId">{{ t.rangeEnd }}</span>
+          <span class="n-datepicker__sr-only" [id]="rangeInteriorId"
+            >{{ t.insideRange }}</span
+          >
+        }
+
+        <!-- Calendar Grid -->
+        <div
+          class="n-datepicker__grid"
+          role="grid"
+          [attr.aria-labelledby]="label() ? labelId + ' ' + monthId : monthId"
+          [attr.aria-describedby]="
+            helpId + ' ' + statusId + (descriptionId() ? ' ' + messageId : '')
+          "
+          [attr.aria-disabled]="isDisabled() ? 'true' : null"
+          [attr.aria-multiselectable]="
+            selectionMode() === 'range' ? 'true' : null
+          "
         >
-          {{ t.applyDate }}
-        </button>
+          <div class="n-datepicker__week" role="row">
+            @for (name of weekdayNames(); track name; let i = $index) {
+              <div
+                class="n-datepicker__grid-label"
+                role="columnheader"
+                [attr.aria-label]="name"
+              >
+                {{ weekdayLabels()[i] }}
+              </div>
+            }
+          </div>
+          @for (week of weeks(); track $index) {
+            <div class="n-datepicker__week" role="row">
+              @for (cell of week; track cell.date.getTime()) {
+                @let selected = isSelected(cell.date);
+                @let inRange = isRange(cell.date);
+                @let blocked = isBlocked(cell.date);
+                <div role="gridcell" [attr.aria-selected]="selected || inRange">
+                  <button
+                    type="button"
+                    class="dp-day"
+                    [class.dp-day--muted]="!cell.isCurrentMonth"
+                    [class.dp-sel]="selected"
+                    [class.dp-range]="inRange"
+                    [class.dp-day--blocked]="blocked"
+                    [attr.aria-label]="formatDate(cell.date)"
+                    [attr.aria-current]="isToday(cell.date) ? 'date' : null"
+                    [attr.aria-describedby]="
+                      rangeDescriptionId(cell.date, inRange)
+                    "
+                    [attr.data-date]="cell.date.getTime()"
+                    [disabled]="isDisabled() || isOutside(cell.date)"
+                    [attr.aria-disabled]="blocked ? 'true' : null"
+                    [tabIndex]="
+                      !isDisabled() && cell.date.getTime() === tabStop()
+                        ? 0
+                        : -1
+                    "
+                    (focus)="focusedDate.set(cell.date.getTime())"
+                    (keydown)="onDayKeydown($event, cell.date)"
+                    (click)="onDayClick(cell.date)"
+                  >
+                    {{ cell.day }}
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Action Footer -->
+        <div class="n-datepicker__footer">
+          <button
+            type="button"
+            class="nn-btn nn-btn-gm nn-btn-sm"
+            [disabled]="isDisabled() || isUnavailable(today)"
+            (click)="selectToday()"
+          >
+            {{ t.today }}
+          </button>
+          <button
+            type="button"
+            class="nn-btn nn-btn-f nn-btn-sm"
+            [disabled]="isDisabled()"
+            (click)="applySelection()"
+          >
+            {{ t.applyDate }}
+          </button>
+        </div>
       </div>
-    </div>
+    </ng-template>
   `,
   styles: [
     `
@@ -182,6 +313,99 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
         display: inline-block;
         min-width: 252px;
         box-sizing: border-box;
+      }
+
+      :host(.n-datepicker-host--popup) {
+        display: block;
+        min-width: 0;
+      }
+
+      .n-datepicker__field {
+        position: relative;
+      }
+
+      .n-datepicker__trigger {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--n-space-3);
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 44px;
+        padding: 0 14px;
+        border: 1px solid var(--n-field-border);
+        border-radius: var(--n-radius-md);
+        background: var(--n-field-bg);
+        color: var(--n-text-1);
+        font: inherit;
+        font-size: var(--n-font-size-14);
+        text-align: start;
+        cursor: pointer;
+        outline: none;
+        transition:
+          background var(--n-transition-fast),
+          border-color var(--n-transition-fast),
+          box-shadow var(--n-transition-fast);
+      }
+
+      @media (hover: hover) {
+        .n-datepicker__trigger:hover:not(:disabled) {
+          background: var(--n-field-bg-hover);
+          border-color: var(--n-field-border-hover);
+        }
+      }
+
+      .n-datepicker__field--invalid .n-datepicker__trigger {
+        border-color: var(--n-color-danger);
+        box-shadow: 0 0 0 3px var(--n-color-danger-alpha-10);
+      }
+
+      .n-datepicker__field--open .n-datepicker__trigger,
+      .n-datepicker__trigger:focus-visible {
+        border-color: var(--n-field-border-focus);
+        box-shadow: var(--n-focus-ring);
+      }
+
+      .n-datepicker__value {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .n-datepicker__value--placeholder {
+        color: var(--n-text-2);
+      }
+
+      .n-datepicker__field--clearable .n-datepicker__value {
+        padding-inline-end: max(28px, var(--n-touch-target, 0px));
+      }
+
+      .n-datepicker__clear {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: 40px;
+        display: grid;
+        place-items: center;
+        width: max(28px, var(--n-touch-target, 0px));
+        padding: 0;
+        border: 0;
+        border-radius: var(--n-radius-sm);
+        background: transparent;
+        color: var(--n-text-2);
+        cursor: pointer;
+      }
+
+      .n-datepicker__clear:focus-visible {
+        outline: 2px solid var(--n-color-primary);
+        outline-offset: -2px;
+      }
+
+      .n-datepicker__panel {
+        box-sizing: border-box;
+        width: 280px;
+        max-width: calc(100vw - 16px);
+        color: var(--n-text-1);
       }
 
       .n-datepicker {
@@ -231,11 +455,15 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
         justify-content: center;
         border-radius: var(--n-radius-sm);
         transition: background var(--n-transition-fast);
+        min-width: var(--n-touch-target, auto);
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-datepicker__nav-btn:hover {
-        background: rgb(var(--n-ink) / 0.06);
-        color: var(--n-text-1);
+      @media (hover: hover) {
+        .n-datepicker__nav-btn:hover:not(:disabled, [aria-disabled='true']) {
+          background: rgb(var(--n-ink) / 0.06);
+          color: var(--n-text-1);
+        }
       }
 
       .n-datepicker__title {
@@ -281,6 +509,7 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
           color var(--n-transition-fast);
         text-align: center;
         user-select: none;
+        min-height: var(--n-touch-target, auto);
       }
 
       .dp-day:focus-visible,
@@ -289,14 +518,22 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
         outline-offset: -2px;
       }
 
-      .dp-day:hover {
-        background: rgb(var(--n-ink) / 0.07);
-        color: var(--n-text-1);
+      @media (hover: hover) {
+        .dp-day:hover:not(:disabled, .dp-day--blocked) {
+          background: rgb(var(--n-ink) / 0.07);
+          color: var(--n-text-1);
+        }
       }
 
       .dp-day--muted {
         color: var(--n-text-3);
         opacity: 0.5;
+      }
+
+      .dp-day--blocked {
+        text-decoration: line-through;
+        cursor: not-allowed;
+        opacity: 0.45;
       }
 
       .dp-range {
@@ -334,6 +571,7 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
         border: none;
         transition: all 150ms;
         box-sizing: border-box;
+        min-height: var(--n-touch-target, auto);
       }
 
       .nn-btn-gm {
@@ -350,13 +588,21 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
         color: var(--n-text-2);
       }
 
-      .nn-btn-f:hover {
-        background: var(--n-surface-4);
-        color: var(--n-text-1);
+      @media (hover: hover) {
+        .nn-btn-f:hover:not(:disabled) {
+          background: var(--n-surface-4);
+          color: var(--n-text-1);
+        }
       }
 
-      button:disabled {
+      button:disabled,
+      .n-datepicker__nav-btn[aria-disabled='true'] {
         cursor: not-allowed;
+        opacity: 0.45;
+      }
+
+      .n-datepicker--invalid {
+        border-color: var(--n-color-danger);
       }
     `,
   ],
@@ -369,19 +615,70 @@ export class NDatePicker implements ControlValueAccessor {
   private readonly dateFormat = new Intl.DateTimeFormat(this.locale, {
     dateStyle: 'full',
   });
-  private readonly today = new Date();
+  private readonly fieldFormat = new Intl.DateTimeFormat(this.locale, {
+    dateStyle: 'medium',
+  });
+  protected readonly today = startOfDay(new Date());
   private readonly calendarId = `n-datepicker-${inject(APP_ID)}-${++inject(DATEPICKER_IDS).next}`;
+  protected readonly triggerId = `${this.calendarId}-trigger`;
+  protected readonly panelId = `${this.calendarId}-panel`;
   protected readonly labelId = `${this.calendarId}-label`;
   protected readonly monthId = `${this.calendarId}-month`;
   protected readonly helpId = `${this.calendarId}-help`;
   protected readonly statusId = `${this.calendarId}-status`;
+  protected readonly messageId = `${this.calendarId}-message`;
   protected readonly rangeStartId = `${this.calendarId}-start`;
   protected readonly rangeEndId = `${this.calendarId}-end`;
   protected readonly rangeInteriorId = `${this.calendarId}-interior`;
   private pendingDayFocus: number | null = null;
+  private readonly trigger =
+    viewChild<ElementRef<HTMLButtonElement>>('trigger');
+  private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
+  protected readonly overlayPositions: ConnectedPosition[] = [
+    {
+      originX: 'start',
+      originY: 'bottom',
+      overlayX: 'start',
+      overlayY: 'top',
+      offsetY: 8,
+    },
+    {
+      originX: 'start',
+      originY: 'top',
+      overlayX: 'start',
+      overlayY: 'bottom',
+      offsetY: -8,
+    },
+  ];
 
   /** Visible field label. */
   readonly label = input('');
+  /** Help text below the field. */
+  readonly hint = input<string | undefined>(undefined);
+  /** Error message. Replaces the hint and marks the field as invalid. */
+  readonly error = input<string | undefined>(undefined);
+  /** Prevents interaction. */
+  readonly disabled = input(false, { transform: booleanAttribute });
+  /** Marks the field as required. Needs `label`. */
+  readonly required = input(false, { transform: booleanAttribute });
+  /** Shows the calendar all the time, or a field that opens it. */
+  readonly display = input<NDatePickerDisplay>('inline');
+  /** Text of the field while it is empty. Only used with `display="popup"`. */
+  readonly placeholder = input<string | undefined>(undefined);
+  /**
+   * Shows a button that empties the field. Only used with `display="popup"`,
+   * and never in required fields.
+   */
+  readonly clearable = input(true, { transform: booleanAttribute });
+  /** First day that can be selected. */
+  readonly min = input<Date | null | undefined>(undefined);
+  /** Last day that can be selected. */
+  readonly max = input<Date | null | undefined>(undefined);
+  /**
+   * Days that cannot be selected: a list, or a function that returns `true` for
+   * them. A range can contain blocked days but not start or end on one.
+   */
+  readonly disabledDates = input<NDisabledDates>([]);
   /** Selects one date or a start and end date. */
   readonly selectionMode = input<'single' | 'range'>('single');
   /** First column of the calendar: 0 is Sunday and 1 is Monday. */
@@ -394,8 +691,14 @@ export class NDatePicker implements ControlValueAccessor {
   /** Emitted with the selection when the user presses the apply button. */
   readonly apply = output<any>();
 
+  protected readonly descriptionId = computed(() =>
+    this.error() || this.hint() ? this.messageId : null,
+  );
   private readonly formValue = signal<DatePickerValue | undefined>(undefined);
-  protected readonly formDisabled = signal(false);
+  private readonly formDisabled = signal(false);
+  protected readonly isDisabled = computed(
+    () => this.disabled() || this.formDisabled(),
+  );
   private readonly currentSelection = computed(() => {
     const value = this.formValue();
     return value === undefined ? this.value() : value;
@@ -403,8 +706,78 @@ export class NDatePicker implements ControlValueAccessor {
   private onChange: (value: DatePickerValue) => void = () => {};
   private onTouched: () => void = () => {};
 
-  readonly currentMonth = signal(this.today.getMonth());
-  readonly currentYear = signal(this.today.getFullYear());
+  private readonly minTime = computed(() => this.dayTime(this.min()));
+  private readonly maxTime = computed(() => this.dayTime(this.max()));
+  private readonly blockedDay = computed(() => {
+    const days = this.disabledDates();
+    if (typeof days === 'function') {
+      return days;
+    }
+    const times = new Set(days.map((day) => this.dayTime(day)));
+    return (date: Date) => times.has(date.getTime());
+  });
+  private readonly selectedMonth = computed(() => {
+    const date = this.selectionStart();
+    return date ? startOfMonth(date).getTime() : null;
+  });
+  /** First day of the visible month. Follows the value and the limits. */
+  private readonly visibleMonth = linkedSignal<
+    readonly [number | null, number | null, number | null],
+    Date
+  >({
+    source: () => [this.selectedMonth(), this.minTime(), this.maxTime()],
+    computation: ([month], previous) =>
+      this.monthWithinLimits(
+        month !== null && month !== previous?.source[0]
+          ? new Date(month)
+          : (previous?.value ?? this.today),
+      ),
+  });
+  readonly currentMonth = computed(() => this.visibleMonth().getMonth());
+  readonly currentYear = computed(() => this.visibleMonth().getFullYear());
+  protected readonly canGoBack = computed(() => {
+    const min = this.minTime();
+    return min === null || this.visibleMonth().getTime() > min;
+  });
+  protected readonly canGoForward = computed(() => {
+    const max = this.maxTime();
+    return max === null || this.monthFromVisible(1).getTime() <= max;
+  });
+
+  protected readonly popup = computed(() => this.display() === 'popup');
+  private readonly openState = linkedSignal({
+    source: () => this.popup() && !this.isDisabled(),
+    computation: () => false,
+  });
+  protected readonly open = this.openState.asReadonly();
+  protected readonly placeholderText = computed(
+    () =>
+      this.placeholder() ??
+      (this.selectionMode() === 'range'
+        ? this.t.dateRangePlaceholder
+        : this.t.datePlaceholder),
+  );
+  protected readonly displayValue = computed(() => {
+    const selection = this.currentSelection();
+    const start = this.selectionStart();
+    if (!start) {
+      return '';
+    }
+    if (this.selectionMode() === 'single' || !Array.isArray(selection)) {
+      return this.fieldFormat.format(start);
+    }
+    const end = this.validDate(selection[1]);
+    return end
+      ? this.fieldFormat.formatRange(start, end)
+      : `${this.fieldFormat.format(start)} – …`;
+  });
+  protected readonly canClear = computed(
+    () =>
+      this.clearable() &&
+      !this.required() &&
+      !this.isDisabled() &&
+      !!this.displayValue(),
+  );
 
   readonly weekdayLabels = computed(() => this.weekdays('narrow'));
   protected readonly weekdayNames = computed(() => this.weekdays('long'));
@@ -459,8 +832,14 @@ export class NDatePicker implements ControlValueAccessor {
     }
     const currentMonth = days.filter((day) => day.isCurrentMonth);
     const day =
-      currentMonth.find(({ date }) => this.isSelected(date)) ??
-      currentMonth.find(({ date }) => this.isSameDate(date, this.today)) ??
+      currentMonth.find(
+        ({ date }) => this.isSelected(date) && !this.isOutside(date),
+      ) ??
+      currentMonth.find(
+        ({ date }) =>
+          this.isSameDate(date, this.today) && !this.isOutside(date),
+      ) ??
+      currentMonth.find(({ date }) => !this.isOutside(date)) ??
       currentMonth[0];
     return day.date.getTime();
   });
@@ -499,13 +878,7 @@ export class NDatePicker implements ControlValueAccessor {
       : this.validDate(value);
     this.formValue.set(selection);
 
-    const anchor = Array.isArray(selection)
-      ? (selection[0] ?? selection[1])
-      : selection;
-    if (anchor) {
-      this.currentYear.set(anchor.getFullYear());
-      this.currentMonth.set(anchor.getMonth());
-    }
+    this.showSelectedMonth();
     this.pendingDayFocus = null;
     this.focusedDate.set(null);
   }
@@ -526,7 +899,11 @@ export class NDatePicker implements ControlValueAccessor {
   }
 
   protected handleFocusOut(event: FocusEvent): void {
-    if (this.host.nativeElement.contains(event.relatedTarget as Node | null)) {
+    const target = event.relatedTarget as Node | null;
+    if (
+      this.host.nativeElement.contains(target) ||
+      this.panel()?.nativeElement.contains(target)
+    ) {
       return;
     }
     // Rebuilding the month can remove the focused day before its replacement renders.
@@ -539,7 +916,7 @@ export class NDatePicker implements ControlValueAccessor {
 
   protected onDayKeydown(event: KeyboardEvent, date: Date): void {
     if (
-      this.formDisabled() ||
+      this.isDisabled() ||
       event.altKey ||
       event.ctrlKey ||
       event.metaKey ||
@@ -552,7 +929,106 @@ export class NDatePicker implements ControlValueAccessor {
       return;
     }
     event.preventDefault();
-    this.moveDayFocus(target);
+    this.moveDayFocus(this.dayWithinLimits(target));
+  }
+
+  protected openCalendar(): void {
+    if (this.isDisabled() || this.open()) {
+      return;
+    }
+    this.showSelectedMonth();
+    this.focusedDate.set(null);
+    this.openState.set(true);
+    afterNextRender(
+      () =>
+        this.panel()
+          ?.nativeElement.querySelector<HTMLElement>(
+            '[data-date][tabindex="0"]',
+          )
+          ?.focus({ preventScroll: true }),
+      { injector: this.injector },
+    );
+  }
+
+  protected closeCalendar(): void {
+    if (this.open()) {
+      // Before the panel goes away, so the focus never leaves the field.
+      this.trigger()?.nativeElement.focus({ preventScroll: true });
+      this.openState.set(false);
+    }
+  }
+
+  protected handleTriggerKeydown(event: KeyboardEvent): void {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      this.openCalendar();
+    }
+  }
+
+  protected handleEscape(event: Event): void {
+    // A dialog that contains the field must stay open.
+    event.preventDefault();
+    event.stopPropagation();
+    this.closeCalendar();
+  }
+
+  protected clear(): void {
+    this.trigger()?.nativeElement.focus();
+    this.commit(null);
+  }
+
+  /** Whether a day is before `min` or after `max`. */
+  protected isOutside(date: Date): boolean {
+    const time = date.getTime();
+    const min = this.minTime();
+    const max = this.maxTime();
+    return (min !== null && time < min) || (max !== null && time > max);
+  }
+
+  protected isBlocked(date: Date): boolean {
+    return this.blockedDay()(date);
+  }
+
+  protected isUnavailable(date: Date): boolean {
+    return this.isOutside(date) || this.isBlocked(date);
+  }
+
+  private dayWithinLimits(date: Date): Date {
+    const time = date.getTime();
+    const min = this.minTime();
+    const max = this.maxTime();
+    if (min !== null && time < min) {
+      return new Date(min);
+    }
+    return max !== null && time > max ? new Date(max) : date;
+  }
+
+  private monthWithinLimits(date: Date): Date {
+    return startOfMonth(this.dayWithinLimits(date));
+  }
+
+  private monthFromVisible(offset: number): Date {
+    const month = this.visibleMonth();
+    return new Date(month.getFullYear(), month.getMonth() + offset, 1);
+  }
+
+  private selectionStart(): Date | null {
+    const selection = this.currentSelection();
+    return Array.isArray(selection)
+      ? (this.validDate(selection[0]) ?? this.validDate(selection[1]))
+      : this.validDate(selection);
+  }
+
+  private showSelectedMonth(): void {
+    const start = this.selectionStart();
+    if (start) {
+      this.visibleMonth.set(this.monthWithinLimits(start));
+    }
+  }
+
+  private dayTime(date: Date | null | undefined): number | null {
+    const valid = this.validDate(date);
+    return valid ? startOfDay(valid).getTime() : null;
   }
 
   /** Column of a date, counted from the first day of the week. */
@@ -594,13 +1070,12 @@ export class NDatePicker implements ControlValueAccessor {
   }
 
   private moveDayFocus(target: Date): void {
-    const calendar = this.host.nativeElement;
+    const calendar = this.panel()?.nativeElement ?? this.host.nativeElement;
     const owner = calendar.ownerDocument;
     const source = owner.activeElement;
     const timestamp = target.getTime();
     this.pendingDayFocus = timestamp;
-    this.currentYear.set(target.getFullYear());
-    this.currentMonth.set(target.getMonth());
+    this.visibleMonth.set(startOfMonth(target));
     this.focusedDate.set(timestamp);
     afterNextRender(
       () => {
@@ -664,36 +1139,30 @@ export class NDatePicker implements ControlValueAccessor {
   }
 
   prevMonth(): void {
-    this.focusedDate.set(null);
-    if (this.currentMonth() === 0) {
-      this.currentMonth.set(11);
-      this.currentYear.set(this.currentYear() - 1);
-    } else {
-      this.currentMonth.set(this.currentMonth() - 1);
+    if (this.canGoBack()) {
+      this.focusedDate.set(null);
+      this.visibleMonth.set(this.monthFromVisible(-1));
     }
   }
 
   nextMonth(): void {
-    this.focusedDate.set(null);
-    if (this.currentMonth() === 11) {
-      this.currentMonth.set(0);
-      this.currentYear.set(this.currentYear() + 1);
-    } else {
-      this.currentMonth.set(this.currentMonth() + 1);
+    if (this.canGoForward()) {
+      this.focusedDate.set(null);
+      this.visibleMonth.set(this.monthFromVisible(1));
     }
   }
 
   onDayClick(date: Date): void {
-    if (this.formDisabled()) {
+    if (this.isDisabled()) {
       return;
     }
-    const clicked = new Date(
-      date.getFullYear(),
-      date.getMonth(),
-      date.getDate(),
-    );
+    const clicked = startOfDay(date);
+    if (this.isUnavailable(clicked)) {
+      return;
+    }
     if (this.selectionMode() === 'single') {
       this.commit(clicked);
+      this.closeCalendar();
       return;
     }
 
@@ -704,7 +1173,12 @@ export class NDatePicker implements ControlValueAccessor {
     }
 
     const start = range[0];
-    this.commit(start && clicked < start ? [clicked, null] : [start, clicked]);
+    if (start && clicked < start) {
+      this.commit([clicked, null]);
+      return;
+    }
+    this.commit([start, clicked]);
+    this.closeCalendar();
   }
 
   isSelected(date: Date): boolean {
@@ -731,31 +1205,40 @@ export class NDatePicker implements ControlValueAccessor {
   }
 
   selectToday(): void {
-    if (this.formDisabled()) {
+    if (this.isDisabled()) {
       return;
     }
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    this.currentMonth.set(today.getMonth());
-    this.currentYear.set(today.getFullYear());
+    const today = startOfDay(new Date());
+    if (this.isUnavailable(today)) {
+      return;
+    }
+    this.visibleMonth.set(startOfMonth(today));
     this.focusedDate.set(today.getTime());
 
-    this.commit(this.selectionMode() === 'single' ? today : [today, null]);
+    if (this.selectionMode() === 'single') {
+      this.commit(today);
+      this.closeCalendar();
+    } else {
+      this.commit([today, null]);
+    }
   }
 
   applySelection(): void {
-    if (!this.formDisabled()) {
+    if (!this.isDisabled()) {
       this.apply.emit(this.currentSelection());
+      this.closeCalendar();
     }
   }
 
   private commit(value: DatePickerValue): void {
+    // Selecting a day of another month must not move the calendar.
+    const month = this.visibleMonth();
     if (this.formValue() !== undefined) {
       this.formValue.set(value);
       this.onChange(value);
     }
     this.value.set(value);
+    this.visibleMonth.set(month);
     this.select.emit(value);
   }
 

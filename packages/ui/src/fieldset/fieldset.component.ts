@@ -119,13 +119,21 @@ let nextFieldsetId = 0;
           background-color var(--n-transition-fast),
           border-color var(--n-transition-fast),
           color var(--n-transition-fast);
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-fieldset__toggle:hover,
       .n-fieldset__toggle:focus-visible {
         border-color: var(--n-color-primary);
         background: color-mix(in srgb, var(--n-color-primary) 12%, var(--n-surface-2));
         outline: none;
+      }
+
+      @media (hover: hover) {
+        .n-fieldset__toggle:hover {
+          border-color: var(--n-color-primary);
+          background: color-mix(in srgb, var(--n-color-primary) 12%, var(--n-surface-2));
+          outline: none;
+        }
       }
 
       .n-fieldset__chevron {

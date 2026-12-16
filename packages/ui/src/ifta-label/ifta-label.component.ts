@@ -56,11 +56,13 @@ import { Component, input } from '@angular/core';
         resize: vertical;
       }
 
-      :host ::ng-deep input:hover:not(:disabled),
-      :host ::ng-deep textarea:hover:not(:disabled),
-      :host ::ng-deep select:hover:not(:disabled) {
-        background: var(--n-field-bg-hover);
-        border-color: var(--n-field-border-hover);
+      @media (hover: hover) {
+        :host ::ng-deep input:hover:not(:disabled),
+        :host ::ng-deep textarea:hover:not(:disabled),
+        :host ::ng-deep select:hover:not(:disabled) {
+          background: var(--n-field-bg-hover);
+          border-color: var(--n-field-border-hover);
+        }
       }
 
       :host ::ng-deep input:focus-visible,

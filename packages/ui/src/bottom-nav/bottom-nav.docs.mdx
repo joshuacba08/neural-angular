@@ -1,0 +1,336 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as BottomNavStories from './bottom-nav.stories';
+
+<Meta of={BottomNavStories} />
+
+# Bottom Nav
+
+`NBottomNav` is the bar at the bottom of a mobile app. It moves between the three to five main screens. On wide screens, use `NSidebar`.
+
+<div className="n-doc-tabs">
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="bottom-nav-doc-tabs"
+    id="bottom-nav-doc-tab-features"
+    value="features"
+    aria-label="Features"
+    defaultChecked
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="bottom-nav-doc-tabs"
+    id="bottom-nav-doc-tab-api"
+    value="api"
+    aria-label="API"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="bottom-nav-doc-tabs"
+    id="bottom-nav-doc-tab-theming"
+    value="theming"
+    aria-label="Theming"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="bottom-nav-doc-tabs"
+    id="bottom-nav-doc-tab-playground"
+    value="playground"
+    aria-label="Playground"
+  />
+
+  <div className="n-doc-tabs__list" aria-label="Bottom Nav documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="bottom-nav-doc-tab-features">
+      Features
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="bottom-nav-doc-tab-api">
+      API
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="bottom-nav-doc-tab-theming">
+      Theming
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="bottom-nav-doc-tab-playground">
+      Playground
+    </label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NBottomNav, NBottomNavItem } from '@neuralangular/angular-ui';
+```
+
+### Basic
+
+Add one `n-bottom-nav-item` per screen, and set `active` on the current one. Without `href` each item
+is a button.
+
+<Canvas of={BottomNavStories.Basic} layout="centered" sourceState="shown" />
+
+### Links
+
+With `href` each item is a link. To navigate with the Angular router, stop the page load in
+`itemClick`:
+
+```html
+<n-bottom-nav-item icon="home" label="Home" href="/home" (itemClick)="go($event, '/home')" />
+```
+
+```ts
+go(event: MouseEvent, path: string) {
+  event.preventDefault();
+  this.router.navigateByUrl(path);
+}
+```
+
+<Canvas of={BottomNavStories.Links} layout="centered" sourceState="hidden" />
+
+### Position
+
+By default the bar takes its place in the layout, for an app where only the content scrolls. If the
+whole page scrolls, set `fixed`. The bar then stays at the bottom of the screen, and its host keeps
+the same height at the end of the page so that it does not cover the content.
+
+### Behavior and accessibility
+
+- The bar is a navigation landmark. Give it an `ariaLabel` when the page has several.
+- The active item has `aria-current="page"` and a shape behind its icon, not only another color.
+- The badge is read after the label. It is hidden when it is empty or 0.
+- The bar adds the height of the system navigation bar.
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Inputs of `NBottomNav`.
+
+<ArgTypes of={BottomNavStories} sort="requiredFirst" />
+
+### NBottomNavItem
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Kind</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>icon</code></td>
+        <td>Input, required</td>
+        <td>Icon name shown above the label.</td>
+      </tr>
+      <tr>
+        <td><code>label</code></td>
+        <td>Input, required</td>
+        <td>Text of the item.</td>
+      </tr>
+      <tr>
+        <td><code>badge</code></td>
+        <td>Input</td>
+        <td>Short text over the icon, such as a count.</td>
+      </tr>
+      <tr>
+        <td><code>active</code></td>
+        <td>Input</td>
+        <td>Marks the item as the current page.</td>
+      </tr>
+      <tr>
+        <td><code>disabled</code></td>
+        <td>Input</td>
+        <td>Prevents interaction.</td>
+      </tr>
+      <tr>
+        <td><code>href</code></td>
+        <td>Input</td>
+        <td>URL of the item. Without it the item is a button.</td>
+      </tr>
+      <tr>
+        <td><code>itemClick</code></td>
+        <td>Output</td>
+        <td>Emitted with the mouse event when the item is pressed.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+### CSS Classes
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Class</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>.n-bottom-nav</code></td>
+        <td>The bar, including the safe area.</td>
+      </tr>
+      <tr>
+        <td><code>.n-bottom-nav--fixed</code></td>
+        <td>Set with <code>fixed</code>.</td>
+      </tr>
+      <tr>
+        <td><code>.n-bottom-nav-item</code></td>
+        <td>One link or button.</td>
+      </tr>
+      <tr>
+        <td><code>.n-bottom-nav-item--active</code></td>
+        <td>Item of the current page.</td>
+      </tr>
+      <tr>
+        <td><code>.n-bottom-nav-item__badge</code></td>
+        <td>Text over the icon.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+### Design Tokens
+
+Public tokens that the styles read, with the first place where each one is used.
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Token</th>
+        <th>Property</th>
+        <th>Selector</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>--n-border-1</code></td>
+        <td><code>border-top</code></td>
+        <td><code>.n-bottom-nav--bordered</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-bottom-nav-height</code></td>
+        <td><code>height</code></td>
+        <td><code>:host, .n-bottom-nav</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-color-danger</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-bottom-nav-item__badge</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-color-primary-alpha-10</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-bottom-nav-item--active .n-bottom-nav-item__icon</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-color-primary-bright</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-bottom-nav-item.n-bottom-nav-item--active</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-size-10</code></td>
+        <td><code>font-size</code></td>
+        <td><code>.n-bottom-nav-item__badge</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-size-12</code></td>
+        <td><code>font-size</code></td>
+        <td><code>.n-bottom-nav-item</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-weight-medium</code></td>
+        <td><code>font-weight</code></td>
+        <td><code>.n-bottom-nav-item</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-weight-semibold</code></td>
+        <td><code>font-weight</code></td>
+        <td><code>.n-bottom-nav-item__badge</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-radius-full</code></td>
+        <td><code>border-radius</code></td>
+        <td><code>.n-bottom-nav-item__icon</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-safe-bottom</code></td>
+        <td><code>height</code></td>
+        <td><code>:host, .n-bottom-nav</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-safe-left</code></td>
+        <td><code>padding</code></td>
+        <td><code>.n-bottom-nav</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-safe-right</code></td>
+        <td><code>padding</code></td>
+        <td><code>.n-bottom-nav</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-1</code></td>
+        <td><code>padding</code></td>
+        <td><code>.n-bottom-nav-item</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-surface-1</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-bottom-nav</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-1</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-bottom-nav-item:hover:not(:disabled)</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-2</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-bottom-nav-item</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-transition-fast</code></td>
+        <td><code>transition</code></td>
+        <td><code>.n-bottom-nav-item</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-z-sticky</code></td>
+        <td><code>z-index</code></td>
+        <td><code>.n-bottom-nav--fixed</code></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+Change the controls to see the component update.
+
+<Canvas of={BottomNavStories.Playground} layout="centered" sourceState="hidden" />
+<Controls of={BottomNavStories.Playground} />
+
+</section>
+</div>

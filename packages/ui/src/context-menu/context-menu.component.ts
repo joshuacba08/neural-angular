@@ -190,21 +190,31 @@ import {
         transition:
           background-color var(--n-transition-fast),
           color var(--n-transition-fast);
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-context-menu__item:hover:not(:disabled),
       .n-context-menu__item:focus-visible {
         background: rgb(var(--n-ink) / 0.06);
         color: var(--n-text-1);
         outline: none;
       }
 
+      @media (hover: hover) {
+        .n-context-menu__item:hover:not(:disabled) {
+          background: rgb(var(--n-ink) / 0.06);
+          color: var(--n-text-1);
+          outline: none;
+        }
+      }
+
       .n-context-menu__item--danger {
         color: var(--n-color-danger);
       }
 
-      .n-context-menu__item--danger:hover:not(:disabled) {
-        background: var(--n-color-danger-alpha-10);
+      @media (hover: hover) {
+        .n-context-menu__item--danger:hover:not(:disabled) {
+          background: var(--n-color-danger-alpha-10);
+        }
       }
 
       .n-context-menu__item:disabled {
@@ -309,6 +319,10 @@ export class NContextMenu implements OnDestroy {
     });
     this.onShow.emit();
 
+    // Scrolling and the browser history can also remove the overlay.
+    this.overlaySubs.add(
+      this.overlayRef.detachments().subscribe(() => this.hide()),
+    );
     this.overlaySubs.add(this.overlayRef.backdropClick().subscribe(() => this.hide()));
     this.overlaySubs.add(
       this.overlayRef.keydownEvents().subscribe((keyEvent) => {
@@ -330,7 +344,9 @@ export class NContextMenu implements OnDestroy {
     this.visible.set(false);
 
     if (activeRef) {
-      restoreMenuFocus(activeRef.overlayElement, this.trigger);
+      if (activeRef.hasAttached()) {
+        restoreMenuFocus(activeRef.overlayElement, this.trigger);
+      }
       this.trigger = null;
       if (animate) {
         this.flushExiting();

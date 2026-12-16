@@ -1,6 +1,14 @@
-import { Component, LOCALE_ID, inject, signal } from '@angular/core';
+import {
+  Component,
+  LOCALE_ID,
+  type TemplateRef,
+  inject,
+  signal,
+} from '@angular/core';
 import {
   NAlert,
+  NBottomSheet,
+  NBottomSheetService,
   NBreadcrumb,
   NChip,
   NConfirmDialog,
@@ -34,6 +42,7 @@ import {
   NTemplate,
   NTerminal,
   NTerminalService,
+  NTieredMenu,
   NToastComponent,
   NVoiceOrb,
   type NTableColumn,
@@ -68,6 +77,7 @@ export class LocalizedFields {}
   imports: [
     LocalizedFields,
     NAlert,
+    NBottomSheet,
     NBreadcrumb,
     NChip,
     NConfirmDialog,
@@ -95,6 +105,7 @@ export class LocalizedFields {}
     NTable,
     NTemplate,
     NTerminal,
+    NTieredMenu,
     NToastComponent,
     NVoiceOrb,
   ],
@@ -132,6 +143,22 @@ export class LocalizedFields {}
       <n-drawer header="Filters" [(visible)]="drawer">
         <button type="button">Reset filters</button>
       </n-drawer>
+      <button type="button" (click)="sheet.set(true)">Share project</button>
+      <n-bottom-sheet
+        header="Share"
+        description="Choose who can see it."
+        [(visible)]="sheet"
+        (hide)="record('sheet hidden')"
+      >
+        <p>Anyone with the link</p>
+        <button type="button" nBottomSheetFooter>Copy project link</button>
+      </n-bottom-sheet>
+      <button type="button" (click)="chooseRegion(regions)">Choose region</button>
+      <ng-template #regions let-data let-ref="ref">
+        @for (region of data; track region) {
+          <button type="button" (click)="ref.close(region)">{{ region }}</button>
+        }
+      </ng-template>
       <button type="button" (click)="confirmDialog()">Delete project</button>
       <n-confirm-dialog key="dialog" />
       <button type="button" (click)="confirmPopup($event)">Archive</button>
@@ -142,6 +169,15 @@ export class LocalizedFields {}
       <n-popover #popover>
         <button type="button">Copy link</button>
       </n-popover>
+      <button type="button" (click)="tiered.toggle($event)">
+        Open tiered menu
+      </button>
+      <n-tiered-menu
+        #tiered
+        popup
+        ariaLabel="Tiered actions"
+        [model]="[{ label: 'Rename' }]"
+      />
       <button type="button" (click)="notify()">Notify</button>
       <n-toast />
     </section>
@@ -247,6 +283,8 @@ export class InteractionFields {
   readonly log = signal<string[]>([]);
   readonly dialog = signal(false);
   readonly drawer = signal(false);
+  readonly sheet = signal(false);
+  private readonly sheets = inject(NBottomSheetService);
   readonly tags = signal<string[]>(['one']);
   readonly queue = signal([
     { id: 'a', label: 'First' },
@@ -283,6 +321,16 @@ export class InteractionFields {
     return this.queue()
       .map(({ label }) => label)
       .join(',');
+  }
+
+  chooseRegion(content: TemplateRef<unknown>): void {
+    this.sheets
+      .open<string[], string>(content, {
+        ariaLabel: 'Regions',
+        data: ['Frankfurt', 'Madrid'],
+      })
+      .afterClosed()
+      .subscribe((region) => this.record(`region ${region}`));
   }
 
   confirmDialog(): void {

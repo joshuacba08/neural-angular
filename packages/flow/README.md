@@ -2,7 +2,11 @@
 
 Angular-first node-based workflow and graph editor powered by **Angular Signals** and a **zero-dependency TypeScript engine** (`@neuralangular/angular-flow/core`).
 
-## Highlights (`v0.6.0`)
+## Highlights (`v0.8.0`)
+
+- **Executable Code Nodes (`v0.8.0`)**: Versioned JS/TS modules (`<n-flow-code-node>`, `createCodeModuleRegistry`) with typed I/O schemas, independent fixture tests (`runCodeModuleTests`), immutable version pinning across flows, and host-isolated runner limits (timeout, memory, network).
+- **Triggers & Integrations (`v0.7.0`)**: Schedule, webhook, and event trigger nodes (`<n-flow-trigger-node>`), HTTP integration nodes (`<n-flow-http-node>`), dot-path & template field mapping with redacted sample previews, host-resolved named credentials, exponential backoff retries, and idempotent deduplication.
+- [Editable shapes](#shape-nodes) with named ports, avatars, thumbnails and projected Angular actions.
 
 - **Zero external runtime dependencies**: Native Pointer Events, Signals, and pure TypeScript geometry, Quadtree spatial indexing, A* routing, DAG layout, execution traces, graph diffing, collaboration, reusable subflows, and native export.
 - **SSR-Safe by default**: Every DOM/Canvas observer and browser listener is guarded behind `isPlatformBrowser` and `afterNextRender`.
@@ -120,3 +124,32 @@ the response. For new public bindings, update the source JSDoc, run
 See the [architecture](https://github.com/joshuacba08/neural-angular/blob/develop/docs/flow/architecture.md),
 [getting started guide](https://github.com/joshuacba08/neural-angular/blob/develop/docs/flow/getting-started.md)
 and [roadmap](https://github.com/joshuacba08/neural-angular/blob/develop/docs/flow/roadmap.md).
+
+## Shape nodes
+
+Set `type: 'shape'` to use the built-in editor. Import `@neuralangular/angular-flow/styles` once, then bind nodes and edges to `<n-flow>` with two-way binding.
+
+```ts
+import type { NFlowNode, NFlowShapeNodeData } from '@neuralangular/angular-flow';
+
+const reviewer: NFlowNode<NFlowShapeNodeData> = {
+  id: 'review', type: 'shape', position: { x: 40, y: 70 },
+  width: 220, height: 200,
+  appearance: { shape: 'circle', color: '#ae8aff' },
+  data: {
+    title: 'Ana López', badge: 'Pending',
+    media: { kind: 'avatar', src: '/ana.jpg', alt: 'Ana López', fallback: 'AL' },
+  },
+  shapePorts: [
+    { type: 'target', id: 'in' },
+    { type: 'source', id: 'approve', label: 'Approve' },
+    { type: 'source', id: 'revise', label: 'Request changes' },
+  ],
+};
+```
+
+Select the node to change its shape (rectangle, circle, diamond or hexagon), choose a six-digit hex color or drag a corner. A circle uses the smaller dimension as its diameter. Ports are distributed in array order on the left for targets and right for sources. Omit `shapePorts` for one input named `in` and one output named `out`. Use `[]` to hide both. Reference the IDs with `sourceHandle` and `targetHandle` on edges.
+
+Use `media.kind: 'thumbnail'` for document previews. Provide meaningful alt text and a short fallback. For custom actions, register an Angular component under `nodeTypes.shape`, import `NFlowShapeNodeComponent` and project your buttons inside `<n-flow-shape-node>`. The Angular playground's **Aprobación visual** shows both actions and local persistence.
+
+Serialize `flow.toObject()` as JSON. Restore its nodes and edges and call `flow.setViewport(snapshot.viewport)`. Undo and redo are session history. SVG export includes outlines, accents, titles and connections. Media and interactive controls stay in Angular.

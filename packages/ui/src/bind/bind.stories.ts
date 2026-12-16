@@ -5,7 +5,7 @@ const meta: Meta<NBindDirective> = {
   title: 'Misc/Bind',
   component: NBindDirective,
   decorators: [moduleMetadata({ imports: [NBindDirective] })],
-  tags: ['autodocs'],
+  tags: ['!autodocs'],
 };
 export default meta;
 type Story = StoryObj<NBindDirective>;

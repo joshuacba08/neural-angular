@@ -8,6 +8,8 @@ import * as FileUploadStories from './file-upload.stories';
 
 `NFileUpload` manages single or multi-file uploads in `advanced` (drag-and-drop toolbar, file queue, progress bars, image thumbnails) or `basic` mode, adding Neural Angular's live quota meter (`maxTotalSize`), duplicate file deduplication, per-file retry, and `ControlValueAccessor`.
 
+The component does not send files. Send them from the `upload` output, then set the `status` of each entry.
+
 <div className="n-doc-tabs">
   <input className="n-doc-tabs__input" type="radio" name="file-upload-doc-tabs" id="file-upload-doc-tab-features" value="features" aria-label="Features" defaultChecked />
   <input className="n-doc-tabs__input" type="radio" name="file-upload-doc-tabs" id="file-upload-doc-tab-api" value="api" aria-label="API" />
@@ -34,6 +36,49 @@ import { NFileUpload, type NFileUploadEntry } from '@neuralangular/angular-ui';
 ### Advanced Queue, Quota Meter & Progress
 
 <Canvas of={FileUploadStories.Advanced} layout="centered" sourceState="shown" />
+
+### Send the files
+
+Clicking Upload or Retry emits `upload` and shows the files as uploading. They stay that way until you change their `status` in `files`. Find the entry by `id`, because the user can add or remove files meanwhile. With a form control, set the new entries with `setValue` instead.
+
+```ts
+import { Component, signal } from '@angular/core';
+import { NFileUpload, type NFileUploadEntry } from '@neuralangular/angular-ui';
+
+@Component({
+  selector: 'app-attachments',
+  imports: [NFileUpload],
+  template: `
+    <n-file-upload
+      accept=".png,.jpg,.pdf,.json"
+      [maxFileSize]="5242880"
+      [(files)]="files"
+      (upload)="send($event)"
+    />
+  `,
+})
+export class Attachments {
+  protected readonly files = signal<NFileUploadEntry[]>([]);
+
+  protected async send(entries: NFileUploadEntry[]): Promise<void> {
+    for (const { id, file } of entries) {
+      const body = new FormData();
+      if (file) body.append('file', file);
+      const sent = await fetch('/api/files', { method: 'POST', body }).then(
+        (response) => response.ok,
+        () => false,
+      );
+      this.files.update((files) =>
+        files.map((entry) =>
+          entry.id === id
+            ? { ...entry, progress: sent ? 100 : 0, status: sent ? 'uploaded' : 'error' }
+            : entry,
+        ),
+      );
+    }
+  }
+}
+```
 
 ### Basic Mode
 

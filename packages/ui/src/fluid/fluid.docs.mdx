@@ -1,0 +1,133 @@
+import { ArgTypes, Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as FluidStories from './fluid.stories';
+
+<Meta of={FluidStories} />
+
+# Fluid
+
+`NFluid` makes the Neural form controls inside it fill the available width.
+
+<div className="n-doc-tabs">
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="fluid-doc-tabs"
+    id="fluid-doc-tab-features"
+    value="features"
+    aria-label="Features"
+    defaultChecked
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="fluid-doc-tabs"
+    id="fluid-doc-tab-api"
+    value="api"
+    aria-label="API"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="fluid-doc-tabs"
+    id="fluid-doc-tab-theming"
+    value="theming"
+    aria-label="Theming"
+  />
+
+  <div className="n-doc-tabs__list" aria-label="Fluid documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="fluid-doc-tab-features">
+      Features
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="fluid-doc-tab-api">
+      API
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="fluid-doc-tab-theming">
+      Theming
+    </label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NFluid } from '@neuralangular/angular-ui';
+```
+
+### Basic
+
+Wrap a form or a part of it. Set `fluid` to `false` to return to the natural width.
+
+<Canvas of={FluidStories.Basic} layout="padded" sourceState="shown" />
+
+### Behavior and accessibility
+
+- It only changes the width. It does not arrange controls in columns.
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Inputs and outputs of `NFluid`.
+
+<ArgTypes of={FluidStories} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+### CSS Classes
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Class</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>.n-fluid</code></td>
+        <td>Root element.</td>
+      </tr>
+      <tr>
+        <td><code>.n-fluid--active</code></td>
+        <td>Set while <code>fluid</code> is on.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+### Design Tokens
+
+Public tokens that the styles read, with the first place where each one is used.
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Token</th>
+        <th>Property</th>
+        <th>Selector</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>--n-space-3</code></td>
+        <td><code>gap</code></td>
+        <td><code>.n-fluid--active</code></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+  </section>
+</div>

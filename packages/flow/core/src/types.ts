@@ -197,11 +197,30 @@ export interface NFlowHandleBounds {
   isConnectable: boolean;
 }
 
+export type NFlowNodeShape = 'rectangle' | 'circle' | 'diamond' | 'hexagon';
+
+export interface NFlowNodeAppearance {
+  shape?: NFlowNodeShape;
+  /** Six-digit hexadecimal accent, including #. */
+  color?: string;
+}
+
+export interface NFlowShapePort {
+  id: string;
+  type: NFlowHandleType;
+  label?: string;
+  portType?: string;
+}
+
 export interface NFlowNode<TData = Record<string, unknown>> {
   id: string;
   type?: string;
   position: NFlowPoint;
   data: TData;
+  /** Outline and accent for the shape renderer. */
+  appearance?: NFlowNodeAppearance;
+  /** Ordered left inputs and right outputs for the shape renderer. */
+  shapePorts?: NFlowShapePort[];
   width?: number;
   height?: number;
   /** Optional parent group node ID. When set, `position` is relative to the parent's top-left corner. */
@@ -519,4 +538,212 @@ export interface NFlowSubflowInstanceData extends Record<string, unknown> {
   outputs: NFlowSubflowPort[];
   nodeCount: number;
   instanceIndex?: number;
+}
+
+export type NFlowTriggerKind = 'schedule' | 'webhook' | 'event';
+
+export interface NFlowTriggerConfig extends Record<string, unknown> {
+  id?: string;
+  kind: NFlowTriggerKind;
+  name: string;
+  description?: string;
+  /** Cron expression when kind === 'schedule' (e.g. '0 * * * *'). */
+  cron?: string;
+  /** HTTP method when kind === 'webhook'. */
+  method?: 'GET' | 'POST' | 'PUT';
+  /** Endpoint path when kind === 'webhook' (e.g. '/hooks/orders'). */
+  path?: string;
+  /** Event topic name when kind === 'event' (e.g. 'order.created'). */
+  eventName?: string;
+  /** Dot-path inside the incoming payload used for idempotent deduplication (e.g. 'order.id'). */
+  deduplicationKeyPath?: string;
+  /** Deduplication TTL window in milliseconds. */
+  deduplicationWindowMs?: number;
+  /** Sample payload used for live mapping previews and playground testing. */
+  samplePayload?: Record<string, unknown>;
+}
+
+export interface NFlowCredentialRef {
+  /** Logical secret name resolved by the host application at runtime (never plaintext). */
+  refName: string;
+  scheme?: 'bearer' | 'api-key' | 'basic' | 'header';
+  headerName?: string;
+  description?: string;
+}
+
+export interface NFlowRetryPolicy {
+  maxAttempts: number;
+  initialDelayMs: number;
+  backoffFactor?: number;
+  retryOnStatuses?: number[];
+}
+
+export type NFlowFieldTransform =
+  | 'trim'
+  | 'lowercase'
+  | 'uppercase'
+  | 'number'
+  | 'string'
+  | 'boolean';
+
+export interface NFlowFieldMapping {
+  targetPath: string;
+  sourcePath?: string;
+  template?: string;
+  fallback?: unknown;
+  transform?: NFlowFieldTransform;
+}
+
+export interface NFlowHttpIntegrationConfig extends Record<string, unknown> {
+  name: string;
+  description?: string;
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  url: string;
+  credentialRef?: NFlowCredentialRef;
+  headers?: Record<string, string>;
+  fieldMappings: NFlowFieldMapping[];
+  retryPolicy?: NFlowRetryPolicy;
+  deduplicationKeyPath?: string;
+  deduplicationWindowMs?: number;
+  sampleResponse?: Record<string, unknown>;
+}
+
+export interface NFlowFieldMappingPreview {
+  targetPath: string;
+  sourcePath?: string;
+  sourceValue: unknown;
+  mappedValue: unknown;
+  usedFallback: boolean;
+  missing: boolean;
+}
+
+export interface NFlowHttpRequestPreview {
+  method: NFlowHttpIntegrationConfig['method'];
+  url: string;
+  headers: Record<string, string>;
+  body: Record<string, unknown>;
+  fieldPreviews: NFlowFieldMappingPreview[];
+  deduplicationKey: string | null;
+}
+
+export interface NFlowDeduplicationRecord {
+  key: string;
+  nodeId: string;
+  status: 'created' | 'deduplicated' | 'failed';
+  attempts: number;
+  statusCode?: number;
+  recordId?: string;
+  timestamp: number;
+}
+
+export type NFlowCodeFieldType =
+  | 'string'
+  | 'number'
+  | 'boolean'
+  | 'object'
+  | 'array'
+  | 'any';
+
+export interface NFlowCodeSchemaField {
+  name: string;
+  type: NFlowCodeFieldType;
+  required?: boolean;
+  description?: string;
+}
+
+export interface NFlowCodeSandboxLimits {
+  timeoutMs: number;
+  maxMemoryMb: number;
+  allowNetwork: boolean;
+  allowedHosts?: string[];
+}
+
+export interface NFlowCodeFixtureTest {
+  id: string;
+  name: string;
+  input: Record<string, unknown>;
+  expectedOutput: Record<string, unknown>;
+}
+
+export interface NFlowCodeModuleVersion {
+  moduleId: string;
+  version: string;
+  name: string;
+  language: 'typescript' | 'javascript';
+  source: string;
+  inputs: NFlowCodeSchemaField[];
+  outputs: NFlowCodeSchemaField[];
+  tests: NFlowCodeFixtureTest[];
+  limits: NFlowCodeSandboxLimits;
+  pinned?: boolean;
+  checksum?: string;
+  notes?: string;
+}
+
+export interface NFlowCodeNodeData extends Record<string, unknown> {
+  moduleId: string;
+  name: string;
+  version: string;
+  pinnedVersion?: string;
+  language: 'typescript' | 'javascript';
+  inputs: NFlowCodeSchemaField[];
+  outputs: NFlowCodeSchemaField[];
+  limits: NFlowCodeSandboxLimits;
+  lastTestSummary?: {
+    passed: number;
+    total: number;
+    version: string;
+  };
+}
+
+export interface NFlowCodeRunnerRequest {
+  module: NFlowCodeModuleVersion;
+  input: Record<string, unknown>;
+  limits: NFlowCodeSandboxLimits;
+}
+
+export interface NFlowCodeRunnerResponse {
+  output?: Record<string, unknown>;
+  durationMs: number;
+  memoryMb?: number;
+  networkBlockedCount?: number;
+  logs?: string[];
+  error?: string;
+}
+
+export interface NFlowCodeRunner {
+  execute(request: NFlowCodeRunnerRequest): Promise<NFlowCodeRunnerResponse>;
+}
+
+export interface NFlowCodeExecutionResult {
+  status: 'success' | 'error';
+  moduleId: string;
+  version: string;
+  output?: Record<string, unknown>;
+  durationMs: number;
+  memoryMb?: number;
+  networkBlockedCount?: number;
+  logs?: string[];
+  validationErrors?: string[];
+  error?: string;
+}
+
+export interface NFlowCodeFixtureResult {
+  testId: string;
+  name: string;
+  passed: boolean;
+  durationMs: number;
+  actualOutput?: Record<string, unknown>;
+  expectedOutput: Record<string, unknown>;
+  error?: string;
+}
+
+export interface NFlowCodeTestSuiteResult {
+  moduleId: string;
+  version: string;
+  passed: number;
+  failed: number;
+  total: number;
+  allPassed: boolean;
+  results: NFlowCodeFixtureResult[];
 }

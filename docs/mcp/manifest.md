@@ -48,9 +48,9 @@ export class NSplitButton {
 
 ## Checks
 
-`pnpm nx run-many -t lint` runs these, and so does CI:
+CI runs these:
 
-- `@neural/angular-ui:lint` and `@neural/angular-flow:lint` fail when a
+- `@neural/angular-ui:lint` and `@neural/angular-flow:test` fail when a
   description is missing or the manifest is out of date.
 - `site:lint` fails when an example in the component catalog uses a component,
   input, output or value that does not exist, or does not import what it uses.

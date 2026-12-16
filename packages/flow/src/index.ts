@@ -19,6 +19,7 @@ export {
 export { NFlowNodeTemplateDirective } from './directives/node-template.directive.js';
 
 export { NFlowComponent } from './components/flow/flow.component.js';
+export { NFlowShapeNodeComponent, type NFlowShapeNodeData } from './components/shape-node/shape-node.component.js';
 export { NFlowHandleComponent } from './components/handle/handle.component.js';
 export {
   NFlowDefaultNodeComponent,
@@ -40,3 +41,6 @@ export { NFlowPayloadInspectorComponent } from './components/payload-inspector/p
 export { NFlowQuickAddComponent } from './components/quick-add/quick-add.component.js';
 export { NFlowPresenceLayerComponent } from './components/presence-layer/presence-layer.component.js';
 export { NFlowSubflowNodeComponent } from './components/subflow-node/subflow-node.component.js';
+export { NFlowTriggerNodeComponent } from './components/trigger-node/trigger-node.component.js';
+export { NFlowHttpNodeComponent } from './components/http-node/http-node.component.js';
+export { NFlowCodeNodeComponent } from './components/code-node/code-node.component.js';

@@ -6,7 +6,7 @@ const meta: Meta<NTag> = {
   title: 'Misc/Tag',
   component: NTag,
   decorators: [moduleMetadata({ imports: [NTag] })],
-  tags: ['autodocs'],
+  tags: ['!autodocs'],
 };
 
 export default meta;
@@ -39,4 +39,8 @@ export const RoundedWithIcons: Story = {
       </div>
     `,
   }),
+};
+
+export const Playground: Story = {
+  args: { value: 'Stable', severity: 'success' },
 };

@@ -52,7 +52,8 @@ export class NTemplate<T = any> {
   readonly name = input.required<string>({ alias: 'nTemplate' });
   /** Rows of the table. Only used to infer the type of `let-row="row"`. */
   readonly nTemplateOf = input<ReadonlyArray<T>>();
-  constructor(public templateRef: TemplateRef<any>) {}
+  /** The template itself. */
+  readonly templateRef = inject<TemplateRef<any>>(TemplateRef);
 
   static ngTemplateContextGuard<T>(
     _directive: NTemplate<T>,
@@ -373,8 +374,10 @@ export class NTemplate<T = any> {
         cursor: pointer;
       }
 
-      tbody tr:hover td {
-        background: var(--n-table-row-hover-bg, rgba(255, 255, 255, 0.022));
+      @media (hover: hover) {
+        tbody tr:hover td {
+          background: var(--n-table-row-hover-bg, rgba(255, 255, 255, 0.022));
+        }
       }
 
       tbody tr.sel td {
@@ -400,10 +403,16 @@ export class NTemplate<T = any> {
         padding-block: 0;
       }
 
-      .n-table__spacer,
-      .n-table__spacer:hover td {
+      .n-table__spacer {
         background: transparent;
         cursor: default;
+      }
+
+      @media (hover: hover) {
+        .n-table__spacer:hover td {
+          background: transparent;
+          cursor: default;
+        }
       }
 
       .n-table__spacer td {
@@ -435,8 +444,10 @@ export class NTemplate<T = any> {
         cursor: pointer;
       }
 
-      .n-table__header--sortable:hover {
-        color: var(--n-text-1, #ffffff);
+      @media (hover: hover) {
+        .n-table__header--sortable:hover {
+          color: var(--n-text-1, #ffffff);
+        }
       }
 
       .n-table__sort-btn {
@@ -448,6 +459,7 @@ export class NTemplate<T = any> {
         letter-spacing: inherit;
         text-transform: inherit;
         cursor: pointer;
+        min-height: var(--n-touch-target, auto);
       }
 
       .n-table__header-content {
@@ -508,12 +520,16 @@ export class NTemplate<T = any> {
         justify-content: center;
         transition: all 130ms;
         box-sizing: border-box;
+        min-width: var(--n-touch-target, auto);
+        min-height: var(--n-touch-target, auto);
       }
 
-      .nn-pg:hover:not(:disabled) {
-        background: rgb(var(--n-ink) / 0.04);
-        color: var(--n-text-2, #ffffff);
-        border-color: var(--n-border-2, rgba(255, 255, 255, 0.12));
+      @media (hover: hover) {
+        .nn-pg:hover:not(:disabled) {
+          background: rgb(var(--n-ink) / 0.04);
+          color: var(--n-text-2, #ffffff);
+          border-color: var(--n-border-2, rgba(255, 255, 255, 0.12));
+        }
       }
 
       .nn-pg.on {
@@ -594,6 +610,8 @@ export class NTemplate<T = any> {
         justify-content: center;
         cursor: pointer;
         transition: transform 140ms ease, background 120ms ease;
+        min-width: var(--n-touch-target, auto);
+        min-height: var(--n-touch-target, auto);
       }
 
       .n-table__expand-btn.is-open {
@@ -619,6 +637,7 @@ export class NTemplate<T = any> {
         background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238F8FBF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>");
         background-repeat: no-repeat;
         background-position: right 10px center;
+        min-height: var(--n-touch-target, auto);
       }
 
       @media (prefers-reduced-motion: reduce) {

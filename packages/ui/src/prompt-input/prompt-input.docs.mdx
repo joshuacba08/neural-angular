@@ -1,0 +1,329 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as PromptInputStories from './prompt-input.stories';
+
+<Meta of={PromptInputStories} />
+
+# Prompt Input
+
+`NPromptInput` is a text area to write prompts for an AI model.
+
+<div className="n-doc-tabs">
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="prompt-input-doc-tabs"
+    id="prompt-input-doc-tab-features"
+    value="features"
+    aria-label="Features"
+    defaultChecked
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="prompt-input-doc-tabs"
+    id="prompt-input-doc-tab-api"
+    value="api"
+    aria-label="API"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="prompt-input-doc-tabs"
+    id="prompt-input-doc-tab-theming"
+    value="theming"
+    aria-label="Theming"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="prompt-input-doc-tabs"
+    id="prompt-input-doc-tab-playground"
+    value="playground"
+    aria-label="Playground"
+  />
+
+  <div className="n-doc-tabs__list" aria-label="Prompt Input documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="prompt-input-doc-tab-features">
+      Features
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="prompt-input-doc-tab-api">
+      API
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="prompt-input-doc-tab-theming">
+      Theming
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="prompt-input-doc-tab-playground">
+      Playground
+    </label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NPromptInput } from '@neuralangular/angular-ui';
+```
+
+### Basic
+
+Listen to `submitted` to send the prompt.
+
+<Canvas of={PromptInputStories.Basic} layout="padded" sourceState="shown" />
+
+### States
+
+`loading` blocks sending while a response is in progress.
+
+<Canvas of={PromptInputStories.States} layout="padded" sourceState="hidden" />
+
+### Behavior and accessibility
+
+- Ctrl+Enter or Cmd+Enter sends the prompt. Enter adds a line.
+- Sending does not clear the field, so the text is still there if the request fails. Clear the value when the app accepts it.
+- An empty prompt cannot be sent.
+- It works with Angular forms. Without `label`, the placeholder is the accessible name.
+- Use the `nPromptActions`, `nPromptTrailing` and `nPromptMeta` attributes to add your own controls.
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Inputs and outputs of `NPromptInput`.
+
+<ArgTypes of={PromptInputStories} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+### CSS Classes
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Class</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>.n-prompt-input__surface</code></td>
+        <td>Field and footer.</td>
+      </tr>
+      <tr>
+        <td><code>.n-prompt-input__control</code></td>
+        <td>Text area.</td>
+      </tr>
+      <tr>
+        <td><code>.n-prompt-input__submit</code></td>
+        <td>Send button.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+### Design Tokens
+
+Public tokens that the styles read, with the first place where each one is used.
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Token</th>
+        <th>Property</th>
+        <th>Selector</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>--n-ai-glow</code></td>
+        <td><code>box-shadow</code></td>
+        <td><code>.n-prompt-input--gradient .n-prompt-input__surface</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-border-1</code></td>
+        <td><code>border</code></td>
+        <td><code>.n-prompt-input__clear</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-color-primary</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-prompt-input__clear:hover:not(:disabled)</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-color-primary-bright</code></td>
+        <td><code>border-color</code></td>
+        <td><code>.n-prompt-input__surface:focus-within</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-elevation-1</code></td>
+        <td><code>box-shadow</code></td>
+        <td><code>.n-prompt-input__surface</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-elevation-2</code></td>
+        <td><code>box-shadow</code></td>
+        <td><code>.n-prompt-input--gradient .n-prompt-input__surface</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-field-border-focus</code></td>
+        <td><code>border-color</code></td>
+        <td><code>.n-prompt-input__clear:hover:not(:disabled)</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-focus-ring</code></td>
+        <td><code>box-shadow</code></td>
+        <td><code>.n-prompt-input__surface:focus-within</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-body</code></td>
+        <td><code>font-family</code></td>
+        <td><code>.n-prompt-input__control</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-mono</code></td>
+        <td><code>font-family</code></td>
+        <td><code>.n-prompt-input__counter</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-size-11</code></td>
+        <td><code>font-size</code></td>
+        <td><code>.n-prompt-input__counter</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-size-12</code></td>
+        <td><code>font-size</code></td>
+        <td><code>.n-prompt-input__clear</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-size-13</code></td>
+        <td><code>font-size</code></td>
+        <td><code>.n-prompt-input__label</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-size-14</code></td>
+        <td><code>font-size</code></td>
+        <td><code>.n-prompt-input--md .n-prompt-input__control</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-size-15</code></td>
+        <td><code>font-size</code></td>
+        <td><code>.n-prompt-input--lg .n-prompt-input__control</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-weight-semibold</code></td>
+        <td><code>font-weight</code></td>
+        <td><code>.n-prompt-input__label</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-glow-primary-md</code></td>
+        <td><code>box-shadow</code></td>
+        <td><code>.n-prompt-input__submit:hover:not(:disabled)</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-glow-primary-sm</code></td>
+        <td><code>box-shadow</code></td>
+        <td><code>.n-prompt-input__submit</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-gradient-border</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-prompt-input--gradient .n-prompt-input__surface</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-gradient-primary-secondary</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-prompt-input__submit</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-prompt-bg</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-prompt-input__surface</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-prompt-border</code></td>
+        <td><code>border</code></td>
+        <td><code>.n-prompt-input__surface</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-prompt-max-rows</code></td>
+        <td><code>max-height</code></td>
+        <td><code>.n-prompt-input__control</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-prompt-min-rows</code></td>
+        <td><code>min-height</code></td>
+        <td><code>.n-prompt-input__control</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-radius-2xl</code></td>
+        <td><code>border-radius</code></td>
+        <td><code>.n-prompt-input__surface</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-radius-full</code></td>
+        <td><code>border-radius</code></td>
+        <td><code>.n-prompt-input__clear</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-3</code></td>
+        <td><code>gap</code></td>
+        <td><code>.n-prompt-input</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-4</code></td>
+        <td><code>max-height</code></td>
+        <td><code>.n-prompt-input__control</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-1</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-prompt-input__label</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-2</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-prompt-input__clear</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-3</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-prompt-input__control::placeholder</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-touch-target</code></td>
+        <td><code>min-height</code></td>
+        <td><code>.n-prompt-input__clear</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-transition-fast</code></td>
+        <td><code>transition</code></td>
+        <td><code>.n-prompt-input__surface</code></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+Change the controls to see the component update.
+
+<Canvas of={PromptInputStories.Playground} layout="padded" sourceState="hidden" />
+<Controls of={PromptInputStories.Playground} />
+
+  </section>
+</div>

@@ -21,6 +21,11 @@ import {
   DEFAULT_LOD_THRESHOLDS,
   normalizeRect,
   type NFlowCollabAdapter,
+  type NFlowCodeExecutionResult,
+  type NFlowCodeModuleVersion,
+  type NFlowCodeNodeData,
+  type NFlowCodeRunner,
+  type NFlowCodeTestSuiteResult,
   type NFlowConnection,
   type NFlowConnectionDropEvent,
   type NFlowDefaultEdgeOptions,
@@ -34,6 +39,9 @@ import {
   type NFlowFitViewOptions,
   type NFlowGraphDiff,
   type NFlowHandleType,
+  type NFlowHttpRequestPreview,
+  type NFlowIntegrationExecutionResult,
+  type NFlowIntegrationHost,
   type NFlowLayoutOptions,
   type NFlowLodThresholds,
   type NFlowMermaidExportOptions,
@@ -393,6 +401,81 @@ export class NFlowComponent {
   readonly graphDiff = this.store.graphDiff;
   readonly remotePeers = this.store.remotePeers;
   readonly savedSubflows = this.store.savedSubflows;
+  readonly deduplicationLog = this.store.deduplicationLog;
+  readonly codeModules = this.store.codeModules;
+  readonly codeTestResults = this.store.codeTestResults;
+
+  publishCodeModule(module: NFlowCodeModuleVersion): NFlowCodeModuleVersion {
+    return this.store.publishCodeModule(module);
+  }
+
+  pinCodeModuleVersion(
+    moduleId: string,
+    version: string,
+  ): NFlowCodeModuleVersion | null {
+    return this.store.pinCodeModuleVersion(moduleId, version);
+  }
+
+  getCodeModule(
+    moduleId: string,
+    version?: string,
+  ): NFlowCodeModuleVersion | null {
+    return this.store.getCodeModule(moduleId, version);
+  }
+
+  listCodeModuleVersions(moduleId: string): NFlowCodeModuleVersion[] {
+    return this.store.listCodeModuleVersions(moduleId);
+  }
+
+  runCodeNodeTests(
+    nodeId: string,
+    runner: NFlowCodeRunner,
+  ): Promise<NFlowCodeTestSuiteResult | null> {
+    return this.store.runCodeNodeTests(nodeId, runner);
+  }
+
+  runCodeNode(
+    nodeId: string,
+    input: Record<string, unknown>,
+    runner: NFlowCodeRunner,
+  ): Promise<NFlowCodeExecutionResult | null> {
+    return this.store.runCodeNode(nodeId, input, runner);
+  }
+
+  reuseCodeModuleInFlow(
+    moduleId: string,
+    version?: string,
+    position?: NFlowPoint,
+    nodeId?: string,
+  ): NFlowNode<NFlowCodeNodeData> | null {
+    return this.store.reuseCodeModuleInFlow(moduleId, version, position, nodeId);
+  }
+
+  resetDeduplicationStore(): void {
+    this.store.resetDeduplicationStore();
+  }
+
+  previewIntegrationNode(
+    nodeId: string,
+    samplePayload?: unknown,
+  ): NFlowHttpRequestPreview | null {
+    return this.store.previewIntegrationNode(nodeId, samplePayload);
+  }
+
+  runTriggerIntegrationFlow(
+    triggerNodeId: string,
+    incomingPayload: Record<string, unknown>,
+    host: NFlowIntegrationHost,
+  ): Promise<{
+    runId: string;
+    results: Array<{ nodeId: string; result: NFlowIntegrationExecutionResult }>;
+  }> {
+    return this.store.runTriggerIntegrationFlow(
+      triggerNodeId,
+      incomingPayload,
+      host,
+    );
+  }
 
   setNodePinned(nodeId: string, pinned: boolean): void {
     this.store.setNodePinned(nodeId, pinned);

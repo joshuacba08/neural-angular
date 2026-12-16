@@ -1,0 +1,225 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as BlockUIStories from './block-ui.stories';
+
+<Meta of={BlockUIStories} />
+
+# Block UI
+
+`NBlockUI` covers its content and blocks it while work completes.
+
+<div className="n-doc-tabs">
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="block-ui-doc-tabs"
+    id="block-ui-doc-tab-features"
+    value="features"
+    aria-label="Features"
+    defaultChecked
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="block-ui-doc-tabs"
+    id="block-ui-doc-tab-api"
+    value="api"
+    aria-label="API"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="block-ui-doc-tabs"
+    id="block-ui-doc-tab-theming"
+    value="theming"
+    aria-label="Theming"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="block-ui-doc-tabs"
+    id="block-ui-doc-tab-playground"
+    value="playground"
+    aria-label="Playground"
+  />
+
+  <div className="n-doc-tabs__list" aria-label="Block UI documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="block-ui-doc-tab-features">
+      Features
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="block-ui-doc-tab-api">
+      API
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="block-ui-doc-tab-theming">
+      Theming
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="block-ui-doc-tab-playground">
+      Playground
+    </label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NBlockUI } from '@neuralangular/angular-ui';
+```
+
+### Basic
+
+Wrap the area and set `blocked`. `label` explains what is happening. Content with the `nBlockUICustom` attribute appears inside the mask.
+
+<Canvas of={BlockUIStories.Basic} layout="padded" sourceState="shown" />
+
+### Behavior and accessibility
+
+- Blocked content is `inert`: it cannot receive focus, clicks or keys, and screen readers skip it.
+- The mask is a `status` region. Set `label` so it also explains the wait to people who use a screen reader.
+- `fullScreen` covers the window, but only the projected content becomes inert. Wrap the whole page to block all of it.
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Inputs and outputs of `NBlockUI`.
+
+<ArgTypes of={BlockUIStories} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+### CSS Classes
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Class</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>.n-block-ui</code></td>
+        <td>Root element.</td>
+      </tr>
+      <tr>
+        <td><code>.n-block-ui__content</code></td>
+        <td>Wrapper of the projected content.</td>
+      </tr>
+      <tr>
+        <td><code>.n-block-ui__mask</code></td>
+        <td>Layer over the content.</td>
+      </tr>
+      <tr>
+        <td><code>.n-block-ui__indicator</code></td>
+        <td>Panel with the spinner and the label.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+### Design Tokens
+
+Public tokens that the styles read, with the first place where each one is used.
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Token</th>
+        <th>Property</th>
+        <th>Selector</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>--n-bg-canvas</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-block-ui__mask</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-ease-decelerate</code></td>
+        <td><code>animation</code></td>
+        <td><code>.n-block-ui__mask</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-size-13</code></td>
+        <td><code>font-size</code></td>
+        <td><code>.n-block-ui__label</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-weight-medium</code></td>
+        <td><code>font-weight</code></td>
+        <td><code>.n-block-ui__label</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-overlay-panel-bg</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-block-ui__indicator</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-overlay-panel-border</code></td>
+        <td><code>border</code></td>
+        <td><code>.n-block-ui__indicator</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-overlay-panel-shadow</code></td>
+        <td><code>box-shadow</code></td>
+        <td><code>.n-block-ui__indicator</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-radius-lg</code></td>
+        <td><code>border-radius</code></td>
+        <td><code>.n-block-ui</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-radius-xl</code></td>
+        <td><code>border-radius</code></td>
+        <td><code>.n-block-ui__indicator</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-3</code></td>
+        <td><code>gap</code></td>
+        <td><code>.n-block-ui__indicator</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-1</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-block-ui__label</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-z-modal</code></td>
+        <td><code>z-index</code></td>
+        <td><code>.n-block-ui--fullscreen .n-block-ui__mask</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-z-overlay</code></td>
+        <td><code>z-index</code></td>
+        <td><code>.n-block-ui__mask</code></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+Change the controls to see the component update.
+
+<Canvas of={BlockUIStories.Playground} layout="padded" sourceState="hidden" />
+<Controls of={BlockUIStories.Playground} />
+
+  </section>
+</div>

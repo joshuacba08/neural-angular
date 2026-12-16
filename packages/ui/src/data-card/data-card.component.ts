@@ -97,10 +97,12 @@ import type { NDataCardDensity, NDataCardItem, NDataCardVariant } from './data-c
           var(--n-gradient-border) border-box;
       }
 
-      .n-data-card--interactive:hover {
-        transform: translateY(-2px);
-        border-color: var(--n-border-3);
-        box-shadow: var(--n-elevation-2);
+      @media (hover: hover) {
+        .n-data-card--interactive:hover {
+          transform: translateY(-2px);
+          border-color: var(--n-border-3);
+          box-shadow: var(--n-elevation-2);
+        }
       }
 
       .n-data-card__header {

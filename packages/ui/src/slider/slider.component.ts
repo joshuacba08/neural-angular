@@ -14,12 +14,14 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectFieldId, NFieldMessage } from '../forms/field-parts.js';
 import type { NSliderColor } from './slider.types.js';
 
 /** Picks a number by dragging along a track. Works with Angular forms. */
 @Component({
   selector: 'n-slider',
   standalone: true,
+  imports: [NFieldMessage],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -31,6 +33,7 @@ import type { NSliderColor } from './slider.types.js';
     <div
       class="n-slider"
       [class.n-slider--disabled]="isDisabled()"
+      [class.n-slider--invalid]="!!error()"
       [attr.aria-disabled]="isDisabled() || null"
     >
       @if (label() || showValue()) {
@@ -54,11 +57,16 @@ import type { NSliderColor } from './slider.types.js';
         [value]="currentValue()"
         [disabled]="isDisabled()"
         [attr.aria-label]="label() || null"
-        [style.background]="trackGradient()"
+        [attr.aria-invalid]="error() ? 'true' : null"
+        [attr.aria-describedby]="descriptionId()"
+        [style.background-image]="trackGradient()"
         (input)="handleInput($event)"
         (blur)="onTouched()"
       />
     </div>
+    @if (descriptionId(); as id) {
+      <n-field-message [id]="id" [hint]="hint()" [error]="error()" />
+    }
   `,
   styles: [
     `
@@ -93,8 +101,12 @@ import type { NSliderColor } from './slider.types.js';
       }
 
       .n-slider__input {
+        box-sizing: border-box;
         width: 100%;
-        height: 3px;
+        /* The track stays 3px high: the padding only makes the touch area taller. */
+        height: var(--n-touch-target, 3px);
+        padding: calc((var(--n-touch-target, 3px) - 3px) / 2) 0;
+        background: transparent content-box;
         border-radius: 99px;
         appearance: none;
         -webkit-appearance: none;
@@ -117,8 +129,10 @@ import type { NSliderColor } from './slider.types.js';
         transition: transform var(--n-transition-fast);
       }
 
-      .n-slider__input::-webkit-slider-thumb:hover {
-        transform: scale(1.2);
+      @media (hover: hover) {
+        .n-slider__input::-webkit-slider-thumb:hover {
+          transform: scale(1.2);
+        }
       }
 
       /* Firefox */
@@ -132,8 +146,10 @@ import type { NSliderColor } from './slider.types.js';
         transition: transform var(--n-transition-fast);
       }
 
-      .n-slider__input::-moz-range-thumb:hover {
-        transform: scale(1.2);
+      @media (hover: hover) {
+        .n-slider__input::-moz-range-thumb:hover {
+          transform: scale(1.2);
+        }
       }
 
       .n-slider--disabled {
@@ -143,12 +159,39 @@ import type { NSliderColor } from './slider.types.js';
       .n-slider--disabled .n-slider__input {
         cursor: not-allowed;
       }
+
+      .n-slider--invalid .n-slider__value {
+        color: var(--n-color-danger);
+      }
+
+      /* Each engine ignores the whole rule if it contains the other selector. */
+      .n-slider--invalid .n-slider__input::-webkit-slider-thumb {
+        box-shadow: 0 0 0 2px var(--n-color-danger);
+      }
+
+      .n-slider--invalid .n-slider__input::-moz-range-thumb {
+        box-shadow: 0 0 0 2px var(--n-color-danger);
+      }
+
+      .n-slider__input:focus-visible::-webkit-slider-thumb {
+        outline: 2px solid var(--n-color-primary);
+        outline-offset: 3px;
+      }
+
+      .n-slider__input:focus-visible::-moz-range-thumb {
+        outline: 2px solid var(--n-color-primary);
+        outline-offset: 3px;
+      }
     `,
   ],
 })
 export class NSlider implements ControlValueAccessor {
   /** Visible slider label. */
   readonly label = input<string | undefined>(undefined);
+  /** Help text below the field. */
+  readonly hint = input<string | undefined>(undefined);
+  /** Error message. Replaces the hint and marks the field as invalid. */
+  readonly error = input<string | undefined>(undefined);
   /** Current numeric value. */
   readonly value = input(0, { transform: numberAttribute });
   /** Lowest value. */
@@ -167,6 +210,10 @@ export class NSlider implements ControlValueAccessor {
   /** Emitted with the new value when the user changes it. */
   readonly valueChange = output<number>();
 
+  private readonly messageId = `${injectFieldId('slider')}-message`;
+  protected readonly descriptionId = computed(() =>
+    this.error() || this.hint() ? this.messageId : null,
+  );
   private readonly nativeInput =
     viewChild<ElementRef<HTMLInputElement>>('nativeInput');
   private readonly renderer = inject(Renderer2);

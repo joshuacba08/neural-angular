@@ -7,16 +7,20 @@ import {
   signal,
 } from '@angular/core';
 
+import { CdkTrapFocus } from '@angular/cdk/a11y';
+
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type {
   NGalleryItem,
   NGalleryThumbnailPosition,
 } from './gallery.types.js';
 
+/** Image viewer with thumbnails, captions, zoom and a full-size view. */
 @Component({
   selector: 'n-gallery',
   standalone: true,
-  imports: [NIcon],
+  imports: [CdkTrapFocus, NIcon],
   template: `
     <div
       class="n-gallery"
@@ -48,7 +52,7 @@ import type {
                 <button
                   type="button"
                   class="n-gallery__tool-btn"
-                  aria-label="Toggle zoom"
+                  [attr.aria-label]="t.toggleZoom"
                   (click)="cycleZoom()"
                 >
                   {{ zoom() }}×
@@ -58,7 +62,7 @@ import type {
                 <button
                   type="button"
                   class="n-gallery__tool-btn"
-                  aria-label="Open fullscreen lightbox"
+                  [attr.aria-label]="t.openFullscreen"
                   (click)="lightboxOpen.set(true)"
                 >
                   <n-icon name="external-link" size="xs" aria-hidden="true" />
@@ -71,7 +75,7 @@ import type {
             <button
               type="button"
               class="n-gallery__nav n-gallery__nav--prev"
-              aria-label="Previous image"
+              [attr.aria-label]="t.previousImage"
               [disabled]="!circular() && activeIndex() <= 0"
               (click)="prev()"
             >
@@ -80,7 +84,7 @@ import type {
             <button
               type="button"
               class="n-gallery__nav n-gallery__nav--next"
-              aria-label="Next image"
+              [attr.aria-label]="t.nextImage"
               [disabled]="!circular() && activeIndex() >= items().length - 1"
               (click)="next()"
             >
@@ -102,7 +106,7 @@ import type {
       </div>
 
       @if (showThumbnails() && items().length > 1) {
-        <div class="n-gallery__thumbs" role="tablist" aria-label="Gallery thumbnails">
+        <div class="n-gallery__thumbs" role="tablist" [attr.aria-label]="t.thumbnails">
           @for (item of items(); track item.src + '-' + $index) {
             <button
               type="button"
@@ -110,7 +114,7 @@ import type {
               class="n-gallery__thumb"
               [class.n-gallery__thumb--active]="$index === activeIndex()"
               [attr.aria-selected]="$index === activeIndex()"
-              [attr.aria-label]="'View ' + (item.title || item.alt)"
+              [attr.aria-label]="t.viewImage(item.title || item.alt)"
               (click)="selectIndex($index)"
             >
               <img [src]="item.thumbnailSrc || item.src" [alt]="item.alt" />
@@ -128,11 +132,16 @@ import type {
         [attr.aria-label]="item.title || item.alt"
         (click)="lightboxOpen.set(false)"
       >
-        <div class="n-gallery__lightbox-inner" (click)="$event.stopPropagation()">
+        <div
+          class="n-gallery__lightbox-inner"
+          cdkTrapFocus
+          cdkTrapFocusAutoCapture
+          (click)="$event.stopPropagation()"
+        >
           <button
             type="button"
             class="n-gallery__lb-close"
-            aria-label="Close fullscreen preview"
+            [attr.aria-label]="t.closeFullscreen"
             (click)="lightboxOpen.set(false)"
           >
             <n-icon name="x" size="sm" aria-hidden="true" />
@@ -233,11 +242,14 @@ import type {
         justify-content: center;
         cursor: pointer;
         transition: border-color 140ms ease, background 140ms ease;
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-gallery__tool-btn:hover {
-        border-color: var(--n-color-primary);
-        background: rgba(123, 92, 246, 0.32);
+      @media (hover: hover) {
+        .n-gallery__tool-btn:hover {
+          border-color: var(--n-color-primary);
+          background: rgba(123, 92, 246, 0.32);
+        }
       }
 
       .n-gallery__nav {
@@ -255,6 +267,8 @@ import type {
         justify-content: center;
         cursor: pointer;
         backdrop-filter: blur(8px);
+        min-width: var(--n-touch-target, auto);
+        min-height: var(--n-touch-target, auto);
       }
 
       .n-gallery__nav:disabled {
@@ -318,10 +332,16 @@ import type {
         transition: opacity 140ms ease, border-color 140ms ease;
       }
 
-      .n-gallery__thumb:hover,
       .n-gallery__thumb--active {
         opacity: 1;
         border-color: var(--n-color-primary);
+      }
+
+      @media (hover: hover) {
+        .n-gallery__thumb:hover {
+          opacity: 1;
+          border-color: var(--n-color-primary);
+        }
       }
 
       .n-gallery__thumb img {
@@ -340,13 +360,14 @@ import type {
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 24px;
+        padding: max(24px, var(--n-safe-top)) max(24px, var(--n-safe-right))
+          max(24px, var(--n-safe-bottom)) max(24px, var(--n-safe-left));
       }
 
       .n-gallery__lightbox-inner {
         position: relative;
         max-width: min(92vw, 1080px);
-        max-height: 90vh;
+        max-height: 90dvh;
         display: flex;
         flex-direction: column;
         gap: 10px;
@@ -354,7 +375,7 @@ import type {
 
       .n-gallery__lb-img {
         max-width: 100%;
-        max-height: 80vh;
+        max-height: 80dvh;
         border-radius: var(--n-radius-lg);
         border: 1px solid var(--n-border-2);
         object-fit: contain;
@@ -374,6 +395,8 @@ import type {
         align-items: center;
         justify-content: center;
         cursor: pointer;
+        min-width: var(--n-touch-target, auto);
+        min-height: var(--n-touch-target, auto);
       }
 
       .n-gallery__lb-caption {
@@ -385,15 +408,25 @@ import type {
   ],
 })
 export class NGallery {
+  protected readonly t = injectNeuralMessages();
+  /** Images to show, with their alternative text and optional caption. */
   readonly items = input<ReadonlyArray<NGalleryItem>>([]);
+  /** Side of the image where the thumbnails appear. */
   readonly thumbnailsPosition = input<NGalleryThumbnailPosition>('bottom');
+  /** Shows the thumbnails when there is more than one image. */
   readonly showThumbnails = input(true);
+  /** Shows the previous and next buttons when there is more than one image. */
   readonly showItemNavigators = input(true);
+  /** Shows the title and description of the image. */
   readonly showCaption = input(true);
+  /** Continues from the last image to the first, and the other way round. */
   readonly circular = input(true);
+  /** Shows the zoom button. */
   readonly zoomable = input(true);
+  /** Shows the button that opens the image over the page. */
   readonly fullscreenCapable = input(true);
 
+  /** Index of the image shown. */
   readonly activeIndex = model(0);
 
   protected readonly zoom = signal<1 | 1.5 | 2>(1);

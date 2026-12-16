@@ -1,0 +1,248 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as MediaPreviewStories from './media-preview.stories';
+
+<Meta of={MediaPreviewStories} />
+
+# Media Preview
+
+`NMediaPreview` shows an image, a video, an audio file or a placeholder for other files.
+
+<div className="n-doc-tabs">
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="media-preview-doc-tabs"
+    id="media-preview-doc-tab-features"
+    value="features"
+    aria-label="Features"
+    defaultChecked
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="media-preview-doc-tabs"
+    id="media-preview-doc-tab-api"
+    value="api"
+    aria-label="API"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="media-preview-doc-tabs"
+    id="media-preview-doc-tab-theming"
+    value="theming"
+    aria-label="Theming"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="media-preview-doc-tabs"
+    id="media-preview-doc-tab-playground"
+    value="playground"
+    aria-label="Playground"
+  />
+
+  <div className="n-doc-tabs__list" aria-label="Media Preview documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="media-preview-doc-tab-features">
+      Features
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="media-preview-doc-tab-api">
+      API
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="media-preview-doc-tab-theming">
+      Theming
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="media-preview-doc-tab-playground">
+      Playground
+    </label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NMediaPreview } from '@neuralangular/angular-ui';
+```
+
+### Image
+
+Describe the image with `alt`. Without it, the component uses `title`.
+
+<Canvas of={MediaPreviewStories.Image} layout="padded" sourceState="shown" />
+
+### Audio
+
+Use `ratio="auto"` so the frame adapts to the player.
+
+<Canvas of={MediaPreviewStories.Audio} layout="padded" sourceState="hidden" />
+
+### Empty
+
+Without `src`, the component shows `emptyTitle` and `emptyDescription`.
+
+<Canvas of={MediaPreviewStories.Empty} layout="padded" sourceState="hidden" />
+
+### Behavior and accessibility
+
+- `kind="auto"` detects the type from the extension in `src`. Set `kind` for `blob:` URLs and addresses without an extension.
+- Videos and audio use the native controls of the browser. The component does not add captions.
+- Browsers usually block `autoplay` unless the video is muted.
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Inputs and outputs of `NMediaPreview`.
+
+<ArgTypes of={MediaPreviewStories} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+### CSS Classes
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Class</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>.n-media-preview</code></td>
+        <td>Root element.</td>
+      </tr>
+      <tr>
+        <td><code>.n-media-preview__stage</code></td>
+        <td>Frame with the media.</td>
+      </tr>
+      <tr>
+        <td><code>.n-media-preview__caption</code></td>
+        <td>Title and description.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+### Design Tokens
+
+Public tokens that the styles read, with the first place where each one is used.
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Token</th>
+        <th>Property</th>
+        <th>Selector</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>--n-border-2</code></td>
+        <td><code>border</code></td>
+        <td><code>.n-media-preview__audio-icon</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-color-primary</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-media-preview__audio-icon</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-color-primary-bright</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-media-preview__audio-icon</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-color-secondary</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-media-preview__stage</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-size-13</code></td>
+        <td><code>font-size</code></td>
+        <td><code>.n-media-preview__file span</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-size-14</code></td>
+        <td><code>font-size</code></td>
+        <td><code>.n-media-preview__file strong</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-media-preview-bg</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-media-preview__stage</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-media-preview-border</code></td>
+        <td><code>border</code></td>
+        <td><code>.n-media-preview__stage</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-radius-2xl</code></td>
+        <td><code>border-radius</code></td>
+        <td><code>.n-media-preview__stage</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-1</code></td>
+        <td><code>gap</code></td>
+        <td><code>.n-media-preview__caption</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-3</code></td>
+        <td><code>gap</code></td>
+        <td><code>.n-media-preview</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-4</code></td>
+        <td><code>gap</code></td>
+        <td><code>.n-media-preview__audio</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-6</code></td>
+        <td><code>padding</code></td>
+        <td><code>.n-media-preview__audio</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-surface-2</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-media-preview__audio-icon</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-1</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-media-preview__file strong</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-2</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-media-preview__file span</code></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+Change the controls to see the component update.
+
+<Canvas of={MediaPreviewStories.Playground} layout="padded" sourceState="hidden" />
+<Controls of={MediaPreviewStories.Playground} />
+
+  </section>
+</div>

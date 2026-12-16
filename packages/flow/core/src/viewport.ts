@@ -84,9 +84,11 @@ export function snapPositionToGrid(
 }
 
 export function getNodeDimensions(
-  node: Pick<NFlowNode, 'id' | 'width' | 'height'>,
+  node: Pick<NFlowNode, 'id' | 'width' | 'height' | 'type'>,
   measured?: ReadonlyMap<string, NFlowDimensions>,
-  fallback: NFlowDimensions = DEFAULT_NODE_DIMENSIONS,
+  fallback: NFlowDimensions = node.type === 'shape'
+    ? { width: 200, height: 180 }
+    : DEFAULT_NODE_DIMENSIONS,
 ): NFlowDimensions {
   const m = measured?.get(node.id);
   return {

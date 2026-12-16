@@ -25,6 +25,9 @@ const componentRows = [
   { selector: '<n-flow-quick-add>', symbol: 'NFlowQuickAddComponent', role: 'Searchable Blueprint Command Palette (Ctrl+K / Drop-to-Add) with keyboard navigation and automatic wire connection.' },
   { selector: '<n-flow-presence-layer>', symbol: 'NFlowPresenceLayerComponent', role: 'Multiplayer presence overlay rendering live remote collaborator cursors inside the flow viewport.' },
   { selector: '<n-flow-subflow-node>', symbol: 'NFlowSubflowNodeComponent', role: 'Reusable subflow instance node displaying named input/output handles, internal node count, Reuse Copy, and Unpack actions.' },
+  { selector: '<n-flow-trigger-node>', symbol: 'NFlowTriggerNodeComponent', role: 'Workflow trigger node supporting schedule, webhook, and event sources with deduplication key path display.' },
+  { selector: '<n-flow-http-node>', symbol: 'NFlowHttpNodeComponent', role: 'HTTP API integration node displaying method, URL, named credential reference, field mapping count, and retry/dedup metadata.' },
+  { selector: '<n-flow-code-node>', symbol: 'NFlowCodeNodeComponent', role: 'Executable JS/TS code node displaying version, pinned lock indicator, sandbox limits, typed I/O handles, and fixture test summary.' },
   { selector: 'ng-template[nFlowNodeTemplate]', symbol: 'NFlowNodeTemplateDirective', role: 'Inline custom node template directive matching a node type or wildcard *.' },
 ];
 
@@ -126,6 +129,8 @@ const inputRows = [
       <li><strong>Execution, Replay &amp; Diff</strong>: <code>startExecutionTrace</code>, <code>recordExecutionEvent</code>, <code>loadExecutionTrace</code>, <code>seekExecutionStep</code>, <code>exitReplay</code>, <code>clearExecution</code>, <code>inspectNode</code>, <code>inspectEdge</code>, <code>compareWithSnapshot</code>, <code>clearGraphDiff</code>.</li>
       <li><strong>Collab, Export, Quick-Add &amp; A11y</strong>: <code>connectCollab</code>, <code>disconnectCollab</code>, <code>openQuickAdd</code>, <code>exportMermaid</code>, <code>importMermaid</code>, <code>exportSvg</code>, <code>exportJsonSchema</code>, <code>focusNextNode</code>, <code>focusDirectionalNode</code>, <code>nudgeSelectedNodes</code>.</li>
       <li><strong>Visual Editing &amp; Reusable Subflows</strong>: <code>insertNodeOnEdge</code>, <code>deleteNodesAndReconnect</code>, <code>deleteSelectedAndReconnect</code>, <code>setNodePinned</code>, <code>togglePinNode</code>, <code>rearrangeBranch</code>, <code>extractSubflow</code>, <code>instantiateSavedSubflow</code>, <code>expandSubflowInstance</code>, <code>savedSubflows()</code>.</li>
+      <li><strong>Triggers &amp; Integrations</strong>: <code>previewIntegrationNode</code>, <code>runTriggerIntegrationFlow</code>, <code>resetDeduplicationStore</code>, <code>deduplicationLog()</code>.</li>
+      <li><strong>Executable Code Nodes</strong>: <code>publishCodeModule</code>, <code>pinCodeModuleVersion</code>, <code>getCodeModule</code>, <code>listCodeModuleVersions</code>, <code>runCodeNodeTests</code>, <code>runCodeNode</code>, <code>reuseCodeModuleInFlow</code>, <code>codeModules()</code>, <code>codeTestResults()</code>.</li>
     </ul>
   </section>
 
@@ -152,7 +157,14 @@ const inputRows = [
       <code>createInMemoryCollabBus</code>, <code>getKeyboardSelectionCycle</code>,{' '}
       <code>findDirectionalNeighborNode</code>, <code>insertNodeOnEdge</code>,{' '}
       <code>deleteNodesAndReconnect</code>, <code>rearrangeBranchPreservingPinned</code>,{' '}
-      <code>extractSubflowFromSelection</code>, and <code>instantiateSubflow</code>.
+      <code>extractSubflowFromSelection</code>, <code>instantiateSubflow</code>,{' '}
+      <code>getValueByPath</code>, <code>setValueByPath</code>, <code>evaluateFieldMappings</code>,{' '}
+      <code>redactCredentialHeaders</code>, <code>previewHttpIntegrationRequest</code>,{' '}
+      <code>createInMemoryDeduplicationStore</code>, <code>executeIntegrationStep</code>,{' '}
+      <code>computeModuleChecksum</code>, <code>validateCodePayloadAgainstSchema</code>,{' '}
+      <code>createCodeModuleRegistry</code>, <code>createGuardedCodeRunner</code>,{' '}
+      <code>runCodeModuleWithValidation</code>, <code>runCodeModuleTests</code>, and{' '}
+      <code>createCodeNodeFromModule</code>.
     </p>
   </section>
 </DocPageLayout>

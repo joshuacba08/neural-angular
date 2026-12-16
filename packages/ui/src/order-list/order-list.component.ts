@@ -1,14 +1,15 @@
 import {
   Component,
+  computed,
   ContentChild,
   Directive,
-  TemplateRef,
-  computed,
   forwardRef,
+  inject,
   input,
   model,
   output,
   signal,
+  TemplateRef,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -30,7 +31,8 @@ import { NIcon } from '../icon/icon.component.js';
   standalone: true,
 })
 export class NOrderListItemTemplate {
-  constructor(public readonly templateRef: TemplateRef<any>) {}
+  /** The template itself. */
+  readonly templateRef = inject<TemplateRef<any>>(TemplateRef);
 }
 
 /**
@@ -232,12 +234,16 @@ export class NOrderListItemTemplate {
         justify-content: center;
         cursor: pointer;
         transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+        min-width: var(--n-touch-target, auto);
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-order-list__btn:hover:not(:disabled) {
-        background: rgba(66, 133, 244, 0.14);
-        border-color: var(--n-color-primary);
-        color: var(--n-text-1);
+      @media (hover: hover) {
+        .n-order-list__btn:hover:not(:disabled) {
+          background: rgba(66, 133, 244, 0.14);
+          border-color: var(--n-color-primary);
+          color: var(--n-text-1);
+        }
       }
 
       .n-order-list__btn:disabled {
@@ -351,11 +357,15 @@ export class NOrderListItemTemplate {
         cursor: pointer;
         user-select: none;
         transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+        min-height: var(--n-touch-target, auto);
+        box-sizing: border-box;
       }
 
-      .n-order-list__item:hover {
-        background: rgba(66, 133, 244, 0.08);
-        color: var(--n-text-1);
+      @media (hover: hover) {
+        .n-order-list__item:hover {
+          background: rgba(66, 133, 244, 0.08);
+          color: var(--n-text-1);
+        }
       }
 
       .n-order-list__item:focus-visible {

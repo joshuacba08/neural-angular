@@ -168,12 +168,13 @@ import type { NPaginatorState } from './paginator.types.js';
 
       .n-paginator__controls {
         display: inline-flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 4px;
       }
 
       .n-paginator__btn {
-        min-width: 32px;
+        min-width: var(--n-touch-target, 32px);
         height: 32px;
         padding: 0 8px;
         border-radius: var(--n-radius-sm);
@@ -188,6 +189,7 @@ import type { NPaginatorState } from './paginator.types.js';
         justify-content: center;
         cursor: pointer;
         transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+        min-height: var(--n-touch-target, auto);
       }
 
       .n-paginator--compact .n-paginator__btn {
@@ -196,10 +198,12 @@ import type { NPaginatorState } from './paginator.types.js';
         font-size: 12px;
       }
 
-      .n-paginator__btn:hover:not(:disabled) {
-        background: rgb(var(--n-ink) / 0.06);
-        color: var(--n-text-1);
-        border-color: var(--n-border-1);
+      @media (hover: hover) {
+        .n-paginator__btn:hover:not(:disabled) {
+          background: rgb(var(--n-ink) / 0.06);
+          color: var(--n-text-1);
+          border-color: var(--n-border-1);
+        }
       }
 
       .n-paginator__btn:focus-visible {
@@ -222,9 +226,11 @@ import type { NPaginatorState } from './paginator.types.js';
         border-color: transparent;
       }
 
-      .n-paginator__page--active:hover:not(:disabled) {
-        color: #fff;
-        filter: brightness(1.08);
+      @media (hover: hover) {
+        .n-paginator__page--active:hover:not(:disabled) {
+          color: #fff;
+          filter: brightness(1.08);
+        }
       }
 
       .n-paginator__ellipsis {
@@ -259,6 +265,7 @@ import type { NPaginatorState } from './paginator.types.js';
       .n-paginator__select,
       .n-paginator__jump-input {
         height: 30px;
+        min-height: var(--n-touch-target, auto);
         padding: 0 8px;
         border-radius: var(--n-radius-sm);
         border: 1px solid var(--n-field-border);
@@ -358,7 +365,7 @@ export class NPaginator {
 
     const half = Math.floor(windowSize / 2);
     let start = Math.max(1, current - half);
-    let end = Math.min(total - 2, start + windowSize - 1);
+    const end = Math.min(total - 2, start + windowSize - 1);
     start = Math.max(1, end - windowSize + 1);
 
     const tokens: Array<number | 'ellipsis'> = [0];

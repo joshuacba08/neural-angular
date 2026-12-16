@@ -4,6 +4,7 @@ import {
   inject,
   Injector,
   input,
+  OnInit,
   output,
   signal,
 } from '@angular/core';
@@ -207,12 +208,19 @@ import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
         transition:
           background-color var(--n-transition-fast),
           color var(--n-transition-fast);
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-mega-menu__trigger:hover:not(:disabled),
       .n-mega-menu__trigger--open {
         background: rgb(var(--n-ink) / 0.055);
         color: var(--n-text-1);
+      }
+
+      @media (hover: hover) {
+        .n-mega-menu__trigger:hover:not(:disabled) {
+          background: rgb(var(--n-ink) / 0.055);
+          color: var(--n-text-1);
+        }
       }
 
       .n-mega-menu__caret {
@@ -282,17 +290,24 @@ import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
         transition:
           background-color var(--n-transition-fast),
           color var(--n-transition-fast);
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-mega-menu__link:hover:not(:disabled),
       .n-mega-menu__link:focus-visible {
         background: rgb(var(--n-ink) / 0.055);
         color: var(--n-text-1);
       }
+
+      @media (hover: hover) {
+        .n-mega-menu__link:hover:not(:disabled) {
+          background: rgb(var(--n-ink) / 0.055);
+          color: var(--n-text-1);
+        }
+      }
     `,
   ],
 })
-export class NMegaMenu {
+export class NMegaMenu implements OnInit {
   protected readonly t = injectNeuralMessages();
   /** Root triggers with multi-column { label, items } grids. */
   readonly model = input<readonly NMegaMenuItem[]>([]);

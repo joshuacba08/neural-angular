@@ -9,6 +9,7 @@ const AUDIO =
 
 const meta: Meta<NMediaPreview> = {
   title: 'Media/Media Preview',
+  tags: ['!autodocs'],
   component: NMediaPreview,
   decorators: [moduleMetadata({ imports: [NMediaPreview] })],
   args: { kind: 'image', title: 'Frame 0240' },
@@ -42,3 +43,5 @@ export const Empty: Story = {
     `,
   }),
 };
+
+export const Playground: Story = {};

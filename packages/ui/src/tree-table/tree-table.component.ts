@@ -1,14 +1,16 @@
 import {
   Component,
+  computed,
   ContentChildren,
   Directive,
-  QueryList,
-  TemplateRef,
-  computed,
+  inject,
   input,
   model,
+  OnInit,
   output,
+  QueryList,
   signal,
+  TemplateRef,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
@@ -35,7 +37,8 @@ interface FlatTreeRow<T> {
 export class NTreeTableCellTemplate {
   /** Key of the column. */
   readonly field = input.required<string>({ alias: 'nTreeTableCell' });
-  constructor(public readonly templateRef: TemplateRef<any>) {}
+  /** The template itself. */
+  readonly templateRef = inject<TemplateRef<any>>(TemplateRef);
 }
 
 /**
@@ -325,11 +328,14 @@ export class NTreeTableCellTemplate {
         font-size: 12px;
         cursor: pointer;
         transition: background 120ms ease, color 120ms ease;
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-tree-table__tool-btn:hover {
-        background: rgb(var(--n-ink) / 0.06);
-        color: var(--n-text-1);
+      @media (hover: hover) {
+        .n-tree-table__tool-btn:hover {
+          background: rgb(var(--n-ink) / 0.06);
+          color: var(--n-text-1);
+        }
       }
 
       .n-tree-table__scroll {
@@ -366,8 +372,10 @@ export class NTreeTableCellTemplate {
         user-select: none;
       }
 
-      .n-tree-table__th--sortable:hover {
-        color: var(--n-text-1);
+      @media (hover: hover) {
+        .n-tree-table__th--sortable:hover {
+          color: var(--n-text-1);
+        }
       }
 
       .n-tree-table__sort-btn {
@@ -379,6 +387,7 @@ export class NTreeTableCellTemplate {
         letter-spacing: inherit;
         text-transform: inherit;
         cursor: pointer;
+        min-height: var(--n-touch-target, auto);
       }
 
       .n-tree-table__th-inner {
@@ -407,8 +416,10 @@ export class NTreeTableCellTemplate {
         transition: background 120ms ease;
       }
 
-      tbody tr:hover {
-        background: rgba(66, 133, 244, 0.06);
+      @media (hover: hover) {
+        tbody tr:hover {
+          background: rgba(66, 133, 244, 0.06);
+        }
       }
 
       .n-tree-table__row--selected {
@@ -461,11 +472,15 @@ export class NTreeTableCellTemplate {
         cursor: pointer;
         flex-shrink: 0;
         transition: transform 140ms ease, background 120ms ease;
+        min-width: var(--n-touch-target, auto);
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-tree-table__toggle:hover {
-        background: rgb(var(--n-ink) / 0.08);
-        color: var(--n-text-1);
+      @media (hover: hover) {
+        .n-tree-table__toggle:hover {
+          background: rgb(var(--n-ink) / 0.08);
+          color: var(--n-text-1);
+        }
       }
 
       .n-tree-table__toggle--open {
@@ -473,7 +488,7 @@ export class NTreeTableCellTemplate {
       }
 
       .n-tree-table__spacer {
-        width: 20px;
+        width: var(--n-touch-target, 20px);
         flex-shrink: 0;
       }
 
@@ -495,7 +510,7 @@ export class NTreeTableCellTemplate {
     `,
   ],
 })
-export class NTreeTable<T extends Record<string, any> = Record<string, any>> {
+export class NTreeTable<T extends Record<string, any> = Record<string, any>> implements OnInit {
   protected readonly t = injectNeuralMessages();
   /** Nested row nodes with unique keys. */
   readonly value = input<NTreeTableNode<T>[]>([]);

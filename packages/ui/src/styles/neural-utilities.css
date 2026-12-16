@@ -30,16 +30,18 @@
   pointer-events: none;
 }
 
-.nn-card:hover::before {
-  opacity: 1;
-}
+@media (hover: hover) {
+  .nn-card:hover::before {
+    opacity: 1;
+  }
 
-.nn-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--nn-elev-3), var(--nn-glow-g-sm);
-  background:
-    linear-gradient(var(--nn-surface-2), var(--nn-surface-2)) padding-box,
-    var(--nn-border-grad) border-box;
+  .nn-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--nn-elev-3), var(--nn-glow-g-sm);
+    background:
+      linear-gradient(var(--nn-surface-2), var(--nn-surface-2)) padding-box,
+      var(--nn-border-grad) border-box;
+  }
 }
 
 /* Card Variants */
@@ -50,11 +52,13 @@
     var(--nn-border-grad-b) border-box;
 }
 
-.nn-card--blue:hover,
-.nn-card.bv:hover {
-  background:
-    linear-gradient(var(--nn-surface-2), var(--nn-surface-2)) padding-box,
-    var(--nn-border-grad-b) border-box;
+@media (hover: hover) {
+  .nn-card--blue:hover,
+  .nn-card.bv:hover {
+    background:
+      linear-gradient(var(--nn-surface-2), var(--nn-surface-2)) padding-box,
+      var(--nn-border-grad-b) border-box;
+  }
 }
 
 .nn-card--violet,
@@ -64,11 +68,13 @@
     var(--nn-border-grad-v) border-box;
 }
 
-.nn-card--violet:hover,
-.nn-card.vp:hover {
-  background:
-    linear-gradient(var(--nn-surface-2), var(--nn-surface-2)) padding-box,
-    var(--nn-border-grad-v) border-box;
+@media (hover: hover) {
+  .nn-card--violet:hover,
+  .nn-card.vp:hover {
+    background:
+      linear-gradient(var(--nn-surface-2), var(--nn-surface-2)) padding-box,
+      var(--nn-border-grad-v) border-box;
+  }
 }
 
 /* ── Elevations ── */

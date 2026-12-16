@@ -1,0 +1,262 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as AccordionStories from './accordion.stories';
+
+<Meta of={AccordionStories} />
+
+# Accordion
+
+`NAccordion` groups sections that open and close. By default, opening one section closes the others.
+
+<div className="n-doc-tabs">
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="accordion-doc-tabs"
+    id="accordion-doc-tab-features"
+    value="features"
+    aria-label="Features"
+    defaultChecked
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="accordion-doc-tabs"
+    id="accordion-doc-tab-api"
+    value="api"
+    aria-label="API"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="accordion-doc-tabs"
+    id="accordion-doc-tab-theming"
+    value="theming"
+    aria-label="Theming"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="accordion-doc-tabs"
+    id="accordion-doc-tab-playground"
+    value="playground"
+    aria-label="Playground"
+  />
+
+  <div className="n-doc-tabs__list" aria-label="Accordion documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="accordion-doc-tab-features">
+      Features
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="accordion-doc-tab-api">
+      API
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="accordion-doc-tab-theming">
+      Theming
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="accordion-doc-tab-playground">
+      Playground
+    </label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NAccordion, NAccordionTab } from '@neuralangular/angular-ui';
+```
+
+### Basic
+
+Add one `n-accordion-tab` per section. The content goes inside the tab, and `header` is the text of its button.
+
+<Canvas of={AccordionStories.Default} layout="padded" sourceState="shown" />
+
+### Several open sections
+
+Set `multiple` when people need to compare sections.
+
+<Canvas of={AccordionStories.Multiple} layout="padded" sourceState="hidden" />
+
+### Behavior and accessibility
+
+- Each header is a button that reports its state with `aria-expanded`. Enter and Space toggle it.
+- The content of a closed section cannot receive focus and screen readers skip it.
+- `NAccordionTab` works with Angular forms: its value is `true` while the section is open.
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Inputs and outputs of `NAccordion`.
+
+<ArgTypes of={AccordionStories} sort="requiredFirst" />
+
+### NAccordionTab
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Kind</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>header</code></td>
+        <td>Input</td>
+        <td>Text of the button that toggles the section.</td>
+      </tr>
+      <tr>
+        <td><code>icon</code></td>
+        <td>Input</td>
+        <td>Icon name shown before the header.</td>
+      </tr>
+      <tr>
+        <td><code>disabled</code></td>
+        <td>Input</td>
+        <td>Prevents opening or closing the section.</td>
+      </tr>
+      <tr>
+        <td><code>selected</code></td>
+        <td>Input</td>
+        <td>Whether the section is open.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+### CSS Classes
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Class</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>.n-accordion-tab</code></td>
+        <td>One section.</td>
+      </tr>
+      <tr>
+        <td><code>.n-accordion-tab__header</code></td>
+        <td>Button that toggles the section.</td>
+      </tr>
+      <tr>
+        <td><code>.n-accordion-tab__content</code></td>
+        <td>Area with the projected content.</td>
+      </tr>
+      <tr>
+        <td><code>.n-accordion-tab--active</code></td>
+        <td>Set while the section is open.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+### Design Tokens
+
+Public tokens that the styles read, with the first place where each one is used.
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Token</th>
+        <th>Property</th>
+        <th>Selector</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>--n-border-0</code></td>
+        <td><code>border-bottom</code></td>
+        <td><code>.n-accordion-tab</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-border-subtle</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-accordion</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-size-10</code></td>
+        <td><code>font-size</code></td>
+        <td><code>.n-accordion-tab__header</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-weight-bold</code></td>
+        <td><code>font-weight</code></td>
+        <td><code>.n-accordion-tab__header</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-radius-lg</code></td>
+        <td><code>border-radius</code></td>
+        <td><code>.n-accordion</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-2</code></td>
+        <td><code>gap</code></td>
+        <td><code>.n-accordion-tab__header-content</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-surface-1</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-accordion</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-1</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-accordion-tab__header:hover:not(:disabled)</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-3</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-accordion-tab__header</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-touch-target</code></td>
+        <td><code>min-height</code></td>
+        <td><code>.n-accordion-tab__header</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-transition-base</code></td>
+        <td><code>transition</code></td>
+        <td><code>.n-accordion-tab__header-chevron</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-transition-fast</code></td>
+        <td><code>transition</code></td>
+        <td><code>.n-accordion-tab__header</code></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+Change the controls to see the component update.
+
+<Canvas of={AccordionStories.Default} layout="padded" sourceState="hidden" />
+<Controls of={AccordionStories.Default} />
+
+  </section>
+</div>

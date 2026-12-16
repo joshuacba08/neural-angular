@@ -160,8 +160,10 @@ import type { NAlertVariant } from './alert.types.js';
         color: var(--n-color-success);
       }
 
-      .n-alert--success .n-alert__actions ::ng-deep button:hover {
-        background: rgba(52, 168, 83, 0.22);
+      @media (hover: hover) {
+        .n-alert--success .n-alert__actions ::ng-deep button:hover {
+          background: rgba(52, 168, 83, 0.22);
+        }
       }
 
       .n-alert--warning .n-alert__actions ::ng-deep button {
@@ -170,8 +172,10 @@ import type { NAlertVariant } from './alert.types.js';
         color: var(--n-color-warning);
       }
 
-      .n-alert--warning .n-alert__actions ::ng-deep button:hover {
-        background: rgba(251, 188, 5, 0.22);
+      @media (hover: hover) {
+        .n-alert--warning .n-alert__actions ::ng-deep button:hover {
+          background: rgba(251, 188, 5, 0.22);
+        }
       }
 
       .n-alert--danger .n-alert__actions ::ng-deep button {
@@ -180,8 +184,10 @@ import type { NAlertVariant } from './alert.types.js';
         color: color-mix(in srgb, var(--n-color-danger) 80%, var(--n-text-1));
       }
 
-      .n-alert--danger .n-alert__actions ::ng-deep button:hover {
-        background: rgba(234, 67, 53, 0.22);
+      @media (hover: hover) {
+        .n-alert--danger .n-alert__actions ::ng-deep button:hover {
+          background: rgba(234, 67, 53, 0.22);
+        }
       }
 
       .n-alert--info .n-alert__actions ::ng-deep button {
@@ -190,8 +196,10 @@ import type { NAlertVariant } from './alert.types.js';
         color: var(--n-color-primary-bright);
       }
 
-      .n-alert--info .n-alert__actions ::ng-deep button:hover {
-        background: rgba(66, 133, 244, 0.22);
+      @media (hover: hover) {
+        .n-alert--info .n-alert__actions ::ng-deep button:hover {
+          background: rgba(66, 133, 244, 0.22);
+        }
       }
 
       .n-alert__close {
@@ -209,10 +217,14 @@ import type { NAlertVariant } from './alert.types.js';
         transition: opacity 120ms ease;
         align-self: flex-start;
         margin-top: 2px;
+        min-width: var(--n-touch-target, auto);
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-alert__close:hover {
-        opacity: 1;
+      @media (hover: hover) {
+        .n-alert__close:hover {
+          opacity: 1;
+        }
       }
     `,
   ],

@@ -34,7 +34,7 @@ const meta: Meta<NClassNamesDirective> = {
   title: 'Misc/ClassNames',
   component: NClassNamesDirective,
   decorators: [moduleMetadata({ imports: [NClassNamesDirective, NButton, ClassNamesDemo] })],
-  tags: ['autodocs'],
+  tags: ['!autodocs'],
 };
 export default meta;
 type Story = StoryObj<NClassNamesDirective>;

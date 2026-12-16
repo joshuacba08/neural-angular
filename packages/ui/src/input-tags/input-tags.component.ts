@@ -1,11 +1,12 @@
 import {
   APP_ID,
+  booleanAttribute,
   Component,
-  ElementRef,
-  InjectionToken,
   computed,
+  ElementRef,
   forwardRef,
   inject,
+  InjectionToken,
   input,
   model,
   output,
@@ -14,6 +15,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { NRequiredMark } from '../forms/field-parts.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 
@@ -26,7 +28,7 @@ const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
 @Component({
   selector: 'n-input-tags',
   standalone: true,
-  imports: [NIcon],
+  imports: [NIcon, NRequiredMark],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -43,7 +45,9 @@ const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
       [class.n-input-tags--focused]="focused()"
     >
       @if (label()) {
-        <label class="n-input-tags__label" [for]="inputId">{{ label() }}</label>
+        <label class="n-input-tags__label" [for]="inputId"
+          >{{ label() }}@if (required()) {<n-required-mark />}</label
+        >
       }
 
       <div
@@ -80,6 +84,7 @@ const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
             [value]="draft()"
             [disabled]="isDisabled() || isAtMax()"
             [placeholder]="currentTags().length === 0 ? placeholder() : (isAtMax() ? t.tagLimitReached : t.addTagPlaceholder)"
+            [attr.aria-required]="required() ? 'true' : null"
             [attr.aria-invalid]="error() ? 'true' : null"
             [attr.aria-describedby]="hint() || error() ? messageId : null"
             (focus)="focused.set(true)"
@@ -156,9 +161,11 @@ const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
           box-shadow var(--n-transition-fast);
       }
 
-      .n-input-tags__box:hover {
-        background: var(--n-field-bg-hover);
-        border-color: var(--n-field-border-hover);
+      @media (hover: hover) {
+        .n-input-tags__box:hover {
+          background: var(--n-field-bg-hover);
+          border-color: var(--n-field-border-hover);
+        }
       }
 
       .n-input-tags--focused .n-input-tags__box {
@@ -224,9 +231,11 @@ const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
         transition: background 120ms ease, color 120ms ease;
       }
 
-      .n-input-tags__chip-remove:hover {
-        background: rgb(var(--n-ink) / 0.12);
-        color: var(--n-text-1);
+      @media (hover: hover) {
+        .n-input-tags__chip-remove:hover {
+          background: rgb(var(--n-ink) / 0.12);
+          color: var(--n-text-1);
+        }
       }
 
       .n-input-tags__input {
@@ -257,11 +266,21 @@ const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
         justify-content: center;
         cursor: pointer;
         flex-shrink: 0;
+        position: relative;
       }
 
-      .n-input-tags__clear:hover {
-        background: var(--n-surface-4);
-        color: var(--n-text-1);
+      /* Larger touch area that does not change the layout. */
+      .n-input-tags__clear::after {
+        content: '';
+        position: absolute;
+        inset: min(0px, calc((100% - var(--n-touch-target, 0px)) / 2));
+      }
+
+      @media (hover: hover) {
+        .n-input-tags__clear:hover {
+          background: var(--n-surface-4);
+          color: var(--n-text-1);
+        }
       }
 
       .n-input-tags__footer {
@@ -308,11 +327,13 @@ export class NInputTags implements ControlValueAccessor {
   /** Displays button to clear all tags. */
   readonly clearable = input(true);
   /** Prevents interaction. */
-  readonly disabled = input(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
+  /** Marks the field as required. Validation stays in your form. */
+  readonly required = input(false, { transform: booleanAttribute });
   /** Help text below the field. */
-  readonly hint = input('');
+  readonly hint = input<string | undefined>(undefined);
   /** Error message. Replaces the hint and marks the field as invalid. */
-  readonly error = input('');
+  readonly error = input<string | undefined>(undefined);
 
   /** Current tags. */
   readonly value = model<string[]>([]);

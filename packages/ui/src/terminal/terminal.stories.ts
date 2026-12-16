@@ -61,7 +61,7 @@ const meta: Meta<NTerminal> = {
   title: 'Misc/Terminal',
   component: NTerminal,
   decorators: [moduleMetadata({ imports: [NTerminal, TerminalDemo] })],
-  tags: ['autodocs'],
+  tags: ['!autodocs'],
 };
 
 export default meta;

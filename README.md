@@ -186,7 +186,7 @@ Pushing a release tag triggers the corresponding npm publish workflow. When an A
 
 Each workflow uses [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) with GitHub OIDC. A package maintainer registers `joshuacba08/neural-angular` and the corresponding workflow filename in that package's npm settings, with permission to run `npm publish`. Register each workflow when its first release is ready. npm expires a new connection if it does not complete a publish within two days.
 
-Run the workflow manually with `dry_run=true` to check the build and package contents before pushing a release tag. The first tagged publish validates the npm connection.
+Run the workflow manually to check the build and package contents before pushing a release tag. A manual run does not publish unless you set `dry_run` to `false`. The first tagged publish validates the npm connection.
 
 ## Documentation
 

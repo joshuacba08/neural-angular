@@ -1,0 +1,73 @@
+import { ArgTypes, Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as FocusTrapStories from './focus-trap.stories';
+
+<Meta of={FocusTrapStories} />
+
+# Focus Trap
+
+`nFocusTrap` keeps keyboard focus inside an element.
+
+<div className="n-doc-tabs">
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="focus-trap-doc-tabs"
+    id="focus-trap-doc-tab-features"
+    value="features"
+    aria-label="Features"
+    defaultChecked
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="focus-trap-doc-tabs"
+    id="focus-trap-doc-tab-api"
+    value="api"
+    aria-label="API"
+  />
+
+  <div className="n-doc-tabs__list" aria-label="Focus Trap documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="focus-trap-doc-tab-features">
+      Features
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="focus-trap-doc-tab-api">
+      API
+    </label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NFocusTrapDirective } from '@neuralangular/angular-ui';
+```
+
+### Basic
+
+Tab and Shift+Tab move between the controls inside and do not leave the element.
+
+<Canvas of={FocusTrapStories.Basic} layout="padded" sourceState="shown" />
+
+### Behavior and accessibility
+
+- When the trap turns on, focus moves to the first control. Set `nFocusTrapAutoFocus` to `false` to avoid it.
+- The directive does not return focus when it turns off. Move focus back to the control that opened the panel.
+- It does not stop clicks outside. `n-dialog`, `n-drawer` and `n-popover` already manage focus, so they do not need it.
+- Always give people a way to close the panel with the keyboard.
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Inputs and outputs of `NFocusTrapDirective`.
+
+<ArgTypes of={FocusTrapStories} sort="requiredFirst" />
+
+  </section>
+</div>

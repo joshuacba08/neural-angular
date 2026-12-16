@@ -1,0 +1,272 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as MultiSelectStories from './multi-select.stories';
+
+<Meta of={MultiSelectStories} />
+
+# Multi Select
+
+`NMultiSelect` selects several options from a list and shows them as chips.
+
+<div className="n-doc-tabs">
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="multi-select-doc-tabs"
+    id="multi-select-doc-tab-features"
+    value="features"
+    aria-label="Features"
+    defaultChecked
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="multi-select-doc-tabs"
+    id="multi-select-doc-tab-api"
+    value="api"
+    aria-label="API"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="multi-select-doc-tabs"
+    id="multi-select-doc-tab-theming"
+    value="theming"
+    aria-label="Theming"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="multi-select-doc-tabs"
+    id="multi-select-doc-tab-playground"
+    value="playground"
+    aria-label="Playground"
+  />
+
+  <div className="n-doc-tabs__list" aria-label="Multi Select documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="multi-select-doc-tab-features">
+      Features
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="multi-select-doc-tab-api">
+      API
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="multi-select-doc-tab-theming">
+      Theming
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="multi-select-doc-tab-playground">
+      Playground
+    </label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NMultiSelect } from '@neuralangular/angular-ui';
+```
+
+### Text options
+
+Pass a list of strings. `value` holds the selected options.
+
+<Canvas of={MultiSelectStories.Basic} layout="padded" sourceState="shown" />
+
+### Object options
+
+For objects, `field` is the property with the text. The value contains the objects themselves.
+
+<Canvas of={MultiSelectStories.ObjectOptions} layout="padded" sourceState="hidden" />
+
+### Behavior and accessibility
+
+- The up and down arrows open the list and move between options, Home and End go to the ends, and typing finds an option. Enter and Space select it without closing the list. Escape closes the list and returns focus.
+- Each chip has a remove button with the name of its option.
+- It works with Angular forms. Set `label` so the field has a name.
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Inputs and outputs of `NMultiSelect`.
+
+<ArgTypes of={MultiSelectStories} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+### CSS Classes
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Class</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>.nn-msel-chips</code></td>
+        <td>Field with the chips.</td>
+      </tr>
+      <tr>
+        <td><code>.nn-msel-chip</code></td>
+        <td>One selected option.</td>
+      </tr>
+      <tr>
+        <td><code>.nn-msel-drop</code></td>
+        <td>List of options.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+### Design Tokens
+
+Public tokens that the styles read, with the first place where each one is used.
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Token</th>
+        <th>Property</th>
+        <th>Selector</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>--n-border-2</code></td>
+        <td><code>border</code></td>
+        <td><code>.nn-msel-check</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-color-primary</code></td>
+        <td><code>outline</code></td>
+        <td><code>.n-multi-select button:focus-visible</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-color-primary-alpha-10</code></td>
+        <td><code>background</code></td>
+        <td><code>.nn-msel-chip</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-color-primary-bright</code></td>
+        <td><code>color</code></td>
+        <td><code>.nn-msel-chip</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-elevation-3</code></td>
+        <td><code>box-shadow</code></td>
+        <td><code>.nn-msel-drop</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-field-bg</code></td>
+        <td><code>background</code></td>
+        <td><code>.nn-msel-chips</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-field-bg-hover</code></td>
+        <td><code>background</code></td>
+        <td><code>.nn-msel-chips:hover</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-field-border</code></td>
+        <td><code>border</code></td>
+        <td><code>.nn-msel-chips</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-field-border-hover</code></td>
+        <td><code>border-color</code></td>
+        <td><code>.nn-msel-chips:hover</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-size-14</code></td>
+        <td><code>font-size</code></td>
+        <td><code>.n-multi-select__label</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-weight-semibold</code></td>
+        <td><code>font-weight</code></td>
+        <td><code>.n-multi-select__label</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-gradient-border</code></td>
+        <td><code>background</code></td>
+        <td><code>.nn-msel-drop</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-gradient-border-primary</code></td>
+        <td><code>background</code></td>
+        <td><code>.nn-msel-drop</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-ink</code></td>
+        <td><code>background</code></td>
+        <td><code>.nn-msel-item:hover</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-radius-md</code></td>
+        <td><code>border-radius</code></td>
+        <td><code>.nn-msel-chips</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-2</code></td>
+        <td><code>margin-bottom</code></td>
+        <td><code>.n-multi-select__label</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-surface-3</code></td>
+        <td><code>background</code></td>
+        <td><code>.nn-msel-drop</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-1</code></td>
+        <td><code>color</code></td>
+        <td><code>.nn-msel-item:hover</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-2</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-multi-select__label</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-3</code></td>
+        <td><code>color</code></td>
+        <td><code>.nn-msel-placeholder</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-touch-target</code></td>
+        <td><code>min-height</code></td>
+        <td><code>.nn-msel-item</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-transition-fast</code></td>
+        <td><code>transition</code></td>
+        <td><code>.nn-msel-chips</code></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+Change the controls to see the component update.
+
+<Canvas of={MultiSelectStories.Playground} layout="padded" sourceState="hidden" />
+<Controls of={MultiSelectStories.Playground} />
+
+  </section>
+</div>

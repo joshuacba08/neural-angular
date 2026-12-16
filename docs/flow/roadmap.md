@@ -102,29 +102,29 @@ Insertar un nodo sobre una conexión (`insertNodeOnEdge`), reconectar vecinos al
 
 - [x] **Criterio de entrega:** Extraer una aprobación (`Approval Gate`), reutilizarla dos veces y deshacer la extracción en un paso (verificado en tests y ambos Playgrounds).
 
-## v0.6.5 — Formas, avatares e imágenes en nodos *(Próximo)*
+## v0.6.5 — Formas, avatares e imágenes en nodos *(Completado)*
 
-Hoy se puede personalizar el contenido con `nodeTypes` y `ng-template[nFlowNodeTemplate]`. Este hito incorpora una paleta gratuita de formas y ejemplos reutilizables para editar la apariencia desde el lienzo.
+Usá `type: "shape"` para editar la apariencia en el lienzo. El ejemplo **Neural Flow → Aprobación visual** del playground Angular combina la paleta con acciones proyectadas mediante `NFlowShapeNodeComponent`. La vista web del [ejemplo 7](/playground?track=neural-flow&step=6) simula la paleta y guarda el diseño mientras está abierta.
 
-- [ ] Elegir rectángulo, círculo, rombo o hexágono y cambiar forma y color desde la barra del nodo.
-- [ ] Combinar avatares, miniaturas, estados y acciones en plantillas Angular. Incluir texto alternativo y una vista de respaldo si falla una imagen.
-- [ ] Ajustar los puertos al contorno al cambiar la forma o el tamaño. Conservar los identificadores de las conexiones, los datos y el historial de deshacer y rehacer.
-- [ ] Representar la forma y el color en el minimapa y en la exportación SVG.
-- [ ] **Prueba en el playground.** Crear una aprobación con el avatar del responsable, una miniatura del documento y una decisión con dos salidas. Pasar de rectángulo a rombo, redimensionar, deshacer y rehacer. Guardar y volver a abrir el flujo para verificar que mantiene la apariencia, los datos y ambas ramas.
+- [x] Elegir rectángulo, círculo, rombo o hexágono y cambiar forma y color desde la barra del nodo.
+- [x] Combinar avatares, miniaturas, estados y acciones en plantillas Angular. Incluir texto alternativo y una vista de respaldo si falla una imagen.
+- [x] Ajustar los puertos al contorno al cambiar la forma o el tamaño. Conservar los identificadores de las conexiones, los datos y el historial de deshacer y rehacer.
+- [x] Representar la forma y el color en el minimapa y en la exportación SVG.
+- [x] **Prueba en el playground.** Crear una aprobación con el avatar del responsable, una miniatura del documento y una decisión con dos salidas. Pasar de rectángulo a rombo, redimensionar, deshacer y rehacer. Guardar y volver a abrir el flujo para verificar que mantiene la apariencia, los datos y ambas ramas.
 
-## v0.7.0 — Disparadores e integraciones *(Planificado)*
+## v0.7.0 — Disparadores e integraciones *(Completado)*
 
-Iniciar por horario, webhook o evento. Mapear campos entre APIs HTTP, previsualizar datos de ejemplo y referenciar credenciales por nombre. El entorno de ejecución resuelve secretos, reintentos y deduplicación.
+Iniciar por horario, webhook o evento (`<n-flow-trigger-node>`). Mapear campos entre APIs HTTP (`evaluateFieldMappings`), previsualizar datos de ejemplo redactados (`previewHttpIntegrationRequest`) y referenciar credenciales por nombre (`credentialRef`). El entorno de ejecución resuelve secretos, reintentos y deduplicación (`executeIntegrationStep`, `createInMemoryDeduplicationStore`, `runTriggerIntegrationFlow`).
 
-- [ ] **Criterio de entrega:** Recibir dos veces el mismo pedido y crear un único registro en el CRM.
+- [x] **Criterio de entrega:** Recibir dos veces el mismo pedido y crear un único registro en el CRM (verificado en tests y ambos Playgrounds).
 
-## v0.8.0 — Nodos de código ejecutable *(Planificado)*
+## v0.8.0 — Nodos de código ejecutable *(Completado)*
 
-Asociar a cada nodo un módulo JavaScript o TypeScript versionado con entradas, salidas y pruebas tipadas. Ejecutarlo con datos de prueba o dentro del flujo. Un ejecutor aislado provisto por la aplicación limita tiempo, memoria y acceso a red.
+Asociar a cada nodo un módulo JavaScript o TypeScript versionado (`<n-flow-code-node>`, `createCodeModuleRegistry`) con entradas, salidas y pruebas tipadas (`validateCodePayloadAgainstSchema`, `runCodeModuleTests`). Ejecutarlo con datos de prueba o dentro del flujo mediante un ejecutor aislado provisto por la aplicación (`NFlowCodeRunner` / `createGuardedCodeRunner`) que limita tiempo, memoria y acceso a red.
 
-- [ ] **Criterio de entrega:** Probar un cálculo de precios con pedidos de ejemplo, fijar la versión del módulo y reutilizarlo en otro flujo.
+- [x] **Criterio de entrega:** Probar un cálculo de precios con pedidos de ejemplo, fijar la versión del módulo (`pinCodeModuleVersion`) y reutilizarlo en otro flujo (verificado en tests y ambos Playgrounds).
 
-## v0.9.0 — Bifurcaciones, paralelismo y recuperación *(Planificado)*
+## v0.9.0 — Bifurcaciones, paralelismo y recuperación *(Próximo)*
 
 Encaminar resultados tipados con if/else y switch. Abrir ramas paralelas y reunir todos los resultados o tomar el primer éxito. Limitar iteraciones y definir rutas de recuperación.
 

@@ -1,6 +1,7 @@
 /**
- * Fails when a component template contains a fixed text. Texts belong in
- * packages/ui/src/i18n so that apps can translate them.
+ * Fails when a component contains a fixed text, in its template or as the
+ * default value of an input. Texts belong in packages/ui/src/i18n so that apps
+ * can translate them.
  */
 import {
   TmplAstRecursiveVisitor,
@@ -20,6 +21,15 @@ for (const file of globSync('packages/ui/src/**/*.component.ts', {
   exclude: (path) => String(path).endsWith('stories'),
 })) {
   const source = readFileSync(file, 'utf8');
+  // Defaults of `input('Text')`, `model('Text')` and `@Input() x = 'Text'`.
+  for (const match of source.matchAll(
+    /(?:= (?:input|model)(?:<[^>\n]*>)?\(\s*|@Input\([^)\n]*\) \w+(?:: [^=\n]+)? = )(['"`])(.*?)\1/g,
+  )) {
+    if (/^\p{Lu}\p{Ll}|\p{L} \p{L}/u.test(match[2])) {
+      const line = source.slice(0, match.index).split('\n').length;
+      problems.push(`${file}:${line}: ${match[2]}`);
+    }
+  }
   for (const match of source.matchAll(/template: `([\s\S]*?)`,\r?\n/g)) {
     const firstLine = source.slice(0, match.index).split('\n').length;
     const report = (span, text) => {

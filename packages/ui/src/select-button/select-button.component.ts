@@ -1,5 +1,7 @@
 import {
+  booleanAttribute,
   Component,
+  computed,
   ElementRef,
   forwardRef,
   inject,
@@ -10,12 +12,19 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import {
+  injectFieldId,
+  NFieldLabel,
+  NFieldMessage,
+} from '../forms/field-parts.js';
+
 /**
  * Row of buttons that selects one or several options. Works with Angular forms.
  */
 @Component({
   selector: 'n-select-button',
   standalone: true,
+  imports: [NFieldLabel, NFieldMessage],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -25,7 +34,17 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
   ],
   host: { '(focusout)': 'handleFocusOut($event)' },
   template: `
-    <div class="nn-selbtn">
+    @if (label(); as text) {
+      <n-field-label [id]="labelId" [label]="text" [required]="required()" />
+    }
+    <div
+      class="nn-selbtn"
+      [class.nn-selbtn--invalid]="!!error()"
+      role="group"
+      [attr.aria-disabled]="isDisabled() ? 'true' : null"
+      [attr.aria-labelledby]="label() ? labelId : null"
+      [attr.aria-describedby]="descriptionId()"
+    >
       @for (option of options(); track option) {
         @let isSel = isSelected(option);
         <button
@@ -33,13 +52,16 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
           class="nn-selbtn-item"
           [class.on]="isSel"
           [attr.aria-pressed]="isSel"
-          [disabled]="formDisabled()"
+          [disabled]="isDisabled()"
           (click)="toggleOption(option)"
         >
           {{ getLabel(option) }}
         </button>
       }
     </div>
+    @if (descriptionId(); as id) {
+      <n-field-message [id]="id" [hint]="hint()" [error]="error()" />
+    }
   `,
   styles: [
     `
@@ -70,10 +92,13 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
         background: transparent;
         color: var(--n-text-3);
         outline: none;
+        min-height: var(--n-touch-target, auto);
       }
 
-      .nn-selbtn-item:hover:not(:disabled) {
-        color: var(--n-text-2);
+      @media (hover: hover) {
+        .nn-selbtn-item:hover:not(:disabled) {
+          color: var(--n-text-2);
+        }
       }
 
       .nn-selbtn-item:focus-visible {
@@ -94,25 +119,48 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
         color: var(--n-color-primary-bright);
         box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
       }
+
+      .nn-selbtn--invalid {
+        box-shadow: 0 0 0 1px var(--n-color-danger);
+      }
     `,
   ],
 })
 export class NSelectButton implements ControlValueAccessor {
+  /** Visible label above the field. */
+  readonly label = input<string | undefined>(undefined);
+  /** Help text below the field. */
+  readonly hint = input<string | undefined>(undefined);
+  /** Error message. Replaces the hint and marks the field as invalid. */
+  readonly error = input<string | undefined>(undefined);
   /** Segmented option list. */
   readonly options = input<any[]>([]);
   /** Label property for object options. */
   readonly field = input<string | undefined>(undefined);
   /** Allows toggling multiple segments. */
   readonly multiple = input<boolean>(false);
+  /** Prevents interaction. */
+  readonly disabled = input(false, { transform: booleanAttribute });
+  /** Marks the field as required. Needs `label`. */
+  readonly required = input(false, { transform: booleanAttribute });
 
   /** Active selection. */
   readonly value = model<any>(null);
   /** Emitted with the new value when the selection changes. */
   readonly select = output<any>();
 
+  private readonly fieldId = injectFieldId('select-button');
+  protected readonly labelId = `${this.fieldId}-label`;
+  private readonly messageId = `${this.fieldId}-message`;
+  protected readonly descriptionId = computed(() =>
+    this.error() || this.hint() ? this.messageId : null,
+  );
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly formValue = signal<unknown>(undefined);
-  protected readonly formDisabled = signal(false);
+  private readonly formDisabled = signal(false);
+  protected readonly isDisabled = computed(
+    () => this.disabled() || this.formDisabled(),
+  );
   private onChange: (value: unknown) => void = () => {};
   private onTouched: () => void = () => {};
 
@@ -139,7 +187,7 @@ export class NSelectButton implements ControlValueAccessor {
   }
 
   toggleOption(option: any): void {
-    if (this.formDisabled()) {
+    if (this.isDisabled()) {
       return;
     }
     const value = this.currentValue();

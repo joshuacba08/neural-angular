@@ -60,11 +60,17 @@ const COMMAND_PALETTE_ITEM_IDS = new InjectionToken(
         cursor: pointer;
         transition: background 120ms;
         box-sizing: border-box;
+        min-height: var(--n-touch-target, auto);
       }
 
-      .cmd-item:hover,
       .cmd-item.on {
         background: linear-gradient(90deg, rgba(66, 133, 244, 0.1), rgba(123, 92, 246, 0.06), transparent);
+      }
+
+      @media (hover: hover) {
+        .cmd-item:hover {
+          background: linear-gradient(90deg, rgba(66, 133, 244, 0.1), rgba(123, 92, 246, 0.06), transparent);
+        }
       }
 
       .cmd-item__icon {

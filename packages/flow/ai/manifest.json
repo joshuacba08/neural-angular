@@ -53,6 +53,15 @@
       "outputs": []
     },
     {
+      "name": "NFlowCodeNodeComponent",
+      "kind": "component",
+      "selector": "n-flow-code-node",
+      "description": "Built-in executable code node displaying JS/TS language badge, module version, pinned lock indicator, sandbox limits, typed input/output handles, and fixture test results.",
+      "source": "src/components/code-node/code-node.component.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
       "name": "NFlowComponent",
       "kind": "component",
       "selector": "n-flow",
@@ -482,6 +491,12 @@
       "source": "src/components/handle/handle.component.ts",
       "inputs": [
         {
+          "name": "anchor",
+          "type": "NFlowPoint | undefined",
+          "default": "undefined",
+          "description": "Optional center in local node coordinates, overriding the default side alignment."
+        },
+        {
           "name": "type",
           "type": "NFlowHandleType",
           "values": [
@@ -529,6 +544,15 @@
           "description": "Human-readable name for the handle tooltip and accessible label."
         }
       ],
+      "outputs": []
+    },
+    {
+      "name": "NFlowHttpNodeComponent",
+      "kind": "component",
+      "selector": "n-flow-http-node",
+      "description": "Built-in HTTP API integration node displaying method, URL, named credential reference, field mapping summary, retry policy, and deduplication metadata.",
+      "source": "src/components/http-node/http-node.component.ts",
+      "inputs": [],
       "outputs": []
     },
     {
@@ -817,11 +841,32 @@
       ]
     },
     {
+      "name": "NFlowShapeNodeComponent",
+      "kind": "component",
+      "selector": "n-flow-shape-node",
+      "description": "Editable shape with named ports, optional media and projected Angular actions.",
+      "source": "src/components/shape-node/shape-node.component.ts",
+      "inputs": [],
+      "outputs": [],
+      "slots": [
+        "*"
+      ]
+    },
+    {
       "name": "NFlowSubflowNodeComponent",
       "kind": "component",
       "selector": "n-flow-subflow-node",
       "description": "Built-in reusable subflow instance node rendering named input/output handles, internal node count, Reuse Copy, and Unpack controls.",
       "source": "src/components/subflow-node/subflow-node.component.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NFlowTriggerNodeComponent",
+      "kind": "component",
+      "selector": "n-flow-trigger-node",
+      "description": "Built-in workflow trigger node supporting schedule, webhook, and event sources with deduplication key display and sample payload metadata.",
+      "source": "src/components/trigger-node/trigger-node.component.ts",
       "inputs": [],
       "outputs": []
     }
@@ -1216,6 +1261,46 @@
           "signature": "(instanceNodeId: string): boolean"
         },
         {
+          "name": "resetDeduplicationStore",
+          "signature": "(): void"
+        },
+        {
+          "name": "previewIntegrationNode",
+          "signature": "(nodeId: string, samplePayload?: unknown): NFlowHttpRequestPreview | null"
+        },
+        {
+          "name": "runTriggerIntegrationFlow",
+          "signature": "(triggerNodeId: string, incomingPayload: Record<string, unknown>, host: NFlowIntegrationHost): Promise<{ runId: string; results: Array<{ nodeId: string; result: NFlowIntegrationExecutionResult; }>; }>"
+        },
+        {
+          "name": "publishCodeModule",
+          "signature": "(module: NFlowCodeModuleVersion): NFlowCodeModuleVersion"
+        },
+        {
+          "name": "getCodeModule",
+          "signature": "(moduleId: string, version?: string): NFlowCodeModuleVersion | null"
+        },
+        {
+          "name": "listCodeModuleVersions",
+          "signature": "(moduleId: string): NFlowCodeModuleVersion[]"
+        },
+        {
+          "name": "pinCodeModuleVersion",
+          "signature": "(moduleId: string, version: string): NFlowCodeModuleVersion | null"
+        },
+        {
+          "name": "runCodeNodeTests",
+          "signature": "(nodeId: string, runner: NFlowCodeRunner): Promise<NFlowCodeTestSuiteResult | null>"
+        },
+        {
+          "name": "runCodeNode",
+          "signature": "(nodeId: string, input: Record<string, unknown>, runner: NFlowCodeRunner): Promise<NFlowCodeExecutionResult | null>"
+        },
+        {
+          "name": "reuseCodeModuleInFlow",
+          "signature": "(moduleId: string, version?: string, position?: NFlowPoint, nodeId?: string): NFlowNode<NFlowCodeNodeData> | null"
+        },
+        {
           "name": "toObject",
           "signature": "<TNodeData = Record<string, unknown>, TEdgeData = Record<string, unknown>>(): NFlowSnapshot<TNodeData, TEdgeData>"
         }
@@ -1237,6 +1322,71 @@
       "name": "NFlowClonedSubgraph",
       "source": "core/src/clipboard.ts",
       "definition": "interface NFlowClonedSubgraph<\n  TNodeData = Record<string, unknown>,\n  TEdgeData = Record<string, unknown>,\n> {\n  nodes: NFlowNode<TNodeData>[];\n  edges: NFlowEdge<TEdgeData>[];\n  idMap: ReadonlyMap<string, string>;\n}"
+    },
+    {
+      "name": "NFlowCodeExecutionResult",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowCodeExecutionResult {\n  status: 'success' | 'error';\n  moduleId: string;\n  version: string;\n  output?: Record<string, unknown>;\n  durationMs: number;\n  memoryMb?: number;\n  networkBlockedCount?: number;\n  logs?: string[];\n  validationErrors?: string[];\n  error?: string;\n}"
+    },
+    {
+      "name": "NFlowCodeFieldType",
+      "source": "core/src/types.ts",
+      "definition": "type NFlowCodeFieldType =\n  | 'string'\n  | 'number'\n  | 'boolean'\n  | 'object'\n  | 'array'\n  | 'any';"
+    },
+    {
+      "name": "NFlowCodeFixtureResult",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowCodeFixtureResult {\n  testId: string;\n  name: string;\n  passed: boolean;\n  durationMs: number;\n  actualOutput?: Record<string, unknown>;\n  expectedOutput: Record<string, unknown>;\n  error?: string;\n}"
+    },
+    {
+      "name": "NFlowCodeFixtureTest",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowCodeFixtureTest {\n  id: string;\n  name: string;\n  input: Record<string, unknown>;\n  expectedOutput: Record<string, unknown>;\n}"
+    },
+    {
+      "name": "NFlowCodeModuleRegistry",
+      "source": "core/src/code-nodes.ts",
+      "definition": "interface NFlowCodeModuleRegistry {\n  publish(module: NFlowCodeModuleVersion): NFlowCodeModuleVersion;\n  get(moduleId: string, version?: string): NFlowCodeModuleVersion | null;\n  listVersions(moduleId: string): NFlowCodeModuleVersion[];\n  listModules(): NFlowCodeModuleVersion[];\n  pinVersion(moduleId: string, version: string): NFlowCodeModuleVersion | null;\n}"
+    },
+    {
+      "name": "NFlowCodeModuleVersion",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowCodeModuleVersion {\n  moduleId: string;\n  version: string;\n  name: string;\n  language: 'typescript' | 'javascript';\n  source: string;\n  inputs: NFlowCodeSchemaField[];\n  outputs: NFlowCodeSchemaField[];\n  tests: NFlowCodeFixtureTest[];\n  limits: NFlowCodeSandboxLimits;\n  pinned?: boolean;\n  checksum?: string;\n  notes?: string;\n}"
+    },
+    {
+      "name": "NFlowCodeNodeData",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowCodeNodeData extends Record<string, unknown> {\n  moduleId: string;\n  name: string;\n  version: string;\n  pinnedVersion?: string;\n  language: 'typescript' | 'javascript';\n  inputs: NFlowCodeSchemaField[];\n  outputs: NFlowCodeSchemaField[];\n  limits: NFlowCodeSandboxLimits;\n  lastTestSummary?: {\n    passed: number;\n    total: number;\n    version: string;\n  };\n}"
+    },
+    {
+      "name": "NFlowCodeRunner",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowCodeRunner {\n  execute(request: NFlowCodeRunnerRequest): Promise<NFlowCodeRunnerResponse>;\n}"
+    },
+    {
+      "name": "NFlowCodeRunnerRequest",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowCodeRunnerRequest {\n  module: NFlowCodeModuleVersion;\n  input: Record<string, unknown>;\n  limits: NFlowCodeSandboxLimits;\n}"
+    },
+    {
+      "name": "NFlowCodeRunnerResponse",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowCodeRunnerResponse {\n  output?: Record<string, unknown>;\n  durationMs: number;\n  memoryMb?: number;\n  networkBlockedCount?: number;\n  logs?: string[];\n  error?: string;\n}"
+    },
+    {
+      "name": "NFlowCodeSandboxLimits",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowCodeSandboxLimits {\n  timeoutMs: number;\n  maxMemoryMb: number;\n  allowNetwork: boolean;\n  allowedHosts?: string[];\n}"
+    },
+    {
+      "name": "NFlowCodeSchemaField",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowCodeSchemaField {\n  name: string;\n  type: NFlowCodeFieldType;\n  required?: boolean;\n  description?: string;\n}"
+    },
+    {
+      "name": "NFlowCodeTestSuiteResult",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowCodeTestSuiteResult {\n  moduleId: string;\n  version: string;\n  passed: number;\n  failed: number;\n  total: number;\n  allPassed: boolean;\n  results: NFlowCodeFixtureResult[];\n}"
     },
     {
       "name": "NFlowCollabAdapter",
@@ -1267,6 +1417,26 @@
       "name": "NFlowConnectionState",
       "source": "core/src/types.ts",
       "definition": "interface NFlowConnectionState {\n  fromNodeId: string;\n  fromHandleId: string | null;\n  fromHandleType: NFlowHandleType;\n  fromPortType?: string;\n  fromPosition: NFlowPosition;\n  fromPoint: NFlowPoint;\n  toPoint: NFlowPoint;\n  snapTarget: NFlowSnapTarget | null;\n  /** Present when reconnecting an existing edge endpoint instead of creating a new edge. */\n  reconnectingEdgeId?: string;\n  reconnectingEnd?: 'source' | 'target';\n}"
+    },
+    {
+      "name": "NFlowCredentialRef",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowCredentialRef {\n  /** Logical secret name resolved by the host application at runtime (never plaintext). */\n  refName: string;\n  scheme?: 'bearer' | 'api-key' | 'basic' | 'header';\n  headerName?: string;\n  description?: string;\n}"
+    },
+    {
+      "name": "NFlowDeduplicationEntry",
+      "source": "core/src/integrations.ts",
+      "definition": "interface NFlowDeduplicationEntry {\n  key: string;\n  result: unknown;\n  storedAt: number;\n  hits: number;\n}"
+    },
+    {
+      "name": "NFlowDeduplicationRecord",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowDeduplicationRecord {\n  key: string;\n  nodeId: string;\n  status: 'created' | 'deduplicated' | 'failed';\n  attempts: number;\n  statusCode?: number;\n  recordId?: string;\n  timestamp: number;\n}"
+    },
+    {
+      "name": "NFlowDeduplicationStore",
+      "source": "core/src/integrations.ts",
+      "definition": "interface NFlowDeduplicationStore {\n  get(key: string, now?: number, windowMs?: number): NFlowDeduplicationEntry | null;\n  set(key: string, result: unknown, now?: number): NFlowDeduplicationEntry;\n  clear(): void;\n  size(): number;\n}"
     },
     {
       "name": "NFlowDefaultEdgeOptions",
@@ -1359,6 +1529,21 @@
       "definition": "interface NFlowExecutionTrace {\n  runId: string;\n  name?: string;\n  startedAt: number;\n  finishedAt?: number;\n  status: NFlowExecutionStatus;\n  events: NFlowExecutionEvent[];\n}"
     },
     {
+      "name": "NFlowFieldMapping",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowFieldMapping {\n  targetPath: string;\n  sourcePath?: string;\n  template?: string;\n  fallback?: unknown;\n  transform?: NFlowFieldTransform;\n}"
+    },
+    {
+      "name": "NFlowFieldMappingPreview",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowFieldMappingPreview {\n  targetPath: string;\n  sourcePath?: string;\n  sourceValue: unknown;\n  mappedValue: unknown;\n  usedFallback: boolean;\n  missing: boolean;\n}"
+    },
+    {
+      "name": "NFlowFieldTransform",
+      "source": "core/src/types.ts",
+      "definition": "type NFlowFieldTransform =\n  | 'trim'\n  | 'lowercase'\n  | 'uppercase'\n  | 'number'\n  | 'string'\n  | 'boolean';"
+    },
+    {
       "name": "NFlowFitViewOptions",
       "source": "core/src/types.ts",
       "definition": "interface NFlowFitViewOptions {\n  padding?: number;\n  minZoom?: number;\n  maxZoom?: number;\n  includeHiddenNodes?: boolean;\n}"
@@ -1377,6 +1562,16 @@
       "name": "NFlowGroupNodeData",
       "source": "src/components/group-node/group-node.component.ts",
       "definition": "interface NFlowGroupNodeData extends Record<string, unknown> {\n  label?: string;\n  subtitle?: string;\n  color?: string;\n}"
+    },
+    {
+      "name": "NFlowGuardedHandlerContext",
+      "source": "core/src/code-nodes.ts",
+      "definition": "interface NFlowGuardedHandlerContext {\n  limits: NFlowCodeSandboxLimits;\n  log: (message: string) => void;\n  requestNetwork: (url: string) => Promise<unknown>;\n  reportMemoryMb: (mb: number) => void;\n}"
+    },
+    {
+      "name": "NFlowGuardedModuleHandler",
+      "source": "core/src/code-nodes.ts",
+      "definition": "type NFlowGuardedModuleHandler = (\n  input: Record<string, unknown>,\n  ctx: NFlowGuardedHandlerContext,\n) => Promise<Record<string, unknown>> | Record<string, unknown>;"
     },
     {
       "name": "NFlowHandleBounds",
@@ -1399,9 +1594,29 @@
       "definition": "interface NFlowHelperLineResult {\n  snappedPosition: NFlowPoint;\n  lines: NFlowHelperLine[];\n}"
     },
     {
+      "name": "NFlowHttpIntegrationConfig",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowHttpIntegrationConfig extends Record<string, unknown> {\n  name: string;\n  description?: string;\n  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';\n  url: string;\n  credentialRef?: NFlowCredentialRef;\n  headers?: Record<string, string>;\n  fieldMappings: NFlowFieldMapping[];\n  retryPolicy?: NFlowRetryPolicy;\n  deduplicationKeyPath?: string;\n  deduplicationWindowMs?: number;\n  sampleResponse?: Record<string, unknown>;\n}"
+    },
+    {
+      "name": "NFlowHttpRequestPreview",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowHttpRequestPreview {\n  method: NFlowHttpIntegrationConfig['method'];\n  url: string;\n  headers: Record<string, string>;\n  body: Record<string, unknown>;\n  fieldPreviews: NFlowFieldMappingPreview[];\n  deduplicationKey: string | null;\n}"
+    },
+    {
       "name": "NFlowInMemoryCollabBus",
       "source": "core/src/collab.ts",
       "definition": "interface NFlowInMemoryCollabBus {\n  createAdapter(peerId: string): NFlowCollabAdapter;\n  broadcast(op: NFlowCollabOp): void;\n  readonly listenerCount: number;\n}"
+    },
+    {
+      "name": "NFlowIntegrationExecutionResult",
+      "source": "core/src/integrations.ts",
+      "definition": "interface NFlowIntegrationExecutionResult {\n  status: 'success' | 'deduplicated' | 'error';\n  skippedDuplicate: boolean;\n  deduplicationKey: string | null;\n  attempts: number;\n  statusCode?: number;\n  requestPreview: NFlowHttpRequestPreview;\n  response?: unknown;\n  error?: string;\n}"
+    },
+    {
+      "name": "NFlowIntegrationHost",
+      "source": "core/src/integrations.ts",
+      "definition": "interface NFlowIntegrationHost {\n  resolveSecret?: (refName: string) => Promise<string | null> | string | null;\n  httpClient: (request: {\n    method: NFlowHttpIntegrationConfig['method'];\n    url: string;\n    headers: Record<string, string>;\n    body: Record<string, unknown>;\n  }) => Promise<{ status: number; body: unknown }>;\n  dedupStore?: NFlowDeduplicationStore;\n  sleep?: (ms: number) => Promise<void>;\n  now?: () => number;\n}"
     },
     {
       "name": "NFlowLayoutDirection",
@@ -1456,7 +1671,12 @@
     {
       "name": "NFlowNode",
       "source": "core/src/types.ts",
-      "definition": "interface NFlowNode<TData = Record<string, unknown>> {\n  id: string;\n  type?: string;\n  position: NFlowPoint;\n  data: TData;\n  width?: number;\n  height?: number;\n  /** Optional parent group node ID. When set, `position` is relative to the parent's top-left corner. */\n  parentId?: string;\n  /** Clamps child movement inside its parent container bounds when set to `'parent'`. */\n  extent?: 'parent' | null;\n  /** Automatically expands the parent group when a child moves beyond its inner padding. */\n  expandParent?: boolean;\n  /** Collapses a group node, hiding its descendants and re-anchoring external edges to the group. */\n  collapsed?: boolean;\n  /** Prevents auto-layout and branch rearrangement from moving this node. */\n  pinned?: boolean;\n  selected?: boolean;\n  draggable?: boolean;\n  selectable?: boolean;\n  connectable?: boolean;\n  resizable?: boolean;\n  hidden?: boolean;\n  zIndex?: number;\n  status?: NFlowExecutionStatus;\n  sourcePosition?: NFlowPosition;\n  targetPosition?: NFlowPosition;\n  className?: string;\n  ariaLabel?: string;\n}"
+      "definition": "interface NFlowNode<TData = Record<string, unknown>> {\n  id: string;\n  type?: string;\n  position: NFlowPoint;\n  data: TData;\n  /** Outline and accent for the shape renderer. */\n  appearance?: NFlowNodeAppearance;\n  /** Ordered left inputs and right outputs for the shape renderer. */\n  shapePorts?: NFlowShapePort[];\n  width?: number;\n  height?: number;\n  /** Optional parent group node ID. When set, `position` is relative to the parent's top-left corner. */\n  parentId?: string;\n  /** Clamps child movement inside its parent container bounds when set to `'parent'`. */\n  extent?: 'parent' | null;\n  /** Automatically expands the parent group when a child moves beyond its inner padding. */\n  expandParent?: boolean;\n  /** Collapses a group node, hiding its descendants and re-anchoring external edges to the group. */\n  collapsed?: boolean;\n  /** Prevents auto-layout and branch rearrangement from moving this node. */\n  pinned?: boolean;\n  selected?: boolean;\n  draggable?: boolean;\n  selectable?: boolean;\n  connectable?: boolean;\n  resizable?: boolean;\n  hidden?: boolean;\n  zIndex?: number;\n  status?: NFlowExecutionStatus;\n  sourcePosition?: NFlowPosition;\n  targetPosition?: NFlowPosition;\n  className?: string;\n  ariaLabel?: string;\n}"
+    },
+    {
+      "name": "NFlowNodeAppearance",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowNodeAppearance {\n  shape?: NFlowNodeShape;\n  /** Six-digit hexadecimal accent, including #. */\n  color?: string;\n}"
     },
     {
       "name": "NFlowNodeChange",
@@ -1477,6 +1697,11 @@
       "name": "NFlowNodeExecutionTelemetry",
       "source": "core/src/types.ts",
       "definition": "interface NFlowNodeExecutionTelemetry {\n  nodeId: string;\n  status: NFlowExecutionStatus;\n  startedAt?: number;\n  finishedAt?: number;\n  latencyMs?: number;\n  tokens?: number;\n  promptTokens?: number;\n  completionTokens?: number;\n  costUsd?: number;\n  progress?: number;\n  inputPayload?: unknown;\n  outputPayload?: unknown;\n  error?: string;\n  model?: string;\n  metadata?: Record<string, unknown>;\n}"
+    },
+    {
+      "name": "NFlowNodeShape",
+      "source": "core/src/types.ts",
+      "definition": "type NFlowNodeShape = 'rectangle' | 'circle' | 'diamond' | 'hexagon';"
     },
     {
       "name": "NFlowNodeTemplateContext",
@@ -1564,6 +1789,21 @@
       "definition": "interface NFlowResolvedMarker {\n  readonly id: string;\n  readonly type: 'arrow' | 'arrowclosed';\n  readonly color: string;\n  readonly width: number;\n  readonly height: number;\n  readonly strokeWidth: number;\n}"
     },
     {
+      "name": "NFlowRetryPolicy",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowRetryPolicy {\n  maxAttempts: number;\n  initialDelayMs: number;\n  backoffFactor?: number;\n  retryOnStatuses?: number[];\n}"
+    },
+    {
+      "name": "NFlowShapeNodeData",
+      "source": "src/components/shape-node/shape-node.component.ts",
+      "definition": "interface NFlowShapeNodeData extends Record<string, unknown> {\n  title?: string;\n  badge?: string;\n  media?: {\n    kind: 'avatar' | 'thumbnail';\n    src: string;\n    alt: string;\n    fallback?: string;\n  };\n}"
+    },
+    {
+      "name": "NFlowShapePort",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowShapePort {\n  id: string;\n  type: NFlowHandleType;\n  label?: string;\n  portType?: string;\n}"
+    },
+    {
       "name": "NFlowSmartPathParams",
       "source": "core/src/smart-routing.ts",
       "definition": "interface NFlowSmartPathParams extends NFlowPathParams {\n  /** Axis-aligned bounding boxes of nodes to avoid crossing. */\n  obstacles?: readonly NFlowRect[];\n  /** Padding margin around obstacle rectangles. Default: 18 */\n  obstaclePadding?: number;\n}"
@@ -1612,6 +1852,16 @@
       "name": "NFlowToolbarAlign",
       "source": "src/components/node-toolbar/node-toolbar.component.ts",
       "definition": "type NFlowToolbarAlign = 'start' | 'center' | 'end';"
+    },
+    {
+      "name": "NFlowTriggerConfig",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowTriggerConfig extends Record<string, unknown> {\n  id?: string;\n  kind: NFlowTriggerKind;\n  name: string;\n  description?: string;\n  /** Cron expression when kind === 'schedule' (e.g. '0 * * * *'). */\n  cron?: string;\n  /** HTTP method when kind === 'webhook'. */\n  method?: 'GET' | 'POST' | 'PUT';\n  /** Endpoint path when kind === 'webhook' (e.g. '/hooks/orders'). */\n  path?: string;\n  /** Event topic name when kind === 'event' (e.g. 'order.created'). */\n  eventName?: string;\n  /** Dot-path inside the incoming payload used for idempotent deduplication (e.g. 'order.id'). */\n  deduplicationKeyPath?: string;\n  /** Deduplication TTL window in milliseconds. */\n  deduplicationWindowMs?: number;\n  /** Sample payload used for live mapping previews and playground testing. */\n  samplePayload?: Record<string, unknown>;\n}"
+    },
+    {
+      "name": "NFlowTriggerKind",
+      "source": "core/src/types.ts",
+      "definition": "type NFlowTriggerKind = 'schedule' | 'webhook' | 'event';"
     },
     {
       "name": "NFlowValidConnectionFn",
@@ -1756,11 +2006,32 @@
       "source": "core/src/hierarchy.ts"
     },
     {
+      "name": "computeModuleChecksum",
+      "kind": "function",
+      "type": "(source: string): string",
+      "description": "Deterministic, zero-dependency FNV-1a 32-bit hex digest for module source integrity.",
+      "source": "core/src/code-nodes.ts"
+    },
+    {
       "name": "createBroadcastChannelAdapter",
       "kind": "function",
       "type": "(roomId: string): NFlowCollabAdapter",
       "description": "Zero-dependency browser BroadcastChannel adapter for instant multi-tab multiplayer collaboration (SSR-safe no-op when BroadcastChannel is unavailable).",
       "source": "core/src/collab.ts"
+    },
+    {
+      "name": "createCodeModuleRegistry",
+      "kind": "function",
+      "type": "(): NFlowCodeModuleRegistry",
+      "description": "Versioned registry for executable JS/TS code modules with immutable version pinning.",
+      "source": "core/src/code-nodes.ts"
+    },
+    {
+      "name": "createCodeNodeFromModule",
+      "kind": "function",
+      "type": "(module: NFlowCodeModuleVersion, position: NFlowPoint, nodeId: string, options?: { pin?: boolean; }): NFlowNode<NFlowCodeNodeData>",
+      "description": "Instantiates a reusable `type: 'code'` workflow node referencing a published (and optionally pinned) module version.",
+      "source": "core/src/code-nodes.ts"
     },
     {
       "name": "createEdgeId",
@@ -1781,11 +2052,25 @@
       "source": "core/src/execution.ts"
     },
     {
+      "name": "createGuardedCodeRunner",
+      "kind": "function",
+      "type": "(handlers: Record<string, NFlowGuardedModuleHandler>, options?: { fetchImpl?: (url: string) => Promise<unknown>; }): NFlowCodeRunner",
+      "description": "Host-side guarded runner helper that executes registered module handlers while strictly enforcing timeoutMs, maxMemoryMb, and network isolation policies.",
+      "source": "core/src/code-nodes.ts"
+    },
+    {
       "name": "createInMemoryCollabBus",
       "kind": "function",
       "type": "(): NFlowInMemoryCollabBus",
       "description": "Deterministic, zero-dependency in-memory pub/sub collaboration bus. Ideal for local multi-peer simulation, demos, Storybook, and unit tests.",
       "source": "core/src/collab.ts"
+    },
+    {
+      "name": "createInMemoryDeduplicationStore",
+      "kind": "function",
+      "type": "(): NFlowDeduplicationStore",
+      "description": "Zero-dependency in-memory idempotency & deduplication store with TTL support.",
+      "source": "core/src/integrations.ts"
     },
     {
       "name": "deleteNodesAndReconnect",
@@ -1807,6 +2092,20 @@
       "type": "(payload: unknown): number",
       "description": "Pure UTF-8 byte-length estimate for JSON payloads (SSR & browser safe, zero dependencies).",
       "source": "core/src/execution.ts"
+    },
+    {
+      "name": "evaluateFieldMappings",
+      "kind": "function",
+      "type": "(sourcePayload: unknown, mappings: readonly NFlowFieldMapping[]): { mapped: Record<string, unknown>; previews: NFlowFieldMappingPreview[]; }",
+      "description": "Maps fields from an incoming trigger or upstream API payload into a structured target JSON object, returning both the mapped payload and per-field previews.",
+      "source": "core/src/integrations.ts"
+    },
+    {
+      "name": "executeIntegrationStep",
+      "kind": "function",
+      "type": "(config: NFlowHttpIntegrationConfig, incomingPayload: unknown, host: NFlowIntegrationHost): Promise<NFlowIntegrationExecutionResult>",
+      "description": "Executes an HTTP integration step through the host application's secret resolver, HTTP client, retry policy, and deduplication store.",
+      "source": "core/src/integrations.ts"
     },
     {
       "name": "exportFlowToJsonSchema",
@@ -1967,7 +2266,7 @@
     {
       "name": "getNodeDimensions",
       "kind": "function",
-      "type": "(node: Pick<NFlowNode, \"id\" | \"width\" | \"height\">, measured?: ReadonlyMap<string, NFlowDimensions>, fallback?: NFlowDimensions): NFlowDimensions",
+      "type": "(node: Pick<NFlowNode, \"id\" | \"width\" | \"height\" | \"type\">, measured?: ReadonlyMap<string, NFlowDimensions>, fallback?: NFlowDimensions): NFlowDimensions",
       "source": "core/src/viewport.ts"
     },
     {
@@ -1981,6 +2280,20 @@
       "kind": "function",
       "type": "<TNodeData = Record<string, unknown>, TEdgeData = Record<string, unknown>>(nodeId: string, nodes: readonly NFlowNode<TNodeData>[], edges: readonly NFlowEdge<TEdgeData>[]): NFlowNode<TNodeData>[]",
       "source": "core/src/graph.ts"
+    },
+    {
+      "name": "getShapeAnchor",
+      "kind": "function",
+      "type": "(node: NFlowNode, origin: NFlowPoint, size: NFlowDimensions, type: NFlowShapePort[\"type\"], id?: string | null): NFlowPoint | undefined",
+      "description": "Resolve an edge by stable port ID even when the DOM is absent.",
+      "source": "core/src/shapes.ts"
+    },
+    {
+      "name": "getShapeGeometry",
+      "kind": "function",
+      "type": "(node: NFlowNode, size?: NFlowDimensions): { path: string; color: string; anchors: { x: number; y: number; id: string; type: import(\"./types.js\").NFlowHandleType; label?: string; portType?: string; }[]; shape: import(\"./types.js\").NFlowNodeShape; }",
+      "description": "Local SVG outline and handle centers shared by the editor and static renderers.",
+      "source": "core/src/shapes.ts"
     },
     {
       "name": "getSimpleBezierPath",
@@ -2016,6 +2329,13 @@
       "type": "(params: NFlowPathParams): NFlowPathResult",
       "description": "Direct straight-line SVG path between source and target.",
       "source": "core/src/paths.ts"
+    },
+    {
+      "name": "getValueByPath",
+      "kind": "function",
+      "type": "(source: unknown, path: string): unknown",
+      "description": "Safely reads a nested value from an object using dot notation (e.g. 'order.customer.email'). Blocks prototype-chain segments for SSR & security safety.",
+      "source": "core/src/integrations.ts"
     },
     {
       "name": "getVisibleFlowRect",
@@ -2092,6 +2412,13 @@
       "source": "core/src/viewport.ts"
     },
     {
+      "name": "previewHttpIntegrationRequest",
+      "kind": "function",
+      "type": "(config: NFlowHttpIntegrationConfig, samplePayload: unknown): NFlowHttpRequestPreview",
+      "description": "Produces a 100% safe preview of the outgoing HTTP API request using a sample payload and symbolic `<secret:refName>` credential placeholders.",
+      "source": "core/src/integrations.ts"
+    },
+    {
       "name": "queryVisibleNodeIds",
       "kind": "function",
       "type": "(spatialIndex: NFlowQuadtree<NFlowNode>, visibleRect: NFlowRect, pinnedNodeIds?: Iterable<string>): Set<string>",
@@ -2119,6 +2446,13 @@
       "source": "core/src/viewport.ts"
     },
     {
+      "name": "redactCredentialHeaders",
+      "kind": "function",
+      "type": "(headers: Readonly<Record<string, string>>): Record<string, string>",
+      "description": "Redacts sensitive HTTP header values so secrets never leak into logs, previews, or persisted execution traces.",
+      "source": "core/src/integrations.ts"
+    },
+    {
       "name": "resolveAbsolutePositions",
       "kind": "function",
       "type": "(nodes: readonly NFlowNode[]): Map<string, NFlowPoint>",
@@ -2140,11 +2474,32 @@
       "source": "core/src/virtualization.ts"
     },
     {
+      "name": "runCodeModuleTests",
+      "kind": "function",
+      "type": "(module: NFlowCodeModuleVersion, runner: NFlowCodeRunner): Promise<NFlowCodeTestSuiteResult>",
+      "description": "Runs all fixture tests attached to a versioned code module independently via the host runner, returning a full pass/fail report.",
+      "source": "core/src/code-nodes.ts"
+    },
+    {
+      "name": "runCodeModuleWithValidation",
+      "kind": "function",
+      "type": "(module: NFlowCodeModuleVersion, input: Record<string, unknown>, runner: NFlowCodeRunner): Promise<NFlowCodeExecutionResult>",
+      "description": "Executes a versioned code module through the isolated host runner with strict input & output schema validation.",
+      "source": "core/src/code-nodes.ts"
+    },
+    {
       "name": "screenToFlowPosition",
       "kind": "function",
       "type": "(screenPoint: NFlowPoint, viewport: NFlowViewport, containerOrigin?: NFlowPoint): NFlowPoint",
       "description": "Converts a point in client/viewport screen coordinates into flow canvas coordinates.",
       "source": "core/src/viewport.ts"
+    },
+    {
+      "name": "setValueByPath",
+      "kind": "function",
+      "type": "(target: Record<string, unknown>, path: string, value: unknown): void",
+      "description": "Safely writes a nested value into a target object using dot notation.",
+      "source": "core/src/integrations.ts"
     },
     {
       "name": "snapPositionToGrid",
@@ -2164,6 +2519,13 @@
       "kind": "function",
       "type": "(state: NFlowExecutionState): NFlowExecutionSummary",
       "source": "core/src/execution.ts"
+    },
+    {
+      "name": "validateCodePayloadAgainstSchema",
+      "kind": "function",
+      "type": "(payload: unknown, fields: readonly NFlowCodeSchemaField[]): { valid: boolean; errors: string[]; }",
+      "description": "Validates an input or output record against a code module's typed field schema.",
+      "source": "core/src/code-nodes.ts"
     },
     {
       "name": "zoomAtPoint",

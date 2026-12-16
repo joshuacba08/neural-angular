@@ -44,8 +44,8 @@ export type NScrollTopTarget = 'window' | 'parent';
 
       .n-scroll-top {
         position: fixed;
-        right: 24px;
-        bottom: 24px;
+        right: calc(24px + var(--n-safe-right));
+        bottom: calc(24px + var(--n-safe-bottom));
         z-index: var(--n-z-overlay, 300);
         display: inline-flex;
         align-items: center;
@@ -72,9 +72,11 @@ export type NScrollTopTarget = 'window' | 'parent';
         bottom: 12px;
       }
 
-      .n-scroll-top:hover {
-        filter: brightness(1.1);
-        transform: translateY(-2px);
+      @media (hover: hover) {
+        .n-scroll-top:hover {
+          filter: brightness(1.1);
+          transform: translateY(-2px);
+        }
       }
 
       .n-scroll-top:focus-visible {

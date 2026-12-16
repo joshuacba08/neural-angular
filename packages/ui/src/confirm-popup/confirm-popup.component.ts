@@ -410,6 +410,11 @@ export class NConfirmPopup implements OnDestroy {
     this.isOpen.set(true);
     this.show.emit();
 
+    // The browser history can also remove the overlay.
+    this.overlaySubs.add(
+      this.overlayRef.detachments().subscribe(() => this.reject('dismiss')),
+    );
+
     if (allowDismiss) {
       this.overlaySubs.add(
         this.overlayRef.backdropClick().subscribe(() => this.reject('dismiss')),

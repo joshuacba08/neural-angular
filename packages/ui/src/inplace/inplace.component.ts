@@ -70,13 +70,21 @@ import { NIcon } from '../icon/icon.component.js';
         transition:
           border-color var(--n-transition-fast),
           background-color var(--n-transition-fast);
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-inplace__display:hover:not(:disabled),
       .n-inplace__display:focus-visible {
         border-color: var(--n-color-primary-bright);
         background: color-mix(in srgb, var(--n-color-primary) 8%, var(--n-surface-1));
         outline: none;
+      }
+
+      @media (hover: hover) {
+        .n-inplace__display:hover:not(:disabled) {
+          border-color: var(--n-color-primary-bright);
+          background: color-mix(in srgb, var(--n-color-primary) 8%, var(--n-surface-1));
+          outline: none;
+        }
       }
 
       .n-inplace__display:disabled {
@@ -111,13 +119,22 @@ import { NIcon } from '../icon/icon.component.js';
         transition:
           border-color var(--n-transition-fast),
           color var(--n-transition-fast);
+        min-width: var(--n-touch-target, auto);
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-inplace__close:hover,
       .n-inplace__close:focus-visible {
         border-color: var(--n-border-2);
         color: var(--n-text-1);
         outline: none;
+      }
+
+      @media (hover: hover) {
+        .n-inplace__close:hover {
+          border-color: var(--n-border-2);
+          color: var(--n-text-1);
+          outline: none;
+        }
       }
     `,
   ],

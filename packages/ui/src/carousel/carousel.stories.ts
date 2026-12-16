@@ -5,36 +5,36 @@ import {
   NCarouselItemTemplate,
 } from './carousel.component.js';
 
-const MODULES = [
+const SHOWCASE_SLIDES = [
   {
-    badge: 'v0.3.0',
-    title: '@neuralangular/angular-ssr',
-    desc: 'Typed route rules, localized SWR caching & strict T1–T14 security invariants.',
-    accent: '#4285f4',
+    image: '/brand/showcase/aurora-iceland.jpg',
+    tag: 'AI VISION · 4K',
+    title: 'Aurora Borealis — Tromsø',
+    subtitle: 'Low-light denoising & spectral preservation',
   },
   {
-    badge: 'v0.2.0',
-    title: '@neuralangular/angular-ui',
-    desc: '96 standalone Angular 22 primitives powered by --n-* tokens & Angular CDK.',
-    accent: '#7b5cf6',
+    image: '/brand/showcase/orbital-earth-network.jpg',
+    tag: 'EDGE TOPOLOGY',
+    title: 'Global Orbital Mesh',
+    subtitle: 'Sub-15ms localized SSR across 38 regions',
   },
   {
-    badge: 'v0.2.0',
-    title: '@neuralangular/angular-adapters',
-    desc: 'Vercel Build Output API v3 emitter for Node 22/24/26 with secret scanning.',
-    accent: '#06b6d4',
+    image: '/brand/showcase/alpine-twilight.jpg',
+    tag: 'ASTRO · HDR',
+    title: 'Milky Way Over Alpine Ridge',
+    subtitle: 'Dynamic range tone-mapping pipeline',
   },
   {
-    badge: 'CLI',
-    title: 'neural-verify --strict',
-    desc: 'Zero-trust canary runtime verification proving zero secret leaks in browser bundles.',
-    accent: '#58d68d',
+    image: '/brand/showcase/neural-abstract-glass.jpg',
+    tag: 'GENERATIVE 3D',
+    title: 'Chromatic Glass Surface',
+    subtitle: 'Procedural shader material synthesis',
   },
   {
-    badge: 'IDE',
-    title: 'Monaco Playground',
-    desc: 'Interactive Angular 22 sandbox with live SSR header inspector & security labs.',
-    accent: '#f43f5e',
+    image: '/brand/showcase/yosemite-reflection.jpg',
+    tag: 'CINEMA · RAW',
+    title: 'Yosemite Valley Dawn',
+    subtitle: 'Atmospheric depth & color calibration',
   },
 ];
 
@@ -65,10 +65,10 @@ export const Playground: Story = {
   render: (args) => ({
     props: {
       ...args,
-      items: MODULES,
+      items: SHOWCASE_SLIDES,
     },
     template: `
-      <div style="width: 740px; max-width: 100%;">
+      <div style="width: 780px; max-width: 100%;">
         <n-carousel
           [value]="items"
           [numVisible]="numVisible"
@@ -80,15 +80,21 @@ export const Playground: Story = {
           [autoplayInterval]="autoplayInterval"
         >
           <ng-template nCarouselItem let-item>
-            <div style="height: 170px; padding: 18px; border-radius: 14px; border: 1px solid var(--n-border-1); background: var(--n-surface-2); display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box;">
-              <span style="align-self: flex-start; font-family: var(--n-font-mono); font-size: 10.5px; padding: 3px 8px; border-radius: 999px; background: rgba(123,92,246,0.16); color: var(--n-color-primary-bright); border: 1px solid rgba(123,92,246,0.34);">
-                {{ item.badge }}
+            <article style="position: relative; height: 224px; border-radius: 16px; overflow: hidden; border: 1px solid rgba(255,255,255,0.12); background: var(--n-surface-2); box-shadow: 0 12px 28px rgba(0,0,0,0.38);">
+              <img
+                [src]="item.image"
+                [alt]="item.title"
+                style="width: 100%; height: 100%; object-fit: cover; display: block;"
+              />
+              <div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8,8,18,0.12) 0%, rgba(8,8,18,0.08) 42%, rgba(8,8,18,0.88) 100%);"></div>
+              <span style="position: absolute; top: 12px; left: 12px; font-family: var(--n-font-mono); font-size: 9.5px; font-weight: 700; letter-spacing: 0.06em; padding: 3px 8px; border-radius: 999px; background: rgba(10,10,22,0.68); border: 1px solid rgba(255,255,255,0.18); color: #e2e8ff; backdrop-filter: blur(8px);">
+                {{ item.tag }}
               </span>
-              <div>
-                <div style="font-size: 14px; font-weight: 600; color: var(--n-text-1); margin-bottom: 6px;">{{ item.title }}</div>
-                <div style="font-size: 12px; line-height: 1.5; color: var(--n-text-3);">{{ item.desc }}</div>
+              <div style="position: absolute; left: 14px; right: 14px; bottom: 13px;">
+                <div style="font-size: 14px; font-weight: 600; color: #ffffff; letter-spacing: -0.01em;">{{ item.title }}</div>
+                <div style="font-size: 11.5px; color: rgba(255,255,255,0.74); margin-top: 2px;">{{ item.subtitle }}</div>
               </div>
-            </div>
+            </article>
           </ng-template>
         </n-carousel>
       </div>

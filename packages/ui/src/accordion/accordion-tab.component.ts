@@ -51,10 +51,12 @@ import { NAccordion } from './accordion.component.js';
       </button>
       <div
         class="n-accordion-tab__content-wrapper"
-        [style.maxHeight]="maxHeight()"
+        [attr.inert]="isSelected() ? null : ''"
       >
-        <div class="n-accordion-tab__content">
-          <ng-content />
+        <div class="n-accordion-tab__content-clip">
+          <div class="n-accordion-tab__content">
+            <ng-content />
+          </div>
         </div>
       </div>
     </div>
@@ -89,10 +91,13 @@ import { NAccordion } from './accordion.component.js';
         text-transform: uppercase;
         color: var(--n-text-3);
         transition: color var(--n-transition-fast);
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-accordion-tab__header:hover:not(:disabled) {
-        color: var(--n-text-1);
+      @media (hover: hover) {
+        .n-accordion-tab__header:hover:not(:disabled) {
+          color: var(--n-text-1);
+        }
       }
 
       .n-accordion-tab__header-content {
@@ -117,8 +122,19 @@ import { NAccordion } from './accordion.component.js';
       }
 
       .n-accordion-tab__content-wrapper {
+        display: grid;
+        grid-template-rows: 0fr;
+        transition: grid-template-rows var(--n-transition-base, 260ms ease-in-out);
+      }
+
+      .n-accordion-tab--active .n-accordion-tab__content-wrapper {
+        grid-template-rows: 1fr;
+      }
+
+      .n-accordion-tab__content-clip {
+        min-width: 0;
+        min-height: 0;
         overflow: hidden;
-        transition: max-height var(--n-transition-base, 260ms) ease-in-out;
       }
 
       .n-accordion-tab__content {
@@ -155,7 +171,6 @@ export class NAccordionTab implements ControlValueAccessor {
 
   protected readonly isSelected = computed(() => this.formSelected() ?? this.selected());
   protected readonly isDisabled = computed(() => this.disabled() || this.formDisabled());
-  readonly maxHeight = computed(() => (this.isSelected() ? '400px' : '0px'));
 
   writeValue(value: unknown): void {
     this.formSelected.set(value === true);

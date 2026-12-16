@@ -12,11 +12,15 @@ import {
   cloneSubgraph,
   computeExpandedParentBounds,
   computeGroupBoundsForNodes,
+  createCodeModuleRegistry,
+  createCodeNodeFromModule,
   createEmptyExecutionState,
   createExecutionTrace,
+  createInMemoryDeduplicationStore,
   deleteNodesAndReconnect,
   diffWorkflowGraphs,
   estimatePayloadBytes,
+  executeIntegrationStep,
   exportFlowToJsonSchema,
   exportFlowToMermaid,
   exportFlowToSvg,
@@ -31,6 +35,7 @@ import {
   getEdgePath,
   getEffectiveHiddenNodeIds,
   getHandleAnchorPoint,
+  getShapeAnchor,
   getKeyboardSelectionCycle,
   getNodeDimensions,
   getNodesBounds,
@@ -41,6 +46,7 @@ import {
   insertNodeOnEdge,
   instantiateSubflow,
   layoutWorkflowGraph,
+  previewHttpIntegrationRequest,
   queryVisibleNodeIds,
   rearrangeBranchPreservingPinned,
   reconstructExecutionStateAt,
@@ -48,6 +54,8 @@ import {
   resolveAbsolutePositions,
   resolveHelperLines,
   resolveLodLevel,
+  runCodeModuleTests,
+  runCodeModuleWithValidation,
   screenToFlowPosition,
   snapPositionToGrid,
   sortNodesForRendering,
@@ -55,10 +63,16 @@ import {
   zoomAtPoint,
   type NFlowCollabAdapter,
   type NFlowCollabOp,
+  type NFlowCodeExecutionResult,
+  type NFlowCodeModuleVersion,
+  type NFlowCodeNodeData,
+  type NFlowCodeRunner,
+  type NFlowCodeTestSuiteResult,
   type NFlowConnection,
   type NFlowConnectionDropEvent,
   type NFlowConnectionState,
   type NFlowDefaultEdgeOptions,
+  type NFlowDeduplicationRecord,
   type NFlowDiffOptions,
   type NFlowDiffStatus,
   type NFlowDimensions,
@@ -78,6 +92,10 @@ import {
   type NFlowHandleBounds,
   type NFlowHandleType,
   type NFlowHelperLine,
+  type NFlowHttpIntegrationConfig,
+  type NFlowHttpRequestPreview,
+  type NFlowIntegrationExecutionResult,
+  type NFlowIntegrationHost,
   type NFlowLayoutOptions,
   type NFlowLodLevel,
   type NFlowLodThresholds,
@@ -99,6 +117,7 @@ import {
   type NFlowSubflowDefinition,
   type NFlowSubflowInstanceData,
   type NFlowSvgExportOptions,
+  type NFlowTriggerConfig,
   type NFlowValidConnectionFn,
   type NFlowViewport,
 } from '@neuralangular/angular-flow/core';
@@ -341,6 +360,19 @@ export class NFlowStore {
   readonly savedSubflows = signal<NFlowSubflowDefinition[]>([]);
   private subflowCounter = 0;
   private subflowInstanceCounts = new Map<string, number>();
+
+  // v0.7.0 Triggers, Field Mapping, Retries & Deduplication
+  readonly deduplicationLog = signal<NFlowDeduplicationRecord[]>([]);
+  private readonly dedupStore = createInMemoryDeduplicationStore();
+  private integrationRunCounter = 0;
+
+  // v0.8.0 Versioned Executable Code Modules & Fixture Tests
+  readonly codeModules = signal<NFlowCodeModuleVersion[]>([]);
+  readonly codeTestResults = signal<Record<string, NFlowCodeTestSuiteResult>>(
+    {},
+  );
+  private readonly codeRegistry = createCodeModuleRegistry();
+  private codeNodeCounter = 0;
 
   // Remember expanded group sizes when collapsing/expanding
   private readonly expandedGroupSizes = new Map<string, NFlowDimensions>();
@@ -615,13 +647,13 @@ export class NFlowStore {
       const targetPosition: NFlowPosition =
         targetHandle?.position ?? targetNode.targetPosition ?? 'left';
 
-      const sourcePoint = getHandleAnchorPoint(
+      const sourcePoint = getShapeAnchor(sourceNode, sourceAbs, sourceDims, 'source', edge.sourceHandle) ?? getHandleAnchorPoint(
         sourceAbs,
         sourceDims,
         sourcePosition,
         sourceHandle,
       );
-      const targetPoint = getHandleAnchorPoint(
+      const targetPoint = getShapeAnchor(targetNode, targetAbs, targetDims, 'target', edge.targetHandle) ?? getHandleAnchorPoint(
         targetAbs,
         targetDims,
         targetPosition,
@@ -2846,6 +2878,383 @@ export class NFlowStore {
     this.emitSelection();
     this.announce(`Unpacked subflow ${def.name} into ${unpackedNodes.length} nodes`);
     return true;
+  }
+
+  // =========================================================================
+  // v0.7.0 Triggers, Field Mapping Previews, Retries & Deduplication Runtime
+  // =========================================================================
+
+  resetDeduplicationStore(): void {
+    this.dedupStore.clear();
+    this.deduplicationLog.set([]);
+  }
+
+  previewIntegrationNode(
+    nodeId: string,
+    samplePayload?: unknown,
+  ): NFlowHttpRequestPreview | null {
+    const node = this.nodesById().get(nodeId);
+    if (!node || (node.type !== 'http' && node.type !== 'integration')) {
+      return null;
+    }
+    const config = node.data as unknown as NFlowHttpIntegrationConfig;
+    let payload = samplePayload;
+    if (payload === undefined) {
+      const triggerNode = this.nodes().find((n) => n.type === 'trigger');
+      payload =
+        (triggerNode?.data as Partial<NFlowTriggerConfig> | undefined)
+          ?.samplePayload ?? {};
+    }
+    return previewHttpIntegrationRequest(config, payload);
+  }
+
+  async runTriggerIntegrationFlow(
+    triggerNodeId: string,
+    incomingPayload: Record<string, unknown>,
+    host: NFlowIntegrationHost,
+  ): Promise<{
+    runId: string;
+    results: Array<{ nodeId: string; result: NFlowIntegrationExecutionResult }>;
+  }> {
+    const runSeq = ++this.integrationRunCounter;
+    const runId = `${this.instanceId}-trig-${runSeq}`;
+    const triggerNode = this.nodesById().get(triggerNodeId);
+    const triggerName =
+      (triggerNode?.data as Partial<NFlowTriggerConfig> | undefined)?.name ??
+      triggerNodeId;
+
+    this.startExecutionTrace(runId, `Trigger · ${triggerName}`);
+    let stepTick = runSeq * 1000;
+
+    this.recordExecutionEvent({
+      id: `${runId}-start`,
+      timestamp: ++stepTick,
+      kind: 'run-start',
+      label: `Triggered ${triggerName}`,
+    });
+
+    this.recordExecutionEvent({
+      id: `${runId}-trig-ok`,
+      timestamp: ++stepTick,
+      kind: 'node-status',
+      nodeId: triggerNodeId,
+      status: 'success',
+      latencyMs: 6,
+      outputPayload: incomingPayload,
+      label: `${triggerName} received payload`,
+    });
+
+    const effectiveHost: NFlowIntegrationHost = {
+      ...host,
+      dedupStore: host.dedupStore ?? this.dedupStore,
+    };
+
+    const visited = new Set<string>([triggerNodeId]);
+    const queue: Array<{ nodeId: string; payload: unknown }> = [
+      { nodeId: triggerNodeId, payload: incomingPayload },
+    ];
+    const results: Array<{
+      nodeId: string;
+      result: NFlowIntegrationExecutionResult;
+    }> = [];
+    let hadError = false;
+
+    while (queue.length > 0) {
+      const current = queue.shift()!;
+      const outEdges = this.edges().filter((e) => e.source === current.nodeId);
+
+      for (const edge of outEdges) {
+        this.recordExecutionEvent({
+          id: `${runId}-edge-${edge.id}-${++stepTick}`,
+          timestamp: stepTick,
+          kind: 'edge-transfer',
+          edgeId: edge.id,
+          status: 'success',
+          latencyMs: 4,
+          payload: current.payload,
+          payloadLabel: edge.label ?? 'payload',
+          label: `Dispatched payload along ${edge.id}`,
+        });
+
+        if (visited.has(edge.target)) {
+          continue;
+        }
+        visited.add(edge.target);
+
+        const targetNode = this.nodesById().get(edge.target);
+        if (!targetNode) {
+          continue;
+        }
+
+        if (targetNode.type === 'http' || targetNode.type === 'integration') {
+          const config =
+            targetNode.data as unknown as NFlowHttpIntegrationConfig;
+          const result = await executeIntegrationStep(
+            config,
+            current.payload,
+            effectiveHost,
+          );
+          results.push({ nodeId: targetNode.id, result });
+
+          if (result.status === 'deduplicated') {
+            this.recordExecutionEvent({
+              id: `${runId}-node-${targetNode.id}-${++stepTick}`,
+              timestamp: stepTick,
+              kind: 'node-status',
+              nodeId: targetNode.id,
+              status: 'skipped',
+              latencyMs: 2,
+              inputPayload: result.requestPreview,
+              outputPayload: {
+                deduplicated: true,
+                key: result.deduplicationKey,
+                cachedResponse: result.response,
+              },
+              label: `${config.name} skipped duplicate (${result.deduplicationKey})`,
+            });
+            this.deduplicationLog.update((log) => [
+              {
+                key: result.deduplicationKey ?? 'unknown',
+                nodeId: targetNode.id,
+                status: 'deduplicated',
+                attempts: 0,
+                statusCode: 200,
+                timestamp: stepTick,
+              },
+              ...log,
+            ]);
+          } else if (result.status === 'success') {
+            this.recordExecutionEvent({
+              id: `${runId}-node-${targetNode.id}-${++stepTick}`,
+              timestamp: stepTick,
+              kind: 'node-status',
+              nodeId: targetNode.id,
+              status: 'success',
+              latencyMs: 38 * result.attempts,
+              inputPayload: result.requestPreview,
+              outputPayload: result.response,
+              label: `${config.name} succeeded (${result.attempts} attempt${result.attempts > 1 ? 's' : ''})`,
+            });
+            const recId =
+              result.response &&
+              typeof result.response === 'object' &&
+              'recordId' in result.response
+                ? String((result.response as Record<string, unknown>)['recordId'])
+                : undefined;
+            this.deduplicationLog.update((log) => [
+              {
+                key: result.deduplicationKey ?? 'none',
+                nodeId: targetNode.id,
+                status: 'created',
+                attempts: result.attempts,
+                statusCode: result.statusCode,
+                recordId: recId,
+                timestamp: stepTick,
+              },
+              ...log,
+            ]);
+            queue.push({
+              nodeId: targetNode.id,
+              payload: result.response ?? current.payload,
+            });
+          } else {
+            hadError = true;
+            this.recordExecutionEvent({
+              id: `${runId}-node-${targetNode.id}-${++stepTick}`,
+              timestamp: stepTick,
+              kind: 'node-status',
+              nodeId: targetNode.id,
+              status: 'error',
+              latencyMs: 40 * Math.max(1, result.attempts),
+              inputPayload: result.requestPreview,
+              error: result.error,
+              label: `${config.name} failed: ${result.error}`,
+            });
+            this.deduplicationLog.update((log) => [
+              {
+                key: result.deduplicationKey ?? 'none',
+                nodeId: targetNode.id,
+                status: 'failed',
+                attempts: result.attempts,
+                statusCode: result.statusCode,
+                timestamp: stepTick,
+              },
+              ...log,
+            ]);
+          }
+        } else {
+          this.recordExecutionEvent({
+            id: `${runId}-node-${targetNode.id}-${++stepTick}`,
+            timestamp: stepTick,
+            kind: 'node-status',
+            nodeId: targetNode.id,
+            status: 'success',
+            latencyMs: 12,
+            inputPayload: current.payload,
+            outputPayload: current.payload,
+            label: `${getAccessibleNodeLabel(targetNode)} processed payload`,
+          });
+          queue.push({ nodeId: targetNode.id, payload: current.payload });
+        }
+      }
+    }
+
+    this.recordExecutionEvent({
+      id: `${runId}-end`,
+      timestamp: ++stepTick,
+      kind: hadError ? 'run-error' : 'run-complete',
+      status: hadError ? 'error' : 'success',
+      label: hadError
+        ? 'Integration run completed with error'
+        : 'Integration run completed',
+    });
+
+    return { runId, results };
+  }
+
+  // =========================================================================
+  // v0.8.0 Executable Code Nodes, Version Pinning & Fixture Test Runner
+  // =========================================================================
+
+  publishCodeModule(module: NFlowCodeModuleVersion): NFlowCodeModuleVersion {
+    const stored = this.codeRegistry.publish(module);
+    this.syncCodeModulesSignal();
+    return stored;
+  }
+
+  getCodeModule(
+    moduleId: string,
+    version?: string,
+  ): NFlowCodeModuleVersion | null {
+    return this.codeRegistry.get(moduleId, version);
+  }
+
+  listCodeModuleVersions(moduleId: string): NFlowCodeModuleVersion[] {
+    return this.codeRegistry.listVersions(moduleId);
+  }
+
+  pinCodeModuleVersion(
+    moduleId: string,
+    version: string,
+  ): NFlowCodeModuleVersion | null {
+    const pinned = this.codeRegistry.pinVersion(moduleId, version);
+    if (!pinned) {
+      return null;
+    }
+    this.syncCodeModulesSignal();
+    this.setNodes(
+      this.nodes().map((node) => {
+        if (node.type !== 'code') return node;
+        const data = node.data as Partial<NFlowCodeNodeData>;
+        if (data.moduleId !== moduleId) return node;
+        return {
+          ...node,
+          data: {
+            ...node.data,
+            version: pinned.version,
+            pinnedVersion: pinned.version,
+          },
+        };
+      }),
+    );
+    this.announce(`Pinned code module ${moduleId}@${version}`);
+    return pinned;
+  }
+
+  async runCodeNodeTests(
+    nodeId: string,
+    runner: NFlowCodeRunner,
+  ): Promise<NFlowCodeTestSuiteResult | null> {
+    const node = this.nodesById().get(nodeId);
+    if (!node || node.type !== 'code') {
+      return null;
+    }
+    const data = node.data as unknown as NFlowCodeNodeData;
+    const mod = this.codeRegistry.get(
+      data.moduleId,
+      data.pinnedVersion ?? data.version,
+    );
+    if (!mod) {
+      return null;
+    }
+
+    const suite = await runCodeModuleTests(mod, runner);
+    this.codeTestResults.update((curr) => ({ ...curr, [nodeId]: suite }));
+    this.updateNodeData<NFlowCodeNodeData>(nodeId, {
+      lastTestSummary: {
+        passed: suite.passed,
+        total: suite.total,
+        version: suite.version,
+      },
+    });
+    this.setNodeExecution(nodeId, {
+      status: suite.allPassed ? 'success' : 'error',
+      latencyMs: suite.results.reduce((s, r) => s + r.durationMs, 0),
+      outputPayload: suite,
+      error: suite.allPassed
+        ? undefined
+        : `${suite.failed} of ${suite.total} fixture test(s) failed`,
+    });
+    this.announce(
+      `Code tests for ${mod.name}@${mod.version}: ${suite.passed}/${suite.total} passed`,
+    );
+    return suite;
+  }
+
+  async runCodeNode(
+    nodeId: string,
+    input: Record<string, unknown>,
+    runner: NFlowCodeRunner,
+  ): Promise<NFlowCodeExecutionResult | null> {
+    const node = this.nodesById().get(nodeId);
+    if (!node || node.type !== 'code') {
+      return null;
+    }
+    const data = node.data as unknown as NFlowCodeNodeData;
+    const mod = this.codeRegistry.get(
+      data.moduleId,
+      data.pinnedVersion ?? data.version,
+    );
+    if (!mod) {
+      return null;
+    }
+
+    const result = await runCodeModuleWithValidation(mod, input, runner);
+    this.setNodeExecution(nodeId, {
+      status: result.status === 'success' ? 'success' : 'error',
+      latencyMs: result.durationMs,
+      inputPayload: input,
+      outputPayload: result.output,
+      error: result.error,
+    });
+    return result;
+  }
+
+  reuseCodeModuleInFlow(
+    moduleId: string,
+    version?: string,
+    position: NFlowPoint = { x: 340, y: 140 },
+    nodeId?: string,
+  ): NFlowNode<NFlowCodeNodeData> | null {
+    const mod = this.codeRegistry.get(moduleId, version);
+    if (!mod) {
+      return null;
+    }
+    const id = nodeId ?? `${moduleId}-node-${++this.codeNodeCounter}`;
+    const node = createCodeNodeFromModule(mod, position, id, {
+      pin: Boolean(mod.pinned || version),
+    });
+    this.addNodes([node]);
+    this.announce(`Reused code module ${mod.moduleId}@${mod.version}`);
+    return node;
+  }
+
+  private syncCodeModulesSignal(): void {
+    const all: NFlowCodeModuleVersion[] = [];
+    for (const latest of this.codeRegistry.listModules()) {
+      all.push(...this.codeRegistry.listVersions(latest.moduleId));
+    }
+    this.codeModules.set(all);
   }
 
   private applyRemoteCollabOp(op: NFlowCollabOp): void {

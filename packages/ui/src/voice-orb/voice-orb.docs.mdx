@@ -1,0 +1,272 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as VoiceOrbStories from './voice-orb.stories';
+
+<Meta of={VoiceOrbStories} />
+
+# Voice Orb
+
+`NVoiceOrb` shows the state of a voice assistant with an animated orb.
+
+<div className="n-doc-tabs">
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="voice-orb-doc-tabs"
+    id="voice-orb-doc-tab-features"
+    value="features"
+    aria-label="Features"
+    defaultChecked
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="voice-orb-doc-tabs"
+    id="voice-orb-doc-tab-api"
+    value="api"
+    aria-label="API"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="voice-orb-doc-tabs"
+    id="voice-orb-doc-tab-theming"
+    value="theming"
+    aria-label="Theming"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="voice-orb-doc-tabs"
+    id="voice-orb-doc-tab-playground"
+    value="playground"
+    aria-label="Playground"
+  />
+
+  <div className="n-doc-tabs__list" aria-label="Voice Orb documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="voice-orb-doc-tab-features">
+      Features
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="voice-orb-doc-tab-api">
+      API
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="voice-orb-doc-tab-theming">
+      Theming
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="voice-orb-doc-tab-playground">
+      Playground
+    </label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NVoiceOrb } from '@neuralangular/angular-ui';
+```
+
+### Basic
+
+Update `state` from the app.
+
+<Canvas of={VoiceOrbStories.Playground} layout="padded" sourceState="shown" />
+
+### States
+
+Each state has its own caption.
+
+<Canvas of={VoiceOrbStories.States} layout="padded" sourceState="hidden" />
+
+### Interactive
+
+`interactive` turns the orb into a button that emits `orbClick`.
+
+<Canvas of={VoiceOrbStories.Interactive} layout="padded" sourceState="hidden" />
+
+### Behavior and accessibility
+
+- The component does not use the microphone.
+- The accessible name contains `label` and the state. Without `interactive`, the orb is an image and cannot receive focus.
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Inputs and outputs of `NVoiceOrb`.
+
+<ArgTypes of={VoiceOrbStories} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+### CSS Classes
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Class</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>.n-voice-orb</code></td>
+        <td>Root element.</td>
+      </tr>
+      <tr>
+        <td><code>.n-voice-orb__control</code></td>
+        <td>Orb.</td>
+      </tr>
+      <tr>
+        <td><code>.n-voice-orb__state</code></td>
+        <td>Caption with the state.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+### Design Tokens
+
+Public tokens that the styles read, with the first place where each one is used.
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Token</th>
+        <th>Property</th>
+        <th>Selector</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>--n-color-danger</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-voice-orb__control--error .n-voice-orb__ring--primary</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-color-primary-bright</code></td>
+        <td><code>outline</code></td>
+        <td><code>.n-voice-orb__control:focus-visible</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-mono</code></td>
+        <td><code>font-family</code></td>
+        <td><code>.n-voice-orb__state</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-size-10</code></td>
+        <td><code>font-size</code></td>
+        <td><code>.n-voice-orb__state</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-size-13</code></td>
+        <td><code>font-size</code></td>
+        <td><code>.n-voice-orb__label</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-weight-semibold</code></td>
+        <td><code>font-weight</code></td>
+        <td><code>.n-voice-orb__label</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-gradient-primary-secondary</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-voice-orb__state</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-radius-full</code></td>
+        <td><code>border-radius</code></td>
+        <td><code>.n-voice-orb__control</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-1</code></td>
+        <td><code>gap</code></td>
+        <td><code>.n-voice-orb__meta</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-6</code></td>
+        <td><code>gap</code></td>
+        <td><code>.n-voice-orb</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-1</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-voice-orb__label</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-voice-orb-core-bg</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-voice-orb__core</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-voice-orb-core-inset</code></td>
+        <td><code>inset</code></td>
+        <td><code>.n-voice-orb__core</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-voice-orb-gradient-primary</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-voice-orb__ring--primary</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-voice-orb-gradient-secondary</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-voice-orb__ring--secondary</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-voice-orb-ring-primary-blur</code></td>
+        <td><code>filter</code></td>
+        <td><code>.n-voice-orb__ring--primary</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-voice-orb-ring-primary-inset</code></td>
+        <td><code>inset</code></td>
+        <td><code>.n-voice-orb__ring--primary</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-voice-orb-ring-primary-opacity</code></td>
+        <td><code>opacity</code></td>
+        <td><code>.n-voice-orb__ring--primary</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-voice-orb-ring-secondary-blur</code></td>
+        <td><code>filter</code></td>
+        <td><code>.n-voice-orb__ring--secondary</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-voice-orb-ring-secondary-inset</code></td>
+        <td><code>inset</code></td>
+        <td><code>.n-voice-orb__ring--secondary</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-voice-orb-size</code></td>
+        <td><code>width</code></td>
+        <td><code>.n-voice-orb__control</code></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+Change the controls to see the component update.
+
+<Canvas of={VoiceOrbStories.Playground} layout="padded" sourceState="hidden" />
+<Controls of={VoiceOrbStories.Playground} />
+
+  </section>
+</div>

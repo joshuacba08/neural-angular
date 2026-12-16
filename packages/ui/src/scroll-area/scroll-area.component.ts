@@ -102,8 +102,10 @@ import type {
         transition: background-color var(--n-transition-fast);
       }
 
-      .n-scroll-area::-webkit-scrollbar-thumb:hover {
-        background: var(--n-scrollbar-thumb-hover);
+      @media (hover: hover) {
+        .n-scroll-area::-webkit-scrollbar-thumb:hover {
+          background: var(--n-scrollbar-thumb-hover);
+        }
       }
 
       .n-scroll-area__content {

@@ -32,17 +32,15 @@ Run them from the workspace root.
   button, keyboard and haptics. In a browser it does nothing.
 - The back button sends Escape to the open overlay, then goes back in history,
   then leaves the app.
-- `src/styles.css` defines `--app-safe-*`, the space the system bars need.
+- `--n-safe-*`, from the UI package, gives the space the system bars need.
+- `n-app-bar` and `n-bottom-nav` frame the screens, and `n-bottom-sheet` shows
+  the settings.
+- The class `n-density-touch` in `src/index.html` raises small controls to 44px.
 - WebViews older than 140 cannot draw behind the system bars. There, the bars
   follow the Android light or dark mode, not the theme chosen in the app.
 
 ## Gaps found in `packages/ui`
 
-| Component                             | Gap                                                                                             |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `n-knob`                              | Does not react to touch: it only listens to the mouse.                                          |
-| `n-drawer`                            | No safe-area support, so the app pads it in `styles.css`.                                       |
-| `n-toolbar`                           | Stacks its areas under 700px, so it cannot be an app bar.                                       |
-| `n-shell`                             | 680px minimum height, border and radius: not full screen.                                       |
-| `n-input`, `n-password`, `n-textarea` | `placeholder` is bound even when it is undefined. Seen as the text "undefined" in `n-textarea`. |
-| No component                          | Bottom navigation. The example draws its own.                                                   |
+| Component | Gap                                                                      |
+| --------- | ------------------------------------------------------------------------ |
+| `n-shell` | 680px minimum height, border and radius: not full screen. See `app.css`. |

@@ -7,7 +7,7 @@ const meta: Meta<NStyleClassDirective> = {
   title: 'Misc/StyleClass',
   component: NStyleClassDirective,
   decorators: [moduleMetadata({ imports: [NStyleClassDirective, NButton] })],
-  tags: ['autodocs'],
+  tags: ['!autodocs'],
 };
 
 export default meta;

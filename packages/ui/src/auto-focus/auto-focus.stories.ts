@@ -6,7 +6,7 @@ const meta: Meta<NAutoFocusDirective> = {
   title: 'Misc/AutoFocus',
   component: NAutoFocusDirective,
   decorators: [moduleMetadata({ imports: [NAutoFocusDirective, NInput] })],
-  tags: ['autodocs'],
+  tags: ['!autodocs'],
 };
 export default meta;
 type Story = StoryObj<NAutoFocusDirective>;

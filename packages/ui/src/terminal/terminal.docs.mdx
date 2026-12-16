@@ -1,0 +1,191 @@
+import { ArgTypes, Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as TerminalStories from './terminal.stories';
+
+<Meta of={TerminalStories} />
+
+# Terminal
+
+`NTerminal` is a console that sends commands and shows responses. It is experimental.
+
+<div className="n-doc-tabs">
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="terminal-doc-tabs"
+    id="terminal-doc-tab-features"
+    value="features"
+    aria-label="Features"
+    defaultChecked
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="terminal-doc-tabs"
+    id="terminal-doc-tab-api"
+    value="api"
+    aria-label="API"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="terminal-doc-tabs"
+    id="terminal-doc-tab-theming"
+    value="theming"
+    aria-label="Theming"
+  />
+
+  <div className="n-doc-tabs__list" aria-label="Terminal documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="terminal-doc-tab-features">
+      Features
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="terminal-doc-tab-api">
+      API
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="terminal-doc-tab-theming">
+      Theming
+    </label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NTerminal } from '@neuralangular/angular-ui';
+```
+
+### Interactive
+
+Subscribe to `commandHandler` of `NTerminalService` and answer with `sendResponse()`.
+
+<Canvas of={TerminalStories.Interactive} layout="padded" sourceState="shown" />
+
+### Behavior and accessibility
+
+- Enter sends the command. The up and down arrows move through earlier commands.
+- `clear` empties the screen and does not reach the app.
+- `sendResponse()` answers the last command.
+- The whole app shares one `NTerminalService`, so every terminal receives each response. To use several terminals, provide the service in the component that contains each one.
+- The screen is a `log` region, so screen readers announce responses.
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Inputs and outputs of `NTerminal`.
+
+<ArgTypes of={TerminalStories} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+### CSS Classes
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Class</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>.n-terminal</code></td>
+        <td>Root element.</td>
+      </tr>
+      <tr>
+        <td><code>.n-terminal__screen</code></td>
+        <td>Area with commands and responses.</td>
+      </tr>
+      <tr>
+        <td><code>.n-terminal__input</code></td>
+        <td>Command field.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+### Design Tokens
+
+Public tokens that the styles read, with the first place where each one is used.
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Token</th>
+        <th>Property</th>
+        <th>Selector</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>--n-bg-canvas</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-terminal</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-border-1</code></td>
+        <td><code>border-bottom</code></td>
+        <td><code>.n-terminal__bar</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-border-2</code></td>
+        <td><code>border</code></td>
+        <td><code>.n-terminal</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-color-primary-bright</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-terminal__prompt</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-color-success</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-terminal__response</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-elevation-3</code></td>
+        <td><code>box-shadow</code></td>
+        <td><code>.n-terminal</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-mono</code></td>
+        <td><code>font-family</code></td>
+        <td><code>.n-terminal</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-radius-lg</code></td>
+        <td><code>border-radius</code></td>
+        <td><code>.n-terminal</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-1</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-terminal</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-2</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-terminal__welcome</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-3</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-terminal__title</code></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+  </section>
+</div>

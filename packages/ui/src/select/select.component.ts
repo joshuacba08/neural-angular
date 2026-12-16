@@ -19,6 +19,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { NRequiredMark } from '../forms/field-parts.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import {
   OptionTypeahead,
@@ -52,7 +53,7 @@ const SELECT_IDS = new InjectionToken('Neural select IDs', {
 @Component({
   selector: 'n-select',
   standalone: true,
-  imports: [CdkConnectedOverlay, CdkOverlayOrigin, NIcon],
+  imports: [CdkConnectedOverlay, CdkOverlayOrigin, NIcon, NRequiredMark],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -71,9 +72,12 @@ const SELECT_IDS = new InjectionToken('Neural select IDs', {
       [class.n-select-field--disabled]="isDisabled()"
     >
       @if (label()) {
-        <label class="n-select-field__label" [id]="labelId" [for]="triggerId">{{
-          label()
-        }}</label>
+        <label class="n-select-field__label" [id]="labelId" [for]="triggerId"
+          >{{ label() }}
+          @if (required()) {
+            <n-required-mark />
+          }
+        </label>
       }
 
       <div
@@ -223,9 +227,11 @@ const SELECT_IDS = new InjectionToken('Neural select IDs', {
           opacity var(--n-transition-fast);
       }
 
-      .n-select-field__control:hover:not(:disabled) {
-        background: var(--n-field-bg-hover);
-        border-color: var(--n-field-border-hover);
+      @media (hover: hover) {
+        .n-select-field__control:hover:not(:disabled) {
+          background: var(--n-field-bg-hover);
+          border-color: var(--n-field-border-hover);
+        }
       }
 
       .n-select-field--open .n-select-field__control,
@@ -282,7 +288,7 @@ const SELECT_IDS = new InjectionToken('Neural select IDs', {
       .n-select-field__panel {
         display: grid;
         gap: 4px;
-        max-height: min(280px, 40vh);
+        max-height: min(280px, 40dvh);
         overflow: auto;
         padding: 6px;
         border: 1px solid transparent;
@@ -300,7 +306,7 @@ const SELECT_IDS = new InjectionToken('Neural select IDs', {
         justify-content: space-between;
         gap: var(--n-space-3);
         width: 100%;
-        min-height: 40px;
+        min-height: var(--n-touch-target, 40px);
         padding: 0 10px;
         border: 0;
         border-radius: var(--n-radius-sm);
@@ -320,9 +326,14 @@ const SELECT_IDS = new InjectionToken('Neural select IDs', {
         color: var(--n-text-2);
       }
 
-      .n-select-field__option:hover:not(:disabled),
       .n-select-field__option--active {
         background: rgb(var(--n-ink) / 0.05);
+      }
+
+      @media (hover: hover) {
+        .n-select-field__option:hover:not(:disabled) {
+          background: rgb(var(--n-ink) / 0.05);
+        }
       }
 
       .n-select-field__option--active {
@@ -361,7 +372,7 @@ const SELECT_IDS = new InjectionToken('Neural select IDs', {
             border-box;
       }
 
-      .n-select-field--disabled {
+      .n-select-field--disabled > :not(.n-select-field__message) {
         opacity: 0.58;
       }
 

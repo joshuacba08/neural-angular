@@ -224,13 +224,21 @@ import type { NMenuItem } from './menu.types.js';
         transition:
           background-color var(--n-transition-fast),
           color var(--n-transition-fast);
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-menu__item:hover:not(:disabled),
       .n-menu__item:focus-visible {
         background: rgb(var(--n-ink) / 0.055);
         color: var(--n-text-1);
         outline: none;
+      }
+
+      @media (hover: hover) {
+        .n-menu__item:hover:not(:disabled) {
+          background: rgb(var(--n-ink) / 0.055);
+          color: var(--n-text-1);
+          outline: none;
+        }
       }
 
       .n-menu__item--active {
@@ -242,9 +250,11 @@ import type { NMenuItem } from './menu.types.js';
         color: var(--n-color-danger);
       }
 
-      .n-menu__item--danger:hover:not(:disabled) {
-        background: var(--n-color-danger-alpha-10);
-        color: var(--n-color-danger);
+      @media (hover: hover) {
+        .n-menu__item--danger:hover:not(:disabled) {
+          background: var(--n-color-danger-alpha-10);
+          color: var(--n-color-danger);
+        }
       }
 
       .n-menu__item:disabled {
@@ -392,6 +402,10 @@ export class NMenu implements OnDestroy {
     });
     this.onShow.emit();
 
+    // The browser history can also remove the overlay.
+    this.overlaySubs.add(
+      this.overlayRef.detachments().subscribe(() => this.hide()),
+    );
     this.overlaySubs.add(this.overlayRef.backdropClick().subscribe(() => this.hide()));
     this.overlaySubs.add(
       this.overlayRef.keydownEvents().subscribe((keyEvent) => {
@@ -412,7 +426,9 @@ export class NMenu implements OnDestroy {
     this.visible.set(false);
 
     if (activeRef) {
-      restoreMenuFocus(activeRef.overlayElement, this.trigger);
+      if (activeRef.hasAttached()) {
+        restoreMenuFocus(activeRef.overlayElement, this.trigger);
+      }
       this.trigger = null;
       if (animate) {
         this.flushExiting();

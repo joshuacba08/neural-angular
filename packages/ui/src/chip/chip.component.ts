@@ -80,6 +80,7 @@ import type { NChipMode, NChipSize, NChipVariant } from './chip.types.js';
         font-size: var(--n-font-size-12);
         cursor: pointer;
         user-select: none;
+        min-height: var(--n-touch-target, auto);
       }
 
       .n-chip--filter.n-chip--sm {
@@ -88,11 +89,13 @@ import type { NChipMode, NChipSize, NChipVariant } from './chip.types.js';
         font-size: var(--n-font-size-11);
       }
 
-      .n-chip--filter:hover:not(.n-chip--disabled):not(.n-chip--selected) {
-        border-color: transparent;
-        background:
-          var(--n-surface-3) padding-box,
-          var(--n-gradient-border-primary) border-box;
+      @media (hover: hover) {
+        .n-chip--filter:hover:not(.n-chip--disabled):not(.n-chip--selected) {
+          border-color: transparent;
+          background:
+            var(--n-surface-3) padding-box,
+            var(--n-gradient-border-primary) border-box;
+        }
       }
 
       .n-chip--filter.n-chip--selected {
@@ -181,8 +184,10 @@ import type { NChipMode, NChipSize, NChipVariant } from './chip.types.js';
         transition: opacity 120ms ease;
       }
 
-      .n-chip__remove:hover:not(:disabled) {
-        opacity: 1;
+      @media (hover: hover) {
+        .n-chip__remove:hover:not(:disabled) {
+          opacity: 1;
+        }
       }
 
       .n-chip__remove:focus-visible {

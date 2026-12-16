@@ -1,4 +1,5 @@
 import { getNodesBounds, getNodeDimensions } from './viewport.js';
+import { getShapeAnchor, getShapeGeometry } from './shapes.js';
 import { getEdgePath } from './paths.js';
 import { resolveAbsolutePositions } from './hierarchy.js';
 import { layoutWorkflowGraph } from './layout.js';
@@ -320,12 +321,14 @@ export function exportFlowToSvg(
         : options.edgeType && options.edgeType !== 'smart'
           ? options.edgeType
           : 'smoothstep';
+    const start = getShapeAnchor(src, sp, sd, 'source', edge.sourceHandle);
+    const end = getShapeAnchor(tgt, tp, td, 'target', edge.targetHandle);
     const res = getEdgePath(edgeType, {
-      sourceX: sp.x + sd.width,
-      sourceY: sp.y + sd.height / 2,
+      sourceX: start?.x ?? sp.x + sd.width,
+      sourceY: start?.y ?? sp.y + sd.height / 2,
       sourcePosition: 'right',
-      targetX: tp.x,
-      targetY: tp.y + td.height / 2,
+      targetX: end?.x ?? tp.x,
+      targetY: end?.y ?? tp.y + td.height / 2,
       targetPosition: 'left',
     });
     const stroke = edge.strokeColor ?? edge.pulseColor ?? defaultEdgeStroke;
@@ -346,6 +349,16 @@ export function exportFlowToSvg(
     const pos = absPositions.get(node.id) ?? node.position;
     const dims = getNodeDimensions(node);
     const title = getNodeLabel(node);
+    if (node.type === 'shape') {
+      const { path, color } = getShapeGeometry(node, dims);
+      parts.push(
+        `  <g data-node-id="${escapeXml(node.id)}" transform="translate(${pos.x} ${pos.y})">`,
+        `    <path d="${path}" fill="${cardFill}" stroke="${color}" stroke-width="2" />`,
+        `    <text x="${dims.width/2}" y="${dims.height/2+4}" text-anchor="middle" fill="${textPrimary}" font-family="system-ui, sans-serif" font-size="13">${escapeXml(title)}</text>`,
+        '  </g>',
+      );
+      continue;
+    }
     const subtitle =
       typeof node.data?.['subtitle'] === 'string' ? node.data['subtitle'] : '';
     parts.push(

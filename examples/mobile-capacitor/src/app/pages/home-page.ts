@@ -36,7 +36,7 @@ import {
         <n-card-header>
           <n-card-title>Touch check</n-card-title>
           <n-card-description>
-            Drag the knob with a finger. It only listens to the mouse today.
+            Drag the knob up or down with a finger. The page stays still.
           </n-card-description>
         </n-card-header>
         <n-card-content>

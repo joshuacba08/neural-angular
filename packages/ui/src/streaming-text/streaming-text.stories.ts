@@ -7,6 +7,7 @@ const TEXT =
 
 const meta: Meta<NStreamingText> = {
   title: 'AI/Streaming Text',
+  tags: ['!autodocs'],
   component: NStreamingText,
   decorators: [moduleMetadata({ imports: [NStreamingText] })],
   args: { text: TEXT, state: 'streaming' },

@@ -1,0 +1,191 @@
+import { ArgTypes, Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as ScrollTopStories from './scroll-top.stories';
+
+<Meta of={ScrollTopStories} />
+
+# Scroll Top
+
+`NScrollTop` is a floating button that returns to the top.
+
+<div className="n-doc-tabs">
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="scroll-top-doc-tabs"
+    id="scroll-top-doc-tab-features"
+    value="features"
+    aria-label="Features"
+    defaultChecked
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="scroll-top-doc-tabs"
+    id="scroll-top-doc-tab-api"
+    value="api"
+    aria-label="API"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="scroll-top-doc-tabs"
+    id="scroll-top-doc-tab-theming"
+    value="theming"
+    aria-label="Theming"
+  />
+
+  <div className="n-doc-tabs__list" aria-label="Scroll Top documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="scroll-top-doc-tab-features">
+      Features
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="scroll-top-doc-tab-api">
+      API
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="scroll-top-doc-tab-theming">
+      Theming
+    </label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NScrollTop } from '@neuralangular/angular-ui';
+```
+
+### Inside a container
+
+With `target="parent"`, the button follows the scroll of its parent element.
+
+<Canvas of={ScrollTopStories.ParentContainer} layout="padded" sourceState="shown" />
+
+### Distance
+
+`threshold` is the number of pixels to scroll before the button appears.
+
+<Canvas of={ScrollTopStories.ScrollThreshold} layout="padded" sourceState="hidden" />
+
+### Behavior and accessibility
+
+- With `target="parent"`, the button must be a direct child of the element that scrolls.
+- The component does not move keyboard focus to the top.
+- Use `behavior="auto"` to jump without an animation.
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Inputs and outputs of `NScrollTop`.
+
+<ArgTypes of={ScrollTopStories} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+### CSS Classes
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Class</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>.n-scroll-top</code></td>
+        <td>Button.</td>
+      </tr>
+      <tr>
+        <td><code>.n-scroll-top--parent</code></td>
+        <td>Set when <code>target</code> is <code>parent</code>.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+### Design Tokens
+
+Public tokens that the styles read, with the first place where each one is used.
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Token</th>
+        <th>Property</th>
+        <th>Selector</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>--n-color-primary-bright</code></td>
+        <td><code>outline</code></td>
+        <td><code>.n-scroll-top:focus-visible</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-ease-decelerate</code></td>
+        <td><code>animation</code></td>
+        <td><code>.n-scroll-top</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-elevation-4</code></td>
+        <td><code>box-shadow</code></td>
+        <td><code>.n-scroll-top</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-glow-primary-xs</code></td>
+        <td><code>box-shadow</code></td>
+        <td><code>.n-scroll-top</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-gradient-primary-secondary</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-scroll-top</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-overlay-panel-border</code></td>
+        <td><code>border</code></td>
+        <td><code>.n-scroll-top</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-radius-full</code></td>
+        <td><code>border-radius</code></td>
+        <td><code>.n-scroll-top</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-safe-bottom</code></td>
+        <td><code>bottom</code></td>
+        <td><code>.n-scroll-top</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-safe-right</code></td>
+        <td><code>right</code></td>
+        <td><code>.n-scroll-top</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-transition-fast</code></td>
+        <td><code>transition</code></td>
+        <td><code>.n-scroll-top</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-z-overlay</code></td>
+        <td><code>z-index</code></td>
+        <td><code>.n-scroll-top</code></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+  </section>
+</div>

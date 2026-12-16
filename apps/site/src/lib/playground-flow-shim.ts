@@ -1,3 +1,5 @@
+import { shapePreview } from './playground-shapes';
+
 export const FLOW_SANDBOX_CSS = `
   body:has(n-flow-sandbox) {
     padding: 0;
@@ -224,18 +226,28 @@ export const FLOW_SANDBOX_CSS = `
     border-radius: 50%;
     background: #1e293b;
     border: 2px solid #669df6;
-    transform: translateY(-50%);
     cursor: crosshair;
     transition: transform 110ms ease, background 110ms ease;
     z-index: 4;
   }
-  .nfs-port:hover, .nfs-port.is-snap {
-    transform: translateY(-50%) scale(1.35);
+  .nfs-port--in {
+    left: 0;
+    transform: translate(-50%, -50%);
+  }
+  .nfs-port--out {
+    right: 0;
+    transform: translate(50%, -50%);
+  }
+  .nfs-port--in:hover, .nfs-port--in.is-snap {
+    transform: translate(-50%, -50%) scale(1.35);
     background: #38bdf8;
     box-shadow: 0 0 0 5px rgba(56,189,248,0.28);
   }
-  .nfs-port--in { left: -6px; }
-  .nfs-port--out { right: -6px; }
+  .nfs-port--out:hover, .nfs-port--out.is-snap {
+    transform: translate(50%, -50%) scale(1.35);
+    background: #38bdf8;
+    box-shadow: 0 0 0 5px rgba(56,189,248,0.28);
+  }
   .nfs-group {
     position: absolute;
     border-radius: 14px;
@@ -505,6 +517,10 @@ export const FLOW_SANDBOX_SCRIPT = `
 (function initFlowSandboxes() {
   document.querySelectorAll('n-flow-sandbox').forEach((host) => {
     const mode = host.getAttribute('mode') || 'agent-router';
+    if (mode === 'shapes') {
+      ${shapePreview}
+      return;
+    }
     let edgeType = host.getAttribute('edge-type') || 'smart';
     let animation = host.getAttribute('animation') || 'both';
     const grid = host.getAttribute('grid') || 'dots';
@@ -533,6 +549,17 @@ export const FLOW_SANDBOX_SCRIPT = `
     let extractedDef = null;
     let reuseCount = 1;
     let inlineCounter = 1;
+    let crmSeen = new Map();
+    let crmCreated = 0;
+    let crmDupBlocked = 0;
+    let crmLastMsg = 'Click "Send #8841" twice to verify single CRM record';
+    let crmPreviewOpen = false;
+    let crmNodeStatus = '';
+    let codePinned = false;
+    let codeTestsPassed = null;
+    let codeFlowLabel = 'Flow A · Checkout';
+    let codeReportOpen = false;
+    let codeLastMsg = 'Run 3 sample order fixtures, pin v1.0.0, then reuse in Flow B';
 
     const traceScript = [
       { label: 'Pipeline triggered by prompt', node: {}, edge: {} },
@@ -556,6 +583,32 @@ export const FLOW_SANDBOX_SCRIPT = `
           nodes.push({ id: 'n-' + i, x: c * 220, y: r * 92, w: 160, h: 44, title: 'Node #' + (i + 1), badge: i % 3 === 0 ? 'Agent' : 'Step', sub: 'Quadtree indexed' });
           if (c > 0) edges.push({ id: 'e-' + i, source: 'n-' + (i - 1), target: 'n-' + i, color: 'rgba(102,157,246,0.42)' });
         }
+        return;
+      }
+      if (mode === 'code-node') {
+        nodes = [
+          { id: 'order-in', x: 20, y: 118, w: 184, h: 74, title: 'Checkout Order', badge: 'EVENT', sub: 'subtotal, tier, taxRate' },
+          { id: 'calc-price', x: 266, y: 102, w: 230, h: 98, title: 'Price Calculator', badge: 'TS · v1.0.0', sub: 'pricing-engine · 50ms · 32MB · net:off' },
+          { id: 'inv-out', x: 560, y: 118, w: 180, h: 74, title: 'Invoice Output', badge: 'Output', sub: 'discount, tax, total' }
+        ];
+        edges = [
+          { id: 'e-p1', source: 'order-in', target: 'calc-price', label: 'order', color: '#818cf8' },
+          { id: 'e-p2', source: 'calc-price', target: 'inv-out', label: 'total', color: '#34d399' }
+        ];
+        vp = { x: 20, y: 36, zoom: 0.78 };
+        return;
+      }
+      if (mode === 'crm-dedup') {
+        nodes = [
+          { id: 'webhook-order', x: 24, y: 118, w: 204, h: 76, title: 'Order Webhook', badge: 'WEBHOOK', sub: 'POST /hooks/orders · dedup: order.id' },
+          { id: 'mapper', x: 284, y: 118, w: 196, h: 76, title: 'Field Mapper', badge: '5 fields', sub: 'order.id → externalId, email → trim' },
+          { id: 'crm-upsert', x: 536, y: 118, w: 214, h: 76, title: 'Create CRM Record', badge: 'POST · key', sub: 'crm_api_token · retry ×3 · idempotent' }
+        ];
+        edges = [
+          { id: 'e-o1', source: 'webhook-order', target: 'mapper', label: 'order.created', color: '#38bdf8' },
+          { id: 'e-o2', source: 'mapper', target: 'crm-upsert', label: 'mapped JSON', color: '#34d399' }
+        ];
+        vp = { x: 22, y: 36, zoom: 0.78 };
         return;
       }
       if (mode === 'approval-subflow') {
@@ -611,7 +664,7 @@ export const FLOW_SANDBOX_SCRIPT = `
 
     host.innerHTML =
       '<div class="nfs-bar">' +
-        '<div class="nfs-bar-left"><span class="nfs-badge">v0.6.0</span><span class="nfs-title">' + title + '</span></div>' +
+        '<div class="nfs-bar-left"><span class="nfs-badge">v0.8.0</span><span class="nfs-title">' + title + '</span></div>' +
         '<div class="nfs-bar-right" data-actions></div>' +
       '</div>' +
       '<div class="nfs-stage ' + (grid === 'lines' ? 'is-lines' : '') + '">' +
@@ -652,11 +705,67 @@ export const FLOW_SANDBOX_SCRIPT = `
       return p ? { x: p.x + n.x, y: p.y + n.y } : { x: n.x, y: n.y };
     }
 
+    let measuredDims = new Map();
+
+    function getNodeDims(n) {
+      if (n.type === 'group' && groupCollapsed) return { w: n.w, h: 54 };
+      const m = measuredDims.get(n.id);
+      if (m && m.w > 0 && m.h > 0) return m;
+      return { w: n.w, h: n.h };
+    }
+
+    function roundedPolyline(pts, radius) {
+      if (pts.length < 2) return '';
+      let d = 'M ' + pts[0].x + ' ' + pts[0].y;
+      for (let i = 1; i < pts.length - 1; i++) {
+        const prev = pts[i - 1];
+        const cur = pts[i];
+        const next = pts[i + 1];
+        const d1 = Math.hypot(cur.x - prev.x, cur.y - prev.y);
+        const d2 = Math.hypot(next.x - cur.x, next.y - cur.y);
+        const r = Math.min(radius, d1 / 2, d2 / 2);
+        if (r < 0.5) {
+          d += ' L ' + cur.x + ' ' + cur.y;
+          continue;
+        }
+        const p1x = cur.x - ((cur.x - prev.x) / d1) * r;
+        const p1y = cur.y - ((cur.y - prev.y) / d1) * r;
+        const p2x = cur.x + ((next.x - cur.x) / d2) * r;
+        const p2y = cur.y + ((next.y - cur.y) / d2) * r;
+        d += ' L ' + p1x + ' ' + p1y + ' Q ' + cur.x + ' ' + cur.y + ' ' + p2x + ' ' + p2y;
+      }
+      const last = pts[pts.length - 1];
+      d += ' L ' + last.x + ' ' + last.y;
+      return d;
+    }
+
     function computePath(sx, sy, tx, ty) {
       if (edgeType === 'straight') return { d: 'M ' + sx + ' ' + sy + ' L ' + tx + ' ' + ty, lx: (sx + tx) / 2, ly: (sy + ty) / 2 };
       if (edgeType === 'smoothstep' || edgeType === 'smart') {
-        const mx = (sx + tx) / 2;
-        return { d: 'M ' + sx + ' ' + sy + ' L ' + mx + ' ' + sy + ' L ' + mx + ' ' + ty + ' L ' + tx + ' ' + ty, lx: mx, ly: (sy + ty) / 2 };
+        if (Math.abs(ty - sy) < 1 && tx >= sx) {
+          return { d: 'M ' + sx + ' ' + sy + ' L ' + tx + ' ' + ty, lx: (sx + tx) / 2, ly: sy };
+        }
+        const stub = 24;
+        if (tx >= sx + stub * 2) {
+          const mx = (sx + tx) / 2;
+          const pts = [
+            { x: sx, y: sy },
+            { x: mx, y: sy },
+            { x: mx, y: ty },
+            { x: tx, y: ty }
+          ];
+          return { d: roundedPolyline(pts, 10), lx: mx, ly: (sy + ty) / 2 };
+        }
+        const midY = (sy + ty) / 2;
+        const pts = [
+          { x: sx, y: sy },
+          { x: sx + stub, y: sy },
+          { x: sx + stub, y: midY },
+          { x: tx - stub, y: midY },
+          { x: tx - stub, y: ty },
+          { x: tx, y: ty }
+        ];
+        return { d: roundedPolyline(pts, 10), lx: (sx + tx) / 2, ly: midY };
       }
       const dx = Math.max(48, Math.abs(tx - sx) * 0.45);
       return { d: 'M ' + sx + ' ' + sy + ' C ' + (sx + dx) + ' ' + sy + ', ' + (tx - dx) + ' ' + ty + ', ' + tx + ' ' + ty, lx: (sx + tx) / 2, ly: (sy + ty) / 2 };
@@ -682,6 +791,18 @@ export const FLOW_SANDBOX_SCRIPT = `
           '<button type="button" class="nfs-btn ' + (cullingOn ? 'is-active' : '') + '" data-toggle="culling">Culling</button>' +
           '<button type="button" class="nfs-btn ' + (lodOn ? 'is-active' : '') + '" data-toggle="lod">LOD</button>' +
           '<button type="button" class="nfs-btn ' + (canvasEdgesOn ? 'is-active' : '') + '" data-toggle="canvas">Canvas</button>';
+      } else if (mode === 'code-node') {
+        actionsEl.innerHTML =
+          '<button type="button" class="nfs-btn is-primary" data-code-test>Run 3 Fixtures</button>' +
+          '<button type="button" class="nfs-btn ' + (codePinned ? 'is-active' : '') + '" data-code-pin>' + (codePinned ? 'Pinned v1.0.0 ✓' : 'Pin v1.0.0') + '</button>' +
+          '<button type="button" class="nfs-btn" data-code-reuse>Reuse in Flow B</button>' +
+          '<button type="button" class="nfs-btn ' + (codeReportOpen ? 'is-active' : '') + '" data-code-report>Fixtures Report</button>';
+      } else if (mode === 'crm-dedup') {
+        actionsEl.innerHTML =
+          '<button type="button" class="nfs-btn is-primary" data-crm-send="ORD-2026-8841">Send #8841</button>' +
+          '<button type="button" class="nfs-btn" data-crm-send="ORD-2026-8842">Send #8842</button>' +
+          '<button type="button" class="nfs-btn ' + (crmPreviewOpen ? 'is-active' : '') + '" data-crm-preview>Preview Request</button>' +
+          '<button type="button" class="nfs-btn" data-crm-reset>Reset</button>';
       } else if (mode === 'approval-subflow') {
         actionsEl.innerHTML =
           '<button type="button" class="nfs-btn is-primary" data-sf-extract>Extract Approval</button>' +
@@ -730,6 +851,55 @@ export const FLOW_SANDBOX_SCRIPT = `
         visibleNodes.push({ n, p });
       }
 
+      // 1. Render nodes FIRST so we can measure exact live DOM offsetWidth / offsetHeight
+      nodesEl.innerHTML = visibleNodes.map(({ n, p }) => {
+        if (mode === 'stress' && lod === 'minimal') {
+          return '<div class="nfs-lod-min" data-node="' + n.id + '" style="left:' + p.x + 'px;top:' + p.y + 'px"></div>';
+        }
+        if (mode === 'stress' && lod === 'simplified') {
+          return '<div class="nfs-lod-simp" data-node="' + n.id + '" style="left:' + p.x + 'px;top:' + p.y + 'px">' + n.title + '</div>';
+        }
+        if (n.type === 'group') {
+          const h = groupCollapsed ? 54 : n.h;
+          return '<div class="nfs-group ' + (groupCollapsed ? 'is-collapsed' : '') + '" data-node="' + n.id + '" style="left:' + p.x + 'px;top:' + p.y + 'px;width:' + n.w + 'px;height:' + h + 'px">' +
+            '<div class="nfs-group-head"><div><div class="nfs-node-title">' + n.title + '</div><div class="nfs-node-sub">' + (groupCollapsed ? 'Collapsed · edges re-anchored' : n.sub) + '</div></div>' +
+            '<button type="button" class="nfs-group-btn" data-toggle-collapse>' + (groupCollapsed ? 'Expand' : 'Collapse') + '</button></div></div>';
+        }
+        if (n.type === 'subflow') {
+          return '<div class="nfs-subflow" data-node="' + n.id + '" style="left:' + p.x + 'px;top:' + p.y + 'px;width:' + n.w + 'px">' +
+            '<div class="nfs-port nfs-port--in" data-port-node="' + n.id + '" data-port-type="target"></div>' +
+            '<div class="nfs-node-head"><span class="nfs-node-title">' + n.title + '</span><span class="nfs-node-tag">' + n.badge + '</span></div>' +
+            '<div class="nfs-node-sub">' + n.sub + '</div>' +
+            '<div class="nfs-subflow-ports"><span>● in: request</span><span>out: cleared ●</span></div>' +
+            '<div class="nfs-port nfs-port--out" data-port-node="' + n.id + '" data-port-type="source"></div>' +
+          '</div>';
+        }
+        const execN = stepData?.node?.[n.id] ||
+          (mode === 'crm-dedup' && n.id === 'crm-upsert' && crmNodeStatus ? { status: crmNodeStatus, ms: crmNodeStatus === 'skipped' ? 2 : 76, tok: 0 } : null) ||
+          (mode === 'code-node' && n.id === 'calc-price' && codeTestsPassed ? { status: 'success', ms: 4, labelOverride: codeTestsPassed } : null);
+        const diffSt = diffActive ? (n.id === 'tool' ? 'added' : n.id === 'router' ? 'modified' : n.id === 'rag' ? 'removed' : '') : '';
+        const diffHtml = diffSt ? '<span class="nfs-diff-badge ' + diffSt + '">' + (diffSt === 'added' ? '+ Added' : diffSt === 'modified' ? '~ Modified' : '- Removed') + '</span>' : '';
+        const pinHtml = (n.pinned || (mode === 'code-node' && n.id === 'calc-price' && codePinned)) ? '<span class="nfs-pin-badge">PINNED v1.0.0</span>' : '';
+        const pillHtml = execN ? '<button type="button" class="nfs-telemetry-pill" data-inspect-node="' + n.id + '"><span class="nfs-dot" data-s="' + execN.status + '"></span>' + (execN.labelOverride ? execN.labelOverride : execN.status === 'skipped' ? 'DEDUPLICATED' : (execN.ms || 0) + 'ms' + (execN.tok ? ' · ' + execN.tok + 't' : '')) + '</button>' : '';
+        return '<div class="nfs-node" data-node="' + n.id + '" data-pinned="' + (n.pinned ? 'true' : '') + '" data-status="' + (execN?.status || '') + '" data-diff="' + diffSt + '" style="left:' + p.x + 'px;top:' + p.y + 'px;width:' + n.w + 'px">' +
+          pinHtml + diffHtml + pillHtml +
+          '<div class="nfs-port nfs-port--in" data-port-node="' + n.id + '" data-port-type="target"></div>' +
+          '<div class="nfs-node-head"><span class="nfs-node-title">' + n.title + '</span><span class="nfs-node-tag">' + n.badge + '</span></div>' +
+          '<div class="nfs-node-sub">' + n.sub + '</div>' +
+          '<div class="nfs-port nfs-port--out" data-port-node="' + n.id + '" data-port-type="source"></div>' +
+        '</div>';
+      }).join('');
+
+      // 2. Measure actual rendered DOM dimensions (unscaled offsetWidth / offsetHeight) for 0px port precision
+      measuredDims = new Map();
+      nodesEl.querySelectorAll('[data-node]').forEach((el) => {
+        const id = el.getAttribute('data-node');
+        if (id && el.offsetWidth > 0 && el.offsetHeight > 0) {
+          measuredDims.set(id, { w: el.offsetWidth, h: el.offsetHeight });
+        }
+      });
+
+      // 3. Resolve edges using exact measured port centers
       const nodeById = new Map(nodes.map((n) => [n.id, n]));
       const resolvedEdges = [];
       for (const e of edges) {
@@ -741,15 +911,15 @@ export const FLOW_SANDBOX_SCRIPT = `
         if (!sNode || !tNode || sNode.id === tNode.id) continue;
         const sp = absPos(sNode);
         const tp = absPos(tNode);
-        const sh = sNode.type === 'group' && groupCollapsed ? 54 : sNode.h;
-        const th = tNode.type === 'group' && groupCollapsed ? 54 : tNode.h;
+        const sd = getNodeDims(sNode);
+        const td = getNodeDims(tNode);
         if (cullingOn && mode === 'stress') {
-          if (Math.max(sp.x + sNode.w, tp.x) < viewLeft || Math.min(sp.x, tp.x) > viewRight || Math.max(sp.y + sh, tp.y + th) < viewTop || Math.min(sp.y, tp.y) > viewBottom) continue;
+          if (Math.max(sp.x + sd.w, tp.x) < viewLeft || Math.min(sp.x, tp.x) > viewRight || Math.max(sp.y + sd.h, tp.y + td.h) < viewTop || Math.min(sp.y, tp.y) > viewBottom) continue;
         }
-        const sx = sp.x + sNode.w;
-        const sy = sp.y + sh / 2;
+        const sx = sp.x + sd.w;
+        const sy = sp.y + sd.h / 2;
         const tx = tp.x;
-        const ty = tp.y + th / 2;
+        const ty = tp.y + td.h / 2;
         const geom = computePath(sx, sy, tx, ty);
         const execE = stepData?.edge?.[e.id];
         let stroke = e.color || '#669df6';
@@ -802,43 +972,6 @@ export const FLOW_SANDBOX_SCRIPT = `
         svgEl.innerHTML = svgHtml;
       }
 
-      // Render nodes
-      nodesEl.innerHTML = visibleNodes.map(({ n, p }) => {
-        if (mode === 'stress' && lod === 'minimal') {
-          return '<div class="nfs-lod-min" style="left:' + p.x + 'px;top:' + p.y + 'px"></div>';
-        }
-        if (mode === 'stress' && lod === 'simplified') {
-          return '<div class="nfs-lod-simp" style="left:' + p.x + 'px;top:' + p.y + 'px">' + n.title + '</div>';
-        }
-        if (n.type === 'group') {
-          const h = groupCollapsed ? 54 : n.h;
-          return '<div class="nfs-group ' + (groupCollapsed ? 'is-collapsed' : '') + '" data-node="' + n.id + '" style="left:' + p.x + 'px;top:' + p.y + 'px;width:' + n.w + 'px;height:' + h + 'px">' +
-            '<div class="nfs-group-head"><div><div class="nfs-node-title">' + n.title + '</div><div class="nfs-node-sub">' + (groupCollapsed ? 'Collapsed · edges re-anchored' : n.sub) + '</div></div>' +
-            '<button type="button" class="nfs-group-btn" data-toggle-collapse>' + (groupCollapsed ? 'Expand' : 'Collapse') + '</button></div></div>';
-        }
-        if (n.type === 'subflow') {
-          return '<div class="nfs-subflow" data-node="' + n.id + '" style="left:' + p.x + 'px;top:' + p.y + 'px;width:' + n.w + 'px">' +
-            '<div class="nfs-port nfs-port--in" data-port-node="' + n.id + '" data-port-type="target"></div>' +
-            '<div class="nfs-node-head"><span class="nfs-node-title">' + n.title + '</span><span class="nfs-node-tag">' + n.badge + '</span></div>' +
-            '<div class="nfs-node-sub">' + n.sub + '</div>' +
-            '<div class="nfs-subflow-ports"><span>● in: request</span><span>out: cleared ●</span></div>' +
-            '<div class="nfs-port nfs-port--out" data-port-node="' + n.id + '" data-port-type="source"></div>' +
-          '</div>';
-        }
-        const execN = stepData?.node?.[n.id];
-        const diffSt = diffActive ? (n.id === 'tool' ? 'added' : n.id === 'router' ? 'modified' : n.id === 'rag' ? 'removed' : '') : '';
-        const diffHtml = diffSt ? '<span class="nfs-diff-badge ' + diffSt + '">' + (diffSt === 'added' ? '+ Added' : diffSt === 'modified' ? '~ Modified' : '- Removed') + '</span>' : '';
-        const pinHtml = n.pinned ? '<span class="nfs-pin-badge">PINNED</span>' : '';
-        const pillHtml = execN ? '<button type="button" class="nfs-telemetry-pill" data-inspect-node="' + n.id + '"><span class="nfs-dot" data-s="' + execN.status + '"></span>' + (execN.ms || 0) + 'ms · ' + (execN.tok || 0) + 't</button>' : '';
-        return '<div class="nfs-node" data-node="' + n.id + '" data-pinned="' + (n.pinned ? 'true' : '') + '" data-status="' + (execN?.status || '') + '" data-diff="' + diffSt + '" style="left:' + p.x + 'px;top:' + p.y + 'px;width:' + n.w + 'px">' +
-          pinHtml + diffHtml + pillHtml +
-          '<div class="nfs-port nfs-port--in" data-port-node="' + n.id + '" data-port-type="target"></div>' +
-          '<div class="nfs-node-head"><span class="nfs-node-title">' + n.title + '</span><span class="nfs-node-tag">' + n.badge + '</span></div>' +
-          '<div class="nfs-node-sub">' + n.sub + '</div>' +
-          '<div class="nfs-port nfs-port--out" data-port-node="' + n.id + '" data-port-type="source"></div>' +
-        '</div>';
-      }).join('');
-
       // Render clickable edge payload chips in execution mode
       chipsEl.innerHTML = resolvedEdges.map((item) => {
         if (!item.execE?.label) return '';
@@ -848,13 +981,55 @@ export const FLOW_SANDBOX_SCRIPT = `
       // HUD
       const culled = Math.max(0, nodes.length - visibleNodes.length);
       hudEl.innerHTML =
-        '<span>DOM <strong>' + visibleNodes.length + '</strong> / ' + nodes.length + (culled > 0 ? ' (' + culled + ' culled)' : '') + '</span>' +
-        '<span>· ' + resolvedEdges.length + ' edges (' + (canvasEdgesOn ? 'canvas' : 'svg') + ')</span>' +
-        '<span>· LOD: <strong>' + lod + '</strong></span>' +
-        '<span>· ' + Math.round(vp.zoom * 100) + '%</span>';
+        mode === 'code-node'
+          ? '<span><strong style="color:#a5b4fc">' + codeFlowLabel + '</strong></span><span>· ' + codeLastMsg + '</span>'
+          : mode === 'crm-dedup'
+            ? '<span>CRM Records: <strong style="color:#34d399">' + crmCreated + '</strong></span><span>· Duplicates Blocked: <strong style="color:#fbbf24">' + crmDupBlocked + '</strong></span><span>· ' + crmLastMsg + '</span>'
+            : '<span>DOM <strong>' + visibleNodes.length + '</strong> / ' + nodes.length + (culled > 0 ? ' (' + culled + ' culled)' : '') + '</span>' +
+              '<span>· ' + resolvedEdges.length + ' edges (' + (canvasEdgesOn ? 'canvas' : 'svg') + ')</span>' +
+              '<span>· LOD: <strong>' + lod + '</strong></span>' +
+              '<span>· ' + Math.round(vp.zoom * 100) + '%</span>';
 
       // Inspector or Export Preview
-      if (exportView) {
+      if (mode === 'code-node' && codeReportOpen) {
+        const reportJson = {
+          module: 'pricing-engine@1.0.0',
+          pinned: codePinned,
+          limits: { timeoutMs: 50, maxMemoryMb: 32, allowNetwork: false },
+          fixtures: [
+            { name: 'Standard order (10% tax)', total: 110, status: 'PASS' },
+            { name: 'Enterprise 15% discount', total: 187, status: 'PASS' },
+            { name: 'Tax-exempt EU order', total: 475, status: 'PASS' }
+          ]
+        };
+        inspectorSlot.innerHTML =
+          '<div class="nfs-inspector">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;"><strong>FIXTURE TEST REPORT</strong>' +
+            '<button type="button" class="nfs-btn" data-code-report>&times;</button></div>' +
+            '<pre>' + JSON.stringify(reportJson, null, 2) + '</pre>' +
+          '</div>';
+      } else if (mode === 'crm-dedup' && crmPreviewOpen) {
+        const previewJson = {
+          method: 'POST',
+          url: 'https://api.crm.example/v2/records',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer <secret:crm_api_token>'
+          },
+          deduplicationKey: 'ORD-2026-8841',
+          body: {
+            externalId: 'ORD-2026-8841',
+            contact: { email: 'ana@acme.io', name: 'Ana Silva' },
+            deal: { amountUsd: 1290, summary: 'Order ORD-2026-8841 (enterprise)' }
+          }
+        };
+        inspectorSlot.innerHTML =
+          '<div class="nfs-inspector">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;"><strong>MAPPED REQUEST PREVIEW</strong>' +
+            '<button type="button" class="nfs-btn" data-crm-preview>&times;</button></div>' +
+            '<pre>' + JSON.stringify(previewJson, null, 2) + '</pre>' +
+          '</div>';
+      } else if (exportView) {
         let code = '';
         if (exportView === 'mermaid') {
           code = 'flowchart LR\\n' +
@@ -965,6 +1140,55 @@ export const FLOW_SANDBOX_SCRIPT = `
     host.addEventListener('click', (ev) => {
       const btn = ev.target.closest('button');
       if (!btn) return;
+      if (btn.hasAttribute('data-code-test')) {
+        codeTestsPassed = '3/3 PASS · 4ms';
+        codeReportOpen = true;
+        codeLastMsg = 'All 3 sample order fixtures passed (50ms / 32MB / net:off)';
+        renderActionBar(); render(); return;
+      }
+      if (btn.hasAttribute('data-code-pin')) {
+        codePinned = true;
+        codeLastMsg = 'Pinned pricing-engine@1.0.0 (immutable checksum locked)';
+        renderActionBar(); render(); return;
+      }
+      if (btn.hasAttribute('data-code-reuse')) {
+        codePinned = true;
+        codeFlowLabel = 'Flow B · Monthly Subscriptions';
+        nodes = [
+          { id: 'sub-in', x: 20, y: 118, w: 184, h: 74, title: 'Monthly Renewal', badge: 'SCHEDULE', sub: '0 2 1 * * · $500 ent' },
+          { id: 'calc-price', x: 266, y: 102, w: 230, h: 98, title: 'Price Calculator', badge: 'TS · v1.0.0', sub: 'Reused pinned module · total $467.50' },
+          { id: 'bill-out', x: 560, y: 118, w: 180, h: 74, title: 'Billing Sync', badge: 'Billing', sub: 'Charge $467.50' }
+        ];
+        edges = [
+          { id: 'e-b1', source: 'sub-in', target: 'calc-price', label: 'renewal', color: '#818cf8' },
+          { id: 'e-b2', source: 'calc-price', target: 'bill-out', label: '$467.50', color: '#34d399' }
+        ];
+        codeTestsPassed = '3/3 PASS · $467.50';
+        codeLastMsg = 'Reused pinned pricing-engine@1.0.0 in Flow B → computed $467.50';
+        renderActionBar(); render(); return;
+      }
+      if (btn.hasAttribute('data-code-report')) { codeReportOpen = !codeReportOpen; renderActionBar(); render(); return; }
+      if (btn.hasAttribute('data-crm-send')) {
+        const oid = btn.getAttribute('data-crm-send');
+        if (crmSeen.has(oid)) {
+          crmDupBlocked++;
+          crmNodeStatus = 'skipped';
+          crmLastMsg = 'Duplicate ' + oid + ' skipped — single record ' + crmSeen.get(oid) + ' preserved';
+        } else {
+          crmCreated++;
+          const recId = 'CRM-REC-00' + crmCreated;
+          crmSeen.set(oid, recId);
+          crmNodeStatus = 'success';
+          crmLastMsg = oid + ' → created ' + recId + (crmCreated === 1 ? ' (recovered after 503 retry)' : '');
+        }
+        renderActionBar(); render(); return;
+      }
+      if (btn.hasAttribute('data-crm-preview')) { crmPreviewOpen = !crmPreviewOpen; renderActionBar(); render(); return; }
+      if (btn.hasAttribute('data-crm-reset')) {
+        crmSeen.clear(); crmCreated = 0; crmDupBlocked = 0; crmNodeStatus = '';
+        crmLastMsg = 'Dedup cache reset — send #8841 twice to test';
+        renderActionBar(); render(); return;
+      }
       if (btn.hasAttribute('data-sf-extract')) {
         const branchIds = new Set(['policy', 'manager', 'audit']);
         if (!nodes.some((n) => branchIds.has(n.id))) return;
@@ -1133,8 +1357,9 @@ export const FLOW_SANDBOX_SCRIPT = `
         const n = nodes.find((x) => x.id === nid);
         if (!n) return;
         const p = absPos(n);
+        const d = getNodeDims(n);
         dragMode = 'wire';
-        wireDraft = { fromId: nid, sx: p.x + n.w, sy: p.y + n.h / 2, tx: p.x + n.w, ty: p.y + n.h / 2, snap: null };
+        wireDraft = { fromId: nid, sx: p.x + d.w, sy: p.y + d.h / 2, tx: p.x + d.w, ty: p.y + d.h / 2, snap: null };
         stageEl.setPointerCapture(ev.pointerId);
         return;
       }
@@ -1175,8 +1400,9 @@ export const FLOW_SANDBOX_SCRIPT = `
         for (const n of nodes) {
           if (n.id === wireDraft.fromId || n.type === 'group') continue;
           const p = absPos(n);
-          const d = Math.hypot(p.x - fx, p.y + n.h / 2 - fy);
-          if (d < bestDist) { bestDist = d; snap = { nodeId: n.id, x: p.x, y: p.y + n.h / 2 }; }
+          const dims = getNodeDims(n);
+          const d = Math.hypot(p.x - fx, p.y + dims.h / 2 - fy);
+          if (d < bestDist) { bestDist = d; snap = { nodeId: n.id, x: p.x, y: p.y + dims.h / 2 }; }
         }
         wireDraft.snap = snap;
         wireDraft.tx = snap ? snap.x : fx;

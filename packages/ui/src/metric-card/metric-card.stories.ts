@@ -4,6 +4,7 @@ import { NMetricCard } from './metric-card.component.js';
 
 const meta: Meta<NMetricCard> = {
   title: 'App Patterns/Metric Card',
+  tags: ['!autodocs'],
   component: NMetricCard,
   decorators: [moduleMetadata({ imports: [NMetricCard] })],
   args: { title: 'GPU memory', value: 18.4, unit: 'GB', icon: 'cpu' },

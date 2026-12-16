@@ -6,23 +6,6 @@
 @import '@fontsource/jetbrains-mono/latin-400.css';
 @import '../../../packages/ui/src/styles/index.css';
 
-/*
- * Capacitor injects --safe-area-inset-* on Android (SystemBars "css" mode).
- * Browsers and iOS fall back to env().
- */
-:root {
-  --app-safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
-  --app-safe-right: var(
-    --safe-area-inset-right,
-    env(safe-area-inset-right, 0px)
-  );
-  --app-safe-bottom: var(
-    --safe-area-inset-bottom,
-    env(safe-area-inset-bottom, 0px)
-  );
-  --app-safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
-}
-
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
@@ -40,14 +23,4 @@ input,
 textarea,
 select {
   font: inherit;
-}
-
-/*
- * The drawer has no safe-area support yet (phase 2 in packages/ui), so the
- * example pads its overlay panel from the outside.
- */
-.app-nav-drawer .n-drawer {
-  padding-top: var(--app-safe-top);
-  padding-bottom: var(--app-safe-bottom);
-  padding-left: var(--app-safe-left);
 }

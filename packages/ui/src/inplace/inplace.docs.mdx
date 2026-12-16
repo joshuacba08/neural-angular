@@ -1,0 +1,215 @@
+import { ArgTypes, Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as InplaceStories from './inplace.stories';
+
+<Meta of={InplaceStories} />
+
+# Inplace
+
+`NInplace` shows a value that turns into an editor when pressed.
+
+<div className="n-doc-tabs">
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="inplace-doc-tabs"
+    id="inplace-doc-tab-features"
+    value="features"
+    aria-label="Features"
+    defaultChecked
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="inplace-doc-tabs"
+    id="inplace-doc-tab-api"
+    value="api"
+    aria-label="API"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="inplace-doc-tabs"
+    id="inplace-doc-tab-theming"
+    value="theming"
+    aria-label="Theming"
+  />
+
+  <div className="n-doc-tabs__list" aria-label="Inplace documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="inplace-doc-tab-features">
+      Features
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="inplace-doc-tab-api">
+      API
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="inplace-doc-tab-theming">
+      Theming
+    </label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NInplace } from '@neuralangular/angular-ui';
+```
+
+### Basic
+
+Mark the value with `nInplaceDisplay` and the editor with `nInplaceContent`.
+
+<Canvas of={InplaceStories.Basic} layout="padded" sourceState="shown" />
+
+### Open from the start
+
+`active` is two-way, so the app can open and close the editor. `closable` adds a close button.
+
+<Canvas of={InplaceStories.ActiveEditor} layout="padded" sourceState="hidden" />
+
+### Behavior and accessibility
+
+- The value is a button, so Enter and Space open the editor.
+- When someone opens the editor, focus moves to its first control. When they close it, focus returns to the value.
+- The component does not save or cancel changes, and Escape does not close the editor.
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Inputs and outputs of `NInplace`.
+
+<ArgTypes of={InplaceStories} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+### CSS Classes
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Class</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>.n-inplace__display</code></td>
+        <td>Button with the value.</td>
+      </tr>
+      <tr>
+        <td><code>.n-inplace__content</code></td>
+        <td>Wrapper of the editor.</td>
+      </tr>
+      <tr>
+        <td><code>.n-inplace__close</code></td>
+        <td>Close button.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+### Design Tokens
+
+Public tokens that the styles read, with the first place where each one is used.
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Token</th>
+        <th>Property</th>
+        <th>Selector</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>--n-border-1</code></td>
+        <td><code>border</code></td>
+        <td><code>.n-inplace__close</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-border-2</code></td>
+        <td><code>border</code></td>
+        <td><code>.n-inplace__display</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-color-primary</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-inplace__display:hover:not(:disabled)</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-color-primary-bright</code></td>
+        <td><code>border-color</code></td>
+        <td><code>.n-inplace__display:hover:not(:disabled)</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-ease-decelerate</code></td>
+        <td><code>animation</code></td>
+        <td><code>.n-inplace__content</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-size-13</code></td>
+        <td><code>font-size</code></td>
+        <td><code>.n-inplace__display</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-radius-full</code></td>
+        <td><code>border-radius</code></td>
+        <td><code>.n-inplace__close</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-radius-md</code></td>
+        <td><code>border-radius</code></td>
+        <td><code>.n-inplace__display</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-2</code></td>
+        <td><code>gap</code></td>
+        <td><code>.n-inplace__display</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-surface-1</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-inplace__display</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-surface-2</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-inplace__close</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-1</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-inplace__display</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-2</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-inplace__close</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-touch-target</code></td>
+        <td><code>min-height</code></td>
+        <td><code>.n-inplace__display</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-transition-fast</code></td>
+        <td><code>transition</code></td>
+        <td><code>.n-inplace__display</code></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+  </section>
+</div>

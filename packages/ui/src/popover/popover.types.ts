@@ -7,4 +7,8 @@ export type NPopoverContent = TemplateRef<unknown> | string;
 
 export interface NPopoverData {
   content: NPopoverContent;
+  /** ID of the panel. */
+  id?: string;
+  /** `dialog` takes focus; `tooltip` only describes its trigger. */
+  role?: 'dialog' | 'tooltip';
 }

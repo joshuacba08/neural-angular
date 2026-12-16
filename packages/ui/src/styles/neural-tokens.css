@@ -158,6 +158,18 @@
   --n-sidebar-width-md: 264px;
   --n-sidebar-width-lg: 312px;
   --n-toolbar-height: 60px;
+  --n-app-bar-height: 56px;
+  --n-bottom-nav-height: 56px;
+
+  /*
+   * Space covered by notches and system bars. It is 0 unless the page sets
+   * viewport-fit=cover. Capacitor injects --safe-area-inset-* on Android.
+   */
+  --n-safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --n-safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  --n-safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --n-safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+
   --n-page-header-gap: var(--n-space-4);
   --n-timeline-dot-size: 28px;
   --n-dialog-width-sm: 380px;
@@ -168,6 +180,7 @@
   --n-drawer-width-md: 420px;
   --n-drawer-width-lg: 560px;
   --n-drawer-width-xl: 720px;
+  --n-bottom-sheet-max-width: 640px;
   --n-voice-orb-size-sm: 72px;
   --n-voice-orb-size-md: 112px;
   --n-voice-orb-size-lg: 148px;
@@ -254,4 +267,12 @@
   --n-z-overlay: 300;
   --n-z-modal: 400;
   --n-z-toast: 500;
+}
+
+/*
+ * Opt-in touch density: put the class on <html> so that overlays get it too.
+ * Without it --n-touch-target has no value and controls keep their own size.
+ */
+.n-density-touch {
+  --n-touch-target: 44px;
 }

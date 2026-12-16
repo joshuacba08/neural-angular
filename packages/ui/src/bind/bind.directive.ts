@@ -18,7 +18,7 @@ export type NBindValue = Record<string, unknown> | null | undefined;
   standalone: true,
 })
 export class NBindDirective {
-  /** Declarative map of attrs, class, style, and on event listeners. */
+  /** Attributes by name, with `class` as a string and `style` as an object. */
   readonly attrs = input<NBindValue>(undefined, { alias: 'nBind' });
 
   private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);

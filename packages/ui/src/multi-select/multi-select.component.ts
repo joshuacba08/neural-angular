@@ -1,6 +1,7 @@
 import {
   afterNextRender,
   APP_ID,
+  booleanAttribute,
   Component,
   computed,
   ElementRef,
@@ -17,6 +18,8 @@ import {
   viewChildren,
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+
+import { NFieldMessage, NRequiredMark } from '../forms/field-parts.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { OptionTypeahead } from '../forms/option-typeahead.js';
 
@@ -32,6 +35,7 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
 @Component({
   selector: 'n-multi-select',
   standalone: true,
+  imports: [NFieldMessage, NRequiredMark],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -46,15 +50,21 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
   template: `
     <div
       class="n-multi-select"
-      [class.n-multi-select--disabled]="formDisabled()"
+      [class.n-multi-select--disabled]="isDisabled()"
+      [class.n-multi-select--invalid]="!!error()"
     >
       @if (label()) {
-        <div class="n-multi-select__label">{{ label() }}</div>
+        <div class="n-multi-select__label">
+          {{ label() }}
+          @if (required()) {
+            <n-required-mark />
+          }
+        </div>
       }
       <div
         class="nn-msel-chips"
         (mousedown)="keepFocusInChips($event)"
-        (click)="trigger.focus(); toggleDropdown($event)"
+        (click)="trigger.focus(); toggleDropdown()"
       >
         @for (item of selectedItems(); track $index) {
           <div class="nn-msel-chip" (click)="$event.stopPropagation()">
@@ -63,7 +73,7 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
               type="button"
               class="nn-msel-chip-close"
               [attr.aria-label]="t.removeItem(getLabel(item))"
-              [disabled]="formDisabled()"
+              [disabled]="isDisabled()"
               (click)="trigger.focus(); removeItem(item)"
             >
               ×
@@ -80,8 +90,10 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
           [attr.aria-label]="triggerName()"
           [attr.aria-expanded]="popupVisible()"
           [attr.aria-controls]="popupVisible() ? listboxId : null"
-          [attr.aria-describedby]="selectionStatusId"
-          [disabled]="formDisabled()"
+          [attr.aria-describedby]="
+            selectionStatusId + (descriptionId() ? ' ' + messageId : '')
+          "
+          [disabled]="isDisabled()"
           (keydown)="handleTriggerKeydown($event)"
         >
           {{ triggerText() }}
@@ -115,7 +127,7 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
               [class.on]="isSel"
               [attr.aria-selected]="isSel"
               [tabIndex]="activeOptionIndex() === $index ? 0 : -1"
-              [disabled]="formDisabled()"
+              [disabled]="isDisabled()"
               (focus)="activeIndex.set($index)"
               (click)="toggleItem(option)"
             >
@@ -130,6 +142,9 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
         </div>
       }
     </div>
+    @if (descriptionId(); as id) {
+      <n-field-message [id]="id" [hint]="hint()" [error]="error()" />
+    }
   `,
   styles: [
     `
@@ -160,7 +175,7 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
         white-space: nowrap;
       }
 
-      .n-multi-select--disabled {
+      .n-multi-select--disabled .nn-msel-chips {
         opacity: 0.58;
       }
 
@@ -187,9 +202,11 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
           box-shadow var(--n-transition-fast);
       }
 
-      .nn-msel-chips:hover {
-        background: var(--n-field-bg-hover);
-        border-color: var(--n-field-border-hover);
+      @media (hover: hover) {
+        .nn-msel-chips:hover {
+          background: var(--n-field-bg-hover);
+          border-color: var(--n-field-border-hover);
+        }
       }
 
       .nn-msel-chip {
@@ -223,8 +240,10 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
         transition: opacity 120ms;
       }
 
-      .nn-msel-chip-close:hover {
-        opacity: 1;
+      @media (hover: hover) {
+        .nn-msel-chip-close:hover {
+          opacity: 1;
+        }
       }
 
       .nn-msel-placeholder {
@@ -271,6 +290,8 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
         align-items: center;
         gap: 10px;
         text-align: start;
+        min-height: var(--n-touch-target, auto);
+        box-sizing: border-box;
       }
 
       .n-multi-select button:focus-visible {
@@ -278,9 +299,11 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
         outline-offset: -2px;
       }
 
-      .nn-msel-item:hover {
-        background: rgb(var(--n-ink) / 0.04);
-        color: var(--n-text-1);
+      @media (hover: hover) {
+        .nn-msel-item:hover {
+          background: rgb(var(--n-ink) / 0.04);
+          color: var(--n-text-1);
+        }
       }
 
       .nn-msel-item.on {
@@ -315,6 +338,11 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
         font-weight: 700;
         line-height: 1;
       }
+
+      .n-multi-select--invalid .nn-msel-chips {
+        border-color: var(--n-color-danger);
+        box-shadow: 0 0 0 3px var(--n-color-danger-alpha-10);
+      }
     `,
   ],
 })
@@ -329,12 +357,20 @@ export class NMultiSelect implements ControlValueAccessor {
 
   /** Visible label of the field. */
   readonly label = input('');
+  /** Help text below the field. */
+  readonly hint = input<string | undefined>(undefined);
+  /** Error message. Replaces the hint and marks the field as invalid. */
+  readonly error = input<string | undefined>(undefined);
   /** Text of the button that opens the options. */
   readonly placeholder = input<string>(this.t.addOption);
   /** Options to choose from: strings or objects. */
   readonly options = input<any[]>([]);
   /** Property with the text of each option when options are objects. */
   readonly field = input<string | undefined>(undefined);
+  /** Prevents interaction. */
+  readonly disabled = input(false, { transform: booleanAttribute });
+  /** Marks the field as required. Validation stays in your form. */
+  readonly required = input(false, { transform: booleanAttribute });
 
   /** Selected options. */
   readonly value = model<any[]>([]);
@@ -350,8 +386,12 @@ export class NMultiSelect implements ControlValueAccessor {
   private readonly controlId = `n-multi-select-${inject(APP_ID)}-${++inject(MULTI_SELECT_IDS).next}`;
   protected readonly listboxId = `${this.controlId}-options`;
   protected readonly selectionStatusId = `${this.controlId}-selection`;
+  protected readonly messageId = `${this.controlId}-message`;
+  protected readonly descriptionId = computed(() =>
+    this.error() || this.hint() ? this.messageId : null,
+  );
   protected readonly popupVisible = computed(
-    () => this.isOpen() && this.options().length > 0,
+    () => this.isOpen() && !this.isDisabled() && this.options().length > 0,
   );
   protected readonly triggerText = computed(() =>
     this.selectedItems().length ? this.t.addOption : this.placeholder(),
@@ -364,16 +404,21 @@ export class NMultiSelect implements ControlValueAccessor {
         : this.placeholder() || this.t.options),
   );
   protected readonly triggerName = computed(() => {
-    const name = this.label() || this.placeholder();
+    const label = this.label() || this.placeholder();
+    const name =
+      label && this.required() ? `${label} (${this.t.required})` : label;
     const text = this.triggerText();
-    return name && text && name !== text
+    return name && text && label !== text
       ? `${name}, ${text}`
       : name || text || this.t.chooseOptions;
   });
 
   private readonly typeahead = new OptionTypeahead();
   private readonly formValue = signal<any[] | undefined>(undefined);
-  protected readonly formDisabled = signal(false);
+  private readonly formDisabled = signal(false);
+  protected readonly isDisabled = computed(
+    () => this.disabled() || this.formDisabled(),
+  );
   private onChange: (value: any[]) => void = () => {};
   private onTouched: () => void = () => {};
 
@@ -417,7 +462,7 @@ export class NMultiSelect implements ControlValueAccessor {
     return this.formValue() ?? this.value() ?? [];
   }
 
-  toggleDropdown(event: Event): void {
+  toggleDropdown(): void {
     if (this.popupVisible()) {
       this.closeDropdown();
     } else {
@@ -429,7 +474,7 @@ export class NMultiSelect implements ControlValueAccessor {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
       return;
     }
-    if (this.formDisabled() || this.options().length === 0) {
+    if (this.isDisabled() || this.options().length === 0) {
       return;
     }
     event.preventDefault();
@@ -482,7 +527,7 @@ export class NMultiSelect implements ControlValueAccessor {
   }
 
   private openDropdown(index?: number): void {
-    if (this.formDisabled() || this.options().length === 0) {
+    if (this.isDisabled() || this.options().length === 0) {
       return;
     }
     this.activeIndex.set(
@@ -530,7 +575,7 @@ export class NMultiSelect implements ControlValueAccessor {
   }
 
   toggleItem(option: any): void {
-    if (this.formDisabled()) {
+    if (this.isDisabled()) {
       return;
     }
     const current = [...this.selectedItems()];
@@ -546,7 +591,7 @@ export class NMultiSelect implements ControlValueAccessor {
   }
 
   removeItem(item: any): void {
-    if (this.formDisabled()) {
+    if (this.isDisabled()) {
       return;
     }
     const current = [...this.selectedItems()];

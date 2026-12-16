@@ -1,21 +1,24 @@
 import {
+  afterNextRender,
   APP_ID,
+  booleanAttribute,
   Component,
+  computed,
   ElementRef,
+  forwardRef,
   HostListener,
+  inject,
   InjectionToken,
   Injector,
-  afterNextRender,
-  computed,
-  forwardRef,
-  inject,
   input,
   model,
+  OnInit,
   output,
   signal,
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { NRequiredMark } from '../forms/field-parts.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type {
@@ -43,7 +46,7 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
 @Component({
   selector: 'n-tree-select',
   standalone: true,
-  imports: [NIcon],
+  imports: [NIcon, NRequiredMark],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -60,7 +63,7 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
     >
       @if (label()) {
         <label class="n-tree-select__label" [for]="triggerId">
-          {{ label() }}
+          {{ label() }}@if (required()) {<n-required-mark />}
         </label>
       }
 
@@ -74,6 +77,7 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
         [attr.aria-haspopup]="'tree'"
         [attr.aria-controls]="isOpen() ? panelId : null"
         [attr.aria-activedescendant]="activeRowId()"
+        [attr.aria-required]="required() ? 'true' : null"
         [attr.aria-invalid]="error() ? 'true' : null"
         [attr.aria-describedby]="hint() || error() ? messageId : null"
         (click)="toggleOpen()"
@@ -282,9 +286,11 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
           box-shadow var(--n-transition-fast);
       }
 
-      .n-tree-select__trigger:hover:not(:disabled) {
-        background: var(--n-field-bg-hover);
-        border-color: var(--n-field-border-hover);
+      @media (hover: hover) {
+        .n-tree-select__trigger:hover:not(:disabled) {
+          background: var(--n-field-bg-hover);
+          border-color: var(--n-field-border-hover);
+        }
       }
 
       .n-tree-select__trigger:focus-visible,
@@ -344,8 +350,10 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
         cursor: pointer;
       }
 
-      .n-tree-select__chip-x:hover {
-        color: var(--n-text-1);
+      @media (hover: hover) {
+        .n-tree-select__chip-x:hover {
+          color: var(--n-text-1);
+        }
       }
 
       .n-tree-select__actions {
@@ -365,9 +373,11 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
         border-radius: 50%;
       }
 
-      .n-tree-select__clear:hover {
-        background: var(--n-surface-4);
-        color: var(--n-text-1);
+      @media (hover: hover) {
+        .n-tree-select__clear:hover {
+          background: var(--n-surface-4);
+          color: var(--n-text-1);
+        }
       }
 
       .n-tree-select__chevron {
@@ -446,11 +456,15 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
         cursor: pointer;
         user-select: none;
         transition: background 120ms ease, color 120ms ease;
+        min-height: var(--n-touch-target, auto);
+        box-sizing: border-box;
       }
 
-      .n-tree-select__row:hover:not(.n-tree-select__row--disabled) {
-        background: rgba(66, 133, 244, 0.1);
-        color: var(--n-text-1);
+      @media (hover: hover) {
+        .n-tree-select__row:hover:not(.n-tree-select__row--disabled) {
+          background: rgba(66, 133, 244, 0.1);
+          color: var(--n-text-1);
+        }
       }
 
       .n-tree-select__row--active {
@@ -483,11 +497,15 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
         cursor: pointer;
         flex-shrink: 0;
         transition: transform 140ms ease, background 120ms ease;
+        min-width: var(--n-touch-target, auto);
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-tree-select__toggle:hover {
-        background: rgb(var(--n-ink) / 0.08);
-        color: var(--n-text-1);
+      @media (hover: hover) {
+        .n-tree-select__toggle:hover {
+          background: rgb(var(--n-ink) / 0.08);
+          color: var(--n-text-1);
+        }
       }
 
       .n-tree-select__toggle--open {
@@ -495,7 +513,7 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
       }
 
       .n-tree-select__spacer {
-        width: 18px;
+        width: var(--n-touch-target, 18px);
         flex-shrink: 0;
       }
 
@@ -557,7 +575,7 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
     `,
   ],
 })
-export class NTreeSelect<T = unknown> implements ControlValueAccessor {
+export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
   protected readonly t = injectNeuralMessages();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
@@ -580,11 +598,13 @@ export class NTreeSelect<T = unknown> implements ControlValueAccessor {
   /** Adds inline clear button. */
   readonly clearable = input(true);
   /** Prevents interaction. */
-  readonly disabled = input(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
+  /** Marks the field as required. Validation stays in your form. */
+  readonly required = input(false, { transform: booleanAttribute });
   /** Help text below the field. */
-  readonly hint = input('');
+  readonly hint = input<string | undefined>(undefined);
   /** Error message. Replaces the hint and marks the field as invalid. */
-  readonly error = input('');
+  readonly error = input<string | undefined>(undefined);
   /** Opens the panel on first render. */
   readonly defaultOpen = input(false);
 

@@ -41,7 +41,7 @@ const DEFAULT_COLORS = [
             [style.width.%]="orientation() === 'horizontal' ? item.percent : null"
             [style.height.%]="orientation() === 'vertical' ? item.percent : null"
             [style.background]="item.color"
-            [attr.title]="item.label + ': ' + item.value + '%'"
+            [attr.title]="item.label + ': ' + item.percent + '%'"
           ></span>
         }
       </div>
@@ -55,7 +55,7 @@ const DEFAULT_COLORS = [
               <span class="n-meter-group__dot" [style.background]="item.color"></span>
             }
             <span class="n-meter-group__name">{{ item.label }}</span>
-            <span class="n-meter-group__pct">({{ item.value }}%)</span>
+            <span class="n-meter-group__pct">({{ item.percent }}%)</span>
           </li>
         }
       </ol>
@@ -177,7 +177,10 @@ export class NMeterGroup {
     return this.value().map((item, idx) => ({
       ...item,
       color: item.color ?? DEFAULT_COLORS[idx % DEFAULT_COLORS.length],
-      percent: Math.min(100, (Math.max(0, item.value) / cap) * 100),
+      percent: Math.min(
+        100,
+        Math.round((Math.max(0, item.value) / cap) * 1000) / 10,
+      ),
     }));
   });
 }

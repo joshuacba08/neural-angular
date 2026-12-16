@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const origin = 'http://ui-consumer.test';
@@ -1902,8 +1903,8 @@ test('binds NCheckbox to a boolean Reactive Forms control with requiredTrue', as
 
 test('binds NRadioGroup to Reactive Forms with native keyboard navigation and isolated groups', async ({ page }) => {
   const form = page.getByRole('form', { name: 'Checkout form' });
-  const group = form.getByRole('group', { name: 'Delivery method' });
-  const receipt = form.getByRole('group', { name: 'Receipt format' });
+  const group = form.getByRole('radiogroup', { name: 'Delivery method' });
+  const receipt = form.getByRole('radiogroup', { name: 'Receipt format' });
   const standard = group.getByRole('radio', { name: 'Standard' });
   const pickup = group.getByRole('radio', { name: 'Pickup' });
   const express = group.getByRole('radio', { name: 'Express' });
@@ -1952,7 +1953,7 @@ test('binds NRadioGroup to Reactive Forms with native keyboard navigation and is
   await expect(printed).toBeChecked();
   await expect(group.getByRole('radio', { checked: true })).toHaveCount(0);
 
-  const standalone = page.getByRole('group', { name: 'Preferred receipt' });
+  const standalone = page.getByRole('radiogroup', { name: 'Preferred receipt' });
   await expect(standalone.getByRole('radio', { name: 'Email' })).toBeChecked();
   await standalone.getByRole('radio', { name: 'Printed' }).check();
   await expect(page.getByLabel('Preferred receipt value')).toHaveText('false');
@@ -2767,4 +2768,450 @@ test('translates the texts of the components and formats dates by locale', async
   await expect(pages.getByRole('button', { name: 'Página siguiente' })).toBeEnabled();
   await expect(pages).toContainText('1–10 de 30');
   await expect(region.getByText('Sin datos')).toBeVisible();
+});
+
+test('renders every component on the server and hydrates it without errors', async ({ page }) => {
+  const problems: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') {
+      problems.push(message.text());
+    }
+  });
+  page.on('pageerror', (error) => problems.push(error.message));
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Display' })).toBeVisible();
+
+  const html = readFileSync(join(browserFiles, 'index.html'), 'utf8');
+  for (const text of ['Card title', 'Chat message', 'Cell Folder', 'Line 12']) {
+    expect(html).toContain(text);
+  }
+  expect(html).toContain('ngh=');
+  // Angular removes the hydration marks of the views that it reuses.
+  await expect(page.locator('[ngh]')).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
+test('describes its trigger from NTooltip, also inside NButton', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Hints' });
+  const save = region.getByRole('button', { name: 'Save draft' });
+  await save.focus();
+  await expect(page.getByRole('tooltip')).toHaveText('Saves the draft');
+  // The tooltip adds its text to the description that the app provides.
+  await expect(save).toHaveAccessibleDescription(
+    'Only you can see it. Saves the draft',
+  );
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
+  await expect(save).toHaveAccessibleDescription('Only you can see it.');
+
+  const publish = region.getByRole('button', { name: 'Publish page' });
+  await publish.hover();
+  await expect(publish).toHaveAccessibleDescription('Publishes the page');
+  await page.mouse.move(0, 0);
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
+});
+
+test('announces the nPopover state and moves focus in and out', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Hints' });
+  const actions = region.getByRole('button', { name: 'Page actions' });
+  const duplicate = page.getByRole('button', { name: 'Duplicate' });
+  await expect(actions).toHaveAttribute('aria-haspopup', 'dialog');
+  await expect(actions).toHaveAttribute('aria-expanded', 'false');
+  await actions.press('Enter');
+  await expect(duplicate).toBeFocused();
+  await expect(actions).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Escape');
+  await expect(duplicate).toHaveCount(0);
+  await expect(actions).toBeFocused();
+  await expect(actions).toHaveAttribute('aria-expanded', 'false');
+
+  // Without controls inside, the panel itself takes the focus.
+  const history = region.getByRole('button', { name: 'Page history' });
+  await history.press('Enter');
+  await expect(page.getByRole('dialog')).toBeFocused();
+  await expect(history).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Escape');
+  await expect(history).toBeFocused();
+
+  const lastEdit = region.getByRole('button', { name: 'Last edit' });
+  await lastEdit.focus();
+  await expect(lastEdit).toHaveAccessibleDescription('Edited today');
+  await expect(lastEdit).toBeFocused();
+  await expect(lastEdit).not.toHaveAttribute('aria-expanded');
+});
+
+test('applies the behavior directives', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Directives' });
+  const digits = region.getByLabel('Digits', { exact: true });
+  await digits.pressSequentially('1a2-3');
+  await expect(region.getByLabel('Digits value')).toHaveText('123');
+
+  await region.getByRole('button', { name: 'Open trap' }).press('Enter');
+  const first = region.getByRole('button', { name: 'Trap first' });
+  const last = region.getByRole('button', { name: 'Trap last' });
+  await expect(first).toBeFocused();
+  await pressAndExpectFocus(page, [
+    ['Tab', last],
+    ['Tab', first],
+    ['Shift+Tab', last],
+  ]);
+  await page.keyboard.press('Enter');
+  await expect(last).toHaveCount(0);
+
+  await region.getByRole('button', { name: 'Show search' }).click();
+  await expect(region.getByLabel('Page search')).toBeFocused();
+  await region.getByRole('button', { name: 'Toggle details' }).click();
+  await expect(region.getByTestId('details')).toHaveClass(/is-open/);
+  await expect(region.getByTestId('bound')).toHaveAttribute('title', 'Bound title');
+
+  const blocked = region.getByRole('button', { name: 'Blocked action' });
+  await region.getByRole('button', { name: 'Toggle block' }).click();
+  await expect(region.getByTestId('classes')).toHaveClass(/busy/);
+  await expect(region.locator('n-block-ui').getByRole('status')).toHaveText('Saving');
+  await blocked.focus();
+  await expect(blocked).not.toBeFocused();
+  await region.getByRole('button', { name: 'Toggle block' }).click();
+  await expect(region.locator('n-block-ui').getByRole('status')).toHaveCount(0);
+  await blocked.focus();
+  await expect(blocked).toBeFocused();
+
+  for (const name of ['input', 'password', 'notes']) {
+    await expect(region.getByLabel(`No placeholder ${name}`)).toHaveJSProperty(
+      'placeholder',
+      '',
+    );
+  }
+});
+
+test('follows NStepper, NTabPanel and NVirtualScroller', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Sequences' });
+  const current = region.locator('[aria-current="step"]');
+  await expect(current).toHaveText('Plan');
+  await region.getByRole('button', { name: 'Next step' }).click();
+  await expect(current).toHaveText('Build');
+  await expect(region.getByRole('listitem').filter({ hasText: 'Plan' })).toContainText(
+    'Completed',
+  );
+  await expect(region.getByRole('group', { name: 'Build' })).toHaveText('Build content');
+
+  await expect(region.getByText('Tests panel')).toBeHidden();
+  await region.getByRole('tab', { name: 'Tests' }).click();
+  await expect(region.getByText('Tests panel')).toBeVisible();
+  await expect(region.getByText('Code panel')).toBeHidden();
+
+  const lines = region.getByRole('list', { name: 'Log lines' });
+  await expect(lines.getByText('Line 1', { exact: true })).toBeVisible();
+  await lines.press('End');
+  await expect(lines.getByText('Line 1000', { exact: true })).toBeVisible();
+  expect(await lines.getByRole('listitem').count()).toBeLessThan(30);
+});
+
+test('operates NCarousel, NGallery and NFileUpload', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Media', exact: true });
+  const carousel = region.getByRole('region', { name: 'Releases' });
+  await carousel.getByRole('button', { name: 'Next slide' }).click();
+  await expect(region.getByLabel('Carousel page')).toHaveText('1');
+  await carousel.press('ArrowRight');
+  await expect(region.getByLabel('Carousel page')).toHaveText('2');
+  await expect(carousel.getByRole('button', { name: 'Next slide' })).toBeDisabled();
+
+  await region.getByRole('button', { name: 'Next image' }).click();
+  await expect(region.getByLabel('Gallery image')).toHaveText('1');
+  const fullscreen = region.getByRole('button', { name: 'Open fullscreen preview' });
+  await fullscreen.press('Enter');
+  const preview = page.getByRole('dialog', { name: 'Blue image' });
+  await expect(preview.getByRole('button')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(preview).toHaveCount(0);
+  await expect(fullscreen).toBeFocused();
+
+  const upload = region.locator('n-file-upload');
+  await upload.locator('input[type=file]').setInputFiles([
+    { name: 'small.txt', mimeType: 'text/plain', buffer: Buffer.from('ok') },
+    { name: 'large.txt', mimeType: 'text/plain', buffer: Buffer.from('x'.repeat(11)) },
+  ]);
+  await expect(upload.getByRole('alert')).toContainText('large.txt');
+  const entry = upload.getByRole('listitem');
+  await expect(entry).toHaveCount(1);
+  await expect(entry).toContainText('Pending');
+  await upload.getByRole('button', { name: 'Upload', exact: true }).click();
+  await expect(region.getByLabel('Upload requests')).toHaveText('1');
+  // Only the app knows when the file has arrived.
+  await expect(entry).toContainText('Uploading');
+  await region.getByRole('button', { name: 'Finish upload' }).click();
+  await expect(entry).toContainText('Uploaded');
+  await entry.getByRole('button', { name: 'Remove small.txt' }).click();
+  await expect(entry).toHaveCount(0);
+});
+
+test('keeps closed NAccordion content out of reach and shows long content whole', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Sequences' });
+  const header = region.getByRole('button', { name: 'Long section' });
+  const action = region.getByRole('button', { name: 'Section action' });
+  await header.focus();
+  await page.keyboard.press('Tab');
+  await expect(action).not.toBeFocused();
+  await header.press('Enter');
+  await expect(header).toHaveAttribute('aria-expanded', 'true');
+  await pressAndExpectFocus(page, [['Tab', action]]);
+  // The content is 600px high.
+  await expect
+    .poll(async () => (await region.locator('n-accordion-tab').boundingBox())?.height)
+    .toBeGreaterThan(600);
+});
+
+test('shows NMeterGroup shares of its maximum and NChatMessage times', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Display' });
+  await expect(region.locator('n-meter-group')).toContainText('(25%)');
+  await expect(region.locator('n-chat time')).toHaveText(/^10:24\sAM$/);
+});
+
+/** Element that announces the state of each control, and the role of its parts. */
+const fieldStates: {
+  field: string;
+  target: (root: Locator) => Locator;
+  /** How a required field is announced. Sliders always have a value. */
+  required?: 'attribute' | 'name';
+  /** Parts that receive focus, when the target does not. */
+  parts?: 'button' | 'radio' | 'textbox';
+  /** Roles such as `group` do not support `aria-invalid`. */
+  invalid?: false;
+}[] = [
+  { field: 'autocomplete', target: (root) => root.getByRole('combobox'), required: 'attribute' },
+  { field: 'cascade-select', target: (root) => root.getByRole('combobox'), required: 'attribute' },
+  { field: 'checkbox', target: (root) => root.getByRole('checkbox'), required: 'attribute' },
+  { field: 'color-picker', target: (root) => root.getByRole('group'), required: 'name', parts: 'button', invalid: false },
+  { field: 'datepicker', target: (root) => root.getByRole('grid'), required: 'name', parts: 'button', invalid: false },
+  { field: 'datepicker-popup', target: (root) => root.getByRole('combobox'), required: 'attribute' },
+  { field: 'file-upload', target: (root) => root.getByRole('group'), required: 'name', parts: 'button', invalid: false },
+  { field: 'input', target: (root) => root.getByRole('textbox'), required: 'attribute' },
+  { field: 'input-number', target: (root) => root.getByRole('spinbutton'), required: 'attribute' },
+  { field: 'input-otp', target: (root) => root.getByRole('group'), required: 'name', parts: 'textbox', invalid: false },
+  { field: 'input-tags', target: (root) => root.getByRole('textbox'), required: 'attribute' },
+  { field: 'knob', target: (root) => root.getByRole('slider') },
+  { field: 'listbox', target: (root) => root.getByRole('listbox'), required: 'attribute' },
+  { field: 'multi-select', target: (root) => root.getByRole('button'), required: 'name', invalid: false },
+  { field: 'password', target: (root) => root.getByRole('textbox'), required: 'attribute' },
+  { field: 'radio-group', target: (root) => root.getByRole('radiogroup'), required: 'attribute', parts: 'radio' },
+  { field: 'rating', target: (root) => root.getByRole('group'), required: 'name', parts: 'button', invalid: false },
+  { field: 'select', target: (root) => root.getByRole('combobox'), required: 'attribute' },
+  { field: 'select-button', target: (root) => root.getByRole('group'), required: 'name', parts: 'button', invalid: false },
+  { field: 'slider', target: (root) => root.getByRole('slider') },
+  { field: 'switch', target: (root) => root.getByRole('switch'), required: 'attribute' },
+  { field: 'textarea', target: (root) => root.getByRole('textbox'), required: 'attribute' },
+  { field: 'tree-select', target: (root) => root.getByRole('combobox'), required: 'attribute' },
+];
+
+for (const { field, target, required, parts, invalid } of fieldStates) {
+  test(`announces the hint, error, required and disabled states of ${field}`, async ({ page }) => {
+    const region = page.getByRole('region', { name: 'Field states' });
+    const root = region.locator(`[data-field="${field}"]`);
+    const control = target(root);
+    await expect(control).toHaveAccessibleName(/State/);
+    await expect(control).toHaveAccessibleDescription(/Help for this field/);
+    await expect(root).not.toContainText('*');
+
+    await region.getByRole('button', { name: 'Show errors' }).click();
+    await expect(control).toHaveAccessibleDescription(/Fix this field/);
+    await expect(root.getByText('Fix this field')).toBeVisible();
+    await expect(root.getByText('Help for this field')).toHaveCount(0);
+    if (invalid !== false) {
+      await expect(control).toHaveAttribute('aria-invalid', 'true');
+    }
+
+    await region.getByRole('button', { name: 'Require fields' }).click();
+    if (required) {
+      await expect(root.getByText('*')).toBeVisible();
+    }
+    if (required === 'name') {
+      await expect(control).toHaveAccessibleName(/State.*\(required\)/);
+    } else if (required === 'attribute') {
+      await expect(control).toHaveAccessibleName(/^State [a-z]+$/);
+      await expect
+        .poll(() =>
+          control.evaluate(
+            (element) =>
+              (element as HTMLInputElement).required ||
+              element.getAttribute('aria-required') === 'true',
+          ),
+        )
+        .toBe(true);
+    }
+
+    await region.getByRole('button', { name: 'Disable all' }).click();
+    if (parts) {
+      for (const part of await root.getByRole(parts).all()) {
+        await expect(part).toBeDisabled();
+      }
+    } else {
+      await expect(control).toBeDisabled();
+    }
+  });
+}
+
+test('disables NToggleButton and toggles NSwitch from its label', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Field states' });
+  const toggle = region.getByRole('button', { name: 'State toggle' });
+  const control = region.getByRole('switch', { name: 'State switch' });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await region.getByText('State switch', { exact: true }).click();
+  await expect(control).toBeChecked();
+  await region.getByRole('button', { name: 'Disable all' }).click();
+  await expect(toggle).toBeDisabled();
+  await region.getByText('State switch', { exact: true }).click({ force: true });
+  await expect(control).toBeChecked();
+});
+
+for (const field of ['autocomplete', 'multi-select']) {
+  test(`closes the open list when ${field} is disabled`, async ({ page }) => {
+    const region = page.getByRole('region', { name: 'Field states' });
+    const root = region.locator(`[data-field="${field}"]`);
+    await root.getByRole(field === 'autocomplete' ? 'combobox' : 'button').click();
+    await expect(root.getByRole('listbox')).toBeVisible();
+    // Keeps the focus in the field, as when the app disables it by itself.
+    await region.getByRole('button', { name: 'Disable all' }).dispatchEvent('click');
+    await expect(root.getByRole('listbox')).toHaveCount(0);
+  });
+}
+
+test('marks NFileUpload as touched when the user leaves it', async ({ page }) => {
+  const root = page.locator('[data-field="file-upload"]');
+  const touched = root.getByLabel('State files touched');
+  await root.getByRole('button', { name: 'Choose files' }).focus();
+  await expect(touched).toHaveText('false');
+  await page.keyboard.press('Shift+Tab');
+  await expect(touched).toHaveText('true');
+});
+
+test('keeps NDatePicker limits and blocked days with the mouse and the keyboard', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Date limits' });
+  const value = region.getByLabel('Visit value');
+  const day = (name: string) => region.getByRole('button', { name, exact: true });
+  const previous = region.getByRole('button', { name: 'Previous month' });
+  const next = region.getByRole('button', { name: 'Next month' });
+
+  // The limits are whole days: the time of `min` is ignored.
+  await expect(day('Friday, January 9, 2026')).toBeDisabled();
+  await expect(day('Saturday, January 10, 2026')).toBeEnabled();
+  await expect(previous).toBeDisabled();
+  await expect(next).toBeEnabled();
+
+  await day('Saturday, January 10, 2026').focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(day('Saturday, January 10, 2026')).toBeFocused();
+  await page.keyboard.press('Shift+PageDown');
+  await expect(day('Friday, February 20, 2026')).toBeFocused();
+  await expect(day('Saturday, February 21, 2026')).toBeDisabled();
+  await expect(next).toBeDisabled();
+
+  // A blocked day can be read with the keyboard but not selected.
+  const blocked = day('Tuesday, February 3, 2026');
+  await expect(blocked).toHaveAttribute('aria-disabled', 'true');
+  await blocked.focus();
+  await page.keyboard.press('Enter');
+  await blocked.click({ force: true });
+  await expect(value).toHaveText('(null)');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await expect(value).toHaveText('2026-02-04');
+
+  await previous.click();
+  await region.getByRole('button', { name: 'Today' }).click();
+  await expect(value).toHaveText('2026-01-31');
+});
+
+test('shows the month of an NDatePicker value that is set from outside', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Initial month' });
+  await expect(region.getByRole('grid', { name: 'May 2027' })).toBeVisible();
+  await region.getByRole('button', { name: 'Next month' }).click();
+  await expect(region.getByRole('grid', { name: 'June 2027' })).toBeVisible();
+  await region.getByRole('button', { name: 'Move launch' }).click();
+  await expect(region.getByRole('grid', { name: 'September 2028' })).toBeVisible();
+});
+
+test('opens the NDatePicker popup, selects a day and returns the focus', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Date fields' });
+  const field = region.getByRole('combobox', { name: 'Delivery day' });
+  const calendar = page.getByRole('dialog', { name: 'Delivery day' });
+  const value = region.getByLabel('Delivery day value');
+  const touched = region.getByLabel('Delivery day touched');
+  const clear = region.getByRole('button', { name: 'Clear selection' });
+  await expect(field).toHaveText('Pick a day');
+  await expect(field).toHaveAccessibleDescription('Weekdays only');
+  await expect(clear).toHaveCount(0);
+
+  await field.click();
+  await expect(field).toHaveAttribute('aria-expanded', 'true');
+  const today = calendar.getByRole('button', { name: 'Saturday, January 31, 2026' });
+  await expect(today).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(calendar).toBeVisible();
+  await expect(calendar.getByRole('button', { name: 'Today' })).toBeDisabled();
+  // Tab stays inside the calendar.
+  await calendar.getByRole('button', { name: 'Apply' }).press('Tab');
+  await expect(calendar.getByRole('button', { name: 'Previous month' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(calendar).toHaveCount(0);
+  await expect(field).toBeFocused();
+
+  await field.press('ArrowDown');
+  await expect(today).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(calendar.getByRole('button', { name: 'Sunday, February 1, 2026' })).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(calendar.getByRole('button', { name: 'Monday, February 2, 2026' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(calendar).toHaveCount(0);
+  await expect(field).toBeFocused();
+  await expect(field).toHaveText('Feb 2, 2026');
+  await expect(value).toHaveText('2026-02-02');
+  await expect(touched).toHaveText('false');
+
+  await field.press('Tab');
+  await expect(clear).toBeFocused();
+  await expect(touched).toHaveText('false');
+  await page.keyboard.press('Enter');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveText('Pick a day');
+  await expect(value).toHaveText('(null)');
+  await field.press('Tab');
+  await expect(touched).toHaveText('true');
+
+  await field.click();
+  await expect(calendar).toBeVisible();
+  await page.mouse.click(2, 2);
+  await expect(calendar).toHaveCount(0);
+  await region.getByRole('button', { name: 'Disable delivery day' }).click();
+  await expect(field).toBeDisabled();
+});
+
+test('selects a range in the NDatePicker popup from its first allowed month', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Date fields' });
+  const field = region.getByRole('combobox', { name: 'Stay' });
+  const calendar = page.getByRole('dialog', { name: 'Stay' });
+  await expect(field).toHaveText('Select a date range');
+  await field.click();
+  const first = calendar.getByRole('button', { name: 'Thursday, March 5, 2026' });
+  await expect(first).toBeFocused();
+  await first.click();
+  await expect(calendar).toBeVisible();
+  await calendar.getByRole('button', { name: 'Tuesday, March 10, 2026' }).click();
+  await expect(calendar).toHaveCount(0);
+  await expect(field).toHaveText(/^Mar 5\s–\s10, 2026$/);
+  // A required field cannot be emptied.
+  await expect(region.getByRole('button', { name: 'Clear selection' })).toHaveCount(0);
+});
+
+test('closes only the NDatePicker popup with Escape inside a dialog', async ({ page }) => {
+  await page.getByRole('button', { name: 'Open date dialog' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Date dialog' });
+  const field = dialog.getByRole('combobox', { name: 'Dialog day' });
+  const calendar = page.getByRole('dialog', { name: 'Dialog day' });
+  await field.click();
+  await expect(calendar.getByRole('button', { name: 'Saturday, January 31, 2026' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(calendar).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await expect(field).toBeFocused();
 });

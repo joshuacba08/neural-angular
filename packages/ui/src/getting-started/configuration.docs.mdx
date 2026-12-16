@@ -130,6 +130,84 @@ export const appConfig: ApplicationConfig = {
 };
 ```
 
+## Mobile and Touch
+
+Components respond to touch without extra setup. Safe areas and touch density depend on your app.
+
+### Safe areas
+
+Dialogs, drawers, toasts, the gallery lightbox, and the scroll-to-top button stay clear of notches
+and system bars. The browser reports those areas only when the page covers the whole screen:
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+```
+
+Use `--n-safe-top`, `--n-safe-right`, `--n-safe-bottom`, and `--n-safe-left` in your own layout. They
+are `0px` on screens without insets, and they also read the variables that Capacitor sets on Android.
+
+```css
+.app-toolbar {
+  padding-top: var(--n-safe-top);
+}
+```
+
+### Screens
+
+`NAppBar`, `NBottomNav`, and `NBottomSheet` already include the safe areas. With a layout as tall as
+the screen, only the content scrolls:
+
+```html
+<div class="screen">
+  <n-app-bar title="Home" />
+  <main>...</main>
+  <n-bottom-nav>
+    <n-bottom-nav-item icon="home" label="Home" active />
+    <n-bottom-nav-item icon="user" label="Profile" />
+  </n-bottom-nav>
+</div>
+```
+
+```css
+.screen {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+.screen main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+```
+
+### Touch density
+
+Many controls are between 20 and 40 pixels high. Add `n-density-touch` to the `html` element to raise
+them to 44 pixels. Overlays are rendered outside your app element, so the class must be on `html`.
+
+```html
+<html class="n-density-touch"></html>
+```
+
+To raise them only on touch screens, set the token instead of the class:
+
+```css
+@media (pointer: coarse) {
+  :root {
+    --n-touch-target: 44px;
+  }
+}
+```
+
+Switches and password toggles keep their size and react in a larger area. The buttons that remove a
+chip, the carousel dots, and the checkboxes inside tables stay small.
+
+### Hover
+
+Hover styles apply only on devices that can hover, so a control does not stay highlighted after a tap.
+
 ## CSS Base
 
 If you want an explicit server-side fallback before Angular bootstraps, render the initial theme

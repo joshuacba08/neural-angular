@@ -9,7 +9,6 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 
@@ -32,7 +31,7 @@ export interface NTreeNode<T = any> {
 @Component({
   selector: 'n-tree-node',
   standalone: true,
-  imports: [CommonModule, NIcon],
+  imports: [NIcon],
   template: `
     <div
       class="nn-tr-row"
@@ -58,33 +57,37 @@ export interface NTreeNode<T = any> {
       </span>
 
       <!-- Node icon -->
-      <n-icon *ngIf="currentIcon" [name]="currentIcon" size="sm"
-              style="flex-shrink:0;opacity:.55;width:13px;height:13px">
-      </n-icon>
+      @if (currentIcon) {
+        <n-icon [name]="currentIcon" size="sm"
+                style="flex-shrink:0;opacity:.55;width:13px;height:13px">
+        </n-icon>
+      }
 
       <!-- Label -->
       <span style="font-size:13px">{{ node.label }}</span>
     </div>
 
     <!-- Children container with animated open/close -->
-    <div
-      class="nn-tr-kids"
-      role="group"
-      [class.open]="node.expanded"
-      [attr.inert]="node.expanded ? null : ''"
-      *ngIf="hasChildren"
-    >
-      <n-tree-node
-        *ngFor="let child of node.children; let index = index"
-        [node]="child"
-        [depth]="depth + 1"
-        [position]="index + 1"
-        [setSize]="node.children!.length"
-        [tabStop]="tabStop"
-        (nodeSelected)="nodeSelected.emit($event)"
-        (nodeFocused)="nodeFocused.emit($event)"
-      ></n-tree-node>
-    </div>
+    @if (hasChildren) {
+      <div
+        class="nn-tr-kids"
+        role="group"
+        [class.open]="node.expanded"
+        [attr.inert]="node.expanded ? null : ''"
+      >
+        @for (child of node.children; track child; let index = $index) {
+          <n-tree-node
+            [node]="child"
+            [depth]="depth + 1"
+            [position]="index + 1"
+            [setSize]="node.children!.length"
+            [tabStop]="tabStop"
+            (nodeSelected)="nodeSelected.emit($event)"
+            (nodeFocused)="nodeFocused.emit($event)"
+          ></n-tree-node>
+        }
+      </div>
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -151,44 +154,52 @@ export class NTreeNodeComponent<T = any> {
 @Component({
   selector: 'n-tree',
   standalone: true,
-  imports: [CommonModule, NTreeNodeComponent, NIcon],
+  imports: [NTreeNodeComponent, NIcon],
   template: `
     <div class="nn-tree">
-      <div class="nn-tree-toolbar" *ngIf="filter || showControls">
-        <div class="nn-tree-search" *ngIf="filter">
-          <n-icon name="search" size="xs" class="nn-tree-search-ico" aria-hidden="true"></n-icon>
-          <input
-            type="text"
-            class="nn-tree-search-input"
-            [value]="filterQuery()"
-            [placeholder]="filterPlaceholder"
-            [attr.aria-label]="t.filterTreeNodes"
-            (input)="filterQuery.set($any($event.target).value)"
-          />
+      @if (filter || showControls) {
+        <div class="nn-tree-toolbar">
+          @if (filter) {
+            <div class="nn-tree-search">
+              <n-icon name="search" size="xs" class="nn-tree-search-ico" aria-hidden="true"></n-icon>
+              <input
+                type="text"
+                class="nn-tree-search-input"
+                [value]="filterQuery()"
+                [placeholder]="filterPlaceholder"
+                [attr.aria-label]="t.filterTreeNodes"
+                (input)="filterQuery.set($any($event.target).value)"
+              />
+            </div>
+          }
+          @if (showControls) {
+            <div class="nn-tree-actions">
+              <button type="button" class="nn-tree-btn" (click)="setAllExpanded(true)">{{ t.expandAll }}</button>
+              <button type="button" class="nn-tree-btn" (click)="setAllExpanded(false)">{{ t.collapseAll }}</button>
+            </div>
+          }
         </div>
-        <div class="nn-tree-actions" *ngIf="showControls">
-          <button type="button" class="nn-tree-btn" (click)="setAllExpanded(true)">{{ t.expandAll }}</button>
-          <button type="button" class="nn-tree-btn" (click)="setAllExpanded(false)">{{ t.collapseAll }}</button>
-        </div>
-      </div>
+      }
 
-      <div
-        *ngIf="filteredNodes().length"
-        role="tree"
-        [attr.aria-label]="ariaLabel"
-        (keydown)="handleKeydown($event)"
-      >
-        <n-tree-node
-          *ngFor="let node of filteredNodes(); let index = index"
-          [node]="node"
-          [depth]="0"
-          [position]="index + 1"
-          [setSize]="filteredNodes().length"
-          [tabStop]="tabStop()"
-          (nodeSelected)="handleSelect($event)"
-          (nodeFocused)="focusedNode = $event"
-        ></n-tree-node>
-      </div>
+      @if (filteredNodes().length) {
+        <div
+          role="tree"
+          [attr.aria-label]="ariaLabel"
+          (keydown)="handleKeydown($event)"
+        >
+          @for (node of filteredNodes(); track node; let index = $index) {
+            <n-tree-node
+              [node]="node"
+              [depth]="0"
+              [position]="index + 1"
+              [setSize]="filteredNodes().length"
+              [tabStop]="tabStop()"
+              (nodeSelected)="handleSelect($event)"
+              (nodeFocused)="focusedNode = $event"
+            ></n-tree-node>
+          }
+        </div>
+      }
     </div>
   `,
   encapsulation: ViewEncapsulation.None,
@@ -242,10 +253,13 @@ export class NTreeNodeComponent<T = any> {
       color: var(--n-text-2);
       font-size: 11.5px;
       cursor: pointer;
+      min-height: var(--n-touch-target, auto);
     }
-    .nn-tree-btn:hover {
-      background: rgb(var(--n-ink) / 0.06);
-      color: var(--n-text-1);
+    @media (hover: hover) {
+      .nn-tree-btn:hover {
+        background: rgb(var(--n-ink) / 0.06);
+        color: var(--n-text-1);
+      }
     }
 
     .nn-tr-row {
@@ -256,8 +270,12 @@ export class NTreeNodeComponent<T = any> {
       border-radius: var(--nn-r-sm, 8px);
       cursor: pointer;
       transition: background 120ms;
+      min-height: var(--n-touch-target, auto);
+      box-sizing: border-box;
     }
-    .nn-tr-row:hover { background: rgb(var(--n-ink) / 0.04); }
+    @media (hover: hover) {
+      .nn-tr-row:hover { background: rgb(var(--n-ink) / 0.04); }
+    }
     .nn-tr-row:focus-visible {
       outline: 2px solid var(--n-color-primary-bright);
       outline-offset: -2px;
@@ -301,11 +319,11 @@ export class NTree<T = any> {
   /** Enables live subtree-aware search filter. */
   @Input() filter = false;
   /** Text shown in the empty filter field. */
-  @Input() filterPlaceholder = 'Filter nodes...';
+  @Input() filterPlaceholder = this.t.filterNodes;
   /** Shows Expand all / Collapse toolbar buttons. */
   @Input() showControls = false;
   /** Accessible name for screen readers. */
-  @Input() ariaLabel = 'Tree';
+  @Input() ariaLabel = this.t.tree;
   /** Emitted with the node that the user selects. */
   @Output() nodeSelect = new EventEmitter<NTreeNode<T>>();
 

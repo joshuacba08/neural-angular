@@ -1,0 +1,121 @@
+---
+import DocPageLayout, { type TocItem } from '../../components/DocPageLayout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'triggers', label: 'Schedule, Webhook & Event Triggers' },
+  { id: 'field-mapping', label: 'Field Mapping & Sample Payload Previews' },
+  { id: 'credentials', label: 'Named Credentials (Host Secret Resolution)' },
+  { id: 'retries-dedup', label: 'Retry Policy & Idempotent Deduplication' },
+];
+
+const configCode = `import type {
+  NFlowTriggerConfig,
+  NFlowHttpIntegrationConfig,
+} from '@neuralangular/angular-flow';
+
+const orderTrigger: NFlowTriggerConfig = {
+  kind: 'webhook',
+  name: 'Order Webhook',
+  method: 'POST',
+  path: '/hooks/orders',
+  deduplicationKeyPath: 'order.id',
+  deduplicationWindowMs: 300_000,
+  samplePayload: {
+    order: { id: 'ORD-2026-8841', totalUsd: 1290, plan: 'enterprise' },
+    customer: { email: '  ANA@ACME.IO ', name: 'Ana Silva' },
+  },
+};
+
+const crmIntegration: NFlowHttpIntegrationConfig = {
+  name: 'Create CRM Record',
+  method: 'POST',
+  url: 'https://api.crm.example/v2/records',
+  // Refer to secrets strictly by name — never store plaintext tokens in graph JSON
+  credentialRef: { refName: 'crm_api_token', scheme: 'bearer' },
+  deduplicationKeyPath: 'order.id',
+  retryPolicy: { maxAttempts: 3, initialDelayMs: 100, backoffFactor: 2 },
+  fieldMappings: [
+    { targetPath: 'externalId', sourcePath: 'order.id', transform: 'trim' },
+    { targetPath: 'contact.email', sourcePath: 'customer.email', transform: 'lowercase' },
+    { targetPath: 'deal.amountUsd', sourcePath: 'order.totalUsd', transform: 'number' },
+    { targetPath: 'deal.summary', template: 'Order {{order.id}} ({{order.plan}})' },
+  ],
+};`;
+
+const runCode = `// Preview outgoing request safely without real secrets (shows <secret:crm_api_token>)
+const preview = flow.previewIntegrationNode('crm-upsert');
+
+// Execute through the host application's secret resolver & HTTP client
+await flow.runTriggerIntegrationFlow('webhook-order', incomingOrder, {
+  resolveSecret: (refName) => hostVault.getSecret(refName),
+  httpClient: async (req) => {
+    const res = await fetch(req.url, {
+      method: req.method,
+      headers: req.headers,
+      body: JSON.stringify(req.body),
+    });
+    return { status: res.status, body: await res.json() };
+  },
+});`;
+---
+
+<DocPageLayout
+  title="Triggers & Integrations — Neural Flow | Neural Angular"
+  description="Start runs from schedules, webhooks, or events; map fields between HTTP APIs with live sample previews; resolve named credentials on the host; and enforce retry and deduplication rules."
+  pathname="/flow/integrations"
+  sourcePath="flow/integrations.astro"
+  sidebar="flow"
+  sectionLabel="Neural Flow"
+  eyebrow="Triggers & Integrations · v0.7.0"
+  headline="Connect webhooks, schedules, and HTTP APIs with retries and deduplication"
+  lede="Define schedule, webhook, and event triggers, map nested JSON fields with live redacted previews, reference credentials strictly by name, and let your host application enforce retries and idempotent deduplication."
+  packageName={ecosystemMeta.flow.name}
+  packageVersion={ecosystemMeta.flow.version}
+  toc={toc}
+  prev={{ href: '/flow/subflows', label: 'Visual Editing & Subflows', eyebrow: 'Learn' }}
+  next={{ href: '/flow/code-nodes', label: 'Executable Code Nodes', eyebrow: 'Learn' }}
+>
+  <section class="doc-section" id="triggers">
+    <h2>Schedule, Webhook &amp; Event Triggers (<code>&lt;n-flow-trigger-node&gt;</code>)</h2>
+    <p>
+      Use <code>type: 'trigger'</code> with <code>NFlowTriggerConfig</code> to declare workflow entrypoints driven by
+      cron schedules (<code>kind: 'schedule'</code>), HTTP webhooks (<code>kind: 'webhook'</code>), or domain events
+      (<code>kind: 'event'</code>)—complete with a <code>deduplicationKeyPath</code> and sample payload.
+    </p>
+  </section>
+
+  <section class="doc-section" id="field-mapping">
+    <h2>Field Mapping &amp; Sample Payload Previews</h2>
+    <p>
+      <code>evaluateFieldMappings()</code> and <code>previewHttpIntegrationRequest()</code> map nested dot-paths (with
+      prototype-pollution protection), template interpolation (<code>&#123;&#123;order.id&#125;&#125;</code>), fallbacks,
+      and transforms (<code>trim</code>, <code>lowercase</code>, <code>uppercase</code>, <code>number</code>,{' '}
+      <code>string</code>, <code>boolean</code>) into a live preview of the outgoing HTTP body.
+    </p>
+    <CodeBlock title="order-crm-config.ts" lang="typescript" code={configCode} />
+  </section>
+
+  <section class="doc-section" id="credentials">
+    <h2>Named Credentials &amp; Redacted Previews</h2>
+    <p>
+      HTTP integration nodes (<code>&lt;n-flow-http-node&gt;</code>) store only a symbolic{' '}
+      <code>credentialRef: &#123; refName: 'crm_api_token' &#125;</code>. Previews and execution traces render{' '}
+      <code>Authorization: Bearer &lt;secret:crm_api_token&gt;</code> via <code>redactCredentialHeaders()</code>,
+      while the host application injects the real secret at execution time through <code>resolveSecret(refName)</code>.
+    </p>
+  </section>
+
+  <section class="doc-section" id="retries-dedup">
+    <h2>Host-Enforced Retries &amp; Deduplication</h2>
+    <p>
+      <code>executeIntegrationStep()</code> and <code>flow.runTriggerIntegrationFlow()</code> enforce exponential
+      backoff retries on transient statuses (<code>429</code>, <code>500</code>, <code>502</code>, <code>503</code>,{' '}
+      <code>504</code>) and check the <code>NFlowDeduplicationStore</code> before hitting external APIs—so receiving the
+      same order twice blocks the duplicate and preserves a single CRM record.{' '}
+      <a href="/playground?track=neural-flow&step=7"><strong>Try the Order &rarr; CRM Deduplication demo live in Playground &rarr;</strong></a>
+    </p>
+    <CodeBlock title="run-integration.ts" lang="typescript" code={runCode} />
+  </section>
+</DocPageLayout>

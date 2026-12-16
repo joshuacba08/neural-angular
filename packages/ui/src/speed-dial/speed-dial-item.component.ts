@@ -48,6 +48,8 @@ import { NIcon } from '../icon/icon.component.js';
         transform: translateY(10px) scale(0.8);
         pointer-events: none;
         box-sizing: border-box;
+        min-width: var(--n-touch-target, auto);
+        min-height: var(--n-touch-target, auto);
       }
 
       :host.vis {
@@ -57,16 +59,20 @@ import { NIcon } from '../icon/icon.component.js';
         pointer-events: auto;
       }
 
-      :host.vis:not(.n-speed-dial-item--radial):hover {
-        transform: scale(1.1);
+      @media (hover: hover) {
+        :host.vis:not(.n-speed-dial-item--radial):hover {
+          transform: scale(1.1);
+        }
       }
 
       :host(.n-speed-dial-item--radial) {
         z-index: 1;
       }
 
-      :host(.n-speed-dial-item--radial:hover) {
-        z-index: 10;
+      @media (hover: hover) {
+        :host(.n-speed-dial-item--radial:hover) {
+          z-index: 10;
+        }
       }
 
       :host(.n-speed-dial-item--danger) {
@@ -81,10 +87,12 @@ import { NIcon } from '../icon/icon.component.js';
         color: var(--n-color-secondary, #7b5cf6);
       }
 
-      :host:hover {
-        background: var(--n-surface-4, #1c1c38);
-        border-color: var(--n-color-primary-bright, #4285F4);
-        color: var(--n-text-1);
+      @media (hover: hover) {
+        :host:hover {
+          background: var(--n-surface-4, #1c1c38);
+          border-color: var(--n-color-primary-bright, #4285F4);
+          color: var(--n-text-1);
+        }
       }
     `,
   ],

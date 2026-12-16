@@ -1,4 +1,12 @@
-import { booleanAttribute, Component, computed, input } from '@angular/core';
+import { formatDate } from '@angular/common';
+import {
+  booleanAttribute,
+  Component,
+  computed,
+  inject,
+  input,
+  LOCALE_ID,
+} from '@angular/core';
 
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import type {
@@ -223,6 +231,7 @@ const roleIcons: Record<NAIMessageRole, string> = {
 })
 export class NChatMessage {
   protected readonly t = injectNeuralMessages();
+  private readonly locale = inject(LOCALE_ID);
   private readonly roleLabels: Record<NAIMessageRole, string> = {
     user: this.t.roleUser,
     assistant: this.t.roleAssistant,
@@ -303,7 +312,9 @@ export class NChatMessage {
       return '';
     }
 
-    return value instanceof Date ? value.toISOString() : value;
+    return value instanceof Date
+      ? formatDate(value, 'shortTime', this.locale)
+      : value;
   });
   readonly showHeader = computed(() => {
     const role = this.resolvedRole();

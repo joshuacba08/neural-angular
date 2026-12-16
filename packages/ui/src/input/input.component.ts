@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { NRequiredMark } from '../forms/field-parts.js';
 import { NativeTextValueAccessor } from '../forms/native-text-value-accessor.js';
 import type { NInputSize, NInputVariant } from './input.types.js';
 
@@ -21,6 +22,7 @@ let nextInputId = 0;
 @Component({
   selector: 'n-input',
   standalone: true,
+  imports: [NRequiredMark],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -40,7 +42,12 @@ let nextInputId = 0;
       [class.n-field--disabled]="isDisabled()"
     >
       @if (label()) {
-        <label class="n-field__label" [for]="inputId">{{ label() }}</label>
+        <label class="n-field__label" [for]="inputId"
+          >{{ label() }}
+          @if (required()) {
+            <n-required-mark />
+          }
+        </label>
       }
 
       <input
@@ -49,7 +56,7 @@ let nextInputId = 0;
         [id]="inputId"
         [type]="type()"
         [value]="displayValue()"
-        [placeholder]="placeholder()"
+        [attr.placeholder]="placeholder()"
         [disabled]="isDisabled()"
         [readOnly]="readonly()"
         [required]="required()"
@@ -110,9 +117,11 @@ let nextInputId = 0;
         color: var(--n-field-placeholder);
       }
 
-      .n-field__control:hover:not(:disabled) {
-        background: var(--n-field-bg-hover);
-        border-color: var(--n-field-border-hover);
+      @media (hover: hover) {
+        .n-field__control:hover:not(:disabled) {
+          background: var(--n-field-bg-hover);
+          border-color: var(--n-field-border-hover);
+        }
       }
 
       .n-field__control:focus-visible {
@@ -151,7 +160,7 @@ let nextInputId = 0;
         box-shadow: 0 0 0 3px var(--n-color-danger-alpha-10);
       }
 
-      .n-field--disabled {
+      .n-field--disabled > :not(.n-field__message) {
         opacity: 0.58;
       }
 

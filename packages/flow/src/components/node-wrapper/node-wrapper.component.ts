@@ -30,9 +30,13 @@ import {
   type NFlowNodeTemplateContext,
   type NFlowNodeTypes,
 } from '../../tokens.js';
+import { NFlowShapeNodeComponent } from '../shape-node/shape-node.component.js';
+import { NFlowCodeNodeComponent } from '../code-node/code-node.component.js';
 import { NFlowDefaultNodeComponent } from '../default-node/default-node.component.js';
 import { NFlowGroupNodeComponent } from '../group-node/group-node.component.js';
+import { NFlowHttpNodeComponent } from '../http-node/http-node.component.js';
 import { NFlowSubflowNodeComponent } from '../subflow-node/subflow-node.component.js';
+import { NFlowTriggerNodeComponent } from '../trigger-node/trigger-node.component.js';
 
 const NO_DRAG_SELECTOR =
   'input, textarea, select, button, a, [contenteditable="true"], [data-nf-nodrag="true"], .nf-handle';
@@ -272,6 +276,16 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
     if (type === 'subflow') {
       return NFlowSubflowNodeComponent;
     }
+    if (type === 'trigger') {
+      return NFlowTriggerNodeComponent;
+    }
+    if (type === 'http' || type === 'integration') {
+      return NFlowHttpNodeComponent;
+    }
+    if (type === 'code') {
+      return NFlowCodeNodeComponent;
+    }
+    if (type === 'shape') return NFlowShapeNodeComponent;
     return NFlowDefaultNodeComponent;
   });
 
@@ -314,10 +328,6 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
 
     afterNextRender(() => {
       this.observeNodeSize();
-    });
-
-    this.destroyRef.onDestroy(() => {
-      this.store.removeNodeMeasurement(this.node().id);
     });
   }
 
@@ -439,6 +449,8 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
       return;
     }
 
+    const id = this.node().id;
+    this.destroyRef.onDestroy(() => this.store.removeNodeMeasurement(id));
     const el = this.elementRef.nativeElement;
     const measure = () => {
       const zoom = this.store.viewport().zoom || 1;

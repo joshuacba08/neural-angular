@@ -28,7 +28,8 @@ export interface NVirtualLazyLoadEvent {
   standalone: true,
 })
 export class NVirtualItemTemplate {
-  constructor(public readonly templateRef: TemplateRef<any>) {}
+  /** The template itself. */
+  readonly templateRef = inject<TemplateRef<any>>(TemplateRef);
 }
 
 /**

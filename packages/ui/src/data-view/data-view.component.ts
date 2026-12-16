@@ -222,6 +222,8 @@ export interface NDataViewSortOption {
         align-items: center;
         justify-content: center;
         cursor: pointer;
+        min-width: var(--n-touch-target, auto);
+        min-height: var(--n-touch-target, auto);
       }
 
       .n-dv-sw-btn.is-active {

@@ -241,7 +241,7 @@ export class NSidebarSection {
         align-items: center;
         gap: 9px;
         width: 100%;
-        min-height: 36px;
+        min-height: var(--n-touch-target, 36px);
         padding: 8px 16px;
         border: 0;
         border-radius: 0;
@@ -271,9 +271,11 @@ export class NSidebarSection {
         content: '';
       }
 
-      .n-sidebar-item:hover:not(:disabled) {
-        background: rgb(var(--n-ink) / 0.025);
-        color: var(--n-text-1);
+      @media (hover: hover) {
+        .n-sidebar-item:hover:not(:disabled) {
+          background: rgb(var(--n-ink) / 0.025);
+          color: var(--n-text-1);
+        }
       }
 
       .n-sidebar-item--active {
@@ -308,9 +310,14 @@ export class NSidebarSection {
         transition: opacity var(--n-transition-fast);
       }
 
-      .n-sidebar-item:hover:not(:disabled) n-icon,
       .n-sidebar-item--active n-icon {
         opacity: 1;
+      }
+
+      @media (hover: hover) {
+        .n-sidebar-item:hover:not(:disabled) n-icon {
+          opacity: 1;
+        }
       }
     `,
   ],

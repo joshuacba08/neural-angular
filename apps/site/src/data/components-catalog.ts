@@ -1,5 +1,6 @@
 import { dataComponentsCatalog } from './data-components-catalog';
 import { extendedFormComponentsCatalog } from './form-components-catalog';
+import { mediaFileUtilitiesCatalog } from './media-file-utilities-catalog';
 import { siteConfig } from './site';
 
 export interface ComponentSpecRow {
@@ -93,11 +94,14 @@ export interface ComponentEntry {
     | 'Actions'
     | 'Selection & Forms'
     | 'Data'
+    | 'Media'
+    | 'File'
     | 'Overlay'
     | 'Messages'
     | 'Panel'
     | 'Menu'
     | 'Misc'
+    | 'Utilities'
     | 'Communication'
     | 'AI & Data';
   summary: string;
@@ -130,11 +134,14 @@ export const componentCategories: ComponentEntry['category'][] = [
   'Actions',
   'Selection & Forms',
   'Data',
+  'Media',
+  'File',
   'Overlay',
   'Messages',
   'Panel',
   'Menu',
   'Misc',
+  'Utilities',
   'Communication',
   'AI & Data',
 ];
@@ -460,13 +467,15 @@ export const componentsCatalog: ComponentEntry[] = [
     symbol: 'NDatePicker',
     selector: 'n-datepicker',
     category: 'Selection & Forms',
-    summary: 'Calendar date and range picker with keyboard month/year jumps and Reactive Forms support.',
+    summary: 'Date and range picker, as a visible calendar or a field that opens it, with limits, blocked days and Reactive Forms support.',
     heroTone: 'blue',
     badge: 'CVA',
     cvaSupported: true,
     storybookPath: sb('/docs/forms-datepicker--docs'),
     liveHeight: 400,
     liveStories: [
+      { label: 'Popup Field', id: 'forms-datepicker--popup-field' },
+      { label: 'Limits', id: 'forms-datepicker--limits-and-blocked-days' },
       { label: 'Date Range', id: 'forms-datepicker--date-range' },
       { label: 'Single Date', id: 'forms-datepicker--single-date' },
       { label: 'Playground', id: 'forms-datepicker--playground' },
@@ -474,9 +483,14 @@ export const componentsCatalog: ComponentEntry[] = [
     sourceDir: 'packages/ui/src/datepicker',
     usageCode: `import { NDatePicker } from '@neuralangular/angular-ui';
 
-<n-datepicker label="Release Window" formControlName="releaseDate" />`,
+<n-datepicker
+  label="Release Window"
+  display="popup"
+  [min]="today"
+  formControlName="releaseDate"
+/>`,
     tokens: ['--n-color-primary', '--n-surface-2', '--n-radius-md', '--n-border-1'],
-    classes: ['.n-datepicker', '.n-datepicker__calendar', '.n-datepicker__day--today', '.n-datepicker__day--range'],
+    classes: ['.n-datepicker', '.n-datepicker__trigger', '.n-datepicker__grid', '.dp-day--blocked', '.dp-range'],
     dos: ['Clearly distinguish today and active range endpoints inside dense scheduling views.'],
     donts: ['Avoid forcing calendar browsing for distant birth dates when direct typing is faster.'],
     a11yUseCases: ['Navigate days, weeks, months, and years entirely via keyboard', 'Announce today and selected range endpoints clearly'],
@@ -671,6 +685,41 @@ this.confirmationService.confirm({
       { key: 'Escape', action: 'Closes the drawer and emits hide / completes afterClosed().' },
     ],
     ariaNotes: 'Built on provideNeuralOverlay() with Angular CDK focus trapping and SSR-safe portal mounting.',
+  },
+  {
+    slug: 'bottom-sheet',
+    name: 'BottomSheet',
+    symbol: 'NBottomSheet',
+    selector: 'n-bottom-sheet',
+    category: 'Overlay',
+    summary: 'Modal panel for mobile screens that rises from the bottom edge, fits its content, and can be dragged down to close it.',
+    heroTone: 'cyan',
+    badge: 'New',
+    storybookPath: sb('/docs/overlay-bottom-sheet--docs'),
+    liveHeight: 420,
+    liveStories: [
+      { label: 'Preview Open', id: 'overlay-bottom-sheet--preview-open' },
+      { label: 'From Code', id: 'overlay-bottom-sheet--from-code' },
+    ],
+    sourceDir: 'packages/ui/src/bottom-sheet',
+    usageCode: `import { NBottomSheet, NButton } from '@neuralangular/angular-ui';
+
+<n-bottom-sheet [(visible)]="filtersOpen" header="Filters">
+  <p>Choose which deployments to show.</p>
+  <div nBottomSheetFooter>
+    <n-button (click)="filtersOpen = false">Apply</n-button>
+  </div>
+</n-bottom-sheet>`,
+    tokens: ['--n-bottom-sheet-max-width', '--n-overlay-panel-bg', '--n-safe-bottom', '--n-radius-2xl'],
+    classes: ['.n-bottom-sheet', '.n-bottom-sheet__handle', '.n-bottom-sheet__content', '.n-bottom-sheet__footer'],
+    dos: ['Use it on phones for short tasks such as filters, sharing, or choosing one option.'],
+    donts: ['Do not hide the close button unless the content has its own. People who use a screen reader may not be able to drag the sheet.'],
+    a11yUseCases: ['Keep focus inside the sheet and return it to the trigger', 'Offer a close button as an alternative to dragging'],
+    keyboard: [
+      { key: 'Tab / Shift+Tab', action: 'Moves focus inside the open sheet.' },
+      { key: 'Escape', action: 'Closes the sheet.' },
+    ],
+    ariaNotes: 'Modal dialog named by its header, or by ariaLabel when there is no header.',
   },
   {
     slug: 'dynamic-dialog',
@@ -1426,11 +1475,11 @@ toast.error('Rate limit exceeded on /api/chat.', {
     classes: ['.n-stepper', '.n-stepper__step--completed', '.n-stepper__step--active', '.n-stepper__connector', '.n-stepper__content'],
     dos: ['Use NStepper for linear multi-step onboarding, deployment wizards, or AI pipeline stages.'],
     donts: ['Use NTabs instead when users can freely jump between independent views in any order.'],
-    a11yUseCases: ['Convey completed, current, and remaining step status clearly', 'Render active step panel with role="tabpanel"'],
+    a11yUseCases: ['Convey completed, current, and remaining step status clearly', 'Name the content of the active step after its label'],
     keyboard: [
       { key: 'Tab', action: 'Moves through controls and Next/Back buttons inside the active step panel.' },
     ],
-    ariaNotes: 'Renders deterministic SSR step markup with role="tablist", role="tab", aria-selected, and role="tabpanel".',
+    ariaNotes: 'The steps are a list. The active one has aria-current="step", and completed ones include the text “Completed” for screen readers. The content is a group named after the active step.',
   },
   {
     slug: 'tabs',
@@ -1760,6 +1809,76 @@ items: NDockItem[] = [
       { key: 'Escape', action: 'Closes any open dropdown menu.' },
     ],
     ariaNotes: '100% SSR-safe navigation bar with zero direct browser global dependencies.',
+  },
+  {
+    slug: 'app-bar',
+    name: 'AppBar',
+    symbol: 'NAppBar',
+    selector: 'n-app-bar',
+    category: 'Menu',
+    summary: 'Top bar of a mobile screen with a title, a back button, and actions. It stays on one row and leaves room for the status bar.',
+    heroTone: 'blue',
+    badge: 'New',
+    storybookPath: sb('/docs/menu-app-bar--docs'),
+    liveHeight: 240,
+    liveStories: [
+      { label: 'Back and Actions', id: 'menu-app-bar--basic' },
+      { label: 'Centered Title', id: 'menu-app-bar--centered' },
+      { label: 'Sticky', id: 'menu-app-bar--sticky' },
+    ],
+    sourceDir: 'packages/ui/src/app-bar',
+    usageCode: `import { NAppBar, NButton, NIcon } from '@neuralangular/angular-ui';
+
+<n-app-bar title="Deployments" showBack (back)="goBack()">
+  <div nAppBarEnd>
+    <n-button variant="ghost" iconOnly ariaLabel="Search">
+      <n-icon name="search" />
+    </n-button>
+  </div>
+</n-app-bar>`,
+    tokens: ['--n-app-bar-height', '--n-safe-top', '--n-surface-1', '--n-border-1'],
+    classes: ['.n-app-bar', '.n-app-bar--bordered', '.n-app-bar__title', '.n-app-bar__back'],
+    dos: ['Keep one or two actions in the bar and move the rest to a menu or a bottom sheet.'],
+    donts: ['Do not use it for desktop action rows. Use NToolbar, which can wrap.'],
+    a11yUseCases: ['Expose the screen title as a heading', 'Give the back button an accessible name'],
+    keyboard: [
+      { key: 'Tab', action: 'Moves through the back button and the actions.' },
+    ],
+    ariaNotes: 'The title is a level 1 heading. Change headingLevel when the page already has one.',
+  },
+  {
+    slug: 'bottom-nav',
+    name: 'BottomNav',
+    symbol: 'NBottomNav',
+    selector: 'n-bottom-nav',
+    category: 'Menu',
+    summary: 'Bottom bar of a mobile app to move between its three to five main screens, with icons, labels, and badges.',
+    heroTone: 'violet',
+    badge: 'New',
+    storybookPath: sb('/docs/menu-bottom-nav--docs'),
+    liveHeight: 360,
+    liveStories: [
+      { label: 'Buttons and Badge', id: 'menu-bottom-nav--basic' },
+      { label: 'Links', id: 'menu-bottom-nav--links' },
+    ],
+    sourceDir: 'packages/ui/src/bottom-nav',
+    usageCode: `import { NBottomNav, NBottomNavItem } from '@neuralangular/angular-ui';
+
+<n-bottom-nav>
+  <n-bottom-nav-item icon="home" label="Home" [active]="true" />
+  <n-bottom-nav-item icon="message-square" label="Chat" [badge]="3" />
+  <n-bottom-nav-item icon="user" label="Profile" />
+</n-bottom-nav>`,
+    tokens: ['--n-bottom-nav-height', '--n-safe-bottom', '--n-color-primary-bright', '--n-surface-1'],
+    classes: ['.n-bottom-nav', '.n-bottom-nav--fixed', '.n-bottom-nav-item', '.n-bottom-nav-item--active'],
+    dos: ['Show the three to five main screens, always in the same order.'],
+    donts: ['Do not put actions such as "Save" in it, and do not use it on wide screens. Use NSidebar there.'],
+    a11yUseCases: ['Expose a navigation landmark with aria-current="page" on the active item'],
+    keyboard: [
+      { key: 'Tab', action: 'Moves through the items.' },
+      { key: 'Enter', action: 'Opens the focused item.' },
+    ],
+    ariaNotes: 'Each item is a link with href, or a button without it.',
   },
   {
     slug: 'sidebar',
@@ -2722,11 +2841,11 @@ this.terminalService.commandHandler.subscribe((cmd) => {
   },
   {
     slug: 'image-compare',
-    name: 'Image compare',
+    name: 'Compare',
     symbol: 'NImageCompare',
-    selector: 'n-image-compare',
-    category: 'AI & Data',
-    summary: 'Interactive before/after split comparison slider for AI enhancement and visual diff workflows.',
+    selector: 'n-image-compare, n-compare',
+    category: 'Media',
+    summary: 'Interactive before/after split comparison slider with horizontal/vertical modes, 0%/50%/100% snap HUD, and CVA.',
     heroTone: 'cyan',
     badge: 'CVA',
     cvaSupported: true,
@@ -2739,16 +2858,17 @@ this.terminalService.commandHandler.subscribe((cmd) => {
     sourceDir: 'packages/ui/src/image-compare',
     usageCode: `import { NImageCompare } from '@neuralangular/angular-ui';
 
-<n-image-compare
+<n-compare
   beforeSrc="/images/original.jpg"
   afterSrc="/images/enhanced.jpg"
   beforeLabel="1080p Original"
   afterLabel="4K Enhanced"
+  [showSnapControls]="true"
   [(value)]="position"
 />`,
     tokens: ['--n-image-compare-handle-bg', '--n-image-compare-handle-border', '--n-radius-lg'],
-    classes: ['.n-image-compare', '.n-image-compare__divider', '.n-image-compare__handle'],
-    dos: ['Provide clear before/after labels so visual deltas are immediately interpretable.'],
+    classes: ['.n-image-compare', '.n-image-compare__divider', '.n-image-compare__handle', '.n-image-compare__snaps'],
+    dos: ['Provide clear before/after labels and enable [showSnapControls]="true" for rapid QA splits.'],
     donts: ['Do not compare assets with mismatched aspect ratios.'],
     a11yUseCases: ['Adjust split divider position with keyboard Left/Right arrows as well as pointer drag'],
     keyboard: [
@@ -2757,6 +2877,7 @@ this.terminalService.commandHandler.subscribe((cmd) => {
     ],
     ariaNotes: 'Implements slider ARIA semantics (aria-valuenow) and ControlValueAccessor.',
   },
+  ...mediaFileUtilitiesCatalog,
   ...dataComponentsCatalog,
   {
     slug: 'table',

@@ -23,6 +23,7 @@
 .n-confirm-dialog-overlay-panel,
 .n-confirm-popup-overlay-panel,
 .n-drawer-overlay-panel,
+.n-bottom-sheet-overlay-panel,
 .n-toast-overlay-panel,
 .n-tooltip-overlay-panel,
 .n-popover-overlay-panel {
@@ -110,6 +111,16 @@
   animation: n-scale-out 180ms var(--n-ease-standard) both;
 }
 
+.n-bottom-sheet-overlay-panel .n-bottom-sheet {
+  animation: n-slide-in-bottom 280ms var(--n-ease-decelerate) both;
+  will-change: transform, opacity;
+}
+
+.n-bottom-sheet-overlay-panel.n-overlay-leaving .n-bottom-sheet {
+  animation: n-slide-out-bottom 210ms var(--n-ease-standard) both;
+  pointer-events: none;
+}
+
 .n-confirm-popup-overlay-panel .n-confirm-popup,
 .n-popover-overlay-panel .n-popover {
   animation: n-pop-in 180ms var(--n-ease-decelerate) both;
@@ -162,6 +173,8 @@
   .n-confirm-dialog-overlay-panel.n-overlay-leaving .n-confirm-dialog,
   .n-drawer-overlay-panel .n-drawer,
   .n-drawer-overlay-panel.n-overlay-leaving .n-drawer,
+  .n-bottom-sheet-overlay-panel .n-bottom-sheet,
+  .n-bottom-sheet-overlay-panel.n-overlay-leaving .n-bottom-sheet,
   .n-confirm-popup-overlay-panel .n-confirm-popup,
   .n-confirm-popup-overlay-panel.n-overlay-leaving .n-confirm-popup,
   .n-popover-overlay-panel .n-popover,
@@ -208,11 +221,15 @@
   color: var(--n-text-2);
   cursor: pointer;
   transition: background var(--n-transition-fast), color var(--n-transition-fast);
+  min-height: var(--n-touch-target, auto);
+  box-sizing: border-box;
 }
 
-.n-ctx-item:hover {
-  background: rgb(var(--n-ink) / 0.05);
-  color: var(--n-text-1);
+@media (hover: hover) {
+  .n-ctx-item:hover {
+    background: rgb(var(--n-ink) / 0.05);
+    color: var(--n-text-1);
+  }
 }
 
 .n-ctx-item.n-ctx-item--active {
@@ -224,8 +241,10 @@
   color: var(--n-color-danger, #EA4335);
 }
 
-.n-ctx-item--danger:hover {
-  color: var(--n-color-danger, #EA4335);
+@media (hover: hover) {
+  .n-ctx-item--danger:hover {
+    color: var(--n-color-danger, #EA4335);
+  }
 }
 
 /* Tooltip */

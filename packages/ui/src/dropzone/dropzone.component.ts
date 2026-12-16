@@ -166,8 +166,10 @@ let nextDropzoneId = 0;
           opacity var(--n-transition-fast);
       }
 
-      .n-dropzone:hover {
-        background: var(--n-dropzone-hover-bg);
+      @media (hover: hover) {
+        .n-dropzone:hover {
+          background: var(--n-dropzone-hover-bg);
+        }
       }
 
       .n-dropzone:focus-within {
@@ -184,8 +186,10 @@ let nextDropzoneId = 0;
         border-radius: 10px;
       }
 
-      .n-dropzone--pattern:hover {
-        background: rgb(var(--n-ink) / 0.02);
+      @media (hover: hover) {
+        .n-dropzone--pattern:hover {
+          background: rgb(var(--n-ink) / 0.02);
+        }
       }
 
       .n-dropzone--pattern .n-dropzone__icon {

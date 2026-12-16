@@ -193,12 +193,19 @@ import type { NOverlayPosition } from '../overlay/overlay.types.js';
         transition:
           background-color var(--n-transition-fast),
           color var(--n-transition-fast);
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-tiered-menu__item:hover:not(:disabled),
       .n-tiered-menu__item--open {
         background: rgb(var(--n-ink) / 0.06);
         color: var(--n-text-1);
+      }
+
+      @media (hover: hover) {
+        .n-tiered-menu__item:hover:not(:disabled) {
+          background: rgb(var(--n-ink) / 0.06);
+          color: var(--n-text-1);
+        }
       }
 
       .n-tiered-menu__item--danger {
@@ -352,6 +359,10 @@ export class NTieredMenu implements OnInit, OnDestroy {
       injector: this.injector,
     });
 
+    // The browser history can also remove the overlay.
+    this.overlaySubs.add(
+      this.overlayRef.detachments().subscribe(() => this.hide()),
+    );
     this.overlaySubs.add(this.overlayRef.backdropClick().subscribe(() => this.hide()));
     this.overlaySubs.add(
       this.overlayRef.keydownEvents().subscribe((keyEvent) => {
@@ -372,7 +383,9 @@ export class NTieredMenu implements OnInit, OnDestroy {
     this.visible.set(false);
 
     if (activeRef) {
-      restoreMenuFocus(activeRef.overlayElement, this.trigger);
+      if (activeRef.hasAttached()) {
+        restoreMenuFocus(activeRef.overlayElement, this.trigger);
+      }
       this.trigger = null;
       if (animate) {
         this.flushExiting();

@@ -3,6 +3,7 @@ import { Injectable, Injector, PLATFORM_ID, inject } from '@angular/core';
 import { Overlay } from '@angular/cdk/overlay';
 import { ComponentPortal } from '@angular/cdk/portal';
 
+import { safeAreaGap } from '../overlay/safe-area.js';
 import { NToastComponent } from './toast.component.js';
 import { NToastRef } from './toast-ref.js';
 import { N_TOAST_DATA } from './toast.tokens.js';
@@ -91,7 +92,7 @@ export class NToastService {
   }
 
   private toastPosition(position: NToastPosition, index: number) {
-    const offset = `${16 + index * 92}px`;
+    const offset = 16 + index * 92;
     const strategy = this.overlay.position().global();
 
     if (position === 'center') {
@@ -99,20 +100,20 @@ export class NToastService {
     }
 
     if (position.startsWith('top')) {
-      strategy.top(offset);
+      strategy.top(safeAreaGap('top', offset));
     } else {
-      strategy.bottom(offset);
+      strategy.bottom(safeAreaGap('bottom', offset));
     }
 
     if (position.endsWith('left')) {
-      return strategy.left('16px');
+      return strategy.left(safeAreaGap('left', 16));
     }
 
     if (position.endsWith('center')) {
       return strategy.centerHorizontally();
     }
 
-    return strategy.right('16px');
+    return strategy.right(safeAreaGap('right', 16));
   }
 
   private defaultIcon(variant: NToastVariant): string {

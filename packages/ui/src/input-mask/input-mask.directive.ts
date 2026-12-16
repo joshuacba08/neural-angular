@@ -60,8 +60,8 @@ export class NInputMaskDirective implements ControlValueAccessor {
     this.onTouched();
   }
 
-  @HostListener('input', ['$event'])
-  onInput(event: any): void {
+  @HostListener('input')
+  onInput(): void {
     const inputEl = this.el.nativeElement;
     const originalValue = inputEl.value;
     const maskStr = this.nInputMask();

@@ -40,7 +40,7 @@ const meta: Meta<NInplace> = {
   title: 'Misc/Inplace',
   component: NInplace,
   decorators: [moduleMetadata({ imports: [NInplace, NIcon, NInput, InplaceDemo] })],
-  tags: ['autodocs'],
+  tags: ['!autodocs'],
 };
 
 export default meta;

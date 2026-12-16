@@ -1,0 +1,112 @@
+---
+import DocPageLayout, { type TocItem } from '../../components/DocPageLayout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'modules', label: 'Versioned JS/TS Code Modules' },
+  { id: 'fixtures', label: 'Independent Fixture Testing' },
+  { id: 'sandbox', label: 'Host-Isolated Runner & Sandbox Limits' },
+  { id: 'pin-reuse', label: 'Pinning & Cross-Flow Reuse' },
+];
+
+const moduleCode = `import {
+  createGuardedCodeRunner,
+  type NFlowCodeModuleVersion,
+} from '@neuralangular/angular-flow';
+
+const pricingV1: NFlowCodeModuleVersion = {
+  moduleId: 'pricing-engine',
+  version: '1.0.0',
+  name: 'Price Calculator',
+  language: 'typescript',
+  source: \`export function calculatePrice(input) { /* ... */ }\`,
+  inputs: [
+    { name: 'subtotal', type: 'number', required: true },
+    { name: 'tier', type: 'string', required: true },
+    { name: 'taxRate', type: 'number', required: true },
+  ],
+  outputs: [
+    { name: 'discount', type: 'number', required: true },
+    { name: 'tax', type: 'number', required: true },
+    { name: 'total', type: 'number', required: true },
+  ],
+  limits: { timeoutMs: 50, maxMemoryMb: 32, allowNetwork: false },
+  tests: [
+    {
+      id: 'fx-ent',
+      name: 'Enterprise 15% discount',
+      input: { subtotal: 200, tier: 'enterprise', taxRate: 0.1 },
+      expectedOutput: { discount: 30, tax: 17, total: 187 },
+    },
+  ],
+};`;
+
+const pinReuseCode = `// 1. Publish and run fixture tests independently via host-provided runner
+flow.publishCodeModule(pricingV1);
+const suite = await flow.runCodeNodeTests('calc-price', hostRunner);
+
+// 2. Pin v1.0.0 as immutable (later drafts cannot overwrite it)
+flow.pinCodeModuleVersion('pricing-engine', '1.0.0');
+
+// 3. Reuse the exact pinned module in a second workflow
+const nodeB = flow.reuseCodeModuleInFlow('pricing-engine', '1.0.0', { x: 380, y: 88 });
+const exec = await flow.runCodeNode(nodeB.id, renewalOrder, hostRunner);`;
+---
+
+<DocPageLayout
+  title="Executable Code Nodes — Neural Flow | Neural Angular"
+  description="Attach versioned JS/TS modules with typed inputs, outputs, fixture tests, and host-enforced timeout, memory, and network limits—pin versions and reuse them across Angular workflows."
+  pathname="/flow/code-nodes"
+  sourcePath="flow/code-nodes.astro"
+  sidebar="flow"
+  sectionLabel="Neural Flow"
+  eyebrow="Executable Code Nodes · v0.8.0"
+  headline="Versioned JS/TS nodes with fixture tests, pinning & isolated runners"
+  lede="Give any workflow node a versioned JavaScript or TypeScript module with typed I/O schemas, unit fixtures, immutable version pinning, and host-enforced execution limits—reusable across multiple flows."
+  packageName={ecosystemMeta.flow.name}
+  packageVersion={ecosystemMeta.flow.version}
+  toc={toc}
+  prev={{ href: '/flow/integrations', label: 'Triggers & Integrations', eyebrow: 'Learn' }}
+  next={{ href: '/flow/reference', label: 'Components & Core API', eyebrow: 'Reference' }}
+>
+  <section class="doc-section" id="modules">
+    <h2>Versioned JS/TS Code Modules (<code>&lt;n-flow-code-node&gt;</code>)</h2>
+    <p>
+      Use <code>type: 'code'</code> with <code>NFlowCodeModuleVersion</code> and <code>createCodeModuleRegistry()</code>
+      to manage immutable, checksum-verified JavaScript or TypeScript modules. Typed <code>inputs</code> and{' '}
+      <code>outputs</code> automatically render named handles on <code>&lt;n-flow-code-node&gt;</code> and validate
+      runtime payloads before and after execution.
+    </p>
+    <CodeBlock title="pricing-module.ts" lang="typescript" code={moduleCode} />
+  </section>
+
+  <section class="doc-section" id="fixtures">
+    <h2>Independent Fixture Testing (<code>runCodeModuleTests</code>)</h2>
+    <p>
+      Attach sample fixtures directly to each module version and execute them independently via{' '}
+      <code>flow.runCodeNodeTests(nodeId, runner)</code>. Results appear directly on the node card (e.g.{' '}
+      <code>3/3 tests</code>) and inside <code>flow.codeTestResults()</code>.
+    </p>
+  </section>
+
+  <section class="doc-section" id="sandbox">
+    <h2>Host-Isolated Runner &amp; Sandbox Limits</h2>
+    <p>
+      Neural Flow never runs <code>eval()</code> inside the library. Instead, the host application supplies an{' '}
+      <code>NFlowCodeRunner</code> (Web Worker, QuickJS/WASM, V8 Isolate, or <code>createGuardedCodeRunner()</code>)
+      that enforces <code>timeoutMs</code>, <code>maxMemoryMb</code>, and <code>allowNetwork</code> /{' '}
+      <code>allowedHosts</code> policies on every invocation.
+    </p>
+  </section>
+
+  <section class="doc-section" id="pin-reuse">
+    <h2>Pinning &amp; Cross-Flow Reuse</h2>
+    <p>
+      Pinning a module version locks it as immutable in the registry so publishing <code>1.1.0-draft</code> never
+      alters production flows pinned to <code>1.0.0</code>.{' '}
+      <a href="/playground?track=neural-flow&step=8"><strong>Try the Price Calculation &amp; Reuse demo live in Playground &rarr;</strong></a>
+    </p>
+    <CodeBlock title="pin-and-reuse.ts" lang="typescript" code={pinReuseCode} />
+  </section>
+</DocPageLayout>

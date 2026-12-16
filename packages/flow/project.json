@@ -26,6 +26,14 @@
       "cache": true,
       "outputs": []
     },
+    "external-check": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "node tools/scripts/flow-external-consumer-check.mjs"
+      },
+      "cache": false
+    },
     "lint": {
       "executor": "nx:run-commands",
       "options": {

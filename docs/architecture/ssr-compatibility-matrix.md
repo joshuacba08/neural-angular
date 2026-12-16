@@ -19,15 +19,19 @@ The static audit target scans `packages/ui/src`, `packages/ssr/src` and `example
 | `ai-pipeline` | progressive | Renders SSR markup; interactive flow is client-owned. |
 | `alert` | universal | Static feedback surface. |
 | `animate-on-scroll` | progressive | Guarded `IntersectionObserver` inside `afterNextRender` for browser-only scroll animations. |
+| `app-bar` | universal | Static layout with a back button. |
 | `auto-focus` | progressive | Guarded focus call inside `afterNextRender` after hydration. |
 | `autocomplete` | progressive | Uses document click handling after activation. |
 | `avatar` | universal | Stable image/fallback surface. |
 | `badge` | universal | Static display primitive. |
 | `bind` | universal | Dynamic attribute/style/class binding through Angular `Renderer2`. |
 | `block-ui` | universal | Deterministic overlay mask with `aria-busy` and `inert`. |
+| `bottom-nav` | universal | Link and button markup. |
+| `bottom-sheet` | progressive | The overlay opens only in the browser. Dragging uses pointer events. |
 | `breadcrumb` | universal | Link/list markup. |
 | `button` | universal | Native button semantics and stable attributes. |
 | `card` | universal | Content projection only. |
+| `carousel` | progressive | Autoplay and reduced-motion checks run in the browser after rendering. |
 | `cascade-select` | progressive | Trigger and value render on the server; the panel, keyboard and outside-click handling hydrate on client. |
 | `chat` | universal | Message list markup; streaming remains separate. |
 | `checkbox` | universal | Native checkbox renders its checked and disabled states. |
@@ -51,9 +55,12 @@ The static audit target scans `packages/ui/src`, `packages/ssr/src` and `example
 | `empty-state` | universal | Static display primitive. |
 | `fieldset` | universal | Native fieldset/legend markup with CSS collapse transition. |
 | `file-card` | progressive | File metadata markup is stable; file actions are client-owned. |
+| `file-upload` | progressive | The file input renders on the server. Preview object URLs are created in the browser. |
+| `filter-service` | universal | Filter predicates operate on data without accessing the DOM. |
 | `float-label` | universal | Form-field presentation. |
 | `fluid` | universal | Pure CSS full-width layout wrapper. |
 | `focus-trap` | progressive | Angular CDK `FocusTrapFactory` guarded by `isPlatformBrowser`. |
+| `gallery` | progressive | Images render on the server. Keyboard navigation and lightbox actions require client interaction. |
 | `glow-fx` | progressive | Visual effects must remain optional and browser-safe. |
 | `icon` | universal | Icon rendering is deterministic. |
 | `icon-field` | universal | Form-field layout. |

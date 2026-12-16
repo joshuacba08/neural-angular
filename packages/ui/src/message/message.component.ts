@@ -210,13 +210,22 @@ import type {
         transition:
           opacity var(--n-transition-fast),
           background-color var(--n-transition-fast);
+        min-width: var(--n-touch-target, auto);
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-message__close:hover,
       .n-message__close:focus-visible {
         opacity: 1;
         background: color-mix(in srgb, currentColor 14%, transparent);
         outline: none;
+      }
+
+      @media (hover: hover) {
+        .n-message__close:hover {
+          opacity: 1;
+          background: color-mix(in srgb, currentColor 14%, transparent);
+          outline: none;
+        }
       }
 
       @media (prefers-reduced-motion: reduce) {

@@ -44,9 +44,11 @@ import { Component } from '@angular/core';
           box-shadow var(--n-transition-fast);
       }
 
-      :host ::ng-deep input:hover:not(:disabled) {
-        background: var(--n-field-bg-hover);
-        border-color: var(--n-field-border-hover);
+      @media (hover: hover) {
+        :host ::ng-deep input:hover:not(:disabled) {
+          background: var(--n-field-bg-hover);
+          border-color: var(--n-field-border-hover);
+        }
       }
 
       :host ::ng-deep input:focus-visible {

@@ -10,6 +10,7 @@ import {
 
 const meta: Meta<NShell> = {
   title: 'App Patterns/Shell',
+  tags: ['!autodocs'],
   component: NShell,
   decorators: [moduleMetadata({ imports: [NShell, NPageHeader, NSidebar, NSidebarItem, NSidebarSection] })],
   args: { variant: 'default', sidebarMode: 'inline' },

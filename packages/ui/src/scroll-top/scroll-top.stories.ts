@@ -6,7 +6,7 @@ const meta: Meta<NScrollTop> = {
   title: 'Misc/ScrollTop',
   component: NScrollTop,
   decorators: [moduleMetadata({ imports: [NScrollTop] })],
-  tags: ['autodocs'],
+  tags: ['!autodocs'],
 };
 
 export default meta;

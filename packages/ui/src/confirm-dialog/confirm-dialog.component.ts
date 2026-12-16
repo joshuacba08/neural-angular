@@ -30,6 +30,7 @@ import {
   N_OVERLAY_EXIT_BASE_MS,
   normalizePanelClass,
 } from '../overlay/overlay-utils.js';
+import { safeAreaGap } from '../overlay/safe-area.js';
 import { NConfirmationService } from './confirmation.service.js';
 import type {
   NConfirmation,
@@ -206,13 +207,22 @@ let nextConfirmDialogId = 0;
         transition:
           border-color var(--n-transition-fast),
           color var(--n-transition-fast);
+        min-width: var(--n-touch-target, auto);
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-confirm-dialog__close:hover,
       .n-confirm-dialog__close:focus-visible {
         border-color: var(--n-border-2);
         color: var(--n-text-1);
         outline: none;
+      }
+
+      @media (hover: hover) {
+        .n-confirm-dialog__close:hover {
+          border-color: var(--n-border-2);
+          color: var(--n-text-1);
+          outline: none;
+        }
       }
 
       .n-confirm-dialog__body {
@@ -451,6 +461,11 @@ export class NConfirmDialog implements OnDestroy {
 
     this.overlayRef.attach(new TemplatePortal(template, this.viewContainerRef));
 
+    // The browser history can also remove the overlay.
+    this.overlaySubs.add(
+      this.overlayRef.detachments().subscribe(() => this.reject('dismiss')),
+    );
+
     if (allowMask) {
       this.overlaySubs.add(
         this.overlayRef.backdropClick().subscribe(() => this.reject('dismiss')),
@@ -502,25 +517,24 @@ export class NConfirmDialog implements OnDestroy {
 
   private createPositionStrategy(position: NConfirmDialogPosition) {
     const strategy = this.overlay.position().global();
-    const gap = '24px';
 
     switch (position) {
       case 'top':
-        return strategy.top(gap).centerHorizontally();
+        return strategy.top(safeAreaGap('top', 24)).centerHorizontally();
       case 'bottom':
-        return strategy.bottom(gap).centerHorizontally();
+        return strategy.bottom(safeAreaGap('bottom', 24)).centerHorizontally();
       case 'left':
-        return strategy.left(gap).centerVertically();
+        return strategy.left(safeAreaGap('left', 24)).centerVertically();
       case 'right':
-        return strategy.right(gap).centerVertically();
+        return strategy.right(safeAreaGap('right', 24)).centerVertically();
       case 'topleft':
-        return strategy.top(gap).left(gap);
+        return strategy.top(safeAreaGap('top', 24)).left(safeAreaGap('left', 24));
       case 'topright':
-        return strategy.top(gap).right(gap);
+        return strategy.top(safeAreaGap('top', 24)).right(safeAreaGap('right', 24));
       case 'bottomleft':
-        return strategy.bottom(gap).left(gap);
+        return strategy.bottom(safeAreaGap('bottom', 24)).left(safeAreaGap('left', 24));
       case 'bottomright':
-        return strategy.bottom(gap).right(gap);
+        return strategy.bottom(safeAreaGap('bottom', 24)).right(safeAreaGap('right', 24));
       default:
         return strategy.centerHorizontally().centerVertically();
     }

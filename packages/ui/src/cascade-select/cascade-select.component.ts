@@ -1,21 +1,24 @@
 import {
+  afterNextRender,
   APP_ID,
+  booleanAttribute,
   Component,
+  computed,
   ElementRef,
+  forwardRef,
   HostListener,
+  inject,
   InjectionToken,
   Injector,
-  afterNextRender,
-  computed,
-  forwardRef,
-  inject,
   input,
   model,
+  OnInit,
   output,
   signal,
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { NRequiredMark } from '../forms/field-parts.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type {
@@ -35,7 +38,7 @@ const CASCADE_SELECT_IDS = new InjectionToken('Neural cascade select IDs', {
 @Component({
   selector: 'n-cascade-select',
   standalone: true,
-  imports: [NIcon],
+  imports: [NIcon, NRequiredMark],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -54,7 +57,7 @@ const CASCADE_SELECT_IDS = new InjectionToken('Neural cascade select IDs', {
     >
       @if (label()) {
         <label class="n-cascade__label" [for]="triggerId">
-          {{ label() }}
+          {{ label() }}@if (required()) {<n-required-mark />}
         </label>
       }
 
@@ -67,6 +70,7 @@ const CASCADE_SELECT_IDS = new InjectionToken('Neural cascade select IDs', {
         [attr.aria-expanded]="isOpen()"
         [attr.aria-haspopup]="'tree'"
         [attr.aria-controls]="isOpen() ? panelId : null"
+        [attr.aria-required]="required() ? 'true' : null"
         [attr.aria-invalid]="error() ? 'true' : null"
         [attr.aria-describedby]="hint() || error() ? messageId : null"
         (click)="toggleOpen()"
@@ -231,9 +235,11 @@ const CASCADE_SELECT_IDS = new InjectionToken('Neural cascade select IDs', {
         font-size: var(--n-font-size-15, 0.9375rem);
       }
 
-      .n-cascade__trigger:hover:not(:disabled) {
-        background: var(--n-field-bg-hover);
-        border-color: var(--n-field-border-hover);
+      @media (hover: hover) {
+        .n-cascade__trigger:hover:not(:disabled) {
+          background: var(--n-field-bg-hover);
+          border-color: var(--n-field-border-hover);
+        }
       }
 
       .n-cascade__trigger:focus-visible,
@@ -282,9 +288,11 @@ const CASCADE_SELECT_IDS = new InjectionToken('Neural cascade select IDs', {
         transition: background var(--n-transition-fast), color var(--n-transition-fast);
       }
 
-      .n-cascade__clear:hover {
-        background: var(--n-surface-4);
-        color: var(--n-text-1);
+      @media (hover: hover) {
+        .n-cascade__clear:hover {
+          background: var(--n-surface-4);
+          color: var(--n-text-1);
+        }
       }
 
       .n-cascade__chevron {
@@ -344,12 +352,19 @@ const CASCADE_SELECT_IDS = new InjectionToken('Neural cascade select IDs', {
         cursor: pointer;
         text-align: left;
         transition: background 120ms ease, color 120ms ease;
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-cascade__option:hover:not(:disabled),
       .n-cascade__option--active {
         background: rgba(66, 133, 244, 0.12);
         color: var(--n-text-1);
+      }
+
+      @media (hover: hover) {
+        .n-cascade__option:hover:not(:disabled) {
+          background: rgba(66, 133, 244, 0.12);
+          color: var(--n-text-1);
+        }
       }
 
       .n-cascade__option--selected {
@@ -399,7 +414,7 @@ const CASCADE_SELECT_IDS = new InjectionToken('Neural cascade select IDs', {
     `,
   ],
 })
-export class NCascadeSelect<T = unknown> implements ControlValueAccessor {
+export class NCascadeSelect<T = unknown> implements OnInit, ControlValueAccessor {
   protected readonly t = injectNeuralMessages();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
@@ -412,7 +427,9 @@ export class NCascadeSelect<T = unknown> implements ControlValueAccessor {
   /** Trigger height density. */
   readonly size = input<'sm' | 'md' | 'lg'>('md');
   /** Prevents interaction. */
-  readonly disabled = input(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
+  /** Marks the field as required. Validation stays in your form. */
+  readonly required = input(false, { transform: booleanAttribute });
   /** Shows inline clear action when a value is selected. */
   readonly clearable = input(true);
   /** Displays full ancestor breadcrumb path in trigger. */
@@ -420,9 +437,9 @@ export class NCascadeSelect<T = unknown> implements ControlValueAccessor {
   /** Text between the levels of the displayed path. */
   readonly pathSeparator = input(' / ');
   /** Help text below the field. */
-  readonly hint = input('');
+  readonly hint = input<string | undefined>(undefined);
   /** Error message. Replaces the hint and marks the field as invalid. */
-  readonly error = input('');
+  readonly error = input<string | undefined>(undefined);
   /** Opens the panel on first render. */
   readonly defaultOpen = input(false);
 

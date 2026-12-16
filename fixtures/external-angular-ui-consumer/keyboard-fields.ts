@@ -2,6 +2,7 @@ import { Component, signal } from '@angular/core';
 import {
   NCascadeSelect,
   NCommandPalette,
+  NCommandPaletteGroup,
   NCommandPaletteItem,
   NContextMenu,
   NDock,
@@ -25,6 +26,7 @@ import {
   imports: [
     NCascadeSelect,
     NCommandPalette,
+    NCommandPaletteGroup,
     NCommandPaletteItem,
     NContextMenu,
     NDock,
@@ -96,7 +98,9 @@ import {
           (selected)="record($event)"
         >
           <n-command-palette-item value="new" label="New file" />
-          <n-command-palette-item value="open" label="Open file" />
+          <n-command-palette-group label="Recent">
+            <n-command-palette-item value="open" label="Open file" />
+          </n-command-palette-group>
         </n-command-palette>
       }
       <button type="button" (click)="showPalette.set(true)">

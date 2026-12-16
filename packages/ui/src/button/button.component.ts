@@ -77,6 +77,7 @@ import type {
         user-select: none;
         overflow: hidden;
         transition: all var(--n-duration-base) var(--n-ease-standard);
+        min-height: var(--n-touch-target, auto);
       }
 
       .n-button--sm {
@@ -107,6 +108,7 @@ import type {
         width: 40px;
         padding: 0;
         border-radius: 50%;
+        min-width: var(--n-touch-target, auto);
       }
 
       .n-button--ico.n-button--sm {
@@ -131,9 +133,11 @@ import type {
         box-shadow: 0 2px 12px rgba(66, 133, 244, 0.3);
       }
 
-      .n-button--primary:hover:not(:disabled) {
-        filter: brightness(1.12);
-        box-shadow: var(--n-glow-primary-md);
+      @media (hover: hover) {
+        .n-button--primary:hover:not(:disabled) {
+          filter: brightness(1.12);
+          box-shadow: var(--n-glow-primary-md);
+        }
       }
 
       .n-button--gemini {
@@ -142,8 +146,10 @@ import type {
         box-shadow: var(--n-glow-gradient-sm);
       }
 
-      .n-button--gemini:hover:not(:disabled) {
-        filter: brightness(1.1);
+      @media (hover: hover) {
+        .n-button--gemini:hover:not(:disabled) {
+          filter: brightness(1.1);
+        }
       }
 
       .n-button--accent {
@@ -152,9 +158,11 @@ import type {
         box-shadow: 0 2px 12px rgba(123, 92, 246, 0.28);
       }
 
-      .n-button--accent:hover:not(:disabled) {
-        filter: brightness(1.12);
-        box-shadow: var(--n-glow-secondary-md);
+      @media (hover: hover) {
+        .n-button--accent:hover:not(:disabled) {
+          filter: brightness(1.12);
+          box-shadow: var(--n-glow-secondary-md);
+        }
       }
 
       .n-button--danger {
@@ -162,8 +170,10 @@ import type {
         color: #fff;
       }
 
-      .n-button--danger:hover:not(:disabled) {
-        box-shadow: var(--n-glow-danger-sm);
+      @media (hover: hover) {
+        .n-button--danger:hover:not(:disabled) {
+          box-shadow: var(--n-glow-danger-sm);
+        }
       }
 
       .n-button--outline {
@@ -174,10 +184,12 @@ import type {
         color: var(--n-color-primary);
       }
 
-      .n-button--outline:hover:not(:disabled) {
-        background:
-          rgba(66, 133, 244, 0.08) padding-box,
-          var(--n-gradient-primary-secondary) border-box;
+      @media (hover: hover) {
+        .n-button--outline:hover:not(:disabled) {
+          background:
+            rgba(66, 133, 244, 0.08) padding-box,
+            var(--n-gradient-primary-secondary) border-box;
+        }
       }
 
       .n-button--outline-gemini {
@@ -188,10 +200,12 @@ import type {
         color: var(--n-text-1);
       }
 
-      .n-button--outline-gemini:hover:not(:disabled) {
-        background:
-          var(--n-gradient-surface-strong) padding-box,
-          var(--n-gradient-gemini) border-box;
+      @media (hover: hover) {
+        .n-button--outline-gemini:hover:not(:disabled) {
+          background:
+            var(--n-gradient-surface-strong) padding-box,
+            var(--n-gradient-gemini) border-box;
+        }
       }
 
       .n-button--tonal {
@@ -200,9 +214,11 @@ import type {
         color: var(--n-color-primary);
       }
 
-      .n-button--tonal:hover:not(:disabled) {
-        background: color-mix(in srgb, var(--n-color-primary) 15%, transparent);
-        box-shadow: var(--n-glow-primary-xs);
+      @media (hover: hover) {
+        .n-button--tonal:hover:not(:disabled) {
+          background: color-mix(in srgb, var(--n-color-primary) 15%, transparent);
+          box-shadow: var(--n-glow-primary-xs);
+        }
       }
 
       .n-button--tonal-violet {
@@ -211,9 +227,11 @@ import type {
         color: var(--n-color-secondary);
       }
 
-      .n-button--tonal-violet:hover:not(:disabled) {
-        background: color-mix(in srgb, var(--n-color-secondary) 15%, transparent);
-        box-shadow: var(--n-glow-secondary-sm);
+      @media (hover: hover) {
+        .n-button--tonal-violet:hover:not(:disabled) {
+          background: color-mix(in srgb, var(--n-color-secondary) 15%, transparent);
+          box-shadow: var(--n-glow-secondary-sm);
+        }
       }
 
       .n-button--ghost {
@@ -222,9 +240,11 @@ import type {
         color: var(--n-color-primary-bright);
       }
 
-      .n-button--ghost:hover:not(:disabled) {
-        border-color: rgba(66, 133, 244, 0.25);
-        background: var(--n-color-primary-alpha-10);
+      @media (hover: hover) {
+        .n-button--ghost:hover:not(:disabled) {
+          border-color: rgba(66, 133, 244, 0.25);
+          background: var(--n-color-primary-alpha-10);
+        }
       }
 
       .n-button--secondary {
@@ -233,9 +253,11 @@ import type {
         color: var(--n-text-2);
       }
 
-      .n-button--secondary:hover:not(:disabled) {
-        color: var(--n-text-1);
-        background: rgb(var(--n-ink) / 0.05);
+      @media (hover: hover) {
+        .n-button--secondary:hover:not(:disabled) {
+          color: var(--n-text-1);
+          background: rgb(var(--n-ink) / 0.05);
+        }
       }
 
       .n-button:not(:disabled):active {

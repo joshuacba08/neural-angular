@@ -74,6 +74,7 @@ const preview: Preview = {
           'Forms',
           'Overlay',
           [
+            'Bottom Sheet',
             'Confirm Dialog',
             'Confirm Popup',
             'Dialog',
@@ -99,6 +100,8 @@ const preview: Preview = {
           ],
           'Menu',
           [
+            'App Bar',
+            'Bottom Nav',
             'Breadcrumb',
             'Command Palette',
             'Context Menu',

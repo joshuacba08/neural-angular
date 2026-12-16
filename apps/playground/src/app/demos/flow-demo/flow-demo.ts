@@ -1,6 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
+  Injector,
+  afterNextRender,
   DestroyRef,
   computed,
   inject,
@@ -16,10 +19,12 @@ import {
   NFlowPanelComponent,
   NFlowPayloadInspectorComponent,
   NFlowQuickAddComponent,
+  createGuardedCodeRunner,
   createInMemoryCollabBus,
   generateStressGraph,
   isSameConnection,
   type NFlowBackgroundVariant,
+  type NFlowCodeModuleVersion,
   type NFlowConnection,
   type NFlowConnectionDropEvent,
   type NFlowDefaultEdgeOptions,
@@ -27,14 +32,17 @@ import {
   type NFlowEdgeAnimation,
   type NFlowEdgeType,
   type NFlowExecutionEvent,
+  type NFlowHttpIntegrationConfig,
   type NFlowLayoutDirection,
   type NFlowNode,
   type NFlowNodeTypes,
   type NFlowQuickAddItem,
   type NFlowSnapshot,
+  type NFlowTriggerConfig,
 } from '@neural/angular-flow';
 import { NBadge, NButton, NIcon } from '@neural/angular-ui';
 
+import { ApprovalShape, approvalShapes } from './approval-shapes';
 import {
   WorkflowNodeComponent,
   type WorkflowNodeData,
@@ -207,11 +215,13 @@ function createInitialEdges(): NFlowEdge[] {
   styleUrl: './flow-demo.css',
 })
 export class FlowDemo {
+  private readonly injector = inject(Injector);
   private readonly flowRef = viewChild(NFlowComponent);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly nodeTypes: NFlowNodeTypes = {
     workflow: WorkflowNodeComponent,
+    shape: ApprovalShape,
   };
 
   readonly nodes = signal<NFlowNode[]>(createInitialNodes());
@@ -226,11 +236,14 @@ export class FlowDemo {
   readonly onlyRenderVisible = signal(true);
   readonly lodEnabled = signal(true);
   readonly canvasEdgeLayer = signal(false);
-  readonly activePreset = signal<'workflow' | 'approval' | '500' | '1500' | '5000'>('workflow');
+  readonly activePreset = signal<'workflow' | 'shapes' | 'approval' | 'crm-dedup' | 'code-pricing' | '500' | '1500' | '5000'>('workflow');
   readonly isSimulating = signal(false);
   readonly diffActive = signal(false);
   readonly collabActive = signal(false);
   readonly exportTab = signal<'none' | 'mermaid' | 'svg' | 'schema'>('none');
+  readonly crmRecordCount = signal(0);
+  readonly duplicatesBlocked = signal(0);
+  readonly codeFlowName = signal<'Flow A · Checkout' | 'Flow B · Subscriptions'>('Flow A · Checkout');
   readonly showSnapshot = signal(false);
   readonly dropMenu = signal<{
     event: NFlowConnectionDropEvent;
@@ -238,7 +251,7 @@ export class FlowDemo {
     y: number;
   } | null>(null);
   readonly lastEvent = signal(
-    'v0.6.0: prueba el preset "Approval Subflow" para insertar en cable, borrar reconectando vecinos, fijar nodos y extraer/reusar subflows con Undo en 1 paso.',
+    'v0.8.0 · Probá "Code Pricing" para testear cálculo de precios con fixtures, fijar v1.0.0 y reutilizarlo en un segundo flujo.',
   );
 
   readonly quickAddCatalog: readonly NFlowQuickAddItem[] = [
@@ -342,11 +355,70 @@ export class FlowDemo {
 
   readonly presets = [
     { id: 'workflow', label: 'AI Workflow' },
+    { id: 'shapes', label: 'Aprobación visual' },
     { id: 'approval', label: 'Approval Subflow' },
+    { id: 'crm-dedup', label: 'Order → CRM Dedup' },
+    { id: 'code-pricing', label: 'Code Pricing' },
     { id: '500', label: '500 Nodes' },
     { id: '1500', label: '1.5k Nodes' },
     { id: '5000', label: '5k Nodes' },
   ] as const;
+
+  private readonly pricingRunner = createGuardedCodeRunner({
+    'pricing-engine@1.0.0': (input, ctx) => {
+      ctx.reportMemoryMb(6);
+      const subtotal = Number(input['subtotal'] ?? 0);
+      const tier = String(input['tier'] ?? 'standard');
+      const taxRate = Number(input['taxRate'] ?? 0);
+      const discountRate = tier === 'enterprise' ? 0.15 : tier === 'pro' ? 0.05 : 0;
+      const discount = Math.round(subtotal * discountRate * 100) / 100;
+      const taxable = subtotal - discount;
+      const tax = Math.round(taxable * taxRate * 100) / 100;
+      const total = Math.round((taxable + tax) * 100) / 100;
+      return { discount, tax, total };
+    },
+  });
+
+  private createPricingModuleV1(): NFlowCodeModuleVersion {
+    return {
+      moduleId: 'pricing-engine',
+      version: '1.0.0',
+      name: 'Price Calculator',
+      language: 'typescript',
+      source: `export function calculatePrice(input: { subtotal: number; tier: string; taxRate: number }) {\n  const rate = input.tier === 'enterprise' ? 0.15 : input.tier === 'pro' ? 0.05 : 0;\n  const discount = +(input.subtotal * rate).toFixed(2);\n  const tax = +((input.subtotal - discount) * input.taxRate).toFixed(2);\n  return { discount, tax, total: +(input.subtotal - discount + tax).toFixed(2) };\n}`,
+      inputs: [
+        { name: 'subtotal', type: 'number', required: true },
+        { name: 'tier', type: 'string', required: true },
+        { name: 'taxRate', type: 'number', required: true },
+      ],
+      outputs: [
+        { name: 'discount', type: 'number', required: true },
+        { name: 'tax', type: 'number', required: true },
+        { name: 'total', type: 'number', required: true },
+      ],
+      limits: { timeoutMs: 50, maxMemoryMb: 32, allowNetwork: false },
+      tests: [
+        {
+          id: 'fx-std',
+          name: 'Standard order (10% tax)',
+          input: { subtotal: 100, tier: 'standard', taxRate: 0.1 },
+          expectedOutput: { discount: 0, tax: 10, total: 110 },
+        },
+        {
+          id: 'fx-ent',
+          name: 'Enterprise 15% discount',
+          input: { subtotal: 200, tier: 'enterprise', taxRate: 0.1 },
+          expectedOutput: { discount: 30, tax: 17, total: 187 },
+        },
+        {
+          id: 'fx-eu',
+          name: 'Tax-exempt EU order',
+          input: { subtotal: 500, tier: 'pro', taxRate: 0 },
+          expectedOutput: { discount: 25, tax: 0, total: 475 },
+        },
+      ],
+    };
+  }
 
   readonly savedSubflows = computed(
     () => this.flowRef()?.savedSubflows() ?? [],
@@ -479,13 +551,175 @@ export class FlowDemo {
     this.canvasEdgeLayer.update((value) => !value);
   }
 
-  loadPreset(preset: 'workflow' | 'approval' | '500' | '1500' | '5000'): void {
+  loadPreset(preset: 'workflow' | 'shapes' | 'approval' | 'crm-dedup' | 'code-pricing' | '500' | '1500' | '5000'): void {
     this.activePreset.set(preset);
     this.dropMenu.set(null);
     this.diffActive.set(false);
     this.flowRef()?.clearExecution();
     this.flowRef()?.clearGraphDiff();
 
+    this.flowRef()?.store.clearHistory();
+    if (preset === 'code-pricing') {
+      this.edgeType.set('smoothstep');
+      this.animation.set('pulse');
+      this.canvasEdgeLayer.set(false);
+      this.codeFlowName.set('Flow A · Checkout');
+
+      const flow = this.flowRef();
+      const mod = this.createPricingModuleV1();
+      if (flow && !flow.getCodeModule('pricing-engine', '1.0.0')) {
+        flow.publishCodeModule(mod);
+      }
+      const registered = flow?.getCodeModule('pricing-engine', '1.0.0') ?? mod;
+
+      const pricingNodes: NFlowNode[] = [
+        {
+          id: 'order-in',
+          type: 'trigger',
+          position: { x: 40, y: 120 },
+          data: {
+            kind: 'event',
+            name: 'Checkout Order',
+            eventName: 'checkout.priced',
+            samplePayload: { subtotal: 200, tier: 'enterprise', taxRate: 0.1 },
+          } satisfies NFlowTriggerConfig,
+        },
+        {
+          id: 'calc-price',
+          type: 'code',
+          position: { x: 380, y: 88 },
+          data: {
+            moduleId: registered.moduleId,
+            name: registered.name,
+            version: registered.version,
+            pinnedVersion: registered.pinned ? registered.version : undefined,
+            language: registered.language,
+            inputs: registered.inputs,
+            outputs: registered.outputs,
+            limits: registered.limits,
+          },
+        },
+        {
+          id: 'invoice-out',
+          type: 'workflow',
+          position: { x: 760, y: 120 },
+          data: {
+            title: 'Invoice Emitter',
+            subtitle: 'Persist calculated total',
+            kind: 'output',
+            icon: 'cpu',
+            badge: 'Output',
+            status: 'online',
+            latency: '18ms',
+          } satisfies WorkflowNodeData,
+        },
+      ];
+      const pricingEdges: NFlowEdge[] = [
+        { id: 'e-c1', source: 'order-in', sourceHandle: 'out', target: 'calc-price', targetHandle: 'subtotal', label: 'order' },
+        { id: 'e-c2', source: 'calc-price', sourceHandle: 'total', target: 'invoice-out', targetHandle: 'in', label: 'total' },
+      ];
+      this.baselineSnapshot = { nodes: pricingNodes, edges: pricingEdges };
+      this.nodes.set(pricingNodes);
+      this.edges.set(pricingEdges);
+      this.lastEvent.set(
+        'Flow A (Checkout): pulsa "Run Fixture Tests", luego "Pin v1.0.0" y después "Reuse in Flow B".',
+      );
+      queueMicrotask(() => this.flowRef()?.fitView());
+      return;
+    }
+
+    if (preset === 'crm-dedup') {
+      this.edgeType.set('smoothstep');
+      this.animation.set('pulse');
+      this.canvasEdgeLayer.set(false);
+      this.crmRecordCount.set(0);
+      this.duplicatesBlocked.set(0);
+      this.flowRef()?.resetDeduplicationStore();
+
+      const triggerData: NFlowTriggerConfig = {
+        kind: 'webhook',
+        name: 'Order Webhook',
+        method: 'POST',
+        path: '/hooks/orders',
+        deduplicationKeyPath: 'order.id',
+        deduplicationWindowMs: 300_000,
+        samplePayload: {
+          order: { id: 'ORD-2026-8841', totalUsd: 1290, plan: 'enterprise' },
+          customer: { email: '  ANA@ACME.IO ', name: 'Ana Silva' },
+        },
+      };
+
+      const crmData: NFlowHttpIntegrationConfig = {
+        name: 'Create CRM Record',
+        method: 'POST',
+        url: 'https://api.crm.example/v2/records',
+        credentialRef: {
+          refName: 'crm_api_token',
+          scheme: 'bearer',
+        },
+        deduplicationKeyPath: 'order.id',
+        deduplicationWindowMs: 300_000,
+        retryPolicy: {
+          maxAttempts: 3,
+          initialDelayMs: 40,
+          backoffFactor: 2,
+          retryOnStatuses: [429, 500, 502, 503],
+        },
+        fieldMappings: [
+          { targetPath: 'externalId', sourcePath: 'order.id', transform: 'trim' },
+          { targetPath: 'contact.email', sourcePath: 'customer.email', transform: 'trim' },
+          { targetPath: 'contact.name', sourcePath: 'customer.name' },
+          { targetPath: 'deal.amountUsd', sourcePath: 'order.totalUsd', transform: 'number' },
+          { targetPath: 'deal.summary', template: 'Order {{order.id}} ({{order.plan}})' },
+        ],
+      };
+
+      const crmNodes: NFlowNode[] = [
+        {
+          id: 'webhook-order',
+          type: 'trigger',
+          position: { x: 60, y: 140 },
+          data: triggerData,
+        },
+        {
+          id: 'crm-upsert',
+          type: 'http',
+          position: { x: 460, y: 132 },
+          data: crmData,
+        },
+      ];
+      const crmEdges: NFlowEdge[] = [
+        {
+          id: 'e-order-crm',
+          source: 'webhook-order',
+          sourceHandle: 'out',
+          target: 'crm-upsert',
+          targetHandle: 'in',
+          label: 'order.created',
+        },
+      ];
+      this.baselineSnapshot = { nodes: crmNodes, edges: crmEdges };
+      this.nodes.set(crmNodes);
+      this.edges.set(crmEdges);
+      this.lastEvent.set(
+        'Preset Order → CRM Dedup cargado. Pulsa "Send Order #8841" dos veces para verificar que el segundo envío es deduplicado y solo existe 1 registro CRM.',
+      );
+      queueMicrotask(() => this.flowRef()?.fitView());
+      return;
+    }
+
+    if (preset === 'shapes') {
+      this.edgeType.set('bezier');
+      this.canvasEdgeLayer.set(false);
+      this.lodEnabled.set(false);
+      const graph = approvalShapes();
+      this.baselineSnapshot = graph;
+      this.nodes.set(graph.nodes);
+      this.edges.set(graph.edges);
+      this.lastEvent.set('Elegí un rombo, arrastrá una esquina y probá ambas ramas. Guardá el flujo para reabrirlo después.');
+      afterNextRender(() => this.flowRef()?.fitView({ padding: 0.08 }), { injector: this.injector });
+      return;
+    }
     if (preset === 'approval') {
       this.edgeType.set('smoothstep');
       this.animation.set('pulse');
@@ -1114,6 +1348,42 @@ export class FlowDemo {
     }
   }
 
+  private readonly document = inject(DOCUMENT);
+  private readonly storageKey = 'neural-flow:approval:1';
+
+  saveApproval(): void {
+    const graph = this.flowRef()?.toObject();
+    if (!graph) return;
+    try {
+      this.document.defaultView?.localStorage.setItem(this.storageKey, JSON.stringify(graph));
+      this.lastEvent.set('Aprobación guardada en este navegador.');
+    } catch {
+      this.lastEvent.set('No se pudo guardar en este navegador.');
+    }
+  }
+
+  reopenApproval(): void {
+    try {
+      const saved = this.document.defaultView?.localStorage.getItem(this.storageKey);
+      if (!saved) {
+        this.lastEvent.set('Primero guardá la aprobación.');
+        return;
+      }
+      const graph: NFlowSnapshot = JSON.parse(saved);
+      this.flowRef()?.store.clearHistory();
+      this.nodes.set(graph.nodes);
+      this.edges.set(graph.edges);
+      this.flowRef()?.setViewport(graph.viewport);
+      this.lastEvent.set('Aprobación restaurada.');
+    } catch {
+      this.lastEvent.set('No se pudo recuperar la aprobación.');
+    }
+  }
+
+  redoLastStep(): void {
+    this.lastEvent.set(this.flowRef()?.redo() ? 'Cambio rehecho.' : 'No hay cambios para rehacer.');
+  }
+
   undoLastStep(): void {
     const ok = this.flowRef()?.undo();
     this.lastEvent.set(
@@ -1121,6 +1391,156 @@ export class FlowDemo {
         ? 'Undo aplicado en 1 paso (Ctrl+Z).'
         : 'No hay más pasos en el historial de Undo.',
     );
+  }
+
+  async fireOrderWebhook(orderId: string): Promise<void> {
+    if (this.activePreset() !== 'crm-dedup') {
+      this.loadPreset('crm-dedup');
+    }
+    const flow = this.flowRef();
+    if (!flow) return;
+
+    const payload = {
+      order: {
+        id: orderId,
+        totalUsd: orderId === 'ORD-2026-8841' ? 1290 : 540,
+        plan: orderId === 'ORD-2026-8841' ? 'enterprise' : 'pro',
+      },
+      customer: {
+        email: orderId === 'ORD-2026-8841' ? '  ANA@ACME.IO ' : 'luis@north.dev',
+        name: orderId === 'ORD-2026-8841' ? 'Ana Silva' : 'Luis Vega',
+      },
+    };
+
+    let transientFailedOnce = false;
+    const { results } = await flow.runTriggerIntegrationFlow(
+      'webhook-order',
+      payload,
+      {
+        resolveSecret: (refName) =>
+          refName === 'crm_api_token' ? 'live_host_secret_value_never_logged' : null,
+        httpClient: async (req) => {
+          if (!transientFailedOnce && this.crmRecordCount() === 0) {
+            transientFailedOnce = true;
+            return { status: 503, body: { error: 'CRM temporarily busy' } };
+          }
+          const nextNum = this.crmRecordCount() + 1;
+          this.crmRecordCount.set(nextNum);
+          return {
+            status: 201,
+            body: {
+              recordId: `CRM-REC-00${nextNum}`,
+              mappedRequest: req.body,
+            },
+          };
+        },
+      },
+    );
+
+    const crmRes = results[0]?.result;
+    if (crmRes?.skippedDuplicate) {
+      this.duplicatesBlocked.update((n) => n + 1);
+      this.lastEvent.set(
+        `Deduplicado (${orderId}): entrega duplicada bloqueada. Registros CRM creados: ${this.crmRecordCount()} (duplicados bloqueados: ${this.duplicatesBlocked()}).`,
+      );
+    } else if (crmRes?.status === 'success') {
+      this.lastEvent.set(
+        `Orden ${orderId} sincronizada con CRM en ${crmRes.attempts} intento(s). Total registros CRM: ${this.crmRecordCount()}. Haz clic en el nodo CRM para inspeccionar el payload redactado.`,
+      );
+    }
+  }
+
+  async runPricingFixtures(): Promise<void> {
+    if (this.activePreset() !== 'code-pricing') {
+      this.loadPreset('code-pricing');
+    }
+    const flow = this.flowRef();
+    if (!flow) return;
+    const codeNode = this.nodes().find((n) => n.type === 'code');
+    if (!codeNode) return;
+    const suite = await flow.runCodeNodeTests(codeNode.id, this.pricingRunner);
+    if (suite) {
+      this.lastEvent.set(
+        `Fixture tests (${suite.moduleId}@${suite.version}): ${suite.passed}/${suite.total} PASS en runner aislado (50ms · 32MB · net:off).`,
+      );
+    }
+  }
+
+  pinPricingModuleV1(): void {
+    if (this.activePreset() !== 'code-pricing') {
+      this.loadPreset('code-pricing');
+    }
+    const flow = this.flowRef();
+    if (!flow) return;
+    const pinned = flow.pinCodeModuleVersion('pricing-engine', '1.0.0');
+    if (pinned) {
+      this.lastEvent.set(
+        `Módulo pricing-engine@1.0.0 fijado (PINNED · checksum ${pinned.checksum}). Listo para reutilizar en Flow B.`,
+      );
+    }
+  }
+
+  async reusePricingInSecondFlow(): Promise<void> {
+    if (this.activePreset() !== 'code-pricing') {
+      this.loadPreset('code-pricing');
+    }
+    const flow = this.flowRef();
+    if (!flow) return;
+    if (!flow.getCodeModule('pricing-engine', '1.0.0')?.pinned) {
+      flow.pinCodeModuleVersion('pricing-engine', '1.0.0');
+    }
+
+    this.codeFlowName.set('Flow B · Subscriptions');
+    flow.clearExecution();
+    const triggerB: NFlowNode = {
+      id: 'sub-renewal',
+      type: 'trigger',
+      position: { x: 40, y: 120 },
+      data: {
+        kind: 'schedule',
+        name: 'Monthly Renewal',
+        cron: '0 2 1 * *',
+        samplePayload: { subtotal: 500, tier: 'enterprise', taxRate: 0.1 },
+      } satisfies NFlowTriggerConfig,
+    };
+    const billingB: NFlowNode = {
+      id: 'billing-sync',
+      type: 'workflow',
+      position: { x: 760, y: 120 },
+      data: {
+        title: 'Billing Sync',
+        subtitle: 'Charge subscription renewal',
+        kind: 'output',
+        icon: 'cpu',
+        badge: 'Billing',
+        status: 'online',
+        latency: '22ms',
+      } satisfies WorkflowNodeData,
+    };
+
+    this.nodes.set([triggerB, billingB]);
+    this.edges.set([]);
+    const reused = flow.reuseCodeModuleInFlow(
+      'pricing-engine',
+      '1.0.0',
+      { x: 380, y: 88 },
+      'calc-price-flow-b',
+    );
+    if (reused) {
+      this.edges.set([
+        { id: 'e-b1', source: 'sub-renewal', sourceHandle: 'out', target: reused.id, targetHandle: 'subtotal', label: 'renewal' },
+        { id: 'e-b2', source: reused.id, sourceHandle: 'total', target: 'billing-sync', targetHandle: 'in', label: 'total' },
+      ]);
+      const exec = await flow.runCodeNode(
+        reused.id,
+        { subtotal: 500, tier: 'enterprise', taxRate: 0.1 },
+        this.pricingRunner,
+      );
+      this.lastEvent.set(
+        `Flow B (Subscriptions): reutilizado pricing-engine@1.0.0 (PINNED) → total calculado: $${exec?.output?.['total']} (descuento: $${exec?.output?.['discount']}).`,
+      );
+      queueMicrotask(() => flow.fitView());
+    }
   }
 
   addAgentNode(): void {

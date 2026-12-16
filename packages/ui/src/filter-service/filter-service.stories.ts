@@ -21,7 +21,7 @@ import {
           (input)="query.set($any($event.target).value)"
           style="flex: 1; min-width: 200px; height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--n-field-border); background: var(--n-field-bg); color: var(--n-text-1);"
         />
-        <select
+        <select aria-label="Match mode"
           [value]="mode()"
           (change)="mode.set($any($event.target).value)"
           style="height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--n-field-border); background: var(--n-field-bg); color: var(--n-text-1); font-family: var(--n-font-mono); font-size: 12px;"

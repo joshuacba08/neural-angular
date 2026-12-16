@@ -9,7 +9,9 @@ export interface NFileUploadEntry {
   size: number;
   type: string;
   previewUrl?: string;
+  /** From 0 to 100. Set it while you send the file. */
   progress: number;
+  /** Set it to `uploaded` or `error` when your server answers. */
   status: NFileUploadItemStatus;
   errorMessage?: string;
 }

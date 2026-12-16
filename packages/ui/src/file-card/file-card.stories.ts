@@ -4,6 +4,7 @@ import { NFileCard } from './file-card.component.js';
 
 const meta: Meta<NFileCard> = {
   title: 'Media/File Card',
+  tags: ['!autodocs'],
   component: NFileCard,
   decorators: [moduleMetadata({ imports: [NFileCard] })],
   args: { name: 'interview.mp4', size: 48_500_000, type: 'video/mp4' },
@@ -35,3 +36,5 @@ export const Variants: Story = {
     `,
   }),
 };
+
+export const Playground: Story = {};

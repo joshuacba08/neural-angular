@@ -14,7 +14,7 @@ const meta: Meta<NMeterGroup> = {
   title: 'Misc/MeterGroup',
   component: NMeterGroup,
   decorators: [moduleMetadata({ imports: [NMeterGroup] })],
-  tags: ['autodocs'],
+  tags: ['!autodocs'],
 };
 
 export default meta;

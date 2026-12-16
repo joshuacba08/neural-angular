@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { NRequiredMark } from '../forms/field-parts.js';
 import { NativeTextValueAccessor } from '../forms/native-text-value-accessor.js';
 import type { NTextareaResize, NTextareaSize } from './textarea.types.js';
 
@@ -22,6 +23,7 @@ let nextTextareaId = 0;
 @Component({
   selector: 'n-textarea',
   standalone: true,
+  imports: [NRequiredMark],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -39,9 +41,12 @@ let nextTextareaId = 0;
       [class.n-textarea-field--disabled]="isDisabled()"
     >
       @if (label()) {
-        <label class="n-textarea-field__label" [for]="textareaId">{{
-          label()
-        }}</label>
+        <label class="n-textarea-field__label" [for]="textareaId"
+          >{{ label() }}
+          @if (required()) {
+            <n-required-mark />
+          }
+        </label>
       }
 
       <textarea
@@ -58,7 +63,7 @@ let nextTextareaId = 0;
         [id]="textareaId"
         [value]="displayValue()"
         [rows]="rows()"
-        [placeholder]="placeholder()"
+        [attr.placeholder]="placeholder()"
         [disabled]="isDisabled()"
         [readOnly]="readonly()"
         [required]="required()"
@@ -121,9 +126,11 @@ let nextTextareaId = 0;
         color: var(--n-field-placeholder);
       }
 
-      .n-textarea-field__control:hover:not(:disabled) {
-        background: var(--n-field-bg-hover);
-        border-color: var(--n-field-border-hover);
+      @media (hover: hover) {
+        .n-textarea-field__control:hover:not(:disabled) {
+          background: var(--n-field-bg-hover);
+          border-color: var(--n-field-border-hover);
+        }
       }
 
       .n-textarea-field__control:focus-visible {
@@ -167,7 +174,7 @@ let nextTextareaId = 0;
         box-shadow: 0 0 0 3px var(--n-color-danger-alpha-10);
       }
 
-      .n-textarea-field--disabled {
+      .n-textarea-field--disabled > :not(.n-textarea-field__message) {
         opacity: 0.58;
       }
 

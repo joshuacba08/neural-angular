@@ -7,7 +7,7 @@ const meta: Meta<NFluid> = {
   title: 'Misc/Fluid',
   component: NFluid,
   decorators: [moduleMetadata({ imports: [NFluid, NInput, NButton] })],
-  tags: ['autodocs'],
+  tags: ['!autodocs'],
 };
 export default meta;
 type Story = StoryObj<NFluid>;

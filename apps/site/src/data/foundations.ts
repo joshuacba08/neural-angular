@@ -245,6 +245,10 @@ export const layoutDimensionTokens = [
   { token: '--n-sidebar-width-md', value: '264px', role: 'Default workspace sidebar' },
   { token: '--n-sidebar-width-lg', value: '312px', role: 'Inspector-heavy wide sidebar' },
   { token: '--n-toolbar-height', value: '60px', role: 'Top application toolbar height' },
+  { token: '--n-app-bar-height', value: '56px', role: 'Mobile app bar height, without the safe area' },
+  { token: '--n-bottom-nav-height', value: '56px', role: 'Mobile bottom navigation height, without the safe area' },
+  { token: '--n-safe-top', value: 'env(safe-area-inset-top)', role: 'Space covered by a notch or status bar. Also right, bottom and left' },
+  { token: '--n-touch-target', value: '44px with .n-density-touch', role: 'Minimum size of small controls on touch screens' },
   { token: '--n-dialog-width-sm', value: '380px', role: 'Confirmation & alert dialogs' },
   { token: '--n-dialog-width-md', value: '560px', role: 'Standard form modals' },
   { token: '--n-dialog-width-lg', value: '720px', role: 'Multi-column configuration modals' },
@@ -253,6 +257,7 @@ export const layoutDimensionTokens = [
   { token: '--n-drawer-width-md', value: '420px', role: 'Default detail inspector drawer' },
   { token: '--n-drawer-width-lg', value: '560px', role: 'Wide settings drawer' },
   { token: '--n-drawer-width-xl', value: '720px', role: 'Full-context workspace drawer' },
+  { token: '--n-bottom-sheet-max-width', value: '640px', role: 'Bottom sheet width on wide screens' },
   { token: '--n-icon-size-xs / sm / md / lg / xl', value: '12 / 16 / 20 / 24 / 32px', role: 'Unified Lucide icon scale' },
 ];
 

@@ -1,0 +1,405 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as ChatStories from './chat.stories';
+
+<Meta of={ChatStories} />
+
+# Chat
+
+`NChat` shows the conversation between a person and an AI assistant. It renders one `NChatMessage` per message.
+
+<div className="n-doc-tabs">
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="chat-doc-tabs"
+    id="chat-doc-tab-features"
+    value="features"
+    aria-label="Features"
+    defaultChecked
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="chat-doc-tabs"
+    id="chat-doc-tab-api"
+    value="api"
+    aria-label="API"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="chat-doc-tabs"
+    id="chat-doc-tab-theming"
+    value="theming"
+    aria-label="Theming"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="chat-doc-tabs"
+    id="chat-doc-tab-playground"
+    value="playground"
+    aria-label="Playground"
+  />
+
+  <div className="n-doc-tabs__list" aria-label="Chat documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="chat-doc-tab-features">
+      Features
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="chat-doc-tab-api">
+      API
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="chat-doc-tab-theming">
+      Theming
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="chat-doc-tab-playground">
+      Playground
+    </label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NChat, NChatMessage } from '@neuralangular/angular-ui';
+```
+
+### Basic
+
+Pass the messages from oldest to newest. Give each one an `id` so Angular can keep its element when the list changes.
+
+<Canvas of={ChatStories.Conversation} layout="padded" sourceState="shown" />
+
+### Compact
+
+`compact` reduces the space between messages.
+
+<Canvas of={ChatStories.Compact} layout="padded" sourceState="hidden" />
+
+### Waiting for a response
+
+`loading` shows a typing indicator after the last message.
+
+<Canvas of={ChatStories.Loading} layout="padded" sourceState="hidden" />
+
+### Empty
+
+Without messages, the component shows `emptyTitle` and `emptyDescription`.
+
+<Canvas of={ChatStories.Empty} layout="padded" sourceState="hidden" />
+
+### Behavior and accessibility
+
+- The list is a `log` region, so screen readers announce new messages. The typing indicator is a `status` region.
+- The header with the author, time and status appears for the `assistant` and `tool` roles.
+- A `Date` is shown as a time in the format of `LOCALE_ID`. A string is shown as it is.
+- Content is plain text. It does not render Markdown or HTML.
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Inputs and outputs of `NChat`.
+
+<ArgTypes of={ChatStories} sort="requiredFirst" />
+
+### NChatMessage
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Kind</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>message</code></td>
+        <td>Input</td>
+        <td>Message to show. Its fields take priority over the separate inputs.</td>
+      </tr>
+      <tr>
+        <td><code>role</code></td>
+        <td>Input</td>
+        <td>Who wrote the message. Used when <code>message</code> is not set.</td>
+      </tr>
+      <tr>
+        <td><code>content</code></td>
+        <td>Input</td>
+        <td>Text of the message. Used when <code>message</code> is not set.</td>
+      </tr>
+      <tr>
+        <td><code>author</code></td>
+        <td>Input</td>
+        <td>Name of the author. Defaults to the name of the role.</td>
+      </tr>
+      <tr>
+        <td><code>avatar</code></td>
+        <td>Input</td>
+        <td>Avatar of the author.</td>
+      </tr>
+      <tr>
+        <td><code>timestamp</code></td>
+        <td>Input</td>
+        <td>When the message was written.</td>
+      </tr>
+      <tr>
+        <td><code>status</code></td>
+        <td>Input</td>
+        <td>State of the message, such as <code>streaming</code> or <code>error</code>.</td>
+      </tr>
+      <tr>
+        <td><code>showAvatar</code></td>
+        <td>Input</td>
+        <td>Shows the avatar.</td>
+      </tr>
+      <tr>
+        <td><code>showTimestamp</code></td>
+        <td>Input</td>
+        <td>Shows the time when the message has one.</td>
+      </tr>
+      <tr>
+        <td><code>compact</code></td>
+        <td>Input</td>
+        <td>Reduces the space around the message.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+### CSS Classes
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Class</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>.n-chat</code></td>
+        <td>Root element.</td>
+      </tr>
+      <tr>
+        <td><code>.n-chat__log</code></td>
+        <td>List of messages.</td>
+      </tr>
+      <tr>
+        <td><code>.n-chat-message</code></td>
+        <td>One message.</td>
+      </tr>
+      <tr>
+        <td><code>.n-chat-message__bubble</code></td>
+        <td>Surface of the message.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+### Design Tokens
+
+Public tokens that the styles read, with the first place where each one is used.
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Token</th>
+        <th>Property</th>
+        <th>Selector</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>--n-ai-surface-bg</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-chat</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-ai-surface-border</code></td>
+        <td><code>border</code></td>
+        <td><code>.n-chat</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-chat-assistant-bg</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-chat-message__bubble</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-chat-border-assistant</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-chat-message__bubble</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-chat-border-user</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-chat-message--user .n-chat-message__bubble</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-chat-system-bg</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-chat-message--system .n-chat-message__bubble</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-chat-user-bg</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-chat-message--user .n-chat-message__bubble</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-color-secondary</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-chat-message--tool .n-chat-message__avatar</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-color-secondary-bright</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-chat-message--tool .n-chat-message__avatar</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-elevation-1</code></td>
+        <td><code>box-shadow</code></td>
+        <td><code>.n-chat</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-body</code></td>
+        <td><code>font-family</code></td>
+        <td><code>.n-chat-message--tool .n-chat-message__header strong</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-display</code></td>
+        <td><code>font-family</code></td>
+        <td><code>.n-chat-message__avatar span</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-mono</code></td>
+        <td><code>font-family</code></td>
+        <td><code>.n-chat-message__header time</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-size-11</code></td>
+        <td><code>font-size</code></td>
+        <td><code>.n-chat-message__header strong</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-size-12</code></td>
+        <td><code>font-size</code></td>
+        <td><code>.n-chat-message--tool .n-chat-message__content</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-size-13</code></td>
+        <td><code>font-size</code></td>
+        <td><code>.n-chat-message--system .n-chat-message__content</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-size-14</code></td>
+        <td><code>font-size</code></td>
+        <td><code>.n-chat-message__bubble</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-weight-semibold</code></td>
+        <td><code>font-weight</code></td>
+        <td><code>.n-chat-message__header strong</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-gradient-border-subtle</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-chat-message--system .n-chat-message__bubble</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-gradient-gemini</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-chat-message__avatar</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-radius-2xl</code></td>
+        <td><code>border-radius</code></td>
+        <td><code>.n-chat-message__bubble</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-radius-full</code></td>
+        <td><code>border-radius</code></td>
+        <td><code>.n-chat__typing-dot</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-radius-xl</code></td>
+        <td><code>border-radius</code></td>
+        <td><code>.n-chat-message--system .n-chat-message__bubble</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-radius-xs</code></td>
+        <td><code>border-radius</code></td>
+        <td><code>.n-chat-message--user .n-chat-message__bubble</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-2</code></td>
+        <td><code>gap</code></td>
+        <td><code>.n-chat-message__bubble</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-3</code></td>
+        <td><code>gap</code></td>
+        <td><code>.n-chat--compact</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-4</code></td>
+        <td><code>gap</code></td>
+        <td><code>.n-chat</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-surface-2</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-chat-message--tool .n-chat-message__bubble</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-surface-3</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-chat-message--tool .n-chat-message__avatar</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-1</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-chat-message--tool .n-chat-message__header strong</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-2</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-chat-message--tool .n-chat-message__content</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-3</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-chat-message__header time</code></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+Change the controls to see the component update.
+
+<Canvas of={ChatStories.Playground} layout="padded" sourceState="hidden" />
+<Controls of={ChatStories.Playground} />
+
+  </section>
+</div>

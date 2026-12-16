@@ -2,7 +2,6 @@ import { isPlatformBrowser } from '@angular/common';
 import {
   Directive,
   ElementRef,
-  HostBinding,
   HostListener,
   Injector,
   OnDestroy,
@@ -12,10 +11,15 @@ import {
   input,
   numberAttribute,
 } from '@angular/core';
+import {
+  addAriaReferencedId,
+  removeAriaReferencedId,
+} from '@angular/cdk/a11y';
 import { Overlay, OverlayRef } from '@angular/cdk/overlay';
 import { ComponentPortal } from '@angular/cdk/portal';
 import { Subscription, timer } from 'rxjs';
 
+import { interactiveTarget } from '../overlay/interactive-target.js';
 import { connectedPositions } from '../overlay/overlay-utils.js';
 import { NTooltipComponent } from './tooltip.component.js';
 import { N_TOOLTIP_DATA } from './tooltip.tokens.js';
@@ -49,20 +53,16 @@ export class NTooltipDirective implements OnDestroy {
   });
 
   private readonly overlay = inject(Overlay);
-  private readonly elementRef = inject<ElementRef>(ElementRef);
+  private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly viewContainerRef = inject(ViewContainerRef);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly tooltipId = `n-tooltip-${++nextTooltipId}`;
   private overlayRef: OverlayRef | undefined;
+  private described: HTMLElement | undefined;
   private showSubscription = new Subscription();
   private hideSubscription = new Subscription();
   private keySubscription = new Subscription();
-
-  @HostBinding('attr.aria-describedby')
-  get describedBy(): string | null {
-    return this.overlayRef?.hasAttached() ? this.tooltipId : null;
-  }
 
   @HostListener('mouseenter')
   handleMouseEnter(): void {
@@ -144,6 +144,8 @@ export class NTooltipDirective implements OnDestroy {
     this.overlayRef.attach(
       new ComponentPortal(NTooltipComponent, this.viewContainerRef, portalInjector),
     );
+    this.described = interactiveTarget(this.elementRef.nativeElement);
+    addAriaReferencedId(this.described, 'aria-describedby', this.tooltipId);
     this.keySubscription.unsubscribe();
     this.keySubscription = this.overlayRef.keydownEvents().subscribe((keyEvent) => {
       if (keyEvent.key === 'Escape') {
@@ -155,6 +157,14 @@ export class NTooltipDirective implements OnDestroy {
   private detach(): void {
     this.keySubscription.unsubscribe();
     this.keySubscription = new Subscription();
+    if (this.described) {
+      removeAriaReferencedId(
+        this.described,
+        'aria-describedby',
+        this.tooltipId,
+      );
+      this.described = undefined;
+    }
     this.overlayRef?.dispose();
     this.overlayRef = undefined;
   }

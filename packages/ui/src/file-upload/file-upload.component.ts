@@ -1,34 +1,47 @@
 import {
+  booleanAttribute,
   Component,
+  computed,
   DestroyRef,
   ElementRef,
-  PLATFORM_ID,
-  computed,
   forwardRef,
   inject,
   input,
   model,
   output,
+  PLATFORM_ID,
   signal,
   viewChild,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import {
+  injectFieldId,
+  NFieldLabel,
+  NFieldMessage,
+} from '../forms/field-parts.js';
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import { formatFileSize, matchesAccept } from '../media/media-utils.js';
 import type {
   NFileUploadEntry,
   NFileUploadError,
   NFileUploadMode,
+  NFileUploadItemStatus,
 } from './file-upload.types.js';
 
 let nextUploadEntryId = 0;
 
+/**
+ * File picker with a queue, limits and image previews. Works with Angular
+ * forms. It does not send files: send them from the `upload` output, then set
+ * the `progress` and `status` of each entry in `files`.
+ */
 @Component({
   selector: 'n-file-upload',
   standalone: true,
-  imports: [NIcon],
+  imports: [NFieldLabel, NFieldMessage, NIcon],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -36,9 +49,18 @@ let nextUploadEntryId = 0;
       multi: true,
     },
   ],
+  host: { '(focusout)': 'handleFocusOut($event)' },
   template: `
+    @if (label(); as text) {
+      <n-field-label [id]="labelId" [label]="text" [required]="required()" />
+    }
     <div
       class="n-fu"
+      role="group"
+      [attr.aria-disabled]="isDisabled() ? 'true' : null"
+      [attr.aria-labelledby]="label() ? labelId : null"
+      [attr.aria-describedby]="descriptionId()"
+      [class.n-fu--invalid]="!!error()"
       [class.n-fu--basic]="mode() === 'basic'"
       [class.n-fu--disabled]="isDisabled()"
     >
@@ -68,7 +90,7 @@ let nextUploadEntryId = 0;
             <span class="n-fu__basic-summary">
               {{ currentFiles()[0].name }}
               @if (currentFiles().length > 1) {
-                (+{{ currentFiles().length - 1 }} more)
+                {{ t.moreFiles(currentFiles().length - 1) }}
               }
             </span>
             <button
@@ -77,7 +99,7 @@ let nextUploadEntryId = 0;
               [disabled]="isDisabled()"
               (click)="clear()"
             >
-              Clear
+              {{ t.clear }}
             </button>
           }
         </div>
@@ -120,7 +142,7 @@ let nextUploadEntryId = 0;
           @if (maxTotalSize() > 0) {
             <div class="n-fu__quota">
               <div class="n-fu__quota-text">
-                <span>Quota</span>
+                <span>{{ t.quota }}</span>
                 <span>{{ formatSize(totalBytes()) }} / {{ formatSize(maxTotalSize()) }}</span>
               </div>
               <div class="n-fu__quota-bar">
@@ -148,9 +170,9 @@ let nextUploadEntryId = 0;
           <div class="n-fu__drop-copy">
             <strong>{{ dragLabel() }}</strong>
             <span>
-              {{ accept() ? 'Accepted: ' + accept() : 'Any file type' }}
+              {{ accept() ? t.acceptedTypes(accept()) : t.anyFileType }}
               @if (maxFileSize() > 0) {
-                · Max {{ formatSize(maxFileSize()) }} per file
+                · {{ t.maxPerFile(formatSize(maxFileSize())) }}
               }
             </span>
           </div>
@@ -168,7 +190,7 @@ let nextUploadEntryId = 0;
         }
 
         @if (currentFiles().length > 0) {
-          <div class="n-fu__list" role="list" aria-label="Queued files">
+          <div class="n-fu__list" role="list" [attr.aria-label]="t.queuedFiles">
             @for (entry of currentFiles(); track entry.id) {
               <div class="n-fu__item" role="listitem">
                 @if (entry.previewUrl) {
@@ -195,7 +217,7 @@ let nextUploadEntryId = 0;
                       ></div>
                     </div>
                     <span class="n-fu__status" [attr.data-status]="entry.status">
-                      {{ entry.status }}
+                      {{ statusLabels[entry.status] }}
                     </span>
                   </div>
                 </div>
@@ -204,7 +226,8 @@ let nextUploadEntryId = 0;
                   <button
                     type="button"
                     class="n-fu__icon-btn"
-                    aria-label="Retry upload"
+                    [attr.aria-label]="t.retryUpload"
+                    [disabled]="isDisabled()"
                     (click)="retryEntry(entry)"
                   >
                     <n-icon name="rotate-ccw" size="xs" aria-hidden="true" />
@@ -214,7 +237,7 @@ let nextUploadEntryId = 0;
                 <button
                   type="button"
                   class="n-fu__icon-btn"
-                  [attr.aria-label]="'Remove ' + entry.name"
+                  [attr.aria-label]="t.removeItem(entry.name)"
                   [disabled]="isDisabled()"
                   (click)="removeEntry(entry)"
                 >
@@ -226,6 +249,9 @@ let nextUploadEntryId = 0;
         }
       }
     </div>
+    @if (descriptionId(); as id) {
+      <n-field-message [id]="id" [hint]="hint()" [error]="error()" />
+    }
   `,
   styles: [
     `
@@ -299,11 +325,14 @@ let nextUploadEntryId = 0;
         gap: 6px;
         cursor: pointer;
         transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-fu__btn:hover:not(:disabled) {
-        background: rgba(255, 255, 255, 0.06);
-        color: var(--n-text-1);
+      @media (hover: hover) {
+        .n-fu__btn:hover:not(:disabled) {
+          background: rgba(255, 255, 255, 0.06);
+          color: var(--n-text-1);
+        }
       }
 
       .n-fu__btn--primary {
@@ -363,10 +392,16 @@ let nextUploadEntryId = 0;
         transition: border-color 150ms ease, background 150ms ease;
       }
 
-      .n-fu__dropzone:hover,
       .n-fu__dropzone--drag {
         border-color: var(--n-color-primary);
         background: rgba(66, 133, 244, 0.08);
+      }
+
+      @media (hover: hover) {
+        .n-fu__dropzone:hover {
+          border-color: var(--n-color-primary);
+          background: rgba(66, 133, 244, 0.08);
+        }
       }
 
       .n-fu__drop-icon {
@@ -506,7 +541,7 @@ let nextUploadEntryId = 0;
       }
 
       .n-fu__progress-fill--done {
-        background: #58d68d;
+        background: var(--n-color-success);
       }
 
       .n-fu__progress-fill--error {
@@ -522,7 +557,7 @@ let nextUploadEntryId = 0;
       }
 
       .n-fu__status[data-status='uploaded'] {
-        color: #58d68d;
+        color: var(--n-color-success);
       }
 
       .n-fu__status[data-status='error'] {
@@ -540,44 +575,100 @@ let nextUploadEntryId = 0;
         align-items: center;
         justify-content: center;
         cursor: pointer;
+        min-width: var(--n-touch-target, auto);
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-fu__icon-btn:hover:not(:disabled) {
-        background: rgba(255, 255, 255, 0.06);
-        color: var(--n-text-1);
+      @media (hover: hover) {
+        .n-fu__icon-btn:hover:not(:disabled) {
+          background: rgba(255, 255, 255, 0.06);
+          color: var(--n-text-1);
+        }
+      }
+
+      .n-fu--invalid:not(.n-fu--basic),
+      .n-fu--invalid .n-fu__dropzone {
+        border-color: var(--n-color-danger);
       }
     `,
   ],
 })
 export class NFileUpload implements ControlValueAccessor {
+  protected readonly t = injectNeuralMessages();
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly nativeInput =
     viewChild<ElementRef<HTMLInputElement>>('nativeInput');
 
+  /** Visible label above the field. */
+  readonly label = input<string | undefined>(undefined);
+  /** Help text below the field. */
+  readonly hint = input<string | undefined>(undefined);
+  /** Error message. Replaces the hint and marks the field as invalid. */
+  readonly error = input<string | undefined>(undefined);
+  /** Full queue with a drop area, or a single button. */
   readonly mode = input<NFileUploadMode>('advanced');
+  /** Allows more than one file. */
   readonly multiple = input(true);
+  /** Accepted file types, in the format of the HTML `accept` attribute. */
   readonly accept = input('');
+  /** Maximum size of each file in bytes. `0` means no limit. */
   readonly maxFileSize = input(0);
+  /**
+   * Maximum size of all the files in bytes. Shows a quota bar. `0` means no
+   * limit.
+   */
   readonly maxTotalSize = input(0);
+  /** Maximum number of files. `0` means no limit. */
   readonly maxFiles = input(0);
+  /** Emits `upload` as soon as files are added, without an upload button. */
   readonly auto = input(false);
+  /** Rejects a file with the same name and size as one in the queue. */
   readonly deduplicate = input(true);
-  readonly disabled = input(false);
-  readonly chooseLabel = input('Choose files');
-  readonly uploadLabel = input('Upload');
-  readonly cancelLabel = input('Clear');
-  readonly dragLabel = input('Drag and drop files here, or click to browse');
+  /** Prevents interaction. */
+  readonly disabled = input(false, { transform: booleanAttribute });
+  /** Marks the field as required. Needs `label`. */
+  readonly required = input(false, { transform: booleanAttribute });
+  /** Text of the button that opens the file picker. */
+  readonly chooseLabel = input(this.t.chooseFiles);
+  /** Text of the upload button. */
+  readonly uploadLabel = input(this.t.upload);
+  /** Text of the button that empties the queue in advanced mode. */
+  readonly cancelLabel = input(this.t.clear);
+  /** Text of the drop area. */
+  readonly dragLabel = input(this.t.dragFiles);
 
+  /** Files in the queue. */
   readonly files = model<NFileUploadEntry[]>([]);
+  /** Emitted with the files that were added. */
   readonly select = output<NFileUploadEntry[]>();
+  /**
+   * Emitted with the files to send to your server, also when the user retries
+   * one. They stay as `uploading` until you change their status in `files`.
+   */
   readonly upload = output<NFileUploadEntry[]>();
+  /** Emitted with the file that was removed. */
   readonly remove = output<NFileUploadEntry>();
+  /** Emitted when the queue is emptied. */
   readonly clearAll = output<void>();
+  /** Emitted with the files that were rejected and the reason. */
   readonly validationError = output<NFileUploadError[]>();
 
+  private readonly fieldId = injectFieldId('file-upload');
+  protected readonly labelId = `${this.fieldId}-label`;
+  private readonly messageId = `${this.fieldId}-message`;
+  protected readonly descriptionId = computed(() =>
+    this.error() || this.hint() ? this.messageId : null,
+  );
   private readonly formValue = signal<NFileUploadEntry[] | undefined>(undefined);
   private readonly formDisabled = signal(false);
+  protected readonly statusLabels: Record<NFileUploadItemStatus, string> = {
+    pending: this.t.statusPending,
+    uploading: this.t.statusUploading,
+    uploaded: this.t.statusUploaded,
+    error: this.t.statusError,
+  };
   protected readonly dragging = signal(false);
   protected readonly errors = signal<NFileUploadError[]>([]);
   private readonly createdObjectUrls: string[] = [];
@@ -633,6 +724,17 @@ export class NFileUpload implements ControlValueAccessor {
     this.formDisabled.set(disabled);
   }
 
+  protected handleFocusOut(event: FocusEvent): void {
+    const host = this.host.nativeElement;
+    // While the file dialog is open the window loses focus, not the button.
+    if (
+      !host.contains(event.relatedTarget as Node | null) &&
+      !host.contains(host.ownerDocument.activeElement)
+    ) {
+      this.onTouched();
+    }
+  }
+
   browse(): void {
     if (!this.isDisabled()) {
       this.nativeInput()?.nativeElement.click();
@@ -680,7 +782,7 @@ export class NFileUpload implements ControlValueAccessor {
     if (pending.length === 0) return;
     const next = this.currentFiles().map((entry) =>
       entry.status === 'pending'
-        ? { ...entry, status: 'uploaded' as const, progress: 100 }
+        ? { ...entry, status: 'uploading' as const }
         : entry,
     );
     this.commitFiles(next);
@@ -690,7 +792,12 @@ export class NFileUpload implements ControlValueAccessor {
   retryEntry(target: NFileUploadEntry): void {
     const next = this.currentFiles().map((entry) =>
       entry.id === target.id
-        ? { ...entry, status: 'uploaded' as const, progress: 100, errorMessage: undefined }
+        ? {
+            ...entry,
+            status: 'uploading' as const,
+            progress: 0,
+            errorMessage: undefined,
+          }
         : entry,
     );
     this.commitFiles(next);
@@ -720,7 +827,7 @@ export class NFileUpload implements ControlValueAccessor {
         errs.push({
           fileName: file.name,
           reason: 'maxFiles',
-          message: `Maximum ${this.maxFiles()} files allowed.`,
+          message: this.t.tooManyFiles(this.maxFiles()),
         });
         continue;
       }
@@ -728,7 +835,7 @@ export class NFileUpload implements ControlValueAccessor {
         errs.push({
           fileName: file.name,
           reason: 'type',
-          message: `Unsupported file type (expected ${this.accept()}).`,
+          message: this.t.fileTypeRejected,
         });
         continue;
       }
@@ -736,7 +843,7 @@ export class NFileUpload implements ControlValueAccessor {
         errs.push({
           fileName: file.name,
           reason: 'size',
-          message: `Exceeds max size of ${this.formatSize(this.maxFileSize())}.`,
+          message: this.t.fileTooLarge(this.formatSize(this.maxFileSize())),
         });
         continue;
       }
@@ -744,7 +851,7 @@ export class NFileUpload implements ControlValueAccessor {
         errs.push({
           fileName: file.name,
           reason: 'maxTotalSize',
-          message: `Exceeds total quota of ${this.formatSize(this.maxTotalSize())}.`,
+          message: this.t.quotaExceeded(this.formatSize(this.maxTotalSize())),
         });
         continue;
       }
@@ -757,7 +864,7 @@ export class NFileUpload implements ControlValueAccessor {
         errs.push({
           fileName: file.name,
           reason: 'duplicate',
-          message: 'Duplicate file already queued.',
+          message: this.t.duplicateFile,
         });
         continue;
       }
@@ -780,8 +887,8 @@ export class NFileUpload implements ControlValueAccessor {
         size: file.size,
         type: file.type,
         previewUrl,
-        progress: this.auto() ? 100 : 0,
-        status: this.auto() ? 'uploaded' : 'pending',
+        progress: 0,
+        status: this.auto() ? 'uploading' : 'pending',
       });
     }
 

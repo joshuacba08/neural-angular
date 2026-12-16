@@ -12,6 +12,11 @@
             "outputPath": "dist",
             "index": "index.html",
             "browser": "main.ts",
+            "server": "main.server.ts",
+            "prerender": {
+              "discoverRoutes": false,
+              "routesFile": "routes.txt"
+            },
             "tsConfig": "tsconfig.json",
             "styles": ["styles.css"],
             "optimization": false

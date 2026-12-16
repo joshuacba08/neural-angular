@@ -1,0 +1,241 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as PageHeaderStories from './page-header.stories';
+
+<Meta of={PageHeaderStories} />
+
+# Page Header
+
+`NPageHeader` is the title area at the top of a page.
+
+<div className="n-doc-tabs">
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="page-header-doc-tabs"
+    id="page-header-doc-tab-features"
+    value="features"
+    aria-label="Features"
+    defaultChecked
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="page-header-doc-tabs"
+    id="page-header-doc-tab-api"
+    value="api"
+    aria-label="API"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="page-header-doc-tabs"
+    id="page-header-doc-tab-theming"
+    value="theming"
+    aria-label="Theming"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="page-header-doc-tabs"
+    id="page-header-doc-tab-playground"
+    value="playground"
+    aria-label="Playground"
+  />
+
+  <div className="n-doc-tabs__list" aria-label="Page Header documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="page-header-doc-tab-features">
+      Features
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="page-header-doc-tab-api">
+      API
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="page-header-doc-tab-theming">
+      Theming
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="page-header-doc-tab-playground">
+      Playground
+    </label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NPageHeader } from '@neuralangular/angular-ui';
+```
+
+### Basic
+
+Every text is optional.
+
+<Canvas of={PageHeaderStories.Playground} layout="padded" sourceState="shown" />
+
+### With actions
+
+Content with the `pageHeaderAction` attribute goes first, followed by the rest.
+
+<Canvas of={PageHeaderStories.WithActions} layout="padded" sourceState="hidden" />
+
+### Behavior and accessibility
+
+- `title` is the level 1 heading of the page, so use one `n-page-header` per page.
+- The icon is decorative and hidden from screen readers.
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Inputs and outputs of `NPageHeader`.
+
+<ArgTypes of={PageHeaderStories} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+### CSS Classes
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Class</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>.n-page-header</code></td>
+        <td>Root element.</td>
+      </tr>
+      <tr>
+        <td><code>.n-page-header__title</code></td>
+        <td>Title.</td>
+      </tr>
+      <tr>
+        <td><code>.n-page-header__actions</code></td>
+        <td>Area with the actions.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+### Design Tokens
+
+Public tokens that the styles read, with the first place where each one is used.
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Token</th>
+        <th>Property</th>
+        <th>Selector</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>--n-border-2</code></td>
+        <td><code>border</code></td>
+        <td><code>.n-page-header__icon</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-color-primary</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-page-header__icon</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-color-primary-bright</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-page-header__icon</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-display</code></td>
+        <td><code>font-family</code></td>
+        <td><code>.n-page-header__title</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-size-12</code></td>
+        <td><code>font-size</code></td>
+        <td><code>.n-page-header__eyebrow</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-size-32</code></td>
+        <td><code>font-size</code></td>
+        <td><code>.n-page-header__title</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-weight-bold</code></td>
+        <td><code>font-weight</code></td>
+        <td><code>.n-page-header__eyebrow</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-glow-primary-xs</code></td>
+        <td><code>box-shadow</code></td>
+        <td><code>.n-page-header__icon</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-page-header-gap</code></td>
+        <td><code>gap</code></td>
+        <td><code>.n-page-header</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-radius-xl</code></td>
+        <td><code>border-radius</code></td>
+        <td><code>.n-page-header__icon</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-1</code></td>
+        <td><code>margin-top</code></td>
+        <td><code>.n-page-header__title</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-2</code></td>
+        <td><code>margin-top</code></td>
+        <td><code>.n-page-header__description</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-3</code></td>
+        <td><code>gap</code></td>
+        <td><code>.n-page-header__actions</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-surface-2</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-page-header__icon</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-1</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-page-header__title</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-2</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-page-header__description</code></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+Change the controls to see the component update.
+
+<Canvas of={PageHeaderStories.Playground} layout="padded" sourceState="hidden" />
+<Controls of={PageHeaderStories.Playground} />
+
+  </section>
+</div>

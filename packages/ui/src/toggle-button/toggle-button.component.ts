@@ -1,4 +1,5 @@
 import {
+  booleanAttribute,
   Component,
   computed,
   forwardRef,
@@ -31,7 +32,7 @@ import { NIcon } from '../icon/icon.component.js';
       type="button"
       [class]="isChecked() ? 'nn-btn nn-btn-gm' : 'nn-btn nn-btn-f'"
       [attr.aria-pressed]="isChecked()"
-      [disabled]="formDisabled()"
+      [disabled]="isDisabled()"
       (click)="toggle()"
       (blur)="onTouched()"
     >
@@ -65,6 +66,7 @@ import { NIcon } from '../icon/icon.component.js';
         transition: all 200ms;
         box-sizing: border-box;
         outline: none;
+        min-height: var(--n-touch-target, auto);
       }
 
       .nn-btn-gm {
@@ -76,8 +78,10 @@ import { NIcon } from '../icon/icon.component.js';
         box-shadow: 0 4px 14px rgba(66, 133, 244, 0.4);
       }
 
-      .nn-btn-gm:hover:not(:disabled) {
-        transform: scale(1.03);
+      @media (hover: hover) {
+        .nn-btn-gm:hover:not(:disabled) {
+          transform: scale(1.03);
+        }
       }
 
       .nn-btn-f {
@@ -86,9 +90,11 @@ import { NIcon } from '../icon/icon.component.js';
         color: var(--n-text-2);
       }
 
-      .nn-btn-f:hover:not(:disabled) {
-        background: var(--n-surface-4);
-        color: var(--n-text-1);
+      @media (hover: hover) {
+        .nn-btn-f:hover:not(:disabled) {
+          background: var(--n-surface-4);
+          color: var(--n-text-1);
+        }
       }
 
       .nn-btn-ico {
@@ -116,6 +122,8 @@ export class NToggleButton implements ControlValueAccessor {
   readonly onIcon = input<string | undefined>(undefined);
   /** Icon name while not pressed. */
   readonly offIcon = input<string | undefined>(undefined);
+  /** Prevents interaction. */
+  readonly disabled = input(false, { transform: booleanAttribute });
 
   /** Pressed state. */
   readonly checked = model<boolean>(false);
@@ -123,7 +131,10 @@ export class NToggleButton implements ControlValueAccessor {
   readonly change = output<boolean>();
 
   private readonly formChecked = signal<boolean | undefined>(undefined);
-  protected readonly formDisabled = signal(false);
+  private readonly formDisabled = signal(false);
+  protected readonly isDisabled = computed(
+    () => this.disabled() || this.formDisabled(),
+  );
   protected readonly isChecked = computed(
     () => this.formChecked() ?? this.checked(),
   );
@@ -147,7 +158,7 @@ export class NToggleButton implements ControlValueAccessor {
   }
 
   toggle(): void {
-    if (this.formDisabled()) {
+    if (this.isDisabled()) {
       return;
     }
 

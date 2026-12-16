@@ -50,15 +50,17 @@ input[type="search"] {
     opacity var(--n-transition-fast);
 }
 
-input[type="text"]:hover:not(:disabled),
-input[type="password"]:hover:not(:disabled),
-input[type="number"]:hover:not(:disabled),
-input[type="tel"]:hover:not(:disabled),
-input[type="email"]:hover:not(:disabled),
-input[type="url"]:hover:not(:disabled),
-input[type="search"]:hover:not(:disabled) {
-  background: var(--n-field-bg-hover);
-  border-color: var(--n-field-border-hover);
+@media (hover: hover) {
+  input[type="text"]:hover:not(:disabled),
+  input[type="password"]:hover:not(:disabled),
+  input[type="number"]:hover:not(:disabled),
+  input[type="tel"]:hover:not(:disabled),
+  input[type="email"]:hover:not(:disabled),
+  input[type="url"]:hover:not(:disabled),
+  input[type="search"]:hover:not(:disabled) {
+    background: var(--n-field-bg-hover);
+    border-color: var(--n-field-border-hover);
+  }
 }
 
 input[type="text"]:focus-visible,

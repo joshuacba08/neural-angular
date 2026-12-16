@@ -98,6 +98,33 @@ test('accepts a correct graph, with groups and custom handles', () => {
   assert.deepEqual(report, { errors: [], warnings: [] });
 });
 
+test('knows the nodes that the installed version includes', () => {
+  const graph = {
+    nodes: [
+      node('start', { type: 'trigger' }),
+      node('call', { type: 'http' }),
+      node('step', { type: 'shape' }),
+    ],
+    edges: [
+      edge('1', 'start', 'call', { sourceHandle: 'out', targetHandle: 'in' }),
+      edge('2', 'call', 'step', { sourceHandle: 'out', targetHandle: 'west' }),
+    ],
+  };
+  assert.deepEqual(validateFlow(graph, flow), { errors: [], warnings: [] });
+  assert.match(
+    validateFlow(
+      { ...graph, edges: [edge('1', 'call', 'start')] },
+      flow,
+    ).warnings.join(),
+    /type "trigger", which has no target handle/,
+  );
+  const older = { ...flow, declarations: [] };
+  assert.match(
+    validateFlow(graph, older).warnings.join(),
+    /type "trigger"\. Register it/,
+  );
+});
+
 test('finds errors that stop a graph from working', () => {
   const errors = validateFlow(
     {

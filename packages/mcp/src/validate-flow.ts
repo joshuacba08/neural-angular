@@ -53,6 +53,28 @@ const BUILT_IN: Record<string, FlowNodeHandles> = {
   group: { sources: [], targets: [] },
 };
 
+/** Node types added after 0.2, with the component that shows them. */
+const ADDED_LATER: Record<
+  string,
+  { component: string; handles: Partial<FlowNodeHandles> }
+> = {
+  trigger: {
+    component: 'NFlowTriggerNodeComponent',
+    handles: { sources: ['out'], targets: [] },
+  },
+  http: {
+    component: 'NFlowHttpNodeComponent',
+    handles: { sources: ['out'], targets: ['in'] },
+  },
+  integration: {
+    component: 'NFlowHttpNodeComponent',
+    handles: { sources: ['out'], targets: ['in'] },
+  },
+  // The data of these nodes defines their handles.
+  subflow: { component: 'NFlowSubflowNodeComponent', handles: {} },
+  shape: { component: 'NFlowShapeNodeComponent', handles: {} },
+};
+
 /** Checks a graph for `n-flow` before it is rendered. */
 export function validateFlow(
   graph: FlowGraphInput,
@@ -81,7 +103,7 @@ export function validateFlow(
     const type = node.type ?? 'default';
     if (typeof type !== 'string') {
       errors.push(`${where} has a "type" that is not text.`);
-    } else if (!handlesOf(type, graph)) {
+    } else if (!handlesOf(type, graph, manifest)) {
       warnings.push(
         `${where} has the type "${type}". Register it in [nodeTypes] or with an nFlowNodeTemplate.`,
       );
@@ -169,7 +191,7 @@ export function validateFlow(
     node: FlowNodeInput,
   ): void {
     const type = typeof node.type === 'string' ? node.type : 'default';
-    const handles = handlesOf(type, graph)?.[`${end}s`];
+    const handles = handlesOf(type, graph, manifest)?.[`${end}s`];
     if (!handles) return;
     const wanted = edge[`${end}Handle`] ?? null;
     if (handles.length === 0) {
@@ -213,11 +235,17 @@ export function validateFlow(
 function handlesOf(
   type: string,
   graph: FlowGraphInput,
+  manifest: ApiManifest,
 ): Partial<FlowNodeHandles> | undefined {
+  const added = own(ADDED_LATER, type);
+  const isAvailable = manifest.declarations.some(
+    ({ name }) => name === added?.component,
+  );
   return (
     own(graph.nodeTypes, type) ??
     own(graph.nodeTypes, '*') ??
-    own(BUILT_IN, type)
+    own(BUILT_IN, type) ??
+    (isAvailable ? added?.handles : undefined)
   );
 }
 

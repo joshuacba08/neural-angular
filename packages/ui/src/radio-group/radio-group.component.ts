@@ -1,5 +1,4 @@
 import {
-  APP_ID,
   booleanAttribute,
   ChangeDetectionStrategy,
   Component,
@@ -7,13 +6,18 @@ import {
   ElementRef,
   forwardRef,
   inject,
-  InjectionToken,
   input,
   linkedSignal,
   output,
   signal,
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+
+import {
+  injectFieldId,
+  NFieldMessage,
+  NRequiredMark,
+} from '../forms/field-parts.js';
 
 export type NRadioValue = string | number | boolean;
 
@@ -23,15 +27,11 @@ export interface NRadioOption<T extends NRadioValue = NRadioValue> {
   disabled?: boolean;
 }
 
-const RADIO_GROUP_IDS = new InjectionToken('Neural radio group IDs', {
-  providedIn: 'root',
-  factory: () => ({ next: 0 }),
-});
-
 /** Set of options of which one can be selected. Works with Angular forms. */
 @Component({
   selector: 'n-radio-group',
   standalone: true,
+  imports: [NFieldMessage, NRequiredMark],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [
     {
@@ -42,8 +42,22 @@ const RADIO_GROUP_IDS = new InjectionToken('Neural radio group IDs', {
   ],
   host: { '(focusout)': 'handleFocusOut($event)' },
   template: `
-    <fieldset class="n-radio-group" [disabled]="isDisabled()">
-      <legend class="n-radio-group__legend">{{ label() }}</legend>
+    <fieldset
+      class="n-radio-group"
+      [class.n-radio-group--invalid]="!!error()"
+      role="radiogroup"
+      [disabled]="isDisabled()"
+      [attr.aria-labelledby]="legendId"
+      [attr.aria-required]="required() ? 'true' : null"
+      [attr.aria-invalid]="error() ? 'true' : null"
+      [attr.aria-describedby]="descriptionId()"
+    >
+      <legend class="n-radio-group__legend" [id]="legendId">
+        {{ label() }}
+        @if (required()) {
+          <n-required-mark />
+        }
+      </legend>
       <div class="n-radio-group__options">
         @for (option of options(); track option.value) {
           <label
@@ -67,6 +81,9 @@ const RADIO_GROUP_IDS = new InjectionToken('Neural radio group IDs', {
         }
       </div>
     </fieldset>
+    @if (descriptionId(); as id) {
+      <n-field-message [id]="id" [hint]="hint()" [error]="error()" />
+    }
   `,
   styles: `
     :host {
@@ -99,6 +116,7 @@ const RADIO_GROUP_IDS = new InjectionToken('Neural radio group IDs', {
       align-items: baseline;
       gap: var(--n-space-2, 8px);
       cursor: pointer;
+      padding-block: max(0px, calc((var(--n-touch-target, 0px) - 1lh) / 2));
     }
 
     .n-radio-group__input {
@@ -109,6 +127,13 @@ const RADIO_GROUP_IDS = new InjectionToken('Neural radio group IDs', {
       font: inherit;
       accent-color: var(--n-color-primary, #4285f4);
       cursor: inherit;
+    }
+
+    /* A shadow follows the native shape; an outline is always square. */
+    .n-radio-group--invalid .n-radio-group__input {
+      filter: drop-shadow(0 0 1px var(--n-color-danger))
+        drop-shadow(0 0 1px var(--n-color-danger))
+        drop-shadow(0 0 1px var(--n-color-danger));
     }
 
     .n-radio-group__input:focus-visible {
@@ -127,18 +152,29 @@ export class NRadioGroup<
 > implements ControlValueAccessor {
   /** Legend label for the radio fieldset. */
   readonly label = input.required<string>();
+  /** Help text below the field. */
+  readonly hint = input<string | undefined>(undefined);
+  /** Error message. Replaces the hint and marks the field as invalid. */
+  readonly error = input<string | undefined>(undefined);
   /** Typed choices supporting per-option disabled flag. */
   readonly options = input.required<readonly NRadioOption<T>[]>();
   /** Selected option value. */
   readonly value = input<T | null>(null);
   /** Disables the entire radio group. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Marks the field as required. Validation stays in your form. */
+  readonly required = input(false, { transform: booleanAttribute });
   /** Emitted with the value of the option that the user selects. */
   readonly valueChange = output<T>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly disabledByForm = signal(false);
-  protected readonly groupName = `n-radio-${inject(APP_ID)}-${++inject(RADIO_GROUP_IDS).next}`;
+  protected readonly groupName = injectFieldId('radio');
+  protected readonly legendId = `${this.groupName}-legend`;
+  private readonly messageId = `${this.groupName}-message`;
+  protected readonly descriptionId = computed(() =>
+    this.error() || this.hint() ? this.messageId : null,
+  );
   protected readonly selectedValue = linkedSignal(() => this.value());
   protected readonly isDisabled = computed(
     () => this.disabled() || this.disabledByForm(),

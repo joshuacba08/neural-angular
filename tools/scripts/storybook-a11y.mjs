@@ -1,7 +1,7 @@
 /**
  * Runs axe (WCAG 2.1 A and AA) on every story of the built Storybook in
- * the dark and light themes, and fails when a story has a violation or does
- * not render.
+ * the dark and light themes, and fails when a story has a violation, throws an
+ * error or does not render.
  *
  * Usage: node tools/scripts/storybook-a11y.mjs [story-id-filter]
  */
@@ -103,13 +103,17 @@ async function work() {
     }),
   );
   const page = await context.newPage();
+  let errors = [];
+  page.on('pageerror', (error) => errors.push(error.message.split('\n')[0]));
   for (let next = queue.shift(); next; next = queue.shift()) {
     let problems;
+    errors = [];
     try {
       problems = await check(page, next);
     } catch (error) {
       problems = [error.message.split('\n')[0]];
     }
+    problems.push(...errors.map((error) => `Error: ${error}`));
     if (problems.length > 0) {
       failures.push({ ...next, problems });
     }

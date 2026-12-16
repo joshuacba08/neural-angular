@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { NRequiredMark } from '../forms/field-parts.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import type { NInputNumberSize } from './input-number.types.js';
 
@@ -25,6 +26,7 @@ let nextInputNumberId = 0;
 @Component({
   selector: 'n-input-number',
   standalone: true,
+  imports: [NRequiredMark],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -43,7 +45,12 @@ let nextInputNumberId = 0;
       [class.n-number--disabled]="isDisabled()"
     >
       @if (label()) {
-        <label class="n-number__label" [for]="inputId">{{ label() }}</label>
+        <label class="n-number__label" [for]="inputId"
+          >{{ label() }}
+          @if (required()) {
+            <n-required-mark />
+          }
+        </label>
       }
 
       <div class="n-number__wrap">
@@ -65,6 +72,7 @@ let nextInputNumberId = 0;
           inputmode="numeric"
           [value]="currentValue() ?? ''"
           [disabled]="isDisabled()"
+          [required]="required()"
           [attr.aria-invalid]="error() ? 'true' : null"
           [attr.aria-describedby]="descriptionId()"
           [attr.aria-valuenow]="currentValue()"
@@ -160,9 +168,11 @@ let nextInputNumberId = 0;
           opacity var(--n-transition-fast);
       }
 
-      .n-number__btn:hover:not(:disabled) {
-        background: var(--n-surface-4);
-        color: var(--n-text-1);
+      @media (hover: hover) {
+        .n-number__btn:hover:not(:disabled) {
+          background: var(--n-surface-4);
+          color: var(--n-text-1);
+        }
       }
 
       .n-number__btn:disabled {
@@ -187,7 +197,7 @@ let nextInputNumberId = 0;
         box-shadow: 0 0 0 3px var(--n-color-danger-alpha-10);
       }
 
-      .n-number--disabled {
+      .n-number--disabled > :not(.n-number__message) {
         opacity: 0.58;
       }
 
@@ -227,6 +237,8 @@ export class NInputNumber implements ControlValueAccessor {
   readonly size = input<NInputNumberSize>('md');
   /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Marks the field as required. Validation stays in your form. */
+  readonly required = input(false, { transform: booleanAttribute });
   /** Emitted with the new value when the user changes it. */
   readonly valueChange = output<number>();
 

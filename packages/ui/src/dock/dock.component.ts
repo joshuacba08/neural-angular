@@ -149,12 +149,20 @@ import type { NDockItem, NDockPosition } from './dock.types.js';
           box-shadow var(--n-transition-fast);
       }
 
-      .n-dock__btn:hover:not(:disabled),
       .n-dock__btn:focus-visible {
         border-color: var(--n-color-primary-bright);
         background: color-mix(in srgb, var(--n-color-primary) 18%, var(--n-surface-3));
         box-shadow: var(--n-glow-primary-xs);
         outline: none;
+      }
+
+      @media (hover: hover) {
+        .n-dock__btn:hover:not(:disabled) {
+          border-color: var(--n-color-primary-bright);
+          background: color-mix(in srgb, var(--n-color-primary) 18%, var(--n-surface-3));
+          box-shadow: var(--n-glow-primary-xs);
+          outline: none;
+        }
       }
 
       .n-dock__btn:disabled {
@@ -187,10 +195,16 @@ import type { NDockItem, NDockPosition } from './dock.types.js';
         top: calc(100% + 10px);
       }
 
-      .n-dock__btn:hover .n-dock__tooltip,
       .n-dock__btn:focus-visible .n-dock__tooltip {
         opacity: 1;
         transform: translateX(-50%) translateY(0);
+      }
+
+      @media (hover: hover) {
+        .n-dock__btn:hover .n-dock__tooltip {
+          opacity: 1;
+          transform: translateX(-50%) translateY(0);
+        }
       }
 
       .n-dock__dot {

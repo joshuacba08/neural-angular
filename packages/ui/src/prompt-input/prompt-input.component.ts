@@ -255,7 +255,7 @@ let nextPromptInputId = 0;
       }
 
       .n-prompt-input__clear {
-        min-height: 28px;
+        min-height: var(--n-touch-target, 28px);
         padding: 0 var(--n-space-3);
         border: 1px solid var(--n-border-1);
         border-radius: var(--n-radius-full);
@@ -270,10 +270,12 @@ let nextPromptInputId = 0;
           background var(--n-transition-fast);
       }
 
-      .n-prompt-input__clear:hover:not(:disabled) {
-        border-color: var(--n-field-border-focus);
-        background: color-mix(in srgb, var(--n-color-primary) 10%, transparent);
-        color: var(--n-text-1);
+      @media (hover: hover) {
+        .n-prompt-input__clear:hover:not(:disabled) {
+          border-color: var(--n-field-border-focus);
+          background: color-mix(in srgb, var(--n-color-primary) 10%, transparent);
+          color: var(--n-text-1);
+        }
       }
 
       .n-prompt-input__clear:disabled {
@@ -312,10 +314,12 @@ let nextPromptInputId = 0;
           opacity var(--n-transition-fast);
       }
 
-      .n-prompt-input__submit:hover:not(:disabled) {
-        transform: translateY(-1px);
-        filter: brightness(1.08);
-        box-shadow: var(--n-glow-primary-md), var(--n-elevation-2);
+      @media (hover: hover) {
+        .n-prompt-input__submit:hover:not(:disabled) {
+          transform: translateY(-1px);
+          filter: brightness(1.08);
+          box-shadow: var(--n-glow-primary-md), var(--n-elevation-2);
+        }
       }
 
       .n-prompt-input__meta,

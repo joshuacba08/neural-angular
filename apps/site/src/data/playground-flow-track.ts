@@ -13,6 +13,8 @@ export const neuralFlowExtraLibs: { filePath: string; content: string }[] = [
     type?: string;
     position: NFlowPoint;
     data: T;
+    appearance?: { shape?: 'rectangle' | 'circle' | 'diamond' | 'hexagon'; color?: string };
+    shapePorts?: { id: string; type: 'source' | 'target'; label?: string }[];
     width?: number;
     height?: number;
     parentId?: string;
@@ -61,6 +63,9 @@ export const neuralFlowExtraLibs: { filePath: string; content: string }[] = [
   export class NFlowQuickAddComponent {}
   export class NFlowPresenceLayerComponent {}
   export class NFlowSubflowNodeComponent {}
+  export class NFlowTriggerNodeComponent {}
+  export class NFlowHttpNodeComponent {}
+  export class NFlowCodeNodeComponent {}
   export function injectNFlow(): unknown;
   export function injectNFlowNode<T = Record<string, unknown>>(): { id: string; data: () => T; selected: () => boolean };
   export function generateStressGraph(count: number): { nodes: NFlowNode[]; edges: NFlowEdge[] };
@@ -74,13 +79,21 @@ export const neuralFlowExtraLibs: { filePath: string; content: string }[] = [
   export function deleteNodesAndReconnect(nodes: NFlowNode[], edges: NFlowEdge[], ids: string[]): unknown;
   export function rearrangeBranchPreservingPinned(nodes: NFlowNode[], edges: NFlowEdge[], rootId: string | null): NFlowNode[];
   export function extractSubflowFromSelection(nodes: NFlowNode[], edges: NFlowEdge[], ids: string[], opts: { id: string; name: string }): unknown;
+  export function evaluateFieldMappings(payload: unknown, mappings: unknown[]): unknown;
+  export function previewHttpIntegrationRequest(config: unknown, samplePayload: unknown): unknown;
+  export function createInMemoryDeduplicationStore(): unknown;
+  export function executeIntegrationStep(config: unknown, payload: unknown, host: unknown): Promise<unknown>;
+  export function createCodeModuleRegistry(): unknown;
+  export function createGuardedCodeRunner(handlers: Record<string, unknown>): unknown;
+  export function runCodeModuleTests(module: unknown, runner: unknown): Promise<unknown>;
+  export function runCodeModuleWithValidation(module: unknown, input: Record<string, unknown>, runner: unknown): Promise<unknown>;
 }`,
   },
 ];
 
 export const neuralFlowTrack: PlaygroundTrack = {
   id: 'neural-flow',
-  badge: 'Track 01 · Neural Flow v0.6.0',
+  badge: 'Track 01 · Neural Flow v0.8.0',
   title: 'Neural Flow — Interactive AI Workflow Engine',
   shortTitle: 'Neural Flow',
   description:
@@ -742,6 +755,239 @@ export class ApprovalSubflowComponent {
           label: 'Render mode="approval-subflow" sandbox in app.component.html',
           file: 'src/app/app.component.html',
           mustMatch: 'mode="approval-subflow"',
+        },
+      ],
+    },
+    {
+      id: 'flow-step-7',
+      title: '7. Shapes, avatars and branching decisions',
+      duration: '3 min',
+      summary: 'Style a document approval with two named outputs. The site simulates the editor using Flow geometry.',
+      goal: 'Choose diamond, resize the decision and change its color. Save, switch to a circle and reopen the saved design.',
+      defaultPreviewTab: 'ui',
+      activeFile: 'src/app/decision.ts',
+      terminalBoot: ['Open Neural Flow → Aprobación visual in the Angular playground to try the full editor.'],
+      files: [
+        {
+          path: 'src/app/decision.ts',
+          language: 'typescript',
+          content: `import type { NFlowNode } from '@neuralangular/angular-flow';
+
+export const decision: NFlowNode = {
+  id: 'decision', type: 'shape',
+  position: { x: 260, y: 90 },
+  width: 240, height: 200,
+  appearance: { shape: 'diamond', color: '#599aff' },
+  data: { title: 'Approve?', badge: 'Pending' },
+  shapePorts: [
+    { id: 'in', type: 'target' },
+    { id: 'yes', type: 'source', label: 'Publish' },
+    { id: 'no', type: 'source', label: 'Revise' },
+  ],
+};`,
+        },
+        { path: 'src/app/app.component.html', language: 'html', content: '<n-flow-sandbox mode="shapes"></n-flow-sandbox>' },
+      ],
+      solutionFiles: { 'src/app/app.component.html': '<n-flow-sandbox mode="shapes"></n-flow-sandbox>' },
+      checks: [
+        { id: 'chk-flow-7-ports', label: 'Define named ports', file: 'src/app/decision.ts', mustMatch: 'shapePorts' },
+        { id: 'chk-flow-7-preview', label: 'Show the shape palette', file: 'src/app/app.component.html', mustMatch: 'mode="shapes"' },
+      ],
+    },
+    {
+      id: 'flow-step-8',
+      title: '8. Triggers, Field Mapping & CRM Deduplication',
+      duration: '4 min',
+      summary:
+        'Start runs from webhooks, schedules, or events; map fields with live payload previews; resolve named secrets on the host; and enforce retry + deduplication so receiving the same order twice creates a single CRM record.',
+      goal: 'Click "Send #8841" twice in the Preview—watch the first delivery retry a transient 503 and create CRM-REC-001, while the duplicate delivery is blocked so CRM Records stays at 1.',
+      defaultPreviewTab: 'ui',
+      activeFile: 'src/app/order-crm.component.ts',
+      terminalBoot: [
+        '$ neural-flow --demo order-crm-dedup --v0.7.0',
+        '✔ Webhook Trigger POST /hooks/orders · dedupKey: order.id',
+        '✔ HTTP CRM Integration · credentialRef: crm_api_token (host-resolved, never plaintext)',
+        'Tip: Click "Send #8841" TWICE in the Preview to verify 1 CRM record + 1 duplicate blocked!',
+      ],
+      files: [
+        {
+          path: 'README.md',
+          language: 'markdown',
+          content: `# Neural Flow · Example 8: Triggers, Field Mapping & CRM Deduplication (\`v0.7.0\`)
+
+Connect real APIs safely without leaking secrets into workflow JSON:
+
+## Try the v0.7.0 delivery scenario in the Preview
+1. Click **Send #8841** once: maps \`order.id → externalId\` and \`customer.email → contact.email\`, resolves \`crm_api_token\` via the host, retries a transient \`503\`, and creates **\`CRM-REC-001\`** (**CRM Records: 1**).
+2. Click **Send #8841** a **second time**: idempotency key \`ORD-2026-8841\` hits the deduplication store—the CRM node turns **\`DEDUPLICATED\`** and **CRM Records stays at 1**!
+3. Click **Preview Request**: inspect the exact outgoing JSON body and redacted \`Authorization: Bearer <secret:crm_api_token>\` header.
+4. Click **Send #8842**: creates a second distinct record (**CRM Records: 2**).`,
+        },
+        {
+          path: 'src/app/order-crm.component.ts',
+          language: 'typescript',
+          content: `import { Component } from '@angular/core';
+import {
+  NFlowComponent,
+  NFlowTriggerNodeComponent,
+  NFlowHttpNodeComponent,
+  previewHttpIntegrationRequest,
+  executeIntegrationStep,
+  createInMemoryDeduplicationStore,
+} from '@neuralangular/angular-flow';
+
+@Component({
+  selector: 'app-order-crm',
+  standalone: true,
+  imports: [NFlowComponent, NFlowTriggerNodeComponent, NFlowHttpNodeComponent],
+  templateUrl: './app.component.html',
+})
+export class OrderCrmComponent {
+  readonly dedupStore = createInMemoryDeduplicationStore();
+  readonly preview = previewHttpIntegrationRequest;
+  readonly execute = executeIntegrationStep;
+}`,
+        },
+        {
+          path: 'src/app/app.component.html',
+          language: 'html',
+          content: `<n-flow-sandbox
+  mode="crm-dedup"
+  edge-type="smoothstep"
+  animation="pulse"
+  title="v0.7.0 · Receive Same Order Twice → Single CRM Record"
+></n-flow-sandbox>`,
+        },
+        {
+          path: 'src/styles.css',
+          language: 'css',
+          content: `@import '@neuralangular/angular-flow/styles';`,
+        },
+      ],
+      solutionFiles: {
+        'src/app/app.component.html': `<n-flow-sandbox
+  mode="crm-dedup"
+  edge-type="smoothstep"
+  animation="pulse"
+  title="v0.7.0 · Receive Same Order Twice → Single CRM Record"
+></n-flow-sandbox>`,
+      },
+      checks: [
+        {
+          id: 'chk-flow-8-nodes',
+          label: 'Import NFlowTriggerNodeComponent & NFlowHttpNodeComponent',
+          file: 'src/app/order-crm.component.ts',
+          mustMatch: 'NFlowTriggerNodeComponent',
+        },
+        {
+          id: 'chk-flow-8-dedup',
+          label: 'Use createInMemoryDeduplicationStore & executeIntegrationStep',
+          file: 'src/app/order-crm.component.ts',
+          mustMatch: 'executeIntegrationStep',
+        },
+        {
+          id: 'chk-flow-8-mode',
+          label: 'Render mode="crm-dedup" sandbox in app.component.html',
+          file: 'src/app/app.component.html',
+          mustMatch: 'mode="crm-dedup"',
+        },
+      ],
+    },
+    {
+      id: 'flow-step-9',
+      title: '9. Executable Code Nodes, Fixtures & Version Pinning',
+      duration: '4 min',
+      summary:
+        'Attach versioned JS/TS modules with typed schemas, fixture tests, and sandbox limits (timeout, memory, no-network) to nodes—test with sample orders, pin v1.0.0, and reuse it in a second flow.',
+      goal: 'Click "Run 3 Fixtures", then "Pin v1.0.0", then "Reuse in Flow B" in the Preview to verify deterministic reuse across two flows.',
+      defaultPreviewTab: 'ui',
+      activeFile: 'src/app/pricing-code.component.ts',
+      terminalBoot: [
+        '$ neural-flow --demo executable-code-nodes --v0.8.0',
+        '✔ Module pricing-engine@1.0.0 loaded · limits: 50ms / 32MB / net:off',
+        '✔ 3 sample order fixtures ready · Isolated host runner connected',
+        'Tip: Click "Run 3 Fixtures" → "Pin v1.0.0" → "Reuse in Flow B" in the Preview!',
+      ],
+      files: [
+        {
+          path: 'README.md',
+          language: 'markdown',
+          content: `# Neural Flow · Example 9: Executable Code Nodes (\`v0.8.0\`)
+
+Give workflow nodes **versioned JavaScript/TypeScript modules** with typed schemas, unit fixtures, and host-enforced sandbox limits:
+
+## Try the v0.8.0 delivery scenario in the Preview
+1. Click **Run 3 Fixtures**: tests \`pricing-engine@1.0.0\` independently against Standard, Enterprise (15% off), and EU Tax-Exempt sample orders (**3/3 PASS**).
+2. Click **Pin v1.0.0**: marks \`pricing-engine@1.0.0\` immutable with a deterministic checksum so later drafts cannot mutate it.
+3. Click **Reuse in Flow B**: switches to **Flow B (Monthly Subscription Renewal)** reusing the exact pinned \`pricing-engine@1.0.0\` module and computes the renewal total (\`$467.50\`).
+4. Click **Inspect Fixtures**: inspect the full test report and sandbox limits (\`50ms · 32MB · net:off\`).`,
+        },
+        {
+          path: 'src/app/pricing-code.component.ts',
+          language: 'typescript',
+          content: `import { Component } from '@angular/core';
+import {
+  NFlowComponent,
+  NFlowCodeNodeComponent,
+  createCodeModuleRegistry,
+  createGuardedCodeRunner,
+  runCodeModuleTests,
+} from '@neuralangular/angular-flow';
+
+@Component({
+  selector: 'app-pricing-code',
+  standalone: true,
+  imports: [NFlowComponent, NFlowCodeNodeComponent],
+  templateUrl: './app.component.html',
+})
+export class PricingCodeComponent {
+  readonly registry = createCodeModuleRegistry();
+  readonly runTests = runCodeModuleTests;
+  readonly runner = createGuardedCodeRunner({});
+}`,
+        },
+        {
+          path: 'src/app/app.component.html',
+          language: 'html',
+          content: `<n-flow-sandbox
+  mode="code-node"
+  edge-type="smoothstep"
+  animation="pulse"
+  title="v0.8.0 · Test Price Module, Pin v1.0.0 & Reuse in Flow B"
+></n-flow-sandbox>`,
+        },
+        {
+          path: 'src/styles.css',
+          language: 'css',
+          content: `@import '@neuralangular/angular-flow/styles';`,
+        },
+      ],
+      solutionFiles: {
+        'src/app/app.component.html': `<n-flow-sandbox
+  mode="code-node"
+  edge-type="smoothstep"
+  animation="pulse"
+  title="v0.8.0 · Test Price Module, Pin v1.0.0 & Reuse in Flow B"
+></n-flow-sandbox>`,
+      },
+      checks: [
+        {
+          id: 'chk-flow-9-code',
+          label: 'Import NFlowCodeNodeComponent & createCodeModuleRegistry',
+          file: 'src/app/pricing-code.component.ts',
+          mustMatch: 'NFlowCodeNodeComponent',
+        },
+        {
+          id: 'chk-flow-9-runner',
+          label: 'Use createGuardedCodeRunner & runCodeModuleTests',
+          file: 'src/app/pricing-code.component.ts',
+          mustMatch: 'createGuardedCodeRunner',
+        },
+        {
+          id: 'chk-flow-9-mode',
+          label: 'Render mode="code-node" sandbox in app.component.html',
+          file: 'src/app/app.component.html',
+          mustMatch: 'mode="code-node"',
         },
       ],
     },

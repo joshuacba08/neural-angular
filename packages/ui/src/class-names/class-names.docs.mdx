@@ -1,0 +1,71 @@
+import { ArgTypes, Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as ClassNamesStories from './class-names.stories';
+
+<Meta of={ClassNamesStories} />
+
+# Class Names
+
+`nClassNames` adds CSS classes from strings, arrays and condition maps.
+
+<div className="n-doc-tabs">
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="class-names-doc-tabs"
+    id="class-names-doc-tab-features"
+    value="features"
+    aria-label="Features"
+    defaultChecked
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="class-names-doc-tabs"
+    id="class-names-doc-tab-api"
+    value="api"
+    aria-label="API"
+  />
+
+  <div className="n-doc-tabs__list" aria-label="Class Names documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="class-names-doc-tab-features">
+      Features
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="class-names-doc-tab-api">
+      API
+    </label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NClassNamesDirective } from '@neuralangular/angular-ui';
+```
+
+### Basic
+
+Combine fixed classes with classes that depend on a condition.
+
+<Canvas of={ClassNamesStories.Basic} layout="padded" sourceState="shown" />
+
+### Behavior and accessibility
+
+- In a map, each class is added while its value is `true`.
+- The directive only removes classes that it added. Other classes from the template stay.
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Inputs and outputs of `NClassNamesDirective`.
+
+<ArgTypes of={ClassNamesStories} sort="requiredFirst" />
+
+  </section>
+</div>

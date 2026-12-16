@@ -1,9 +1,19 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import {
+  cpSync,
+  globSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+} from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 
 const root = process.cwd();
 const fixture = resolve('fixtures/external-angular-ui-consumer');
+checkCoverage();
+
 const temporaryParent = resolve('tmp');
 mkdirSync(temporaryParent, { recursive: true });
 const consumer = mkdtempSync(join(temporaryParent, 'ui-consumer-'));
@@ -56,7 +66,7 @@ try {
       join(consumer, 'playwright.config.ts'),
     ],
     root,
-    240_000,
+    300_000,
   );
 } finally {
   rmSync(consumer, { recursive: true, force: true });
@@ -64,4 +74,30 @@ try {
 
 function run(command, args, cwd, timeout) {
   execFileSync(command, args, { cwd, timeout, stdio: 'inherit' });
+}
+
+/** Every public component and directive must be used in the consumer app. */
+function checkCoverage() {
+  // Rendered by other components, never by an app.
+  const internal = new Set([
+    'NOrgChartNodeComponent',
+    'NTooltipComponent',
+    'NTreeNodeComponent',
+  ]);
+  const manifest = JSON.parse(
+    readFileSync(resolve('packages/ui/ai/manifest.json'), 'utf8'),
+  );
+  const source = globSync('*.ts', { cwd: fixture })
+    .map((name) => readFileSync(join(fixture, name), 'utf8'))
+    .join('\n');
+  const missing = manifest.declarations
+    .map(({ name }) => name)
+    .filter(
+      (name) => !internal.has(name) && !new RegExp(`\\b${name}\\b`).test(source),
+    );
+  if (missing.length > 0) {
+    throw new Error(
+      `Use these in fixtures/external-angular-ui-consumer: ${missing.join(', ')}`,
+    );
+  }
 }

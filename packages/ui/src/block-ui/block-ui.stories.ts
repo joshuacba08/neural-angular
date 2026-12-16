@@ -32,11 +32,23 @@ const meta: Meta<NBlockUI> = {
   title: 'Misc/BlockUI',
   component: NBlockUI,
   decorators: [moduleMetadata({ imports: [NBlockUI, NButton, BlockUIDemo] })],
-  tags: ['autodocs'],
+  tags: ['!autodocs'],
 };
 export default meta;
 type Story = StoryObj<NBlockUI>;
 
 export const Basic: Story = {
   render: () => ({ template: `<n-block-ui-demo />` }),
+};
+
+export const Playground: Story = {
+  args: { blocked: true, label: 'Saving changes' },
+  render: (args) => ({
+    props: args,
+    template: `
+      <n-block-ui [blocked]="blocked" [label]="label">
+        <p style="margin:0;padding:48px;color:var(--n-text-1)">Project settings</p>
+      </n-block-ui>
+    `,
+  }),
 };

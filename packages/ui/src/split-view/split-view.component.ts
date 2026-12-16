@@ -2,7 +2,6 @@ import {
   Component,
   computed,
   ElementRef,
-  HostListener,
   input,
   numberAttribute,
   OnInit,
@@ -41,8 +40,11 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
         [attr.aria-valuenow]="roundedSize()"
         tabindex="0"
         (keydown)="onKeydown($event)"
-        (mousedown)="onMouseDown($event)"
-        (touchstart)="onTouchStart($event)"
+        (pointerdown)="onPointerDown($event)"
+        (pointermove)="onPointerMove($event)"
+        (pointerup)="stopDragging()"
+        (pointercancel)="stopDragging()"
+        (lostpointercapture)="stopDragging()"
       >
         <div class="n-split-view__gutter-handle"></div>
       </div>
@@ -109,6 +111,15 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
         align-items: center;
         justify-content: center;
         z-index: 10;
+        touch-action: none;
+        position: relative;
+      }
+
+      /* Larger touch area that does not change the layout. */
+      .n-split-view__gutter::after {
+        content: '';
+        position: absolute;
+        inset: min(0px, calc((100% - var(--n-touch-target, 0px) / 2) / 2));
       }
 
       .n-split-view--horizontal > .n-split-view__gutter {
@@ -121,9 +132,14 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
         cursor: row-resize;
       }
 
-      .n-split-view__gutter:hover,
       .n-split-view__gutter--active {
         background: rgba(66, 133, 244, 0.35) !important;
+      }
+
+      @media (hover: hover) {
+        .n-split-view__gutter:hover {
+          background: rgba(66, 133, 244, 0.35) !important;
+        }
       }
 
       .n-split-view__gutter-handle {
@@ -161,6 +177,7 @@ export class NSplitView implements OnInit {
   readonly splitSize = signal(50);
   protected readonly roundedSize = computed(() => Math.round(this.splitSize()));
   readonly dragging = signal(false);
+  private activePointer: number | null = null;
 
   private readonly container = viewChild.required<ElementRef<HTMLElement>>('container');
 
@@ -168,13 +185,23 @@ export class NSplitView implements OnInit {
     this.splitSize.set(this.initialSize());
   }
 
-  onMouseDown(event: MouseEvent): void {
+  protected onPointerDown(event: PointerEvent): void {
+    if (this.activePointer !== null || event.button !== 0) return;
+    const gutter = event.currentTarget as HTMLElement;
+    this.activePointer = event.pointerId;
+    gutter.setPointerCapture(event.pointerId);
     event.preventDefault();
-    this.startDrag();
+    this.dragging.set(true);
   }
 
-  onTouchStart(event: TouchEvent): void {
-    this.startDrag();
+  protected onPointerMove(event: PointerEvent): void {
+    if (event.pointerId !== this.activePointer) return;
+    this.updateSplit(event.clientX, event.clientY);
+  }
+
+  protected stopDragging(): void {
+    this.activePointer = null;
+    this.dragging.set(false);
   }
 
   protected onKeydown(event: KeyboardEvent): void {
@@ -203,31 +230,6 @@ export class NSplitView implements OnInit {
     this.splitSize.set(
       Math.max(this.minSize(), Math.min(this.maxSize(), percent)),
     );
-  }
-
-  private startDrag(): void {
-    this.dragging.set(true);
-  }
-
-  @HostListener('document:mousemove', ['$event'])
-  onMouseMove(event: MouseEvent): void {
-    if (!this.dragging()) return;
-    this.updateSplit(event.clientX, event.clientY);
-  }
-
-  @HostListener('document:touchmove', ['$event'])
-  onTouchMove(event: TouchEvent): void {
-    if (!this.dragging()) return;
-    const touch = event.touches[0];
-    if (touch) {
-      this.updateSplit(touch.clientX, touch.clientY);
-    }
-  }
-
-  @HostListener('document:mouseup')
-  @HostListener('document:touchend')
-  onDragEnd(): void {
-    this.dragging.set(false);
   }
 
   private updateSplit(clientX: number, clientY: number): void {

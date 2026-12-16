@@ -15,6 +15,7 @@ import {
 import type {
   NFlowHandleType,
   NFlowPosition,
+  NFlowPoint,
 } from '@neuralangular/angular-flow/core';
 
 import { NFlowStore } from '../../store/flow.store.js';
@@ -27,6 +28,9 @@ import { N_FLOW_NODE_HOST } from '../../tokens.js';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'nf-handle',
+    '[style.left.px]': 'anchor()?.x ?? null',
+    '[style.top.px]': 'anchor()?.y ?? null',
+    '[style.transform]': 'anchor() ? "translate(-50%, -50%)" : null',
     '[class.nf-handle--source]': 'type() === "source"',
     '[class.nf-handle--target]': 'type() === "target"',
     '[class.nf-handle--top]': 'position() === "top"',
@@ -64,6 +68,8 @@ export class NFlowHandleComponent {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
 
+  /** Optional center in local node coordinates, overriding the default side alignment. */
+  readonly anchor = input<NFlowPoint>();
   /** Identifies this handle as a connection source or target. */
   readonly type = input.required<NFlowHandleType>();
   /** Side of the node where the handle is anchored. */
@@ -144,6 +150,7 @@ export class NFlowHandleComponent {
       // Re-measure whenever handle inputs or parent node layout change
       this.type();
       this.position();
+      this.anchor();
       this.id();
       this.portType();
       this.isConnectable();

@@ -5,7 +5,7 @@ import { NAccordionTab } from './accordion-tab.component.js';
 const meta: Meta<NAccordion> = {
   title: 'Components/Accordion',
   component: NAccordion,
-  tags: ['autodocs'],
+  tags: ['!autodocs'],
   decorators: [
     moduleMetadata({
       imports: [NAccordionTab],

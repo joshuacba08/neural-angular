@@ -39,7 +39,12 @@ import type { NPopoverPosition } from './popover.types.js';
   imports: [NgTemplateOutlet, NIcon],
   template: `
     @if (isDirectiveMode) {
-      <section class="n-popover" role="dialog">
+      <section
+        class="n-popover"
+        tabindex="-1"
+        [attr.id]="data?.id"
+        [attr.role]="data?.role ?? 'dialog'"
+      >
         @if (templateContent) {
           <ng-container [ngTemplateOutlet]="templateContent" />
         } @else {
@@ -85,6 +90,10 @@ import type { NPopoverPosition } from './popover.types.js';
         box-shadow: var(--n-overlay-panel-shadow);
       }
 
+      .n-popover:focus {
+        outline: none;
+      }
+
       .n-popover p {
         margin: 0;
         color: var(--n-text-2);
@@ -106,13 +115,22 @@ import type { NPopoverPosition } from './popover.types.js';
         background: transparent;
         color: var(--n-text-2);
         cursor: pointer;
+        min-width: var(--n-touch-target, auto);
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-popover__close:hover,
       .n-popover__close:focus-visible {
         border-color: var(--n-border-2);
         color: var(--n-text-1);
         outline: none;
+      }
+
+      @media (hover: hover) {
+        .n-popover__close:hover {
+          border-color: var(--n-border-2);
+          color: var(--n-text-1);
+          outline: none;
+        }
       }
 
       .n-popover__body {
@@ -213,6 +231,11 @@ export class NPopoverComponent implements OnDestroy {
     );
     void this.focusTrap.focusFirstTabbableElementWhenReady();
 
+    // The browser history can also remove the overlay.
+    this.overlaySubs.add(
+      this.overlayRef.detachments().subscribe(() => this.hide()),
+    );
+
     if (this.dismissable()) {
       this.overlaySubs.add(
         this.overlayRef.backdropClick().subscribe(() => this.hide()),
@@ -235,7 +258,8 @@ export class NPopoverComponent implements OnDestroy {
     const wasVisible = this.visible();
     const activeRef = this.overlayRef;
     if (
-      activeRef?.overlayElement.contains(
+      activeRef?.hasAttached() &&
+      activeRef.overlayElement.contains(
         activeRef.overlayElement.ownerDocument.activeElement,
       )
     ) {

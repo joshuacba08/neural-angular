@@ -1,0 +1,181 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as CommandBarStories from './command-bar.stories';
+
+<Meta of={CommandBarStories} />
+
+# Command Bar
+
+`NCommandBar` is a surface for the actions of a view or of the current selection.
+
+<div className="n-doc-tabs">
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="command-bar-doc-tabs"
+    id="command-bar-doc-tab-features"
+    value="features"
+    aria-label="Features"
+    defaultChecked
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="command-bar-doc-tabs"
+    id="command-bar-doc-tab-api"
+    value="api"
+    aria-label="API"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="command-bar-doc-tabs"
+    id="command-bar-doc-tab-theming"
+    value="theming"
+    aria-label="Theming"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="command-bar-doc-tabs"
+    id="command-bar-doc-tab-playground"
+    value="playground"
+    aria-label="Playground"
+  />
+
+  <div className="n-doc-tabs__list" aria-label="Command Bar documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="command-bar-doc-tab-features">
+      Features
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="command-bar-doc-tab-api">
+      API
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="command-bar-doc-tab-theming">
+      Theming
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="command-bar-doc-tab-playground">
+      Playground
+    </label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NCommandBar } from '@neuralangular/angular-ui';
+```
+
+### Basic
+
+Project buttons, text or separators. `align` distributes them along the bar.
+
+<Canvas of={CommandBarStories.Basic} layout="padded" sourceState="shown" />
+
+### Compact
+
+Use `density="compact"` next to tables and other dense content.
+
+<Canvas of={CommandBarStories.Compact} layout="padded" sourceState="hidden" />
+
+### Behavior and accessibility
+
+- The component only provides the surface. It has no role and no arrow key navigation, and each action is a separate tab stop.
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Inputs and outputs of `NCommandBar`.
+
+<ArgTypes of={CommandBarStories} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+### CSS Classes
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Class</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>.n-command-bar</code></td>
+        <td>Root element.</td>
+      </tr>
+      <tr>
+        <td><code>.n-command-bar--compact</code></td>
+        <td>Set when <code>density</code> is <code>compact</code>.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+### Design Tokens
+
+Public tokens that the styles read, with the first place where each one is used.
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Token</th>
+        <th>Property</th>
+        <th>Selector</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>--n-border-1</code></td>
+        <td><code>border</code></td>
+        <td><code>.n-command-bar</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-command-bar-bg</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-command-bar</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-radius-xl</code></td>
+        <td><code>border-radius</code></td>
+        <td><code>.n-command-bar</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-2</code></td>
+        <td><code>padding</code></td>
+        <td><code>.n-command-bar--compact</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-3</code></td>
+        <td><code>gap</code></td>
+        <td><code>.n-command-bar</code></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+Change the controls to see the component update.
+
+<Canvas of={CommandBarStories.Playground} layout="padded" sourceState="hidden" />
+<Controls of={CommandBarStories.Playground} />
+
+  </section>
+</div>

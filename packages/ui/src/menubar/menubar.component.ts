@@ -187,12 +187,19 @@ import type { NMenuItem } from '../menu/menu.types.js';
         transition:
           background-color var(--n-transition-fast),
           color var(--n-transition-fast);
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-menubar__trigger:hover:not(:disabled),
       .n-menubar__trigger--active {
         background: rgb(var(--n-ink) / 0.06);
         color: var(--n-text-1);
+      }
+
+      @media (hover: hover) {
+        .n-menubar__trigger:hover:not(:disabled) {
+          background: rgb(var(--n-ink) / 0.06);
+          color: var(--n-text-1);
+        }
       }
 
       .n-menubar__caret {
@@ -241,12 +248,19 @@ import type { NMenuItem } from '../menu/menu.types.js';
         transition:
           background-color var(--n-transition-fast),
           color var(--n-transition-fast);
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-menubar__subitem:hover:not(:disabled),
       .n-menubar__subitem:focus-visible {
         background: rgb(var(--n-ink) / 0.06);
         color: var(--n-text-1);
+      }
+
+      @media (hover: hover) {
+        .n-menubar__subitem:hover:not(:disabled) {
+          background: rgb(var(--n-ink) / 0.06);
+          color: var(--n-text-1);
+        }
       }
 
       .n-menubar__subitem--danger {

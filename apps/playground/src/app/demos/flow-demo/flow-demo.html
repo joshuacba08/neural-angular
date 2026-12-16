@@ -136,6 +136,21 @@
         <n-icon name="plus" size="sm" />
         Add Node
       </n-button>
+      <n-button size="sm" variant="primary" (click)="runPricingFixtures()">
+        Run Fixtures (3)
+      </n-button>
+      <n-button size="sm" variant="secondary" (click)="pinPricingModuleV1()">
+        Pin v1.0.0
+      </n-button>
+      <n-button size="sm" variant="secondary" (click)="reusePricingInSecondFlow()">
+        Reuse in Flow B
+      </n-button>
+      <n-button size="sm" variant="primary" (click)="fireOrderWebhook('ORD-2026-8841')">
+        Send Order #8841
+      </n-button>
+      <n-button size="sm" variant="secondary" (click)="fireOrderWebhook('ORD-2026-8842')">
+        Send Order #8842
+      </n-button>
       <n-button size="sm" variant="secondary" (click)="insertOnSelectedWire()">
         Insert on Wire
       </n-button>
@@ -190,6 +205,15 @@
     </div>
   </header>
 
+  @if (activePreset() === 'shapes') {
+    <div class="flow-demo__actions">
+      <n-button size="sm" variant="secondary" (click)="saveApproval()">Guardar</n-button>
+      <n-button size="sm" variant="secondary" (click)="reopenApproval()">Reabrir</n-button>
+      <n-button size="sm" variant="ghost" (click)="undoLastStep()">Deshacer</n-button>
+      <n-button size="sm" variant="ghost" (click)="redoLastStep()">Rehacer</n-button>
+      <span aria-live="polite">{{ lastEvent() }}</span>
+    </div>
+  }
   <div class="flow-demo__canvas-frame">
     <n-flow
       [(nodes)]="nodes"
@@ -218,11 +242,11 @@
       <n-flow-controls position="bottom-left" />
       <n-flow-minimap
         position="bottom-right"
-        [nodeColor]="minimapNodeColor"
+        [nodeColor]="activePreset() === 'shapes' ? undefined : minimapNodeColor"
       />
       <n-flow-panel position="top-left">
         <div class="flow-demo__hud">
-          <n-badge variant="primary">v0.6.0</n-badge>
+          <n-badge variant="primary">v0.8.0</n-badge>
           <span>
             DOM {{ perfStats().renderedNodes }} / {{ perfStats().totalNodes }} nodos
             @if (perfStats().culledNodes > 0) {
@@ -231,6 +255,13 @@
           </span>
           <span>· {{ perfStats().renderedEdges }} edges ({{ perfStats().edgeRenderer }})</span>
           <n-badge variant="info">LOD: {{ perfStats().lodLevel }}</n-badge>
+          @if (activePreset() === 'code-pricing') {
+            <n-badge variant="success">{{ codeFlowName() }}</n-badge>
+          }
+          @if (activePreset() === 'crm-dedup') {
+            <n-badge variant="success">CRM Records: {{ crmRecordCount() }}</n-badge>
+            <n-badge variant="warning">Dup Blocked: {{ duplicatesBlocked() }}</n-badge>
+          }
           @if (savedSubflows().length > 0) {
             <n-badge variant="success">{{ savedSubflows().length }} subflow(s)</n-badge>
           }

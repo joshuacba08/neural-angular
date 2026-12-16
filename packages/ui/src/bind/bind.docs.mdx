@@ -1,0 +1,72 @@
+import { ArgTypes, Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as BindStories from './bind.stories';
+
+<Meta of={BindStories} />
+
+# Bind
+
+`nBind` applies attributes, classes and styles from one object. It is useful when the attributes of an element are only known at run time.
+
+<div className="n-doc-tabs">
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="bind-doc-tabs"
+    id="bind-doc-tab-features"
+    value="features"
+    aria-label="Features"
+    defaultChecked
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="bind-doc-tabs"
+    id="bind-doc-tab-api"
+    value="api"
+    aria-label="API"
+  />
+
+  <div className="n-doc-tabs__list" aria-label="Bind documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="bind-doc-tab-features">
+      Features
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="bind-doc-tab-api">
+      API
+    </label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NBindDirective } from '@neuralangular/angular-ui';
+```
+
+### Basic
+
+Each key is an attribute. `class` takes a string and `style` takes an object.
+
+<Canvas of={BindStories.Basic} layout="padded" sourceState="shown" />
+
+### Behavior and accessibility
+
+- `null`, `undefined` and `false` leave the attribute out. `true` adds it without a value.
+- When the object changes, the directive first removes what it added before. Attributes from the template stay, unless the object has the same key.
+- It does not add event listeners. Use Angular event bindings for those.
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Inputs and outputs of `NBindDirective`.
+
+<ArgTypes of={BindStories} sort="requiredFirst" />
+
+  </section>
+</div>

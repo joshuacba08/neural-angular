@@ -155,13 +155,15 @@ import type {
         pointer-events: none;
       }
 
-      .n-stat-card--compact-layout:hover::before {
-        opacity: 1;
-      }
+      @media (hover: hover) {
+        .n-stat-card--compact-layout:hover::before {
+          opacity: 1;
+        }
 
-      .n-stat-card--interactive.n-stat-card--compact-layout:hover {
-        transform: translateY(-2px);
-        box-shadow: var(--n-elevation-3), var(--n-glow-gradient-sm);
+        .n-stat-card--interactive.n-stat-card--compact-layout:hover {
+          transform: translateY(-2px);
+          box-shadow: var(--n-elevation-3), var(--n-glow-gradient-sm);
+        }
       }
 
       .n-stat-card--interactive {

@@ -2,6 +2,10 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import {
+  NAppBar,
+  NBottomNav,
+  NBottomNavItem,
+  NBottomSheet,
   NButton,
   NDrawerComponent,
   NIcon,
@@ -15,6 +19,10 @@ import { NativeShell } from './native/native-shell';
 @Component({
   selector: 'app-root',
   imports: [
+    NAppBar,
+    NBottomNav,
+    NBottomNavItem,
+    NBottomSheet,
     NButton,
     NDrawerComponent,
     NIcon,
@@ -37,6 +45,7 @@ export class App {
   ] as const;
 
   protected readonly menuOpen = signal(false);
+  protected readonly settingsOpen = signal(false);
   protected readonly isLight = computed(
     () => this.theme.resolvedTheme() === 'light',
   );

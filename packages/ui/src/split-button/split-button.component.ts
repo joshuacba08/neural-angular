@@ -147,6 +147,7 @@ export interface NSplitButtonItem {
         transition: all 200ms;
         box-sizing: border-box;
         outline: none;
+        min-height: var(--n-touch-target, auto);
       }
 
       .nn-btn-f {
@@ -155,9 +156,11 @@ export interface NSplitButtonItem {
         color: var(--n-text-2);
       }
 
-      .nn-btn-f:hover {
-        background: var(--n-surface-4);
-        color: var(--n-text-1);
+      @media (hover: hover) {
+        .nn-btn-f:hover {
+          background: var(--n-surface-4);
+          color: var(--n-text-1);
+        }
       }
 
       .nn-btn-gm {
@@ -166,8 +169,10 @@ export interface NSplitButtonItem {
         box-shadow: 0 4px 14px rgba(66, 133, 244, 0.4);
       }
 
-      .nn-btn-gm:hover {
-        opacity: 0.95;
+      @media (hover: hover) {
+        .nn-btn-gm:hover {
+          opacity: 0.95;
+        }
       }
 
       .nn-split-main {
@@ -184,6 +189,8 @@ export interface NSplitButtonItem {
         border-radius: 0 var(--n-radius-full) var(--n-radius-full) 0 !important;
         cursor: pointer;
         flex-shrink: 0;
+        min-width: var(--n-touch-target, auto);
+        min-height: var(--n-touch-target, auto);
       }
 
       .nn-split-icon,
@@ -228,12 +235,19 @@ export interface NSplitButtonItem {
         text-align: left;
         cursor: pointer;
         transition: background 120ms;
+        min-height: var(--n-touch-target, auto);
       }
 
-      .nn-split-mi:hover,
       .nn-split-mi:focus-visible {
         background: rgb(var(--n-ink) / 0.05);
         color: var(--n-text-1);
+      }
+
+      @media (hover: hover) {
+        .nn-split-mi:hover {
+          background: rgb(var(--n-ink) / 0.05);
+          color: var(--n-text-1);
+        }
       }
 
       .nn-split-mi-ico {

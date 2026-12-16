@@ -114,6 +114,13 @@ import type { NSplitterLayout, NSplitterResizeEvent } from './splitter.types.js'
         transition: background-color var(--n-transition-fast);
       }
 
+      /* Larger touch area that does not change the layout. */
+      .n-splitter__gutter::after {
+        content: '';
+        position: absolute;
+        inset: min(0px, calc((100% - var(--n-touch-target, 0px) / 2) / 2));
+      }
+
       .n-splitter--horizontal > .n-splitter__gutter {
         cursor: col-resize;
       }
@@ -122,11 +129,17 @@ import type { NSplitterLayout, NSplitterResizeEvent } from './splitter.types.js'
         cursor: row-resize;
       }
 
-      .n-splitter__gutter:hover,
       .n-splitter__gutter:focus-visible,
       .n-splitter--dragging > .n-splitter__gutter {
         background: color-mix(in srgb, var(--n-color-primary-bright) 55%, transparent);
         outline: none;
+      }
+
+      @media (hover: hover) {
+        .n-splitter__gutter:hover {
+          background: color-mix(in srgb, var(--n-color-primary-bright) 55%, transparent);
+          outline: none;
+        }
       }
 
       .n-splitter__handle {
@@ -147,11 +160,17 @@ import type { NSplitterLayout, NSplitterResizeEvent } from './splitter.types.js'
         height: 3px;
       }
 
-      .n-splitter__gutter:hover .n-splitter__handle,
       .n-splitter__gutter:focus-visible .n-splitter__handle,
       .n-splitter--dragging .n-splitter__handle {
         opacity: 1;
         background: #fff;
+      }
+
+      @media (hover: hover) {
+        .n-splitter__gutter:hover .n-splitter__handle {
+          opacity: 1;
+          background: #fff;
+        }
       }
     `,
   ],

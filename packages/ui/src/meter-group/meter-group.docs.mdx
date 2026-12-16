@@ -1,0 +1,221 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as MeterGroupStories from './meter-group.stories';
+
+<Meta of={MeterGroupStories} />
+
+# Meter Group
+
+`NMeterGroup` splits a total into labeled parts, such as the storage that each type of file uses.
+
+<div className="n-doc-tabs">
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="meter-group-doc-tabs"
+    id="meter-group-doc-tab-features"
+    value="features"
+    aria-label="Features"
+    defaultChecked
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="meter-group-doc-tabs"
+    id="meter-group-doc-tab-api"
+    value="api"
+    aria-label="API"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="meter-group-doc-tabs"
+    id="meter-group-doc-tab-theming"
+    value="theming"
+    aria-label="Theming"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="meter-group-doc-tabs"
+    id="meter-group-doc-tab-playground"
+    value="playground"
+    aria-label="Playground"
+  />
+
+  <div className="n-doc-tabs__list" aria-label="Meter Group documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="meter-group-doc-tab-features">
+      Features
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="meter-group-doc-tab-api">
+      API
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="meter-group-doc-tab-theming">
+      Theming
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="meter-group-doc-tab-playground">
+      Playground
+    </label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NMeterGroup } from '@neuralangular/angular-ui';
+```
+
+### Horizontal
+
+Each item has a `label` and a `value`. Colors are assigned in order when an item has none.
+
+<Canvas of={MeterGroupStories.Horizontal} layout="padded" sourceState="shown" />
+
+### Vertical
+
+Use the vertical layout next to other content.
+
+<Canvas of={MeterGroupStories.Vertical} layout="padded" sourceState="hidden" />
+
+### Behavior and accessibility
+
+- `value` uses the same unit as `max`. The legend shows the percentage of `max` that each part represents.
+- The bar is a `meter` named by `ariaLabel`, and it reports the sum of all parts. The legend gives the details as text.
+- Labels must be unique.
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Inputs and outputs of `NMeterGroup`.
+
+<ArgTypes of={MeterGroupStories} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+### CSS Classes
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Class</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>.n-meter-group</code></td>
+        <td>Root element.</td>
+      </tr>
+      <tr>
+        <td><code>.n-meter-group__track</code></td>
+        <td>Bar.</td>
+      </tr>
+      <tr>
+        <td><code>.n-meter-group__bar</code></td>
+        <td>One part of the bar.</td>
+      </tr>
+      <tr>
+        <td><code>.n-meter-group__labels</code></td>
+        <td>Legend.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+### Design Tokens
+
+Public tokens that the styles read, with the first place where each one is used.
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Token</th>
+        <th>Property</th>
+        <th>Selector</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>--n-font-mono</code></td>
+        <td><code>font-family</code></td>
+        <td><code>.n-meter-group__pct</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-size-12</code></td>
+        <td><code>font-size</code></td>
+        <td><code>.n-meter-group__label-item</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-weight-medium</code></td>
+        <td><code>font-weight</code></td>
+        <td><code>.n-meter-group__name</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-progress-bg</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-meter-group__track</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-radius-full</code></td>
+        <td><code>border-radius</code></td>
+        <td><code>.n-meter-group__track</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-3</code></td>
+        <td><code>gap</code></td>
+        <td><code>.n-meter-group</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-4</code></td>
+        <td><code>gap</code></td>
+        <td><code>.n-meter-group--vertical</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-1</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-meter-group__name</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-2</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-meter-group__label-item</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-3</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-meter-group__pct</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-transition-slow</code></td>
+        <td><code>transition</code></td>
+        <td><code>.n-meter-group__bar</code></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+Change the controls to see the component update.
+
+<Canvas of={MeterGroupStories.Horizontal} layout="padded" sourceState="hidden" />
+<Controls of={MeterGroupStories.Horizontal} />
+
+  </section>
+</div>

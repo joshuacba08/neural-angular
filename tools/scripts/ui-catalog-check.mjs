@@ -28,6 +28,7 @@ const catalogFiles = [
   'components-catalog.ts',
   'data-components-catalog.ts',
   'form-components-catalog.ts',
+  'media-file-utilities-catalog.ts',
 ];
 // codeBad is left out: it shows mistakes on purpose.
 const SNIPPET_KEYS = new Set(['usageCode', 'snippet', 'code', 'codeGood']);

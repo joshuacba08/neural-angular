@@ -1,4 +1,4 @@
-import { AfterContentInit, Component, ContentChildren, QueryList } from '@angular/core';
+import { Component, ContentChildren, QueryList } from '@angular/core';
 
 import { NInputIcon } from './input-icon.directive.js';
 
@@ -46,9 +46,11 @@ import { NInputIcon } from './input-icon.directive.js';
           box-shadow var(--n-transition-fast);
       }
 
-      :host ::ng-deep input:hover:not(:disabled) {
-        background: var(--n-field-bg-hover);
-        border-color: var(--n-field-border-hover);
+      @media (hover: hover) {
+        :host ::ng-deep input:hover:not(:disabled) {
+          background: var(--n-field-bg-hover);
+          border-color: var(--n-field-border-hover);
+        }
       }
 
       :host ::ng-deep input:focus-visible {
@@ -92,7 +94,7 @@ import { NInputIcon } from './input-icon.directive.js';
     `,
   ],
 })
-export class NIconField implements AfterContentInit {
+export class NIconField {
   @ContentChildren(NInputIcon, { descendants: true }) icons!: QueryList<NInputIcon>;
 
   hasPrefix(): boolean {
@@ -101,9 +103,5 @@ export class NIconField implements AfterContentInit {
 
   hasSuffix(): boolean {
     return this.icons ? this.icons.some((icon) => icon.position() === 'suffix') : false;
-  }
-
-  ngAfterContentInit(): void {
-    // Force change detection
   }
 }

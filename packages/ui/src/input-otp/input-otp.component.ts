@@ -14,6 +14,11 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import {
+  injectFieldId,
+  NFieldLabel,
+  NFieldMessage,
+} from '../forms/field-parts.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 
 type NOtpInputLike = {
@@ -36,6 +41,7 @@ type NOtpClipboardEventLike = {
 @Component({
   selector: 'n-input-otp',
   standalone: true,
+  imports: [NFieldLabel, NFieldMessage],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -45,7 +51,18 @@ type NOtpClipboardEventLike = {
   ],
   host: { '(focusout)': 'handleFocusOut($event)' },
   template: `
-    <div class="n-otp" role="group" [attr.aria-label]="ariaLabel()">
+    @if (label(); as text) {
+      <n-field-label [id]="labelId" [label]="text" [required]="required()" />
+    }
+    <div
+      class="n-otp"
+      [class.n-otp--invalid]="!!error()"
+      role="group"
+      [attr.aria-disabled]="isDisabled() ? 'true' : null"
+      [attr.aria-label]="label() ? null : ariaLabel()"
+      [attr.aria-labelledby]="label() ? labelId : null"
+      [attr.aria-describedby]="descriptionId()"
+    >
       @for (cell of cells(); track $index; let i = $index) {
         <input
           #box
@@ -59,6 +76,7 @@ type NOtpClipboardEventLike = {
           [disabled]="isDisabled()"
           [placeholder]="placeholder()"
           [attr.aria-label]="t.digit(i + 1)"
+          [attr.aria-invalid]="error() ? 'true' : null"
           (input)="onInput(i, $event)"
           (keydown)="onKeydown(i, $event)"
           (paste)="onPaste($event)"
@@ -66,6 +84,9 @@ type NOtpClipboardEventLike = {
         />
       }
     </div>
+    @if (descriptionId(); as id) {
+      <n-field-message [id]="id" [hint]="hint()" [error]="error()" />
+    }
   `,
   styles: [
     `
@@ -114,26 +135,44 @@ type NOtpClipboardEventLike = {
         cursor: not-allowed;
         opacity: 0.55;
       }
+
+      .n-otp--invalid .n-otp__box:not(:focus) {
+        border-color: var(--n-color-danger);
+      }
     `,
   ],
 })
 export class NInputOtp implements ControlValueAccessor {
   protected readonly t = injectNeuralMessages();
+  /** Visible label above the field. */
+  readonly label = input<string | undefined>(undefined);
+  /** Help text below the field. */
+  readonly hint = input<string | undefined>(undefined);
+  /** Error message. Replaces the hint and marks the field as invalid. */
+  readonly error = input<string | undefined>(undefined);
   /** Number of discrete code slots. */
   readonly length = input(6, { transform: numberAttribute });
   /** Concatenated OTP string. */
   readonly value = input('');
   /** Disables all OTP slots. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Marks the field as required. Needs `label`. */
+  readonly required = input(false, { transform: booleanAttribute });
   /** Character shown in the empty boxes. */
   readonly placeholder = input('·');
-  /** Accessible name for screen readers. */
+  /** Accessible name for screen readers when there is no `label`. */
   readonly ariaLabel = input(this.t.oneTimeCode);
   /** Emitted with the new value when the user changes it. */
   readonly valueChange = output<string>();
   /** Emitted with the code when every box is filled. */
   readonly completed = output<string>();
 
+  private readonly fieldId = injectFieldId('otp');
+  protected readonly labelId = `${this.fieldId}-label`;
+  private readonly messageId = `${this.fieldId}-message`;
+  protected readonly descriptionId = computed(() =>
+    this.error() || this.hint() ? this.messageId : null,
+  );
   private readonly boxes = viewChildren<ElementRef<NOtpInputLike>>('box');
   private readonly edits = signal<string[]>([]);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

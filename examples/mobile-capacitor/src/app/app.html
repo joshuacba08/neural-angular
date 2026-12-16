@@ -1,35 +1,41 @@
-<header class="app-bar">
-  <n-button
-    variant="ghost"
-    size="lg"
-    iconOnly
-    ariaLabel="Open menu"
-    (click)="menuOpen.set(true)"
-  >
-    <n-icon name="more-horizontal" />
-  </n-button>
-  <h1 class="app-bar__title">{{ title() }}</h1>
-</header>
+<n-app-bar [title]="title()">
+  <div nAppBarStart>
+    <n-button
+      variant="ghost"
+      iconOnly
+      ariaLabel="Open menu"
+      (click)="menuOpen.set(true)"
+    >
+      <n-icon name="more-horizontal" />
+    </n-button>
+  </div>
+  <div nAppBarEnd>
+    <n-button
+      variant="ghost"
+      iconOnly
+      ariaLabel="Settings"
+      (click)="settingsOpen.set(true)"
+    >
+      <n-icon name="settings" />
+    </n-button>
+  </div>
+</n-app-bar>
 
 <main class="app-content">
   <router-outlet />
 </main>
 
 @if (!native.keyboardOpen()) {
-<nav class="app-tabs" aria-label="Main">
+<n-bottom-nav>
   @for (tab of tabs; track tab.path) {
-  <button
-    type="button"
-    class="app-tab"
-    [class.app-tab--active]="url() === tab.path"
-    [attr.aria-current]="url() === tab.path ? 'page' : null"
-    (click)="go(tab.path)"
-  >
-    <n-icon [name]="tab.icon" />
-    <span>{{ tab.label }}</span>
-  </button>
+  <n-bottom-nav-item
+    [icon]="tab.icon"
+    [label]="tab.label"
+    [active]="url() === tab.path"
+    (itemClick)="go(tab.path)"
+  />
   }
-</nav>
+</n-bottom-nav>
 }
 
 <n-drawer
@@ -37,7 +43,6 @@
   position="left"
   size="sm"
   header="Neural Mobile"
-  panelClass="app-nav-drawer"
 >
   <div class="app-menu">
     @for (tab of tabs; track tab.path) {
@@ -48,14 +53,20 @@
       (itemClick)="go(tab.path)"
     />
     }
-    <div class="app-menu__row">
-      <span id="light-theme-label">Light theme</span>
-      <n-switch
-        ariaLabelledby="light-theme-label"
-        [checked]="isLight()"
-        (checkedChange)="setLight($event)"
-      />
-    </div>
-    <p class="app-menu__platform">Running on {{ native.platform }}</p>
   </div>
 </n-drawer>
+
+<n-bottom-sheet
+  [(visible)]="settingsOpen"
+  header="Settings"
+  [description]="'Running on ' + native.platform"
+>
+  <div class="app-setting">
+    <span id="light-theme-label">Light theme</span>
+    <n-switch
+      ariaLabelledby="light-theme-label"
+      [checked]="isLight()"
+      (checkedChange)="setLight($event)"
+    />
+  </div>
+</n-bottom-sheet>

@@ -26,6 +26,7 @@
       "executor": "nx:run-commands",
       "options": {
         "commands": [
+          "eslint packages/ui/src",
           "node tools/scripts/ssr-audit.mjs",
           "node tools/scripts/ui-text-audit.mjs",
           "node tools/scripts/ui-manifest.mjs --check"
@@ -36,6 +37,8 @@
       "inputs": [
         "default",
         "{workspaceRoot}/docs/architecture/ssr-compatibility-matrix.md",
+        "{workspaceRoot}/eslint.config.mjs",
+        "{workspaceRoot}/eslint-suppressions.json",
         "{workspaceRoot}/tools/scripts/**/*"
       ],
       "outputs": []

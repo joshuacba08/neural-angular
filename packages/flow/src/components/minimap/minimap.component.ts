@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import {
   getNodeDimensions,
+  getShapeGeometry,
   type NFlowNode,
   type NFlowPanelPosition,
   type NFlowRect,
@@ -41,16 +42,26 @@ import { NFlowStore } from '../../store/flow.store.js';
       [attr.viewBox]="viewBox()"
     >
       @for (item of nodeRects(); track item.id) {
-        <rect
-          class="nf-minimap__node"
-          [class.nf-minimap__node--selected]="item.selected"
-          [attr.x]="item.x"
-          [attr.y]="item.y"
-          [attr.width]="item.width"
-          [attr.height]="item.height"
-          [attr.rx]="nodeBorderRadius()"
-          [attr.fill]="item.fill"
-        />
+        @if (item.path) {
+          <path
+            class="nf-minimap__node"
+            [class.nf-minimap__node--selected]="item.selected"
+            [attr.transform]="'translate(' + item.x + ' ' + item.y + ')'"
+            [attr.d]="item.path"
+            [attr.fill]="item.fill"
+          />
+        } @else {
+          <rect
+            class="nf-minimap__node"
+            [class.nf-minimap__node--selected]="item.selected"
+            [attr.x]="item.x"
+            [attr.y]="item.y"
+            [attr.width]="item.width"
+            [attr.height]="item.height"
+            [attr.rx]="nodeBorderRadius()"
+            [attr.fill]="item.fill"
+          />
+        }
       }
 
       @if (viewportRect(); as vp) {
@@ -94,7 +105,10 @@ export class NFlowMiniMapComponent {
     return this.store.visibleNodes().map((node) => {
       const abs = absMap.get(node.id) ?? node.position;
       const dims = getNodeDimensions(node, measured);
+      const geometry =
+        node.type === 'shape' ? getShapeGeometry(node, dims) : undefined;
       return {
+        path: geometry?.path,
         id: node.id,
         x: abs.x,
         y: abs.y,
@@ -103,11 +117,13 @@ export class NFlowMiniMapComponent {
         selected: Boolean(node.selected),
         fill: colorFn
           ? colorFn(node)
-          : node.type === 'group'
-            ? 'rgba(138, 180, 248, 0.12)'
-            : node.selected
-              ? 'var(--nf-minimap-node-selected, #669df6)'
-              : 'var(--nf-minimap-node, rgba(138, 180, 248, 0.34))',
+          : geometry
+            ? geometry.color
+            : node.type === 'group'
+              ? 'rgba(138, 180, 248, 0.12)'
+              : node.selected
+                ? 'var(--nf-minimap-node-selected, #669df6)'
+                : 'var(--nf-minimap-node, rgba(138, 180, 248, 0.34))',
       };
     });
   });
@@ -133,7 +149,8 @@ export class NFlowMiniMapComponent {
     let minX = nodesBounds.width > 0 ? nodesBounds.x : 0;
     let minY = nodesBounds.height > 0 ? nodesBounds.y : 0;
     let maxX = nodesBounds.width > 0 ? nodesBounds.x + nodesBounds.width : 800;
-    let maxY = nodesBounds.height > 0 ? nodesBounds.y + nodesBounds.height : 500;
+    let maxY =
+      nodesBounds.height > 0 ? nodesBounds.y + nodesBounds.height : 500;
 
     if (vp) {
       minX = Math.min(minX, vp.x);

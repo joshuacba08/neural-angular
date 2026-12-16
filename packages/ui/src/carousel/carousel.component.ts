@@ -15,20 +15,30 @@ import {
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type {
   NCarouselPageEvent,
   NCarouselResponsiveOption,
 } from './carousel.types.js';
 
+/**
+ * Template for each slide of an `n-carousel`. Receives the item and its
+ * `index`.
+ */
 @Directive({
   selector: '[nCarouselItem]',
   standalone: true,
 })
 export class NCarouselItemTemplate {
-  constructor(public readonly templateRef: TemplateRef<any>) {}
+  /** The template itself. */
+  readonly templateRef = inject<TemplateRef<any>>(TemplateRef);
 }
 
+/**
+ * Shows a list of items as slides, with buttons, indicators, arrow keys, swipe
+ * and optional autoplay.
+ */
 @Component({
   selector: 'n-carousel',
   standalone: true,
@@ -38,7 +48,7 @@ export class NCarouselItemTemplate {
       class="n-carousel"
       [class.n-carousel--vertical]="orientation() === 'vertical'"
       role="region"
-      aria-roledescription="carousel"
+      [attr.aria-roledescription]="t.carouselRole"
       [attr.aria-label]="ariaLabel()"
       tabindex="0"
       (mouseenter)="paused.set(true)"
@@ -52,7 +62,7 @@ export class NCarouselItemTemplate {
           <button
             type="button"
             class="n-carousel__nav n-carousel__nav--prev"
-            aria-label="Previous slide"
+            [attr.aria-label]="t.previousSlide"
             [disabled]="!circular() && page() <= 0"
             (click)="prev()"
           >
@@ -78,8 +88,8 @@ export class NCarouselItemTemplate {
               <div
                 class="n-carousel__slide"
                 role="group"
-                aria-roledescription="slide"
-                [attr.aria-label]="'Slide ' + ($index + 1) + ' of ' + value().length"
+                [attr.aria-roledescription]="t.slideRole"
+                [attr.aria-label]="t.slideOf($index + 1, value().length)"
               >
                 @if (itemTemplate) {
                   <ng-container
@@ -97,7 +107,7 @@ export class NCarouselItemTemplate {
           <button
             type="button"
             class="n-carousel__nav n-carousel__nav--next"
-            aria-label="Next slide"
+            [attr.aria-label]="t.nextSlide"
             [disabled]="!circular() && page() >= pageCount() - 1"
             (click)="next()"
           >
@@ -112,7 +122,7 @@ export class NCarouselItemTemplate {
 
       @if (showIndicators() && pageCount() > 1) {
         <div class="n-carousel__footer">
-          <div class="n-carousel__indicators" role="tablist" aria-label="Choose a slide">
+          <div class="n-carousel__indicators" role="tablist" [attr.aria-label]="t.chooseSlide">
             @for (idx of indicatorIndices(); track idx) {
               <button
                 type="button"
@@ -120,7 +130,7 @@ export class NCarouselItemTemplate {
                 class="n-carousel__dot"
                 [class.n-carousel__dot--active]="idx === page()"
                 [attr.aria-selected]="idx === page()"
-                [attr.aria-label]="'Go to page ' + (idx + 1)"
+                [attr.aria-label]="t.goToPage(idx + 1)"
                 (click)="goToPage(idx)"
               ></button>
             }
@@ -130,7 +140,7 @@ export class NCarouselItemTemplate {
             <span class="n-carousel__counter">
               {{ page() + 1 }} / {{ pageCount() }}
               @if (autoplayInterval() > 0 && paused()) {
-                · paused
+                · {{ t.paused }}
               }
             </span>
           }
@@ -224,12 +234,16 @@ export class NCarouselItemTemplate {
         cursor: pointer;
         flex-shrink: 0;
         transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+        min-width: var(--n-touch-target, auto);
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-carousel__nav:hover:not(:disabled) {
-        background: rgba(123, 92, 246, 0.16);
-        border-color: var(--n-color-primary);
-        color: var(--n-text-1);
+      @media (hover: hover) {
+        .n-carousel__nav:hover:not(:disabled) {
+          background: rgba(123, 92, 246, 0.16);
+          border-color: var(--n-color-primary);
+          color: var(--n-text-1);
+        }
       }
 
       .n-carousel__nav:disabled {
@@ -284,22 +298,39 @@ export class NCarouselItemTemplate {
   ],
 })
 export class NCarousel<T = any> {
+  protected readonly t = injectNeuralMessages();
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
 
+  /** Items to show, one per slide. */
   readonly value = input<ReadonlyArray<T>>([]);
+  /** Number of slides visible at once. */
   readonly numVisible = input(3);
+  /** Number of slides to move per page. */
   readonly numScroll = input(1);
+  /** Continues from the last page to the first, and the other way round. */
   readonly circular = input(false);
+  /** Direction in which the slides move. */
   readonly orientation = input<'horizontal' | 'vertical'>('horizontal');
+  /**
+   * Milliseconds between automatic page changes. `0` turns autoplay off. Read
+   * once, after the first render.
+   */
   readonly autoplayInterval = input(0);
+  /** Shows the previous and next buttons. */
   readonly showNavigators = input(true);
+  /** Shows a button for each page. */
   readonly showIndicators = input(true);
+  /** Shows the current page number next to the indicators. */
   readonly showProgress = input(false);
+  /** Reserved for settings per breakpoint. It has no effect yet. */
   readonly responsiveOptions = input<NCarouselResponsiveOption[]>([]);
-  readonly ariaLabel = input('Content carousel');
+  /** Accessible name of the carousel. */
+  readonly ariaLabel = input(this.t.carousel);
 
+  /** Index of the current page. */
   readonly page = model(0);
+  /** Emitted with the page and the number of pages when the page changes. */
   readonly slideChange = output<NCarouselPageEvent>();
 
   @ContentChild(NCarouselItemTemplate) itemTemplate?: NCarouselItemTemplate;

@@ -6,7 +6,7 @@ import * as DatePickerStories from './datepicker.stories';
 
 # DatePicker
 
-`NDatePicker` is an accessible WAI-ARIA calendar grid supporting single-date and date-range selection, full keyboard navigation (Arrows, Home/End, PageUp/PageDown, Shift+PageUp/PageDown), screen-reader status announcements, and `ControlValueAccessor`.
+`NDatePicker` selects a date or a range, either in a calendar that is always visible or in a field that opens it. It supports full keyboard navigation (Arrows, Home/End, PageUp/PageDown, Shift+PageUp/PageDown), screen-reader status announcements, and `ControlValueAccessor`.
 
 <div className="n-doc-tabs">
   <input className="n-doc-tabs__input" type="radio" name="datepicker-doc-tabs" id="datepicker-doc-tab-features" value="features" aria-label="Features" defaultChecked />
@@ -40,6 +40,27 @@ import { NDatePicker } from '@neuralangular/angular-ui';
 Set `selectionMode="range"` for start/end date interval picking.
 
 <Canvas of={DatePickerStories.DateRange} layout="centered" sourceState="hidden" />
+
+### Field That Opens the Calendar
+
+Set `display="popup"` to show a field with a `placeholder`. The calendar closes when the user selects a date, or both dates of a range. A button empties the field, except in required fields or with `[clearable]="false"`.
+
+<Canvas of={DatePickerStories.PopupField} layout="centered" sourceState="shown" />
+
+### Limits and Blocked Days
+
+`min` and `max` limit the days and months that the user can reach. `disabledDates` blocks other days: pass a list of dates, or a function that returns `true` for the blocked ones.
+
+<Canvas of={DatePickerStories.LimitsAndBlockedDays} layout="centered" sourceState="shown" />
+
+### Behavior and Accessibility
+
+- `min`, `max`, and the list of `disabledDates` compare whole days and ignore the time.
+- A function in `disabledDates` runs for every visible day, so keep it fast.
+- Blocked days can still receive focus, so a screen reader user can find out that they are not available. Days outside the limits cannot.
+- A range cannot start or end on a blocked day, but it can contain one.
+- The limits only apply to what the user selects. If your form can receive dates from elsewhere, validate them there.
+- In the field, the down and up arrows open the calendar. Escape closes it and returns focus to the field.
 
   </section>
 

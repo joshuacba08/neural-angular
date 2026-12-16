@@ -89,8 +89,10 @@ import { NSpeedDialItem } from './speed-dial-item.component.js';
         box-sizing: border-box;
       }
 
-      .n-speed-dial__btn:hover {
-        transform: scale(1.08);
+      @media (hover: hover) {
+        .n-speed-dial__btn:hover {
+          transform: scale(1.08);
+        }
       }
 
       .n-speed-dial__btn--primary {
@@ -110,8 +112,10 @@ import { NSpeedDialItem } from './speed-dial-item.component.js';
         color: var(--n-text-1);
       }
 
-      .n-speed-dial__btn--secondary:hover {
-        background: rgb(var(--n-ink) / 0.12);
+      @media (hover: hover) {
+        .n-speed-dial__btn--secondary:hover {
+          background: rgb(var(--n-ink) / 0.12);
+        }
       }
 
       /* Actions container - Linear layout */

@@ -4,6 +4,7 @@ import { NVoiceOrb } from './voice-orb.component.js';
 
 const meta: Meta<NVoiceOrb> = {
   title: 'AI/Voice Orb',
+  tags: ['!autodocs'],
   component: NVoiceOrb,
   decorators: [moduleMetadata({ imports: [NVoiceOrb] })],
   args: { state: 'listening', label: 'Listening' },

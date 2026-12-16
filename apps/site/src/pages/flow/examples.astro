@@ -58,7 +58,7 @@ const { nodes, edges } = generateStressGraph(5000);
 // [canvasEdgeLayer]="true"`;
 
 const playgroundCmd = `pnpm exec nx run playground:serve
-# Open the "Neural Flow (0.6.0)" tab and pick "Approval Subflow" to extract, reuse x2 & undo in 1 step`;
+# Open Neural Flow → Aprobación visual to edit the decision and save both branches.`;
 ---
 
 <DocPageLayout
@@ -116,7 +116,7 @@ const playgroundCmd = `pnpm exec nx run playground:serve
   <section class="doc-section" id="local-playground">
     <h2>Run Live in Interactive Playground</h2>
     <p>
-      Launch all 4 interactive examples directly in your browser inside the{' '}
+      Launch all nine interactive examples directly in your browser inside the{' '}
       <a href="/playground?track=neural-flow"><strong>Neural IDE Playground</strong></a>:
     </p>
     <ul class="doc-list">
@@ -126,6 +126,9 @@ const playgroundCmd = `pnpm exec nx run playground:serve
       <li><a href="/playground?track=neural-flow&step=3">Example 4 — Execution Replay, Payload Inspector &amp; Visual Diff</a></li>
       <li><a href="/playground?track=neural-flow&step=4">Example 5 — Quick-Add Palette, Multiplayer Collab &amp; Mermaid/SVG Export</a></li>
       <li><a href="/playground?track=neural-flow&step=5">Example 6 — Extract Approval Subflow, Reuse &times;2 &amp; 1-Step Undo</a></li>
+      <li><a href="/playground?track=neural-flow&step=6">Example 7 — Shapes, avatars and branching decisions</a></li>
+      <li><a href="/playground?track=neural-flow&step=7">Example 8 — Triggers, Field Mapping &amp; Order &rarr; CRM Deduplication</a></li>
+      <li><a href="/playground?track=neural-flow&step=8">Example 9 — Executable Code Nodes, Fixture Tests &amp; Version Pinning</a></li>
     </ul>
     <p>
       You can also run the full Angular 22 monorepo cockpit locally to test all 6 path types (including A* smart

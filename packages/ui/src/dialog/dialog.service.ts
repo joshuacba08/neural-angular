@@ -3,6 +3,7 @@ import { Overlay, type GlobalPositionStrategy } from '@angular/cdk/overlay';
 import { ComponentPortal, type ComponentType } from '@angular/cdk/portal';
 
 import { normalizePanelClass } from '../overlay/overlay-utils.js';
+import { safeAreaGap } from '../overlay/safe-area.js';
 import { N_DIALOG_CONTAINER_DATA, N_DIALOG_DATA } from './dialog.tokens.js';
 import { NDialogComponent } from './dialog.component.js';
 import { NDialogRef } from './dialog-ref.js';
@@ -17,25 +18,24 @@ export function resolveDialogPositionStrategy(
   position: NDialogPosition,
 ): GlobalPositionStrategy {
   const strategy = overlay.position().global();
-  const gap = '24px';
 
   switch (position) {
     case 'top':
-      return strategy.top(gap).centerHorizontally();
+      return strategy.top(safeAreaGap('top', 24)).centerHorizontally();
     case 'bottom':
-      return strategy.bottom(gap).centerHorizontally();
+      return strategy.bottom(safeAreaGap('bottom', 24)).centerHorizontally();
     case 'left':
-      return strategy.left(gap).centerVertically();
+      return strategy.left(safeAreaGap('left', 24)).centerVertically();
     case 'right':
-      return strategy.right(gap).centerVertically();
+      return strategy.right(safeAreaGap('right', 24)).centerVertically();
     case 'topleft':
-      return strategy.top(gap).left(gap);
+      return strategy.top(safeAreaGap('top', 24)).left(safeAreaGap('left', 24));
     case 'topright':
-      return strategy.top(gap).right(gap);
+      return strategy.top(safeAreaGap('top', 24)).right(safeAreaGap('right', 24));
     case 'bottomleft':
-      return strategy.bottom(gap).left(gap);
+      return strategy.bottom(safeAreaGap('bottom', 24)).left(safeAreaGap('left', 24));
     case 'bottomright':
-      return strategy.bottom(gap).right(gap);
+      return strategy.bottom(safeAreaGap('bottom', 24)).right(safeAreaGap('right', 24));
     default:
       return strategy.centerHorizontally().centerVertically();
   }

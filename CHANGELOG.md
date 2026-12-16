@@ -6,6 +6,8 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 
 ### Added
 
+- **Angular Flow 0.6.5** adds editable rectangle, circle, diamond and hexagon nodes with named ports, avatars, thumbnails, projected actions and shared minimap and SVG geometry. The approval example supports undo, redo and local save and restore.
+
 - **Angular Flow:** The npm package now includes the documented API at `@neuralangular/angular-flow/ai/manifest.json`. MCP reads the installed version, including Quick Add and the presence layer.
 
 - **Angular UI:** Added layout components `NDivider`, `NFieldset`, `NPanel`, `NScrollArea`, and `NSplitter`.
@@ -24,7 +26,13 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - **Angular UI:** `NTable` supports virtual scrolling with `virtualScroll`, `scrollHeight`, and `virtualRowHeight`, and has an `ariaLabel` input. Rows need a fixed height, and expandable tables are not supported.
 - **Angular UI:** `NTable`, `NTableColumn`, and `NTemplate` accept the row type, so formatters and cell templates can be type-checked.
 - **Angular UI:** Added `firstDayOfWeek` to `NDatePicker`.
+- **Angular UI:** `NDatePicker` can be a field that opens the calendar, with `display="popup"`, `placeholder`, and `clearable`. `min`, `max`, and `disabledDates` limit the days that the user can select.
+- **Angular UI:** Form controls share the same `label`, `hint`, `error`, `required`, and `disabled` inputs. 14 controls gained `error` and `hint`, and `NAutoComplete`, `NColorPicker`, `NDatePicker`, `NKnob`, `NListbox`, `NMultiSelect`, `NSelectButton`, and `NToggleButton` gained `disabled`. `NSlider` and `NKnob` have no `required` input, and `NToggleButton` only has `disabled`.
+- **Angular UI:** Added a visible `label` to `NSwitch`, `NRating`, `NInputOtp`, `NSelectButton`, `NFileUpload`, and `NColorPicker`.
 - **Angular UI:** Added `@neuralangular/angular-ui/ai/manifest.json`, a machine-readable description of every component, directive, service and type in the package, for editors and AI tools.
+- **Angular UI:** Added safe area support for phones with a notch or system bars. Dialogs, drawers, toasts, the gallery lightbox, and `NScrollTop` stay clear of them, and `--n-safe-top`, `--n-safe-right`, `--n-safe-bottom`, and `--n-safe-left` are available for app layouts.
+- **Angular UI:** Added an optional touch density. The class `n-density-touch` on `html`, or the `--n-touch-target` token, raises small controls to 44 pixels. Without it, controls keep their size.
+- **Angular UI:** Added `NAppBar`, `NBottomNav`, and `NBottomSheet` for mobile screens. They leave room for notches and system bars. `NBottomSheet` can be dragged down to close it, and `NBottomSheetService` opens one from code. These three components are experimental.
 - **MCP:** Added `@neuralangular/mcp`, a server that gives AI agents the API of the Neural Angular packages installed in a project. It can search components, describe their API, give complete recipes, and check templates and Flow graphs.
 
 ### Improved
@@ -46,16 +54,30 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - **Angular UI:** `NCommandPalette` announces its options and the active option to screen readers.
 - **Angular UI:** Secondary and muted text, badges, and the danger button have more contrast. The `--n-text-2` and `--n-text-3` tokens are lighter, so apps that use them will look slightly different.
 - **Angular UI:** CI and the release workflow check every Storybook story against WCAG 2.1 A and AA with axe, in the dark and light themes. The release workflow also runs the package and browser tests before publishing.
+- **Angular UI:** `NAccordion`, `NChat`, `NMultiSelect`, `NPromptInput`, and 21 more components and directives have a full documentation page in Storybook, with behavior, keyboard, accessibility, and theming notes.
+- **Angular UI:** The release checks run ESLint with the Angular and accessibility rules. The consumer test uses every public component, renders the app on the server, and fails on any hydration error.
+- **Angular UI:** `NKnob` can be dragged with a finger. `NKnob` and `NSplitView` no longer scroll the page while they are dragged.
+- **Angular UI:** Hover styles apply only on devices that can hover, so controls do not stay highlighted after a tap.
+- **Angular UI:** Full-height overlays use `dvh`, so the browser bars on phones do not cover their content.
+- **Angular UI:** Required fields show an asterisk next to their label. If your labels already end in one, remove it.
+- **Angular UI:** `NRadioGroup` uses the `radiogroup` role instead of `group`, so screen readers can announce it as required or invalid. Tests that look for the `group` role need the new one.
+- **Angular UI:** `NSlider` shows a focus ring when it is used with the keyboard.
+- **Angular UI:** `NFileUpload` is marked as touched when the user leaves it, also without choosing a file.
+- **Angular UI:** `NPaginator` wraps its buttons on narrow screens instead of overflowing.
+- A manual run of the UI, SSR, or Adapters release workflow no longer publishes by default. Set `dry_run` to `false` to publish. Release tags still publish.
 
 ### Changed
 
 - **Angular UI:** `NRating` exposes its stars as a group of toggle buttons instead of a slider that could not receive focus. Tests that look for the `slider` role need the `group` role.
 - **Angular UI:** `NVoiceOrb` shows its states in English by default, like the other components. They were in Spanish.
 - **Angular UI:** `NPopoverComponent` moves focus into its content when it opens and returns it to the trigger when it closes.
+- **Angular UI:** `nPopover` reports whether its panel is open, moves focus into the panel, and returns it to the trigger when it closes. With the `hover` or `focus` trigger, the panel describes the trigger instead.
+- **Angular UI:** `NStepper` is a list that marks the active step with `aria-current="step"`. It used tab roles, but its steps could not be selected. Tests that look for the `tab` or `tabpanel` roles need `listitem` and `group`.
 
 ### Fixed
 
 - **Angular UI:** The `NTable` pagination text uses “items” instead of the hardcoded “jobs”.
+- **Angular UI:** `NDatePicker` shows the month of its `value` when it is used without Angular forms. It always started in the current month.
 - **Angular UI:** `NAlert` with the `warning` variant no longer throws because of an unregistered icon. It uses the same icon as `NMessage` and `NToast`.
 - **Angular UI:** `NTable` sorts numbers and dates by value. Negative numbers and `Date` values were sorted as text.
 - **Angular UI:** `NTable` headers follow the `align` value of their column.
@@ -63,6 +85,13 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - **Angular UI:** Content of a collapsed `NPanel` or `NFieldset` and the actions of a closed `NSpeedDial` can no longer receive focus.
 - **Angular UI:** `NOrgChart` nodes can be selected with the keyboard, and `NInplace` keeps focus when it opens and closes.
 - **Angular UI:** `NSplitButton` emits `click` once when the main action is pressed. Before, the handler ran twice.
+- **Angular UI:** `nTooltip` describes its trigger for screen readers again, also on an `n-button`, and keeps the `aria-describedby` that the app sets.
+- **Angular UI:** The content of a closed `NAccordion` section can no longer receive focus, and sections taller than 400px are no longer cut off.
+- **Angular UI:** `NInput`, `NPassword`, and `NTextarea` no longer show “undefined” when they have no placeholder.
+- **Angular UI:** `NMeterGroup` shows the percentage of `max` that each part represents. Before, it showed the value followed by a percent sign.
+- **Angular UI:** `NChatMessage` shows `Date` timestamps as a time in the format of `LOCALE_ID` instead of an ISO string.
+- **Angular UI:** Dialogs, drawers, popovers, and popup menus open again after the browser history closed them, and emit their close event. A confirmation closed this way is rejected with the reason `dismiss`.
+- **Angular UI:** The default texts of `NPickList` and `NTree` follow `provideNeuralMessages()`.
 - Added the MIT license file to the repository and to the UI, SSR, and Adapters packages.
 - Updated the UI, SSR, and Adapters release workflows to authenticate to npm with GitHub OIDC through Trusted Publishing.
 

@@ -53,6 +53,9 @@ import {
       <n-input
         label="Application Name"
         placeholder="neural-storefront"
+        hint="Shown in your dashboard."
+        required
+        [error]="nameError()"
         formControlName="name"
       />
 
@@ -67,7 +70,7 @@ import {
         formControlName="strict"
       />
 
-      <n-switch formControlName="incrementalHydration" />
+      <n-switch label="Incremental hydration" formControlName="incrementalHydration" />
 
       <n-button variant="primary" type="submit" [disabled]="form.invalid">
         Save settings
@@ -92,6 +95,11 @@ export class RuntimeFormComponent {
     incrementalHydration: new FormControl(true, { nonNullable: true }),
   });
 
+  nameError(): string | undefined {
+    const name = this.form.controls.name;
+    return name.touched && name.invalid ? 'Enter a name.' : undefined;
+  }
+
   submit(): void {
     if (this.form.valid) {
       console.log(this.form.getRawValue());
@@ -99,6 +107,49 @@ export class RuntimeFormComponent {
   }
 }
 ```
+
+## Label, Hint, Error and Required
+
+Form controls share the same inputs, so every field of a form can look and behave alike:
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Input</th>
+        <th>Effect</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>label</code></td>
+        <td>Visible name of the field, also read by screen readers.</td>
+      </tr>
+      <tr>
+        <td><code>hint</code></td>
+        <td>Help text below the field.</td>
+      </tr>
+      <tr>
+        <td><code>error</code></td>
+        <td>Replaces the hint and marks the field as invalid. Pass <code>undefined</code> when there is no error.</td>
+      </tr>
+      <tr>
+        <td><code>required</code></td>
+        <td>Adds an asterisk to the label and announces the field as required.</td>
+      </tr>
+      <tr>
+        <td><code>disabled</code></td>
+        <td>Prevents interaction. With Reactive Forms, use <code>control.disable()</code> instead.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+- The controls do not show validation errors by themselves: your form decides when to pass `error` and with which text.
+- In Angular forms, the `required` attribute also adds the `Validators.required` rule. An unchecked `NCheckbox` or `NSwitch` passes that rule, so use `Validators.requiredTrue` when the user must accept something.
+- `NSlider` and `NKnob` always have a value, so they have no `required` input. `NToggleButton` is a button and only has `disabled`.
+
+See every control in each state in **Forms / Field states**.
 
 ## Supported Controls (`ControlValueAccessor`)
 

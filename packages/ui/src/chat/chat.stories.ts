@@ -26,6 +26,7 @@ const MESSAGES: NAIMessage[] = [
 
 const meta: Meta<NChat> = {
   title: 'AI/Chat',
+  tags: ['!autodocs'],
   component: NChat,
   decorators: [moduleMetadata({ imports: [NChat] })],
   args: { messages: MESSAGES },
@@ -68,3 +69,5 @@ export const Empty: Story = {
     `,
   }),
 };
+
+export const Playground: Story = {};

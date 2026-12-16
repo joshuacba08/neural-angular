@@ -264,11 +264,14 @@ import type { NImageCompareBeforeMode, NImageCompareOrientation } from './image-
         font-family: var(--n-font-mono);
         font-size: 11px;
         cursor: pointer;
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-ic-snap:hover {
-        background: rgba(123, 92, 246, 0.34);
-        color: #fff;
+      @media (hover: hover) {
+        .n-ic-snap:hover {
+          background: rgba(123, 92, 246, 0.34);
+          color: #fff;
+        }
       }
 
       .n-ic-pct {

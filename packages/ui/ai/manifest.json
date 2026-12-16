@@ -265,6 +265,7 @@
         "--n-space-2",
         "--n-text-1",
         "--n-text-3",
+        "--n-touch-target",
         "--n-transition-base",
         "--n-transition-fast"
       ]
@@ -335,7 +336,8 @@
         "--n-font-size-13",
         "--n-font-weight-semibold",
         "--n-radius-full",
-        "--n-text-1"
+        "--n-text-1",
+        "--n-touch-target"
       ]
     },
     {
@@ -410,6 +412,97 @@
       ]
     },
     {
+      "name": "NAppBar",
+      "kind": "component",
+      "selector": "n-app-bar",
+      "description": "Top bar of a mobile screen, with its title, a back button and actions. It stays on one row and leaves room for the status bar.",
+      "source": "src/app-bar/app-bar.component.ts",
+      "inputs": [
+        {
+          "name": "title",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Title of the screen. A long title is cut with an ellipsis."
+        },
+        {
+          "name": "headingLevel",
+          "type": "number",
+          "default": "1",
+          "transform": "numberAttribute",
+          "description": "Heading level of the title for screen readers."
+        },
+        {
+          "name": "align",
+          "type": "NAppBarAlign",
+          "values": [
+            "start",
+            "center"
+          ],
+          "default": "'start'",
+          "description": "Whether the title follows the start area or sits in the middle."
+        },
+        {
+          "name": "showBack",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Shows a back button before the start area."
+        },
+        {
+          "name": "backLabel",
+          "type": "string",
+          "default": "'Go back'",
+          "description": "Accessible name of the back button."
+        },
+        {
+          "name": "bordered",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Draws a line below the bar."
+        },
+        {
+          "name": "sticky",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Keeps the bar at the top of its scroll container."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "back",
+          "type": "void",
+          "description": "Emitted when the back button is pressed."
+        }
+      ],
+      "slots": [
+        "[nAppBarStart]",
+        "[nAppBarEnd]",
+        "*"
+      ],
+      "tokens": [
+        "--n-app-bar-height",
+        "--n-border-1",
+        "--n-color-primary-bright",
+        "--n-font-display",
+        "--n-font-size-18",
+        "--n-font-weight-semibold",
+        "--n-ink",
+        "--n-radius-full",
+        "--n-safe-left",
+        "--n-safe-right",
+        "--n-safe-top",
+        "--n-space-1",
+        "--n-space-2",
+        "--n-surface-1",
+        "--n-text-1",
+        "--n-touch-target",
+        "--n-transition-fast",
+        "--n-z-sticky"
+      ]
+    },
+    {
       "name": "NAutoComplete",
       "kind": "component",
       "selector": "n-autocomplete",
@@ -422,6 +515,18 @@
           "type": "string",
           "default": "''",
           "description": "Accessible visible field label."
+        },
+        {
+          "name": "hint",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Help text below the field."
+        },
+        {
+          "name": "error",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Error message. Replaces the hint and marks the field as invalid."
         },
         {
           "name": "placeholder",
@@ -440,6 +545,20 @@
           "type": "string | undefined",
           "default": "undefined",
           "description": "Object property name used for label extraction."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Prevents interaction."
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Marks the field as required. Validation stays in your form."
         },
         {
           "name": "value",
@@ -462,6 +581,8 @@
         }
       ],
       "tokens": [
+        "--n-color-danger",
+        "--n-color-danger-alpha-10",
         "--n-color-primary-bright",
         "--n-elevation-3",
         "--n-field-bg",
@@ -480,6 +601,7 @@
         "--n-text-1",
         "--n-text-2",
         "--n-text-3",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -786,7 +908,7 @@
           "name": "nBind",
           "type": "NBindValue",
           "default": "undefined",
-          "description": "Declarative map of attrs, class, style, and on event listeners."
+          "description": "Attributes by name, with `class` as a string and `style` as an object."
         }
       ],
       "outputs": []
@@ -848,6 +970,219 @@
       ]
     },
     {
+      "name": "NBottomNav",
+      "kind": "component",
+      "selector": "n-bottom-nav",
+      "description": "Bar at the bottom of a mobile app to move between its three to five main screens. It leaves room for the system navigation bar.",
+      "source": "src/bottom-nav/bottom-nav.component.ts",
+      "inputs": [
+        {
+          "name": "fixed",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Keeps the bar at the bottom of the screen while the page scrolls."
+        },
+        {
+          "name": "bordered",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Draws a line above the bar."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string",
+          "default": "'Main navigation'",
+          "description": "Accessible name of the navigation."
+        }
+      ],
+      "outputs": [],
+      "slots": [
+        "*"
+      ],
+      "tokens": [
+        "--n-border-1",
+        "--n-bottom-nav-height",
+        "--n-color-danger",
+        "--n-color-primary-alpha-10",
+        "--n-color-primary-bright",
+        "--n-font-size-10",
+        "--n-font-size-12",
+        "--n-font-weight-medium",
+        "--n-font-weight-semibold",
+        "--n-radius-full",
+        "--n-safe-bottom",
+        "--n-safe-left",
+        "--n-safe-right",
+        "--n-space-1",
+        "--n-surface-1",
+        "--n-text-1",
+        "--n-text-2",
+        "--n-transition-fast",
+        "--n-z-sticky"
+      ]
+    },
+    {
+      "name": "NBottomNavItem",
+      "kind": "component",
+      "selector": "n-bottom-nav-item",
+      "description": "Link or button of an `n-bottom-nav`.",
+      "source": "src/bottom-nav/bottom-nav.component.ts",
+      "inputs": [
+        {
+          "name": "icon",
+          "type": "string",
+          "required": true,
+          "description": "Icon name shown above the label."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Text of the item."
+        },
+        {
+          "name": "badge",
+          "type": "string | number | undefined",
+          "default": "undefined",
+          "description": "Short text over the icon, such as a count. Hidden when empty or 0."
+        },
+        {
+          "name": "active",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Marks the item as the current page."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Prevents interaction."
+        },
+        {
+          "name": "href",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "URL of the item. Without it the item is a button."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "itemClick",
+          "type": "MouseEvent",
+          "description": "Emitted when the item is pressed. With `href`, call `preventDefault()` on the event to navigate with the Angular router instead."
+        }
+      ],
+      "tokens": [
+        "--n-border-1",
+        "--n-bottom-nav-height",
+        "--n-color-danger",
+        "--n-color-primary-alpha-10",
+        "--n-color-primary-bright",
+        "--n-font-size-10",
+        "--n-font-size-12",
+        "--n-font-weight-medium",
+        "--n-font-weight-semibold",
+        "--n-radius-full",
+        "--n-safe-bottom",
+        "--n-safe-left",
+        "--n-safe-right",
+        "--n-space-1",
+        "--n-surface-1",
+        "--n-text-1",
+        "--n-text-2",
+        "--n-transition-fast",
+        "--n-z-sticky"
+      ]
+    },
+    {
+      "name": "NBottomSheet",
+      "kind": "component",
+      "selector": "n-bottom-sheet",
+      "description": "Modal panel that rises from the bottom edge and fits its content. People can drag it down to close it. Use it in a template with `[(visible)]`. To open one from code use `NBottomSheetService`.",
+      "source": "src/bottom-sheet/bottom-sheet.component.ts",
+      "inputs": [
+        {
+          "name": "visible",
+          "type": "boolean",
+          "default": "false",
+          "twoWay": true,
+          "description": "Two-way bound open state."
+        },
+        {
+          "name": "header",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Title of the sheet."
+        },
+        {
+          "name": "description",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Text below the title."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Accessible name of a sheet without `header`."
+        },
+        {
+          "name": "closable",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Shows the close button."
+        },
+        {
+          "name": "dismissableMask",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Closes the sheet when the backdrop is pressed."
+        },
+        {
+          "name": "closeOnEscape",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Closes the sheet with the Escape key."
+        },
+        {
+          "name": "dragToClose",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Shows a handle and lets people drag the sheet down to close it."
+        },
+        {
+          "name": "panelClass",
+          "type": "string | string[] | undefined",
+          "default": "undefined",
+          "description": "Extra CSS classes for the floating panel."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "show",
+          "type": "void",
+          "description": "Emitted when the sheet opens."
+        },
+        {
+          "name": "hide",
+          "type": "void",
+          "description": "Emitted when the sheet closes."
+        }
+      ],
+      "slots": [
+        "*",
+        "[nBottomSheetFooter]"
+      ]
+    },
+    {
       "name": "NBreadcrumb",
       "kind": "component",
       "selector": "n-breadcrumb",
@@ -892,6 +1227,7 @@
         "--n-text-1",
         "--n-text-3",
         "--n-text-4",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -1009,7 +1345,8 @@
         "--n-radius-full",
         "--n-space-2",
         "--n-text-1",
-        "--n-text-2"
+        "--n-text-2",
+        "--n-touch-target"
       ]
     },
     {
@@ -1706,6 +2043,142 @@
       ]
     },
     {
+      "name": "NCarousel",
+      "kind": "component",
+      "selector": "n-carousel",
+      "description": "Shows a list of items as slides, with buttons, indicators, arrow keys, swipe and optional autoplay.",
+      "source": "src/carousel/carousel.component.ts",
+      "inputs": [
+        {
+          "name": "value",
+          "type": "readonly T[]",
+          "default": "[]",
+          "description": "Items to show, one per slide."
+        },
+        {
+          "name": "numVisible",
+          "type": "number",
+          "default": "3",
+          "description": "Number of slides visible at once."
+        },
+        {
+          "name": "numScroll",
+          "type": "number",
+          "default": "1",
+          "description": "Number of slides to move per page."
+        },
+        {
+          "name": "circular",
+          "type": "boolean",
+          "default": "false",
+          "description": "Continues from the last page to the first, and the other way round."
+        },
+        {
+          "name": "orientation",
+          "type": "'horizontal' | 'vertical'",
+          "values": [
+            "horizontal",
+            "vertical"
+          ],
+          "default": "'horizontal'",
+          "description": "Direction in which the slides move."
+        },
+        {
+          "name": "autoplayInterval",
+          "type": "number",
+          "default": "0",
+          "description": "Milliseconds between automatic page changes. `0` turns autoplay off. Read once, after the first render."
+        },
+        {
+          "name": "showNavigators",
+          "type": "boolean",
+          "default": "true",
+          "description": "Shows the previous and next buttons."
+        },
+        {
+          "name": "showIndicators",
+          "type": "boolean",
+          "default": "true",
+          "description": "Shows a button for each page."
+        },
+        {
+          "name": "showProgress",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows the current page number next to the indicators."
+        },
+        {
+          "name": "responsiveOptions",
+          "type": "NCarouselResponsiveOption[]",
+          "default": "[]",
+          "description": "Reserved for settings per breakpoint. It has no effect yet."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string",
+          "default": "'Content carousel'",
+          "description": "Accessible name of the carousel."
+        },
+        {
+          "name": "page",
+          "type": "number",
+          "default": "0",
+          "twoWay": true,
+          "description": "Index of the current page."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "slideChange",
+          "type": "NCarouselPageEvent",
+          "description": "Emitted with the page and the number of pages when the page changes."
+        }
+      ],
+      "tokens": [
+        "--n-border-1",
+        "--n-border-2",
+        "--n-carousel-visible",
+        "--n-color-primary",
+        "--n-focus-ring",
+        "--n-font-mono",
+        "--n-gradient-primary-secondary",
+        "--n-radius-full",
+        "--n-radius-lg",
+        "--n-radius-md",
+        "--n-surface-2",
+        "--n-text-1",
+        "--n-text-2",
+        "--n-text-3",
+        "--n-touch-target"
+      ]
+    },
+    {
+      "name": "NCarouselItemTemplate",
+      "kind": "directive",
+      "selector": "[nCarouselItem]",
+      "description": "Template for each slide of an `n-carousel`. Receives the item and its `index`.",
+      "source": "src/carousel/carousel.component.ts",
+      "inputs": [],
+      "outputs": [],
+      "tokens": [
+        "--n-border-1",
+        "--n-border-2",
+        "--n-carousel-visible",
+        "--n-color-primary",
+        "--n-focus-ring",
+        "--n-font-mono",
+        "--n-gradient-primary-secondary",
+        "--n-radius-full",
+        "--n-radius-lg",
+        "--n-radius-md",
+        "--n-surface-2",
+        "--n-text-1",
+        "--n-text-2",
+        "--n-text-3",
+        "--n-touch-target"
+      ]
+    },
+    {
       "name": "NCascadeSelect",
       "kind": "component",
       "selector": "n-cascade-select",
@@ -1746,7 +2219,15 @@
           "name": "disabled",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Prevents interaction."
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Marks the field as required. Validation stays in your form."
         },
         {
           "name": "clearable",
@@ -1768,14 +2249,14 @@
         },
         {
           "name": "hint",
-          "type": "string",
-          "default": "''",
+          "type": "string | undefined",
+          "default": "undefined",
           "description": "Help text below the field."
         },
         {
           "name": "error",
-          "type": "string",
-          "default": "''",
+          "type": "string | undefined",
+          "default": "undefined",
           "description": "Error message. Replaces the hint and marks the field as invalid."
         },
         {
@@ -1828,6 +2309,7 @@
         "--n-text-1",
         "--n-text-2",
         "--n-text-3",
+        "--n-touch-target",
         "--n-transition-fast",
         "--n-z-dropdown"
       ]
@@ -2043,6 +2525,18 @@
           "description": "Visible checkbox label."
         },
         {
+          "name": "hint",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Help text below the field."
+        },
+        {
+          "name": "error",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Error message. Replaces the hint and marks the field as invalid."
+        },
+        {
           "name": "checked",
           "type": "boolean",
           "default": "false",
@@ -2055,6 +2549,13 @@
           "default": "false",
           "transform": "booleanAttribute",
           "description": "Disables interaction and applies muted styling."
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Marks the field as required. To accept only a checked box, use `Validators.requiredTrue` in your form."
         }
       ],
       "outputs": [
@@ -2065,11 +2566,13 @@
         }
       ],
       "tokens": [
+        "--n-color-danger",
         "--n-color-primary",
         "--n-font-size-14",
         "--n-space-2",
         "--n-text-1",
-        "--n-text-2"
+        "--n-text-2",
+        "--n-touch-target"
       ]
     },
     {
@@ -2168,7 +2671,8 @@
         "--n-radius-full",
         "--n-surface-2",
         "--n-surface-3",
-        "--n-text-2"
+        "--n-text-2",
+        "--n-touch-target"
       ]
     },
     {
@@ -2196,6 +2700,38 @@
       "forms": true,
       "inputs": [
         {
+          "name": "label",
+          "type": "string",
+          "default": "'Color Picker'",
+          "description": "Title of the panel."
+        },
+        {
+          "name": "hint",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Help text below the field."
+        },
+        {
+          "name": "error",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Error message. Replaces the hint and marks the field as invalid."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Prevents interaction."
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Marks the field as required. Validation stays in your form."
+        },
+        {
           "name": "value",
           "type": "string",
           "default": "'4285F4'",
@@ -2212,6 +2748,7 @@
       ],
       "tokens": [
         "--n-border-1",
+        "--n-color-danger",
         "--n-color-primary",
         "--n-elevation-3",
         "--n-field-bg",
@@ -2228,6 +2765,7 @@
         "--n-surface-3",
         "--n-text-1",
         "--n-text-3",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -2394,7 +2932,8 @@
         "--n-font-mono",
         "--n-ink",
         "--n-text-1",
-        "--n-text-3"
+        "--n-text-3",
+        "--n-touch-target"
       ]
     },
     {
@@ -2601,6 +3140,7 @@
         "--n-surface-1",
         "--n-text-1",
         "--n-text-2",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -2855,6 +3395,7 @@
         "--n-text-1",
         "--n-text-2",
         "--n-text-3",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -3063,6 +3604,7 @@
         "--n-surface-2",
         "--n-text-1",
         "--n-text-3",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -3070,7 +3612,7 @@
       "name": "NDatePicker",
       "kind": "component",
       "selector": "n-datepicker",
-      "description": "Calendar that selects a date or a range. Works with Angular forms.",
+      "description": "Selects a date or a range, in a visible calendar or in a field that opens it. Works with Angular forms.",
       "source": "src/datepicker/datepicker.component.ts",
       "forms": true,
       "inputs": [
@@ -3079,6 +3621,73 @@
           "type": "string",
           "default": "''",
           "description": "Visible field label."
+        },
+        {
+          "name": "hint",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Help text below the field."
+        },
+        {
+          "name": "error",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Error message. Replaces the hint and marks the field as invalid."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Prevents interaction."
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Marks the field as required. Needs `label`."
+        },
+        {
+          "name": "display",
+          "type": "NDatePickerDisplay",
+          "values": [
+            "inline",
+            "popup"
+          ],
+          "default": "'inline'",
+          "description": "Shows the calendar all the time, or a field that opens it."
+        },
+        {
+          "name": "placeholder",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Text of the field while it is empty. Only used with `display=\"popup\"`."
+        },
+        {
+          "name": "clearable",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Shows a button that empties the field. Only used with `display=\"popup\"`, and never in required fields."
+        },
+        {
+          "name": "min",
+          "type": "Date | null | undefined",
+          "default": "undefined",
+          "description": "First day that can be selected."
+        },
+        {
+          "name": "max",
+          "type": "Date | null | undefined",
+          "default": "undefined",
+          "description": "Last day that can be selected."
+        },
+        {
+          "name": "disabledDates",
+          "type": "NDisabledDates",
+          "default": "[]",
+          "description": "Days that cannot be selected: a list, or a function that returns `true` for them. A range can contain blocked days but not start or end on one."
         },
         {
           "name": "selectionMode",
@@ -3119,8 +3728,16 @@
       ],
       "tokens": [
         "--n-border-2",
+        "--n-color-danger",
+        "--n-color-danger-alpha-10",
         "--n-color-primary",
         "--n-elevation-3",
+        "--n-field-bg",
+        "--n-field-bg-hover",
+        "--n-field-border",
+        "--n-field-border-focus",
+        "--n-field-border-hover",
+        "--n-focus-ring",
         "--n-font-mono",
         "--n-font-size-14",
         "--n-font-weight-semibold",
@@ -3130,14 +3747,17 @@
         "--n-gradient-primary-secondary",
         "--n-ink",
         "--n-radius-lg",
+        "--n-radius-md",
         "--n-radius-sm",
         "--n-space-2",
+        "--n-space-3",
         "--n-surface-2",
         "--n-surface-3",
         "--n-surface-4",
         "--n-text-1",
         "--n-text-2",
         "--n-text-3",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -3283,6 +3903,10 @@
         "--n-overlay-panel-shadow",
         "--n-radius-2xl",
         "--n-radius-full",
+        "--n-safe-bottom",
+        "--n-safe-left",
+        "--n-safe-right",
+        "--n-safe-top",
         "--n-space-1",
         "--n-space-2",
         "--n-space-4",
@@ -3290,6 +3914,7 @@
         "--n-surface-1",
         "--n-text-1",
         "--n-text-2",
+        "--n-touch-target",
         "--n-transition-base",
         "--n-transition-fast"
       ]
@@ -3569,6 +4194,10 @@
         "--n-overlay-panel-border",
         "--n-overlay-panel-shadow",
         "--n-radius-full",
+        "--n-safe-bottom",
+        "--n-safe-left",
+        "--n-safe-right",
+        "--n-safe-top",
         "--n-space-1",
         "--n-space-2",
         "--n-space-4",
@@ -3576,6 +4205,7 @@
         "--n-surface-1",
         "--n-text-1",
         "--n-text-2",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -3897,6 +4527,7 @@
         "--n-surface-2",
         "--n-text-1",
         "--n-text-2",
+        "--n-touch-target",
         "--n-transition-base",
         "--n-transition-fast"
       ]
@@ -4040,6 +4671,179 @@
       ]
     },
     {
+      "name": "NFileUpload",
+      "kind": "component",
+      "selector": "n-file-upload",
+      "description": "File picker with a queue, limits and image previews. Works with Angular forms. It does not send files: send them from the `upload` output, then set the `progress` and `status` of each entry in `files`.",
+      "source": "src/file-upload/file-upload.component.ts",
+      "forms": true,
+      "inputs": [
+        {
+          "name": "label",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Visible label above the field."
+        },
+        {
+          "name": "hint",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Help text below the field."
+        },
+        {
+          "name": "error",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Error message. Replaces the hint and marks the field as invalid."
+        },
+        {
+          "name": "mode",
+          "type": "NFileUploadMode",
+          "values": [
+            "advanced",
+            "basic"
+          ],
+          "default": "'advanced'",
+          "description": "Full queue with a drop area, or a single button."
+        },
+        {
+          "name": "multiple",
+          "type": "boolean",
+          "default": "true",
+          "description": "Allows more than one file."
+        },
+        {
+          "name": "accept",
+          "type": "string",
+          "default": "''",
+          "description": "Accepted file types, in the format of the HTML `accept` attribute."
+        },
+        {
+          "name": "maxFileSize",
+          "type": "number",
+          "default": "0",
+          "description": "Maximum size of each file in bytes. `0` means no limit."
+        },
+        {
+          "name": "maxTotalSize",
+          "type": "number",
+          "default": "0",
+          "description": "Maximum size of all the files in bytes. Shows a quota bar. `0` means no limit."
+        },
+        {
+          "name": "maxFiles",
+          "type": "number",
+          "default": "0",
+          "description": "Maximum number of files. `0` means no limit."
+        },
+        {
+          "name": "auto",
+          "type": "boolean",
+          "default": "false",
+          "description": "Emits `upload` as soon as files are added, without an upload button."
+        },
+        {
+          "name": "deduplicate",
+          "type": "boolean",
+          "default": "true",
+          "description": "Rejects a file with the same name and size as one in the queue."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Prevents interaction."
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Marks the field as required. Needs `label`."
+        },
+        {
+          "name": "chooseLabel",
+          "type": "string",
+          "default": "'Choose files'",
+          "description": "Text of the button that opens the file picker."
+        },
+        {
+          "name": "uploadLabel",
+          "type": "string",
+          "default": "'Upload'",
+          "description": "Text of the upload button."
+        },
+        {
+          "name": "cancelLabel",
+          "type": "string",
+          "default": "'Clear'",
+          "description": "Text of the button that empties the queue in advanced mode."
+        },
+        {
+          "name": "dragLabel",
+          "type": "string",
+          "default": "'Drag and drop files here, or click to browse'",
+          "description": "Text of the drop area."
+        },
+        {
+          "name": "files",
+          "type": "NFileUploadEntry[]",
+          "default": "[]",
+          "twoWay": true,
+          "description": "Files in the queue."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "select",
+          "type": "NFileUploadEntry[]",
+          "description": "Emitted with the files that were added."
+        },
+        {
+          "name": "upload",
+          "type": "NFileUploadEntry[]",
+          "description": "Emitted with the files to send to your server, also when the user retries one. They stay as `uploading` until you change their status in `files`."
+        },
+        {
+          "name": "remove",
+          "type": "NFileUploadEntry",
+          "description": "Emitted with the file that was removed."
+        },
+        {
+          "name": "clearAll",
+          "type": "void",
+          "description": "Emitted when the queue is emptied."
+        },
+        {
+          "name": "validationError",
+          "type": "NFileUploadError[]",
+          "description": "Emitted with the files that were rejected and the reason."
+        }
+      ],
+      "tokens": [
+        "--n-border-0",
+        "--n-border-1",
+        "--n-border-2",
+        "--n-color-danger",
+        "--n-color-primary",
+        "--n-color-primary-bright",
+        "--n-color-success",
+        "--n-font-mono",
+        "--n-gradient-primary-secondary",
+        "--n-radius-lg",
+        "--n-radius-md",
+        "--n-radius-sm",
+        "--n-surface-1",
+        "--n-surface-2",
+        "--n-surface-3",
+        "--n-text-1",
+        "--n-text-2",
+        "--n-text-3",
+        "--n-touch-target"
+      ]
+    },
+    {
       "name": "NFloatLabel",
       "kind": "component",
       "selector": "n-float-label",
@@ -4111,6 +4915,92 @@
         }
       ],
       "outputs": []
+    },
+    {
+      "name": "NGallery",
+      "kind": "component",
+      "selector": "n-gallery",
+      "description": "Image viewer with thumbnails, captions, zoom and a full-size view.",
+      "source": "src/gallery/gallery.component.ts",
+      "inputs": [
+        {
+          "name": "items",
+          "type": "readonly NGalleryItem[]",
+          "default": "[]",
+          "description": "Images to show, with their alternative text and optional caption."
+        },
+        {
+          "name": "thumbnailsPosition",
+          "type": "NGalleryThumbnailPosition",
+          "values": [
+            "bottom",
+            "top",
+            "left",
+            "right"
+          ],
+          "default": "'bottom'",
+          "description": "Side of the image where the thumbnails appear."
+        },
+        {
+          "name": "showThumbnails",
+          "type": "boolean",
+          "default": "true",
+          "description": "Shows the thumbnails when there is more than one image."
+        },
+        {
+          "name": "showItemNavigators",
+          "type": "boolean",
+          "default": "true",
+          "description": "Shows the previous and next buttons when there is more than one image."
+        },
+        {
+          "name": "showCaption",
+          "type": "boolean",
+          "default": "true",
+          "description": "Shows the title and description of the image."
+        },
+        {
+          "name": "circular",
+          "type": "boolean",
+          "default": "true",
+          "description": "Continues from the last image to the first, and the other way round."
+        },
+        {
+          "name": "zoomable",
+          "type": "boolean",
+          "default": "true",
+          "description": "Shows the zoom button."
+        },
+        {
+          "name": "fullscreenCapable",
+          "type": "boolean",
+          "default": "true",
+          "description": "Shows the button that opens the image over the page."
+        },
+        {
+          "name": "activeIndex",
+          "type": "number",
+          "default": "0",
+          "twoWay": true,
+          "description": "Index of the image shown."
+        }
+      ],
+      "outputs": [],
+      "tokens": [
+        "--n-border-1",
+        "--n-border-2",
+        "--n-color-primary",
+        "--n-font-mono",
+        "--n-radius-lg",
+        "--n-radius-sm",
+        "--n-safe-bottom",
+        "--n-safe-left",
+        "--n-safe-right",
+        "--n-safe-top",
+        "--n-surface-1",
+        "--n-surface-2",
+        "--n-touch-target"
+      ]
     },
     {
       "name": "NGlowCard",
@@ -4330,7 +5220,7 @@
     {
       "name": "NImageCompare",
       "kind": "component",
-      "selector": "n-image-compare",
+      "selector": "n-image-compare, n-compare",
       "description": "Compares two images with a draggable divider. Works with Angular forms.",
       "source": "src/image-compare/image-compare.component.ts",
       "forms": true,
@@ -4411,6 +5301,13 @@
           "default": "false",
           "transform": "booleanAttribute",
           "description": "Prevents moving the divider."
+        },
+        {
+          "name": "showSnapControls",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Displays quick 0% / 50% / 100% snap buttons and live split percentage."
         }
       ],
       "outputs": [],
@@ -4418,6 +5315,7 @@
         "--n-border-1",
         "--n-border-2",
         "--n-color-primary",
+        "--n-color-primary-bright",
         "--n-color-primary-light",
         "--n-focus-ring",
         "--n-font-mono",
@@ -4431,7 +5329,8 @@
         "--n-radius-full",
         "--n-space-1",
         "--n-space-3",
-        "--n-text-1"
+        "--n-text-1",
+        "--n-touch-target"
       ]
     },
     {
@@ -4505,6 +5404,7 @@
         "--n-surface-2",
         "--n-text-1",
         "--n-text-2",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -4768,6 +5668,13 @@
           "default": "false",
           "transform": "booleanAttribute",
           "description": "Prevents interaction."
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Marks the field as required. Validation stays in your form."
         }
       ],
       "outputs": [
@@ -4810,6 +5717,24 @@
       "forms": true,
       "inputs": [
         {
+          "name": "label",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Visible label above the field."
+        },
+        {
+          "name": "hint",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Help text below the field."
+        },
+        {
+          "name": "error",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Error message. Replaces the hint and marks the field as invalid."
+        },
+        {
           "name": "length",
           "type": "number",
           "default": "6",
@@ -4830,6 +5755,13 @@
           "description": "Disables all OTP slots."
         },
         {
+          "name": "required",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Marks the field as required. Needs `label`."
+        },
+        {
           "name": "placeholder",
           "type": "string",
           "default": "'·'",
@@ -4839,7 +5771,7 @@
           "name": "ariaLabel",
           "type": "string",
           "default": "'One-time code'",
-          "description": "Accessible name for screen readers."
+          "description": "Accessible name for screen readers when there is no `label`."
         }
       ],
       "outputs": [
@@ -4855,6 +5787,7 @@
         }
       ],
       "tokens": [
+        "--n-color-danger",
         "--n-color-primary",
         "--n-color-primary-alpha-10",
         "--n-field-border",
@@ -4923,18 +5856,26 @@
           "name": "disabled",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Prevents interaction."
         },
         {
+          "name": "required",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Marks the field as required. Validation stays in your form."
+        },
+        {
           "name": "hint",
-          "type": "string",
-          "default": "''",
+          "type": "string | undefined",
+          "default": "undefined",
           "description": "Help text below the field."
         },
         {
           "name": "error",
-          "type": "string",
-          "default": "''",
+          "type": "string | undefined",
+          "default": "undefined",
           "description": "Error message. Replaces the hint and marks the field as invalid."
         },
         {
@@ -4977,6 +5918,7 @@
         "--n-text-1",
         "--n-text-2",
         "--n-text-3",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -5108,6 +6050,18 @@
           "description": "Visible label of the dial."
         },
         {
+          "name": "hint",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Help text below the dial. Replaces the default one."
+        },
+        {
+          "name": "error",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Error message. Replaces the hint and marks the field as invalid."
+        },
+        {
           "name": "min",
           "type": "number",
           "default": "0",
@@ -5118,6 +6072,13 @@
           "type": "number",
           "default": "100",
           "description": "Highest value."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Prevents interaction."
         },
         {
           "name": "value",
@@ -5135,6 +6096,7 @@
         }
       ],
       "tokens": [
+        "--n-color-danger",
         "--n-color-primary",
         "--n-font-mono",
         "--n-ink",
@@ -5239,6 +6201,18 @@
           "description": "Visible heading bound via aria-labelledby."
         },
         {
+          "name": "hint",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Help text below the field."
+        },
+        {
+          "name": "error",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Error message. Replaces the hint and marks the field as invalid."
+        },
+        {
           "name": "options",
           "type": "any[]",
           "default": "[]",
@@ -5255,6 +6229,20 @@
           "type": "boolean",
           "default": "false",
           "description": "Enables multi-selection."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Prevents interaction."
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Marks the field as required. Validation stays in your form."
         },
         {
           "name": "value",
@@ -5274,6 +6262,8 @@
       "tokens": [
         "--n-border-0",
         "--n-border-2",
+        "--n-color-danger",
+        "--n-color-danger-alpha-10",
         "--n-color-primary",
         "--n-color-primary-bright",
         "--n-field-border",
@@ -5285,7 +6275,8 @@
         "--n-space-2",
         "--n-surface-2",
         "--n-text-1",
-        "--n-text-2"
+        "--n-text-2",
+        "--n-touch-target"
       ]
     },
     {
@@ -5493,6 +6484,7 @@
         "--n-text-1",
         "--n-text-2",
         "--n-text-3",
+        "--n-touch-target",
         "--n-transition-fast",
         "--n-z-overlay"
       ]
@@ -5603,6 +6595,7 @@
         "--n-text-1",
         "--n-text-2",
         "--n-text-3",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -5664,6 +6657,7 @@
         "--n-text-1",
         "--n-text-2",
         "--n-text-3",
+        "--n-touch-target",
         "--n-transition-fast",
         "--n-z-overlay"
       ]
@@ -5785,6 +6779,7 @@
         "--n-surface-2",
         "--n-text-1",
         "--n-text-2",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -5971,6 +6966,18 @@
           "description": "Visible label of the field."
         },
         {
+          "name": "hint",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Help text below the field."
+        },
+        {
+          "name": "error",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Error message. Replaces the hint and marks the field as invalid."
+        },
+        {
           "name": "placeholder",
           "type": "string",
           "default": "'+ Add'",
@@ -5989,6 +6996,20 @@
           "description": "Property with the text of each option when options are objects."
         },
         {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Prevents interaction."
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Marks the field as required. Validation stays in your form."
+        },
+        {
           "name": "value",
           "type": "any[]",
           "default": "[]",
@@ -6005,6 +7026,8 @@
       ],
       "tokens": [
         "--n-border-2",
+        "--n-color-danger",
+        "--n-color-danger-alpha-10",
         "--n-color-primary",
         "--n-color-primary-alpha-10",
         "--n-color-primary-bright",
@@ -6025,6 +7048,7 @@
         "--n-text-1",
         "--n-text-2",
         "--n-text-3",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -6146,7 +7170,8 @@
         "--n-text-1",
         "--n-text-2",
         "--n-text-3",
-        "--n-text-4"
+        "--n-text-4",
+        "--n-touch-target"
       ]
     },
     {
@@ -6176,7 +7201,8 @@
         "--n-text-1",
         "--n-text-2",
         "--n-text-3",
-        "--n-text-4"
+        "--n-text-4",
+        "--n-touch-target"
       ]
     },
     {
@@ -6260,7 +7286,8 @@
         "--n-surface-3",
         "--n-text-1",
         "--n-text-2",
-        "--n-text-3"
+        "--n-text-3",
+        "--n-touch-target"
       ]
     },
     {
@@ -6320,7 +7347,8 @@
         "--n-surface-3",
         "--n-text-1",
         "--n-text-2",
-        "--n-text-3"
+        "--n-text-3",
+        "--n-touch-target"
       ]
     },
     {
@@ -6479,7 +7507,8 @@
         "--n-text-1",
         "--n-text-2",
         "--n-text-3",
-        "--n-text-4"
+        "--n-text-4",
+        "--n-touch-target"
       ]
     },
     {
@@ -6568,6 +7597,7 @@
         "--n-text-1",
         "--n-text-2",
         "--n-text-3",
+        "--n-touch-target",
         "--n-transition-base",
         "--n-transition-fast"
       ]
@@ -6681,6 +7711,7 @@
         "--n-text-1",
         "--n-text-2",
         "--n-text-3",
+        "--n-touch-target",
         "--n-transition-base",
         "--n-transition-fast"
       ]
@@ -6708,13 +7739,13 @@
         {
           "name": "sourceHeader",
           "type": "string",
-          "default": "'Available'",
+          "default": "this.t.availableItems",
           "description": "Header text for the source panel."
         },
         {
           "name": "targetHeader",
           "type": "string",
-          "default": "'Queue'",
+          "default": "this.t.chosenItems",
           "description": "Header text for the target panel."
         },
         {
@@ -6726,13 +7757,13 @@
         {
           "name": "sourceFilterPlaceholder",
           "type": "string",
-          "default": "'Filter available...'",
+          "default": "this.t.filterAvailable",
           "description": "Text shown in the empty filter field of the available list."
         },
         {
           "name": "targetFilterPlaceholder",
           "type": "string",
-          "default": "'Filter selected...'",
+          "default": "this.t.filterSelected",
           "description": "Text shown in the empty filter field of the selected list."
         }
       ],
@@ -6756,7 +7787,8 @@
         "--n-font-mono",
         "--n-ink",
         "--n-text-1",
-        "--n-text-2"
+        "--n-text-2",
+        "--n-touch-target"
       ]
     },
     {
@@ -6846,7 +7878,8 @@
         "--n-popover-bg",
         "--n-radius-full",
         "--n-text-1",
-        "--n-text-2"
+        "--n-text-2",
+        "--n-touch-target"
       ]
     },
     {
@@ -7281,6 +8314,7 @@
         "--n-text-1",
         "--n-text-2",
         "--n-text-3",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -7297,6 +8331,18 @@
           "type": "string",
           "required": true,
           "description": "Legend label for the radio fieldset."
+        },
+        {
+          "name": "hint",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Help text below the field."
+        },
+        {
+          "name": "error",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Error message. Replaces the hint and marks the field as invalid."
         },
         {
           "name": "options",
@@ -7316,6 +8362,13 @@
           "default": "false",
           "transform": "booleanAttribute",
           "description": "Disables the entire radio group."
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Marks the field as required. Validation stays in your form."
         }
       ],
       "outputs": [
@@ -7326,12 +8379,14 @@
         }
       ],
       "tokens": [
+        "--n-color-danger",
         "--n-color-primary",
         "--n-font-size-14",
         "--n-font-weight-semibold",
         "--n-space-2",
         "--n-text-1",
-        "--n-text-2"
+        "--n-text-2",
+        "--n-touch-target"
       ]
     },
     {
@@ -7342,6 +8397,24 @@
       "source": "src/rating/rating.component.ts",
       "forms": true,
       "inputs": [
+        {
+          "name": "label",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Visible label above the field."
+        },
+        {
+          "name": "hint",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Help text below the field."
+        },
+        {
+          "name": "error",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Error message. Replaces the hint and marks the field as invalid."
+        },
         {
           "name": "value",
           "type": "number",
@@ -7371,6 +8444,13 @@
           "description": "Disables rating interaction."
         },
         {
+          "name": "required",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Marks the field as required. Needs `label`."
+        },
+        {
           "name": "showValue",
           "type": "boolean",
           "default": "false",
@@ -7381,7 +8461,7 @@
           "name": "ariaLabel",
           "type": "string",
           "default": "'Rating'",
-          "description": "Accessible name for screen readers."
+          "description": "Accessible name for screen readers when there is no `label`."
         }
       ],
       "outputs": [
@@ -7392,6 +8472,7 @@
         }
       ],
       "tokens": [
+        "--n-color-danger",
         "--n-color-primary-bright",
         "--n-color-warning",
         "--n-font-mono",
@@ -7401,6 +8482,7 @@
         "--n-space-2",
         "--n-text-1",
         "--n-text-3",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -7579,6 +8661,8 @@
         "--n-gradient-primary-secondary",
         "--n-overlay-panel-border",
         "--n-radius-full",
+        "--n-safe-bottom",
+        "--n-safe-right",
         "--n-transition-fast",
         "--n-z-overlay"
       ]
@@ -7688,6 +8772,7 @@
         "--n-surface-2",
         "--n-text-1",
         "--n-text-2",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -7699,6 +8784,24 @@
       "source": "src/select-button/select-button.component.ts",
       "forms": true,
       "inputs": [
+        {
+          "name": "label",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Visible label above the field."
+        },
+        {
+          "name": "hint",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Help text below the field."
+        },
+        {
+          "name": "error",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Error message. Replaces the hint and marks the field as invalid."
+        },
         {
           "name": "options",
           "type": "any[]",
@@ -7718,6 +8821,20 @@
           "description": "Allows toggling multiple segments."
         },
         {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Prevents interaction."
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Marks the field as required. Needs `label`."
+        },
+        {
           "name": "value",
           "type": "any",
           "default": "null",
@@ -7733,6 +8850,7 @@
         }
       ],
       "tokens": [
+        "--n-color-danger",
         "--n-color-primary",
         "--n-color-primary-bright",
         "--n-font-body",
@@ -7741,6 +8859,7 @@
         "--n-surface-2",
         "--n-text-2",
         "--n-text-3",
+        "--n-touch-target",
         "--n-well-bg"
       ]
     },
@@ -7868,6 +8987,7 @@
         "--n-text-1",
         "--n-text-2",
         "--n-text-3",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -7949,6 +9069,7 @@
         "--n-text-1",
         "--n-text-2",
         "--n-text-3",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -7995,6 +9116,7 @@
         "--n-text-1",
         "--n-text-2",
         "--n-text-3",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -8053,6 +9175,18 @@
           "type": "string | undefined",
           "default": "undefined",
           "description": "Visible slider label."
+        },
+        {
+          "name": "hint",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Help text below the field."
+        },
+        {
+          "name": "error",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Error message. Replaces the hint and marks the field as invalid."
         },
         {
           "name": "value",
@@ -8116,6 +9250,7 @@
         }
       ],
       "tokens": [
+        "--n-color-danger",
         "--n-color-primary",
         "--n-color-secondary",
         "--n-color-tertiary",
@@ -8127,6 +9262,7 @@
         "--n-ink",
         "--n-text-1",
         "--n-text-2",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -8299,7 +9435,8 @@
         "--n-surface-3",
         "--n-surface-4",
         "--n-text-1",
-        "--n-text-2"
+        "--n-text-2",
+        "--n-touch-target"
       ]
     },
     {
@@ -8426,7 +9563,8 @@
         "--n-surface-3",
         "--n-surface-4",
         "--n-text-1",
-        "--n-text-2"
+        "--n-text-2",
+        "--n-touch-target"
       ]
     },
     {
@@ -8482,6 +9620,7 @@
       "tokens": [
         "--n-border-1",
         "--n-ink",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -8556,6 +9695,7 @@
         "--n-radius-lg",
         "--n-surface-1",
         "--n-text-3",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -9002,6 +10142,24 @@
       "forms": true,
       "inputs": [
         {
+          "name": "label",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Visible label next to the switch. Clicking it also toggles the switch."
+        },
+        {
+          "name": "hint",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Help text below the field."
+        },
+        {
+          "name": "error",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Error message. Replaces the hint and marks the field as invalid."
+        },
+        {
           "name": "checked",
           "type": "boolean",
           "default": "false",
@@ -9016,10 +10174,17 @@
           "description": "Prevents toggling."
         },
         {
+          "name": "required",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Marks the field as required. Validation stays in your form."
+        },
+        {
           "name": "ariaLabel",
           "type": "string",
           "default": "''",
-          "description": "Accessible name. Not needed when the switch is inside a `<label>`."
+          "description": "Accessible name. Not needed with `label` or when the switch is inside a `<label>`."
         },
         {
           "name": "ariaLabelledby",
@@ -9036,10 +10201,17 @@
         }
       ],
       "tokens": [
+        "--n-color-danger",
         "--n-color-primary",
         "--n-color-primary-hover",
         "--n-focus-ring",
+        "--n-font-size-14",
         "--n-ink",
+        "--n-space-2",
+        "--n-surface-1",
+        "--n-text-1",
+        "--n-text-2",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -9099,6 +10271,7 @@
         "--n-surface-2",
         "--n-text-1",
         "--n-text-2",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -9142,6 +10315,7 @@
         "--n-surface-2",
         "--n-text-1",
         "--n-text-2",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -9376,6 +10550,7 @@
         "--n-text-2",
         "--n-text-3",
         "--n-text-4",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -9440,6 +10615,7 @@
         "--n-surface-2",
         "--n-text-1",
         "--n-text-2",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -9556,6 +10732,7 @@
         "--n-text-2",
         "--n-text-3",
         "--n-text-4",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -9832,6 +11009,7 @@
         "--n-surface-1",
         "--n-text-1",
         "--n-text-2",
+        "--n-touch-target",
         "--n-transition-fast",
         "--n-z-overlay"
       ]
@@ -10098,11 +11276,16 @@
         "--n-overlay-panel-shadow",
         "--n-radius-full",
         "--n-radius-xl",
+        "--n-safe-bottom",
+        "--n-safe-left",
+        "--n-safe-right",
+        "--n-safe-top",
         "--n-space-3",
         "--n-text-1",
         "--n-text-2",
         "--n-toast-accent",
         "--n-toast-bg",
+        "--n-touch-target",
         "--n-transition-fast",
         "--n-z-toast"
       ]
@@ -10140,6 +11323,13 @@
           "description": "Icon name while not pressed."
         },
         {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Prevents interaction."
+        },
+        {
           "name": "checked",
           "type": "boolean",
           "default": "false",
@@ -10163,7 +11353,8 @@
         "--n-surface-3",
         "--n-surface-4",
         "--n-text-1",
-        "--n-text-2"
+        "--n-text-2",
+        "--n-touch-target"
       ]
     },
     {
@@ -10311,7 +11502,7 @@
         {
           "name": "filterPlaceholder",
           "type": "string",
-          "default": "'Filter nodes...'",
+          "default": "this.t.filterNodes",
           "description": "Text shown in the empty filter field."
         },
         {
@@ -10323,7 +11514,7 @@
         {
           "name": "ariaLabel",
           "type": "string",
-          "default": "'Tree'",
+          "default": "this.t.tree",
           "description": "Accessible name for screen readers."
         }
       ],
@@ -10344,7 +11535,8 @@
         "--n-surface-2",
         "--n-text-1",
         "--n-text-2",
-        "--n-text-3"
+        "--n-text-3",
+        "--n-touch-target"
       ]
     },
     {
@@ -10408,7 +11600,8 @@
         "--n-surface-2",
         "--n-text-1",
         "--n-text-2",
-        "--n-text-3"
+        "--n-text-3",
+        "--n-touch-target"
       ]
     },
     {
@@ -10485,18 +11678,26 @@
           "name": "disabled",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Prevents interaction."
         },
         {
+          "name": "required",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Marks the field as required. Validation stays in your form."
+        },
+        {
           "name": "hint",
-          "type": "string",
-          "default": "''",
+          "type": "string | undefined",
+          "default": "undefined",
           "description": "Help text below the field."
         },
         {
           "name": "error",
-          "type": "string",
-          "default": "''",
+          "type": "string | undefined",
+          "default": "undefined",
           "description": "Error message. Replaces the hint and marks the field as invalid."
         },
         {
@@ -10554,6 +11755,7 @@
         "--n-text-1",
         "--n-text-2",
         "--n-text-3",
+        "--n-touch-target",
         "--n-transition-fast",
         "--n-z-dropdown"
       ]
@@ -10690,7 +11892,8 @@
         "--n-surface-3",
         "--n-text-1",
         "--n-text-2",
-        "--n-text-3"
+        "--n-text-3",
+        "--n-touch-target"
       ]
     },
     {
@@ -10726,7 +11929,8 @@
         "--n-surface-3",
         "--n-text-1",
         "--n-text-2",
-        "--n-text-3"
+        "--n-text-3",
+        "--n-touch-target"
       ]
     },
     {
@@ -10932,6 +12136,17 @@
   ],
   "services": [
     {
+      "name": "NBottomSheetService",
+      "description": "Opens bottom sheets from code.",
+      "source": "src/bottom-sheet/bottom-sheet.service.ts",
+      "methods": [
+        {
+          "name": "open",
+          "signature": "<TData = unknown, TResult = unknown>(componentOrTemplate: NBottomSheetContent, config?: NBottomSheetConfig<TData>): NBottomSheetRef<TResult>"
+        }
+      ]
+    },
+    {
       "name": "NConfirmationService",
       "source": "src/confirm-dialog/confirmation.service.ts",
       "methods": [
@@ -10973,6 +12188,24 @@
         {
           "name": "open",
           "signature": "<TData = unknown, TResult = unknown>(componentOrTemplate: ComponentType<unknown> | TemplateRef<unknown>, config?: NDynamicDialogConfig<TData>): NDialogRef<TResult>"
+        }
+      ]
+    },
+    {
+      "name": "NFilterService",
+      "source": "src/filter-service/filter.service.ts",
+      "methods": [
+        {
+          "name": "register",
+          "signature": "(ruleName: string, fn: NFilterPredicate): void"
+        },
+        {
+          "name": "filter",
+          "signature": "<T>(value: ReadonlyArray<T>, fields: string[], filterValue: unknown, filterMatchMode: NFilterMatchModeName, filterLocale?: string): T[]"
+        },
+        {
+          "name": "filterGroup",
+          "signature": "<T>(items: ReadonlyArray<T>, group: NFilterGroup, filterLocale?: string): T[]"
         }
       ]
     },
@@ -11098,6 +12331,11 @@
       "definition": "type NAlertVariant = 'success' | 'warning' | 'danger' | 'info';"
     },
     {
+      "name": "NAppBarAlign",
+      "source": "src/app-bar/app-bar.types.ts",
+      "definition": "type NAppBarAlign = 'start' | 'center';"
+    },
+    {
       "name": "NAvatarShape",
       "deprecated": "Use `circle` only. Rounded squares are not part of the design reference.",
       "source": "src/avatar/avatar.types.ts",
@@ -11139,6 +12377,16 @@
       "definition": "type NBindValue = Record<string, unknown> | null | undefined;"
     },
     {
+      "name": "NBottomSheetConfig",
+      "source": "src/bottom-sheet/bottom-sheet.types.ts",
+      "definition": "interface NBottomSheetConfig<TData = unknown> {\n  /** Title of the sheet. */\n  header?: string;\n  /** Text below the title. */\n  description?: string;\n  /** Accessible name of a sheet without `header`. */\n  ariaLabel?: string;\n  /** Value for the content, read with `N_BOTTOM_SHEET_DATA`. */\n  data?: TData;\n  /** Shows the close button. Default: `true`. */\n  closable?: boolean;\n  /** Closes the sheet when the backdrop is pressed. Default: `true`. */\n  dismissableMask?: boolean;\n  /** Closes the sheet with the Escape key. Default: `true`. */\n  closeOnEscape?: boolean;\n  /** Shows a handle and lets people drag the sheet down. Default: `true`. */\n  dragToClose?: boolean;\n  /** Extra CSS classes for the floating panel. */\n  panelClass?: string | string[];\n}"
+    },
+    {
+      "name": "NBottomSheetContent",
+      "source": "src/bottom-sheet/bottom-sheet.types.ts",
+      "definition": "type NBottomSheetContent = ComponentType<unknown> | TemplateRef<unknown>;"
+    },
+    {
       "name": "NBreadcrumbItem",
       "source": "src/breadcrumb/breadcrumb.types.ts",
       "definition": "interface NBreadcrumbItem {\n  label?: string;\n  icon?: string;\n  /** Accessible name for an item that only shows an icon. */\n  ariaLabel?: string;\n  url?: string;\n  disabled?: boolean;\n}"
@@ -11172,6 +12420,16 @@
       "name": "NCardVariant",
       "source": "src/card/card.types.ts",
       "definition": "type NCardVariant =\n  | 'default'\n  | 'primary'\n  | 'secondary'\n  | 'gradient'\n  | 'elevated'\n  | 'outlined';"
+    },
+    {
+      "name": "NCarouselPageEvent",
+      "source": "src/carousel/carousel.types.ts",
+      "definition": "interface NCarouselPageEvent {\n  page: number;\n  pageCount: number;\n}"
+    },
+    {
+      "name": "NCarouselResponsiveOption",
+      "source": "src/carousel/carousel.types.ts",
+      "definition": "interface NCarouselResponsiveOption {\n  breakpoint: string;\n  numVisible: number;\n  numScroll: number;\n}"
     },
     {
       "name": "NCascadeOption",
@@ -11264,6 +12522,12 @@
       "definition": "interface NDataViewSortOption {\n  label: string;\n  field: string;\n  order?: 'asc' | 'desc';\n}"
     },
     {
+      "name": "NDatePickerDisplay",
+      "description": "Calendar always visible, or a field that opens it.",
+      "source": "src/datepicker/datepicker.types.ts",
+      "definition": "type NDatePickerDisplay = 'inline' | 'popup';"
+    },
+    {
       "name": "NDialogConfig",
       "source": "src/dialog/dialog.types.ts",
       "definition": "interface NDialogConfig<TData = unknown> {\n  /** Dialog heading (alias for `header`). */\n  title?: string;\n  /** Dialog heading (PrimeNG-compatible alias for `title`). */\n  header?: string;\n  description?: string;\n  data?: TData;\n  size?: NDialogSize;\n  position?: NDialogPosition;\n  modal?: boolean;\n  maximizable?: boolean;\n  closeOnBackdropClick?: boolean;\n  /** PrimeNG-compatible alias for `closeOnBackdropClick`. */\n  dismissableMask?: boolean;\n  closeOnEscape?: boolean;\n  showCloseButton?: boolean;\n  /** PrimeNG-compatible alias for `showCloseButton`. */\n  closable?: boolean;\n  panelClass?: string | string[];\n}"
@@ -11287,6 +12551,12 @@
       "name": "NDialogSize",
       "source": "src/dialog/dialog.types.ts",
       "definition": "type NDialogSize = 'sm' | 'md' | 'lg' | 'xl' | 'fullscreen';"
+    },
+    {
+      "name": "NDisabledDates",
+      "description": "Blocked days: a list of dates, or a function that returns `true` for them.",
+      "source": "src/datepicker/datepicker.types.ts",
+      "definition": "type NDisabledDates = readonly Date[] | ((date: Date) => boolean);"
     },
     {
       "name": "NDividerAlign",
@@ -11407,6 +12677,56 @@
       "name": "NFileLike",
       "source": "src/media/media.types.ts",
       "definition": "interface NFileLike {\n  id?: string;\n  name: string;\n  size?: number;\n  type?: string;\n  extension?: string;\n  url?: string;\n  previewUrl?: string;\n  status?: NUploadStatus;\n  progress?: number;\n  error?: string;\n}"
+    },
+    {
+      "name": "NFileUploadEntry",
+      "source": "src/file-upload/file-upload.types.ts",
+      "definition": "interface NFileUploadEntry {\n  id: string;\n  file?: File;\n  name: string;\n  size: number;\n  type: string;\n  previewUrl?: string;\n  /** From 0 to 100. Set it while you send the file. */\n  progress: number;\n  /** Set it to `uploaded` or `error` when your server answers. */\n  status: NFileUploadItemStatus;\n  errorMessage?: string;\n}"
+    },
+    {
+      "name": "NFileUploadError",
+      "source": "src/file-upload/file-upload.types.ts",
+      "definition": "interface NFileUploadError {\n  fileName: string;\n  reason: 'size' | 'type' | 'maxFiles' | 'duplicate' | 'maxTotalSize';\n  message: string;\n}"
+    },
+    {
+      "name": "NFileUploadItemStatus",
+      "source": "src/file-upload/file-upload.types.ts",
+      "definition": "type NFileUploadItemStatus = 'pending' | 'uploading' | 'uploaded' | 'error';"
+    },
+    {
+      "name": "NFileUploadMode",
+      "source": "src/file-upload/file-upload.types.ts",
+      "definition": "type NFileUploadMode = 'advanced' | 'basic';"
+    },
+    {
+      "name": "NFilterGroup",
+      "source": "src/filter-service/filter.service.ts",
+      "definition": "interface NFilterGroup {\n  operator: 'and' | 'or';\n  rules: Array<NFilterRule | NFilterGroup>;\n}"
+    },
+    {
+      "name": "NFilterMatchModeName",
+      "source": "src/filter-service/filter.service.ts",
+      "definition": "type NFilterMatchModeName =\n  | (typeof NFilterMatchMode)[keyof typeof NFilterMatchMode]\n  | (string & {});"
+    },
+    {
+      "name": "NFilterPredicate",
+      "source": "src/filter-service/filter.service.ts",
+      "definition": "type NFilterPredicate = (\n  value: unknown,\n  filter: unknown,\n  filterLocale?: string,\n) => boolean;"
+    },
+    {
+      "name": "NFilterRule",
+      "source": "src/filter-service/filter.service.ts",
+      "definition": "interface NFilterRule {\n  field: string;\n  value: unknown;\n  matchMode: NFilterMatchModeName;\n}"
+    },
+    {
+      "name": "NGalleryItem",
+      "source": "src/gallery/gallery.types.ts",
+      "definition": "interface NGalleryItem {\n  src: string;\n  thumbnailSrc?: string;\n  alt: string;\n  title?: string;\n  description?: string;\n  meta?: string;\n}"
+    },
+    {
+      "name": "NGalleryThumbnailPosition",
+      "source": "src/gallery/gallery.types.ts",
+      "definition": "type NGalleryThumbnailPosition = 'bottom' | 'top' | 'left' | 'right';"
     },
     {
       "name": "NIconName",
@@ -11601,7 +12921,7 @@
     {
       "name": "NPopoverData",
       "source": "src/popover/popover.types.ts",
-      "definition": "interface NPopoverData {\n  content: NPopoverContent;\n}"
+      "definition": "interface NPopoverData {\n  content: NPopoverContent;\n  /** ID of the panel. */\n  id?: string;\n  /** `dialog` takes focus; `tooltip` only describes its trigger. */\n  role?: 'dialog' | 'tooltip';\n}"
     },
     {
       "name": "NPopoverPosition",
@@ -12043,6 +13363,12 @@
   ],
   "symbols": [
     {
+      "name": "NBottomSheetRef",
+      "kind": "class",
+      "description": "Closes an open bottom sheet and reports its result.",
+      "source": "src/bottom-sheet/bottom-sheet-ref.ts"
+    },
+    {
       "name": "NDialogRef",
       "kind": "class",
       "source": "src/dialog/dialog-ref.ts"
@@ -12144,9 +13470,20 @@
       "source": "src/tokens/token-groups.ts"
     },
     {
+      "name": "NFilterMatchMode",
+      "kind": "constant",
+      "source": "src/filter-service/filter.service.ts"
+    },
+    {
       "name": "NToastRef",
       "kind": "class",
       "source": "src/toast/toast-ref.ts"
+    },
+    {
+      "name": "N_BOTTOM_SHEET_DATA",
+      "kind": "constant",
+      "description": "Value passed as `data` to `NBottomSheetService.open()`.",
+      "source": "src/bottom-sheet/bottom-sheet.tokens.ts"
     },
     {
       "name": "N_DIALOG_CONTAINER_DATA",
@@ -12214,6 +13551,12 @@
       "kind": "function",
       "type": "(position: NOverlayPosition): ConnectedPosition[]",
       "source": "src/overlay/overlay-utils.ts"
+    },
+    {
+      "name": "createFilteredSignal",
+      "kind": "function",
+      "type": "<T>(source: Signal<ReadonlyArray<T>>, query: Signal<unknown>, options: { fields: string[]; matchMode?: NFilterMatchModeName | Signal<NFilterMatchModeName>; locale?: string; service?: NFilterService; }): Signal<T[]>",
+      "source": "src/filter-service/filter.service.ts"
     },
     {
       "name": "disposeOverlayWithAnimation",

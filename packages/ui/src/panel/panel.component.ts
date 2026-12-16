@@ -179,14 +179,24 @@ let nextPanelId = 0;
           border-color var(--n-transition-fast),
           color var(--n-transition-fast),
           background-color var(--n-transition-fast);
+        min-width: var(--n-touch-target, auto);
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-panel__toggle:hover,
       .n-panel__toggle:focus-visible {
         border-color: var(--n-border-2);
         color: var(--n-text-1);
         background: rgb(var(--n-ink) / 0.04);
         outline: none;
+      }
+
+      @media (hover: hover) {
+        .n-panel__toggle:hover {
+          border-color: var(--n-border-2);
+          color: var(--n-text-1);
+          background: rgb(var(--n-ink) / 0.04);
+          outline: none;
+        }
       }
 
       .n-panel__chevron {

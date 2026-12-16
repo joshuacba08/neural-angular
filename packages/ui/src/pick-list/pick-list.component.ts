@@ -60,20 +60,24 @@ export interface NPickListValue<T = any> {
     >
       <!-- Source Panel -->
       <div class="nn-pl-panel">
-        <div class="nn-pl-hdr" *ngIf="sourceHeader">
-          <span>{{ sourceHeader }}</span>
-          <span class="nn-pl-count">{{ lists.source.length }}</span>
-        </div>
-        <div class="nn-pl-filter" *ngIf="filter">
-          <input
-            type="text"
-            class="nn-pl-filter-input"
-            [value]="sourceFilter()"
-            [placeholder]="sourceFilterPlaceholder"
-            [attr.aria-label]="t.filterSource"
-            (input)="sourceFilter.set($any($event.target).value)"
-          />
-        </div>
+        @if (sourceHeader) {
+          <div class="nn-pl-hdr">
+            <span>{{ sourceHeader }}</span>
+            <span class="nn-pl-count">{{ lists.source.length }}</span>
+          </div>
+        }
+        @if (filter) {
+          <div class="nn-pl-filter">
+            <input
+              type="text"
+              class="nn-pl-filter-input"
+              [value]="sourceFilter()"
+              [placeholder]="sourceFilterPlaceholder"
+              [attr.aria-label]="t.filterSource"
+              (input)="sourceFilter.set($any($event.target).value)"
+            />
+          </div>
+        }
 
         <div
           class="nn-pl-list"
@@ -82,27 +86,28 @@ export interface NPickListValue<T = any> {
           (cdkDropListDropped)="drop($event)"
           style="min-height: 100px;"
         >
-          <button
-            *ngFor="let item of filteredSource(lists.source)"
-            type="button"
-            class="nn-pl-item"
-            [class.on]="item.selected"
-            [attr.aria-pressed]="!!item.selected"
-            [disabled]="formDisabled()"
-            (click)="toggleSelection(item)"
-            (dblclick)="quickTransferToTarget(item)"
-            cdkDrag
-          >
-            <!-- Custom Drag Preview -->
-            <div class="cdk-drag-preview" *cdkDragPreview>
+          @for (item of filteredSource(lists.source); track item) {
+            <button
+              type="button"
+              class="nn-pl-item"
+              [class.on]="item.selected"
+              [attr.aria-pressed]="!!item.selected"
+              [disabled]="formDisabled()"
+              (click)="toggleSelection(item)"
+              (dblclick)="quickTransferToTarget(item)"
+              cdkDrag
+            >
+              <!-- Custom Drag Preview -->
+              <div class="cdk-drag-preview" *cdkDragPreview>
+                <ng-container
+                  *ngTemplateOutlet="itemContent; context: { $implicit: item }"
+                ></ng-container>
+              </div>
               <ng-container
                 *ngTemplateOutlet="itemContent; context: { $implicit: item }"
               ></ng-container>
-            </div>
-            <ng-container
-              *ngTemplateOutlet="itemContent; context: { $implicit: item }"
-            ></ng-container>
-          </button>
+            </button>
+          }
         </div>
       </div>
 
@@ -152,20 +157,24 @@ export interface NPickListValue<T = any> {
 
       <!-- Target Panel -->
       <div class="nn-pl-panel">
-        <div class="nn-pl-hdr" *ngIf="targetHeader">
-          <span>{{ targetHeader }}</span>
-          <span class="nn-pl-count">{{ lists.target.length }}</span>
-        </div>
-        <div class="nn-pl-filter" *ngIf="filter">
-          <input
-            type="text"
-            class="nn-pl-filter-input"
-            [value]="targetFilter()"
-            [placeholder]="targetFilterPlaceholder"
-            [attr.aria-label]="t.filterTarget"
-            (input)="targetFilter.set($any($event.target).value)"
-          />
-        </div>
+        @if (targetHeader) {
+          <div class="nn-pl-hdr">
+            <span>{{ targetHeader }}</span>
+            <span class="nn-pl-count">{{ lists.target.length }}</span>
+          </div>
+        }
+        @if (filter) {
+          <div class="nn-pl-filter">
+            <input
+              type="text"
+              class="nn-pl-filter-input"
+              [value]="targetFilter()"
+              [placeholder]="targetFilterPlaceholder"
+              [attr.aria-label]="t.filterTarget"
+              (input)="targetFilter.set($any($event.target).value)"
+            />
+          </div>
+        }
 
         <div
           class="nn-pl-list"
@@ -174,40 +183,42 @@ export interface NPickListValue<T = any> {
           (cdkDropListDropped)="drop($event)"
           style="min-height: 100px;"
         >
-          <button
-            *ngFor="let item of filteredTarget(lists.target)"
-            type="button"
-            class="nn-pl-item"
-            [class.on]="item.selected"
-            [attr.aria-pressed]="!!item.selected"
-            [disabled]="formDisabled()"
-            (click)="toggleSelection(item)"
-            (dblclick)="quickTransferToSource(item)"
-            cdkDrag
-          >
-            <div class="cdk-drag-preview" *cdkDragPreview>
+          @for (item of filteredTarget(lists.target); track item) {
+            <button
+              type="button"
+              class="nn-pl-item"
+              [class.on]="item.selected"
+              [attr.aria-pressed]="!!item.selected"
+              [disabled]="formDisabled()"
+              (click)="toggleSelection(item)"
+              (dblclick)="quickTransferToSource(item)"
+              cdkDrag
+            >
+              <div class="cdk-drag-preview" *cdkDragPreview>
+                <ng-container
+                  *ngTemplateOutlet="itemContent; context: { $implicit: item }"
+                ></ng-container>
+              </div>
               <ng-container
                 *ngTemplateOutlet="itemContent; context: { $implicit: item }"
               ></ng-container>
-            </div>
-            <ng-container
-              *ngTemplateOutlet="itemContent; context: { $implicit: item }"
-            ></ng-container>
-          </button>
+            </button>
+          }
         </div>
       </div>
     </div>
 
     <!-- Reusable Template for Items -->
     <ng-template #itemContent let-item>
-      <span
-        *ngIf="item.icon"
-        [style]="item.iconStyle || 'color:var(--nn-t3)'"
-        style="display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:12px;height:12px"
-      >
-        <n-icon [name]="item.icon" size="xs" style="width:100%;height:100%">
-        </n-icon>
-      </span>
+      @if (item.icon) {
+        <span
+          [style]="item.iconStyle || 'color:var(--nn-t3)'"
+          style="display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:12px;height:12px"
+        >
+          <n-icon [name]="item.icon" size="xs" style="width:100%;height:100%">
+          </n-icon>
+        </span>
+      }
       <span>{{ item.label }}</span>
     </ng-template>
   `,
@@ -290,12 +301,16 @@ export interface NPickListValue<T = any> {
       align-items: center;
       gap: 8px;
       border-bottom: 1px solid var(--nn-b0, rgba(255,255,255,.04));
+      min-height: var(--n-touch-target, auto);
+      box-sizing: border-box;
     }
     .nn-pl-item:last-child {
       border-bottom: none;
     }
-    .nn-pl-item:hover:not(:disabled) {
-      background: rgb(var(--n-ink) / 0.04);
+    @media (hover: hover) {
+      .nn-pl-item:hover:not(:disabled) {
+        background: rgb(var(--n-ink) / 0.04);
+      }
     }
     .nn-pl-item.on {
       background: rgba(66,133,244,.1);
@@ -314,11 +329,15 @@ export interface NPickListValue<T = any> {
       justify-content: center;
       transition: all 130ms;
       padding: 0;
+      min-width: var(--n-touch-target, auto);
+      min-height: var(--n-touch-target, auto);
     }
-    .nn-pl-btn:hover:not(:disabled) {
-      background: var(--nn-blue-10, rgba(66,133,244,.1));
-      border-color: rgba(66,133,244,.3);
-      color: var(--nn-blue-bright, #669DF6);
+    @media (hover: hover) {
+      .nn-pl-btn:hover:not(:disabled) {
+        background: var(--nn-blue-10, rgba(66,133,244,.1));
+        border-color: rgba(66,133,244,.3);
+        color: var(--nn-blue-bright, #669DF6);
+      }
     }
     .nn-pl-item:focus-visible,
     .nn-pl-btn:focus-visible {
@@ -362,15 +381,15 @@ export class NPickList<T = any> implements ControlValueAccessor {
   @Input() target: NPickListItem<T>[] = [];
 
   /** Header text for the source panel. */
-  @Input() sourceHeader = 'Available';
+  @Input() sourceHeader = this.t.availableItems;
   /** Header text for the target panel. */
-  @Input() targetHeader = 'Queue';
+  @Input() targetHeader = this.t.chosenItems;
   /** Enables independent live search filters on both panels. */
   @Input() filter = false;
   /** Text shown in the empty filter field of the available list. */
-  @Input() sourceFilterPlaceholder = 'Filter available...';
+  @Input() sourceFilterPlaceholder = this.t.filterAvailable;
   /** Text shown in the empty filter field of the selected list. */
-  @Input() targetFilterPlaceholder = 'Filter selected...';
+  @Input() targetFilterPlaceholder = this.t.filterSelected;
 
   protected readonly sourceFilter = signal('');
   protected readonly targetFilter = signal('');

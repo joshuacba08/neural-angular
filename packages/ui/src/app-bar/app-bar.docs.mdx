@@ -1,0 +1,290 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as AppBarStories from './app-bar.stories';
+
+<Meta of={AppBarStories} />
+
+# App Bar
+
+`NAppBar` is the bar at the top of a mobile screen: a title, an optional back button, and a few actions. It always stays on one row. For a bar of desktop actions that can wrap, use `NToolbar`.
+
+<div className="n-doc-tabs">
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="app-bar-doc-tabs"
+    id="app-bar-doc-tab-features"
+    value="features"
+    aria-label="Features"
+    defaultChecked
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="app-bar-doc-tabs"
+    id="app-bar-doc-tab-api"
+    value="api"
+    aria-label="API"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="app-bar-doc-tabs"
+    id="app-bar-doc-tab-theming"
+    value="theming"
+    aria-label="Theming"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="app-bar-doc-tabs"
+    id="app-bar-doc-tab-playground"
+    value="playground"
+    aria-label="Playground"
+  />
+
+  <div className="n-doc-tabs__list" aria-label="App Bar documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="app-bar-doc-tab-features">
+      Features
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="app-bar-doc-tab-api">
+      API
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="app-bar-doc-tab-theming">
+      Theming
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="app-bar-doc-tab-playground">
+      Playground
+    </label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NAppBar } from '@neuralangular/angular-ui';
+```
+
+### Basic
+
+Put actions in `nAppBarEnd`. Set `showBack` and handle `back` to return to the previous screen.
+
+<Canvas of={AppBarStories.Basic} layout="centered" sourceState="shown" />
+
+### Centered title
+
+With `align="center"` the title stays in the middle when both sides fit. `nAppBarStart` holds the
+controls before it.
+
+<Canvas of={AppBarStories.Centered} layout="centered" sourceState="hidden" />
+
+### Sticky
+
+`sticky` keeps the bar at the top of the container that scrolls. Content without a slot, such as tabs
+or a search field, goes below the row.
+
+<Canvas of={AppBarStories.Sticky} layout="centered" sourceState="hidden" />
+
+### Behavior and accessibility
+
+- The bar adds the height of the status bar, so it must touch the top edge of the screen. This needs
+  `viewport-fit=cover` in the viewport meta tag.
+- The title is a level 1 heading. Change `headingLevel` when the page already has one.
+- A long title is cut with an ellipsis.
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+<ArgTypes of={AppBarStories} sort="requiredFirst" />
+
+### Slots
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Slot</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>nAppBarStart</code></td>
+        <td>Controls before the title, after the back button.</td>
+      </tr>
+      <tr>
+        <td><code>nAppBarEnd</code></td>
+        <td>Actions at the end of the row.</td>
+      </tr>
+      <tr>
+        <td>No slot</td>
+        <td>Content below the row.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+### CSS Classes
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Class</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>.n-app-bar</code></td>
+        <td>The bar, including the safe area.</td>
+      </tr>
+      <tr>
+        <td><code>.n-app-bar__row</code></td>
+        <td>Row with the title and its controls.</td>
+      </tr>
+      <tr>
+        <td><code>.n-app-bar__title</code></td>
+        <td>Title of the screen.</td>
+      </tr>
+      <tr>
+        <td><code>.n-app-bar__back</code></td>
+        <td>Back button.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+### Design Tokens
+
+Public tokens that the styles read, with the first place where each one is used.
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Token</th>
+        <th>Property</th>
+        <th>Selector</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>--n-app-bar-height</code></td>
+        <td><code>min-height</code></td>
+        <td><code>.n-app-bar__row</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-border-1</code></td>
+        <td><code>border-bottom</code></td>
+        <td><code>.n-app-bar--bordered</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-color-primary-bright</code></td>
+        <td><code>outline</code></td>
+        <td><code>.n-app-bar__back:focus-visible</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-display</code></td>
+        <td><code>font-family</code></td>
+        <td><code>.n-app-bar__title</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-size-18</code></td>
+        <td><code>font-size</code></td>
+        <td><code>.n-app-bar__title</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-weight-semibold</code></td>
+        <td><code>font-weight</code></td>
+        <td><code>.n-app-bar__title</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-ink</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-app-bar__back:hover</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-radius-full</code></td>
+        <td><code>border-radius</code></td>
+        <td><code>.n-app-bar__back</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-safe-left</code></td>
+        <td><code>padding</code></td>
+        <td><code>.n-app-bar</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-safe-right</code></td>
+        <td><code>padding</code></td>
+        <td><code>.n-app-bar</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-safe-top</code></td>
+        <td><code>padding</code></td>
+        <td><code>.n-app-bar</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-1</code></td>
+        <td><code>gap</code></td>
+        <td><code>.n-app-bar__start, .n-app-bar__end</code> and the slots</td>
+      </tr>
+      <tr>
+        <td><code>--n-space-2</code></td>
+        <td><code>padding</code></td>
+        <td><code>.n-app-bar__row</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-surface-1</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-app-bar</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-1</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-app-bar</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-touch-target</code></td>
+        <td><code>min-width</code></td>
+        <td><code>.n-app-bar__back</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-transition-fast</code></td>
+        <td><code>transition</code></td>
+        <td><code>.n-app-bar__back</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-z-sticky</code></td>
+        <td><code>z-index</code></td>
+        <td><code>:host(.n-app-bar-host--sticky)</code></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+Change the controls to see the component update.
+
+<Canvas of={AppBarStories.Playground} layout="centered" sourceState="hidden" />
+<Controls of={AppBarStories.Playground} />
+
+</section>
+</div>

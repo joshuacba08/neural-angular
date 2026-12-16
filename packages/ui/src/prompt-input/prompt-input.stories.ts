@@ -5,6 +5,7 @@ import { NPromptInput } from './prompt-input.component.js';
 
 const meta: Meta<NPromptInput> = {
   title: 'AI/Prompt Input',
+  tags: ['!autodocs'],
   component: NPromptInput,
   decorators: [moduleMetadata({ imports: [NPromptInput, NBadge] })],
   args: { label: 'Prompt', placeholder: 'Ask Neural...' },
@@ -35,3 +36,5 @@ export const States: Story = {
     `,
   }),
 };
+
+export const Playground: Story = {};

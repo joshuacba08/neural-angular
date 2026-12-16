@@ -144,33 +144,33 @@ let nextManagedToastId = 0;
       }
 
       .n-toast-container--top-right {
-        top: 16px;
-        right: 16px;
+        top: calc(16px + var(--n-safe-top));
+        right: calc(16px + var(--n-safe-right));
       }
 
       .n-toast-container--top-left {
-        top: 16px;
-        left: 16px;
+        top: calc(16px + var(--n-safe-top));
+        left: calc(16px + var(--n-safe-left));
       }
 
       .n-toast-container--top-center {
-        top: 16px;
+        top: calc(16px + var(--n-safe-top));
         left: 50%;
         transform: translateX(-50%);
       }
 
       .n-toast-container--bottom-right {
-        bottom: 16px;
-        right: 16px;
+        bottom: calc(16px + var(--n-safe-bottom));
+        right: calc(16px + var(--n-safe-right));
       }
 
       .n-toast-container--bottom-left {
-        bottom: 16px;
-        left: 16px;
+        bottom: calc(16px + var(--n-safe-bottom));
+        left: calc(16px + var(--n-safe-left));
       }
 
       .n-toast-container--bottom-center {
-        bottom: 16px;
+        bottom: calc(16px + var(--n-safe-bottom));
         left: 50%;
         transform: translateX(-50%);
       }
@@ -314,13 +314,22 @@ let nextManagedToastId = 0;
         transition:
           color var(--n-transition-fast),
           background-color var(--n-transition-fast);
+        min-width: var(--n-touch-target, auto);
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-toast__close:hover,
       .n-toast__close:focus-visible {
         color: inherit;
         background: color-mix(in srgb, currentColor 12%, transparent);
         outline: none;
+      }
+
+      @media (hover: hover) {
+        .n-toast__close:hover {
+          color: inherit;
+          background: color-mix(in srgb, currentColor 12%, transparent);
+          outline: none;
+        }
       }
 
       @media (prefers-reduced-motion: reduce) {

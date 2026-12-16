@@ -1,0 +1,72 @@
+import { ArgTypes, Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as AutoFocusStories from './auto-focus.stories';
+
+<Meta of={AutoFocusStories} />
+
+# Auto Focus
+
+`nAutoFocus` moves focus to an element as soon as it renders in the browser.
+
+<div className="n-doc-tabs">
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="auto-focus-doc-tabs"
+    id="auto-focus-doc-tab-features"
+    value="features"
+    aria-label="Features"
+    defaultChecked
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="auto-focus-doc-tabs"
+    id="auto-focus-doc-tab-api"
+    value="api"
+    aria-label="API"
+  />
+
+  <div className="n-doc-tabs__list" aria-label="Auto Focus documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="auto-focus-doc-tab-features">
+      Features
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="auto-focus-doc-tab-api">
+      API
+    </label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NAutoFocusDirective } from '@neuralangular/angular-ui';
+```
+
+### Basic
+
+Add the directive to a control, or to a wrapper such as `n-input`. On a wrapper, focus goes to the first enabled control inside.
+
+<Canvas of={AutoFocusStories.Basic} layout="padded" sourceState="shown" />
+
+### Behavior and accessibility
+
+- It acts once, after the first render. Changing the input later does not move focus.
+- It does nothing on the server.
+- Use it when the element appears because of an action, such as opening a search box. Moving focus when a page loads can disorient people who use a screen reader.
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Inputs and outputs of `NAutoFocusDirective`.
+
+<ArgTypes of={AutoFocusStories} sort="requiredFirst" />
+
+  </section>
+</div>

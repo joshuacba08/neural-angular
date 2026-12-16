@@ -1,0 +1,183 @@
+import { ArgTypes, Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as ShellStories from './shell.stories';
+
+<Meta of={ShellStories} />
+
+# Shell
+
+`NShell` is the frame of an app, with room for a sidebar, a header and the main content.
+
+<div className="n-doc-tabs">
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="shell-doc-tabs"
+    id="shell-doc-tab-features"
+    value="features"
+    aria-label="Features"
+    defaultChecked
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="shell-doc-tabs"
+    id="shell-doc-tab-api"
+    value="api"
+    aria-label="API"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="shell-doc-tabs"
+    id="shell-doc-tab-theming"
+    value="theming"
+    aria-label="Theming"
+  />
+
+  <div className="n-doc-tabs__list" aria-label="Shell documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="shell-doc-tab-features">
+      Features
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="shell-doc-tab-api">
+      API
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="shell-doc-tab-theming">
+      Theming
+    </label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NShell } from '@neuralangular/angular-ui';
+```
+
+### Content only
+
+`contentMaxWidth` limits the width of the content on large screens.
+
+<Canvas of={ShellStories.ContentOnly} layout="padded" sourceState="shown" />
+
+### With a sidebar
+
+Place an `n-sidebar` next to the content. `sidebarMode` decides if it stays fixed or flows with the page.
+
+<Canvas of={ShellStories.WithSidebar} layout="padded" sourceState="hidden" />
+
+### Behavior and accessibility
+
+- The component only arranges its content. Add the `main` element yourself so screen readers can jump to it.
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Inputs and outputs of `NShell`.
+
+<ArgTypes of={ShellStories} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+### CSS Classes
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Class</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>.n-shell</code></td>
+        <td>Root element.</td>
+      </tr>
+      <tr>
+        <td><code>.n-shell--fixed</code></td>
+        <td>Set when the sidebar stays fixed.</td>
+      </tr>
+      <tr>
+        <td><code>.n-shell--inline</code></td>
+        <td>Set when the sidebar flows with the page.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+### Design Tokens
+
+Public tokens that the styles read, with the first place where each one is used.
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Token</th>
+        <th>Property</th>
+        <th>Selector</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>--n-border-1</code></td>
+        <td><code>border</code></td>
+        <td><code>.n-shell</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-elevation-3</code></td>
+        <td><code>box-shadow</code></td>
+        <td><code>.n-shell</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-radius-2xl</code></td>
+        <td><code>border-radius</code></td>
+        <td><code>.n-shell</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-shell-bg</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-shell</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-shell-content-max-width</code></td>
+        <td><code>max-width</code></td>
+        <td><code>:host ::ng-deep [nShellContent]</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-sidebar-width-md</code></td>
+        <td><code>grid-template-columns</code></td>
+        <td><code>.n-shell</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-sidebar-width-sm</code></td>
+        <td><code>grid-template-columns</code></td>
+        <td><code>.n-shell--compact</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-5</code></td>
+        <td><code>gap</code></td>
+        <td><code>:host ::ng-deep [nShellContent]</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-1</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-shell</code></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+  </section>
+</div>

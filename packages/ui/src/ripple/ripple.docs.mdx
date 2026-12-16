@@ -1,0 +1,110 @@
+import { ArgTypes, Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as RippleStories from './ripple.stories';
+
+<Meta of={RippleStories} />
+
+# Ripple
+
+`nRipple` draws a wave where the element is pressed.
+
+<div className="n-doc-tabs">
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="ripple-doc-tabs"
+    id="ripple-doc-tab-features"
+    value="features"
+    aria-label="Features"
+    defaultChecked
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="ripple-doc-tabs"
+    id="ripple-doc-tab-api"
+    value="api"
+    aria-label="API"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="ripple-doc-tabs"
+    id="ripple-doc-tab-theming"
+    value="theming"
+    aria-label="Theming"
+  />
+
+  <div className="n-doc-tabs__list" aria-label="Ripple documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="ripple-doc-tab-features">
+      Features
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="ripple-doc-tab-api">
+      API
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="ripple-doc-tab-theming">
+      Theming
+    </label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NRippleDirective } from '@neuralangular/angular-ui';
+```
+
+### Basic
+
+Add it to buttons or other elements that respond to a press. `nRippleColor` changes the color.
+
+<Canvas of={RippleStories.Basic} layout="padded" sourceState="shown" />
+
+### Behavior and accessibility
+
+- The wave appears with a mouse, a finger or a pen, but not with the keyboard. Keep a visible focus style.
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Inputs and outputs of `NRippleDirective`.
+
+<ArgTypes of={RippleStories} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+### CSS Classes
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Class</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>.n-ripple-host</code></td>
+        <td>Added to the host. It clips the wave to the element.</td>
+      </tr>
+      <tr>
+        <td><code>.n-ripple-ink</code></td>
+        <td>The wave.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+  </section>
+</div>

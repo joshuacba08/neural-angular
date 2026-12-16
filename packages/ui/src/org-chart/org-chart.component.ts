@@ -1,14 +1,15 @@
 import {
-  Component,
-  Input,
-  Output,
-  EventEmitter,
-  ViewEncapsulation,
   ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
   forwardRef,
-  numberAttribute,
+  Input,
   input,
+  numberAttribute,
+  OnInit,
+  Output,
   signal,
+  ViewEncapsulation,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
@@ -108,7 +109,7 @@ export interface NOrgChartNode {
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class NOrgChartNodeComponent {
+export class NOrgChartNodeComponent implements OnInit {
   protected readonly t = injectNeuralMessages();
   /** Node to render. */
   @Input() node!: NOrgChartNode;
@@ -336,11 +337,14 @@ export class NOrgChartNodeComponent {
         font-family: var(--n-font-mono);
         font-size: 11px;
         cursor: pointer;
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-org-zoom-btn:hover {
-        background: rgb(var(--n-ink) / 0.07);
-        color: var(--n-text-1);
+      @media (hover: hover) {
+        .n-org-zoom-btn:hover {
+          background: rgb(var(--n-ink) / 0.07);
+          color: var(--n-text-1);
+        }
       }
 
       .nn-org-box--selectable {
@@ -348,8 +352,10 @@ export class NOrgChartNodeComponent {
         transition: transform 140ms ease, box-shadow 140ms ease;
       }
 
-      .nn-org-box--selectable:hover {
-        transform: translateY(-2px);
+      @media (hover: hover) {
+        .nn-org-box--selectable:hover {
+          transform: translateY(-2px);
+        }
       }
 
       .nn-org-select {

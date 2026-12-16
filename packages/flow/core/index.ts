@@ -1,4 +1,5 @@
 export * from './src/types.js';
+export * from './src/shapes.js';
 export * from './src/viewport.js';
 export * from './src/paths.js';
 export * from './src/magnetic.js';
@@ -16,3 +17,5 @@ export * from './src/export.js';
 export * from './src/collab.js';
 export * from './src/a11y.js';
 export * from './src/subflow-library.js';
+export * from './src/integrations.js';
+export * from './src/code-nodes.js';

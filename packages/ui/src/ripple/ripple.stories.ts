@@ -6,7 +6,7 @@ const meta: Meta<NRippleDirective> = {
   title: 'Misc/Ripple',
   component: NRippleDirective,
   decorators: [moduleMetadata({ imports: [NRippleDirective] })],
-  tags: ['autodocs'],
+  tags: ['!autodocs'],
 };
 
 export default meta;

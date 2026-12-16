@@ -27,6 +27,7 @@ import {
   N_OVERLAY_EXIT_BASE_MS,
   normalizePanelClass,
 } from '../overlay/overlay-utils.js';
+import { safeAreaGap } from '../overlay/safe-area.js';
 import type { NOverlayContentContext } from '../overlay/overlay.types.js';
 import { N_DIALOG_CONTAINER_DATA } from './dialog.tokens.js';
 import { NDialogRef } from './dialog-ref.js';
@@ -152,7 +153,9 @@ let nextDialogId = 0;
         display: grid;
         grid-template-rows: auto minmax(0, 1fr) auto;
         width: min(calc(100vw - 32px), var(--n-dialog-width-md));
-        max-height: calc(100vh - 32px);
+        max-height: calc(
+          100dvh - 32px - var(--n-safe-top) - var(--n-safe-bottom)
+        );
         overflow: hidden;
         border: 1px solid var(--n-overlay-panel-border);
         border-radius: var(--n-radius-2xl);
@@ -178,8 +181,8 @@ let nextDialogId = 0;
       }
 
       .n-dialog--fullscreen {
-        width: calc(100vw - 32px);
-        height: calc(100vh - 32px);
+        width: calc(100vw - 32px - var(--n-safe-left) - var(--n-safe-right));
+        height: calc(100dvh - 32px - var(--n-safe-top) - var(--n-safe-bottom));
       }
 
       .n-dialog__header {
@@ -234,15 +237,24 @@ let nextDialogId = 0;
         transition:
           border-color var(--n-transition-fast),
           color var(--n-transition-fast);
+        min-width: var(--n-touch-target, auto);
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-dialog__close:hover,
       .n-dialog__close:focus-visible,
-      .n-dialog__action:hover,
       .n-dialog__action:focus-visible {
         border-color: var(--n-border-2);
         color: var(--n-text-1);
         outline: none;
+      }
+
+      @media (hover: hover) {
+        .n-dialog__close:hover,
+        .n-dialog__action:hover {
+          border-color: var(--n-border-2);
+          color: var(--n-text-1);
+          outline: none;
+        }
       }
 
       .n-dialog__content {
@@ -417,6 +429,11 @@ export class NDialogComponent implements OnDestroy {
     this.overlayRef.attach(new TemplatePortal(template, this.viewContainerRef));
     this.show.emit();
 
+    // The browser history can also remove the overlay.
+    this.overlaySubs.add(
+      this.overlayRef.detachments().subscribe(() => this.requestClose()),
+    );
+
     if (isModal && this.dismissableMask()) {
       this.overlaySubs.add(
         this.overlayRef.backdropClick().subscribe(() => this.requestClose()),
@@ -472,25 +489,24 @@ export class NDialogComponent implements OnDestroy {
 
   private createPositionStrategy(position: NDialogPosition) {
     const strategy = this.overlay.position().global();
-    const gap = '24px';
 
     switch (position) {
       case 'top':
-        return strategy.top(gap).centerHorizontally();
+        return strategy.top(safeAreaGap('top', 24)).centerHorizontally();
       case 'bottom':
-        return strategy.bottom(gap).centerHorizontally();
+        return strategy.bottom(safeAreaGap('bottom', 24)).centerHorizontally();
       case 'left':
-        return strategy.left(gap).centerVertically();
+        return strategy.left(safeAreaGap('left', 24)).centerVertically();
       case 'right':
-        return strategy.right(gap).centerVertically();
+        return strategy.right(safeAreaGap('right', 24)).centerVertically();
       case 'topleft':
-        return strategy.top(gap).left(gap);
+        return strategy.top(safeAreaGap('top', 24)).left(safeAreaGap('left', 24));
       case 'topright':
-        return strategy.top(gap).right(gap);
+        return strategy.top(safeAreaGap('top', 24)).right(safeAreaGap('right', 24));
       case 'bottomleft':
-        return strategy.bottom(gap).left(gap);
+        return strategy.bottom(safeAreaGap('bottom', 24)).left(safeAreaGap('left', 24));
       case 'bottomright':
-        return strategy.bottom(gap).right(gap);
+        return strategy.bottom(safeAreaGap('bottom', 24)).right(safeAreaGap('right', 24));
       default:
         return strategy.centerHorizontally().centerVertically();
     }

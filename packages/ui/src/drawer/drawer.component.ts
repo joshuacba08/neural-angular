@@ -124,8 +124,10 @@ let nextDrawerId = 0;
       .n-drawer {
         display: grid;
         grid-template-rows: auto minmax(0, 1fr) auto;
+        box-sizing: border-box;
         width: min(calc(100vw - 24px), var(--n-drawer-width-md));
-        height: 100vh;
+        height: 100dvh;
+        padding: var(--n-safe-top) var(--n-safe-right) var(--n-safe-bottom) 0;
         overflow: hidden;
         border-left: 1px solid var(--n-overlay-panel-border);
         background: var(--n-overlay-panel-bg);
@@ -134,27 +136,32 @@ let nextDrawerId = 0;
       }
 
       .n-drawer--left {
+        padding: var(--n-safe-top) 0 var(--n-safe-bottom) var(--n-safe-left);
         border-right: 1px solid var(--n-overlay-panel-border);
         border-left: 0;
       }
 
       .n-drawer--top {
         width: 100vw;
-        height: min(72vh, var(--n-drawer-width-lg));
+        height: min(72dvh, var(--n-drawer-width-lg));
+        padding: var(--n-safe-top) var(--n-safe-right) 0 var(--n-safe-left);
         border-left: 0;
         border-bottom: 1px solid var(--n-overlay-panel-border);
       }
 
       .n-drawer--bottom {
         width: 100vw;
-        height: min(72vh, var(--n-drawer-width-lg));
+        height: min(72dvh, var(--n-drawer-width-lg));
+        padding: 0 var(--n-safe-right) var(--n-safe-bottom) var(--n-safe-left);
         border-left: 0;
         border-top: 1px solid var(--n-overlay-panel-border);
       }
 
       .n-drawer--full {
         width: 100vw;
-        height: 100vh;
+        height: 100dvh;
+        padding: var(--n-safe-top) var(--n-safe-right) var(--n-safe-bottom)
+          var(--n-safe-left);
         border: 0;
       }
 
@@ -215,13 +222,22 @@ let nextDrawerId = 0;
         transition:
           border-color var(--n-transition-fast),
           color var(--n-transition-fast);
+        min-width: var(--n-touch-target, auto);
+        min-height: var(--n-touch-target, auto);
       }
 
-      .n-drawer__close:hover,
       .n-drawer__close:focus-visible {
         border-color: var(--n-border-2);
         color: var(--n-text-1);
         outline: none;
+      }
+
+      @media (hover: hover) {
+        .n-drawer__close:hover {
+          border-color: var(--n-border-2);
+          color: var(--n-text-1);
+          outline: none;
+        }
       }
 
       .n-drawer__content {
@@ -380,6 +396,11 @@ export class NDrawerComponent implements OnDestroy {
 
     this.overlayRef.attach(new TemplatePortal(template, this.viewContainerRef));
     this.show.emit();
+
+    // The browser history can also remove the overlay.
+    this.overlaySubs.add(
+      this.overlayRef.detachments().subscribe(() => this.requestClose()),
+    );
 
     if (isModal && this.dismissableMask()) {
       this.overlaySubs.add(

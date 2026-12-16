@@ -1,0 +1,351 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as BottomSheetStories from './bottom-sheet.stories';
+
+<Meta of={BottomSheetStories} />
+
+# Bottom Sheet
+
+`NBottomSheet` is a modal panel that rises from the bottom edge. It is as tall as its content and can be dragged down to close it. For a panel with a fixed size or on another edge, use `NDrawerComponent`.
+
+<div className="n-doc-tabs">
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="bottom-sheet-doc-tabs"
+    id="bottom-sheet-doc-tab-features"
+    value="features"
+    aria-label="Features"
+    defaultChecked
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="bottom-sheet-doc-tabs"
+    id="bottom-sheet-doc-tab-api"
+    value="api"
+    aria-label="API"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="bottom-sheet-doc-tabs"
+    id="bottom-sheet-doc-tab-theming"
+    value="theming"
+    aria-label="Theming"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="bottom-sheet-doc-tabs"
+    id="bottom-sheet-doc-tab-playground"
+    value="playground"
+    aria-label="Playground"
+  />
+
+  <div className="n-doc-tabs__list" aria-label="Bottom Sheet documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="bottom-sheet-doc-tab-features">
+      Features
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="bottom-sheet-doc-tab-api">
+      API
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="bottom-sheet-doc-tab-theming">
+      Theming
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="bottom-sheet-doc-tab-playground">
+      Playground
+    </label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NBottomSheet, NBottomSheetService } from '@neuralangular/angular-ui';
+```
+
+The app needs `provideNeuralOverlay()`.
+
+### Basic
+
+Bind `visible` to open and close the sheet. Buttons go in `nBottomSheetFooter`.
+
+<Canvas of={BottomSheetStories.Basic} layout="centered" sourceState="shown" />
+
+### From code
+
+`NBottomSheetService.open()` takes a component or a template. The component reads its data with
+`N_BOTTOM_SHEET_DATA` and closes the sheet with `NBottomSheetRef`.
+
+```ts
+const ref = sheets.open<string[], string>(RegionList, {
+  header: 'Choose region',
+  data: ['Frankfurt', 'Madrid'],
+});
+ref.afterClosed().subscribe((region) => console.log(region));
+```
+
+<Canvas of={BottomSheetStories.FromCode} layout="centered" sourceState="hidden" />
+
+### Dragging
+
+People can drag the handle or the header. The sheet closes when it moves down a third of its height,
+or earlier with a quick flick. Otherwise it returns to its place. Dragging the content scrolls it. Set
+`dragToClose` to `false` to remove the handle.
+
+### Behavior and accessibility
+
+- The sheet is a modal dialog. Focus moves into it and returns to the trigger when it closes.
+- It closes with the close button, the backdrop, Escape, or a drag. Keep the close button unless the
+  content has its own: people who use a screen reader may not be able to drag.
+- Set `ariaLabel` when there is no `header`.
+- It never covers the status bar. Longer content scrolls inside the sheet.
+- On wide screens it is centered and at most 640 pixels wide. Change `--n-bottom-sheet-max-width` on
+  `:root` to adjust it.
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+<ArgTypes of={BottomSheetStories} sort="requiredFirst" />
+
+### Slots
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Slot</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>No slot</td>
+        <td>Content of the sheet.</td>
+      </tr>
+      <tr>
+        <td><code>nBottomSheetFooter</code></td>
+        <td>Actions that stay visible below the content.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+### NBottomSheetService
+
+`open(content, config)` returns an `NBottomSheetRef` with `close(result)` and `afterClosed()`. The
+configuration accepts the same options as the component, plus `data`.
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+### CSS Classes
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Class</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>.n-bottom-sheet</code></td>
+        <td>Surface of the sheet.</td>
+      </tr>
+      <tr>
+        <td><code>.n-bottom-sheet__handle</code></td>
+        <td>Handle at the top.</td>
+      </tr>
+      <tr>
+        <td><code>.n-bottom-sheet__header</code></td>
+        <td>Title, description and close button.</td>
+      </tr>
+      <tr>
+        <td><code>.n-bottom-sheet__content</code></td>
+        <td>Area that scrolls.</td>
+      </tr>
+      <tr>
+        <td><code>.n-bottom-sheet__footer</code></td>
+        <td>Area for the actions.</td>
+      </tr>
+      <tr>
+        <td><code>.n-bottom-sheet--dragging</code></td>
+        <td>Set while the sheet is dragged.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+### Design Tokens
+
+Public tokens that the styles read, with the first place where each one is used.
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Token</th>
+        <th>Property</th>
+        <th>Selector</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>--n-border-1</code></td>
+        <td><code>border</code></td>
+        <td><code>.n-bottom-sheet__close</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-border-2</code></td>
+        <td><code>border-color</code></td>
+        <td><code>.n-bottom-sheet__close:hover</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-border-3</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-bottom-sheet__handle</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-color-primary-bright</code></td>
+        <td><code>outline</code></td>
+        <td><code>.n-bottom-sheet__close:focus-visible</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-display</code></td>
+        <td><code>font-family</code></td>
+        <td><code>.n-bottom-sheet__heading h2</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-size-14</code></td>
+        <td><code>font-size</code></td>
+        <td><code>.n-bottom-sheet__heading p</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-size-18</code></td>
+        <td><code>font-size</code></td>
+        <td><code>.n-bottom-sheet__heading h2</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-font-weight-semibold</code></td>
+        <td><code>font-weight</code></td>
+        <td><code>.n-bottom-sheet__heading h2</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-overlay-panel-bg</code></td>
+        <td><code>background</code></td>
+        <td><code>.n-bottom-sheet</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-overlay-panel-border</code></td>
+        <td><code>border</code></td>
+        <td><code>.n-bottom-sheet</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-overlay-panel-shadow</code></td>
+        <td><code>box-shadow</code></td>
+        <td><code>.n-bottom-sheet</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-radius-2xl</code></td>
+        <td><code>border-radius</code></td>
+        <td><code>.n-bottom-sheet</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-radius-full</code></td>
+        <td><code>border-radius</code></td>
+        <td><code>.n-bottom-sheet__handle</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-safe-bottom</code></td>
+        <td><code>padding-bottom</code></td>
+        <td><code>.n-bottom-sheet</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-safe-top</code></td>
+        <td><code>max-height</code></td>
+        <td><code>.n-bottom-sheet</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-1</code></td>
+        <td><code>margin-top</code></td>
+        <td><code>.n-bottom-sheet__heading p</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-2</code></td>
+        <td><code>padding</code></td>
+        <td><code>.n-bottom-sheet__content</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-3</code></td>
+        <td><code>padding</code></td>
+        <td><code>.n-bottom-sheet__header</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-4</code></td>
+        <td><code>gap</code></td>
+        <td><code>.n-bottom-sheet__header</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-5</code></td>
+        <td><code>padding</code></td>
+        <td><code>.n-bottom-sheet__header</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-space-6</code></td>
+        <td><code>max-height</code></td>
+        <td><code>.n-bottom-sheet</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-1</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-bottom-sheet</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-text-2</code></td>
+        <td><code>color</code></td>
+        <td><code>.n-bottom-sheet__heading p</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-touch-target</code></td>
+        <td><code>min-width</code></td>
+        <td><code>.n-bottom-sheet__close</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-transition-base</code></td>
+        <td><code>transition</code></td>
+        <td><code>.n-bottom-sheet</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-transition-fast</code></td>
+        <td><code>transition</code></td>
+        <td><code>.n-bottom-sheet__close</code></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+Change the controls to see the component update.
+
+<Canvas of={BottomSheetStories.Playground} layout="centered" sourceState="hidden" />
+<Controls of={BottomSheetStories.Playground} />
+
+</section>
+</div>

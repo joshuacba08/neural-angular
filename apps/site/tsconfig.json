@@ -4,6 +4,9 @@
   "exclude": ["dist"],
   "references": [
     {
+      "path": "../../packages/flow"
+    },
+    {
       "path": "../../packages/ui"
     }
   ]

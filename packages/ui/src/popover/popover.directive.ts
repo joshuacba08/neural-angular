@@ -1,5 +1,6 @@
 import { isPlatformBrowser } from '@angular/common';
 import {
+  afterNextRender,
   Directive,
   ElementRef,
   HostListener,
@@ -10,10 +11,17 @@ import {
   inject,
   input,
 } from '@angular/core';
+import {
+  addAriaReferencedId,
+  type FocusTrap,
+  FocusTrapFactory,
+  removeAriaReferencedId,
+} from '@angular/cdk/a11y';
 import { Overlay, OverlayRef } from '@angular/cdk/overlay';
 import { ComponentPortal } from '@angular/cdk/portal';
 import { Subscription } from 'rxjs';
 
+import { interactiveTarget } from '../overlay/interactive-target.js';
 import {
   connectedPositions,
   disposeOverlayWithAnimation,
@@ -21,7 +29,14 @@ import {
 } from '../overlay/overlay-utils.js';
 import { NPopoverComponent } from './popover.component.js';
 import { N_POPOVER_DATA } from './popover.tokens.js';
-import type { NPopoverContent, NPopoverPosition, NPopoverTrigger } from './popover.types.js';
+import type {
+  NPopoverContent,
+  NPopoverData,
+  NPopoverPosition,
+  NPopoverTrigger,
+} from './popover.types.js';
+
+let nextPopoverId = 0;
 
 /** Opens a popover from the element on click, hover or focus. */
 @Directive({
@@ -39,14 +54,28 @@ export class NPopoverDirective implements OnDestroy {
   readonly trigger = input<NPopoverTrigger>('click', { alias: 'nPopoverTrigger' });
 
   private readonly overlay = inject(Overlay);
-  private readonly elementRef = inject<ElementRef>(ElementRef);
+  private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly viewContainerRef = inject(ViewContainerRef);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly focusTrapFactory = inject(FocusTrapFactory);
+  private readonly popoverId = `n-popover-${++nextPopoverId}`;
+  private focusTrap: FocusTrap | undefined;
+  private announced: HTMLElement | undefined;
   private overlayRef: OverlayRef | undefined;
   private exitingOverlayRef: OverlayRef | undefined;
   private subscriptions = new Subscription();
   private exitSub = new Subscription();
+
+  constructor() {
+    afterNextRender(() => {
+      if (this.trigger() === 'click') {
+        const target = interactiveTarget(this.elementRef.nativeElement);
+        target.setAttribute('aria-haspopup', 'dialog');
+        target.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
 
   @HostListener('click')
   handleClick(): void {
@@ -113,14 +142,28 @@ export class NPopoverDirective implements OnDestroy {
         .withPush(true),
       scrollStrategy: this.overlay.scrollStrategies.reposition(),
     });
+    const takesFocus = this.trigger() === 'click';
+    const data: NPopoverData = {
+      content: this.content(),
+      id: this.popoverId,
+      role: takesFocus ? 'dialog' : 'tooltip',
+    };
     const portalInjector = Injector.create({
       parent: this.injector,
-      providers: [{ provide: N_POPOVER_DATA, useValue: { content: this.content() } }],
+      providers: [{ provide: N_POPOVER_DATA, useValue: data }],
     });
 
     this.overlayRef.attach(
       new ComponentPortal(NPopoverComponent, this.viewContainerRef, portalInjector),
     );
+    const target = interactiveTarget(this.elementRef.nativeElement);
+    this.announced = target;
+    if (takesFocus) {
+      target.setAttribute('aria-expanded', 'true');
+      this.moveFocusInside(this.overlayRef.overlayElement);
+    } else {
+      addAriaReferencedId(target, 'aria-describedby', this.popoverId);
+    }
     this.subscriptions.add(this.overlayRef.backdropClick().subscribe(() => this.close()));
     this.subscriptions.add(
       this.overlayRef.keydownEvents().subscribe((event) => {
@@ -135,6 +178,7 @@ export class NPopoverDirective implements OnDestroy {
     const activeRef = this.overlayRef;
     this.overlayRef = undefined;
     this.subscriptions.unsubscribe();
+    this.releaseTarget(activeRef);
 
     if (activeRef) {
       if (animate) {
@@ -153,6 +197,35 @@ export class NPopoverDirective implements OnDestroy {
         activeRef.dispose();
       }
     }
+  }
+
+  /** Focuses the first control of the panel, or the panel when it has none. */
+  private moveFocusInside(panel: HTMLElement): void {
+    const trap = this.focusTrapFactory.create(panel);
+    this.focusTrap = trap;
+    void trap.focusFirstTabbableElementWhenReady().then((focused) => {
+      if (!focused && this.focusTrap === trap) {
+        panel.querySelector<HTMLElement>('.n-popover')?.focus();
+      }
+    });
+  }
+
+  private releaseTarget(activeRef: OverlayRef | undefined): void {
+    const target = this.announced;
+    this.announced = undefined;
+    if (target) {
+      removeAriaReferencedId(target, 'aria-describedby', this.popoverId);
+      if (target.hasAttribute('aria-expanded')) {
+        target.setAttribute('aria-expanded', 'false');
+      }
+      if (
+        activeRef?.overlayElement.contains(target.ownerDocument.activeElement)
+      ) {
+        target.focus();
+      }
+    }
+    this.focusTrap?.destroy();
+    this.focusTrap = undefined;
   }
 
   private flushExitingOverlay(): void {

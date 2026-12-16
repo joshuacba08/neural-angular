@@ -7,7 +7,7 @@ const meta: Meta<NFocusTrapDirective> = {
   title: 'Misc/Focus Trap',
   component: NFocusTrapDirective,
   decorators: [moduleMetadata({ imports: [NFocusTrapDirective, NInput, NButton] })],
-  tags: ['autodocs'],
+  tags: ['!autodocs'],
 };
 export default meta;
 type Story = StoryObj<NFocusTrapDirective>;

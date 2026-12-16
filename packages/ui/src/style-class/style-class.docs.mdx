@@ -1,0 +1,72 @@
+import { ArgTypes, Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as StyleClassStories from './style-class.stories';
+
+<Meta of={StyleClassStories} />
+
+# Style Class
+
+`nStyleClass` changes the classes of another element when its host is pressed, without component code.
+
+<div className="n-doc-tabs">
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="style-class-doc-tabs"
+    id="style-class-doc-tab-features"
+    value="features"
+    aria-label="Features"
+    defaultChecked
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="style-class-doc-tabs"
+    id="style-class-doc-tab-api"
+    value="api"
+    aria-label="API"
+  />
+
+  <div className="n-doc-tabs__list" aria-label="Style Class documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="style-class-doc-tab-features">
+      Features
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="style-class-doc-tab-api">
+      API
+    </label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NStyleClassDirective } from '@neuralangular/angular-ui';
+```
+
+### Show, hide and toggle
+
+Without `toggleClass`, the element appears and disappears with an animation. With `toggleClass`, the directive only adds or removes those classes.
+
+<Canvas of={StyleClassStories.ToggleAndAnimate} layout="padded" sourceState="shown" />
+
+### Behavior and accessibility
+
+- Choose the element with `@self`, `@next`, `@prev`, `@parent`, `@grandparent` or a CSS selector.
+- The directive does not set `aria-expanded`. Use your own state when the button shows or hides content, so screen readers know the result.
+- `hideOnEscape` hides the element when Escape is pressed while the host has focus.
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Inputs and outputs of `NStyleClassDirective`.
+
+<ArgTypes of={StyleClassStories} sort="requiredFirst" />
+
+  </section>
+</div>

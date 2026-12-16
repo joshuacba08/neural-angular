@@ -1,5 +1,6 @@
 import {
   APP_ID,
+  booleanAttribute,
   Component,
   computed,
   ElementRef,
@@ -16,6 +17,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { NFieldMessage, NRequiredMark } from '../forms/field-parts.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 
@@ -31,7 +33,7 @@ const AUTOCOMPLETE_IDS = new InjectionToken('Neural autocomplete IDs', {
 @Component({
   selector: 'n-autocomplete',
   standalone: true,
-  imports: [NIcon],
+  imports: [NFieldMessage, NIcon, NRequiredMark],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -40,11 +42,14 @@ const AUTOCOMPLETE_IDS = new InjectionToken('Neural autocomplete IDs', {
     },
   ],
   template: `
-    <div class="n-autocomplete">
+    <div class="n-autocomplete" [class.n-autocomplete--invalid]="!!error()">
       @if (label()) {
-        <label class="n-autocomplete__label" [for]="inputId">{{
-          label()
-        }}</label>
+        <label class="n-autocomplete__label" [for]="inputId"
+          >{{ label() }}
+          @if (required()) {
+            <n-required-mark />
+          }
+        </label>
       }
       <div class="n-search">
         <n-icon
@@ -67,7 +72,10 @@ const AUTOCOMPLETE_IDS = new InjectionToken('Neural autocomplete IDs', {
           "
           [placeholder]="placeholder()"
           [value]="displayValue()"
-          [disabled]="formDisabled()"
+          [disabled]="isDisabled()"
+          [required]="required()"
+          [attr.aria-invalid]="error() ? 'true' : null"
+          [attr.aria-describedby]="descriptionId()"
           (input)="onInput(inputEl.value)"
           (select)="$event.stopPropagation()"
           (focus)="onFocus()"
@@ -115,6 +123,9 @@ const AUTOCOMPLETE_IDS = new InjectionToken('Neural autocomplete IDs', {
         </div>
       }
     </div>
+    @if (descriptionId(); as id) {
+      <n-field-message [id]="id" [hint]="hint()" [error]="error()" />
+    }
   `,
   styles: [
     `
@@ -170,9 +181,11 @@ const AUTOCOMPLETE_IDS = new InjectionToken('Neural autocomplete IDs', {
           box-shadow var(--n-transition-fast);
       }
 
-      .nn-input:hover:not(:disabled) {
-        background: var(--n-field-bg-hover);
-        border-color: var(--n-field-border-hover);
+      @media (hover: hover) {
+        .nn-input:hover:not(:disabled) {
+          background: var(--n-field-bg-hover);
+          border-color: var(--n-field-border-hover);
+        }
       }
 
       .nn-input:focus-visible {
@@ -207,12 +220,20 @@ const AUTOCOMPLETE_IDS = new InjectionToken('Neural autocomplete IDs', {
         display: flex;
         align-items: center;
         gap: 10px;
+        min-height: var(--n-touch-target, auto);
+        box-sizing: border-box;
       }
 
-      .nn-ac-item:hover,
       .nn-ac-item.on {
         background: rgba(66, 133, 244, 0.1);
         color: var(--n-text-1);
+      }
+
+      @media (hover: hover) {
+        .nn-ac-item:hover {
+          background: rgba(66, 133, 244, 0.1);
+          color: var(--n-text-1);
+        }
       }
 
       .nn-ac-item-ico {
@@ -224,6 +245,11 @@ const AUTOCOMPLETE_IDS = new InjectionToken('Neural autocomplete IDs', {
         color: var(--n-color-primary-bright);
         font-weight: 600;
       }
+
+      .n-autocomplete--invalid .nn-input {
+        border-color: var(--n-color-danger);
+        box-shadow: 0 0 0 3px var(--n-color-danger-alpha-10);
+      }
     `,
   ],
 })
@@ -234,12 +260,20 @@ export class NAutoComplete implements ControlValueAccessor {
 
   /** Accessible visible field label. */
   readonly label = input('');
+  /** Help text below the field. */
+  readonly hint = input<string | undefined>(undefined);
+  /** Error message. Replaces the hint and marks the field as invalid. */
+  readonly error = input<string | undefined>(undefined);
   /** Input placeholder text. */
   readonly placeholder = input<string>('');
   /** Filtered array of strings or objects. */
   readonly suggestions = input<any[]>([]);
   /** Object property name used for label extraction. */
   readonly field = input<string | undefined>(undefined);
+  /** Prevents interaction. */
+  readonly disabled = input(false, { transform: booleanAttribute });
+  /** Marks the field as required. Validation stays in your form. */
+  readonly required = input(false, { transform: booleanAttribute });
 
   /** Selected suggestion, or the typed text. */
   readonly value = model<any>(null);
@@ -253,14 +287,21 @@ export class NAutoComplete implements ControlValueAccessor {
   readonly activeIndex = signal(0);
 
   private readonly formValue = signal<unknown>(undefined);
-  protected readonly formDisabled = signal(false);
+  private readonly formDisabled = signal(false);
+  protected readonly isDisabled = computed(
+    () => this.disabled() || this.formDisabled(),
+  );
   private onChange: (value: unknown) => void = () => {};
   private onTouched: () => void = () => {};
 
   protected readonly inputId = `n-autocomplete-${inject(APP_ID)}-${++inject(AUTOCOMPLETE_IDS).next}`;
   protected readonly listboxId = `${this.inputId}-listbox`;
+  private readonly messageId = `${this.inputId}-message`;
+  protected readonly descriptionId = computed(() =>
+    this.error() || this.hint() ? this.messageId : null,
+  );
   protected readonly popupVisible = computed(
-    () => this.isOpen() && this.suggestions().length > 0,
+    () => this.isOpen() && !this.isDisabled() && this.suggestions().length > 0,
   );
   protected readonly visibleActiveIndex = computed(() => {
     const index = this.activeIndex();
@@ -308,7 +349,7 @@ export class NAutoComplete implements ControlValueAccessor {
   }
 
   onInput(val: string): void {
-    if (this.formDisabled()) {
+    if (this.isDisabled()) {
       return;
     }
     this.query.set(val);
@@ -319,16 +360,13 @@ export class NAutoComplete implements ControlValueAccessor {
   }
 
   onFocus(): void {
-    if (
-      !this.formDisabled() &&
-      (this.query() || this.suggestions().length > 0)
-    ) {
+    if (!this.isDisabled() && (this.query() || this.suggestions().length > 0)) {
       this.isOpen.set(true);
     }
   }
 
   selectItem(item: any): void {
-    if (this.formDisabled()) {
+    if (this.isDisabled()) {
       return;
     }
     const label = this.getLabel(item);
@@ -368,7 +406,7 @@ export class NAutoComplete implements ControlValueAccessor {
   }
 
   onKeyDown(event: KeyboardEvent): void {
-    if (this.formDisabled() || event.isComposing) {
+    if (this.isDisabled() || event.isComposing) {
       return;
     }
 

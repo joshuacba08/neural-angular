@@ -123,6 +123,7 @@ import type { NBreadcrumbItem } from './breadcrumb.types.js';
         display: inline-flex;
         align-items: center;
         gap: 4px;
+        min-height: var(--n-touch-target, auto);
       }
 
       button.n-breadcrumb__link {
@@ -133,8 +134,10 @@ import type { NBreadcrumbItem } from './breadcrumb.types.js';
         text-align: inherit;
       }
 
-      .n-breadcrumb__link:hover:not(.n-breadcrumb__link--disabled) {
-        color: var(--n-color-primary-bright, #4285f4);
+      @media (hover: hover) {
+        .n-breadcrumb__link:hover:not(.n-breadcrumb__link--disabled) {
+          color: var(--n-color-primary-bright, #4285f4);
+        }
       }
 
       .n-breadcrumb__link--disabled {

@@ -165,7 +165,7 @@ export class NTabs implements NTabsContext, ControlValueAccessor {
         display: inline-flex;
         align-items: center;
         gap: var(--n-space-2);
-        min-height: 40px;
+        min-height: var(--n-touch-target, 40px);
         padding: 0 var(--n-space-3);
         border: 0;
         border-bottom: 2px solid transparent;
@@ -191,9 +191,14 @@ export class NTabs implements NTabsContext, ControlValueAccessor {
         border-radius: var(--n-radius-full);
       }
 
-      .n-tab-item:hover:not(:disabled),
       .n-tab-item--selected {
         color: var(--n-text-1);
+      }
+
+      @media (hover: hover) {
+        .n-tab-item:hover:not(:disabled) {
+          color: var(--n-text-1);
+        }
       }
 
       .n-tab-item--selected {

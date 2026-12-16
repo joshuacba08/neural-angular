@@ -12,12 +12,18 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import {
+  injectFieldId,
+  NFieldLabel,
+  NFieldMessage,
+} from '../forms/field-parts.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 
 /** Rating with stars. Works with Angular forms. */
 @Component({
   selector: 'n-rating',
   standalone: true,
+  imports: [NFieldLabel, NFieldMessage],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -27,11 +33,21 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
   ],
   host: { '(focusout)': 'handleFocusOut($event)' },
   template: `
-    <div class="n-rating">
+    @if (label(); as text) {
+      <n-field-label [id]="labelId" [label]="text" [required]="required()" />
+    }
+    <div
+      class="n-rating"
+      [class.n-rating--disabled]="isDisabled()"
+      [class.n-rating--invalid]="!!error()"
+    >
       <div
         class="n-rating__stars"
         role="group"
-        [attr.aria-label]="ariaLabel()"
+        [attr.aria-disabled]="isDisabled() ? 'true' : null"
+        [attr.aria-label]="label() ? null : ariaLabel()"
+        [attr.aria-labelledby]="label() ? labelId : null"
+        [attr.aria-describedby]="descriptionId()"
         (mouseleave)="clearHover()"
       >
         @for (star of stars(); track $index; let i = $index) {
@@ -58,6 +74,9 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
         <span class="n-rating__value">{{ currentValue() }} / {{ max() }}</span>
       }
     </div>
+    @if (descriptionId(); as id) {
+      <n-field-message [id]="id" [hint]="hint()" [error]="error()" />
+    }
   `,
   styles: [
     `
@@ -87,6 +106,10 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
           color var(--n-transition-fast),
           filter var(--n-transition-fast),
           transform var(--n-transition-fast);
+        min-width: var(--n-touch-target, auto);
+        min-height: var(--n-touch-target, auto);
+        align-items: center;
+        justify-content: center;
       }
 
       .n-rating__star svg {
@@ -94,8 +117,10 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
         height: 26px;
       }
 
-      .n-rating__star:hover:not(:disabled) {
-        transform: scale(1.08);
+      @media (hover: hover) {
+        .n-rating__star:hover:not(:disabled) {
+          transform: scale(1.08);
+        }
       }
 
       .n-rating__star--on {
@@ -126,11 +151,26 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
           transition: none;
         }
       }
+
+      .n-rating--disabled .n-rating__star {
+        cursor: not-allowed;
+        opacity: 0.45;
+      }
+
+      .n-rating--invalid .n-rating__star:not(.n-rating__star--on) {
+        color: color-mix(in srgb, var(--n-color-danger) 55%, transparent);
+      }
     `,
   ],
 })
 export class NRating implements ControlValueAccessor {
   protected readonly t = injectNeuralMessages();
+  /** Visible label above the field. */
+  readonly label = input<string | undefined>(undefined);
+  /** Help text below the field. */
+  readonly hint = input<string | undefined>(undefined);
+  /** Error message. Replaces the hint and marks the field as invalid. */
+  readonly error = input<string | undefined>(undefined);
   /** Selected star score. */
   readonly value = input(0, { transform: numberAttribute });
   /** Number of stars. */
@@ -139,13 +179,21 @@ export class NRating implements ControlValueAccessor {
   readonly readonly = input(false, { transform: booleanAttribute });
   /** Disables rating interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Marks the field as required. Needs `label`. */
+  readonly required = input(false, { transform: booleanAttribute });
   /** Shows the rating as text next to the stars. */
   readonly showValue = input(false, { transform: booleanAttribute });
-  /** Accessible name for screen readers. */
+  /** Accessible name for screen readers when there is no `label`. */
   readonly ariaLabel = input(this.t.rating);
   /** Emitted with the new value when the user changes it. */
   readonly valueChange = output<number>();
 
+  private readonly fieldId = injectFieldId('rating');
+  protected readonly labelId = `${this.fieldId}-label`;
+  private readonly messageId = `${this.fieldId}-message`;
+  protected readonly descriptionId = computed(() =>
+    this.error() || this.hint() ? this.messageId : null,
+  );
   private readonly hoverState = signal<number | null>(null);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly formValue = signal<number | undefined>(undefined);
