@@ -25,8 +25,10 @@ import {
   type NFlowDefaultEdgeOptions,
   type NFlowDiffOptions,
   type NFlowEdge,
+  type NFlowEdgeExecutionTelemetry,
   type NFlowEdgeType,
   type NFlowExecutionEvent,
+  type NFlowExecutionStatus,
   type NFlowExecutionTrace,
   type NFlowFitViewOptions,
   type NFlowGraphDiff,
@@ -34,6 +36,7 @@ import {
   type NFlowLayoutOptions,
   type NFlowLodThresholds,
   type NFlowNode,
+  type NFlowNodeExecutionTelemetry,
   type NFlowPoint,
   type NFlowSnapshot,
   type NFlowValidConnectionFn,
@@ -95,6 +98,32 @@ import { NFlowNodeWrapperComponent } from '../node-wrapper/node-wrapper.componen
             (nodeDrag)="nodeDrag.emit($event)"
             (nodeDragStop)="nodeDragStop.emit($event)"
           />
+        }
+
+        @if (store.graphDiff(); as diff) {
+          @for (removed of diff.removedNodeItems; track removed.id) {
+            <div
+              class="nf-node nf-node--diff-removed nf-node-ghost-removed"
+              [style.transform]="
+                'translate3d(' +
+                removed.position.x +
+                'px, ' +
+                removed.position.y +
+                'px, 0)'
+              "
+              [style.width.px]="removed.width ?? 220"
+              [style.height.px]="removed.height ?? 84"
+              aria-hidden="true"
+            >
+              <span class="nf-node-diff-badge nf-node-diff-badge--removed">
+                - Removed
+              </span>
+              <div class="nf-node-ghost-removed__body">
+                <strong>{{ removedNodeLabel(removed) }}</strong>
+                <span>Deleted since baseline snapshot</span>
+              </div>
+            </div>
+          }
         }
       </div>
     </div>
@@ -281,7 +310,13 @@ export class NFlowComponent {
   readonly performanceStats = this.store.performanceStats;
   readonly executionState = this.store.executionState;
   readonly executionSummary = this.store.executionSummary;
+  readonly isReplaying = this.store.isReplaying;
   readonly graphDiff = this.store.graphDiff;
+
+  protected removedNodeLabel(node: NFlowNode): string {
+    const title = node.data?.['title'] ?? node.data?.['label'];
+    return typeof title === 'string' && title.length > 0 ? title : node.id;
+  }
 
   startExecutionTrace(runId: string, name?: string): NFlowExecutionTrace {
     return this.store.startExecutionTrace(runId, name);
@@ -289,6 +324,24 @@ export class NFlowComponent {
 
   recordExecutionEvent(event: NFlowExecutionEvent): void {
     this.store.recordExecutionEvent(event);
+  }
+
+  setNodeExecution(
+    nodeId: string,
+    patch: Partial<NFlowNodeExecutionTelemetry> & {
+      status: NFlowExecutionStatus;
+    },
+  ): void {
+    this.store.setNodeExecution(nodeId, patch);
+  }
+
+  setEdgeExecution(
+    edgeId: string,
+    patch: Partial<NFlowEdgeExecutionTelemetry> & {
+      status: NFlowExecutionStatus;
+    },
+  ): void {
+    this.store.setEdgeExecution(edgeId, patch);
   }
 
   loadExecutionTrace(trace: NFlowExecutionTrace, stepIndex?: number): void {
@@ -299,8 +352,24 @@ export class NFlowComponent {
     this.store.seekExecutionStep(stepIndex);
   }
 
+  exitReplay(): void {
+    this.store.exitReplay();
+  }
+
   clearExecution(): void {
     this.store.clearExecution();
+  }
+
+  inspectNode(nodeId: string): void {
+    this.store.inspectNode(nodeId);
+  }
+
+  inspectEdge(edgeId: string): void {
+    this.store.inspectEdge(edgeId);
+  }
+
+  clearInspection(): void {
+    this.store.clearInspection();
   }
 
   compareWithSnapshot(

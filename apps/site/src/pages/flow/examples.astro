@@ -58,7 +58,7 @@ const { nodes, edges } = generateStressGraph(5000);
 // [canvasEdgeLayer]="true"`;
 
 const playgroundCmd = `pnpm exec nx run playground:serve
-# Open the "Neural Flow (0.3.0)" tab and click the "5k Nodes" preset`;
+# Open the "Neural Flow (0.4.0)" tab to test 5k Nodes, Run Trace, Replay & Compare Diff`;
 ---
 
 <DocPageLayout
@@ -114,12 +114,21 @@ const playgroundCmd = `pnpm exec nx run playground:serve
   </section>
 
   <section class="doc-section" id="local-playground">
-    <h2>Run Live in Workspace Playground</h2>
+    <h2>Run Live in Interactive Playground</h2>
     <p>
-      The monorepo ships a full interactive AI Agent Workflow Builder demo in <code>apps/playground</code> where you
-      can test magnetic handle snapping, switch all 5 SVG path types and animations live, toggle 16px snap-to-grid, add
-      nodes dynamically, and inspect JSON snapshots.
+      Launch all 4 interactive examples directly in your browser inside the{' '}
+      <a href="/playground?track=neural-flow"><strong>Neural IDE Playground</strong></a>:
     </p>
-    <CodeBlock title="Launch playground demo" lang="bash" code={playgroundCmd} />
+    <ul class="doc-list">
+      <li><a href="/playground?track=neural-flow&step=0">Example 1 — AI Agent Router &amp; Magnetic Paths</a></li>
+      <li><a href="/playground?track=neural-flow&step=1">Example 2 — Collapsible Subflows &amp; Smart A* Routing</a></li>
+      <li><a href="/playground?track=neural-flow&step=2">Example 3 — High-Scale Engine (5,000+ Nodes &amp; LOD)</a></li>
+      <li><a href="/playground?track=neural-flow&step=3">Example 4 — Execution Replay, Payload Inspector &amp; Visual Diff</a></li>
+    </ul>
+    <p>
+      You can also run the full Angular 22 monorepo cockpit locally to test all 6 path types (including A* smart
+      routing), collapsible subflows, 5,000-node stress presets, live execution traces, and visual graph diffs:
+    </p>
+    <CodeBlock title="Launch Angular playground app" lang="bash" code={playgroundCmd} />
   </section>
 </DocPageLayout>

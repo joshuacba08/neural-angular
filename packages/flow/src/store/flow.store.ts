@@ -292,6 +292,7 @@ export class NFlowStore {
   private readonly future = signal<NFlowHistoryEntry[]>([]);
   private readonly clipboard = signal<NFlowHistoryEntry | null>(null);
   private pasteCounter = 0;
+  private traceCounter = 0;
 
   readonly canUndo = computed(() => this.past().length > 0);
   readonly canRedo = computed(() => this.future().length > 0);
@@ -2138,7 +2139,8 @@ export class NFlowStore {
 
   recordExecutionEvent(event: NFlowExecutionEvent): void {
     const existing =
-      this.activeTrace() ?? createExecutionTrace(`run-${Date.now()}`);
+      this.activeTrace() ??
+      createExecutionTrace(`${this.instanceId}-run-${++this.traceCounter}`);
     const nextTrace = appendExecutionEvent(existing, event);
     this.activeTrace.set(nextTrace);
     if (!this.isReplaying()) {

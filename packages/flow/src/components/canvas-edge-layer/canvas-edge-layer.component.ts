@@ -39,11 +39,13 @@ export class NFlowCanvasEdgeLayerComponent {
     });
 
     effect(() => {
-      // Subscribe reactively to edges, viewport, and container size
+      // Subscribe reactively to edges, viewport, container size, execution & diff overlays
       this.store.resolvedEdges();
       this.store.viewport();
       this.store.containerSize();
       this.store.lodLevel();
+      this.store.executionState();
+      this.store.graphDiff();
 
       if (this.isBrowserReady && isPlatformBrowser(this.platformId)) {
         this.schedulePaint();
@@ -128,11 +130,24 @@ export class NFlowCanvasEdgeLayerComponent {
     const isMinimal = this.store.lodLevel() === 'minimal';
 
     for (const item of edges) {
-      const stroke = item.selected
-        ? '#669df6'
-        : item.hovered
-          ? '#8ab4f8'
-          : item.edge.strokeColor ?? 'rgba(138, 180, 248, 0.45)';
+      let stroke = item.edge.strokeColor ?? 'rgba(138, 180, 248, 0.45)';
+      if (item.selected) {
+        stroke = '#669df6';
+      } else if (item.hovered) {
+        stroke = '#8ab4f8';
+      } else if (item.diffStatus === 'added') {
+        stroke = '#34d399';
+      } else if (item.diffStatus === 'modified') {
+        stroke = '#fbbf24';
+      } else if (item.diffStatus === 'removed') {
+        stroke = '#f87171';
+      } else if (item.execution?.status === 'error') {
+        stroke = '#f87171';
+      } else if (item.execution?.active || item.execution?.status === 'running') {
+        stroke = '#38bdf8';
+      } else if (item.execution?.status === 'success') {
+        stroke = '#34d399';
+      }
 
       ctx.strokeStyle = stroke;
       ctx.lineWidth = item.selected

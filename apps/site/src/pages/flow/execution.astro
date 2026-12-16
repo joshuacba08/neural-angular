@@ -145,8 +145,9 @@ const ciDiff = diffWorkflowGraphs(prBaseSnapshot, prHeadSnapshot);`;
     <p>
       Compare the live canvas against any previous <code>NFlowSnapshot</code> with{' '}
       <code>flow.compareWithSnapshot(baseline)</code>. Added nodes and edges highlight in emerald (<code>+ Added</code>),
-      modified elements in amber (<code>~ Modified</code> with changed-field tooltips), and removed items in red—ideal for
-      prompt-version reviews, audit trails, and approval gates.
+      modified elements in amber (<code>~ Modified</code> with changed-field tooltips), and removed items render as
+      dashed ghost cards in red (<code>- Removed</code>)—ideal for prompt-version reviews, audit trails, and approval gates.{' '}
+      <a href="/playground?track=neural-flow&step=3"><strong>Try Execution Replay, Inspector &amp; Visual Diff live in Playground &rarr;</strong></a>
     </p>
     <CodeBlock title="visual-graph-diff.ts" lang="typescript" code={diffCode} />
   </section>

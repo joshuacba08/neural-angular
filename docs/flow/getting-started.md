@@ -1,4 +1,4 @@
-# Guía de Inicio Rápido — Neural Flow (`v0.0.1`)
+# Guía de Inicio Rápido — Neural Flow (`v0.4.0`)
 
 `@neuralangular/angular-flow` te permite construir editores visuales de workflows, pipelines de IA, máquinas de estado y diagramas interactivos directamente en Angular con Signals.
 
@@ -146,6 +146,32 @@ Pasa `[isValidConnection]="validateConnection"` a `<n-flow>`: al acercar un cabl
 - `Shift + Drag` en fondo: Selección múltiple por caja (Marquee).
 - `Shift + Click` / `Ctrl + Click`: Añadir o quitar de la selección.
 - `Delete` / `Backspace`: Eliminar nodos y edges seleccionados.
+- `Ctrl/Cmd + Z` / `Ctrl/Cmd + Y`: Deshacer / Rehacer historial transaccional.
+- `Ctrl/Cmd + C` / `V` / `D`: Copiar, pegar y duplicar subgrafos.
 - `Ctrl/Cmd + A`: Seleccionar todo.
 - `+` / `-` / `0`: Zoom In / Zoom Out / Fit View.
 - `Escape`: Cancelar conexión activa o limpiar selección.
+
+---
+
+## 6. High-Scale (5,000+ nodos) y Execution Replay (`v0.3.0` – `v0.4.0`)
+
+```html
+<n-flow
+  #flow
+  [(nodes)]="nodes"
+  [(edges)]="edges"
+  [onlyRenderVisibleElements]="true"
+  [lodEnabled]="true"
+  [canvasEdgeLayer]="false"
+  [showExecutionTelemetry]="true"
+>
+  <n-flow-background variant="dots" />
+  <n-flow-controls position="bottom-left" />
+  <n-flow-minimap position="bottom-right" />
+  <n-flow-payload-inspector position="top-right" />
+  <n-flow-execution-bar position="bottom-center" />
+</n-flow>
+```
+
+Usa `flow.startExecutionTrace()` + `flow.recordExecutionEvent()` para telemetría en vivo y Time-Travel Replay, y `flow.compareWithSnapshot(baseline)` para **Visual Graph Diff** (incluyendo nodos eliminados fantasma).

@@ -22,7 +22,7 @@ export function createEmptyExecutionState(): NFlowExecutionState {
 export function createExecutionTrace(
   runId: string,
   name?: string,
-  startedAt: number = Date.now(),
+  startedAt = 0,
 ): NFlowExecutionTrace {
   return {
     runId,

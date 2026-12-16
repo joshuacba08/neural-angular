@@ -1,15 +1,16 @@
 # @neuralangular/angular-flow
 
-Angular-first node-based workflow and graph editor powered by **Angular Signals** and a **zero-dependency TypeScript geometry engine** (`@neuralangular/angular-flow/core`).
+Angular-first node-based workflow and graph editor powered by **Angular Signals** and a **zero-dependency TypeScript engine** (`@neuralangular/angular-flow/core`).
 
-## Highlights (v0.0.1)
+## Highlights (`v0.4.0`)
 
-- **Zero external runtime dependencies**: Native Pointer Events, Signals, and pure TypeScript path/viewport/magnetic math (no `d3-zoom`).
-- **SSR-Safe by default**: Every DOM observer and event listener is guarded behind `isPlatformBrowser` and `afterNextRender`.
-- **Magnetic Handle Snapping**: Drag connections between handles with configurable `connectionRadius`, live valid/invalid snap feedback, and `isValidConnection` hooks.
-- **Rich SVG Connector Paths**: `bezier`, `smoothstep`, `step`, `straight`, and `simplebezier`, complete with `arrow`/`arrowclosed` markers, HTML edge labels, CSS dash flow, and SVG `<animateMotion>` energy pulse animation.
-- **Native Custom Angular Nodes**: Build nodes with real Angular components (`nodeTypes` + `injectNFlowNode()`) or inline `ng-template[nFlowNodeTemplate]`.
-- **Built-in Canvas Plugins**: `<n-flow-background>`, `<n-flow-controls>`, `<n-flow-minimap>`, and `<n-flow-panel>`.
+- **Zero external runtime dependencies**: Native Pointer Events, Signals, and pure TypeScript geometry, Quadtree spatial indexing, A* routing, DAG layout, execution traces, and graph diffing.
+- **SSR-Safe by default**: Every DOM/Canvas observer and browser listener is guarded behind `isPlatformBrowser` and `afterNextRender` (0 SSR audit warnings).
+- **Magnetic Handles & Typed Ports**: Configurable `connectionRadius`, semantic `portType` compatibility, live valid/invalid snap feedback, `isValidConnection` hooks, proximity auto-connect, and `(connectDropOnPane)` Drop-to-Add UX.
+- **6 Path Engines + Waypoints + Animations**: `bezier`, `simplebezier`, `smoothstep`, `step`, `straight`, and zero-dep A* obstacle-avoiding `smart` routing, with editable waypoints, markers, HTML labels, CSS dash flow, and SVG `<animateMotion>` pulse animations.
+- **Pro Editing & Collapsible Subflows**: Transactional Undo/Redo (`Ctrl+Z/Y`), Copy/Paste/Duplicate (`Ctrl+C/V/D`), alignment helper lines, `<n-flow-node-resizer>`, `<n-flow-node-toolbar>`, `<n-flow-group-node>` collapsible subflows with automatic edge re-anchoring, and zero-dep layered DAG `autoLayout()` (`LR`/`RL`/`TB`/`BT`).
+- **High-Scale Engine (5,000+ Nodes)**: `NFlowQuadtree` (`O(log n)` culling, marquee & snapping), `[onlyRenderVisibleElements]` viewport virtualization, automatic zoom Level-of-Detail (`full` / `simplified` / `minimal`), hybrid HTML5 2D Canvas edge layer (`[canvasEdgeLayer]`), and live `performanceStats()`.
+- **Execution & AI-Native (`v0.4.0`)**: Live node/edge execution telemetry overlays (`idle | queued | running | success | error | skipped`, latency, tokens, cost), data-driven edge pulses & clickable payload chips, `<n-flow-execution-bar>` **Time-Travel Execution Replay**, `<n-flow-payload-inspector>`, and **Visual Graph Diff** (`compareWithSnapshot` / `diffWorkflowGraphs`).
 
 ## Quick Start
 
@@ -19,7 +20,9 @@ import {
   NFlowBackgroundComponent,
   NFlowComponent,
   NFlowControlsComponent,
+  NFlowExecutionBarComponent,
   NFlowMiniMapComponent,
+  NFlowPayloadInspectorComponent,
   type NFlowEdge,
   type NFlowNode,
 } from '@neuralangular/angular-flow';
@@ -31,17 +34,23 @@ import {
     NFlowBackgroundComponent,
     NFlowControlsComponent,
     NFlowMiniMapComponent,
+    NFlowExecutionBarComponent,
+    NFlowPayloadInspectorComponent,
   ],
   template: `
     <n-flow
       [(nodes)]="nodes"
       [(edges)]="edges"
-      [defaultEdgeOptions]="{ type: 'smoothstep', animation: 'both', markerEnd: 'arrowclosed' }"
+      [defaultEdgeOptions]="{ type: 'smart', animation: 'both', markerEnd: 'arrowclosed' }"
+      [onlyRenderVisibleElements]="true"
+      [lodEnabled]="true"
       [fitViewOnInit]="true"
     >
       <n-flow-background variant="dots" />
-      <n-flow-controls />
-      <n-flow-minimap />
+      <n-flow-controls position="bottom-left" />
+      <n-flow-minimap position="bottom-right" />
+      <n-flow-payload-inspector position="top-right" />
+      <n-flow-execution-bar position="bottom-center" />
     </n-flow>
   `,
 })
@@ -63,4 +72,4 @@ Import the stylesheet in your app's `styles.css`:
 @import '@neuralangular/angular-flow/styles';
 ```
 
-See [docs/flow/architecture.md](../../docs/flow/architecture.md) and [docs/flow/roadmap.md](../../docs/flow/roadmap.md) for the full technical design and roadmap toward v1.0.0.
+See [docs/flow/architecture.md](../../docs/flow/architecture.md), [docs/flow/getting-started.md](../../docs/flow/getting-started.md), and [docs/flow/roadmap.md](../../docs/flow/roadmap.md) for full documentation and the roadmap toward `v1.0.0`.

@@ -79,7 +79,7 @@ export interface NFlowStressGraphOptions {
 
 /**
  * Deterministic, SSR-safe large-graph generator for high-scale benchmarks
- * and stress testing (500 to 10,000+ nodes without Math.random()).
+ * and stress testing (500 to 10,000+ nodes without non-deterministic randomness).
  */
 export function generateStressGraph(
   nodeCount: number,

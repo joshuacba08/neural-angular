@@ -1,3 +1,5 @@
+import { neuralFlowExtraLibs, neuralFlowTrack } from './playground-flow-track';
+
 export interface PlaygroundFile {
   path: string;
   language: 'typescript' | 'html' | 'css' | 'json' | 'markdown';
@@ -128,9 +130,11 @@ export const neuralExtraLibs: { filePath: string; content: string }[] = [
   export function createNeuralVercelNodeHandler(engine: unknown): unknown;
 }`,
   },
+  ...neuralFlowExtraLibs,
 ];
 
 export const playgroundTracks: PlaygroundTrack[] = [
+  neuralFlowTrack,
   {
     id: 'ui-install',
     badge: 'Track 01 · UI Onboarding',

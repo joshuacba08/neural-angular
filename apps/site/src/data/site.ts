@@ -158,11 +158,12 @@ export const docsSidebarGroups: DocsTreeGroup[] = [
   {
     title: 'Workflow Engine',
     items: [
-      { label: 'Neural Flow Hub', href: '/flow', badge: 'v0.3.0', badgeTone: 'new' },
+      { label: 'Neural Flow Hub', href: '/flow', badge: 'v0.4.0', badgeTone: 'new' },
       { label: 'Quick Start', href: '/flow/learn' },
       { label: 'Custom Angular Nodes', href: '/flow/custom-nodes' },
       { label: 'Paths & Magnetic Handles', href: '/flow/paths-handles' },
-      { label: 'High-Scale (5k+ Nodes)', href: '/flow/performance', badge: 'New', badgeTone: 'new' },
+      { label: 'High-Scale (5k+ Nodes)', href: '/flow/performance' },
+      { label: 'Execution & AI-Native', href: '/flow/execution', badge: 'v0.4.0', badgeTone: 'new' },
       { label: 'API Reference', href: '/flow/reference' },
       { label: 'AI & Media Examples', href: '/flow/examples' },
       { label: 'Roadmap (0.0.1 → 1.0.0)', href: '/flow/roadmap', badge: 'v1.0', badgeTone: 'updated' },
@@ -300,9 +301,9 @@ export const searchIndex: SearchItem[] = [
   {
     title: 'Neural Flow — Paths, Handles & Magnetic Snapping',
     category: 'API & CLI',
-    description: '5 SVG path engines (bezier, smoothstep, step, straight, simplebezier), magnetic connectionRadius, isValidConnection, markers, and pulse animations.',
+    description: '6 SVG path engines (bezier, smoothstep, step, straight, simplebezier, and A* smart routing), editable waypoints, magnetic connectionRadius, typed ports, and pulse animations.',
     href: '/flow/paths-handles',
-    keywords: 'magnetic snap connectionRadius isValidConnection bezier smoothstep step straight animateMotion pulse handle',
+    keywords: 'magnetic snap connectionRadius isValidConnection bezier smoothstep step straight smart waypoints animateMotion pulse handle',
   },
   {
     title: 'Neural Flow — High-Scale Performance (5,000+ Nodes)',
@@ -310,6 +311,13 @@ export const searchIndex: SearchItem[] = [
     description: 'Quadtree spatial index, viewport virtualization/culling, automatic zoom Level-of-Detail (LOD), and hybrid HTML5 Canvas edge layer.',
     href: '/flow/performance',
     keywords: 'performance 5000 nodes quadtree spatial index virtualization culling lod level of detail canvas edges benchmark',
+  },
+  {
+    title: 'Neural Flow — Execution Telemetry, Replay & Visual Diff',
+    category: 'Guide',
+    description: 'Live execution telemetry overlays (latency, tokens, cost), Time-Travel Execution Replay (<n-flow-execution-bar>), Payload Inspector (<n-flow-payload-inspector>), and Visual Graph Diff.',
+    href: '/flow/execution',
+    keywords: 'execution telemetry latency tokens replay time travel scrubber payload inspector visual diff graph diff ai native',
   },
   {
     title: 'Neural Flow — API Reference & Core Math',

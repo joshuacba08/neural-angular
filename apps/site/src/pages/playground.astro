@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import '../styles/playground-ide.css';
 import { neuralExtraLibs, playgroundTracks } from '../data/playground-tracks';
+import { FLOW_SANDBOX_CSS, FLOW_SANDBOX_SCRIPT } from '../lib/playground-flow-shim';
 import { ecosystemMeta } from '../lib/library-meta';
 
 function readUiStyle(name: string): string {
@@ -24,6 +25,8 @@ const playgroundPayload = JSON.stringify({
   extraLibs: neuralExtraLibs,
   uiVersion: ecosystemMeta.ui.version,
   ssrVersion: ecosystemMeta.ssr.version,
+  flowSandboxCss: FLOW_SANDBOX_CSS,
+  flowSandboxScript: FLOW_SANDBOX_SCRIPT,
 });
 ---
 
@@ -295,7 +298,12 @@ const playgroundPayload = JSON.stringify({
       const uiCssEl = document.getElementById('ide-real-ui-css');
       if (!payloadEl) return;
 
-      const { tracks, extraLibs } = JSON.parse(payloadEl.textContent || '{}');
+      const {
+        tracks,
+        extraLibs,
+        flowSandboxCss = '',
+        flowSandboxScript = '',
+      } = JSON.parse(payloadEl.textContent || '{}');
       const realUiCss = uiCssEl?.textContent || '';
 
       const bodyEl = document.getElementById('ide-body');
@@ -743,7 +751,7 @@ const playgroundPayload = JSON.stringify({
           }
         `;
 
-        return `<!doctype html><html data-n-theme="${previewTheme}"><head><meta charset="utf-8"/><style>${realUiCss}\n${lightOverrides}\n${componentShimCss}\n${userCss}</style></head><body>${html}<script>${shimScript}<\/script></body></html>`;
+        return `<!doctype html><html data-n-theme="${previewTheme}"><head><meta charset="utf-8"/><style>${realUiCss}\n${lightOverrides}\n${componentShimCss}\n${flowSandboxCss}\n${userCss}</style></head><body>${html}<script>${shimScript}\n${flowSandboxScript}<\/script></body></html>`;
       }
 
       function renderSsrSimulation() {
@@ -1249,8 +1257,9 @@ const playgroundPayload = JSON.stringify({
       }
 
       // Initial track load
-      let initTrack = new URLSearchParams(window.location.search).get('track') || tracks[0].id;
-      let initStep = 0;
+      const qs = new URLSearchParams(window.location.search);
+      let initTrack = qs.get('track') || tracks[0].id;
+      let initStep = Number(qs.get('step') || '0') || 0;
       let initFiles = null;
       if (window.location.hash.startsWith('#pg=')) {
         try {
