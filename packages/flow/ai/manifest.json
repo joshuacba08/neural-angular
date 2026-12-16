@@ -815,6 +815,15 @@
           "description": "Emits the chosen catalog item and the newly created node."
         }
       ]
+    },
+    {
+      "name": "NFlowSubflowNodeComponent",
+      "kind": "component",
+      "selector": "n-flow-subflow-node",
+      "description": "Built-in reusable subflow instance node rendering named input/output handles, internal node count, Reuse Copy, and Unpack controls.",
+      "source": "src/components/subflow-node/subflow-node.component.ts",
+      "inputs": [],
+      "outputs": []
     }
   ],
   "services": [
@@ -1171,6 +1180,42 @@
           "signature": "(): Record<string, unknown>"
         },
         {
+          "name": "setNodePinned",
+          "signature": "(nodeId: string, pinned: boolean): void"
+        },
+        {
+          "name": "togglePinNode",
+          "signature": "(nodeId: string): boolean"
+        },
+        {
+          "name": "insertNodeOnEdge",
+          "signature": "(edgeId: string, newNode: NFlowNode, options?: { targetHandle?: string | null; sourceHandle?: string | null; position?: NFlowPoint; }): NFlowNode | null"
+        },
+        {
+          "name": "deleteNodesAndReconnect",
+          "signature": "(nodeIds: Iterable<string>): NFlowEdge[]"
+        },
+        {
+          "name": "deleteSelectedAndReconnect",
+          "signature": "(): NFlowEdge[]"
+        },
+        {
+          "name": "rearrangeBranch",
+          "signature": "(rootNodeId?: string | null, options?: NFlowLayoutOptions): void"
+        },
+        {
+          "name": "extractSubflow",
+          "signature": "(options: { name: string; description?: string; nodeIds?: Iterable<string>; id?: string; }): { definition: NFlowSubflowDefinition; instanceNode: NFlowNode<NFlowSubflowInstanceData>; } | null"
+        },
+        {
+          "name": "instantiateSavedSubflow",
+          "signature": "(subflowId: string, position?: NFlowPoint): NFlowNode<NFlowSubflowInstanceData> | null"
+        },
+        {
+          "name": "expandSubflowInstance",
+          "signature": "(instanceNodeId: string): boolean"
+        },
+        {
           "name": "toObject",
           "signature": "<TNodeData = Record<string, unknown>, TEdgeData = Record<string, unknown>>(): NFlowSnapshot<TNodeData, TEdgeData>"
         }
@@ -1256,7 +1301,7 @@
     {
       "name": "NFlowEdge",
       "source": "core/src/types.ts",
-      "definition": "interface NFlowEdge<TData = Record<string, unknown>> {\n  id: string;\n  source: string;\n  target: string;\n  sourceHandle?: string | null;\n  targetHandle?: string | null;\n  type?: NFlowEdgeType;\n  label?: string;\n  /** User-editable intermediate control points in flow space. */\n  waypoints?: NFlowPoint[];\n  animated?: boolean;\n  animation?: NFlowEdgeAnimation;\n  pulseColor?: string;\n  pulseDuration?: number;\n  selected?: boolean;\n  selectable?: boolean;\n  hidden?: boolean;\n  markerStart?: NFlowMarkerInput;\n  markerEnd?: NFlowMarkerInput;\n  curvature?: number;\n  borderRadius?: number;\n  pathOffset?: number;\n  strokeColor?: string;\n  strokeWidth?: number;\n  zIndex?: number;\n  data?: TData;\n  className?: string;\n  ariaLabel?: string;\n}"
+      "definition": "interface NFlowEdge<TData = Record<string, unknown>> {\n  id: string;\n  source: string;\n  target: string;\n  sourceHandle?: string | null;\n  targetHandle?: string | null;\n  type?: NFlowEdgeType;\n  label?: string;\n  /** User-editable intermediate control points in flow space. */\n  waypoints?: NFlowPoint[];\n  animated?: boolean;\n  animation?: NFlowEdgeAnimation;\n  pulseColor?: string;\n  pulseDuration?: number;\n  /** Prevents auto-layout and branch rearrangement from moving this node. */\n  pinned?: boolean;\n  selected?: boolean;\n  selectable?: boolean;\n  hidden?: boolean;\n  markerStart?: NFlowMarkerInput;\n  markerEnd?: NFlowMarkerInput;\n  curvature?: number;\n  borderRadius?: number;\n  pathOffset?: number;\n  strokeColor?: string;\n  strokeWidth?: number;\n  zIndex?: number;\n  data?: TData;\n  className?: string;\n  ariaLabel?: string;\n}"
     },
     {
       "name": "NFlowEdgeAnimation",
@@ -1411,7 +1456,7 @@
     {
       "name": "NFlowNode",
       "source": "core/src/types.ts",
-      "definition": "interface NFlowNode<TData = Record<string, unknown>> {\n  id: string;\n  type?: string;\n  position: NFlowPoint;\n  data: TData;\n  width?: number;\n  height?: number;\n  /** Optional parent group node ID. When set, `position` is relative to the parent's top-left corner. */\n  parentId?: string;\n  /** Clamps child movement inside its parent container bounds when set to `'parent'`. */\n  extent?: 'parent' | null;\n  /** Automatically expands the parent group when a child moves beyond its inner padding. */\n  expandParent?: boolean;\n  /** Collapses a group node, hiding its descendants and re-anchoring external edges to the group. */\n  collapsed?: boolean;\n  selected?: boolean;\n  draggable?: boolean;\n  selectable?: boolean;\n  connectable?: boolean;\n  resizable?: boolean;\n  hidden?: boolean;\n  zIndex?: number;\n  status?: NFlowExecutionStatus;\n  sourcePosition?: NFlowPosition;\n  targetPosition?: NFlowPosition;\n  className?: string;\n  ariaLabel?: string;\n}"
+      "definition": "interface NFlowNode<TData = Record<string, unknown>> {\n  id: string;\n  type?: string;\n  position: NFlowPoint;\n  data: TData;\n  width?: number;\n  height?: number;\n  /** Optional parent group node ID. When set, `position` is relative to the parent's top-left corner. */\n  parentId?: string;\n  /** Clamps child movement inside its parent container bounds when set to `'parent'`. */\n  extent?: 'parent' | null;\n  /** Automatically expands the parent group when a child moves beyond its inner padding. */\n  expandParent?: boolean;\n  /** Collapses a group node, hiding its descendants and re-anchoring external edges to the group. */\n  collapsed?: boolean;\n  /** Prevents auto-layout and branch rearrangement from moving this node. */\n  pinned?: boolean;\n  selected?: boolean;\n  draggable?: boolean;\n  selectable?: boolean;\n  connectable?: boolean;\n  resizable?: boolean;\n  hidden?: boolean;\n  zIndex?: number;\n  status?: NFlowExecutionStatus;\n  sourcePosition?: NFlowPosition;\n  targetPosition?: NFlowPosition;\n  className?: string;\n  ariaLabel?: string;\n}"
     },
     {
       "name": "NFlowNodeChange",
@@ -1542,6 +1587,21 @@
       "name": "NFlowStressGraphOptions",
       "source": "core/src/virtualization.ts",
       "definition": "interface NFlowStressGraphOptions {\n  columns?: number;\n  horizontalSpacing?: number;\n  verticalSpacing?: number;\n  nodeType?: string;\n}"
+    },
+    {
+      "name": "NFlowSubflowDefinition",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowSubflowDefinition {\n  id: string;\n  name: string;\n  description?: string;\n  version: string;\n  inputs: NFlowSubflowPort[];\n  outputs: NFlowSubflowPort[];\n  nodes: NFlowNode[];\n  edges: NFlowEdge[];\n  width: number;\n  height: number;\n}"
+    },
+    {
+      "name": "NFlowSubflowInstanceData",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowSubflowInstanceData extends Record<string, unknown> {\n  subflowId: string;\n  name: string;\n  description?: string;\n  inputs: NFlowSubflowPort[];\n  outputs: NFlowSubflowPort[];\n  nodeCount: number;\n  instanceIndex?: number;\n}"
+    },
+    {
+      "name": "NFlowSubflowPort",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowSubflowPort {\n  id: string;\n  name: string;\n  direction: 'input' | 'output';\n  internalNodeId: string;\n  internalHandleId?: string | null;\n  portType?: string;\n}"
     },
     {
       "name": "NFlowSvgExportOptions",
@@ -1728,6 +1788,13 @@
       "source": "core/src/collab.ts"
     },
     {
+      "name": "deleteNodesAndReconnect",
+      "kind": "function",
+      "type": "(nodes: readonly NFlowNode[], edges: readonly NFlowEdge[], nodeIdsToDelete: Iterable<string>): { nodes: NFlowNode[]; edges: NFlowEdge[]; reconnectedEdges: NFlowEdge[]; }",
+      "description": "Deletes the specified nodes and automatically reconnects each deleted node's incoming neighbors directly to its outgoing neighbors (healing the flow).",
+      "source": "core/src/subflow-library.ts"
+    },
+    {
       "name": "diffWorkflowGraphs",
       "kind": "function",
       "type": "(base: Pick<NFlowSnapshot, \"nodes\" | \"edges\">, target: Pick<NFlowSnapshot, \"nodes\" | \"edges\">, options?: NFlowDiffOptions): NFlowGraphDiff",
@@ -1761,6 +1828,13 @@
       "type": "(nodes: readonly NFlowNode[], edges: readonly NFlowEdge[], options?: NFlowSvgExportOptions): string",
       "description": "Generates a crisp, self-contained standalone SVG document from any Neural Flow graph. Zero DOM dependencies — works identically in Node.js SSR, tests, and browsers.",
       "source": "core/src/export.ts"
+    },
+    {
+      "name": "extractSubflowFromSelection",
+      "kind": "function",
+      "type": "(nodes: readonly NFlowNode[], edges: readonly NFlowEdge[], selectedNodeIds: Iterable<string>, options: { id: string; name: string; description?: string; instanceId?: string; }): { definition: NFlowSubflowDefinition; instanceNode: NFlowNode<NFlowSubflowInstanceData>; nodes: NFlowNode[]; edges: NFlowEdge[]; } | null",
+      "description": "Extracts a selection of nodes into a reusable subflow definition with automatically discovered named input and output ports, replacing the selection with a single subflow instance node whose external wires are preserved cleanly.",
+      "source": "core/src/subflow-library.ts"
     },
     {
       "name": "findDirectionalNeighborNode",
@@ -1978,6 +2052,20 @@
       "source": "src/tokens.ts"
     },
     {
+      "name": "insertNodeOnEdge",
+      "kind": "function",
+      "type": "(nodes: readonly NFlowNode[], edges: readonly NFlowEdge[], edgeId: string, newNode: NFlowNode, options?: { targetHandle?: string | null; sourceHandle?: string | null; position?: NFlowPoint; }): { nodes: NFlowNode[]; edges: NFlowEdge[]; insertedNode: NFlowNode; }",
+      "description": "Splits an existing edge `A -> B` by inserting `newNode` directly onto the wire, creating `A -> newNode -> B` while preserving original handles and edge metadata.",
+      "source": "core/src/subflow-library.ts"
+    },
+    {
+      "name": "instantiateSubflow",
+      "kind": "function",
+      "type": "(definition: NFlowSubflowDefinition, position: NFlowPoint, instanceId: string, instanceIndex?: number): NFlowNode<NFlowSubflowInstanceData>",
+      "description": "Instantiates a saved reusable subflow definition as a single node on the canvas with all its named input and output ports ready to connect.",
+      "source": "core/src/subflow-library.ts"
+    },
+    {
       "name": "isSameConnection",
       "kind": "function",
       "type": "(edge: Pick<NFlowEdge, \"source\" | \"target\" | \"sourceHandle\" | \"targetHandle\">, connection: NFlowConnection): boolean",
@@ -2009,6 +2097,13 @@
       "type": "(spatialIndex: NFlowQuadtree<NFlowNode>, visibleRect: NFlowRect, pinnedNodeIds?: Iterable<string>): Set<string>",
       "description": "Queries visible node IDs from a Quadtree spatial index, preserving any pinned IDs (such as selected, dragging, or ancestor group nodes).",
       "source": "core/src/virtualization.ts"
+    },
+    {
+      "name": "rearrangeBranchPreservingPinned",
+      "kind": "function",
+      "type": "(nodes: readonly NFlowNode[], edges: readonly NFlowEdge[], rootNodeId: string | null, measured?: ReadonlyMap<string, NFlowDimensions>, options?: NFlowLayoutOptions): NFlowNode[]",
+      "description": "Rearranges either the downstream branch starting at `rootNodeId` (when provided) or the entire graph while strictly preserving the exact coordinates of all `pinned: true` nodes.",
+      "source": "core/src/subflow-library.ts"
     },
     {
       "name": "reconstructExecutionStateAt",

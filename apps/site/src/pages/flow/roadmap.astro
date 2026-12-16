@@ -6,17 +6,11 @@ const toc: TocItem[] = [
   { id: 'vision', label: 'What stays free' },
   { id: 'upcoming', label: 'Next releases' },
   { id: 'stable', label: 'v1.0.0 release criteria' },
-  { id: 'milestones', label: 'Implemented through v0.5.0' },
+  { id: 'milestones', label: 'Implemented through v0.6.0' },
   { id: 'ai-differentiators', label: 'Available today' },
 ];
 
 const upcoming = [
-  {
-    version: 'v0.6.0',
-    title: 'Visual editing and reusable subflows',
-    details: 'Insert a node on a wire, reconnect neighbors after deletion and rearrange a branch while keeping pinned nodes in place. Save a selection as a reusable subflow with named inputs and outputs.',
-    demo: 'Extract an approval branch, reuse it twice and undo the extraction in one step.',
-  },
   {
     version: 'v0.7.0',
     title: 'Triggers and integrations',
@@ -104,6 +98,13 @@ const milestones = [
     details:
       'Quick Add, remote cursors, in-memory and BroadcastChannel adapters, spatial keyboard navigation, live announcements, Mermaid import and export, SVG and JSON Schema export.',
   },
+  {
+    version: 'v0.6.0',
+    status: 'Shipped',
+    milestone: 'Visual editing and reusable subflows',
+    details:
+      'Insert a node on a wire (insertNodeOnEdge), reconnect neighbors after deletion (Shift+Delete / deleteNodesAndReconnect), rearrange a branch while keeping pinned nodes fixed (pinned + rearrangeBranch), and extract/reuse subflows (<n-flow-subflow-node>) with named inputs and outputs plus 1-step transactional Undo.',
+  },
 ];
 ---
 
@@ -116,7 +117,7 @@ const milestones = [
   sectionLabel="Neural Flow"
   eyebrow="Roadmap · v1.0"
   headline="From a visual editor to executable workflows"
-  lede="Follow the path from v0.5 to v1.0. Build automations that connect APIs, run code, branch on results and hand work to agents or people."
+  lede="Follow the path from v0.6 to v1.0. Build automations that connect APIs, run code, branch on results and hand work to agents or people."
   packageName={ecosystemMeta.flow.name}
   packageVersion={ecosystemMeta.flow.version}
   toc={toc}
@@ -156,7 +157,7 @@ const milestones = [
   </section>
 
   <section class="doc-section" id="milestones">
-    <h2>Implemented through v0.5.0</h2>
+    <h2>Implemented through v0.6.0</h2>
     <div class="doc-table-wrap">
       <table class="doc-table">
         <thead>

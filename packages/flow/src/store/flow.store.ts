@@ -14,11 +14,13 @@ import {
   computeGroupBoundsForNodes,
   createEmptyExecutionState,
   createExecutionTrace,
+  deleteNodesAndReconnect,
   diffWorkflowGraphs,
   estimatePayloadBytes,
   exportFlowToJsonSchema,
   exportFlowToMermaid,
   exportFlowToSvg,
+  extractSubflowFromSelection,
   findDirectionalNeighborNode,
   findNearestMagneticHandle,
   findProximityConnection,
@@ -36,8 +38,11 @@ import {
   getVisibleFlowRect,
   getWaypointPath,
   importMermaidToFlow,
+  insertNodeOnEdge,
+  instantiateSubflow,
   layoutWorkflowGraph,
   queryVisibleNodeIds,
+  rearrangeBranchPreservingPinned,
   reconstructExecutionStateAt,
   rectsIntersect,
   resolveAbsolutePositions,
@@ -91,6 +96,8 @@ import {
   type NFlowRemotePeer,
   type NFlowSnapshot,
   type NFlowSnapTarget,
+  type NFlowSubflowDefinition,
+  type NFlowSubflowInstanceData,
   type NFlowSvgExportOptions,
   type NFlowValidConnectionFn,
   type NFlowViewport,
@@ -329,6 +336,11 @@ export class NFlowStore {
   private collabAdapter: NFlowCollabAdapter | null = null;
   private collabTick = 0;
   private quickAddCounter = 0;
+
+  // v0.6.0 Reusable Subflow Library
+  readonly savedSubflows = signal<NFlowSubflowDefinition[]>([]);
+  private subflowCounter = 0;
+  private subflowInstanceCounts = new Map<string, number>();
 
   // Remember expanded group sizes when collapsing/expanding
   private readonly expandedGroupSizes = new Map<string, NFlowDimensions>();
@@ -1329,7 +1341,10 @@ export class NFlowStore {
       projectedEdges,
       this.nodeMeasurements(),
       options,
-    );
+    ).map((laidOut) => {
+      const orig = nodesMap.get(laidOut.id);
+      return orig?.pinned ? orig : laidOut;
+    });
     this.setNodes([...laidOutRoots, ...childNodes]);
     if (fitAfter) {
       this.fitView();
@@ -2567,6 +2582,270 @@ export class NFlowStore {
 
   exportJsonSchema(): Record<string, unknown> {
     return exportFlowToJsonSchema(this.nodes(), this.edges());
+  }
+
+  // =========================================================================
+  // v0.6.0 Visual Editing (Wire Insert, Heal Delete, Pinned Branch) & Subflows
+  // =========================================================================
+
+  setNodePinned(nodeId: string, pinned: boolean): void {
+    const next = this.nodes().map((n) =>
+      n.id === nodeId ? { ...n, pinned } : n,
+    );
+    this.setNodes(next);
+    this.announce(`${pinned ? 'Pinned' : 'Unpinned'} node ${nodeId}`);
+  }
+
+  togglePinNode(nodeId: string): boolean {
+    const target = this.nodesById().get(nodeId);
+    if (!target) {
+      return false;
+    }
+    const nextPinned = !target.pinned;
+    this.setNodePinned(nodeId, nextPinned);
+    return nextPinned;
+  }
+
+  insertNodeOnEdge(
+    edgeId: string,
+    newNode: NFlowNode,
+    options?: {
+      targetHandle?: string | null;
+      sourceHandle?: string | null;
+      position?: NFlowPoint;
+    },
+  ): NFlowNode | null {
+    if (!this.interactive() || !this.edges().some((e) => e.id === edgeId)) {
+      return null;
+    }
+    this.recordHistorySnapshot();
+    const result = insertNodeOnEdge(
+      this.nodes(),
+      this.edges(),
+      edgeId,
+      newNode,
+      options,
+    );
+    this.setNodes(result.nodes);
+    this.setEdges(result.edges);
+    this.selectNode(result.insertedNode.id, false);
+    this.announce(
+      `Inserted node ${getAccessibleNodeLabel(result.insertedNode)} on wire`,
+    );
+    return result.insertedNode;
+  }
+
+  deleteNodesAndReconnect(nodeIds: Iterable<string>): NFlowEdge[] {
+    if (!this.interactive()) {
+      return [];
+    }
+    const ids = [...nodeIds];
+    if (ids.length === 0) {
+      return [];
+    }
+    this.recordHistorySnapshot();
+    const result = deleteNodesAndReconnect(this.nodes(), this.edges(), ids);
+    this.setNodes(result.nodes);
+    this.setEdges(result.edges);
+    this.emitSelection();
+    this.announce(
+      `Deleted ${ids.length} node(s) and reconnected ${result.reconnectedEdges.length} neighbor link(s)`,
+    );
+    return result.reconnectedEdges;
+  }
+
+  deleteSelectedAndReconnect(): NFlowEdge[] {
+    const selectedIds = this.selectedNodes().map((n) => n.id);
+    if (selectedIds.length === 0) {
+      return [];
+    }
+    return this.deleteNodesAndReconnect(selectedIds);
+  }
+
+  rearrangeBranch(
+    rootNodeId: string | null = null,
+    options: NFlowLayoutOptions = {},
+  ): void {
+    if (!this.interactive() || this.nodes().length === 0) {
+      return;
+    }
+    const effectiveRoot =
+      rootNodeId ?? this.selectedNodes()[0]?.id ?? null;
+    this.recordHistorySnapshot();
+    const nextNodes = rearrangeBranchPreservingPinned(
+      this.nodes(),
+      this.edges(),
+      effectiveRoot,
+      this.nodeMeasurements(),
+      options,
+    );
+    this.setNodes(nextNodes);
+    this.announce('Rearranged branch while keeping pinned nodes fixed');
+  }
+
+  extractSubflow(options: {
+    name: string;
+    description?: string;
+    nodeIds?: Iterable<string>;
+    id?: string;
+  }): {
+    definition: NFlowSubflowDefinition;
+    instanceNode: NFlowNode<NFlowSubflowInstanceData>;
+  } | null {
+    if (!this.interactive()) {
+      return null;
+    }
+    const ids = options.nodeIds
+      ? [...options.nodeIds]
+      : this.selectedNodes().map((n) => n.id);
+    if (ids.length === 0) {
+      return null;
+    }
+
+    const subflowId = options.id ?? `subflow-${++this.subflowCounter}`;
+    const result = extractSubflowFromSelection(this.nodes(), this.edges(), ids, {
+      id: subflowId,
+      name: options.name,
+      description: options.description,
+      instanceId: `${subflowId}-inst-1`,
+    });
+    if (!result) {
+      return null;
+    }
+
+    // Single transactional undo entry so one undo() reverts the entire extraction!
+    this.recordHistorySnapshot();
+    this.subflowInstanceCounts.set(subflowId, 1);
+    this.savedSubflows.update((list) => [
+      ...list.filter((d) => d.id !== subflowId),
+      result.definition,
+    ]);
+    this.setNodes(result.nodes);
+    this.setEdges(result.edges);
+    this.emitSelection();
+    this.announce(
+      `Extracted reusable subflow ${options.name} with ${result.definition.inputs.length} input(s) and ${result.definition.outputs.length} output(s)`,
+    );
+    return {
+      definition: result.definition,
+      instanceNode: result.instanceNode,
+    };
+  }
+
+  instantiateSavedSubflow(
+    subflowId: string,
+    position?: NFlowPoint,
+  ): NFlowNode<NFlowSubflowInstanceData> | null {
+    if (!this.interactive()) {
+      return null;
+    }
+    const def = this.savedSubflows().find((d) => d.id === subflowId);
+    if (!def) {
+      return null;
+    }
+    const nextIdx = (this.subflowInstanceCounts.get(subflowId) ?? 0) + 1;
+    this.subflowInstanceCounts.set(subflowId, nextIdx);
+
+    const pos = position ?? {
+      x: 240 + (nextIdx - 1) * 60,
+      y: 260 + (nextIdx - 1) * 140,
+    };
+
+    const instanceNode = instantiateSubflow(
+      def,
+      pos,
+      `${subflowId}-inst-${nextIdx}`,
+      nextIdx,
+    );
+
+    this.recordHistorySnapshot();
+    const cleared = this.nodes().map((n) =>
+      n.selected ? { ...n, selected: false } : n,
+    );
+    this.setNodes([...cleared, instanceNode]);
+    this.emitSelection();
+    this.announce(`Instantiated reusable subflow ${def.name} #${nextIdx}`);
+    return instanceNode;
+  }
+
+  expandSubflowInstance(instanceNodeId: string): boolean {
+    if (!this.interactive()) {
+      return false;
+    }
+    const instance = this.nodesById().get(instanceNodeId);
+    if (!instance || instance.type !== 'subflow') {
+      return false;
+    }
+    const data = instance.data as Partial<NFlowSubflowInstanceData>;
+    const def = this.savedSubflows().find((d) => d.id === data.subflowId);
+    if (!def) {
+      return false;
+    }
+
+    this.recordHistorySnapshot();
+    const prefix = `${instance.id}__`;
+    const idMap = new Map<string, string>();
+
+    const unpackedNodes: NFlowNode[] = def.nodes.map((n) => {
+      const nextId = `${prefix}${n.id}`;
+      idMap.set(n.id, nextId);
+      return {
+        ...n,
+        id: nextId,
+        selected: true,
+        position: {
+          x: Math.round(instance.position.x + n.position.x),
+          y: Math.round(instance.position.y + n.position.y),
+        },
+        data: { ...n.data },
+      };
+    });
+
+    const unpackedEdges: NFlowEdge[] = def.edges.map((e, idx) => ({
+      ...e,
+      id: `${prefix}${e.id}_${idx}`,
+      source: idMap.get(e.source) ?? e.source,
+      target: idMap.get(e.target) ?? e.target,
+    }));
+
+    const inputPortById = new Map(def.inputs.map((p) => [p.id, p]));
+    const outputPortById = new Map(def.outputs.map((p) => [p.id, p]));
+
+    const rewiredEdges: NFlowEdge[] = this.edges().map((e) => {
+      let next = e;
+      if (next.target === instance.id) {
+        const port =
+          (next.targetHandle ? inputPortById.get(next.targetHandle) : undefined) ??
+          def.inputs[0];
+        if (port) {
+          next = {
+            ...next,
+            target: idMap.get(port.internalNodeId) ?? next.target,
+            targetHandle: port.internalHandleId ?? null,
+          };
+        }
+      }
+      if (next.source === instance.id) {
+        const port =
+          (next.sourceHandle ? outputPortById.get(next.sourceHandle) : undefined) ??
+          def.outputs[0];
+        if (port) {
+          next = {
+            ...next,
+            source: idMap.get(port.internalNodeId) ?? next.source,
+            sourceHandle: port.internalHandleId ?? null,
+          };
+        }
+      }
+      return next;
+    });
+
+    const remainingNodes = this.nodes().filter((n) => n.id !== instance.id);
+    this.setNodes([...remainingNodes, ...unpackedNodes]);
+    this.setEdges([...rewiredEdges, ...unpackedEdges]);
+    this.emitSelection();
+    this.announce(`Unpacked subflow ${def.name} into ${unpackedNodes.length} nodes`);
+    return true;
   }
 
   private applyRemoteCollabOp(op: NFlowCollabOp): void {

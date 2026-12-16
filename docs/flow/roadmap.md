@@ -95,13 +95,13 @@ Características pensadas para agentes de IA, ETL y plataformas no-code/low-code
 
 La edición avanzada, el auto-layout, la colaboración, la exportación y las herramientas de depuración previstas forman parte de la librería gratuita con licencia MIT. La aplicación anfitriona aporta el entorno de ejecución, las credenciales y los proveedores de modelos. Los servicios externos pueden tener costos propios.
 
-## v0.6.0 — Edición visual y subflujos reutilizables *(Próximo)*
+## v0.6.0 — Edición visual y subflujos reutilizables *(Completado)*
 
-Insertar un nodo sobre una conexión, reconectar al eliminar y redistribuir una rama sin mover los nodos fijados. Convertir una selección en un subflujo con entradas y salidas nombradas.
+Insertar un nodo sobre una conexión (`insertNodeOnEdge`), reconectar vecinos al eliminar (`deleteNodesAndReconnect` / `Shift+Delete`) y redistribuir una rama sin mover los nodos fijados (`pinned` + `rearrangeBranch`). Convertir una selección en un subflujo reutilizable (`<n-flow-subflow-node>`) con entradas y salidas nombradas.
 
-- [ ] **Criterio de entrega:** Extraer una aprobación, reutilizarla dos veces y deshacer la extracción en un paso.
+- [x] **Criterio de entrega:** Extraer una aprobación (`Approval Gate`), reutilizarla dos veces y deshacer la extracción en un paso (verificado en tests y ambos Playgrounds).
 
-## v0.7.0 — Disparadores e integraciones *(Planificado)*
+## v0.7.0 — Disparadores e integraciones *(Próximo)*
 
 Iniciar por horario, webhook o evento. Mapear campos entre APIs HTTP, previsualizar datos de ejemplo y referenciar credenciales por nombre. El entorno de ejecución resuelve secretos, reintentos y deduplicación.
 

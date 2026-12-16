@@ -136,6 +136,27 @@
         <n-icon name="plus" size="sm" />
         Add Node
       </n-button>
+      <n-button size="sm" variant="secondary" (click)="insertOnSelectedWire()">
+        Insert on Wire
+      </n-button>
+      <n-button size="sm" variant="secondary" (click)="deleteAndHealSelected()">
+        Delete &amp; Heal
+      </n-button>
+      <n-button size="sm" variant="secondary" (click)="togglePinSelected()">
+        Pin Node
+      </n-button>
+      <n-button size="sm" variant="secondary" (click)="rearrangeActiveBranch()">
+        Rearrange Branch
+      </n-button>
+      <n-button size="sm" variant="primary" (click)="extractApprovalBranch()">
+        Extract Subflow
+      </n-button>
+      <n-button size="sm" variant="secondary" (click)="reuseApprovalTwice()">
+        Reuse &times;2
+      </n-button>
+      <n-button size="sm" variant="ghost" (click)="undoLastStep()">
+        Undo (1 Step)
+      </n-button>
       <n-button size="sm" variant="secondary" (click)="openQuickAddMenu()">
         Quick-Add (Ctrl+K)
       </n-button>
@@ -201,7 +222,7 @@
       />
       <n-flow-panel position="top-left">
         <div class="flow-demo__hud">
-          <n-badge variant="primary">v0.5.0</n-badge>
+          <n-badge variant="primary">v0.6.0</n-badge>
           <span>
             DOM {{ perfStats().renderedNodes }} / {{ perfStats().totalNodes }} nodos
             @if (perfStats().culledNodes > 0) {
@@ -210,6 +231,9 @@
           </span>
           <span>· {{ perfStats().renderedEdges }} edges ({{ perfStats().edgeRenderer }})</span>
           <n-badge variant="info">LOD: {{ perfStats().lodLevel }}</n-badge>
+          @if (savedSubflows().length > 0) {
+            <n-badge variant="success">{{ savedSubflows().length }} subflow(s)</n-badge>
+          }
           @if (diffSummary(); as diff) {
             <n-badge variant="warning">
               Diff +{{ diff.addedNodes }} ~{{ diff.modifiedNodes }} -{{ diff.removedNodes }}

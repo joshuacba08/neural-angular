@@ -42,6 +42,8 @@ import {
   type NFlowPoint,
   type NFlowRemotePeer,
   type NFlowSnapshot,
+  type NFlowSubflowDefinition,
+  type NFlowSubflowInstanceData,
   type NFlowSvgExportOptions,
   type NFlowValidConnectionFn,
   type NFlowViewport,
@@ -390,6 +392,65 @@ export class NFlowComponent {
   readonly isReplaying = this.store.isReplaying;
   readonly graphDiff = this.store.graphDiff;
   readonly remotePeers = this.store.remotePeers;
+  readonly savedSubflows = this.store.savedSubflows;
+
+  setNodePinned(nodeId: string, pinned: boolean): void {
+    this.store.setNodePinned(nodeId, pinned);
+  }
+
+  togglePinNode(nodeId: string): boolean {
+    return this.store.togglePinNode(nodeId);
+  }
+
+  insertNodeOnEdge(
+    edgeId: string,
+    newNode: NFlowNode,
+    options?: {
+      targetHandle?: string | null;
+      sourceHandle?: string | null;
+      position?: NFlowPoint;
+    },
+  ): NFlowNode | null {
+    return this.store.insertNodeOnEdge(edgeId, newNode, options);
+  }
+
+  deleteNodesAndReconnect(nodeIds: Iterable<string>): NFlowEdge[] {
+    return this.store.deleteNodesAndReconnect(nodeIds);
+  }
+
+  deleteSelectedAndReconnect(): NFlowEdge[] {
+    return this.store.deleteSelectedAndReconnect();
+  }
+
+  rearrangeBranch(
+    rootNodeId: string | null = null,
+    options?: NFlowLayoutOptions,
+  ): void {
+    this.store.rearrangeBranch(rootNodeId, options);
+  }
+
+  extractSubflow(options: {
+    name: string;
+    description?: string;
+    nodeIds?: Iterable<string>;
+    id?: string;
+  }): {
+    definition: NFlowSubflowDefinition;
+    instanceNode: NFlowNode<NFlowSubflowInstanceData>;
+  } | null {
+    return this.store.extractSubflow(options);
+  }
+
+  instantiateSavedSubflow(
+    subflowId: string,
+    position?: NFlowPoint,
+  ): NFlowNode<NFlowSubflowInstanceData> | null {
+    return this.store.instantiateSavedSubflow(subflowId, position);
+  }
+
+  expandSubflowInstance(instanceNodeId: string): boolean {
+    return this.store.expandSubflowInstance(instanceNodeId);
+  }
 
   openQuickAdd(flowPosition?: NFlowPoint, screenPosition?: NFlowPoint): void {
     this.store.openQuickAdd(flowPosition, screenPosition);
@@ -690,7 +751,11 @@ export class NFlowComponent {
 
     if (event.key === 'Delete' || event.key === 'Backspace') {
       event.preventDefault();
-      this.store.deleteSelected();
+      if (event.shiftKey) {
+        this.store.deleteSelectedAndReconnect();
+      } else {
+        this.store.deleteSelected();
+      }
       return;
     }
 

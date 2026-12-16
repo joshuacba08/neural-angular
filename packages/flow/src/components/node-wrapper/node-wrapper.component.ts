@@ -32,6 +32,7 @@ import {
 } from '../../tokens.js';
 import { NFlowDefaultNodeComponent } from '../default-node/default-node.component.js';
 import { NFlowGroupNodeComponent } from '../group-node/group-node.component.js';
+import { NFlowSubflowNodeComponent } from '../subflow-node/subflow-node.component.js';
 
 const NO_DRAG_SELECTOR =
   'input, textarea, select, button, a, [contenteditable="true"], [data-nf-nodrag="true"], .nf-handle';
@@ -53,6 +54,8 @@ const NO_DRAG_SELECTOR =
     '[class.nf-node--dragging]': 'isDragging()',
     '[class.nf-node--draggable]': 'isDraggable()',
     '[class.nf-node--group]': 'node().type === "group"',
+    '[class.nf-node--subflow]': 'node().type === "subflow"',
+    '[class.nf-node--pinned]': '!!node().pinned',
     '[class.nf-node--group-collapsed]': '!!node().collapsed',
     '[class.nf-node--status-queued]': 'effectiveStatus() === "queued"',
     '[class.nf-node--status-running]': 'effectiveStatus() === "running"',
@@ -80,6 +83,12 @@ const NO_DRAG_SELECTOR =
     '(pointercancel)': 'onPointerCancel($event)',
   },
   template: `
+    @if (node().pinned && lodLevel() === 'full') {
+      <span class="nf-node-pin-badge" title="Pinned — stays fixed during branch rearrange & auto-layout">
+        PINNED
+      </span>
+    }
+
     @if (remotePeer(); as peer) {
       <span
         class="nf-node-peer-badge"
@@ -259,6 +268,9 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
     }
     if (type === 'group') {
       return NFlowGroupNodeComponent;
+    }
+    if (type === 'subflow') {
+      return NFlowSubflowNodeComponent;
     }
     return NFlowDefaultNodeComponent;
   });

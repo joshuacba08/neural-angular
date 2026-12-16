@@ -39,3 +39,4 @@ export { NFlowExecutionBarComponent } from './components/execution-bar/execution
 export { NFlowPayloadInspectorComponent } from './components/payload-inspector/payload-inspector.component.js';
 export { NFlowQuickAddComponent } from './components/quick-add/quick-add.component.js';
 export { NFlowPresenceLayerComponent } from './components/presence-layer/presence-layer.component.js';
+export { NFlowSubflowNodeComponent } from './components/subflow-node/subflow-node.component.js';

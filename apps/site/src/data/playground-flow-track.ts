@@ -60,6 +60,7 @@ export const neuralFlowExtraLibs: { filePath: string; content: string }[] = [
   export class NFlowPayloadInspectorComponent {}
   export class NFlowQuickAddComponent {}
   export class NFlowPresenceLayerComponent {}
+  export class NFlowSubflowNodeComponent {}
   export function injectNFlow(): unknown;
   export function injectNFlowNode<T = Record<string, unknown>>(): { id: string; data: () => T; selected: () => boolean };
   export function generateStressGraph(count: number): { nodes: NFlowNode[]; edges: NFlowEdge[] };
@@ -69,13 +70,17 @@ export const neuralFlowExtraLibs: { filePath: string; content: string }[] = [
   export function exportFlowToSvg(nodes: NFlowNode[], edges: NFlowEdge[]): string;
   export function createBroadcastChannelAdapter(roomId: string): unknown;
   export function createInMemoryCollabBus(): unknown;
+  export function insertNodeOnEdge(nodes: NFlowNode[], edges: NFlowEdge[], edgeId: string, newNode: NFlowNode): unknown;
+  export function deleteNodesAndReconnect(nodes: NFlowNode[], edges: NFlowEdge[], ids: string[]): unknown;
+  export function rearrangeBranchPreservingPinned(nodes: NFlowNode[], edges: NFlowEdge[], rootId: string | null): NFlowNode[];
+  export function extractSubflowFromSelection(nodes: NFlowNode[], edges: NFlowEdge[], ids: string[], opts: { id: string; name: string }): unknown;
 }`,
   },
 ];
 
 export const neuralFlowTrack: PlaygroundTrack = {
   id: 'neural-flow',
-  badge: 'Track 01 · Neural Flow v0.5.0',
+  badge: 'Track 01 · Neural Flow v0.6.0',
   title: 'Neural Flow — Interactive AI Workflow Engine',
   shortTitle: 'Neural Flow',
   description:
@@ -635,6 +640,108 @@ export class CollabExportComponent {
           label: 'Render mode="collab-export" sandbox in app.component.html',
           file: 'src/app/app.component.html',
           mustMatch: 'mode="collab-export"',
+        },
+      ],
+    },
+    {
+      id: 'flow-step-6',
+      title: '6. Approval Subflow, Wire Insert & Pinned Rearrange',
+      duration: '4 min',
+      summary:
+        'Insert a node on a wire, delete with automatic neighbor reconnection, rearrange a branch keeping pinned nodes fixed, and extract an approval branch as a reusable subflow, reuse it twice, and undo in 1 step.',
+      goal: 'In the Preview, click "Extract Approval", then "Reuse ×2", then "Undo (1 Step)"—and test "Insert on Wire", "Delete & Heal", and "Rearrange Branch" with the pinned Purchase Request anchor.',
+      defaultPreviewTab: 'ui',
+      activeFile: 'src/app/reusable-subflow.component.ts',
+      terminalBoot: [
+        '$ neural-flow --demo approval-reusable-subflow --v0.6.0',
+        '✔ Purchase Request pinned (pinned: true) · Approval branch ready',
+        '✔ Transactional 1-step Undo stack ready for subflow extraction',
+        'Tip: Click "Extract Approval" → "Reuse ×2" → "Undo (1 Step)" right in the live Preview!',
+      ],
+      files: [
+        {
+          path: 'README.md',
+          language: 'markdown',
+          content: `# Neural Flow · Example 6: Visual Editing & Reusable Subflows (\`v0.6.0\`)
+
+Master high-speed visual graph editing without losing topology or history:
+
+## Try the full v0.6.0 workflow live in the Preview
+1. **Extract Approval**: Saves \`Policy Check → Manager Sign-off → Audit Trail\` as a reusable **Approval Gate** subflow with named ports (\`in: request\`, \`out: cleared\`) and rewires the main flow automatically.
+2. **Reuse ×2**: Instantiates two additional reusable copies of **Approval Gate** onto the canvas with named input/output handles ready to connect.
+3. **Undo (1 Step)**: Reverts the extraction (or any edit) in **one single transactional undo step**.
+4. **Insert on Wire**: Splits a wire \`A → B\` by inserting \`Risk Scorer\` right inline (\`A → Risk Scorer → B\`).
+5. **Delete & Heal**: Deletes a middle node and automatically reconnects its incoming & outgoing neighbors.
+6. **Rearrange Branch (Pinned)**: Rearranges the downstream branch cleanly while keeping the **PINNED** \`Purchase Request\` node fixed at its exact coordinates.`,
+        },
+        {
+          path: 'src/app/reusable-subflow.component.ts',
+          language: 'typescript',
+          content: `import { Component } from '@angular/core';
+import {
+  NFlowComponent,
+  NFlowSubflowNodeComponent,
+  insertNodeOnEdge,
+  deleteNodesAndReconnect,
+  rearrangeBranchPreservingPinned,
+  extractSubflowFromSelection,
+} from '@neuralangular/angular-flow';
+
+@Component({
+  selector: 'app-approval-subflow',
+  standalone: true,
+  imports: [NFlowComponent, NFlowSubflowNodeComponent],
+  templateUrl: './app.component.html',
+})
+export class ApprovalSubflowComponent {
+  readonly wireInsert = insertNodeOnEdge;
+  readonly healDelete = deleteNodesAndReconnect;
+  readonly pinnedRearrange = rearrangeBranchPreservingPinned;
+  readonly extractSubflow = extractSubflowFromSelection;
+}`,
+        },
+        {
+          path: 'src/app/app.component.html',
+          language: 'html',
+          content: `<n-flow-sandbox
+  mode="approval-subflow"
+  edge-type="smoothstep"
+  animation="pulse"
+  title="v0.6.0 · Extract Approval Branch, Reuse ×2 & 1-Step Undo"
+></n-flow-sandbox>`,
+        },
+        {
+          path: 'src/styles.css',
+          language: 'css',
+          content: `@import '@neuralangular/angular-flow/styles';`,
+        },
+      ],
+      solutionFiles: {
+        'src/app/app.component.html': `<n-flow-sandbox
+  mode="approval-subflow"
+  edge-type="smoothstep"
+  animation="pulse"
+  title="v0.6.0 · Extract Approval Branch, Reuse ×2 & 1-Step Undo"
+></n-flow-sandbox>`,
+      },
+      checks: [
+        {
+          id: 'chk-flow-6-extract',
+          label: 'Import extractSubflowFromSelection & NFlowSubflowNodeComponent',
+          file: 'src/app/reusable-subflow.component.ts',
+          mustMatch: 'extractSubflowFromSelection',
+        },
+        {
+          id: 'chk-flow-6-wire',
+          label: 'Import insertNodeOnEdge, deleteNodesAndReconnect & rearrangeBranchPreservingPinned',
+          file: 'src/app/reusable-subflow.component.ts',
+          mustMatch: 'rearrangeBranchPreservingPinned',
+        },
+        {
+          id: 'chk-flow-6-mode',
+          label: 'Render mode="approval-subflow" sandbox in app.component.html',
+          file: 'src/app/app.component.html',
+          mustMatch: 'mode="approval-subflow"',
         },
       ],
     },

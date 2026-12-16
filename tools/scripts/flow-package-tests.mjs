@@ -950,4 +950,104 @@ for (const symbol of [
   injB.destroy();
 }
 
-console.log('Neural Flow v0.5.0 package tests passed (Quick-Add, Multiplayer Collab, Bidirectional Mermaid/SVG/Schema Export, WCAG 2.2 AA A11y, Execution Replay, Visual Diff, 5k-node Quadtree, LOD, Canvas edges, Subflows, A* routing).');
+// ============================================================================
+// 13. v0.6.0 Wire Insert, Heal Delete, Pinned Branch Rearrange & Subflows
+// ============================================================================
+{
+  assert.ok(flow.NFlowSubflowNodeComponent);
+
+  const injector = createEnvironmentInjector([flow.NFlowStore]);
+  const store = injector.get(flow.NFlowStore);
+
+  const approvalNodes = [
+    { id: 'req', pinned: true, position: { x: 40, y: 150 }, data: { title: 'Purchase Request' } },
+    { id: 'policy', position: { x: 300, y: 80 }, data: { title: 'Policy Check' } },
+    { id: 'manager', position: { x: 560, y: 210 }, data: { title: 'Manager Sign-off' } },
+    { id: 'audit', position: { x: 820, y: 90 }, data: { title: 'Audit Trail' } },
+    { id: 'fulfill', position: { x: 1080, y: 150 }, data: { title: 'Fulfill Order' } },
+  ];
+  const approvalEdges = [
+    { id: 'e1', source: 'req', target: 'policy', label: 'request' },
+    { id: 'e2', source: 'policy', target: 'manager', label: 'compliant' },
+    { id: 'e3', source: 'manager', target: 'audit', label: 'approved' },
+    { id: 'e4', source: 'audit', target: 'fulfill', label: 'cleared' },
+  ];
+
+  store.setNodes(approvalNodes);
+  store.setEdges(approvalEdges);
+
+  // 1. Insert a node directly on a wire (req -> policy becomes req -> risk -> policy)
+  const inserted = store.insertNodeOnEdge('e1', {
+    id: 'risk',
+    position: { x: 0, y: 0 },
+    data: { title: 'Risk Scorer' },
+  });
+  assert.ok(inserted);
+  assert.equal(store.nodes().length, 6);
+  assert.ok(store.edges().some((e) => e.source === 'req' && e.target === 'risk'));
+  assert.ok(store.edges().some((e) => e.source === 'risk' && e.target === 'policy'));
+
+  // 2. Delete & reconnect neighbors (deleting 'risk' heals req -> policy)
+  const healed = store.deleteNodesAndReconnect(['risk']);
+  assert.equal(healed.length, 1);
+  assert.equal(store.nodes().length, 5);
+  assert.ok(store.edges().some((e) => e.source === 'req' && e.target === 'policy'));
+
+  // 3. Rearrange branch while keeping pinned node strictly fixed
+  const pinnedBefore = { ...store.nodes().find((n) => n.id === 'req').position };
+  store.rearrangeBranch('req', { direction: 'LR' });
+  const pinnedAfter = store.nodes().find((n) => n.id === 'req').position;
+  assert.deepEqual(pinnedAfter, pinnedBefore, 'Pinned node must not move during branch rearrange');
+
+  // 4. Extract approval branch as reusable subflow with named inputs & outputs
+  const extracted = store.extractSubflow({
+    id: 'approval-gate',
+    name: 'Approval Gate',
+    nodeIds: ['policy', 'manager', 'audit'],
+  });
+  assert.ok(extracted);
+  assert.equal(extracted.definition.inputs.length, 1);
+  assert.equal(extracted.definition.inputs[0].name, 'request');
+  assert.equal(extracted.definition.outputs.length, 1);
+  assert.equal(extracted.definition.outputs[0].name, 'cleared');
+  assert.equal(store.nodes().length, 3); // req, approval-gate-inst-1, fulfill
+  assert.equal(store.savedSubflows().length, 1);
+  assert.ok(
+    store.edges().some(
+      (e) =>
+        e.source === 'req' &&
+        e.target === extracted.instanceNode.id &&
+        e.targetHandle === extracted.definition.inputs[0].id,
+    ),
+  );
+  assert.ok(
+    store.edges().some(
+      (e) =>
+        e.source === extracted.instanceNode.id &&
+        e.sourceHandle === extracted.definition.outputs[0].id &&
+        e.target === 'fulfill',
+    ),
+  );
+
+  // 5. Undo the extraction in ONE single transactional step!
+  assert.equal(store.undo(), true);
+  assert.equal(store.nodes().length, 5);
+  assert.ok(store.nodes().some((n) => n.id === 'policy'));
+  assert.ok(store.nodes().some((n) => n.id === 'manager'));
+  assert.ok(store.nodes().some((n) => n.id === 'audit'));
+
+  // 6. Redo extraction and reuse the subflow TWICE!
+  assert.equal(store.redo(), true);
+  const copy2 = store.instantiateSavedSubflow('approval-gate', { x: 400, y: 320 });
+  const copy3 = store.instantiateSavedSubflow('approval-gate', { x: 700, y: 320 });
+  assert.ok(copy2 && copy3);
+  assert.equal(store.nodes().filter((n) => n.type === 'subflow').length, 3);
+
+  // 7. Unpack a subflow instance back into inline nodes
+  assert.equal(store.expandSubflowInstance(copy3.id), true);
+  assert.equal(store.nodes().filter((n) => n.type === 'subflow').length, 2);
+
+  injector.destroy();
+}
+
+console.log('Neural Flow v0.6.0 package tests passed (Wire Insert, Heal Delete, Pinned Branch Rearrange, Reusable Subflows + Reuse x2 + 1-Step Undo, Quick-Add, Collab, Export, A11y, Execution Replay, Diff, 5k-node Quadtree).');

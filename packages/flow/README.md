@@ -2,10 +2,11 @@
 
 Angular-first node-based workflow and graph editor powered by **Angular Signals** and a **zero-dependency TypeScript engine** (`@neuralangular/angular-flow/core`).
 
-## Highlights (`v0.5.0`)
+## Highlights (`v0.6.0`)
 
-- **Zero external runtime dependencies**: Native Pointer Events, Signals, and pure TypeScript geometry, Quadtree spatial indexing, A* routing, DAG layout, execution traces, graph diffing, collaboration, and native export.
+- **Zero external runtime dependencies**: Native Pointer Events, Signals, and pure TypeScript geometry, Quadtree spatial indexing, A* routing, DAG layout, execution traces, graph diffing, collaboration, reusable subflows, and native export.
 - **SSR-Safe by default**: Every DOM/Canvas observer and browser listener is guarded behind `isPlatformBrowser` and `afterNextRender`.
+- **Visual Editing & Reusable Subflows (`v0.6.0`)**: Insert a node directly on a wire (`insertNodeOnEdge`), delete while auto-reconnecting neighbors (`Shift+Delete` / `deleteNodesAndReconnect`), rearrange a branch while keeping `pinned: true` nodes fixed (`rearrangeBranch`), and save/extract any selection as a reusable `<n-flow-subflow-node>` with named inputs & outputs, multiple reuse instances, and 1-step transactional Undo.
 - **Magnetic Handles & Typed Ports**: Configurable `connectionRadius`, semantic `portType` compatibility, live valid/invalid snap feedback, `isValidConnection` hooks, proximity auto-connect, and `<n-flow-quick-add>` Command Palette (`Ctrl+K` / Drop-to-Add).
 - **6 Path Engines + Waypoints + Animations**: `bezier`, `simplebezier`, `smoothstep`, `step`, `straight`, and zero-dep A* obstacle-avoiding `smart` routing, with editable waypoints, markers, HTML labels, CSS dash flow, and SVG `<animateMotion>` pulse animations.
 - **Pro Editing & Collapsible Subflows**: Transactional Undo/Redo (`Ctrl+Z/Y`), Copy/Paste/Duplicate (`Ctrl+C/V/D`), alignment helper lines, `<n-flow-node-resizer>`, `<n-flow-node-toolbar>`, `<n-flow-group-node>` collapsible subflows with automatic edge re-anchoring, and zero-dep layered DAG `autoLayout()` (`LR`/`RL`/`TB`/`BT`).

@@ -1726,6 +1726,176 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
+/* ============================================================================
+ * v0.6.0 Reusable Subflow Node (<n-flow-subflow-node>) & Pinned Node Indicator
+ * ========================================================================== */
+
+.nf-node--pinned {
+  box-shadow: 0 0 0 1.5px rgba(251, 191, 36, 0.72);
+  border-radius: 14px;
+}
+
+.nf-node-pin-badge {
+  position: absolute;
+  top: -12px;
+  left: 10px;
+  z-index: 31;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  background: rgba(245, 158, 11, 0.22);
+  border: 1px solid rgba(251, 191, 36, 0.65);
+  color: #fde68a;
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+
+.n-theme-light .nf-node-pin-badge,
+[data-n-theme="light"] .nf-node-pin-badge {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #f59e0b;
+}
+
+.nf-subflow-node {
+  width: 100%;
+  height: 100%;
+  min-width: 236px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(123, 92, 246, 0.58);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--nf-secondary) 14%, var(--nf-surface)),
+    var(--nf-surface) 44%
+  );
+  box-shadow: var(--nf-shadow);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: var(--nf-text);
+  overflow: visible;
+}
+
+.nf-subflow-node--selected {
+  border-color: var(--nf-primary-bright);
+  box-shadow: 0 0 0 2px rgba(102, 157, 246, 0.35), var(--nf-shadow);
+}
+
+.nf-subflow-node__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px 8px;
+  border-bottom: 1px solid var(--nf-border);
+}
+
+.nf-subflow-node__title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nf-subflow-node__kicker {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #c4b5fd;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.n-theme-light .nf-subflow-node__kicker,
+[data-n-theme="light"] .nf-subflow-node__kicker {
+  color: #6d28d9;
+}
+
+.nf-subflow-node__title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--nf-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nf-subflow-node__count {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  background: rgba(123, 92, 246, 0.18);
+  color: #ddd6fe;
+  border: 1px solid rgba(167, 139, 250, 0.35);
+  white-space: nowrap;
+}
+
+.n-theme-light .nf-subflow-node__count,
+[data-n-theme="light"] .nf-subflow-node__count {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+
+.nf-subflow-node__ports {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  flex: 1;
+}
+
+.nf-subflow-node__col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.nf-subflow-node__port-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  min-height: 20px;
+}
+
+.nf-subflow-node__port-row--right {
+  justify-content: flex-end;
+}
+
+.nf-subflow-node__port-name {
+  font-size: 11px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--nf-text-muted);
+}
+
+.nf-subflow-node__foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 6px 10px 8px;
+  border-top: 1px solid var(--nf-border);
+}
+
+.nf-subflow-node__btn {
+  padding: 3px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--nf-border-strong);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--nf-text);
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nf-subflow-node__btn:hover {
+  border-color: var(--nf-primary-bright);
+  background: rgba(102, 157, 246, 0.14);
+}
+
 /* Keyframes */
 @keyframes nf-edge-dash {
   to {

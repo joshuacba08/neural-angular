@@ -226,7 +226,7 @@ export class FlowDemo {
   readonly onlyRenderVisible = signal(true);
   readonly lodEnabled = signal(true);
   readonly canvasEdgeLayer = signal(false);
-  readonly activePreset = signal<'workflow' | '500' | '1500' | '5000'>('workflow');
+  readonly activePreset = signal<'workflow' | 'approval' | '500' | '1500' | '5000'>('workflow');
   readonly isSimulating = signal(false);
   readonly diffActive = signal(false);
   readonly collabActive = signal(false);
@@ -238,7 +238,7 @@ export class FlowDemo {
     y: number;
   } | null>(null);
   readonly lastEvent = signal(
-    'v0.5.0: pulsa Ctrl+K (Quick-Add), prueba "Simulate Peers" (multiplayer), "Mermaid / SVG" export, o navega con Tab / Flechas.',
+    'v0.6.0: prueba el preset "Approval Subflow" para insertar en cable, borrar reconectando vecinos, fijar nodos y extraer/reusar subflows con Undo en 1 paso.',
   );
 
   readonly quickAddCatalog: readonly NFlowQuickAddItem[] = [
@@ -342,10 +342,15 @@ export class FlowDemo {
 
   readonly presets = [
     { id: 'workflow', label: 'AI Workflow' },
+    { id: 'approval', label: 'Approval Subflow' },
     { id: '500', label: '500 Nodes' },
     { id: '1500', label: '1.5k Nodes' },
     { id: '5000', label: '5k Nodes' },
   ] as const;
+
+  readonly savedSubflows = computed(
+    () => this.flowRef()?.savedSubflows() ?? [],
+  );
 
   readonly perfStats = computed(
     () =>
@@ -474,12 +479,108 @@ export class FlowDemo {
     this.canvasEdgeLayer.update((value) => !value);
   }
 
-  loadPreset(preset: 'workflow' | '500' | '1500' | '5000'): void {
+  loadPreset(preset: 'workflow' | 'approval' | '500' | '1500' | '5000'): void {
     this.activePreset.set(preset);
     this.dropMenu.set(null);
     this.diffActive.set(false);
     this.flowRef()?.clearExecution();
     this.flowRef()?.clearGraphDiff();
+
+    if (preset === 'approval') {
+      this.edgeType.set('smoothstep');
+      this.animation.set('pulse');
+      this.canvasEdgeLayer.set(false);
+      const approvalNodes: NFlowNode[] = [
+        {
+          id: 'req',
+          type: 'workflow',
+          pinned: true,
+          position: { x: 40, y: 150 },
+          data: {
+            title: 'Purchase Request',
+            subtitle: 'Pinned ingress anchor',
+            kind: 'trigger',
+            icon: 'sparkles',
+            badge: 'Trigger',
+            status: 'online',
+            latency: '10ms',
+          } satisfies WorkflowNodeData,
+        },
+        {
+          id: 'policy',
+          type: 'workflow',
+          selected: true,
+          position: { x: 310, y: 110 },
+          data: {
+            title: 'Policy Check',
+            subtitle: 'Budget & compliance rule',
+            kind: 'agent',
+            icon: 'shield',
+            badge: 'Approval',
+            status: 'online',
+            latency: '44ms',
+          } satisfies WorkflowNodeData,
+        },
+        {
+          id: 'manager',
+          type: 'workflow',
+          selected: true,
+          position: { x: 580, y: 195 },
+          data: {
+            title: 'Manager Sign-off',
+            subtitle: 'Human-in-the-loop gate',
+            kind: 'router',
+            icon: 'git-branch',
+            badge: 'Approval',
+            status: 'online',
+            latency: '120ms',
+          } satisfies WorkflowNodeData,
+        },
+        {
+          id: 'audit',
+          type: 'workflow',
+          selected: true,
+          position: { x: 850, y: 120 },
+          data: {
+            title: 'Audit Trail',
+            subtitle: 'Signed compliance record',
+            kind: 'tool',
+            icon: 'terminal',
+            badge: 'Approval',
+            status: 'online',
+            latency: '32ms',
+          } satisfies WorkflowNodeData,
+        },
+        {
+          id: 'fulfill',
+          type: 'workflow',
+          position: { x: 1120, y: 150 },
+          data: {
+            title: 'Fulfill Order',
+            subtitle: 'Execute approved order',
+            kind: 'output',
+            icon: 'cpu',
+            badge: 'Output',
+            status: 'online',
+            latency: '85ms',
+          } satisfies WorkflowNodeData,
+        },
+      ];
+      const approvalEdges: NFlowEdge[] = [
+        { id: 'e-req-policy', source: 'req', sourceHandle: 'out', target: 'policy', targetHandle: 'in', label: 'request' },
+        { id: 'e-policy-mgr', source: 'policy', sourceHandle: 'out', target: 'manager', targetHandle: 'in', label: 'compliant' },
+        { id: 'e-mgr-audit', source: 'manager', sourceHandle: 'out', target: 'audit', targetHandle: 'in', label: 'approved' },
+        { id: 'e-audit-fulfill', source: 'audit', sourceHandle: 'out', target: 'fulfill', targetHandle: 'in', label: 'cleared' },
+      ];
+      this.baselineSnapshot = { nodes: approvalNodes, edges: approvalEdges };
+      this.nodes.set(approvalNodes);
+      this.edges.set(approvalEdges);
+      this.lastEvent.set(
+        'Preset Approval Branch cargado: [Policy Check, Manager Sign-off, Audit Trail] preseleccionados. Pulsa "Extract Subflow", "Reuse x2" y "Undo (1 Step)".',
+      );
+      queueMicrotask(() => this.flowRef()?.fitView());
+      return;
+    }
 
     if (preset === 'workflow') {
       this.edgeType.set('smart');
@@ -896,6 +997,130 @@ export class FlowDemo {
       `Mermaid re-importado bidireccionalmente: ${res.nodes.length} nodos y ${res.edges.length} edges.`,
     );
     queueMicrotask(() => flow.fitView());
+  }
+
+  insertOnSelectedWire(): void {
+    const flow = this.flowRef();
+    if (!flow) return;
+    const edge =
+      this.edges().find((e) => e.selected) ?? this.edges()[0];
+    if (!edge) return;
+    const idx = this.addedCounter++;
+    const inserted = flow.insertNodeOnEdge(
+      edge.id,
+      {
+        id: `inline-${idx}`,
+        type: 'workflow',
+        position: { x: 0, y: 0 },
+        data: {
+          title: `Risk Check #${idx}`,
+          subtitle: 'Inserted directly on wire',
+          kind: 'agent',
+          icon: 'shield',
+          badge: 'Inline',
+          status: 'online',
+          latency: '29ms',
+        } satisfies WorkflowNodeData,
+      },
+      { targetHandle: 'in', sourceHandle: 'out' },
+    );
+    if (inserted) {
+      this.lastEvent.set(
+        `Nodo "${inserted.id}" insertado directamente sobre el cable "${edge.id}" (A → X → B).`,
+      );
+    }
+  }
+
+  deleteAndHealSelected(): void {
+    const flow = this.flowRef();
+    if (!flow) return;
+    const selected = this.nodes().filter((n) => n.selected);
+    const targetIds =
+      selected.length > 0
+        ? selected.map((n) => n.id)
+        : this.nodes().length > 2
+          ? [this.nodes()[1].id]
+          : [];
+    if (targetIds.length === 0) return;
+    const healed = flow.deleteNodesAndReconnect(targetIds);
+    this.lastEvent.set(
+      `Borrado con reconexión automática: ${targetIds.length} nodo(s) eliminado(s), ${healed.length} conexión(es) vecinas restauradas.`,
+    );
+  }
+
+  togglePinSelected(): void {
+    const flow = this.flowRef();
+    if (!flow) return;
+    const target = this.nodes().find((n) => n.selected) ?? this.nodes()[0];
+    if (!target) return;
+    const pinned = flow.togglePinNode(target.id);
+    this.lastEvent.set(
+      `Nodo "${target.id}" ${pinned ? 'fijado (Pinned)' : 'desfijado'}. Los nodos fijados no se mueven al reordenar ramas.`,
+    );
+  }
+
+  rearrangeActiveBranch(): void {
+    const flow = this.flowRef();
+    if (!flow) return;
+    const root = this.nodes().find((n) => n.selected)?.id ?? this.nodes()[0]?.id ?? null;
+    flow.rearrangeBranch(root, { direction: 'LR', rankSep: 100, nodeSep: 72 });
+    this.lastEvent.set(
+      `Rama reordenada desde "${root ?? 'root'}" manteniendo intactos todos los nodos fijados (Pinned).`,
+    );
+  }
+
+  extractApprovalBranch(): void {
+    const flow = this.flowRef();
+    if (!flow) return;
+    const selectedIds = this.nodes()
+      .filter((n) => n.selected && n.type !== 'group' && n.type !== 'subflow')
+      .map((n) => n.id);
+    const fallbackIds = ['policy', 'manager', 'audit'].filter((id) =>
+      this.nodes().some((n) => n.id === id),
+    );
+    const ids = selectedIds.length > 0 ? selectedIds : fallbackIds;
+    if (ids.length === 0) {
+      this.loadPreset('approval');
+      return;
+    }
+    const extracted = flow.extractSubflow({
+      id: 'approval-gate',
+      name: 'Approval Gate',
+      description: 'Reusable approval branch with named ports',
+      nodeIds: ids,
+    });
+    if (extracted) {
+      this.lastEvent.set(
+        `Subflow reusable "${extracted.definition.name}" extraído (${extracted.definition.inputs.length} input, ${extracted.definition.outputs.length} output). Puedes reusarlo o hacer Undo en 1 paso.`,
+      );
+    }
+  }
+
+  reuseApprovalTwice(): void {
+    const flow = this.flowRef();
+    if (!flow) return;
+    const def = this.savedSubflows()[this.savedSubflows().length - 1];
+    if (!def) {
+      this.extractApprovalBranch();
+    }
+    const activeDef = flow.savedSubflows()[flow.savedSubflows().length - 1];
+    if (!activeDef) return;
+    const c1 = flow.instantiateSavedSubflow(activeDef.id, { x: 420, y: 310 });
+    const c2 = flow.instantiateSavedSubflow(activeDef.id, { x: 740, y: 310 });
+    if (c1 && c2) {
+      this.lastEvent.set(
+        `Subflow "${activeDef.name}" reutilizado 2 veces (${c1.id} y ${c2.id}) con puertos nombrados listos para conectar.`,
+      );
+    }
+  }
+
+  undoLastStep(): void {
+    const ok = this.flowRef()?.undo();
+    this.lastEvent.set(
+      ok
+        ? 'Undo aplicado en 1 paso (Ctrl+Z).'
+        : 'No hay más pasos en el historial de Undo.',
+    );
   }
 
   addAgentNode(): void {

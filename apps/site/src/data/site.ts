@@ -158,13 +158,14 @@ export const docsSidebarGroups: DocsTreeGroup[] = [
   {
     title: 'Workflow Engine',
     items: [
-      { label: 'Neural Flow Hub', href: '/flow', badge: 'v0.5.0', badgeTone: 'new' },
+      { label: 'Neural Flow Hub', href: '/flow', badge: 'v0.6.0', badgeTone: 'new' },
       { label: 'Quick Start', href: '/flow/learn' },
       { label: 'Custom Angular Nodes', href: '/flow/custom-nodes' },
       { label: 'Paths & Magnetic Handles', href: '/flow/paths-handles' },
       { label: 'High-Scale (5k+ Nodes)', href: '/flow/performance' },
       { label: 'Execution & AI-Native', href: '/flow/execution' },
-      { label: 'Collab, Export & A11y', href: '/flow/collab-export', badge: 'v0.5.0', badgeTone: 'new' },
+      { label: 'Collab, Export & A11y', href: '/flow/collab-export' },
+      { label: 'Visual Editing & Subflows', href: '/flow/subflows', badge: 'v0.6.0', badgeTone: 'new' },
       { label: 'API Reference', href: '/flow/reference' },
       { label: 'AI & Media Examples', href: '/flow/examples' },
       { label: 'Roadmap (0.0.1 → 1.0.0)', href: '/flow/roadmap', badge: 'v1.0', badgeTone: 'updated' },
@@ -326,6 +327,13 @@ export const searchIndex: SearchItem[] = [
     description: 'Built-in <n-flow-quick-add> Command Palette (Ctrl+K), multiplayer presence cursors, bidirectional Mermaid & standalone SVG export, and WCAG 2.2 AA keyboard navigation.',
     href: '/flow/collab-export',
     keywords: 'quick add command palette ctrl+k collab multiplayer cursors crdt broadcastchannel mermaid svg export json schema wcag a11y keyboard',
+  },
+  {
+    title: 'Neural Flow — Visual Editing & Reusable Subflows (v0.6.0)',
+    category: 'Guide',
+    description: 'Insert nodes onto wires, reconnect neighbors after deletion, rearrange branches keeping pinned nodes fixed, and extract/reuse subflows with named inputs and outputs.',
+    href: '/flow/subflows',
+    keywords: 'visual editing insert node on wire heal delete reconnect neighbors pinned rearrange branch reusable subflow extract approval undo',
   },
   {
     title: 'Neural Flow — API Reference & Core Math',

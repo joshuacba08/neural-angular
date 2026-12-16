@@ -140,6 +140,40 @@ export const FLOW_SANDBOX_CSS = `
     border-color: rgba(52,211,153,0.65);
     box-shadow: 0 0 0 1.5px rgba(52,211,153,0.4);
   }
+  .nfs-node[data-pinned="true"] {
+    border-color: rgba(251,191,36,0.7);
+    box-shadow: 0 0 0 1.5px rgba(251,191,36,0.5);
+  }
+  .nfs-pin-badge {
+    position: absolute;
+    top: -11px;
+    left: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 9px;
+    font-weight: 700;
+    background: rgba(245,158,11,0.22);
+    border: 1px solid rgba(251,191,36,0.65);
+    color: #fde68a;
+  }
+  .nfs-subflow {
+    position: absolute;
+    width: 210px;
+    border-radius: 13px;
+    border: 1.5px solid rgba(123,92,246,0.68);
+    background: linear-gradient(180deg, rgba(123,92,246,0.18), var(--n-surface-1, #121528) 46%);
+    box-shadow: 0 12px 28px rgba(0,0,0,0.4);
+    padding: 10px 12px;
+    cursor: grab;
+  }
+  .nfs-subflow-ports {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    color: #c4b5fd;
+  }
   .nfs-node[data-diff="added"] {
     border-color: #34d399;
     box-shadow: 0 0 0 2px rgba(52,211,153,0.55);
@@ -495,6 +529,10 @@ export const FLOW_SANDBOX_SCRIPT = `
     let peerTimer = null;
     let quickOpen = false;
     let exportView = null;
+    let historyStack = [];
+    let extractedDef = null;
+    let reuseCount = 1;
+    let inlineCounter = 1;
 
     const traceScript = [
       { label: 'Pipeline triggered by prompt', node: {}, edge: {} },
@@ -518,6 +556,23 @@ export const FLOW_SANDBOX_SCRIPT = `
           nodes.push({ id: 'n-' + i, x: c * 220, y: r * 92, w: 160, h: 44, title: 'Node #' + (i + 1), badge: i % 3 === 0 ? 'Agent' : 'Step', sub: 'Quadtree indexed' });
           if (c > 0) edges.push({ id: 'e-' + i, source: 'n-' + (i - 1), target: 'n-' + i, color: 'rgba(102,157,246,0.42)' });
         }
+        return;
+      }
+      if (mode === 'approval-subflow') {
+        nodes = [
+          { id: 'req', x: 16, y: 122, w: 166, h: 66, pinned: true, title: 'Purchase Request', badge: 'Trigger', sub: 'Pinned anchor' },
+          { id: 'policy', x: 216, y: 74, w: 164, h: 66, title: 'Policy Check', badge: 'Approval', sub: 'Compliance rule' },
+          { id: 'manager', x: 416, y: 168, w: 168, h: 66, title: 'Manager Sign-off', badge: 'Approval', sub: 'Human approval' },
+          { id: 'audit', x: 620, y: 84, w: 160, h: 66, title: 'Audit Trail', badge: 'Approval', sub: 'Signed record' },
+          { id: 'fulfill', x: 816, y: 122, w: 162, h: 66, title: 'Fulfill Order', badge: 'Output', sub: 'Execute order' }
+        ];
+        edges = [
+          { id: 'e-rp', source: 'req', target: 'policy', label: 'request', color: '#669df6' },
+          { id: 'e-pm', source: 'policy', target: 'manager', label: 'compliant', color: '#7b5cf6' },
+          { id: 'e-ma', source: 'manager', target: 'audit', label: 'approved', color: '#7b5cf6' },
+          { id: 'e-af', source: 'audit', target: 'fulfill', label: 'cleared', color: '#34d399' }
+        ];
+        vp = { x: 14, y: 30, zoom: 0.68 };
         return;
       }
       if (mode === 'subflow') {
@@ -556,7 +611,7 @@ export const FLOW_SANDBOX_SCRIPT = `
 
     host.innerHTML =
       '<div class="nfs-bar">' +
-        '<div class="nfs-bar-left"><span class="nfs-badge">v0.5.0</span><span class="nfs-title">' + title + '</span></div>' +
+        '<div class="nfs-bar-left"><span class="nfs-badge">v0.6.0</span><span class="nfs-title">' + title + '</span></div>' +
         '<div class="nfs-bar-right" data-actions></div>' +
       '</div>' +
       '<div class="nfs-stage ' + (grid === 'lines' ? 'is-lines' : '') + '">' +
@@ -627,6 +682,14 @@ export const FLOW_SANDBOX_SCRIPT = `
           '<button type="button" class="nfs-btn ' + (cullingOn ? 'is-active' : '') + '" data-toggle="culling">Culling</button>' +
           '<button type="button" class="nfs-btn ' + (lodOn ? 'is-active' : '') + '" data-toggle="lod">LOD</button>' +
           '<button type="button" class="nfs-btn ' + (canvasEdgesOn ? 'is-active' : '') + '" data-toggle="canvas">Canvas</button>';
+      } else if (mode === 'approval-subflow') {
+        actionsEl.innerHTML =
+          '<button type="button" class="nfs-btn is-primary" data-sf-extract>Extract Approval</button>' +
+          '<button type="button" class="nfs-btn" data-sf-reuse2>Reuse ×2</button>' +
+          '<button type="button" class="nfs-btn" data-sf-undo ' + (historyStack.length === 0 ? 'disabled' : '') + '>Undo (1 Step)</button>' +
+          '<button type="button" class="nfs-btn" data-sf-wire>Insert on Wire</button>' +
+          '<button type="button" class="nfs-btn" data-sf-heal>Delete &amp; Heal</button>' +
+          '<button type="button" class="nfs-btn" data-sf-rearrange>Rearrange</button>';
       } else if (mode === 'collab-export') {
         actionsEl.innerHTML =
           '<button type="button" class="nfs-btn is-primary" data-quick-toggle>+ Quick-Add</button>' +
@@ -753,12 +816,22 @@ export const FLOW_SANDBOX_SCRIPT = `
             '<div class="nfs-group-head"><div><div class="nfs-node-title">' + n.title + '</div><div class="nfs-node-sub">' + (groupCollapsed ? 'Collapsed · edges re-anchored' : n.sub) + '</div></div>' +
             '<button type="button" class="nfs-group-btn" data-toggle-collapse>' + (groupCollapsed ? 'Expand' : 'Collapse') + '</button></div></div>';
         }
+        if (n.type === 'subflow') {
+          return '<div class="nfs-subflow" data-node="' + n.id + '" style="left:' + p.x + 'px;top:' + p.y + 'px;width:' + n.w + 'px">' +
+            '<div class="nfs-port nfs-port--in" data-port-node="' + n.id + '" data-port-type="target"></div>' +
+            '<div class="nfs-node-head"><span class="nfs-node-title">' + n.title + '</span><span class="nfs-node-tag">' + n.badge + '</span></div>' +
+            '<div class="nfs-node-sub">' + n.sub + '</div>' +
+            '<div class="nfs-subflow-ports"><span>● in: request</span><span>out: cleared ●</span></div>' +
+            '<div class="nfs-port nfs-port--out" data-port-node="' + n.id + '" data-port-type="source"></div>' +
+          '</div>';
+        }
         const execN = stepData?.node?.[n.id];
         const diffSt = diffActive ? (n.id === 'tool' ? 'added' : n.id === 'router' ? 'modified' : n.id === 'rag' ? 'removed' : '') : '';
         const diffHtml = diffSt ? '<span class="nfs-diff-badge ' + diffSt + '">' + (diffSt === 'added' ? '+ Added' : diffSt === 'modified' ? '~ Modified' : '- Removed') + '</span>' : '';
+        const pinHtml = n.pinned ? '<span class="nfs-pin-badge">PINNED</span>' : '';
         const pillHtml = execN ? '<button type="button" class="nfs-telemetry-pill" data-inspect-node="' + n.id + '"><span class="nfs-dot" data-s="' + execN.status + '"></span>' + (execN.ms || 0) + 'ms · ' + (execN.tok || 0) + 't</button>' : '';
-        return '<div class="nfs-node" data-node="' + n.id + '" data-status="' + (execN?.status || '') + '" data-diff="' + diffSt + '" style="left:' + p.x + 'px;top:' + p.y + 'px;width:' + n.w + 'px">' +
-          diffHtml + pillHtml +
+        return '<div class="nfs-node" data-node="' + n.id + '" data-pinned="' + (n.pinned ? 'true' : '') + '" data-status="' + (execN?.status || '') + '" data-diff="' + diffSt + '" style="left:' + p.x + 'px;top:' + p.y + 'px;width:' + n.w + 'px">' +
+          pinHtml + diffHtml + pillHtml +
           '<div class="nfs-port nfs-port--in" data-port-node="' + n.id + '" data-port-type="target"></div>' +
           '<div class="nfs-node-head"><span class="nfs-node-title">' + n.title + '</span><span class="nfs-node-tag">' + n.badge + '</span></div>' +
           '<div class="nfs-node-sub">' + n.sub + '</div>' +
@@ -879,10 +952,103 @@ export const FLOW_SANDBOX_SCRIPT = `
       }, 520);
     }
 
+    function pushHistory() {
+      historyStack.push({
+        nodes: nodes.map((n) => ({ ...n })),
+        edges: edges.map((e) => ({ ...e })),
+        extractedDef,
+        reuseCount,
+      });
+    }
+
     // Delegated clicks
     host.addEventListener('click', (ev) => {
       const btn = ev.target.closest('button');
       if (!btn) return;
+      if (btn.hasAttribute('data-sf-extract')) {
+        const branchIds = new Set(['policy', 'manager', 'audit']);
+        if (!nodes.some((n) => branchIds.has(n.id))) return;
+        pushHistory();
+        extractedDef = { id: 'approval-gate', name: 'Approval Gate', count: 3 };
+        reuseCount = 1;
+        nodes = [
+          ...nodes.filter((n) => !branchIds.has(n.id)),
+          { id: 'approval-gate-1', type: 'subflow', x: 340, y: 112, w: 210, h: 98, title: 'Approval Gate #1', badge: '3 nodes', sub: 'Reusable subflow' }
+        ];
+        edges = [
+          ...edges.filter((e) => !branchIds.has(e.source) && !branchIds.has(e.target)),
+          { id: 'e-sf-in', source: 'req', target: 'approval-gate-1', label: 'request', color: '#7b5cf6' },
+          { id: 'e-sf-out', source: 'approval-gate-1', target: 'fulfill', label: 'cleared', color: '#34d399' }
+        ];
+        renderActionBar(); render(); return;
+      }
+      if (btn.hasAttribute('data-sf-reuse2')) {
+        if (!extractedDef) {
+          host.querySelector('[data-sf-extract]')?.click();
+        }
+        pushHistory();
+        const a = ++reuseCount;
+        const b = ++reuseCount;
+        nodes.push(
+          { id: 'approval-gate-' + a, type: 'subflow', x: 240, y: 248, w: 210, h: 98, title: 'Approval Gate #' + a, badge: '3 nodes', sub: 'Reused instance' },
+          { id: 'approval-gate-' + b, type: 'subflow', x: 500, y: 248, w: 210, h: 98, title: 'Approval Gate #' + b, badge: '3 nodes', sub: 'Reused instance' }
+        );
+        renderActionBar(); render(); return;
+      }
+      if (btn.hasAttribute('data-sf-undo')) {
+        const prev = historyStack.pop();
+        if (prev) {
+          nodes = prev.nodes;
+          edges = prev.edges;
+          extractedDef = prev.extractedDef;
+          reuseCount = prev.reuseCount;
+        }
+        renderActionBar(); render(); return;
+      }
+      if (btn.hasAttribute('data-sf-wire')) {
+        const edge = edges[0];
+        if (!edge) return;
+        const s = nodes.find((n) => n.id === edge.source);
+        const t = nodes.find((n) => n.id === edge.target);
+        if (!s || !t) return;
+        pushHistory();
+        const nid = 'risk-' + inlineCounter++;
+        nodes.push({ id: nid, x: Math.round((s.x + t.x) / 2), y: Math.round((s.y + t.y) / 2) - 24, w: 164, h: 66, title: 'Risk Scorer #' + (inlineCounter - 1), badge: 'Inline', sub: 'Inserted on wire' });
+        edges = [
+          ...edges.filter((e) => e.id !== edge.id),
+          { id: edge.id + '_a', source: edge.source, target: nid, label: edge.label, color: '#38bdf8' },
+          { id: edge.id + '_b', source: nid, target: edge.target, color: '#38bdf8' }
+        ];
+        renderActionBar(); render(); return;
+      }
+      if (btn.hasAttribute('data-sf-heal')) {
+        const middle = nodes.find((n) => n.id === 'manager') || nodes.find((n) => !n.pinned && n.id !== 'fulfill');
+        if (!middle) return;
+        pushHistory();
+        const inc = edges.filter((e) => e.target === middle.id);
+        const out = edges.filter((e) => e.source === middle.id);
+        edges = edges.filter((e) => e.source !== middle.id && e.target !== middle.id);
+        for (const ie of inc) {
+          for (const oe of out) {
+            if (ie.source !== oe.target) {
+              edges.push({ id: 'e-heal-' + Date.now() + Math.random(), source: ie.source, target: oe.target, label: 'healed', color: '#34d399' });
+            }
+          }
+        }
+        nodes = nodes.filter((n) => n.id !== middle.id);
+        renderActionBar(); render(); return;
+      }
+      if (btn.hasAttribute('data-sf-rearrange')) {
+        pushHistory();
+        let laneX = 240;
+        for (const n of nodes) {
+          if (n.pinned) continue;
+          n.x = laneX;
+          n.y = 122;
+          laneX += 210;
+        }
+        renderActionBar(); render(); return;
+      }
       if (btn.hasAttribute('data-edge-type')) { edgeType = btn.getAttribute('data-edge-type'); renderActionBar(); render(); return; }
       if (btn.hasAttribute('data-add-node')) {
         const idx = nodes.length + 1;

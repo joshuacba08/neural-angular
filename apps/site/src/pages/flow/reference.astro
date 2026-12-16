@@ -24,6 +24,7 @@ const componentRows = [
   { selector: '<n-flow-payload-inspector>', symbol: 'NFlowPayloadInspectorComponent', role: 'Interactive JSON payload, latency, token, cost, and error inspector for clicked nodes and edge payload chips.' },
   { selector: '<n-flow-quick-add>', symbol: 'NFlowQuickAddComponent', role: 'Searchable Blueprint Command Palette (Ctrl+K / Drop-to-Add) with keyboard navigation and automatic wire connection.' },
   { selector: '<n-flow-presence-layer>', symbol: 'NFlowPresenceLayerComponent', role: 'Multiplayer presence overlay rendering live remote collaborator cursors inside the flow viewport.' },
+  { selector: '<n-flow-subflow-node>', symbol: 'NFlowSubflowNodeComponent', role: 'Reusable subflow instance node displaying named input/output handles, internal node count, Reuse Copy, and Unpack actions.' },
   { selector: 'ng-template[nFlowNodeTemplate]', symbol: 'NFlowNodeTemplateDirective', role: 'Inline custom node template directive matching a node type or wildcard *.' },
 ];
 
@@ -124,6 +125,7 @@ const inputRows = [
       <li><strong>Serialization &amp; Telemetry</strong>: <code>toObject()</code> returns a JSON-serializable <code>&#123; nodes, edges, viewport &#125;</code> snapshot; <code>performanceStats()</code> exposes live culling, LOD, and renderer counts.</li>
       <li><strong>Execution, Replay &amp; Diff</strong>: <code>startExecutionTrace</code>, <code>recordExecutionEvent</code>, <code>loadExecutionTrace</code>, <code>seekExecutionStep</code>, <code>exitReplay</code>, <code>clearExecution</code>, <code>inspectNode</code>, <code>inspectEdge</code>, <code>compareWithSnapshot</code>, <code>clearGraphDiff</code>.</li>
       <li><strong>Collab, Export, Quick-Add &amp; A11y</strong>: <code>connectCollab</code>, <code>disconnectCollab</code>, <code>openQuickAdd</code>, <code>exportMermaid</code>, <code>importMermaid</code>, <code>exportSvg</code>, <code>exportJsonSchema</code>, <code>focusNextNode</code>, <code>focusDirectionalNode</code>, <code>nudgeSelectedNodes</code>.</li>
+      <li><strong>Visual Editing &amp; Reusable Subflows</strong>: <code>insertNodeOnEdge</code>, <code>deleteNodesAndReconnect</code>, <code>deleteSelectedAndReconnect</code>, <code>setNodePinned</code>, <code>togglePinNode</code>, <code>rearrangeBranch</code>, <code>extractSubflow</code>, <code>instantiateSavedSubflow</code>, <code>expandSubflowInstance</code>, <code>savedSubflows()</code>.</li>
     </ul>
   </section>
 
@@ -147,8 +149,10 @@ const inputRows = [
       <code>reconstructExecutionStateAt</code>, <code>summarizeExecutionState</code>, <code>diffWorkflowGraphs</code>,{' '}
       <code>exportFlowToMermaid</code>, <code>importMermaidToFlow</code>, <code>exportFlowToSvg</code>,{' '}
       <code>exportFlowToJsonSchema</code>, <code>applyCollabOperation</code>, <code>createBroadcastChannelAdapter</code>,{' '}
-      <code>createInMemoryCollabBus</code>, <code>getKeyboardSelectionCycle</code>, and{' '}
-      <code>findDirectionalNeighborNode</code>.
+      <code>createInMemoryCollabBus</code>, <code>getKeyboardSelectionCycle</code>,{' '}
+      <code>findDirectionalNeighborNode</code>, <code>insertNodeOnEdge</code>,{' '}
+      <code>deleteNodesAndReconnect</code>, <code>rearrangeBranchPreservingPinned</code>,{' '}
+      <code>extractSubflowFromSelection</code>, and <code>instantiateSubflow</code>.
     </p>
   </section>
 </DocPageLayout>

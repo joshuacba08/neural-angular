@@ -1,0 +1,102 @@
+---
+import DocPageLayout, { type TocItem } from '../../components/DocPageLayout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'wire-insert', label: 'Insert a Node on a Wire' },
+  { id: 'heal-delete', label: 'Delete & Reconnect Neighbors' },
+  { id: 'pinned-rearrange', label: 'Rearrange Branch Keeping Pinned Nodes' },
+  { id: 'reusable-subflows', label: 'Extract & Reuse Subflows with Named Ports' },
+];
+
+const wireAndHealCode = `// 1. Insert a node directly onto an existing wire (A -> B becomes A -> X -> B)
+flow.insertNodeOnEdge('e-req-policy', {
+  id: 'risk-check',
+  type: 'workflow',
+  position: { x: 0, y: 0 },
+  data: { title: 'Risk Scorer' },
+});
+
+// 2. Delete middle node(s) and automatically reconnect incoming -> outgoing neighbors
+// Also available via Shift + Delete / Shift + Backspace
+flow.deleteNodesAndReconnect(['manager']);
+
+// 3. Pin anchor nodes and rearrange only the unpinned nodes in a branch
+flow.setNodePinned('req', true);
+flow.rearrangeBranch('req', { direction: 'LR', rankSep: 100 });`;
+
+const subflowCode = `// 1. Extract an approval branch into a reusable subflow with named inputs & outputs
+const extracted = flow.extractSubflow({
+  id: 'approval-gate',
+  name: 'Approval Gate',
+  nodeIds: ['policy', 'manager', 'audit'],
+});
+
+// 2. Reuse the saved subflow twice on the canvas (all named handles wired automatically)
+flow.instantiateSavedSubflow('approval-gate', { x: 380, y: 310 });
+flow.instantiateSavedSubflow('approval-gate', { x: 690, y: 310 });
+
+// 3. Undo the extraction in one single transactional step (Ctrl+Z)
+flow.undo();`;
+---
+
+<DocPageLayout
+  title="Visual Editing & Reusable Subflows — Neural Flow | Neural Angular"
+  description="Insert nodes directly onto wires, delete with automatic neighbor reconnection, rearrange branches while keeping pinned nodes in place, and extract/reuse subflows with named inputs and outputs."
+  pathname="/flow/subflows"
+  sourcePath="flow/subflows.astro"
+  sidebar="flow"
+  sectionLabel="Neural Flow"
+  eyebrow="Visual Editing & Subflows · v0.6.0"
+  headline="Wire insertion, neighbor healing, pinned rearrange & reusable subflows"
+  lede="Edit dense production workflows without manual rewiring: split any wire with a node, delete middle steps while healing connections, rearrange branches around pinned anchors, and extract reusable subflows with named ports—all with single-step transactional Undo."
+  packageName={ecosystemMeta.flow.name}
+  packageVersion={ecosystemMeta.flow.version}
+  toc={toc}
+  prev={{ href: '/flow/collab-export', label: 'Collab, Export & A11y', eyebrow: 'Learn' }}
+  next={{ href: '/flow/reference', label: 'Components & Core API', eyebrow: 'Reference' }}
+>
+  <section class="doc-section" id="wire-insert">
+    <h2>Insert a Node on a Wire (<code>insertNodeOnEdge</code>)</h2>
+    <p>
+      Drop or insert a node directly onto any wire <code>A &rarr; B</code> to split it cleanly into{' '}
+      <code>A &rarr; X &rarr; B</code> while preserving source/target handles, styling, and a single transactional
+      Undo checkpoint.
+    </p>
+  </section>
+
+  <section class="doc-section" id="heal-delete">
+    <h2>Reconnect Neighbors After Deletion (<code>deleteNodesAndReconnect</code>)</h2>
+    <p>
+      Press <code>Shift + Delete</code> / <code>Shift + Backspace</code> (or call{' '}
+      <code>flow.deleteNodesAndReconnect(ids)</code>) to remove intermediate steps while automatically reconnecting
+      every surviving incoming neighbor to every surviving outgoing neighbor—even across chains of multiple deleted
+      nodes, with automatic duplicate and self-loop prevention.
+    </p>
+  </section>
+
+  <section class="doc-section" id="pinned-rearrange">
+    <h2>Rearrange a Branch Keeping Pinned Nodes Fixed</h2>
+    <p>
+      Mark anchor nodes with <code>pinned: true</code> (or call <code>flow.togglePinNode(id)</code>). Calling{' '}
+      <code>flow.rearrangeBranch(rootId)</code> or <code>flow.autoLayout()</code> tidies the unpinned nodes in that
+      branch while guaranteeing pinned nodes never move by a single pixel.
+    </p>
+    <CodeBlock title="visual-editing.ts" lang="typescript" code={wireAndHealCode} />
+  </section>
+
+  <section class="doc-section" id="reusable-subflows">
+    <h2>Reusable Subflows with Named Inputs &amp; Outputs (<code>&lt;n-flow-subflow-node&gt;</code>)</h2>
+    <p>
+      Select any subgraph—such as an approval branch—and call <code>flow.extractSubflow()</code>. Neural Flow
+      automatically discovers boundary-crossing wires as named <strong>inputs</strong> and <strong>outputs</strong>,
+      saves the definition to <code>flow.savedSubflows()</code>, replaces the selection with a compact{' '}
+      <code>&lt;n-flow-subflow-node&gt;</code>, and lets you reuse it any number of times via{' '}
+      <code>instantiateSavedSubflow()</code> or unpack it via <code>expandSubflowInstance()</code>. Pressing{' '}
+      <code>Ctrl+Z</code> reverts the extraction in one single step.{' '}
+      <a href="/playground?track=neural-flow&step=5"><strong>Try the Approval Subflow demo live in Playground &rarr;</strong></a>
+    </p>
+    <CodeBlock title="reusable-subflows.ts" lang="typescript" code={subflowCode} />
+  </section>
+</DocPageLayout>
