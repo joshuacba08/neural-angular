@@ -1,6 +1,6 @@
 {
   "name": "@neuralangular/angular-flow",
-  "version": "0.2.0",
+  "version": "0.4.0",
   "description": "Angular-first node-based workflow and graph editor powered by Signals and a zero-dependency geometry engine.",
   "type": "module",
   "license": "MIT",

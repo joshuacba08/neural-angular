@@ -18,15 +18,21 @@ import {
   output,
 } from '@angular/core';
 import {
+  DEFAULT_LOD_THRESHOLDS,
   normalizeRect,
   type NFlowConnection,
   type NFlowConnectionDropEvent,
   type NFlowDefaultEdgeOptions,
+  type NFlowDiffOptions,
   type NFlowEdge,
   type NFlowEdgeType,
+  type NFlowExecutionEvent,
+  type NFlowExecutionTrace,
   type NFlowFitViewOptions,
+  type NFlowGraphDiff,
   type NFlowHandleType,
   type NFlowLayoutOptions,
+  type NFlowLodThresholds,
   type NFlowNode,
   type NFlowPoint,
   type NFlowSnapshot,
@@ -37,13 +43,18 @@ import {
 import { NFlowNodeTemplateDirective } from '../../directives/node-template.directive.js';
 import { NFlowStore } from '../../store/flow.store.js';
 import type { NFlowNodeTemplateContext, NFlowNodeTypes } from '../../tokens.js';
+import { NFlowCanvasEdgeLayerComponent } from '../canvas-edge-layer/canvas-edge-layer.component.js';
 import { NFlowEdgeLayerComponent } from '../edge-layer/edge-layer.component.js';
 import { NFlowNodeWrapperComponent } from '../node-wrapper/node-wrapper.component.js';
 
 @Component({
   selector: 'n-flow',
   standalone: true,
-  imports: [NFlowEdgeLayerComponent, NFlowNodeWrapperComponent],
+  imports: [
+    NFlowCanvasEdgeLayerComponent,
+    NFlowEdgeLayerComponent,
+    NFlowNodeWrapperComponent,
+  ],
   providers: [NFlowStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -63,6 +74,10 @@ import { NFlowNodeWrapperComponent } from '../node-wrapper/node-wrapper.componen
   template: `
     <ng-content select="n-flow-background" />
 
+    @if (store.canvasEdgeLayer()) {
+      <n-flow-canvas-edge-layer />
+    }
+
     <div
       class="nf-viewport"
       [style.transform]="viewportTransform()"
@@ -70,7 +85,7 @@ import { NFlowNodeWrapperComponent } from '../node-wrapper/node-wrapper.componen
       <n-flow-edge-layer (edgeClick)="edgeClick.emit($event)" />
 
       <div class="nf-nodes-layer">
-        @for (node of store.visibleNodes(); track node.id) {
+        @for (node of store.renderedNodes(); track node.id) {
           <n-flow-node-wrapper
             [node]="node"
             [nodeTypes]="nodeTypes()"
@@ -96,7 +111,9 @@ import { NFlowNodeWrapperComponent } from '../node-wrapper/node-wrapper.componen
     }
 
     <div class="nf-overlays">
-      <ng-content select="n-flow-controls, n-flow-minimap, n-flow-panel" />
+      <ng-content
+        select="n-flow-controls, n-flow-minimap, n-flow-panel, n-flow-execution-bar, n-flow-payload-inspector"
+      />
     </div>
   `,
 })
@@ -113,8 +130,18 @@ export class NFlowComponent {
   // Configuration inputs
   readonly nodeTypes = input<NFlowNodeTypes>({});
   readonly defaultEdgeOptions = input<NFlowDefaultEdgeOptions>({});
-  readonly minZoom = input(0.2, { transform: numberAttribute });
+  readonly minZoom = input(0.1, { transform: numberAttribute });
   readonly maxZoom = input(3, { transform: numberAttribute });
+  readonly onlyRenderVisibleElements = input(false, {
+    transform: booleanAttribute,
+  });
+  readonly viewportOverscan = input(240, { transform: numberAttribute });
+  readonly lodEnabled = input(false, { transform: booleanAttribute });
+  readonly lodThresholds = input<NFlowLodThresholds>({
+    ...DEFAULT_LOD_THRESHOLDS,
+  });
+  readonly canvasEdgeLayer = input(false, { transform: booleanAttribute });
+  readonly showExecutionTelemetry = input(true, { transform: booleanAttribute });
   readonly connectionRadius = input(38, { transform: numberAttribute });
   readonly connectionLineType = input<NFlowEdgeType>('bezier');
   readonly connectionMode = input<'strict' | 'loose'>('strict');
@@ -229,6 +256,14 @@ export class NFlowComponent {
       this.store.editableWaypoints.set(this.editableWaypoints());
       this.store.proximityConnect.set(this.proximityConnect());
       this.store.proximityRadius.set(this.proximityRadius());
+      this.store.onlyRenderVisibleElements.set(
+        this.onlyRenderVisibleElements(),
+      );
+      this.store.viewportOverscan.set(this.viewportOverscan());
+      this.store.lodEnabled.set(this.lodEnabled());
+      this.store.lodThresholds.set(this.lodThresholds());
+      this.store.canvasEdgeLayer.set(this.canvasEdgeLayer());
+      this.store.showExecutionTelemetry.set(this.showExecutionTelemetry());
       this.store.defaultEdgeOptions.set(this.defaultEdgeOptions());
       this.store.isValidConnection.set(this.isValidConnection());
     });
@@ -242,7 +277,43 @@ export class NFlowComponent {
     });
   }
 
-  // Public imperative methods mirrored from NFlowStore for template refs / viewChild()
+  // Public reactive telemetry & imperative methods
+  readonly performanceStats = this.store.performanceStats;
+  readonly executionState = this.store.executionState;
+  readonly executionSummary = this.store.executionSummary;
+  readonly graphDiff = this.store.graphDiff;
+
+  startExecutionTrace(runId: string, name?: string): NFlowExecutionTrace {
+    return this.store.startExecutionTrace(runId, name);
+  }
+
+  recordExecutionEvent(event: NFlowExecutionEvent): void {
+    this.store.recordExecutionEvent(event);
+  }
+
+  loadExecutionTrace(trace: NFlowExecutionTrace, stepIndex?: number): void {
+    this.store.loadExecutionTrace(trace, stepIndex);
+  }
+
+  seekExecutionStep(stepIndex: number): void {
+    this.store.seekExecutionStep(stepIndex);
+  }
+
+  clearExecution(): void {
+    this.store.clearExecution();
+  }
+
+  compareWithSnapshot(
+    base: Pick<NFlowSnapshot, 'nodes' | 'edges'>,
+    options?: NFlowDiffOptions,
+  ): NFlowGraphDiff {
+    return this.store.compareWithSnapshot(base, options);
+  }
+
+  clearGraphDiff(): void {
+    this.store.clearGraphDiff();
+  }
+
   fitView(options?: NFlowFitViewOptions): void {
     this.updateContainerBounds();
     this.store.fitView(options);

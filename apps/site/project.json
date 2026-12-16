@@ -43,6 +43,7 @@
       "inputs": [
         "default",
         "{workspaceRoot}/packages/ui/src/**/*.ts",
+        "{workspaceRoot}/packages/mcp/src/**/*.ts",
         "{workspaceRoot}/tools/scripts/**/*"
       ],
       "outputs": []

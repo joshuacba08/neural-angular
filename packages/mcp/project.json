@@ -1,0 +1,68 @@
+{
+  "name": "@neural/mcp",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/mcp/src",
+  "projectType": "library",
+  "tags": ["scope:neural", "type:tool", "npm:public"],
+  "implicitDependencies": ["@neural/angular-ui", "@neural/angular-flow"],
+  "// targets": "to see all targets run: nx show project @neural/mcp --web",
+  "namedInputs": {
+    "knowledge": [
+      "{workspaceRoot}/packages/{ui,flow}/ai/manifest.json",
+      "{workspaceRoot}/packages/{ui,flow}/package.json",
+      "{workspaceRoot}/tools/scripts/mcp-knowledge.mjs"
+    ]
+  },
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "dependsOn": [],
+      "inputs": ["default", "knowledge"],
+      "options": {
+        "commands": [
+          "tsc -p packages/mcp/tsconfig.lib.json",
+          "node tools/scripts/mcp-knowledge.mjs"
+        ],
+        "parallel": false
+      },
+      "cache": true,
+      "outputs": ["{projectRoot}/dist"],
+      "syncGenerators": []
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["^build"],
+      "inputs": ["default", "^production"],
+      "options": {
+        "commands": [
+          "tsc -p packages/mcp/tsconfig.lib.json --noEmit",
+          "ngc -p packages/mcp/recipes/tsconfig.json"
+        ],
+        "parallel": false
+      },
+      "cache": true,
+      "outputs": [],
+      "syncGenerators": []
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "inputs": ["default", "knowledge"],
+      "options": {
+        "cwd": "packages/mcp",
+        "command": "node --test tests/validators.test.mjs tests/server.test.mjs"
+      },
+      "cache": true,
+      "outputs": []
+    },
+    "external-check": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "node tools/scripts/mcp-external-consumer-check.mjs"
+      },
+      "cache": false,
+      "outputs": []
+    }
+  }
+}

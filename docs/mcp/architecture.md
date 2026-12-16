@@ -1,11 +1,12 @@
 # Neural Angular MCP: architecture
 
-Status: the UI manifest (phase 1) is implemented. The server is proposed.
+Status: phases 1 and 2 are implemented for UI and Flow. The SSR and deploy
+domains are proposed.
 
 ## Decision
 
 One server, `@neuralangular/mcp`, with one internal domain per package: `ui`,
-`flow`, `ssr` and `deploy`. Common tasks cross packages, such as a chat with a
+`flow` and, in phase 3, `ssr` and `deploy`. Common tasks cross packages, such as a chat with a
 history table, server rendering and a Vercel deployment. One server needs one
 installation and gives agents one set of tools. `--domains ui,flow` limits it.
 
@@ -24,29 +25,48 @@ packages/ui/src  ->  packages/ui/ai/manifest.json  ->  npm package  ->  MCP serv
                                                   ->  site component pages
 ```
 
+The build of `packages/mcp` copies the manifests and recipes into
+`dist/knowledge`, so they are part of its npm package.
+
 See [manifest.md](./manifest.md) for the format.
 
 ## Tools
 
 | Tool | Purpose | Domains |
 | --- | --- | --- |
-| `get_project_context` | Installed versions, styles, SSR and adapter | all |
-| `search` | Find components, APIs, tokens and recipes | all |
-| `get_api` | Exact API, examples and experimental status | all |
+| `get_project_context` | Installed versions, styles and providers | all |
+| `search` | Find components, services, types, functions and recipes | all |
+| `get_api` | Exact API, with its types and experimental status | all |
 | `get_recipe` | Complete solutions, such as a streaming chat | all |
-| `validate_usage` | Check a template against the installed API | `ui`, `flow` |
+| `validate_usage` | Check a component or template against the installed API | all |
 | `validate_flow` | Check the nodes, edges and handles of a graph | `flow` |
-| `run_verify` | Run `neural-verify`. Off by default: it starts the app | `deploy` |
+| `run_verify` (phase 3) | Run `neural-verify`. Off by default: it starts the app | `deploy` |
 
-`validate_usage` will reuse `tools/scripts/lib/ui-usage-validator.mjs`, which
-already checks the examples on the site.
+Every tool only reads files. `validate_usage` finds wrong names, values and
+imports, but not type errors, so the Angular compiler is still needed. `site:lint`
+uses the same validator for the examples on the site.
+
+## Recipes
+
+`packages/mcp/recipes` has one component per file and an `index.json` with the
+title, description, domains and setup of each. To add one, write the component
+and its entry. `@neural/mcp:typecheck` compiles every recipe with strict
+templates, and `@neural/mcp:test` runs `validate_usage` on it.
+
+## Checks
+
+| Target | What it proves |
+| --- | --- |
+| `@neural/mcp:typecheck` | The server and the recipes compile |
+| `@neural/mcp:test` | The validators, and every tool through a real MCP client |
+| `@neural/mcp:external-check` | The npm package works when installed elsewhere |
 
 The Angular CLI has its own MCP server for best practices, documentation, builds
 and the dev server. This server does not repeat those tools.
 
 ## Phases
 
-1. Manifests. Done for UI; Flow, SSR and adapters are pending.
-2. Server over stdio with the UI and Flow domains, and the `/mcp` page.
+1. Manifests. Done for UI and Flow; SSR and adapters are part of phase 3.
+2. Server over stdio with the UI and Flow domains, and the `/mcp` page. Done.
 3. SSR and deploy domains, with `run_verify`.
 4. Read-only HTTP server and MCP Apps.

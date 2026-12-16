@@ -1,10 +1,11 @@
-# The UI manifest
+# The API manifests
 
-`packages/ui/ai/manifest.json` describes the public API of
-`@neuralangular/angular-ui`. It is generated: do not edit it by hand.
+`packages/ui/ai/manifest.json` and `packages/flow/ai/manifest.json` describe the
+public API of each package. They are generated: do not edit them by hand.
 
 ```bash
 pnpm ui:manifest
+pnpm flow:manifest
 ```
 
 Commit the result with the change that caused it.
@@ -47,10 +48,10 @@ export class NSplitButton {
 
 ## Checks
 
-`pnpm nx run-many -t lint` runs both, and so does CI:
+`pnpm nx run-many -t lint` runs these, and so does CI:
 
-- `@neural/angular-ui:lint` fails when a description is missing or the manifest
-  is out of date.
+- `@neural/angular-ui:lint` and `@neural/angular-flow:lint` fail when a
+  description is missing or the manifest is out of date.
 - `site:lint` fails when an example in the component catalog uses a component,
   input, output or value that does not exist, or does not import what it uses.
 

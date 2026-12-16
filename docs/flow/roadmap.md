@@ -59,25 +59,25 @@ Base arquitectónica zero-dependency y editor funcional listo para pruebas reale
 
 ---
 
-## v0.3.0 — High-Scale Performance Engine (5,000+ Nodos)
+## v0.3.0 — High-Scale Performance Engine (5,000+ Nodos) *(Completado)*
 
-- [ ] **Spatial Index (Quadtree / R-Tree) en `core/`**: Consultas de imantación magnética, marquee selection y viewport culling en $O(\log n)$.
-- [ ] **Viewport Virtualization / Culling**: Renderizado selectivo (`onlyRenderVisibleElements`) con margen overscan configurable.
-- [ ] **Level of Detail (LOD) automático**: Simplificación automática de nodos complejos a representaciones ligeras al alejar el zoom por debajo de un umbral configurable.
-- [ ] **Hybrid Canvas/WebGL Edge Renderer opcional**: Modo de alto rendimiento para visualizar miles de edges simultáneamente a 60fps constantes.
+- [x] **Índice espacial Quadtree en `/core`**: `NFlowQuadtree`, `buildNodeSpatialIndex` y `buildHandleSpatialIndex` ($O(\log n + k)$ para viewport culling, selección marquee e imantación magnética).
+- [x] **Viewport Virtualization / Culling**: `[onlyRenderVisibleElements]="true"` con `[viewportOverscan]` configurable y pinning automático de nodos seleccionados/arrastrados y grupos padre.
+- [x] **Level of Detail (LOD) automático**: `[lodEnabled]="true"` alternando automáticamente entre `full`, `simplified` y `minimal` según `viewport().zoom`.
+- [x] **Hybrid HTML5 Canvas Edge Renderer**: `[canvasEdgeLayer]="true"` (`NFlowCanvasEdgeLayerComponent`) escalado por `devicePixelRatio` + señal reactiva `performanceStats()` y Stress Lab de 5,000 nodos en `apps/playground`.
 
 ---
 
-## v0.4.0 — Workflow Execution & AI-Native
+## v0.4.0 — Workflow Execution & AI-Native *(Completado)*
 
 Características pensadas para agentes de IA, ETL y plataformas no-code/low-code:
-- [ ] **Typed Ports & Schema Compatibility**: Puertos con tipo semántico (`trigger`, `string`, `json`, `vector`, `stream`, tipos custom), codificación por color automática y validación de compatibilidad de esquemas en tiempo real durante la imantación.
-- [ ] **Live Execution & Telemetry Overlay**:
-  - Estado nativo de corrida por nodo (`idle | queued | running | success | error | skipped`).
-  - Animación de flujo dirigida por datos reales (pulso al emitirse un evento por un edge).
-  - Inspector de payload/latencia/tokens directamente sobre nodos y conectores.
-- [ ] **Time-Travel Execution Replay**: Barra de reproducción para revisar paso a paso cómo se ejecutó un workflow y qué datos circularon por cada conector.
-- [ ] **Visual Graph Diff**: Comparación visual entre dos snapshots de workflow resaltando nodos y conexiones añadidos, eliminados y modificados.
+- [x] **Typed Ports & Schema Compatibility**: Puertos con tipo semántico (`trigger`, `string`, `json`, `vector`, `stream`, tipos custom) y validación de compatibilidad en tiempo real durante la imantación.
+- [x] **Live Execution & Telemetry Overlay**:
+  - Estado nativo de corrida por nodo (`idle | queued | running | success | error | skipped`) con pills flotantes de latencia y tokens.
+  - Animación de flujo dirigida por datos reales (pulso + dash automático cuando circula un payload por un edge).
+  - **`<n-flow-payload-inspector>`**: Inspector de JSON input/output, bytes, latencia, tokens, costo y errores al hacer clic en cualquier nodo o chip de payload `{}` en un edge.
+- [x] **Time-Travel Execution Replay (`<n-flow-execution-bar>`)**: Reconstrucción determinista paso a paso (`reconstructExecutionStateAt`) con barra Play/Pause, Step Back/Forward, scrubber y métricas agregadas (`summarizeExecutionState`).
+- [x] **Visual Graph Diff (`diffWorkflowGraphs`)**: Comparación visual entre dos snapshots resaltando nodos y conexiones añadidos (`+ Added`), eliminados (`- Removed`) y modificados (`~ Modified`).
 
 ---
 

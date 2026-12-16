@@ -1,0 +1,104 @@
+{
+  "name": "mobile-capacitor",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "prefix": "app",
+  "sourceRoot": "examples/mobile-capacitor/src",
+  "tags": [],
+  "targets": {
+    "build": {
+      "executor": "@angular/build:application",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "outputPath": "dist/examples/mobile-capacitor",
+        "browser": "examples/mobile-capacitor/src/main.ts",
+        "tsConfig": "examples/mobile-capacitor/tsconfig.app.json",
+        "assets": [
+          {
+            "glob": "**/*",
+            "input": "examples/mobile-capacitor/public"
+          }
+        ],
+        "styles": ["examples/mobile-capacitor/src/styles.css"]
+      },
+      "configurations": {
+        "production": {
+          "budgets": [
+            {
+              "type": "initial",
+              "maximumWarning": "750kb",
+              "maximumError": "1mb"
+            },
+            {
+              "type": "anyComponentStyle",
+              "maximumWarning": "12kb",
+              "maximumError": "16kb"
+            }
+          ],
+          "outputHashing": "all"
+        },
+        "development": {
+          "optimization": false,
+          "extractLicenses": false,
+          "sourceMap": true
+        }
+      },
+      "defaultConfiguration": "production"
+    },
+    "serve": {
+      "continuous": true,
+      "executor": "@angular/build:dev-server",
+      "// prebundle": "Off: Vite resolves prebundled packages from the workspace root, where the Capacitor packages are not installed.",
+      "options": {
+        "port": 4300,
+        "prebundle": false
+      },
+      "configurations": {
+        "production": {
+          "buildTarget": "mobile-capacitor:build:production"
+        },
+        "development": {
+          "buildTarget": "mobile-capacitor:build:development"
+        }
+      },
+      "defaultConfiguration": "development"
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["^build"],
+      "options": {
+        "cwd": "examples/mobile-capacitor",
+        "command": "tsc -p tsconfig.typecheck.json --noEmit"
+      },
+      "cache": true,
+      "outputs": []
+    },
+    "android-sync": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "cwd": "examples/mobile-capacitor",
+        "command": "cap sync android"
+      },
+      "cache": false
+    },
+    "android-run": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["android-sync"],
+      "options": {
+        "cwd": "examples/mobile-capacitor",
+        "command": "cap run android --no-sync"
+      },
+      "cache": false
+    },
+    "android-open": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["android-sync"],
+      "options": {
+        "cwd": "examples/mobile-capacitor",
+        "command": "cap open android"
+      },
+      "cache": false
+    }
+  }
+}

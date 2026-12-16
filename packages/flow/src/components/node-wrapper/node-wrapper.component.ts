@@ -54,17 +54,24 @@ const NO_DRAG_SELECTOR =
     '[class.nf-node--draggable]': 'isDraggable()',
     '[class.nf-node--group]': 'node().type === "group"',
     '[class.nf-node--group-collapsed]': '!!node().collapsed',
-    '[class.nf-node--status-queued]': 'node().status === "queued"',
-    '[class.nf-node--status-running]': 'node().status === "running"',
-    '[class.nf-node--status-success]': 'node().status === "success"',
-    '[class.nf-node--status-error]': 'node().status === "error"',
+    '[class.nf-node--status-queued]': 'effectiveStatus() === "queued"',
+    '[class.nf-node--status-running]': 'effectiveStatus() === "running"',
+    '[class.nf-node--status-success]': 'effectiveStatus() === "success"',
+    '[class.nf-node--status-error]': 'effectiveStatus() === "error"',
+    '[class.nf-node--status-skipped]': 'effectiveStatus() === "skipped"',
+    '[class.nf-node--diff-added]': 'diffStatus() === "added"',
+    '[class.nf-node--diff-modified]': 'diffStatus() === "modified"',
+    '[class.nf-node--diff-removed]': 'diffStatus() === "removed"',
+    '[class.nf-node--lod-simplified]': 'lodLevel() === "simplified"',
+    '[class.nf-node--lod-minimal]': 'lodLevel() === "minimal"',
     '[class]': 'node().className ?? ""',
     '[style.transform]': 'transformStyle()',
     '[style.width.px]': 'node().width ?? null',
     '[style.height.px]': 'node().height ?? null',
     '[style.z-index]': 'zIndexStyle()',
     '[attr.data-node-id]': 'node().id',
-    '[attr.data-node-status]': 'node().status ?? null',
+    '[attr.data-node-status]': 'effectiveStatus()',
+    '[attr.data-diff-status]': 'diffStatus()',
     '[attr.aria-label]': 'node().ariaLabel ?? node().id',
     '[attr.aria-selected]': 'isSelected()',
     '(pointerdown)': 'onPointerDown($event)',
@@ -73,22 +80,70 @@ const NO_DRAG_SELECTOR =
     '(pointercancel)': 'onPointerCancel($event)',
   },
   template: `
-    @if (customTemplate(); as tpl) {
-      <ng-container
-        [ngTemplateOutlet]="tpl"
-        [ngTemplateOutletContext]="templateContext()"
-      />
+    @if (lodLevel() === 'minimal' && node().type !== 'group') {
+      <div
+        class="nf-lod-minimal"
+        [class.nf-lod-minimal--selected]="isSelected()"
+        [attr.data-status]="effectiveStatus()"
+      ></div>
+    } @else if (lodLevel() === 'simplified' && node().type !== 'group') {
+      <div
+        class="nf-lod-simplified"
+        [class.nf-lod-simplified--selected]="isSelected()"
+        [attr.data-status]="effectiveStatus()"
+      >
+        <span class="nf-lod-simplified__title">{{ lodTitle() }}</span>
+      </div>
     } @else {
-      <ng-container
-        [ngComponentOutlet]="resolvedComponent()"
-        [ngComponentOutletInjector]="nodeInjector"
-      />
+      @if (diffStatus(); as dStatus) {
+        <span
+          class="nf-node-diff-badge"
+          [class.nf-node-diff-badge--added]="dStatus === 'added'"
+          [class.nf-node-diff-badge--modified]="dStatus === 'modified'"
+          [class.nf-node-diff-badge--removed]="dStatus === 'removed'"
+          [title]="diffTooltip()"
+        >
+          {{ dStatus === 'added' ? '+ Added' : dStatus === 'modified' ? '~ Modified' : '- Removed' }}
+        </span>
+      }
+
+      @if (store.showExecutionTelemetry() && executionTelemetry(); as exec) {
+        <button
+          type="button"
+          class="nf-node-telemetry-pill"
+          [attr.data-status]="exec.status"
+          data-nf-nodrag="true"
+          (pointerdown)="onInspectNodeTelemetry($event)"
+          title="Inspect node execution telemetry & payload"
+        >
+          <span class="nf-node-telemetry-pill__dot"></span>
+          <span class="nf-node-telemetry-pill__status">{{ exec.status }}</span>
+          @if (exec.latencyMs !== undefined) {
+            <span class="nf-node-telemetry-pill__metric">{{ exec.latencyMs }}ms</span>
+          }
+          @if (exec.tokens !== undefined) {
+            <span class="nf-node-telemetry-pill__metric">{{ exec.tokens }}t</span>
+          }
+        </button>
+      }
+
+      @if (customTemplate(); as tpl) {
+        <ng-container
+          [ngTemplateOutlet]="tpl"
+          [ngTemplateOutletContext]="templateContext()"
+        />
+      } @else {
+        <ng-container
+          [ngComponentOutlet]="resolvedComponent()"
+          [ngComponentOutletInjector]="nodeInjector"
+        />
+      }
     }
   `,
 })
 export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
   readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly store = inject(NFlowStore);
+  protected readonly store = inject(NFlowStore);
   private readonly parentInjector = inject(Injector);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
@@ -111,6 +166,41 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
   }
 
   protected readonly isSelected = computed(() => Boolean(this.node().selected));
+
+  protected readonly executionTelemetry = computed(
+    () => this.store.executionState().nodeTelemetry[this.node().id] ?? null,
+  );
+
+  protected readonly effectiveStatus = computed(
+    () => this.executionTelemetry()?.status ?? this.node().status ?? null,
+  );
+
+  protected readonly diffInfo = computed(
+    () => this.store.graphDiff()?.nodes[this.node().id] ?? null,
+  );
+
+  protected readonly diffStatus = computed(() => {
+    const st = this.diffInfo()?.status;
+    return st && st !== 'unchanged' ? st : null;
+  });
+
+  protected readonly diffTooltip = computed(() => {
+    const info = this.diffInfo();
+    if (!info || info.changedFields.length === 0) {
+      return '';
+    }
+    return `Changed: ${info.changedFields.join(', ')}`;
+  });
+
+  protected readonly lodLevel = this.store.lodLevel;
+
+  protected readonly lodTitle = computed(() => {
+    const data = this.node().data;
+    const label = data['title'] ?? data['label'];
+    return typeof label === 'string' && label.length > 0
+      ? label
+      : this.node().id;
+  });
 
   protected readonly isDragging = computed(() =>
     this.store.draggingNodeIds().has(this.node().id),
@@ -203,6 +293,11 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
     this.destroyRef.onDestroy(() => {
       this.store.removeNodeMeasurement(this.node().id);
     });
+  }
+
+  protected onInspectNodeTelemetry(event: PointerEvent): void {
+    event.stopPropagation();
+    this.store.inspectNode(this.node().id);
   }
 
   protected onPointerDown(event: PointerEvent): void {

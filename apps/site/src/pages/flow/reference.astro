@@ -19,6 +19,9 @@ const componentRows = [
   { selector: '<n-flow-node-resizer>', symbol: 'NFlowNodeResizerComponent', role: '8-handle node resizer with min/max bounds, aspect ratio lock, snap-to-grid, and automatic undo checkpoints.' },
   { selector: '<n-flow-node-toolbar>', symbol: 'NFlowNodeToolbarComponent', role: 'Contextual floating action bar anchored to top, bottom, left, or right of selected nodes.' },
   { selector: '<n-flow-group-node>', symbol: 'NFlowGroupNodeComponent', role: 'Built-in collapsible subflow container with auto-expand parent bounds, child counter, and automatic edge re-anchoring on collapse.' },
+  { selector: '<n-flow-canvas-edge-layer>', symbol: 'NFlowCanvasEdgeLayerComponent', role: 'High-scale DPR-aware HTML5 2D Canvas edge renderer activated via [canvasEdgeLayer]="true".' },
+  { selector: '<n-flow-execution-bar>', symbol: 'NFlowExecutionBarComponent', role: 'Floating Time-Travel Execution Replay scrubber with Play/Pause, step controls, and latency/token/cost summary.' },
+  { selector: '<n-flow-payload-inspector>', symbol: 'NFlowPayloadInspectorComponent', role: 'Interactive JSON payload, latency, token, cost, and error inspector for clicked nodes and edge payload chips.' },
   { selector: 'ng-template[nFlowNodeTemplate]', symbol: 'NFlowNodeTemplateDirective', role: 'Inline custom node template directive matching a node type or wildcard *.' },
 ];
 
@@ -34,6 +37,10 @@ const inputRows = [
   { prop: '[reconnectableEdges]', type: 'boolean (default: true)', desc: 'Enables draggable reconnect handles at both ends of selected or hovered edges.' },
   { prop: '[editableWaypoints]', type: 'boolean (default: true)', desc: 'Allows double-clicking edges or midpoint handles to insert, drag, and delete intermediate waypoints.' },
   { prop: '[proximityConnect] / [proximityRadius]', type: 'boolean / number (default: 130)', desc: 'Shows a ghost connector when dragging a node near another compatible node and auto-connects on drop.' },
+  { prop: '[onlyRenderVisibleElements] / [viewportOverscan]', type: 'boolean / number (default: 240)', desc: 'Quadtree viewport culling that mounts only visible nodes & edges plus a pixel overscan buffer.' },
+  { prop: '[lodEnabled] / [lodThresholds]', type: 'boolean / { simplified, minimal }', desc: 'Automatic zoom Level-of-Detail switching between full, simplified, and minimal node views.' },
+  { prop: '[canvasEdgeLayer]', type: 'boolean (default: false)', desc: 'Switches edge rendering to the hybrid HTML5 2D Canvas layer for 5,000+ edge graphs.' },
+  { prop: '[showExecutionTelemetry]', type: 'boolean (default: true)', desc: 'Shows node execution telemetry pills and clickable edge payload chips when trace data is loaded.' },
   { prop: '[fitViewOnInit]', type: 'boolean', desc: 'Automatically centers and fits the graph when container dimensions are measured.' },
   { prop: '(connect) / (edgeReconnect) / (connectDropOnPane)', type: 'OutputEmitterRef', desc: 'Typed events for connections, edge rewiring, and Drop-to-Add wire releases on open canvas.' },
 ];
@@ -112,7 +119,8 @@ const inputRows = [
       <li><strong>Viewport</strong>: <code>fitView(options?)</code>, <code>zoomIn(step?)</code>, <code>zoomOut(step?)</code>, <code>zoomTo(zoom, anchor?)</code>, <code>setViewport(vp)</code>, <code>screenToFlowPosition(pt)</code>, <code>flowToScreenPosition(pt)</code>.</li>
       <li><strong>Graph mutations, Subflows &amp; History</strong>: <code>addNodes</code>, <code>addEdges</code>, <code>updateNodeData</code>, <code>resizeNode</code>, <code>setNodeStatus</code>, <code>toggleGroupCollapse</code>, <code>groupSelectedNodes</code>, <code>ungroupNode</code>, <code>addEdgeWaypoint</code>, <code>moveEdgeWaypoint</code>, <code>removeEdgeWaypoint</code>, <code>deleteSelected</code>, <code>undo()</code>, <code>redo()</code>, <code>copySelected()</code>, <code>paste()</code>, <code>duplicateSelected()</code>, <code>autoLayout(options?)</code>.</li>
       <li><strong>Selection</strong>: <code>selectNode(id, additive?)</code>, <code>selectEdge(id, additive?)</code>, <code>selectAll()</code>, <code>clearSelection()</code>.</li>
-      <li><strong>Serialization</strong>: <code>toObject()</code> returns a clean JSON-serializable <code>&#123; nodes, edges, viewport &#125;</code> snapshot.</li>
+      <li><strong>Serialization &amp; Telemetry</strong>: <code>toObject()</code> returns a JSON-serializable <code>&#123; nodes, edges, viewport &#125;</code> snapshot; <code>performanceStats()</code> exposes live culling, LOD, and renderer counts.</li>
+      <li><strong>Execution, Replay &amp; Diff</strong>: <code>startExecutionTrace</code>, <code>recordExecutionEvent</code>, <code>loadExecutionTrace</code>, <code>seekExecutionStep</code>, <code>exitReplay</code>, <code>clearExecution</code>, <code>inspectNode</code>, <code>inspectEdge</code>, <code>compareWithSnapshot</code>, <code>clearGraphDiff</code>.</li>
     </ul>
   </section>
 
@@ -129,7 +137,12 @@ const inputRows = [
       <code>layoutWorkflowGraph</code>, <code>cloneSubgraph</code>, <code>arePortTypesCompatible</code>,{' '}
       <code>getSmartPath</code>, <code>getWaypointPath</code>, <code>findProximityConnection</code>,{' '}
       <code>resolveAbsolutePositions</code>, <code>getEffectiveHiddenNodeIds</code>,{' '}
-      <code>clampChildPositionToParent</code>, and <code>computeExpandedParentBounds</code>.
+      <code>clampChildPositionToParent</code>, <code>computeExpandedParentBounds</code>,{' '}
+      <code>NFlowQuadtree</code>, <code>buildNodeSpatialIndex</code>, <code>buildHandleSpatialIndex</code>,{' '}
+      <code>getVisibleFlowRect</code>, <code>resolveLodLevel</code>, <code>queryVisibleNodeIds</code>,{' '}
+      <code>generateStressGraph</code>, <code>createExecutionTrace</code>, <code>appendExecutionEvent</code>,{' '}
+      <code>reconstructExecutionStateAt</code>, <code>summarizeExecutionState</code>, and{' '}
+      <code>diffWorkflowGraphs</code>.
     </p>
   </section>
 </DocPageLayout>

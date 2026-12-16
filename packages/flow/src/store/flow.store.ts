@@ -1,49 +1,76 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import {
-  DEFAULT_NODE_DIMENSIONS,
+  DEFAULT_LOD_THRESHOLDS,
   addEdge,
+  appendExecutionEvent,
+  buildHandleSpatialIndex,
+  buildNodeSpatialIndex,
   calculateFitViewViewport,
   clamp,
   clampChildPositionToParent,
   cloneSubgraph,
   computeExpandedParentBounds,
   computeGroupBoundsForNodes,
+  createEmptyExecutionState,
+  createExecutionTrace,
+  diffWorkflowGraphs,
+  estimatePayloadBytes,
   findNearestMagneticHandle,
   findProximityConnection,
   findVisibleCollapsedAncestor,
   flowToScreenPosition,
+  formatPayloadPreview,
   getEdgePath,
   getEffectiveHiddenNodeIds,
   getHandleAnchorPoint,
   getNodeDimensions,
   getNodesBounds,
   getSmartPath,
+  getVisibleFlowRect,
   getWaypointPath,
   layoutWorkflowGraph,
+  queryVisibleNodeIds,
+  reconstructExecutionStateAt,
   rectsIntersect,
   resolveAbsolutePositions,
   resolveHelperLines,
+  resolveLodLevel,
   screenToFlowPosition,
   snapPositionToGrid,
   sortNodesForRendering,
+  summarizeExecutionState,
   zoomAtPoint,
   type NFlowConnection,
   type NFlowConnectionDropEvent,
   type NFlowConnectionState,
   type NFlowDefaultEdgeOptions,
+  type NFlowDiffOptions,
+  type NFlowDiffStatus,
   type NFlowDimensions,
   type NFlowEdge,
   type NFlowEdgeAnimation,
+  type NFlowEdgeDiff,
+  type NFlowEdgeExecutionTelemetry,
   type NFlowEdgeType,
+  type NFlowExecutionEvent,
+  type NFlowExecutionState,
   type NFlowExecutionStatus,
+  type NFlowExecutionSummary,
+  type NFlowExecutionTrace,
   type NFlowFitViewOptions,
+  type NFlowGraphDiff,
   type NFlowHandleBounds,
   type NFlowHandleType,
   type NFlowHelperLine,
   type NFlowLayoutOptions,
+  type NFlowLodLevel,
+  type NFlowLodThresholds,
   type NFlowMarkerConfig,
   type NFlowMarkerInput,
   type NFlowNode,
+  type NFlowNodeDiff,
+  type NFlowNodeExecutionTelemetry,
+  type NFlowPerformanceStats,
   type NFlowPoint,
   type NFlowPosition,
   type NFlowProximityCandidate,
@@ -73,6 +100,8 @@ export interface NFlowResolvedEdge {
   readonly hovered: boolean;
   readonly markerStartId: string | null;
   readonly markerEndId: string | null;
+  readonly execution?: NFlowEdgeExecutionTelemetry;
+  readonly diffStatus?: NFlowDiffStatus;
 }
 
 export interface NFlowResolvedMarker {
@@ -184,7 +213,7 @@ export class NFlowStore {
   readonly containerOrigin = signal<NFlowPoint>({ x: 0, y: 0 });
 
   // Configuration signals synced from <n-flow>
-  readonly minZoom = signal(0.2);
+  readonly minZoom = signal(0.1);
   readonly maxZoom = signal(3);
   readonly snapToGrid = signal(false);
   readonly snapGrid = signal<readonly [number, number]>([16, 16]);
@@ -199,6 +228,13 @@ export class NFlowStore {
   readonly editableWaypoints = signal(true);
   readonly proximityConnect = signal(false);
   readonly proximityRadius = signal(130);
+  readonly onlyRenderVisibleElements = signal(false);
+  readonly viewportOverscan = signal(240);
+  readonly lodEnabled = signal(false);
+  readonly lodThresholds = signal<NFlowLodThresholds>({
+    ...DEFAULT_LOD_THRESHOLDS,
+  });
+  readonly canvasEdgeLayer = signal(false);
   readonly defaultEdgeOptions = signal<NFlowDefaultEdgeOptions>({});
   readonly isValidConnection = signal<NFlowValidConnectionFn | undefined>(
     undefined,
@@ -218,6 +254,35 @@ export class NFlowStore {
   readonly selectionBox = signal<NFlowRect | null>(null);
   readonly hoveredEdgeId = signal<string | null>(null);
   readonly isPanning = signal(false);
+
+  // v0.4.0 Execution Telemetry, Time-Travel Replay & Visual Graph Diff
+  readonly showExecutionTelemetry = signal(true);
+  readonly executionState = signal<NFlowExecutionState>(
+    createEmptyExecutionState(),
+  );
+  readonly activeTrace = signal<NFlowExecutionTrace | null>(null);
+  readonly isReplaying = signal(false);
+  readonly inspectedTarget = signal<{
+    kind: 'node' | 'edge';
+    id: string;
+  } | null>(null);
+  readonly graphDiff = signal<NFlowGraphDiff | null>(null);
+
+  readonly executionSummary = computed<NFlowExecutionSummary>(() =>
+    summarizeExecutionState(this.executionState()),
+  );
+  readonly hasExecutionData = computed(() => {
+    const st = this.executionState();
+    return (
+      st.runId !== null ||
+      Object.keys(st.nodeTelemetry).length > 0 ||
+      Object.keys(st.edgeTelemetry).length > 0
+    );
+  });
+  readonly replayStepIndex = computed(() => this.executionState().stepIndex);
+  readonly replayTotalSteps = computed(
+    () => this.activeTrace()?.events.length ?? this.executionState().totalSteps,
+  );
 
   // Remember expanded group sizes when collapsing/expanding
   private readonly expandedGroupSizes = new Map<string, NFlowDimensions>();
@@ -282,6 +347,86 @@ export class NFlowStore {
     return sortNodesForRendering(visible);
   });
 
+  // High-scale Quadtree spatial indexes (O(log n) culling, marquee & snapping)
+  readonly nodeSpatialIndex = computed(() =>
+    buildNodeSpatialIndex(
+      this.nodes(),
+      this.absolutePositions(),
+      this.nodeMeasurements(),
+      this.effectiveHiddenNodeIds(),
+    ),
+  );
+
+  readonly handleSpatialIndex = computed(() =>
+    buildHandleSpatialIndex(
+      this.handles().values(),
+      this.nodesById(),
+      this.absolutePositions(),
+      this.effectiveHiddenNodeIds(),
+    ),
+  );
+
+  readonly visibleFlowRect = computed(() =>
+    getVisibleFlowRect(
+      this.viewport(),
+      this.containerSize(),
+      this.viewportOverscan(),
+    ),
+  );
+
+  readonly lodLevel = computed<NFlowLodLevel>(() =>
+    this.lodEnabled()
+      ? resolveLodLevel(this.viewport().zoom, this.lodThresholds())
+      : 'full',
+  );
+
+  readonly renderedNodeIdSet = computed<ReadonlySet<string> | null>(() => {
+    if (!this.onlyRenderVisibleElements()) {
+      return null;
+    }
+    const size = this.containerSize();
+    if (size.width <= 0 || size.height <= 0) {
+      return null;
+    }
+
+    const pinned = new Set<string>();
+    for (const id of this.draggingNodeIds()) {
+      pinned.add(id);
+    }
+    for (const node of this.selectedNodes()) {
+      pinned.add(node.id);
+    }
+
+    const visibleSet = queryVisibleNodeIds(
+      this.nodeSpatialIndex(),
+      this.visibleFlowRect(),
+      pinned,
+    );
+
+    // Ensure parent groups of visible children remain mounted
+    const nodesMap = this.nodesById();
+    for (const id of [...visibleSet]) {
+      let parentId = nodesMap.get(id)?.parentId;
+      const seen = new Set<string>([id]);
+      while (parentId && !seen.has(parentId)) {
+        seen.add(parentId);
+        visibleSet.add(parentId);
+        parentId = nodesMap.get(parentId)?.parentId;
+      }
+    }
+
+    return visibleSet;
+  });
+
+  readonly renderedNodes = computed(() => {
+    const idSet = this.renderedNodeIdSet();
+    const allVisible = this.visibleNodes();
+    if (!idSet) {
+      return allVisible;
+    }
+    return allVisible.filter((node) => idSet.has(node.id));
+  });
+
   readonly selectedNodes = computed(() =>
     this.nodes().filter((node) => node.selected),
   );
@@ -301,6 +446,8 @@ export class NFlowStore {
     const nodesMap = this.nodesById();
     const absMap = this.absolutePositions();
     const hiddenIds = this.effectiveHiddenNodeIds();
+    const renderedIds = this.renderedNodeIdSet();
+    const viewRect = renderedIds ? this.visibleFlowRect() : null;
     const measured = this.nodeMeasurements();
     const handleMap = this.handles();
     const defaults = this.defaultEdgeOptions();
@@ -362,6 +509,25 @@ export class NFlowStore {
 
       const sourceReanchored = sourceNode.id !== rawSource.id;
       const targetReanchored = targetNode.id !== rawTarget.id;
+
+      // Viewport culling for edges when virtualization is enabled
+      if (renderedIds && viewRect && !edge.selected) {
+        const endpointVisible =
+          renderedIds.has(sourceNode.id) || renderedIds.has(targetNode.id);
+        if (!endpointVisible) {
+          const sPos = absMap.get(sourceNode.id) ?? sourceNode.position;
+          const tPos = absMap.get(targetNode.id) ?? targetNode.position;
+          const edgeBBox: NFlowRect = {
+            x: Math.min(sPos.x, tPos.x),
+            y: Math.min(sPos.y, tPos.y),
+            width: Math.abs(tPos.x - sPos.x) + 220,
+            height: Math.abs(tPos.y - sPos.y) + 90,
+          };
+          if (!rectsIntersect(viewRect, edgeBBox)) {
+            continue;
+          }
+        }
+      }
 
       const sourceAbs = absMap.get(sourceNode.id) ?? sourceNode.position;
       const targetAbs = absMap.get(targetNode.id) ?? targetNode.position;
@@ -448,20 +614,41 @@ export class NFlowStore {
 
       const selected = Boolean(edge.selected);
       const hovered = hoveredId === edge.id;
+      const exec = this.executionState().edgeTelemetry[edge.id];
+      const diffStatus = this.graphDiff()?.edges[edge.id]?.status;
+
       const baseColor =
         edge.strokeColor ??
         defaults.strokeColor ??
         'var(--nf-edge-stroke, rgba(138, 180, 248, 0.48))';
+
+      let semanticColor = baseColor;
+      if (diffStatus === 'added') {
+        semanticColor = 'var(--nf-diff-added, #34d399)';
+      } else if (diffStatus === 'modified') {
+        semanticColor = 'var(--nf-diff-modified, #fbbf24)';
+      } else if (diffStatus === 'removed') {
+        semanticColor = 'var(--nf-diff-removed, #f87171)';
+      } else if (exec?.status === 'error') {
+        semanticColor = 'var(--nf-status-error, #f87171)';
+      } else if (exec?.active || exec?.status === 'running') {
+        semanticColor = 'var(--nf-status-running, #38bdf8)';
+      } else if (exec?.status === 'success') {
+        semanticColor = 'var(--nf-status-success, #34d399)';
+      }
+
       const activeColor = selected
         ? 'var(--nf-edge-stroke-selected, #669df6)'
         : hovered
           ? 'var(--nf-edge-stroke-hover, #8ab4f8)'
-          : baseColor;
+          : semanticColor;
 
-      const animation: NFlowEdgeAnimation =
+      const baseAnimation: NFlowEdgeAnimation =
         edge.animation ??
         defaults.animation ??
         (edge.animated || defaults.animated ? 'dash' : 'none');
+      const animation: NFlowEdgeAnimation =
+        exec?.active || exec?.status === 'running' ? 'both' : baseAnimation;
 
       const markerStartConfig = normalizeMarker(
         edge.markerStart ?? defaults.markerStart,
@@ -514,16 +701,26 @@ export class NFlowStore {
         waypoints,
         animation,
         pulseColor:
-          edge.pulseColor ??
-          defaults.pulseColor ??
-          'var(--nf-edge-pulse-color, #669df6)',
-        pulseDuration: edge.pulseDuration ?? defaults.pulseDuration ?? 2.2,
+          exec?.active || exec?.status === 'running'
+            ? 'var(--nf-status-running, #38bdf8)'
+            : edge.pulseColor ??
+              defaults.pulseColor ??
+              'var(--nf-edge-pulse-color, #669df6)',
+        pulseDuration:
+          exec?.active || exec?.status === 'running'
+            ? 1.05
+            : edge.pulseDuration ?? defaults.pulseDuration ?? 2.2,
         strokeColor: activeColor,
-        strokeWidth: edge.strokeWidth ?? defaults.strokeWidth ?? 2,
+        strokeWidth:
+          exec?.active || exec?.status === 'running'
+            ? Math.max(2.5, edge.strokeWidth ?? defaults.strokeWidth ?? 2)
+            : edge.strokeWidth ?? defaults.strokeWidth ?? 2,
         selected,
         hovered,
         markerStartId,
         markerEndId,
+        execution: exec,
+        diffStatus,
       });
     }
 
@@ -536,6 +733,20 @@ export class NFlowStore {
   readonly resolvedEdges = computed(
     () => this.resolvedEdgesAndMarkers().edges,
   );
+
+  readonly performanceStats = computed<NFlowPerformanceStats>(() => {
+    const totalNodes = this.visibleNodes().length;
+    const renderedNodesCount = this.renderedNodes().length;
+    return {
+      totalNodes,
+      renderedNodes: renderedNodesCount,
+      culledNodes: Math.max(0, totalNodes - renderedNodesCount),
+      totalEdges: this.edges().filter((e) => !e.hidden).length,
+      renderedEdges: this.resolvedEdges().length,
+      lodLevel: this.lodLevel(),
+      edgeRenderer: this.canvasEdgeLayer() ? 'canvas' : 'svg',
+    };
+  });
 
   readonly resolvedMarkers = computed(
     () => this.resolvedEdgesAndMarkers().markers,
@@ -1365,22 +1576,16 @@ export class NFlowStore {
   }
 
   selectNodesInFlowRect(flowRect: NFlowRect): void {
-    const measured = this.nodeMeasurements();
-    const absMap = this.absolutePositions();
-    const hiddenIds = this.effectiveHiddenNodeIds();
+    const hitIds = new Set(
+      this.nodeSpatialIndex()
+        .queryRect(flowRect)
+        .map((entry) => entry.id),
+    );
     const nextNodes = this.nodes().map((node) => {
-      if (hiddenIds.has(node.id) || node.selectable === false) {
+      if (node.selectable === false) {
         return node;
       }
-      const abs = absMap.get(node.id) ?? node.position;
-      const dims = getNodeDimensions(node, measured, DEFAULT_NODE_DIMENSIONS);
-      const nodeRect: NFlowRect = {
-        x: abs.x,
-        y: abs.y,
-        width: dims.width,
-        height: dims.height,
-      };
-      const intersects = rectsIntersect(flowRect, nodeRect);
+      const intersects = hitIds.has(node.id);
       return node.selected === intersects
         ? node
         : { ...node, selected: intersects };
@@ -1769,6 +1974,14 @@ export class NFlowStore {
       return;
     }
 
+    const handleMap = this.handles();
+    const searchCandidates =
+      handleMap.size > 48
+        ? this.handleSpatialIndex()
+            .queryRadius(cursorFlowPoint, this.connectionRadius() + 24)
+            .map((entry) => entry.value)
+        : handleMap.values();
+
     const snapTarget = findNearestMagneticHandle(
       cursorFlowPoint,
       {
@@ -1778,7 +1991,7 @@ export class NFlowStore {
         portType: current.fromPortType,
       },
       this.nodesById(),
-      this.handles().values(),
+      searchCandidates,
       {
         connectionRadius: this.connectionRadius(),
         allowSelfConnections: this.allowSelfConnections(),
@@ -1885,6 +2098,180 @@ export class NFlowStore {
       this.connectionState.set(null);
       this.onConnectEndCommit?.(null);
     }
+  }
+
+  // =========================================================================
+  // v0.4.0 Execution Telemetry, Time-Travel Replay & Visual Graph Diff
+  // =========================================================================
+
+  getNodeExecution(nodeId: string): NFlowNodeExecutionTelemetry | undefined {
+    return this.executionState().nodeTelemetry[nodeId];
+  }
+
+  getEdgeExecution(edgeId: string): NFlowEdgeExecutionTelemetry | undefined {
+    return this.executionState().edgeTelemetry[edgeId];
+  }
+
+  getNodeDiff(nodeId: string): NFlowNodeDiff | undefined {
+    return this.graphDiff()?.nodes[nodeId];
+  }
+
+  getEdgeDiff(edgeId: string): NFlowEdgeDiff | undefined {
+    return this.graphDiff()?.edges[edgeId];
+  }
+
+  startExecutionTrace(runId: string, name?: string): NFlowExecutionTrace {
+    const trace = createExecutionTrace(runId, name);
+    this.activeTrace.set(trace);
+    this.isReplaying.set(false);
+    this.executionState.set({
+      runId,
+      status: 'running',
+      nodeTelemetry: {},
+      edgeTelemetry: {},
+      stepIndex: -1,
+      totalSteps: 0,
+      activeEvent: null,
+    });
+    return trace;
+  }
+
+  recordExecutionEvent(event: NFlowExecutionEvent): void {
+    const existing =
+      this.activeTrace() ?? createExecutionTrace(`run-${Date.now()}`);
+    const nextTrace = appendExecutionEvent(existing, event);
+    this.activeTrace.set(nextTrace);
+    if (!this.isReplaying()) {
+      this.executionState.set(
+        reconstructExecutionStateAt(nextTrace, nextTrace.events.length - 1),
+      );
+    }
+  }
+
+  setNodeExecution(
+    nodeId: string,
+    patch: Partial<NFlowNodeExecutionTelemetry> & {
+      status: NFlowExecutionStatus;
+    },
+  ): void {
+    this.executionState.update((state) => ({
+      ...state,
+      nodeTelemetry: {
+        ...state.nodeTelemetry,
+        [nodeId]: {
+          ...state.nodeTelemetry[nodeId],
+          ...patch,
+          nodeId,
+        },
+      },
+    }));
+  }
+
+  setEdgeExecution(
+    edgeId: string,
+    patch: Partial<NFlowEdgeExecutionTelemetry> & {
+      status: NFlowExecutionStatus;
+    },
+  ): void {
+    this.executionState.update((state) => {
+      const prev = state.edgeTelemetry[edgeId];
+      const payload =
+        patch.payload !== undefined ? patch.payload : prev?.payload;
+      return {
+        ...state,
+        edgeTelemetry: {
+          ...state.edgeTelemetry,
+          [edgeId]: {
+            ...prev,
+            ...patch,
+            edgeId,
+            payload,
+            payloadLabel:
+              patch.payloadLabel ??
+              prev?.payloadLabel ??
+              (payload !== undefined
+                ? formatPayloadPreview(payload, 28)
+                : undefined),
+            bytes:
+              payload !== undefined
+                ? estimatePayloadBytes(payload)
+                : prev?.bytes,
+          },
+        },
+      };
+    });
+  }
+
+  loadExecutionTrace(trace: NFlowExecutionTrace, stepIndex?: number): void {
+    this.activeTrace.set(trace);
+    const targetStep =
+      stepIndex !== undefined
+        ? stepIndex
+        : Math.max(0, trace.events.length - 1);
+    this.isReplaying.set(
+      trace.events.length > 0 && targetStep < trace.events.length - 1,
+    );
+    this.executionState.set(reconstructExecutionStateAt(trace, targetStep));
+  }
+
+  seekExecutionStep(stepIndex: number): void {
+    const trace = this.activeTrace();
+    if (!trace || trace.events.length === 0) {
+      return;
+    }
+    const clamped = Math.max(0, Math.min(stepIndex, trace.events.length - 1));
+    this.isReplaying.set(true);
+    this.executionState.set(reconstructExecutionStateAt(trace, clamped));
+  }
+
+  exitReplay(): void {
+    const trace = this.activeTrace();
+    this.isReplaying.set(false);
+    if (trace && trace.events.length > 0) {
+      this.executionState.set(
+        reconstructExecutionStateAt(trace, trace.events.length - 1),
+      );
+    }
+  }
+
+  clearExecution(): void {
+    this.activeTrace.set(null);
+    this.isReplaying.set(false);
+    this.inspectedTarget.set(null);
+    this.executionState.set(createEmptyExecutionState());
+  }
+
+  inspectNode(nodeId: string): void {
+    this.inspectedTarget.set({ kind: 'node', id: nodeId });
+  }
+
+  inspectEdge(edgeId: string): void {
+    this.inspectedTarget.set({ kind: 'edge', id: edgeId });
+  }
+
+  clearInspection(): void {
+    this.inspectedTarget.set(null);
+  }
+
+  compareWithSnapshot(
+    base: Pick<NFlowSnapshot, 'nodes' | 'edges'>,
+    options?: NFlowDiffOptions,
+  ): NFlowGraphDiff {
+    const diff = diffWorkflowGraphs(
+      base,
+      { nodes: this.nodes(), edges: this.edges() },
+      options,
+    );
+    this.graphDiff.set(diff);
+    return diff;
+  }
+
+  setGraphDiff(diff: NFlowGraphDiff | null): void {
+    this.graphDiff.set(diff);
+  }
+
+  clearGraphDiff(): void {
+    this.graphDiff.set(null);
   }
 
   toObject<

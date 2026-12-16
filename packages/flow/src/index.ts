@@ -33,7 +33,7 @@ export { NFlowControlsComponent } from './components/controls/controls.component
 export { NFlowMiniMapComponent } from './components/minimap/minimap.component.js';
 export { NFlowPanelComponent } from './components/panel/panel.component.js';
 export { NFlowNodeResizerComponent } from './components/node-resizer/node-resizer.component.js';
-export {
-  NFlowNodeToolbarComponent,
-  type NFlowToolbarAlign,
-} from './components/node-toolbar/node-toolbar.component.js';
+export { NFlowNodeToolbarComponent, type NFlowToolbarAlign } from './components/node-toolbar/node-toolbar.component.js';
+export { NFlowCanvasEdgeLayerComponent } from './components/canvas-edge-layer/canvas-edge-layer.component.js';
+export { NFlowExecutionBarComponent } from './components/execution-bar/execution-bar.component.js';
+export { NFlowPayloadInspectorComponent } from './components/payload-inspector/payload-inspector.component.js';

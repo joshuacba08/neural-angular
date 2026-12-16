@@ -8,3 +8,7 @@ export * from './src/layout.js';
 export * from './src/clipboard.js';
 export * from './src/hierarchy.js';
 export * from './src/smart-routing.js';
+export * from './src/spatial-index.js';
+export * from './src/virtualization.js';
+export * from './src/execution.js';
+export * from './src/diff.js';

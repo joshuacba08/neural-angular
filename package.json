@@ -17,6 +17,8 @@
     "ui:manifest": "node tools/scripts/ui-manifest.mjs",
     "flow:build": "nx run @neural/angular-flow:build",
     "flow:test": "nx run @neural/angular-flow:test",
+    "flow:manifest": "node tools/scripts/flow-manifest.mjs",
+    "mcp:build": "nx run @neural/mcp:build",
     "adapters:build": "nx run @neural/angular-adapters:build",
     "vercel:build": "nx run angular-ssr:vercel-build",
     "vercel:check": "nx run angular-ssr:vercel-check",

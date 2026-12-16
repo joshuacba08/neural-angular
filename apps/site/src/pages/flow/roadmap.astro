@@ -32,24 +32,24 @@ const milestones = [
   },
   {
     version: 'v0.3.0',
-    status: 'Next',
+    status: 'Shipped',
     milestone: 'High-Scale Engine (5,000+ Nodes)',
     details:
-      'Quadtree / R-Tree spatial index in /core (O(log n) snapping & culling), native viewport virtualization, automatic zoom Level-of-Detail (LOD), and optional Canvas/WebGL hybrid edge renderer.',
+      'Zero-dep Quadtree spatial index in /core (O(log n) culling, marquee & magnetic snapping), native viewport virtualization ([onlyRenderVisibleElements] + overscan), automatic zoom Level-of-Detail (full/simplified/minimal), hybrid HTML5 Canvas edge renderer, performanceStats() HUD, and 5k-node Playground Stress Lab.',
   },
   {
     version: 'v0.4.0',
-    status: 'Planned',
+    status: 'Shipped',
     milestone: 'Execution & AI-Native',
     details:
-      'Typed Ports with schema compatibility & color coding, Live Execution Telemetry overlay (idle/queued/running/success/error + latency/tokens), data-driven edge pulses, Time-Travel Execution Replay, Visual Graph Diff.',
+      'Live Execution Telemetry overlay (idle/queued/running/success/error/skipped + latency/tokens/cost pills), data-driven edge pulses & clickable payload chips, <n-flow-execution-bar> Time-Travel Execution Replay, <n-flow-payload-inspector>, and Visual Graph Diff (diffWorkflowGraphs).',
   },
   {
     version: 'v0.5.0',
-    status: 'Planned',
+    status: 'Next',
     milestone: 'Blueprint UX, Collab & A11y',
     details:
-      'Drop-to-Add Node Command Menu (drop a wire in empty space to insert a compatible node), multiplayer cursors & CRDT adapters (Yjs/WebSockets), WCAG 2.2 AA full keyboard graph navigation, PNG/SVG/Mermaid export.',
+      'Built-in Command Palette / Quick-Add menu, multiplayer cursors & CRDT adapters (Yjs/WebSockets), WCAG 2.2 AA full keyboard graph navigation, and PNG/SVG/Mermaid export.',
   },
   {
     version: 'v1.0.0',

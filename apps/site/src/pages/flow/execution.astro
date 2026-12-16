@@ -1,0 +1,153 @@
+---
+import DocPageLayout, { type TocItem } from '../../components/DocPageLayout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'telemetry', label: 'Live Execution Telemetry Overlay' },
+  { id: 'replay', label: 'Time-Travel Execution Replay' },
+  { id: 'inspector', label: 'Edge & Node Payload Inspector' },
+  { id: 'diff', label: 'Visual Graph Diff' },
+];
+
+const executionCode = `import { Component, signal, viewChild } from '@angular/core';
+import {
+  NFlowBackgroundComponent,
+  NFlowComponent,
+  NFlowControlsComponent,
+  NFlowExecutionBarComponent,
+  NFlowPayloadInspectorComponent,
+  type NFlowEdge,
+  type NFlowNode,
+} from '@neuralangular/angular-flow';
+
+@Component({
+  selector: 'app-ai-trace-canvas',
+  standalone: true,
+  imports: [
+    NFlowComponent,
+    NFlowBackgroundComponent,
+    NFlowControlsComponent,
+    NFlowExecutionBarComponent,
+    NFlowPayloadInspectorComponent,
+  ],
+  template: \`
+    <div style="height: 620px">
+      <n-flow #flow [(nodes)]="nodes" [(edges)]="edges" [showExecutionTelemetry]="true">
+        <n-flow-background variant="dots" />
+        <n-flow-controls position="bottom-left" />
+        <n-flow-payload-inspector position="top-right" />
+        <n-flow-execution-bar position="bottom-center" />
+      </n-flow>
+    </div>
+  \`,
+})
+export class AiTraceCanvasComponent {
+  private readonly flow = viewChild.required(NFlowComponent);
+  readonly nodes = signal<NFlowNode[]>(/* ... */ []);
+  readonly edges = signal<NFlowEdge[]>(/* ... */ []);
+
+  runTrace(): void {
+    const f = this.flow();
+    f.startExecutionTrace('run-1', 'Agent Run');
+
+    f.recordExecutionEvent({
+      id: 'evt-1',
+      timestamp: Date.now(),
+      kind: 'node-status',
+      nodeId: 'router',
+      status: 'success',
+      latencyMs: 52,
+      tokens: 146,
+      costUsd: 0.00022,
+      outputPayload: { branch: 'rag', confidence: 0.96 },
+    });
+
+    f.recordExecutionEvent({
+      id: 'evt-2',
+      timestamp: Date.now() + 25,
+      kind: 'edge-transfer',
+      edgeId: 'e-router-rag',
+      status: 'success',
+      payloadLabel: 'topK: 8 chunks',
+      tokens: 64,
+      latencyMs: 11,
+      payload: { query: 'Q4 latency regressions', topK: 8 },
+    });
+  }
+}`;
+
+const diffCode = `import { diffWorkflowGraphs } from '@neuralangular/angular-flow/core';
+
+// Compare current canvas against a saved baseline snapshot
+const diff = flow.compareWithSnapshot(baselineSnapshot);
+
+console.log(diff.summary);
+// { addedNodes: 1, modifiedNodes: 2, removedNodes: 0, addedEdges: 1, ... }
+
+// Or compute purely in Node / SSR / CI without Angular:
+const ciDiff = diffWorkflowGraphs(prBaseSnapshot, prHeadSnapshot);`;
+---
+
+<DocPageLayout
+  title="Execution Telemetry, Replay & Visual Diff — Neural Flow | Neural Angular"
+  description="Stream live node latency, token usage, and edge payloads onto your Angular workflow canvas, scrub runs with Time-Travel Execution Replay, and highlight changes with Visual Graph Diff."
+  pathname="/flow/execution"
+  sourcePath="flow/execution.astro"
+  sidebar="flow"
+  sectionLabel="Neural Flow"
+  eyebrow="Execution & AI-Native · v0.4.0"
+  headline="Observe, replay, and diff AI workflows directly on the canvas"
+  lede="Turn your workflow graph into a live observability cockpit: attach latency, token, and cost telemetry to nodes, inspect JSON payloads flowing across edges, scrub any run in Time-Travel Replay, and diff workflow versions visually."
+  packageName={ecosystemMeta.flow.name}
+  packageVersion={ecosystemMeta.flow.version}
+  toc={toc}
+  prev={{ href: '/flow/performance', label: 'High-Scale (5k+ Nodes)', eyebrow: 'Learn' }}
+  next={{ href: '/flow/reference', label: 'Components & Core API', eyebrow: 'Reference' }}
+>
+  <section class="doc-section" id="telemetry">
+    <h2>Live Execution Telemetry Overlay</h2>
+    <p>
+      Instead of mutating your domain node <code>data</code> on every streaming chunk, Neural Flow maintains a dedicated
+      reactive <code>executionState()</code> overlay in <code>NFlowStore</code>. Record events via{' '}
+      <code>startExecutionTrace()</code> and <code>recordExecutionEvent()</code>—or patch individual items with{' '}
+      <code>setNodeExecution()</code> / <code>setEdgeExecution()</code>.
+    </p>
+    <ul class="doc-list">
+      <li><strong>Node Status Rings &amp; Telemetry Pills</strong>: Automatically renders status rings (<code>queued</code>, <code>running</code>, <code>success</code>, <code>error</code>, <code>skipped</code>) plus compact <code>ms</code> / <code>tokens</code> badges above active nodes.</li>
+      <li><strong>Data-Driven Edge Pulses</strong>: Edges carrying an active payload automatically switch to high-visibility animated dash + pulse mode and surface a clickable <code>&#123;&#125;</code> payload chip.</li>
+    </ul>
+  </section>
+
+  <section class="doc-section" id="replay">
+    <h2>Time-Travel Execution Replay (<code>&lt;n-flow-execution-bar&gt;</code>)</h2>
+    <p>
+      Every recorded <code>NFlowExecutionTrace</code> is an immutable event log. Drop{' '}
+      <code>&lt;n-flow-execution-bar position="bottom-center" /&gt;</code> inside <code>&lt;n-flow&gt;</code> to get
+      Play/Pause playback, Step Back/Forward controls, a timeline range scrubber, and live totals for latency, tokens,
+      and estimated USD cost. Under the hood, <code>reconstructExecutionStateAt(trace, stepIndex)</code> deterministically
+      rebuilds the exact node and edge state at any step.
+    </p>
+  </section>
+
+  <section class="doc-section" id="inspector">
+    <h2>Edge &amp; Node Payload Inspector (<code>&lt;n-flow-payload-inspector&gt;</code>)</h2>
+    <p>
+      Add <code>&lt;n-flow-payload-inspector position="top-right" /&gt;</code> inside <code>&lt;n-flow&gt;</code>.
+      Clicking any node telemetry pill or edge payload chip opens the inspector with formatted input/output JSON, byte
+      size, token count, latency, error details, and one-click copy—synchronized live with the current Time-Travel Replay step.
+    </p>
+    <CodeBlock title="ai-trace-canvas.component.ts" lang="typescript" code={executionCode} />
+  </section>
+
+  <section class="doc-section" id="diff">
+    <h2>Visual Graph Diff (<code>diffWorkflowGraphs</code>)</h2>
+    <p>
+      Compare the live canvas against any previous <code>NFlowSnapshot</code> with{' '}
+      <code>flow.compareWithSnapshot(baseline)</code>. Added nodes and edges highlight in emerald (<code>+ Added</code>),
+      modified elements in amber (<code>~ Modified</code> with changed-field tooltips), and removed items in red—ideal for
+      prompt-version reviews, audit trails, and approval gates.
+    </p>
+    <CodeBlock title="visual-graph-diff.ts" lang="typescript" code={diffCode} />
+  </section>
+</DocPageLayout>

@@ -1,6 +1,22 @@
 <section class="flow-demo">
   <header class="flow-demo__toolbar">
     <div class="flow-demo__group">
+      <span class="flow-demo__label">Scale</span>
+      <div class="flow-demo__pills">
+        @for (preset of presets; track preset.id) {
+          <button
+            type="button"
+            class="flow-demo__pill"
+            [class.flow-demo__pill--active]="activePreset() === preset.id"
+            (click)="loadPreset(preset.id)"
+          >
+            {{ preset.label }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="flow-demo__group">
       <span class="flow-demo__label">Path</span>
       <div class="flow-demo__pills">
         @for (type of edgeTypes; track type) {
@@ -56,13 +72,41 @@
         (click)="simulateRun()"
       >
         <n-icon name="play" size="sm" />
-        {{ isSimulating() ? 'Running...' : 'Simulate Run' }}
+        {{ isSimulating() ? 'Tracing...' : 'Run Trace' }}
+      </n-button>
+      <n-button
+        size="sm"
+        [variant]="diffActive() ? 'primary' : 'secondary'"
+        (click)="toggleVisualDiff()"
+      >
+        {{ diffActive() ? 'Hide Diff' : 'Compare Diff' }}
       </n-button>
       <n-button size="sm" variant="secondary" (click)="autoLayout('LR')">
         Layout LR
       </n-button>
       <n-button size="sm" variant="secondary" (click)="autoLayout('TB')">
         Layout TB
+      </n-button>
+      <n-button
+        size="sm"
+        [variant]="onlyRenderVisible() ? 'primary' : 'secondary'"
+        (click)="toggleCulling()"
+      >
+        Culling
+      </n-button>
+      <n-button
+        size="sm"
+        [variant]="lodEnabled() ? 'primary' : 'secondary'"
+        (click)="toggleLod()"
+      >
+        LOD
+      </n-button>
+      <n-button
+        size="sm"
+        [variant]="canvasEdgeLayer() ? 'primary' : 'secondary'"
+        (click)="toggleCanvasEdges()"
+      >
+        Canvas Edges
       </n-button>
       <n-button
         size="sm"
@@ -113,6 +157,9 @@
       [snapGrid]="[16, 16]"
       [helperLines]="helperLines()"
       [proximityConnect]="proximityConnect()"
+      [onlyRenderVisibleElements]="onlyRenderVisible()"
+      [lodEnabled]="lodEnabled()"
+      [canvasEdgeLayer]="canvasEdgeLayer()"
       [reconnectableEdges]="true"
       [editableWaypoints]="true"
       [fitViewOnInit]="true"
@@ -130,18 +177,27 @@
       />
       <n-flow-panel position="top-left">
         <div class="flow-demo__hud">
-          <n-badge variant="primary">v0.2.0</n-badge>
-          <span>{{ nodes().length }} nodos · {{ edges().length }} edges</span>
+          <n-badge variant="primary">v0.4.0</n-badge>
+          <span>
+            DOM {{ perfStats().renderedNodes }} / {{ perfStats().totalNodes }} nodos
+            @if (perfStats().culledNodes > 0) {
+              ({{ perfStats().culledNodes }} culled)
+            }
+          </span>
+          <span>· {{ perfStats().renderedEdges }} edges ({{ perfStats().edgeRenderer }})</span>
+          <n-badge variant="info">LOD: {{ perfStats().lodLevel }}</n-badge>
+          @if (diffSummary(); as diff) {
+            <n-badge variant="warning">
+              Diff +{{ diff.addedNodes }} ~{{ diff.modifiedNodes }} -{{ diff.removedNodes }}
+            </n-badge>
+          }
           @if (selectedCount() > 0) {
-            <n-badge variant="secondary">{{ selectedCount() }} seleccionados</n-badge>
+            <n-badge variant="secondary">{{ selectedCount() }} sel</n-badge>
           }
         </div>
       </n-flow-panel>
-      <n-flow-panel position="top-right">
-        <div class="flow-demo__hint">
-          <span>Dbl-click Edge: Waypoint · Drop Wire: Quick Add · Ctrl+Z/Y · Shift+Drag</span>
-        </div>
-      </n-flow-panel>
+      <n-flow-payload-inspector position="top-right" />
+      <n-flow-execution-bar position="bottom-center" />
     </n-flow>
 
     @if (dropMenu(); as menu) {

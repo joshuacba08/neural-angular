@@ -23,6 +23,7 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - **Angular UI:** `NTable`, `NTableColumn`, and `NTemplate` accept the row type, so formatters and cell templates can be type-checked.
 - **Angular UI:** Added `firstDayOfWeek` to `NDatePicker`.
 - **Angular UI:** Added `@neuralangular/angular-ui/ai/manifest.json`, a machine-readable description of every component, directive, service and type in the package, for editors and AI tools.
+- **MCP:** Added `@neuralangular/mcp`, a server that gives AI agents the API of the Neural Angular packages installed in a project. It can search components, describe their API, give complete recipes, and check templates and Flow graphs.
 
 ### Improved
 

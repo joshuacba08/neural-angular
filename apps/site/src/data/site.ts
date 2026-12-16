@@ -78,7 +78,7 @@ export const siteConfig = {
       shortLabel: 'Docs',
       icon: 'file-text',
       summary: 'Guides for SSR Core, Security, Vercel Adapters, and UI System',
-      matchPrefixes: ['/get-started', '/ssr', '/security', '/vercel', '/ui'],
+      matchPrefixes: ['/get-started', '/ssr', '/security', '/vercel', '/ui', '/mcp'],
     },
     {
       href: '/foundations',
@@ -148,12 +148,21 @@ export const docsSidebarGroups: DocsTreeGroup[] = [
     ],
   },
   {
+    title: 'AI Agents',
+    items: [
+      { label: 'MCP Server', href: '/mcp', badge: 'New', badgeTone: 'new' },
+      { label: 'MCP Tools', href: '/mcp#tools' },
+      { label: 'Recipes', href: '/mcp#recipes' },
+    ],
+  },
+  {
     title: 'Workflow Engine',
     items: [
-      { label: 'Neural Flow Hub', href: '/flow', badge: 'v0.2.0', badgeTone: 'new' },
+      { label: 'Neural Flow Hub', href: '/flow', badge: 'v0.3.0', badgeTone: 'new' },
       { label: 'Quick Start', href: '/flow/learn' },
       { label: 'Custom Angular Nodes', href: '/flow/custom-nodes' },
       { label: 'Paths & Magnetic Handles', href: '/flow/paths-handles' },
+      { label: 'High-Scale (5k+ Nodes)', href: '/flow/performance', badge: 'New', badgeTone: 'new' },
       { label: 'API Reference', href: '/flow/reference' },
       { label: 'AI & Media Examples', href: '/flow/examples' },
       { label: 'Roadmap (0.0.1 → 1.0.0)', href: '/flow/roadmap', badge: 'v1.0', badgeTone: 'updated' },
@@ -294,6 +303,13 @@ export const searchIndex: SearchItem[] = [
     description: '5 SVG path engines (bezier, smoothstep, step, straight, simplebezier), magnetic connectionRadius, isValidConnection, markers, and pulse animations.',
     href: '/flow/paths-handles',
     keywords: 'magnetic snap connectionRadius isValidConnection bezier smoothstep step straight animateMotion pulse handle',
+  },
+  {
+    title: 'Neural Flow — High-Scale Performance (5,000+ Nodes)',
+    category: 'Guide',
+    description: 'Quadtree spatial index, viewport virtualization/culling, automatic zoom Level-of-Detail (LOD), and hybrid HTML5 Canvas edge layer.',
+    href: '/flow/performance',
+    keywords: 'performance 5000 nodes quadtree spatial index virtualization culling lod level of detail canvas edges benchmark',
   },
   {
     title: 'Neural Flow — API Reference & Core Math',

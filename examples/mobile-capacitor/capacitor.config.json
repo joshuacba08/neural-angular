@@ -1,0 +1,12 @@
+{
+  "appId": "dev.neuralangular.mobile",
+  "appName": "Neural Mobile",
+  "webDir": "../../dist/examples/mobile-capacitor/browser",
+  "backgroundColor": "#06060e",
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

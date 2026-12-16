@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "paths": {
+      "@neural/angular-ui": [
+        "packages/ui/dist/types/neuralangular-angular-ui.d.ts"
+      ]
+    }
+  }
+}

@@ -1,7 +1,6 @@
 import { join, relative } from 'node:path';
 import ts from 'typescript';
 
-const PACKAGE_NAME = '@neuralangular/angular-ui';
 const LIFECYCLE_OR_FORMS = new Set([
   'constructor',
   'ngOnInit',
@@ -20,19 +19,25 @@ const LIFECYCLE_OR_FORMS = new Set([
   'registerOnValidatorChange',
 ]);
 
-/** Reads the public API of packages/ui from its TypeScript sources. */
-export function buildUiManifest(root) {
-  const uiRoot = join(root, 'packages/ui');
-  const configPath = join(uiRoot, 'tsconfig.lib.json');
+export const buildUiManifest = (root) =>
+  buildManifest(root, 'packages/ui', '@neuralangular/angular-ui');
+
+export const buildFlowManifest = (root) =>
+  buildManifest(root, 'packages/flow', '@neuralangular/angular-flow');
+
+/** Reads the public API of a package from its TypeScript sources. */
+function buildManifest(root, folder, packageName) {
+  const packageRoot = join(root, folder);
+  const configPath = join(packageRoot, 'tsconfig.lib.json');
   const config = ts.parseJsonConfigFileContent(
     ts.readConfigFile(configPath, ts.sys.readFile).config,
     ts.sys,
-    uiRoot,
+    packageRoot,
   );
-  const entry = join(uiRoot, 'src/index.ts');
+  const entry = join(packageRoot, 'src/index.ts');
   const program = ts.createProgram([entry], { ...config.options, noEmit: true });
   const checker = program.getTypeChecker();
-  const context = { checker, uiRoot, messages: englishMessages(program) };
+  const context = { checker, packageRoot, messages: englishMessages(program) };
 
   const declarations = [];
   const services = [];
@@ -100,7 +105,7 @@ export function buildUiManifest(root) {
   const byName = (a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
   return {
     schemaVersion: 1,
-    package: PACKAGE_NAME,
+    package: packageName,
     declarations: declarations.sort(byName),
     services: services.sort(byName),
     types: types.sort(byName),
@@ -415,8 +420,8 @@ function docsOf(node) {
   });
 }
 
-function sourceOf(node, { uiRoot }) {
-  return relative(uiRoot, node.getSourceFile().fileName).replaceAll('\\', '/');
+function sourceOf(node, { packageRoot }) {
+  return relative(packageRoot, node.getSourceFile().fileName).replaceAll('\\', '/');
 }
 
 function oneLine(text) {

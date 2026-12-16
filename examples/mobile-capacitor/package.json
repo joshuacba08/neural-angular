@@ -1,0 +1,17 @@
+{
+  "name": "@neural/example-mobile-capacitor",
+  "private": true,
+  "version": "0.0.0",
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/app": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/keyboard": "^9.0.0",
+    "@fontsource/jetbrains-mono": "^5.2.0",
+    "@fontsource/plus-jakarta-sans": "^5.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.0.0"
+  }
+}

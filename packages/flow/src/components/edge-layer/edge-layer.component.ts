@@ -86,15 +86,22 @@ import { NFlowStore } from '../../store/flow.store.js';
         }
       }
 
-      @for (item of store.resolvedEdges(); track item.edge.id) {
-        <g
-          class="nf-edge"
+      @if (!store.canvasEdgeLayer()) {
+        @for (item of store.resolvedEdges(); track item.edge.id) {
+          <g
+            class="nf-edge"
           [class.nf-edge--selected]="item.selected"
           [class.nf-edge--hovered]="item.hovered"
+          [class.nf-edge--exec-active]="!!item.execution?.active"
+          [class.nf-edge--diff-added]="item.diffStatus === 'added'"
+          [class.nf-edge--diff-modified]="item.diffStatus === 'modified'"
+          [class.nf-edge--diff-removed]="item.diffStatus === 'removed'"
           [class.nf-edge--animated]="
             item.animation === 'dash' || item.animation === 'both'
           "
           [attr.data-edge-id]="item.edge.id"
+          [attr.data-exec-status]="item.execution?.status ?? null"
+          [attr.data-diff-status]="item.diffStatus ?? null"
           [attr.aria-label]="item.edge.ariaLabel ?? item.edge.label ?? item.edge.id"
           (pointerdown)="onEdgePointerDown($event, item.edge)"
           (dblclick)="onEdgeDoubleClick($event, item.edge)"
@@ -226,6 +233,7 @@ import { NFlowStore } from '../../store/flow.store.js';
             </circle>
           }
         </g>
+        }
       }
 
       <!-- Proximity Auto-Connect Ghost Preview -->
@@ -288,29 +296,67 @@ import { NFlowStore } from '../../store/flow.store.js';
       }
     </svg>
 
-    <!-- Crisp HTML overlay for edge labels -->
-    <div class="nf-edge-labels" aria-hidden="false">
-      @for (item of store.resolvedEdges(); track item.edge.id) {
-        @if (item.edge.label) {
-          <button
-            type="button"
-            class="nf-edge-label"
-            [class.nf-edge-label--selected]="item.selected"
-            [style.transform]="
-              'translate(-50%, -50%) translate3d(' +
-              item.labelX +
-              'px, ' +
-              item.labelY +
-              'px, 0)'
-            "
-            data-nf-nodrag="true"
-            (pointerdown)="onEdgePointerDown($event, item.edge)"
-          >
-            {{ item.edge.label }}
-          </button>
+    <!-- Crisp HTML overlay for edge labels & execution payload badges (hidden in minimal LOD) -->
+    @if (store.lodLevel() !== 'minimal') {
+      <div class="nf-edge-labels" aria-hidden="false">
+        @for (item of store.resolvedEdges(); track item.edge.id) {
+          @if (
+            store.showExecutionTelemetry() &&
+            item.execution &&
+            (item.execution.payload !== undefined || item.execution.payloadLabel)
+          ) {
+            <button
+              type="button"
+              class="nf-edge-payload-chip"
+              [class.nf-edge-payload-chip--active]="!!item.execution.active"
+              [class.nf-edge-payload-chip--selected]="
+                store.inspectedTarget()?.kind === 'edge' &&
+                store.inspectedTarget()?.id === item.edge.id
+              "
+              [attr.data-status]="item.execution.status"
+              [style.transform]="
+                'translate(-50%, -50%) translate3d(' +
+                item.labelX +
+                'px, ' +
+                item.labelY +
+                'px, 0)'
+              "
+              data-nf-nodrag="true"
+              (pointerdown)="onPayloadChipClick($event, item.edge.id)"
+              title="Inspect transferred edge payload"
+            >
+              <span class="nf-edge-payload-chip__icon" aria-hidden="true">&#123;&#125;</span>
+              <span class="nf-edge-payload-chip__text">
+                {{
+                  item.execution.payloadLabel ||
+                  (item.execution.tokens ? item.execution.tokens + ' tok' : 'payload')
+                }}
+              </span>
+              @if (item.execution.latencyMs !== undefined) {
+                <span class="nf-edge-payload-chip__meta">{{ item.execution.latencyMs }}ms</span>
+              }
+            </button>
+          } @else if (item.edge.label) {
+            <button
+              type="button"
+              class="nf-edge-label"
+              [class.nf-edge-label--selected]="item.selected"
+              [style.transform]="
+                'translate(-50%, -50%) translate3d(' +
+                item.labelX +
+                'px, ' +
+                item.labelY +
+                'px, 0)'
+              "
+              data-nf-nodrag="true"
+              (pointerdown)="onEdgePointerDown($event, item.edge)"
+            >
+              {{ item.edge.label }}
+            </button>
+          }
         }
-      }
-    </div>
+      </div>
+    }
   `,
 })
 export class NFlowEdgeLayerComponent {
@@ -325,6 +371,11 @@ export class NFlowEdgeLayerComponent {
     index: number;
     el: Element;
   } | null = null;
+
+  protected onPayloadChipClick(event: PointerEvent, edgeId: string): void {
+    event.stopPropagation();
+    this.store.inspectEdge(edgeId);
+  }
 
   protected onEdgePointerDown(event: PointerEvent, edge: NFlowEdge): void {
     if (event.button !== 0) {

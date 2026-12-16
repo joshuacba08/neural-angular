@@ -11,8 +11,11 @@ import {
   NFlowBackgroundComponent,
   NFlowComponent,
   NFlowControlsComponent,
+  NFlowExecutionBarComponent,
   NFlowMiniMapComponent,
   NFlowPanelComponent,
+  NFlowPayloadInspectorComponent,
+  generateStressGraph,
   isSameConnection,
   type NFlowBackgroundVariant,
   type NFlowConnection,
@@ -21,9 +24,11 @@ import {
   type NFlowEdge,
   type NFlowEdgeAnimation,
   type NFlowEdgeType,
+  type NFlowExecutionEvent,
   type NFlowLayoutDirection,
   type NFlowNode,
   type NFlowNodeTypes,
+  type NFlowSnapshot,
 } from '@neural/angular-flow';
 import { NBadge, NButton, NIcon } from '@neural/angular-ui';
 
@@ -185,8 +190,10 @@ function createInitialEdges(): NFlowEdge[] {
     NFlowComponent,
     NFlowBackgroundComponent,
     NFlowControlsComponent,
+    NFlowExecutionBarComponent,
     NFlowMiniMapComponent,
     NFlowPanelComponent,
+    NFlowPayloadInspectorComponent,
     NBadge,
     NButton,
     NIcon,
@@ -212,7 +219,12 @@ export class FlowDemo {
   readonly snapToGrid = signal(false);
   readonly helperLines = signal(true);
   readonly proximityConnect = signal(true);
+  readonly onlyRenderVisible = signal(true);
+  readonly lodEnabled = signal(true);
+  readonly canvasEdgeLayer = signal(false);
+  readonly activePreset = signal<'workflow' | '500' | '1500' | '5000'>('workflow');
   readonly isSimulating = signal(false);
+  readonly diffActive = signal(false);
   readonly showSnapshot = signal(false);
   readonly dropMenu = signal<{
     event: NFlowConnectionDropEvent;
@@ -220,7 +232,36 @@ export class FlowDemo {
     y: number;
   } | null>(null);
   readonly lastEvent = signal(
-    'v0.2.0: colapsa el subflow, prueba el ruteo smart (A*), doble clic en un edge para waypoints o suelta un cable en el vacío.',
+    'v0.4.0: ejecuta "Run Trace" para probar telemetría en vivo, Time-Travel Replay, Payload Inspector y Visual Graph Diff.',
+  );
+
+  private baselineSnapshot: Pick<NFlowSnapshot, 'nodes' | 'edges'> = {
+    nodes: createInitialNodes(),
+    edges: createInitialEdges(),
+  };
+
+  readonly diffSummary = computed(
+    () => this.flowRef()?.graphDiff()?.summary ?? null,
+  );
+
+  readonly presets = [
+    { id: 'workflow', label: 'AI Workflow' },
+    { id: '500', label: '500 Nodes' },
+    { id: '1500', label: '1.5k Nodes' },
+    { id: '5000', label: '5k Nodes' },
+  ] as const;
+
+  readonly perfStats = computed(
+    () =>
+      this.flowRef()?.performanceStats() ?? {
+        totalNodes: this.nodes().length,
+        renderedNodes: this.nodes().length,
+        culledNodes: 0,
+        totalEdges: this.edges().length,
+        renderedEdges: this.edges().length,
+        lodLevel: 'full' as const,
+        edgeRenderer: this.canvasEdgeLayer() ? ('canvas' as const) : ('svg' as const),
+      },
   );
 
   readonly edgeTypes: readonly NFlowEdgeType[] = [
@@ -325,6 +366,56 @@ export class FlowDemo {
     this.proximityConnect.update((value) => !value);
   }
 
+  toggleCulling(): void {
+    this.onlyRenderVisible.update((value) => !value);
+  }
+
+  toggleLod(): void {
+    this.lodEnabled.update((value) => !value);
+  }
+
+  toggleCanvasEdges(): void {
+    this.canvasEdgeLayer.update((value) => !value);
+  }
+
+  loadPreset(preset: 'workflow' | '500' | '1500' | '5000'): void {
+    this.activePreset.set(preset);
+    this.dropMenu.set(null);
+    this.diffActive.set(false);
+    this.flowRef()?.clearExecution();
+    this.flowRef()?.clearGraphDiff();
+
+    if (preset === 'workflow') {
+      this.edgeType.set('smart');
+      this.animation.set('both');
+      this.canvasEdgeLayer.set(false);
+      const initialNodes = createInitialNodes();
+      const initialEdges = createInitialEdges();
+      this.baselineSnapshot = { nodes: initialNodes, edges: initialEdges };
+      this.nodes.set(initialNodes);
+      this.edges.set(initialEdges);
+      this.lastEvent.set('Cargado preset AI Workflow con subflow colapsable, ruteo smart y trazas v0.4.0.');
+      queueMicrotask(() => this.flowRef()?.fitView());
+      return;
+    }
+
+    const count = Number(preset);
+    const graph = generateStressGraph(count);
+    this.edgeType.set('bezier');
+    this.animation.set('none');
+    this.onlyRenderVisible.set(true);
+    this.lodEnabled.set(true);
+    this.canvasEdgeLayer.set(true);
+    this.nodes.set(graph.nodes);
+    this.edges.set(graph.edges);
+    this.lastEvent.set(
+      `Benchmark High-Scale: ${graph.nodes.length} nodos y ${graph.edges.length} edges cargados con Quadtree Culling + LOD + Canvas 2D.`,
+    );
+    queueMicrotask(() =>
+      this.flowRef()?.setViewport({ x: 40, y: 40, zoom: 0.72 }),
+    );
+  }
+
   groupSelected(): void {
     const group = this.flowRef()?.groupSelectedNodes({
       label: `Subflow #${this.addedCounter++}`,
@@ -410,29 +501,206 @@ export class FlowDemo {
     if (!flow || this.isSimulating()) {
       return;
     }
-    this.isSimulating.set(true);
-    const orderedIds = this.nodes().map((n) => n.id);
-    for (const id of orderedIds) {
-      flow.store.setNodeStatus(id, 'queued');
+    if (this.activePreset() !== 'workflow') {
+      this.loadPreset('workflow');
     }
-    this.lastEvent.set('Ejecutando simulación del workflow paso a paso...');
+
+    this.isSimulating.set(true);
+    flow.clearGraphDiff();
+    this.diffActive.set(false);
+
+    const runId = `run-${Date.now()}`;
+    flow.startExecutionTrace(runId, 'AI Pipeline Trace');
+
+    const now = Date.now();
+    const script: Omit<NFlowExecutionEvent, 'id' | 'timestamp'>[] = [
+      { kind: 'run-start', label: 'Pipeline triggered by user prompt' },
+      {
+        kind: 'node-status',
+        nodeId: 'trigger',
+        status: 'running',
+        label: 'User Prompt · parsing ingress',
+        inputPayload: { userId: 'u_92', prompt: 'Summarize Q4 latency regressions' },
+      },
+      {
+        kind: 'node-status',
+        nodeId: 'trigger',
+        status: 'success',
+        label: 'User Prompt · completed (14ms)',
+        latencyMs: 14,
+        tokens: 28,
+        outputPayload: { normalizedPrompt: 'Summarize Q4 latency regressions', locale: 'es-ES' },
+      },
+      {
+        kind: 'edge-transfer',
+        edgeId: 'e-trigger-router',
+        status: 'success',
+        label: 'Prompt payload → Intent Router',
+        payloadLabel: 'prompt (28t)',
+        tokens: 28,
+        latencyMs: 6,
+        payload: { normalizedPrompt: 'Summarize Q4 latency regressions', priority: 'high' },
+      },
+      {
+        kind: 'node-status',
+        nodeId: 'router',
+        status: 'running',
+        label: 'Intent Router · classifying branches',
+        inputPayload: { normalizedPrompt: 'Summarize Q4 latency regressions' },
+      },
+      {
+        kind: 'node-status',
+        nodeId: 'router',
+        status: 'success',
+        label: 'Intent Router · routed to RAG + Tool',
+        latencyMs: 52,
+        tokens: 146,
+        costUsd: 0.00022,
+        outputPayload: { branches: ['rag', 'tools'], confidence: 0.96 },
+      },
+      {
+        kind: 'edge-transfer',
+        edgeId: 'e-router-rag',
+        status: 'success',
+        label: 'Semantic query → Vector Retriever',
+        payloadLabel: 'topK: 8 chunks',
+        tokens: 64,
+        latencyMs: 11,
+        payload: { query: 'Q4 latency regressions p95', topK: 8, namespace: 'telemetry-v4' },
+      },
+      {
+        kind: 'edge-transfer',
+        edgeId: 'e-router-tool',
+        status: 'success',
+        label: 'Action request → API Tool Runner',
+        payloadLabel: 'metrics.query()',
+        tokens: 48,
+        latencyMs: 9,
+        payload: { fn: 'metrics.query', window: '90d', percentile: 'p95' },
+      },
+      {
+        kind: 'node-status',
+        nodeId: 'rag-node',
+        status: 'running',
+        label: 'Vector Retriever · searching embeddings',
+      },
+      {
+        kind: 'node-status',
+        nodeId: 'tool-node',
+        status: 'running',
+        label: 'API Tool Runner · fetching metrics',
+      },
+      {
+        kind: 'node-status',
+        nodeId: 'rag-node',
+        status: 'success',
+        label: 'Vector Retriever · 8 chunks retrieved',
+        latencyMs: 118,
+        tokens: 890,
+        costUsd: 0.00045,
+        outputPayload: { matches: 8, topScore: 0.93, sources: ['postmortem-q4.md', 'edge-cache.md'] },
+      },
+      {
+        kind: 'node-status',
+        nodeId: 'tool-node',
+        status: 'success',
+        label: 'API Tool Runner · p95 delta computed',
+        latencyMs: 215,
+        tokens: 312,
+        costUsd: 0.00018,
+        outputPayload: { p95BeforeMs: 142, p95AfterMs: 198, regressionPct: '+39.4%' },
+      },
+      {
+        kind: 'edge-transfer',
+        edgeId: 'e-rag-synth',
+        status: 'success',
+        label: 'Context chunks → Synthesizer',
+        payloadLabel: '8 chunks (890t)',
+        tokens: 890,
+        latencyMs: 14,
+        payload: { chunks: 8, citations: ['postmortem-q4.md', 'edge-cache.md'] },
+      },
+      {
+        kind: 'edge-transfer',
+        edgeId: 'e-tool-synth',
+        status: 'success',
+        label: 'Metrics result → Synthesizer',
+        payloadLabel: 'p95: +39.4%',
+        tokens: 312,
+        latencyMs: 8,
+        payload: { p95BeforeMs: 142, p95AfterMs: 198, delta: '+56ms' },
+      },
+      {
+        kind: 'node-status',
+        nodeId: 'synth',
+        status: 'running',
+        label: 'Response Synthesizer · streaming answer',
+      },
+      {
+        kind: 'node-status',
+        nodeId: 'synth',
+        status: 'success',
+        label: 'Response Synthesizer · verified output',
+        latencyMs: 320,
+        tokens: 1420,
+        costUsd: 0.00215,
+        outputPayload: {
+          summary: 'Q4 p95 latency rose +39.4% (+56ms) due to cold edge cache misses.',
+          grounded: true,
+          citations: 2,
+        },
+      },
+      {
+        kind: 'run-complete',
+        status: 'success',
+        label: 'Pipeline completed · scrub timeline to replay',
+      },
+    ];
+
+    this.lastEvent.set(
+      'Ejecutando traza AI paso a paso... Haz clic en cualquier badge de nodo o edge para abrir el Payload Inspector.',
+    );
 
     const timers: ReturnType<typeof setTimeout>[] = [];
-    orderedIds.forEach((id, idx) => {
-      const startTimer = setTimeout(() => {
-        flow.store.setNodeStatus(id, 'running');
-      }, idx * 550);
-      const doneTimer = setTimeout(() => {
-        flow.store.setNodeStatus(id, 'success');
-        if (idx === orderedIds.length - 1) {
+    script.forEach((step, idx) => {
+      const timer = setTimeout(() => {
+        flow.recordExecutionEvent({
+          ...step,
+          id: `${runId}-evt-${idx}`,
+          timestamp: now + idx * 240,
+        });
+        if (idx === script.length - 1) {
           this.isSimulating.set(false);
-          this.lastEvent.set('Simulación completada: todos los nodos ejecutados con éxito.');
+          this.lastEvent.set(
+            'Traza completada: usa la barra inferior para Time-Travel Replay o haz clic en un edge {} para inspeccionar su payload.',
+          );
         }
-      }, idx * 550 + 480);
-      timers.push(startTimer, doneTimer);
+      }, idx * 220);
+      timers.push(timer);
     });
 
     this.destroyRef.onDestroy(() => timers.forEach((t) => clearTimeout(t)));
+  }
+
+  toggleVisualDiff(): void {
+    const flow = this.flowRef();
+    if (!flow) {
+      return;
+    }
+    if (this.diffActive()) {
+      flow.clearGraphDiff();
+      this.diffActive.set(false);
+      this.lastEvent.set('Visual Graph Diff desactivado.');
+      return;
+    }
+    const diff = flow.compareWithSnapshot(this.baselineSnapshot);
+    this.diffActive.set(true);
+    const s = diff.summary;
+    this.lastEvent.set(
+      s.hasChanges
+        ? `Visual Diff activo: +${s.addedNodes} nodos, ~${s.modifiedNodes} modificados, -${s.removedNodes} eliminados, +${s.addedEdges} edges.`
+        : 'Visual Diff activo: sin cambios respecto al snapshot base (mueve o añade un nodo y vuelve a comparar).',
+    );
   }
 
   addAgentNode(): void {
@@ -463,8 +731,14 @@ export class FlowDemo {
   }
 
   resetFlow(): void {
-    this.nodes.set(createInitialNodes());
-    this.edges.set(createInitialEdges());
+    const initialNodes = createInitialNodes();
+    const initialEdges = createInitialEdges();
+    this.baselineSnapshot = { nodes: initialNodes, edges: initialEdges };
+    this.nodes.set(initialNodes);
+    this.edges.set(initialEdges);
+    this.diffActive.set(false);
+    this.flowRef()?.clearExecution();
+    this.flowRef()?.clearGraphDiff();
     this.lastEvent.set('Flujo restablecido a la plantilla inicial.');
     queueMicrotask(() => this.flowRef()?.fitView());
   }

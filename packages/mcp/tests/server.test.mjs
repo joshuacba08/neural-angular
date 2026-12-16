@@ -1,0 +1,216 @@
+// Talks to the server over stdio with a real MCP client. NEURAL_MCP_BIN can
+// point to an installed copy of the server.
+import { Client } from '@modelcontextprotocol/client';
+import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const bin =
+  process.env.NEURAL_MCP_BIN ??
+  fileURLToPath(new URL('../dist/bin.js', import.meta.url));
+const project = mkdtempSync(join(tmpdir(), 'neural-mcp-'));
+const uiFolder = join(project, 'node_modules/@neuralangular/angular-ui');
+let client;
+
+before(async () => {
+  writeFileSync(join(project, 'package.json'), '{}');
+  client = await connect();
+});
+
+after(async () => {
+  await client?.close();
+  rmSync(project, { recursive: true, force: true });
+});
+
+test('offers read-only tools with descriptions', async () => {
+  const { tools } = await client.listTools();
+  assert.deepEqual(tools.map(({ name }) => name).sort(), [
+    'get_api',
+    'get_project_context',
+    'get_recipe',
+    'search',
+    'validate_flow',
+    'validate_usage',
+  ]);
+  for (const tool of tools) {
+    assert.ok(tool.description);
+    assert.equal(tool.annotations?.readOnlyHint, true);
+  }
+  assert.match(client.getInstructions() ?? '', /get_project_context/);
+});
+
+test('finds components by what they do', async () => {
+  const firstNames = async (query) =>
+    [...(await call('search', { query })).matchAll(/^- (\S+)/gm)].map(
+      ([, name]) => name,
+    );
+  assert.ok((await firstNames('file upload')).includes('NDropzone'));
+  assert.ok((await firstNames('streaming chat')).includes('streaming-chat'));
+  assert.ok(
+    (await firstNames('flow minimap')).includes('NFlowMiniMapComponent'),
+  );
+  assert.equal((await firstNames('NTable'))[0], 'NTable');
+  assert.match(await call('search', { query: 'zzzz' }), /Nothing matches/);
+});
+
+test('describes components, services, types and functions', async () => {
+  const button = await call('get_api', { names: ['n-button'] });
+  assert.match(
+    button,
+    /import \{ NButton \} from '@neuralangular\/angular-ui'/,
+  );
+  assert.match(button, /- variant: 'primary'/);
+  const table = await call('get_api', { names: ['NTable'] });
+  assert.match(table, /\[\(selection\)\]/);
+  assert.match(table, /interface NTableColumn/);
+  assert.match(
+    await call('get_api', { names: ['NFlowNode'] }),
+    /import \{ type NFlowNode \}/,
+  );
+  assert.match(
+    await call('get_api', { names: ['provideNeuralTheme'] }),
+    /provideNeuralTheme\(/,
+  );
+  const unknown = await client.callTool({
+    name: 'get_api',
+    arguments: { names: ['NFilesCard'] },
+  });
+  assert.equal(unknown.isError, true);
+  assert.match(unknown.content[0].text, /NFileCard/);
+});
+
+test('gives recipes that pass its own checks', async () => {
+  const ids = [...(await call('get_recipe', {})).matchAll(/^- ([\w-]+):/gm)];
+  assert.equal(ids.length, 4);
+  for (const [, id] of ids) {
+    const recipe = await call('get_recipe', { id });
+    const code = /```ts\n([\s\S]*?)\n```/.exec(recipe)?.[1];
+    assert.ok(code, id);
+    const report = await call('validate_usage', { code });
+    assert.match(report, /No problems found/, `${id}: ${report}`);
+    assert.match(report, /Templates checked: 1/);
+  }
+});
+
+test('checks graphs', async () => {
+  const node = { id: 'a', position: { x: 0, y: 0 }, data: {} };
+  assert.match(
+    await call('validate_flow', { nodes: [node], edges: [] }),
+    /No problems found/,
+  );
+  assert.match(
+    await call('validate_flow', {
+      nodes: [node],
+      edges: [{ id: '1', source: 'a', target: 'b' }],
+    }),
+    /Error: Edge "1" has the target "b"/,
+  );
+});
+
+test('uses the manifest of the installed package', async () => {
+  assert.match(
+    await call('get_project_context', {}),
+    /angular-ui .* \(bundled with this server\)\. The package is not installed/,
+  );
+  mkdirSync(join(uiFolder, 'ai'), { recursive: true });
+  writeFileSync(
+    join(uiFolder, 'package.json'),
+    JSON.stringify({ name: '@neuralangular/angular-ui', version: '9.9.9' }),
+  );
+  assert.match(
+    await call('get_project_context', {}),
+    /The project has 9\.9\.9, which has no readable manifest/,
+  );
+  writeFileSync(
+    join(uiFolder, 'ai/manifest.json'),
+    JSON.stringify({
+      schemaVersion: 1,
+      package: '@neuralangular/angular-ui',
+      declarations: [
+        {
+          name: 'NFuture',
+          kind: 'component',
+          selector: 'n-future',
+          source: '',
+          inputs: [],
+          outputs: [],
+        },
+      ],
+      services: [],
+      types: [],
+      symbols: [],
+    }),
+  );
+  const api = await call('get_api', { names: ['n-future'] });
+  assert.match(api, /# NFuture/);
+  assert.match(api, /9\.9\.9 \(installed in this project\)/);
+  rmSync(uiFolder, { recursive: true });
+});
+
+test('reads styles and providers of the project', async () => {
+  mkdirSync(join(project, 'src'), { recursive: true });
+  writeFileSync(
+    join(project, 'src/styles.css'),
+    `@import '@neuralangular/angular-ui/styles';`,
+  );
+  writeFileSync(
+    join(project, 'src/app.config.ts'),
+    'export const appConfig = { providers: [provideNeuralTheme()] };',
+  );
+  const context = await call('get_project_context', {});
+  assert.match(context, /Styles: loaded in src\/styles\.css/);
+  assert.match(context, /provideNeuralTheme\(\): in src\/app\.config\.ts/);
+  assert.match(context, /provideNeuralIcons\(\): not found/);
+});
+
+test('limits the domains', async () => {
+  const uiOnly = await connect('--domains', 'ui');
+  try {
+    const { tools } = await uiOnly.listTools();
+    assert.ok(!tools.some(({ name }) => name === 'validate_flow'));
+    const recipes = await uiOnly.callTool({
+      name: 'get_recipe',
+      arguments: {},
+    });
+    assert.doesNotMatch(recipes.content[0].text, /workflow-editor/);
+  } finally {
+    await uiOnly.close();
+  }
+});
+
+test('explains wrong options', () => {
+  for (const args of [
+    ['--domains', 'nothing'],
+    ['--project', join(project, 'missing')],
+    ['--unknown'],
+  ]) {
+    const result = spawnSync(process.execPath, [bin, ...args], {
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Usage: neural-mcp/);
+    assert.equal(result.stdout, '');
+  }
+});
+
+async function connect(...args) {
+  const connected = new Client({ name: 'neural-mcp-tests', version: '1.0.0' });
+  await connected.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: [bin, '--project', project, ...args],
+    }),
+  );
+  return connected;
+}
+
+async function call(name, args) {
+  const result = await client.callTool({ name, arguments: args });
+  assert.ok(!result.isError, result.content[0]?.text);
+  return result.content[0].text;
+}

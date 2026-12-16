@@ -57,6 +57,13 @@ for (const symbol of [
   'getSmartPath',
   'getWaypointPath',
   'findProximityConnection',
+  'NFlowQuadtree',
+  'buildNodeSpatialIndex',
+  'buildHandleSpatialIndex',
+  'getVisibleFlowRect',
+  'resolveLodLevel',
+  'queryVisibleNodeIds',
+  'generateStressGraph',
 ]) {
   assert.equal(
     typeof core[symbol],
@@ -81,6 +88,7 @@ for (const symbol of [
   'NFlowPanelComponent',
   'NFlowNodeResizerComponent',
   'NFlowNodeToolbarComponent',
+  'NFlowCanvasEdgeLayerComponent',
   'NFlowNodeTemplateDirective',
   'NFlowStore',
   'N_FLOW_NODE_CONTEXT',
@@ -636,7 +644,198 @@ for (const symbol of [
   store.ungroupNode(createdGroup.id);
   assert.equal(store.nodesById().get('r1').parentId, undefined);
 
+  // 10. v0.3.0: High-Scale 5,000-Node Quadtree, Viewport Culling, LOD & Telemetry
+  const stress5k = core.generateStressGraph(5000);
+  assert.equal(stress5k.nodes.length, 5000);
+  assert.ok(stress5k.edges.length > 5000);
+
+  const abs5k = core.resolveAbsolutePositions(stress5k.nodes);
+  const quad5k = core.buildNodeSpatialIndex(stress5k.nodes, abs5k);
+  const queryBox = { x: 0, y: 0, width: 1200, height: 800 };
+  const quadHits = new Set(quad5k.queryRect(queryBox).map((h) => h.id));
+  const bruteHits = new Set(
+    stress5k.nodes
+      .filter((n) =>
+        core.rectsIntersect(queryBox, {
+          x: n.position.x,
+          y: n.position.y,
+          width: n.width,
+          height: n.height,
+        }),
+      )
+      .map((n) => n.id),
+  );
+  assert.deepEqual(quadHits, bruteHits, 'Quadtree queryRect must match brute-force exact hits on 5,000 nodes.');
+  assert.ok(quadHits.size > 0 && quadHits.size < 100);
+
+  // LOD resolution tiers
+  assert.equal(core.resolveLodLevel(1.0), 'full');
+  assert.equal(core.resolveLodLevel(0.42), 'simplified');
+  assert.equal(core.resolveLodLevel(0.2), 'minimal');
+
+  // NFlowStore viewport culling & telemetry on 1,200 nodes
+  const stress1k = core.generateStressGraph(1200);
+  store.setNodes(stress1k.nodes);
+  store.setEdges(stress1k.edges);
+  store.containerSize.set({ width: 1280, height: 720 });
+  store.setViewport({ x: 0, y: 0, zoom: 1 });
+  store.onlyRenderVisibleElements.set(true);
+  store.viewportOverscan.set(200);
+  store.lodEnabled.set(true);
+  store.canvasEdgeLayer.set(true);
+
+  const statsFull = store.performanceStats();
+  assert.equal(statsFull.totalNodes, 1200);
+  assert.ok(statsFull.renderedNodes > 0 && statsFull.renderedNodes < 120);
+  assert.ok(statsFull.culledNodes > 1050, 'Expected >1,050 nodes culled outside viewport.');
+  assert.equal(statsFull.lodLevel, 'full');
+  assert.equal(statsFull.edgeRenderer, 'canvas');
+
+  // Zoom out triggers automatic LOD transitions
+  store.setViewport({ x: 0, y: 0, zoom: 0.4 });
+  assert.equal(store.lodLevel(), 'simplified');
+  store.setViewport({ x: 0, y: 0, zoom: 0.2 });
+  assert.equal(store.lodLevel(), 'minimal');
+
   injector.destroy();
 }
 
-console.log('Neural Flow v0.2.0 package tests passed (subflows, collapsible groups, A* smart routing, waypoints, proximity, drop-to-add, undo/redo, helper lines, DAG layout, SSR import).');
+// ============================================================================
+// 11. v0.4.0 Execution Trace, Time-Travel Replay, Payload Inspector & Diff
+// ============================================================================
+{
+  const {
+    createExecutionTrace,
+    appendExecutionEvent,
+    reconstructExecutionStateAt,
+    summarizeExecutionState,
+    diffWorkflowGraphs,
+  } = core;
+
+  let trace = createExecutionTrace('run-test', 'Unit Test Run', 1000);
+  trace = appendExecutionEvent(trace, {
+    id: 'e0',
+    timestamp: 1000,
+    kind: 'run-start',
+    label: 'Start',
+  });
+  trace = appendExecutionEvent(trace, {
+    id: 'e1',
+    timestamp: 1050,
+    kind: 'node-status',
+    nodeId: 'n1',
+    status: 'running',
+  });
+  trace = appendExecutionEvent(trace, {
+    id: 'e2',
+    timestamp: 1120,
+    kind: 'node-status',
+    nodeId: 'n1',
+    status: 'success',
+    latencyMs: 70,
+    tokens: 150,
+    costUsd: 0.001,
+    outputPayload: { ok: true, count: 3 },
+  });
+  trace = appendExecutionEvent(trace, {
+    id: 'e3',
+    timestamp: 1140,
+    kind: 'edge-transfer',
+    edgeId: 'e-1-2',
+    status: 'success',
+    tokens: 150,
+    latencyMs: 12,
+    payload: { items: ['a', 'b', 'c'] },
+  });
+  trace = appendExecutionEvent(trace, {
+    id: 'e4',
+    timestamp: 1250,
+    kind: 'run-complete',
+    status: 'success',
+  });
+
+  // Time-travel at step 1: n1 is running, edge not transferred yet
+  const at1 = reconstructExecutionStateAt(trace, 1);
+  assert.equal(at1.nodeTelemetry['n1'].status, 'running');
+  assert.equal(at1.edgeTelemetry['e-1-2'], undefined);
+
+  // Time-travel at step 3: edge transfer is actively pulsing with byte count
+  const at3 = reconstructExecutionStateAt(trace, 3);
+  assert.equal(at3.nodeTelemetry['n1'].status, 'success');
+  assert.equal(at3.edgeTelemetry['e-1-2'].active, true);
+  assert.ok((at3.edgeTelemetry['e-1-2'].bytes ?? 0) > 10);
+
+  // Time-travel at final step 4: run completed, active pulse cleared
+  const at4 = reconstructExecutionStateAt(trace, 4);
+  assert.equal(at4.status, 'success');
+  assert.equal(at4.edgeTelemetry['e-1-2'].active, false);
+
+  const summary = summarizeExecutionState(at4);
+  assert.equal(summary.succeeded, 1);
+  assert.equal(summary.totalLatencyMs, 70);
+  assert.equal(summary.totalTokens, 150);
+  assert.equal(summary.edgeTransfers, 1);
+
+  // Visual Graph Diff
+  const baseSnap = {
+    nodes: [
+      { id: 'a', position: { x: 0, y: 0 }, data: { label: 'A' } },
+      { id: 'b', position: { x: 200, y: 0 }, data: { label: 'B' } },
+      { id: 'c', position: { x: 400, y: 0 }, data: { label: 'C' } },
+    ],
+    edges: [{ id: 'e-ab', source: 'a', target: 'b' }],
+  };
+  const nextSnap = {
+    nodes: [
+      { id: 'a', position: { x: 0, y: 0 }, data: { label: 'A' } },
+      { id: 'b', position: { x: 260, y: 0 }, data: { label: 'B v2' } },
+      { id: 'd', position: { x: 500, y: 100 }, data: { label: 'D' } },
+    ],
+    edges: [
+      { id: 'e-ab', source: 'a', target: 'b', label: 'updated' },
+      { id: 'e-bd', source: 'b', target: 'd' },
+    ],
+  };
+
+  const diff = diffWorkflowGraphs(baseSnap, nextSnap);
+  assert.equal(diff.summary.unchangedNodes, 1);
+  assert.equal(diff.summary.modifiedNodes, 1);
+  assert.equal(diff.summary.addedNodes, 1);
+  assert.equal(diff.summary.removedNodes, 1);
+  assert.equal(diff.summary.modifiedEdges, 1);
+  assert.equal(diff.summary.addedEdges, 1);
+  assert.ok(diff.nodes['b'].changedFields.includes('position'));
+  assert.ok(diff.nodes['b'].changedFields.includes('data'));
+  assert.equal(diff.nodes['c'].status, 'removed');
+  assert.equal(diff.nodes['d'].status, 'added');
+
+  // NFlowStore integration + SSR component export check
+  assert.ok(flow.NFlowExecutionBarComponent);
+  assert.ok(flow.NFlowPayloadInspectorComponent);
+
+  const injector = createEnvironmentInjector([flow.NFlowStore]);
+  const store = injector.get(flow.NFlowStore);
+  store.setNodes(nextSnap.nodes);
+  store.setEdges(nextSnap.edges);
+
+  store.loadExecutionTrace(trace, 3);
+  assert.equal(store.isReplaying(), true);
+  assert.equal(store.replayStepIndex(), 3);
+  assert.equal(store.executionSummary().totalTokens, 150);
+
+  store.inspectEdge('e-1-2');
+  assert.deepEqual(store.inspectedTarget(), { kind: 'edge', id: 'e-1-2' });
+
+  const storeDiff = store.compareWithSnapshot(baseSnap);
+  assert.equal(storeDiff.summary.addedNodes, 1);
+  assert.equal(store.getNodeDiff('d')?.status, 'added');
+
+  store.clearExecution();
+  store.clearGraphDiff();
+  assert.equal(store.hasExecutionData(), false);
+  assert.equal(store.graphDiff(), null);
+
+  injector.destroy();
+}
+
+console.log('Neural Flow v0.4.0 package tests passed (Execution telemetry, Time-Travel Replay, Payload Inspector, Visual Graph Diff, 5k-node Quadtree, culling, LOD, Canvas edges, subflows, A* routing).');

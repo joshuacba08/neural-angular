@@ -3,11 +3,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
-import { buildUiManifest } from './lib/ui-manifest-builder.mjs';
-import {
-  declarationsUsedBy,
-  validateTemplate,
-} from './lib/ui-usage-validator.mjs';
+// Node runs these files directly by removing their types.
+import { validateTemplate } from '../../packages/mcp/src/validate-template.ts';
+import { validateUsage } from '../../packages/mcp/src/validate-usage.ts';
+import { buildUiManifest } from './lib/api-manifest-builder.mjs';
 
 const root = process.cwd();
 const manifest = buildUiManifest(root);
@@ -79,7 +78,8 @@ function checkEntry(file, source, entry, slug, symbol) {
     ) {
       snippetCount += 1;
       const { line } = source.getLineAndCharacterOfPosition(node.getStart());
-      for (const problem of checkSnippet(node.initializer.text)) {
+      for (const problem of validateUsage(node.initializer.text, [manifest])
+        .problems) {
         failures.push(
           `${slug} (${file}:${line + 1}, ${node.name.getText()}): ${problem}`,
         );
@@ -107,7 +107,7 @@ function checkProse(text) {
   for (const [tag] of text.matchAll(/<n-[\w-]+(?:\s[^<>]*)?>/g)) {
     const markup = tag.replaceAll('...', '').replaceAll('…', '').replace(/\/?>$/, '/>');
     problems.push(
-      ...validateTemplate(markup, manifest).filter(
+      ...validateTemplate(markup, [manifest]).filter(
         (problem) =>
           // A sentence may name an input without its value.
           !/needs the required input|Empty expressions/.test(problem),
@@ -120,45 +120,6 @@ function checkProse(text) {
     }
   }
   return problems;
-}
-
-function checkSnippet(code) {
-  const problems = [];
-  const imported = new Set();
-  const importPattern =
-    /import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+'@neuralangular\/angular-ui';?/g;
-  for (const [, names] of code.matchAll(importPattern)) {
-    for (const name of names.split(',').map((part) => part.trim().replace(/^type\s+/, ''))) {
-      if (!name) continue;
-      imported.add(name);
-      if (!exportedNames.has(name)) {
-        problems.push(`the package does not export ${name}.`);
-      }
-    }
-  }
-  for (const template of templatesOf(code)) {
-    problems.push(...validateTemplate(template, manifest));
-    if (imported.size === 0) continue;
-    for (const name of declarationsUsedBy(template, manifest)) {
-      if (!imported.has(name)) problems.push(`${name} is used but not imported.`);
-    }
-  }
-  return [...new Set(problems)];
-}
-
-/** The inline templates of a TypeScript example, or the markup after imports. */
-function templatesOf(code) {
-  const inline = [...code.matchAll(/template:\s*(?:`([^`]*)`|'([^']*)')/g)];
-  if (inline.length > 0) return inline.map((match) => match[1] ?? match[2]);
-  const lines = code.split('\n');
-  const start = lines.findIndex((line) => /^\s*(<|@(if|for|switch|defer)\b)/.test(line));
-  if (start === -1) return [];
-  const length = lines
-    .slice(start)
-    .findIndex((line) => /^(\/\/|this\.|const |let |export |class |@Component)/.test(line));
-  return [
-    lines.slice(start, length === -1 ? undefined : start + length).join('\n'),
-  ];
 }
 
 function property(object, name) {

@@ -20,6 +20,7 @@ const uiPkg = readWorkspacePackage('../../packages/ui/package.json');
 const ssrPkg = readWorkspacePackage('../../packages/ssr/package.json');
 const adaptersPkg = readWorkspacePackage('../../packages/adapters/package.json');
 const flowPkg = readWorkspacePackage('../../packages/flow/package.json');
+const mcpPkg = readWorkspacePackage('../../packages/mcp/package.json');
 
 const uiIndexContent = readFileSync(
   resolve(process.cwd(), '../../packages/ui/src/index.ts'),
@@ -94,6 +95,11 @@ export const ecosystemMeta = {
     nodeRange: flowPkg.engines?.node ?? '>=20',
     entryPoints: flowEntryPoints,
     entryPointCount: flowEntryPoints.length,
+  },
+  mcp: {
+    name: mcpPkg.name,
+    version: mcpPkg.version,
+    nodeRange: mcpPkg.engines?.node ?? '>=22.12.0',
   },
 };
 

@@ -1,0 +1,49 @@
+[
+  {
+    "id": "streaming-chat",
+    "title": "Chat with streamed answers",
+    "description": "Conversation with a prompt field that shows the answer of an AI model while it is written, with a stop button and an error message.",
+    "domains": ["ui"],
+    "file": "streaming-chat.ts",
+    "setup": [
+      "Global stylesheet: @import '@neuralangular/angular-ui/styles';",
+      "App config providers: provideNeuralTheme() and provideNeuralIcons().",
+      "Server: a POST /api/chat route that calls the model and streams plain text. Keep the model key on the server."
+    ]
+  },
+  {
+    "id": "agent-run",
+    "title": "Progress of an agent run",
+    "description": "Steps and tool calls of an AI agent with their status, progress and errors.",
+    "domains": ["ui"],
+    "file": "agent-run.ts",
+    "setup": [
+      "Global stylesheet: @import '@neuralangular/angular-ui/styles';",
+      "App config providers: provideNeuralTheme() and provideNeuralIcons().",
+      "Pass the steps of your backend in the steps input, and update them as events arrive."
+    ]
+  },
+  {
+    "id": "data-table",
+    "title": "Data table with custom cells",
+    "description": "Typed table with sorting, text filter, pages, selection of several rows and a status badge in a cell.",
+    "domains": ["ui"],
+    "file": "data-table.ts",
+    "setup": [
+      "Global stylesheet: @import '@neuralangular/angular-ui/styles';",
+      "App config providers: provideNeuralTheme() and provideNeuralIcons()."
+    ]
+  },
+  {
+    "id": "workflow-editor",
+    "title": "Editor of AI workflows",
+    "description": "Canvas where users connect and move nodes, with a custom agent node that has two outputs, undo, zoom and a minimap.",
+    "domains": ["flow"],
+    "file": "workflow-editor.ts",
+    "setup": [
+      "Global stylesheet: @import '@neuralangular/angular-flow/styles';",
+      "When @neuralangular/angular-ui is also installed, import its styles first so that the canvas uses its theme.",
+      "Check generated graphs with validate_flow."
+    ]
+  }
+]

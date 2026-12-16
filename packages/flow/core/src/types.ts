@@ -47,7 +47,139 @@ export type NFlowExecutionStatus =
   | 'queued'
   | 'running'
   | 'success'
-  | 'error';
+  | 'error'
+  | 'skipped';
+
+export interface NFlowNodeExecutionTelemetry {
+  nodeId: string;
+  status: NFlowExecutionStatus;
+  startedAt?: number;
+  finishedAt?: number;
+  latencyMs?: number;
+  tokens?: number;
+  promptTokens?: number;
+  completionTokens?: number;
+  costUsd?: number;
+  progress?: number;
+  inputPayload?: unknown;
+  outputPayload?: unknown;
+  error?: string;
+  model?: string;
+  metadata?: Record<string, unknown>;
+}
+
+export interface NFlowEdgeExecutionTelemetry {
+  edgeId: string;
+  status: NFlowExecutionStatus;
+  /** True while a payload pulse is actively traversing this edge. */
+  active?: boolean;
+  payload?: unknown;
+  payloadLabel?: string;
+  tokens?: number;
+  bytes?: number;
+  latencyMs?: number;
+  transferredAt?: number;
+  transferCount?: number;
+}
+
+export type NFlowExecutionEventKind =
+  | 'run-start'
+  | 'node-status'
+  | 'edge-transfer'
+  | 'run-complete'
+  | 'run-error';
+
+export interface NFlowExecutionEvent {
+  id: string;
+  timestamp: number;
+  kind: NFlowExecutionEventKind;
+  label?: string;
+  nodeId?: string;
+  edgeId?: string;
+  status?: NFlowExecutionStatus;
+  latencyMs?: number;
+  tokens?: number;
+  promptTokens?: number;
+  completionTokens?: number;
+  costUsd?: number;
+  progress?: number;
+  inputPayload?: unknown;
+  outputPayload?: unknown;
+  payload?: unknown;
+  payloadLabel?: string;
+  model?: string;
+  error?: string;
+}
+
+export interface NFlowExecutionTrace {
+  runId: string;
+  name?: string;
+  startedAt: number;
+  finishedAt?: number;
+  status: NFlowExecutionStatus;
+  events: NFlowExecutionEvent[];
+}
+
+export interface NFlowExecutionState {
+  runId: string | null;
+  status: NFlowExecutionStatus;
+  nodeTelemetry: Record<string, NFlowNodeExecutionTelemetry>;
+  edgeTelemetry: Record<string, NFlowEdgeExecutionTelemetry>;
+  stepIndex: number;
+  totalSteps: number;
+  activeEvent: NFlowExecutionEvent | null;
+}
+
+export interface NFlowExecutionSummary {
+  totalNodes: number;
+  succeeded: number;
+  running: number;
+  errored: number;
+  queued: number;
+  skipped: number;
+  totalLatencyMs: number;
+  totalTokens: number;
+  totalCostUsd: number;
+  edgeTransfers: number;
+}
+
+export type NFlowDiffStatus = 'added' | 'removed' | 'modified' | 'unchanged';
+
+export interface NFlowNodeDiff {
+  id: string;
+  status: NFlowDiffStatus;
+  changedFields: string[];
+  before?: NFlowNode;
+  after?: NFlowNode;
+}
+
+export interface NFlowEdgeDiff {
+  id: string;
+  status: NFlowDiffStatus;
+  changedFields: string[];
+  before?: NFlowEdge;
+  after?: NFlowEdge;
+}
+
+export interface NFlowGraphDiffSummary {
+  addedNodes: number;
+  removedNodes: number;
+  modifiedNodes: number;
+  unchangedNodes: number;
+  addedEdges: number;
+  removedEdges: number;
+  modifiedEdges: number;
+  unchangedEdges: number;
+  hasChanges: boolean;
+}
+
+export interface NFlowGraphDiff {
+  nodes: Record<string, NFlowNodeDiff>;
+  edges: Record<string, NFlowEdgeDiff>;
+  removedNodeItems: NFlowNode[];
+  removedEdgeItems: NFlowEdge[];
+  summary: NFlowGraphDiffSummary;
+}
 
 export interface NFlowHandleBounds {
   id: string | null;
@@ -188,6 +320,25 @@ export interface NFlowProximityCandidate {
   sourcePosition: NFlowPosition;
   targetPosition: NFlowPosition;
   distance: number;
+}
+
+export type NFlowLodLevel = 'full' | 'simplified' | 'minimal';
+
+export interface NFlowLodThresholds {
+  /** Zoom level below which nodes switch from `'full'` to `'simplified'`. Default: 0.55 */
+  simplified: number;
+  /** Zoom level below which nodes switch from `'simplified'` to `'minimal'`. Default: 0.28 */
+  minimal: number;
+}
+
+export interface NFlowPerformanceStats {
+  totalNodes: number;
+  renderedNodes: number;
+  culledNodes: number;
+  totalEdges: number;
+  renderedEdges: number;
+  lodLevel: NFlowLodLevel;
+  edgeRenderer: 'svg' | 'canvas';
 }
 
 export interface NFlowHelperLine {

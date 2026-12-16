@@ -1,0 +1,155 @@
+---
+import DocPageLayout, { type TocItem } from '../../components/DocPageLayout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'quadtree', label: 'Quadtree Spatial Index' },
+  { id: 'culling', label: 'Viewport Virtualization (Culling)' },
+  { id: 'lod', label: 'Automatic Zoom Level-of-Detail (LOD)' },
+  { id: 'canvas-edges', label: 'Hybrid HTML5 Canvas Edge Layer' },
+  { id: 'telemetry', label: 'Live Performance Telemetry HUD' },
+];
+
+const highScaleCode = `import { Component, signal, viewChild } from '@angular/core';
+import {
+  NFlowBackgroundComponent,
+  NFlowComponent,
+  NFlowControlsComponent,
+  NFlowMiniMapComponent,
+  NFlowPanelComponent,
+  generateStressGraph,
+} from '@neuralangular/angular-flow';
+
+@Component({
+  selector: 'app-high-scale-flow',
+  standalone: true,
+  imports: [
+    NFlowComponent,
+    NFlowBackgroundComponent,
+    NFlowControlsComponent,
+    NFlowMiniMapComponent,
+    NFlowPanelComponent,
+  ],
+  template: \`
+    <div style="height: 640px">
+      <n-flow
+        #flow
+        [(nodes)]="nodes"
+        [(edges)]="edges"
+        [onlyRenderVisibleElements]="true"
+        [viewportOverscan]="240"
+        [lodEnabled]="true"
+        [lodThresholds]="{ simplified: 0.55, minimal: 0.28 }"
+        [canvasEdgeLayer]="true"
+        [minZoom]="0.1"
+      >
+        <n-flow-background variant="dots" />
+        <n-flow-controls />
+        <n-flow-minimap />
+        <n-flow-panel position="top-left">
+          <span>
+            DOM {{ flow.performanceStats().renderedNodes }} /
+            {{ flow.performanceStats().totalNodes }} nodes ·
+            LOD: {{ flow.performanceStats().lodLevel }} ·
+            Edges: {{ flow.performanceStats().edgeRenderer }}
+          </span>
+        </n-flow-panel>
+      </n-flow>
+    </div>
+  \`,
+})
+export class HighScaleFlowComponent {
+  private readonly initial = generateStressGraph(5000);
+  readonly nodes = signal(this.initial.nodes);
+  readonly edges = signal(this.initial.edges);
+}`;
+
+const quadtreeCode = `import {
+  buildNodeSpatialIndex,
+  getVisibleFlowRect,
+  queryVisibleNodeIds,
+  resolveAbsolutePositions,
+} from '@neuralangular/angular-flow/core';
+
+const abs = resolveAbsolutePositions(nodes);
+const tree = buildNodeSpatialIndex(nodes, abs);
+const visibleRect = getVisibleFlowRect(viewport, { width: 1280, height: 720 }, 240);
+const visibleIds = queryVisibleNodeIds(tree, visibleRect);`;
+---
+
+<DocPageLayout
+  title="High-Scale Performance (5,000+ Nodes) — Neural Flow | Neural Angular"
+  description="Scale Angular node-based workflows to 5,000+ nodes at 60fps with Neural Flow's Quadtree spatial index, viewport virtualization, automatic zoom LOD, and hybrid HTML5 Canvas edge layer."
+  pathname="/flow/performance"
+  sourcePath="flow/performance.astro"
+  sidebar="flow"
+  sectionLabel="Neural Flow"
+  eyebrow="High-Scale · v0.3.0"
+  headline="5,000+ nodes at 60fps — natively in Angular"
+  lede="Combine O(log n) Quadtree spatial queries, viewport culling with overscan buffering, automatic zoom Level-of-Detail (LOD), and a DPR-scaled HTML5 Canvas edge renderer—all zero-dependency and SSR-safe."
+  packageName={ecosystemMeta.flow.name}
+  packageVersion={ecosystemMeta.flow.version}
+  toc={toc}
+  prev={{ href: '/flow/paths-handles', label: 'Paths & Magnetic Handles', eyebrow: 'Learn' }}
+  next={{ href: '/flow/execution', label: 'Execution & AI-Native', eyebrow: 'Learn' }}
+>
+  <section class="doc-section" id="quadtree">
+    <h2>Quadtree Spatial Index (<code>NFlowQuadtree</code>)</h2>
+    <p>
+      As graph size grows beyond a few hundred nodes, linear scans over nodes and handles become the primary bottleneck.
+      <code>@neuralangular/angular-flow/core</code> ships a zero-dependency <code>NFlowQuadtree</code> that accelerates
+      three hot paths simultaneously in <strong>O(log n + k)</strong>:
+    </p>
+    <ul class="doc-list">
+      <li><strong>Viewport Culling</strong>: Queries only the nodes intersecting the current visible flow rectangle.</li>
+      <li><strong>Marquee Box Selection</strong>: Resolves <code>Shift + Drag</code> selection instantaneously even on 5,000+ nodes.</li>
+      <li><strong>Magnetic Handle Snapping</strong>: Automatically switches to spatial radius queries when handle count exceeds 48.</li>
+    </ul>
+    <CodeBlock title="Direct Quadtree usage in /core" lang="typescript" code={quadtreeCode} />
+  </section>
+
+  <section class="doc-section" id="culling">
+    <h2>Viewport Virtualization (Culling)</h2>
+    <p>
+      Enable <code>[onlyRenderVisibleElements]="true"</code> on <code>&lt;n-flow&gt;</code> to mount only the Angular
+      components currently inside the viewport plus a configurable screen-pixel buffer (<code>[viewportOverscan]="240"</code>).
+      Selected nodes, actively dragged nodes, and parent subflow containers of visible children remain pinned so
+      interactions never flicker or drop state.
+    </p>
+  </section>
+
+  <section class="doc-section" id="lod">
+    <h2>Automatic Zoom Level-of-Detail (LOD)</h2>
+    <p>
+      When users zoom out to inspect a massive architecture graph, full forms, badges, and buttons inside custom Angular
+      nodes are unreadable anyway. With <code>[lodEnabled]="true"</code>, Neural Flow automatically switches node
+      rendering across three tiers based on <code>viewport().zoom</code>:
+    </p>
+    <ul class="doc-list">
+      <li><strong><code>full</code></strong> (zoom &ge; <code>0.55</code>): Renders your full custom Angular component or template.</li>
+      <li><strong><code>simplified</code></strong> (<code>0.28</code> &le; zoom &lt; <code>0.55</code>): Lightweight title + execution status card.</li>
+      <li><strong><code>minimal</code></strong> (zoom &lt; <code>0.28</code>): Ultra-lightweight status-colored block for bird's-eye navigation.</li>
+    </ul>
+  </section>
+
+  <section class="doc-section" id="canvas-edges">
+    <h2>Hybrid HTML5 Canvas Edge Layer</h2>
+    <p>
+      Enable <code>[canvasEdgeLayer]="true"</code> to paint all static connectors on a single device-pixel-ratio scaled
+      HTML5 2D <code>&lt;canvas&gt;</code> coalesced with <code>requestAnimationFrame</code>, eliminating thousands of
+      SVG DOM elements while keeping interactive overlays (magnetic connection line, helper lines, and proximity ghost
+      wires) crisp in SVG.
+    </p>
+  </section>
+
+  <section class="doc-section" id="telemetry">
+    <h2>Live Performance Telemetry HUD</h2>
+    <p>
+      Read <code>flow.performanceStats()</code> (or <code>injectNFlow().performanceStats()</code>) to display live
+      <code>renderedNodes</code>, <code>culledNodes</code>, <code>renderedEdges</code>, <code>lodLevel</code>, and{' '}
+      <code>edgeRenderer</code> metrics. Try it live in the workspace Playground with the <strong>5k Nodes</strong> preset.
+    </p>
+    <CodeBlock title="high-scale-flow.component.ts" lang="typescript" code={highScaleCode} />
+  </section>
+</DocPageLayout>

@@ -339,7 +339,14 @@ export class WorkflowNodeComponent {
   }
 
   protected onCycleStatus(): void {
-    const order = ['idle', 'queued', 'running', 'success', 'error'] as const;
+    const order = [
+      'idle',
+      'queued',
+      'running',
+      'success',
+      'error',
+      'skipped',
+    ] as const;
     const current = this.ctx.node().status ?? 'idle';
     const next = order[(order.indexOf(current) + 1) % order.length];
     this.flow.setNodeStatus(this.ctx.id, next);

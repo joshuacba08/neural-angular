@@ -7,6 +7,7 @@ const toc: TocItem[] = [
   { id: 'ai-agent-orchestrator', label: 'AI Agent & Tool Router' },
   { id: 'prompt-refinement', label: 'Prompt Refinement & Eval Chain' },
   { id: 'generative-media', label: 'Generative Media Studio' },
+  { id: 'high-scale-benchmark', label: '5,000-Node High-Scale Graph' },
   { id: 'local-playground', label: 'Run Live in Workspace Playground' },
 ];
 
@@ -46,8 +47,18 @@ const promptNodes: NFlowNode[] = [
   { id: 'eval', position: { x: 620, y: 140 }, data: { label: 'A/B Rubric Evaluator', badge: 'Score 9.4' } },
 ];`;
 
+const stressBenchmarkCode = `import { generateStressGraph } from '@neuralangular/angular-flow';
+
+// Deterministic, SSR-safe 5,000-node DAG benchmark
+const { nodes, edges } = generateStressGraph(5000);
+
+// Bind on <n-flow> with high-scale optimizations enabled:
+// [onlyRenderVisibleElements]="true"
+// [lodEnabled]="true"
+// [canvasEdgeLayer]="true"`;
+
 const playgroundCmd = `pnpm exec nx run playground:serve
-# Open the "Neural Flow (0.0.1)" tab in the left sidebar`;
+# Open the "Neural Flow (0.3.0)" tab and click the "5k Nodes" preset`;
 ---
 
 <DocPageLayout
@@ -90,6 +101,16 @@ const playgroundCmd = `pnpm exec nx run playground:serve
       Wire text prompts and color-palette references into multi-variation image models, 4x upscalers, and
       image-to-video nodes—with live <code>NImageCompare</code> previews right inside custom Angular nodes.
     </p>
+  </section>
+
+  <section class="doc-section" id="high-scale-benchmark">
+    <h2>5,000-Node High-Scale Graph</h2>
+    <p>
+      Use <code>generateStressGraph(5000)</code> paired with Quadtree viewport culling, zoom Level-of-Detail (LOD), and
+      the hybrid HTML5 Canvas edge layer to explore massive AI pipelines and infrastructure graphs at 60fps. See the{' '}
+      <a href="/flow/performance">High-Scale Performance guide</a> for full tuning details.
+    </p>
+    <CodeBlock title="stress-benchmark.ts" lang="typescript" code={stressBenchmarkCode} />
   </section>
 
   <section class="doc-section" id="local-playground">

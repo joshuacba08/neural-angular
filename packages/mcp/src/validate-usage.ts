@@ -1,0 +1,141 @@
+import { exportedNames, type ApiManifest } from './manifest.ts';
+import { declarationsUsedBy, validateTemplate } from './validate-template.ts';
+
+export interface UsageReport {
+  problems: string[];
+  /** Templates found in the code. Zero means that no template was checked. */
+  templates: number;
+}
+
+/**
+ * Checks Angular code against the manifests. The code can be a component
+ * class, a template, or a template with its import statements above it.
+ */
+export function validateUsage(
+  code: string,
+  manifests: readonly ApiManifest[],
+): UsageReport {
+  const problems: string[] = [];
+  const exportsOf = new Map(
+    manifests.map((manifest) => [manifest.package, exportedNames(manifest)]),
+  );
+  const imported = new Set<string>();
+
+  for (const { names, from } of neuralImports(code)) {
+    const entry = entryPoint(from, manifests);
+    if (!entry) continue;
+    if (!entry.exists) {
+      problems.push(
+        `"${from}" is not an entry point. Import from "${entry.package}".`,
+      );
+    }
+    for (const name of names) {
+      imported.add(name);
+      if (exportsOf.get(entry.package)?.has(name)) continue;
+      const owner = [...exportsOf].find(([, exported]) => exported.has(name));
+      problems.push(
+        owner
+          ? `${name} is exported by "${owner[0]}", not by "${entry.package}".`
+          : `"${entry.package}" does not export ${name}.`,
+      );
+    }
+  }
+
+  const templates = templatesOf(code);
+  const isComponent = /@Component\s*\(/.test(code);
+  const metadataImports = componentImports(code);
+  for (const template of templates) {
+    problems.push(...validateTemplate(template, manifests));
+    if (!isComponent && imported.size === 0) continue;
+    for (const { name, package: owner } of declarationsUsedBy(
+      template,
+      manifests,
+    )) {
+      if (!imported.has(name)) {
+        problems.push(
+          `${name} is used but not imported. Add it to the import from "${owner}".`,
+        );
+      } else if (metadataImports && !metadataImports.has(name)) {
+        problems.push(
+          `${name} is used but is not in the "imports" of the component.`,
+        );
+      }
+    }
+  }
+  return { problems: [...new Set(problems)], templates: templates.length };
+}
+
+/** Named imports from any @neuralangular package. */
+function neuralImports(code: string): { names: string[]; from: string }[] {
+  const pattern =
+    /import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+['"](@neuralangular\/[^'"]+)['"]/g;
+  return [...code.matchAll(pattern)].map(([, names, from]) => ({
+    from,
+    names: names
+      .split(',')
+      .map((part) => part.trim().replace(/^type\s+/, ''))
+      .map((part) => part.split(/\s+as\s+/)[0])
+      .filter(Boolean),
+  }));
+}
+
+/** The package that an import path belongs to, if it has a manifest. */
+function entryPoint(from: string, manifests: readonly ApiManifest[]) {
+  const owner = manifests.find(
+    (manifest) =>
+      from === manifest.package || from.startsWith(`${manifest.package}/`),
+  );
+  if (!owner) return undefined;
+  return {
+    package: owner.package,
+    exists:
+      from === owner.package || from === '@neuralangular/angular-flow/core',
+  };
+}
+
+/**
+ * The names in the `imports` array of a component, or undefined when the array
+ * is missing or uses expressions that cannot be read without running the code.
+ */
+function componentImports(code: string): Set<string> | undefined {
+  const list = /@Component\s*\([\s\S]*?\bimports:\s*\[([^\]]*)\]/.exec(
+    code,
+  )?.[1];
+  if (list === undefined) return undefined;
+  const names = list
+    .replace(/\/\/.*$/gm, '')
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean);
+  // A constant may hold several components, such as `imports: [SHARED]`.
+  return names.every((name) =>
+    /^[A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*$/.test(name),
+  )
+    ? new Set(names)
+    : undefined;
+}
+
+/** The inline templates of a component, or the markup after the imports. */
+function templatesOf(code: string): string[] {
+  const inline = [
+    ...code.matchAll(
+      /\btemplate:\s*(?:`((?:\\[\s\S]|[^`\\])*)`|'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)")/g,
+    ),
+  ];
+  if (inline.length > 0) {
+    return inline.map((match) => match[1] ?? match[2] ?? match[3] ?? '');
+  }
+  const lines = code.split(/\r?\n/);
+  const start = lines.findIndex((line) =>
+    /^\s*(<|@(if|for|switch|defer|let)\b)/.test(line),
+  );
+  if (start === -1) return [];
+  const length = lines
+    .slice(start)
+    .findIndex((line) =>
+      /^(\/\/|this\.|const |let |export |class |@Component)/.test(line),
+    );
+  return [
+    lines.slice(start, length === -1 ? undefined : start + length).join('\n'),
+  ];
+}

@@ -1,0 +1,34 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": false,
+    "declaration": false,
+    "declarationMap": false,
+    "emitDeclarationOnly": false,
+    "noEmit": true,
+    "module": "es2022",
+    "moduleResolution": "bundler",
+    "target": "es2022",
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "types": [],
+    "customConditions": [],
+    "paths": {
+      "@neuralangular/angular-ui": [
+        "packages/ui/dist/types/neuralangular-angular-ui.d.ts"
+      ],
+      "@neuralangular/angular-flow": [
+        "packages/flow/dist/types/neuralangular-angular-flow.d.ts"
+      ],
+      "@neuralangular/angular-flow/core": [
+        "packages/flow/dist/types/neuralangular-angular-flow-core.d.ts"
+      ]
+    }
+  },
+  "angularCompilerOptions": {
+    "strictTemplates": true,
+    "extendedDiagnostics": {
+      "checks": { "unusedStandaloneImports": "error" }
+    }
+  },
+  "include": ["*.ts"]
+}

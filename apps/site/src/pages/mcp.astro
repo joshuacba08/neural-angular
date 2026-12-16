@@ -1,0 +1,179 @@
+---
+import recipes from '../../../../packages/mcp/recipes/index.json';
+import CodeBlock from '../components/CodeBlock.astro';
+import DocPageLayout, { type TocItem } from '../components/DocPageLayout.astro';
+import { ecosystemMeta } from '../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'connect', label: 'Connect your agent' },
+  { id: 'tools', label: 'Tools' },
+  { id: 'example', label: 'What an agent does' },
+  { id: 'recipes', label: 'Recipes' },
+  { id: 'versions', label: 'Versions' },
+  { id: 'options', label: 'Options' },
+  { id: 'safety', label: 'Safety' },
+];
+
+const tools = [
+  {
+    name: 'get_project_context',
+    use: 'Reads the installed versions, and whether styles and providers are set up.',
+  },
+  {
+    name: 'search',
+    use: 'Finds components, services, types, functions and recipes by what they do.',
+  },
+  {
+    name: 'get_api',
+    use: 'Gives the inputs, outputs, methods, content slots and types of a component.',
+  },
+  {
+    name: 'get_recipe',
+    use: 'Gives a complete component for a common task, with its setup.',
+  },
+  {
+    name: 'validate_usage',
+    use: 'Checks a component or template: names, values, required inputs and imports.',
+  },
+  {
+    name: 'validate_flow',
+    use: 'Checks the nodes, edges, handles and groups of a Neural Flow graph.',
+  },
+];
+
+const claudeCode = `claude mcp add neural-angular -- npx -y ${ecosystemMeta.mcp.name}`;
+
+const cursorConfig = `{
+  "mcpServers": {
+    "neural-angular": {
+      "command": "npx",
+      "args": ["-y", "${ecosystemMeta.mcp.name}"]
+    }
+  }
+}`;
+
+const vscodeConfig = `{
+  "servers": {
+    "neural-angular": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "${ecosystemMeta.mcp.name}"]
+    }
+  }
+}`;
+
+const validateExample = `validate_usage({ code: '<n-button colour="red" variant="huge">Save</n-button>' })
+
+2 problem(s):
+- <n-button> has no input "colour".
+- <n-button> does not accept variant="huge". Use one of: primary, gemini, accent, …`;
+
+const optionsCode = `# Read an app inside a monorepo
+npx -y ${ecosystemMeta.mcp.name} --project apps/shop
+
+# Offer only the UI tools and recipes
+npx -y ${ecosystemMeta.mcp.name} --domains ui`;
+---
+
+<DocPageLayout
+  title="MCP Server | Neural Angular"
+  description="Give AI agents the exact API of the Neural Angular packages in your project: search, API details, complete recipes, and checks for templates and Flow graphs."
+  pathname="/mcp"
+  eyebrow="AI Agents"
+  headline="Give your AI agent the API you have installed"
+  lede="The Neural Angular MCP server lets Claude Code, Cursor, VS Code and other agents read the components of your project, and check the code they write against them."
+  packageName={ecosystemMeta.mcp.name}
+  packageVersion={ecosystemMeta.mcp.version}
+  installCommand={claudeCode}
+  toc={toc}
+  prev={{ href: '/vercel', label: 'Vercel Deployment', eyebrow: 'Previous guide' }}
+  next={{ href: '/ui', label: 'UI System & Tokens', eyebrow: 'Next guide' }}
+>
+  <section class="doc-section" id="connect">
+    <h2>Connect your agent</h2>
+    <p>
+      The server runs on your computer with Node.js <code>{ecosystemMeta.mcp.nodeRange}</code>.
+      Start it from the folder of your Angular project.
+    </p>
+    <CodeBlock title="Claude Code" lang="bash" code={claudeCode} />
+    <CodeBlock title="Cursor: .cursor/mcp.json" lang="json" code={cursorConfig} />
+    <CodeBlock title="VS Code: .vscode/mcp.json" lang="json" code={vscodeConfig} />
+    <p>
+      If your client cannot start <code>npx</code> on Windows, use <code>cmd</code> as the command,
+      with <code>/c</code> and <code>npx</code> as the first two arguments.
+    </p>
+  </section>
+
+  <section class="doc-section" id="tools">
+    <h2>Tools</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr><th scope="col">Tool</th><th scope="col">What it does</th></tr>
+        </thead>
+        <tbody>
+          {tools.map(({ name, use }) => (
+            <tr>
+              <td><code>{name}</code></td>
+              <td>{use}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="example">
+    <h2>What an agent does</h2>
+    <p>
+      Ask for what you need, such as “add a chat with streamed answers to the support page”. The
+      agent reads your project, finds a recipe or the right components, and reads their API before
+      it writes code. Then it checks the result:
+    </p>
+    <CodeBlock title="validate_usage" lang="text" code={validateExample} />
+    <p>
+      The check does not replace the Angular compiler, which also finds type errors. For builds,
+      tests and general Angular guidance, use the MCP server of the Angular CLI as well.
+    </p>
+  </section>
+
+  <section class="doc-section" id="recipes">
+    <h2>Recipes</h2>
+    <p>
+      Each recipe is a complete standalone component. Every release compiles them with strict
+      templates.
+    </p>
+    <ul class="doc-list">
+      {recipes.map(({ id, title, description }) => (
+        <li><strong>{title}</strong> (<code>{id}</code>): {description}</li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="doc-section" id="versions">
+    <h2>Versions</h2>
+    <p>
+      Each Neural Angular package includes a description of its API. The server reads the one in
+      your <code>node_modules</code>, so its answers match the version you have. If a package is
+      missing, or is too old to include it, the server uses its own copy and says so in the answer.
+    </p>
+  </section>
+
+  <section class="doc-section" id="options">
+    <h2>Options</h2>
+    <ul class="doc-list">
+      <li><code>--project</code>: folder of the Angular project. By default, the current folder.</li>
+      <li><code>--domains</code>: <code>ui</code>, <code>flow</code> or both, separated by a comma. By default, both.</li>
+    </ul>
+    <CodeBlock title="Examples" lang="bash" code={optionsCode} />
+  </section>
+
+  <section class="doc-section" id="safety">
+    <h2>Safety</h2>
+    <p>
+      The server only reads files: the stylesheets, app configs and workspace files of your project,
+      and the <code>package.json</code> and API description of installed packages. It does not write
+      files, run commands or use the network. What it reads goes to the agent that you connected.
+    </p>
+  </section>
+</DocPageLayout>
