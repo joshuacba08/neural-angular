@@ -115,6 +115,14 @@ for (const exportName of [
   'NTreeTableCellTemplate',
   'NVirtualScroller',
   'NVirtualItemTemplate',
+  'NCarousel',
+  'NCarouselItemTemplate',
+  'NImageCompare',
+  'NGallery',
+  'NFileUpload',
+  'NFilterService',
+  'NFilterMatchMode',
+  'createFilteredSignal',
 ]) {
   assert.ok(exportName in ui, `Expected ${exportName} to be exported from UI bundle.`);
 }

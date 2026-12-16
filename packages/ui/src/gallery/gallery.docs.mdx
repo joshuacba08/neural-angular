@@ -1,0 +1,64 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as GalleryStories from './gallery.stories';
+
+<Meta of={GalleryStories} />
+
+# Gallery
+
+`NGallery` showcases rich media collections with configurable thumbnail strip positions (`bottom`, `top`, `left`, `right`), inline metadata pills, interactive `1× / 1.5× / 2×` zoom, keyboard arrows, and a built-in fullscreen lightbox overlay.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="gallery-doc-tabs" id="gallery-doc-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="gallery-doc-tabs" id="gallery-doc-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="gallery-doc-tabs" id="gallery-doc-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="gallery-doc-tabs" id="gallery-doc-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="Gallery documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="gallery-doc-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="gallery-doc-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="gallery-doc-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="gallery-doc-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NGallery, type NGalleryItem } from '@neuralangular/angular-ui';
+```
+
+### Stage, Thumbnails, Zoom & Lightbox
+
+<Canvas of={GalleryStories.Basic} layout="centered" sourceState="shown" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+<ArgTypes of={GalleryStories} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+Consumes `--n-surface-1`, `--n-surface-2`, `--n-border-1`, `--n-color-primary`, `--n-radius-lg`, and `--n-font-mono`.
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+<Canvas of={GalleryStories.Playground} layout="centered" />
+<Controls of={GalleryStories.Playground} />
+
+  </section>
+</div>

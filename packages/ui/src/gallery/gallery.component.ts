@@ -1,0 +1,452 @@
+import {
+  Component,
+  HostListener,
+  computed,
+  input,
+  model,
+  signal,
+} from '@angular/core';
+
+import { NIcon } from '../icon/icon.component.js';
+import type {
+  NGalleryItem,
+  NGalleryThumbnailPosition,
+} from './gallery.types.js';
+
+@Component({
+  selector: 'n-gallery',
+  standalone: true,
+  imports: [NIcon],
+  template: `
+    <div
+      class="n-gallery"
+      [class.n-gallery--thumbs-top]="thumbnailsPosition() === 'top'"
+      [class.n-gallery--thumbs-left]="thumbnailsPosition() === 'left'"
+      [class.n-gallery--thumbs-right]="thumbnailsPosition() === 'right'"
+      tabindex="0"
+      (keydown)="onKeydown($event)"
+    >
+      <div class="n-gallery__stage">
+        @if (activeItem(); as item) {
+          <img
+            class="n-gallery__main-img"
+            [src]="item.src"
+            [alt]="item.alt"
+            [style.transform]="'scale(' + zoom() + ')'"
+          />
+
+          <div class="n-gallery__top-bar">
+            <span class="n-gallery__counter">
+              {{ activeIndex() + 1 }} / {{ items().length }}
+            </span>
+
+            <div class="n-gallery__tools">
+              @if (item.meta) {
+                <span class="n-gallery__meta">{{ item.meta }}</span>
+              }
+              @if (zoomable()) {
+                <button
+                  type="button"
+                  class="n-gallery__tool-btn"
+                  aria-label="Toggle zoom"
+                  (click)="cycleZoom()"
+                >
+                  {{ zoom() }}×
+                </button>
+              }
+              @if (fullscreenCapable()) {
+                <button
+                  type="button"
+                  class="n-gallery__tool-btn"
+                  aria-label="Open fullscreen lightbox"
+                  (click)="lightboxOpen.set(true)"
+                >
+                  <n-icon name="external-link" size="xs" aria-hidden="true" />
+                </button>
+              }
+            </div>
+          </div>
+
+          @if (showItemNavigators() && items().length > 1) {
+            <button
+              type="button"
+              class="n-gallery__nav n-gallery__nav--prev"
+              aria-label="Previous image"
+              [disabled]="!circular() && activeIndex() <= 0"
+              (click)="prev()"
+            >
+              <n-icon name="chevron-left" size="sm" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              class="n-gallery__nav n-gallery__nav--next"
+              aria-label="Next image"
+              [disabled]="!circular() && activeIndex() >= items().length - 1"
+              (click)="next()"
+            >
+              <n-icon name="chevron-right" size="sm" aria-hidden="true" />
+            </button>
+          }
+
+          @if (showCaption() && (item.title || item.description)) {
+            <div class="n-gallery__caption">
+              @if (item.title) {
+                <div class="n-gallery__caption-title">{{ item.title }}</div>
+              }
+              @if (item.description) {
+                <div class="n-gallery__caption-desc">{{ item.description }}</div>
+              }
+            </div>
+          }
+        }
+      </div>
+
+      @if (showThumbnails() && items().length > 1) {
+        <div class="n-gallery__thumbs" role="tablist" aria-label="Gallery thumbnails">
+          @for (item of items(); track item.src + '-' + $index) {
+            <button
+              type="button"
+              role="tab"
+              class="n-gallery__thumb"
+              [class.n-gallery__thumb--active]="$index === activeIndex()"
+              [attr.aria-selected]="$index === activeIndex()"
+              [attr.aria-label]="'View ' + (item.title || item.alt)"
+              (click)="selectIndex($index)"
+            >
+              <img [src]="item.thumbnailSrc || item.src" [alt]="item.alt" />
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    @if (lightboxOpen() && activeItem(); as item) {
+      <div
+        class="n-gallery__lightbox"
+        role="dialog"
+        aria-modal="true"
+        [attr.aria-label]="item.title || item.alt"
+        (click)="lightboxOpen.set(false)"
+      >
+        <div class="n-gallery__lightbox-inner" (click)="$event.stopPropagation()">
+          <button
+            type="button"
+            class="n-gallery__lb-close"
+            aria-label="Close fullscreen preview"
+            (click)="lightboxOpen.set(false)"
+          >
+            <n-icon name="x" size="sm" aria-hidden="true" />
+          </button>
+          <img class="n-gallery__lb-img" [src]="item.src" [alt]="item.alt" />
+          @if (item.title || item.description) {
+            <div class="n-gallery__lb-caption">
+              <strong>{{ item.title }}</strong>
+              @if (item.description) {
+                <span> — {{ item.description }}</span>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+  `,
+  styles: [
+    `
+      :host {
+        display: block;
+        width: 100%;
+      }
+
+      .n-gallery {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        outline: none;
+      }
+
+      .n-gallery--thumbs-top {
+        flex-direction: column-reverse;
+      }
+
+      .n-gallery--thumbs-left {
+        flex-direction: row-reverse;
+      }
+
+      .n-gallery--thumbs-right {
+        flex-direction: row;
+      }
+
+      .n-gallery__stage {
+        position: relative;
+        flex: 1;
+        min-width: 0;
+        aspect-ratio: 16 / 9;
+        border-radius: var(--n-radius-lg);
+        border: 1px solid var(--n-border-1);
+        background: var(--n-surface-1);
+        overflow: hidden;
+      }
+
+      .n-gallery__main-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .n-gallery__top-bar {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        right: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        pointer-events: none;
+      }
+
+      .n-gallery__tools {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        pointer-events: auto;
+      }
+
+      .n-gallery__counter,
+      .n-gallery__meta,
+      .n-gallery__tool-btn {
+        font-family: var(--n-font-mono);
+        font-size: 11px;
+        padding: 4px 9px;
+        border-radius: 999px;
+        background: rgba(10, 10, 20, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #f4f6ff;
+        backdrop-filter: blur(8px);
+      }
+
+      .n-gallery__tool-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: border-color 140ms ease, background 140ms ease;
+      }
+
+      .n-gallery__tool-btn:hover {
+        border-color: var(--n-color-primary);
+        background: rgba(123, 92, 246, 0.32);
+      }
+
+      .n-gallery__nav {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 34px;
+        height: 34px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: rgba(10, 10, 20, 0.68);
+        color: #fff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        backdrop-filter: blur(8px);
+      }
+
+      .n-gallery__nav:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+      }
+
+      .n-gallery__nav--prev {
+        left: 12px;
+      }
+
+      .n-gallery__nav--next {
+        right: 12px;
+      }
+
+      .n-gallery__caption {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 18px 16px 12px;
+        background: linear-gradient(180deg, transparent 0%, rgba(8, 8, 16, 0.88) 72%);
+        color: #fff;
+      }
+
+      .n-gallery__caption-title {
+        font-size: 13.5px;
+        font-weight: 600;
+      }
+
+      .n-gallery__caption-desc {
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.72);
+        margin-top: 2px;
+      }
+
+      .n-gallery__thumbs {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding: 2px;
+      }
+
+      .n-gallery--thumbs-left .n-gallery__thumbs,
+      .n-gallery--thumbs-right .n-gallery__thumbs {
+        flex-direction: column;
+        width: 96px;
+        flex-shrink: 0;
+      }
+
+      .n-gallery__thumb {
+        flex: 0 0 88px;
+        height: 54px;
+        padding: 0;
+        border-radius: var(--n-radius-sm);
+        border: 2px solid transparent;
+        background: var(--n-surface-2);
+        overflow: hidden;
+        cursor: pointer;
+        opacity: 0.6;
+        transition: opacity 140ms ease, border-color 140ms ease;
+      }
+
+      .n-gallery__thumb:hover,
+      .n-gallery__thumb--active {
+        opacity: 1;
+        border-color: var(--n-color-primary);
+      }
+
+      .n-gallery__thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .n-gallery__lightbox {
+        position: fixed;
+        inset: 0;
+        z-index: 999;
+        background: rgba(6, 6, 14, 0.88);
+        backdrop-filter: blur(10px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+
+      .n-gallery__lightbox-inner {
+        position: relative;
+        max-width: min(92vw, 1080px);
+        max-height: 90vh;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .n-gallery__lb-img {
+        max-width: 100%;
+        max-height: 80vh;
+        border-radius: var(--n-radius-lg);
+        border: 1px solid var(--n-border-2);
+        object-fit: contain;
+      }
+
+      .n-gallery__lb-close {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        width: 34px;
+        height: 34px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: rgba(12, 12, 22, 0.82);
+        color: #fff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+      }
+
+      .n-gallery__lb-caption {
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.85);
+        text-align: center;
+      }
+    `,
+  ],
+})
+export class NGallery {
+  readonly items = input<ReadonlyArray<NGalleryItem>>([]);
+  readonly thumbnailsPosition = input<NGalleryThumbnailPosition>('bottom');
+  readonly showThumbnails = input(true);
+  readonly showItemNavigators = input(true);
+  readonly showCaption = input(true);
+  readonly circular = input(true);
+  readonly zoomable = input(true);
+  readonly fullscreenCapable = input(true);
+
+  readonly activeIndex = model(0);
+
+  protected readonly zoom = signal<1 | 1.5 | 2>(1);
+  protected readonly lightboxOpen = signal(false);
+
+  protected readonly activeItem = computed<NGalleryItem | null>(() => {
+    const list = this.items();
+    if (list.length === 0) return null;
+    const idx = Math.max(0, Math.min(list.length - 1, this.activeIndex()));
+    return list[idx] ?? null;
+  });
+
+  selectIndex(index: number): void {
+    const total = this.items().length;
+    if (total === 0) return;
+    const clamped = Math.max(0, Math.min(total - 1, index));
+    this.activeIndex.set(clamped);
+    this.zoom.set(1);
+  }
+
+  prev(): void {
+    const curr = this.activeIndex();
+    if (curr > 0) this.selectIndex(curr - 1);
+    else if (this.circular()) this.selectIndex(this.items().length - 1);
+  }
+
+  next(): void {
+    const curr = this.activeIndex();
+    if (curr < this.items().length - 1) this.selectIndex(curr + 1);
+    else if (this.circular()) this.selectIndex(0);
+  }
+
+  protected cycleZoom(): void {
+    const next = this.zoom() === 1 ? 1.5 : this.zoom() === 1.5 ? 2 : 1;
+    this.zoom.set(next);
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      this.next();
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      this.prev();
+    } else if (event.key === 'Escape' && this.lightboxOpen()) {
+      this.lightboxOpen.set(false);
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  protected onEscape(): void {
+    if (this.lightboxOpen()) {
+      this.lightboxOpen.set(false);
+    }
+  }
+}

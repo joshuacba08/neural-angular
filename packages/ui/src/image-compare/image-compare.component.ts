@@ -15,7 +15,7 @@ import type { NImageCompareBeforeMode, NImageCompareOrientation } from './image-
 
 /** Compares two images with a draggable divider. Works with Angular forms. */
 @Component({
-  selector: 'n-image-compare',
+  selector: 'n-image-compare, n-compare',
   standalone: true,
   imports: [NIcon],
   providers: [
@@ -91,6 +91,15 @@ import type { NImageCompareBeforeMode, NImageCompareOrientation } from './image-
           <span class="n-image-compare__label n-image-compare__label--after">
             {{ afterLabel() }}
           </span>
+        }
+
+        @if (showSnapControls()) {
+          <div class="n-image-compare__snaps" (pointerdown)="$event.stopPropagation()">
+            <button type="button" class="n-ic-snap" (click)="snapTo(0)">0%</button>
+            <button type="button" class="n-ic-snap" (click)="snapTo(50)">50%</button>
+            <button type="button" class="n-ic-snap" (click)="snapTo(100)">100%</button>
+            <span class="n-ic-pct">{{ clampedValue() }}%</span>
+          </div>
         }
       </div>
     </figure>
@@ -229,6 +238,46 @@ import type { NImageCompareBeforeMode, NImageCompareOrientation } from './image-
         cursor: not-allowed;
         pointer-events: none;
       }
+
+      .n-image-compare__snaps {
+        position: absolute;
+        left: 50%;
+        bottom: 12px;
+        transform: translateX(-50%);
+        z-index: 4;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px 6px;
+        border-radius: 999px;
+        background: rgba(10, 10, 20, 0.78);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        backdrop-filter: blur(8px);
+      }
+
+      .n-ic-snap {
+        border: 0;
+        border-radius: 999px;
+        padding: 3px 8px;
+        background: transparent;
+        color: rgba(255, 255, 255, 0.78);
+        font-family: var(--n-font-mono);
+        font-size: 11px;
+        cursor: pointer;
+      }
+
+      .n-ic-snap:hover {
+        background: rgba(123, 92, 246, 0.34);
+        color: #fff;
+      }
+
+      .n-ic-pct {
+        padding: 0 6px;
+        font-family: var(--n-font-mono);
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--n-color-primary-bright);
+      }
     `,
   ],
 })
@@ -259,6 +308,8 @@ export class NImageCompare implements ControlValueAccessor {
   readonly afterLabel = input(this.t.afterLabel);
   /** Prevents moving the divider. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Displays quick 0% / 50% / 100% snap buttons and live split percentage. */
+  readonly showSnapControls = input(false, { transform: booleanAttribute });
 
   private dragging = false;
   private readonly formValue = signal<number | undefined>(undefined);
@@ -305,6 +356,16 @@ export class NImageCompare implements ControlValueAccessor {
 
   setDisabledState(disabled: boolean): void {
     this.formDisabled.set(disabled);
+  }
+
+  snapTo(percent: number): void {
+    if (this.isDisabled()) return;
+    const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+    if (this.formValue() !== undefined) {
+      this.formValue.set(clamped);
+      this.onChange(clamped);
+    }
+    this.value.set(clamped);
   }
 
   onPointerDown(event: PointerEvent): void {

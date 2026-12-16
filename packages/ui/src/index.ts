@@ -120,6 +120,11 @@ export * from './paginator/index.js';
 export * from './order-list/index.js';
 export * from './tree-table/index.js';
 export * from './virtual-scroller/index.js';
+export * from './carousel/index.js';
+export * from './gallery/index.js';
+export * from './file-upload/index.js';
+export * from './filter-service/index.js';
+
 
 
 

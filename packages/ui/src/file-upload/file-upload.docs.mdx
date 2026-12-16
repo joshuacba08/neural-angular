@@ -1,0 +1,68 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as FileUploadStories from './file-upload.stories';
+
+<Meta of={FileUploadStories} />
+
+# FileUpload
+
+`NFileUpload` manages single or multi-file uploads in `advanced` (drag-and-drop toolbar, file queue, progress bars, image thumbnails) or `basic` mode, adding Neural Angular's live quota meter (`maxTotalSize`), duplicate file deduplication, per-file retry, and `ControlValueAccessor`.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="file-upload-doc-tabs" id="file-upload-doc-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="file-upload-doc-tabs" id="file-upload-doc-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="file-upload-doc-tabs" id="file-upload-doc-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="file-upload-doc-tabs" id="file-upload-doc-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="FileUpload documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="file-upload-doc-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="file-upload-doc-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="file-upload-doc-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="file-upload-doc-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NFileUpload, type NFileUploadEntry } from '@neuralangular/angular-ui';
+```
+
+### Advanced Queue, Quota Meter & Progress
+
+<Canvas of={FileUploadStories.Advanced} layout="centered" sourceState="shown" />
+
+### Basic Mode
+
+<Canvas of={FileUploadStories.Basic} layout="centered" sourceState="hidden" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+<ArgTypes of={FileUploadStories} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+Consumes `--n-surface-1`, `--n-surface-2`, `--n-surface-3`, `--n-gradient-primary-secondary`, `--n-color-danger`, and `--n-font-mono`.
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+<Canvas of={FileUploadStories.Playground} layout="centered" />
+<Controls of={FileUploadStories.Playground} />
+
+  </section>
+</div>

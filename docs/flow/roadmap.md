@@ -17,7 +17,8 @@ flowchart TD
     V100["v1.0.0\nProduction\nEcosystem"]
 
     V001 --> V010 --> V020 --> V030 --> V040 --> V050
-    V050 --> V060["0.6 Subflujos"] --> V070["0.7 Integraciones"] --> V080["0.8 Código"]
+    V050 --> V060["0.6 Subflujos"] --> V065["0.6.5 Formas y contenido"]
+    V065 --> V070["0.7 Integraciones"] --> V080["0.8 Código"]
     V080 --> V090["0.9 Ramas"] --> V0100["0.10 Prompts"] --> V0110["0.11 Agentes"]
     V0110 --> V0120["0.12 Depuración"] --> V0130["0.13 Revisión"] --> V100
 ```
@@ -101,7 +102,17 @@ Insertar un nodo sobre una conexión (`insertNodeOnEdge`), reconectar vecinos al
 
 - [x] **Criterio de entrega:** Extraer una aprobación (`Approval Gate`), reutilizarla dos veces y deshacer la extracción en un paso (verificado en tests y ambos Playgrounds).
 
-## v0.7.0 — Disparadores e integraciones *(Próximo)*
+## v0.6.5 — Formas, avatares e imágenes en nodos *(Próximo)*
+
+Hoy se puede personalizar el contenido con `nodeTypes` y `ng-template[nFlowNodeTemplate]`. Este hito incorpora una paleta gratuita de formas y ejemplos reutilizables para editar la apariencia desde el lienzo.
+
+- [ ] Elegir rectángulo, círculo, rombo o hexágono y cambiar forma y color desde la barra del nodo.
+- [ ] Combinar avatares, miniaturas, estados y acciones en plantillas Angular. Incluir texto alternativo y una vista de respaldo si falla una imagen.
+- [ ] Ajustar los puertos al contorno al cambiar la forma o el tamaño. Conservar los identificadores de las conexiones, los datos y el historial de deshacer y rehacer.
+- [ ] Representar la forma y el color en el minimapa y en la exportación SVG.
+- [ ] **Prueba en el playground.** Crear una aprobación con el avatar del responsable, una miniatura del documento y una decisión con dos salidas. Pasar de rectángulo a rombo, redimensionar, deshacer y rehacer. Guardar y volver a abrir el flujo para verificar que mantiene la apariencia, los datos y ambas ramas.
+
+## v0.7.0 — Disparadores e integraciones *(Planificado)*
 
 Iniciar por horario, webhook o evento. Mapear campos entre APIs HTTP, previsualizar datos de ejemplo y referenciar credenciales por nombre. El entorno de ejecución resuelve secretos, reintentos y deduplicación.
 

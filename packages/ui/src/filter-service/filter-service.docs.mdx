@@ -1,0 +1,68 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as FilterServiceStories from './filter-service.stories';
+
+<Meta of={FilterServiceStories} />
+
+# FilterService
+
+`NFilterService` provides 18 built-in filter predicates (all PrimeNG match modes plus typo-tolerant `fuzzy` Levenshtein matching and ReDoS-bounded `regex`), custom predicate registration, composable AND/OR `filterGroup()` trees, and the reactive `createFilteredSignal()` helper.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="filter-service-doc-tabs" id="filter-service-doc-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="filter-service-doc-tabs" id="filter-service-doc-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="filter-service-doc-tabs" id="filter-service-doc-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="filter-service-doc-tabs" id="filter-service-doc-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="FilterService documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="filter-service-doc-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="filter-service-doc-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="filter-service-doc-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="filter-service-doc-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NFilterService, NFilterMatchMode, createFilteredSignal } from '@neuralangular/angular-ui';
+```
+
+### Typo-Tolerant Fuzzy & Reactive Signal Filtering
+
+<Canvas of={FilterServiceStories.Interactive} layout="centered" sourceState="shown" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+<ul>
+  <li><code>filter(value, fields, filterValue, matchMode, locale?)</code></li>
+  <li><code>filterGroup(items, group, locale?)</code></li>
+  <li><code>register(ruleName, predicate)</code></li>
+  <li><code>createFilteredSignal(sourceSignal, querySignal, options)</code></li>
+</ul>
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+Headless injectable Angular service — zero CSS footprint and 100% SSR-safe.
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+<Canvas of={FilterServiceStories.Interactive} layout="centered" />
+
+  </section>
+</div>
