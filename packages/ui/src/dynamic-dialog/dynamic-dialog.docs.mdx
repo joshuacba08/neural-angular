@@ -1,0 +1,87 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as DynamicDialogStories from './dynamic-dialog.stories';
+
+<Meta of={DynamicDialogStories} />
+
+# DynamicDialog
+
+**NDynamicDialogService** (backed by `NDialogService`) instantiates any standalone Angular component or `TemplateRef` dynamically inside a CDK modal portal, injects strongly-typed input via `N_DYNAMIC_DIALOG_DATA`, and returns a typed `afterClosed()` observable through `NDynamicDialogRef`.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="dynamic-dialog-doc-tabs" id="dynamic-dialog-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="dynamic-dialog-doc-tabs" id="dynamic-dialog-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="dynamic-dialog-doc-tabs" id="dynamic-dialog-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="dynamic-dialog-doc-tabs" id="dynamic-dialog-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="DynamicDialog documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="dynamic-dialog-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="dynamic-dialog-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="dynamic-dialog-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="dynamic-dialog-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Opening Dynamic Components
+
+Mount standalone Angular components imperatively without declaring `<n-dialog>` tags in the caller template.
+
+```ts
+import {
+  NDynamicDialogService,
+  NDynamicDialogRef,
+  N_DYNAMIC_DIALOG_DATA,
+} from '@neuralangular/angular-ui';
+
+const ref = this.dynamicDialog.open<InputData, ResultType>(MyComponent, {
+  header: 'Choose SSR region',
+  size: 'md',
+  maximizable: true,
+  data: { regions },
+});
+
+ref.afterClosed().subscribe((result) => console.log(result));
+```
+
+<Canvas of={DynamicDialogStories.Basic} layout="centered" sourceState="shown" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr><th>Symbol</th><th>Role</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>NDynamicDialogService</code></td><td>Root-provided service exposing <code>open(componentOrTemplate, config)</code>.</td></tr>
+      <tr><td><code>NDynamicDialogRef&lt;TResult&gt;</code></td><td>Handle exposing <code>close(result?)</code> and <code>afterClosed(): Observable&lt;TResult | undefined&gt;</code>.</td></tr>
+      <tr><td><code>N_DYNAMIC_DIALOG_DATA</code></td><td>Injection token providing typed <code>config.data</code> inside the dynamically mounted component.</td></tr>
+      <tr><td><code>NDynamicDialogConfig&lt;TData&gt;</code></td><td>Config options: <code>header</code>, <code>description</code>, <code>size</code>, <code>position</code>, <code>modal</code>, <code>maximizable</code>, <code>closable</code>, <code>dismissableMask</code>, <code>closeOnEscape</code>.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+Shares all `NDialog` tokens: `--n-dialog-width-{sm,md,lg,xl}`, `--n-overlay-panel-bg`, `--n-overlay-panel-border`, and `--n-overlay-backdrop-bg`.
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+<Canvas of={DynamicDialogStories.Basic} layout="centered" sourceState="hidden" />
+
+  </section>
+</div>

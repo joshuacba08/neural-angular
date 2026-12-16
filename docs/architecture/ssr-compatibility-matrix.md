@@ -18,31 +18,46 @@ The static audit target scans `packages/ui/src`, `packages/ssr/src` and `example
 | `ai` | universal | Types only. |
 | `ai-pipeline` | progressive | Renders SSR markup; interactive flow is client-owned. |
 | `alert` | universal | Static feedback surface. |
+| `animate-on-scroll` | progressive | Guarded `IntersectionObserver` inside `afterNextRender` for browser-only scroll animations. |
+| `auto-focus` | progressive | Guarded focus call inside `afterNextRender` after hydration. |
 | `autocomplete` | progressive | Uses document click handling after activation. |
 | `avatar` | universal | Stable image/fallback surface. |
 | `badge` | universal | Static display primitive. |
+| `bind` | universal | Dynamic attribute/style/class binding through Angular `Renderer2`. |
+| `block-ui` | universal | Deterministic overlay mask with `aria-busy` and `inert`. |
 | `breadcrumb` | universal | Link/list markup. |
 | `button` | universal | Native button semantics and stable attributes. |
 | `card` | universal | Content projection only. |
 | `chat` | universal | Message list markup; streaming remains separate. |
 | `checkbox` | universal | Native checkbox renders its checked and disabled states. |
 | `chip` | universal | Static/action chip markup. |
+| `class-names` | universal | Conditional class resolution via Angular `Renderer2`. |
 | `color-picker` | progressive | Interactive color input; SSR renders stable control shell. |
 | `command-bar` | universal | Action layout with projected commands. |
 | `command-palette` | progressive | Client keyboard/timer behavior after hydration. |
+| `confirm-dialog` | progressive | Confirmation modal portal attaches in the browser via CDK Overlay. |
+| `confirm-popup` | progressive | Anchored confirmation popup attaches in the browser via CDK Overlay. |
+| `context-menu` | progressive | Pointer-positioned right-click overlay attaches in the browser via CDK Overlay. |
 | `data-card` | client-only | ECharts and resize observers require browser activation. |
 | `data-view` | universal | Data layout and list/grid rendering. |
 | `datepicker` | progressive | Calendar renders on server; interaction hydrates on client. |
 | `dialog` | progressive | Overlay creation must happen from user interaction. |
+| `divider` | universal | Pure semantic separator markup. |
+| `dock` | universal | Pure CSS magnification dock markup, SSR-safe. |
 | `drawer` | progressive | Overlay creation must happen from user interaction. |
 | `dropzone` | client-only | File APIs and drag/drop are browser-only. |
+| `dynamic-dialog` | progressive | Programmatic dynamic dialog service opens overlays on client interaction. |
 | `empty-state` | universal | Static display primitive. |
+| `fieldset` | universal | Native fieldset/legend markup with CSS collapse transition. |
 | `file-card` | progressive | File metadata markup is stable; file actions are client-owned. |
 | `float-label` | universal | Form-field presentation. |
+| `fluid` | universal | Pure CSS full-width layout wrapper. |
+| `focus-trap` | progressive | Angular CDK `FocusTrapFactory` guarded by `isPlatformBrowser`. |
 | `glow-fx` | progressive | Visual effects must remain optional and browser-safe. |
 | `icon` | universal | Icon rendering is deterministic. |
 | `icon-field` | universal | Form-field layout. |
 | `image-compare` | client-only | Pointer/layout reads require stable placeholder before activation. |
+| `inplace` | universal | Deterministic display/edit toggle with CSS reveal transition. |
 | `input` | universal | Native input wrapper. |
 | `input-group` | universal | Form-field grouping. |
 | `input-mask` | progressive | Mask logic activates on the client. |
@@ -53,11 +68,17 @@ The static audit target scans `packages/ui/src`, `packages/ssr/src` and `example
 | `listbox` | universal | ARIA listbox shell with deterministic options. |
 | `media` | client-only | Native media APIs require browser activation. |
 | `media-preview` | progressive | Stable SSR preview; rich preview behavior hydrates. |
+| `mega-menu` | progressive | Static navigation bar renders on server; multi-column panels hydrate on client. |
+| `menu` | progressive | Inline menu is universal; popup mode uses CDK Overlay in the browser. |
+| `menubar` | progressive | Horizontal bar renders on server; dropdown submenus hydrate on client. |
+| `meter-group` | universal | Pure scalar meter segments and legend markup. |
+| `message` | universal | Inline message markup renders deterministically; optional life/close timers are browser-guarded. |
 | `metric-card` | universal | Static metric display. |
 | `multi-select` | progressive | Uses document click handling after activation. |
 | `org-chart` | universal | Structural tree markup. |
 | `overlay` | progressive | CDK overlay provider is SSR-safe; overlays instantiate on client. |
 | `page-header` | universal | Static layout. |
+| `panel` | universal | Static semantic panel container with CSS collapse transition. |
 | `password` | progressive | Toggle interaction hydrates on client. |
 | `pick-list` | progressive | Selection and movement hydrate on client. |
 | `popover` | progressive | Overlay positioning is browser-owned. |
@@ -65,6 +86,9 @@ The static audit target scans `packages/ui/src`, `packages/ssr/src` and `example
 | `prompt-input` | progressive | Prompt editing hydrates on client; SSR shell is stable. |
 | `radio-group` | universal | Native radios render their selected state with application-scoped group names. |
 | `rating` | progressive | Static value renders on server; pointer/keyboard changes hydrate. |
+| `ripple` | progressive | Pointerdown ink wave guarded by `isPlatformBrowser`. |
+| `scroll-top` | progressive | Scroll threshold listener attaches inside `afterNextRender`. |
+| `scroll-area` | universal | Pure CSS custom scrollbar container, SSR-safe. |
 | `select` | progressive | Overlay/list interaction hydrates on client. |
 | `select-button` | universal | Segmented control markup. |
 | `shell` | universal | App shell layout. |
@@ -75,15 +99,20 @@ The static audit target scans `packages/ui/src`, `packages/ssr/src` and `example
 | `spinner` | universal | CSS-only loading indicator. |
 | `split-button` | progressive | Menu portion hydrates on client. |
 | `split-view` | progressive | Resize gestures use document listeners after activation. |
+| `splitter` | progressive | SSR renders initial pane split; pointer and keyboard resize hydrate on client. |
 | `stat-card` | universal | Static metric display. |
 | `status-dot` | universal | Static status indicator. |
 | `stepper` | progressive | Progress markup is stable; navigation hydrates. |
 | `streaming-text` | progressive | SSR renders current text; streaming timers are client-owned. |
+| `style-class` | progressive | Click/Escape class toggle runs only in browser events. |
+| `tag` | universal | Static semantic category pill. |
+| `terminal` | progressive | Deterministic terminal shell; command execution hydrates on client. |
 | `switch` | universal | Native switch-like input wrapper. |
 | `table` | universal | Deterministic table rendering. |
 | `tabs` | progressive | Selected tab state hydrates on client. |
 | `textarea` | universal | Native textarea wrapper. |
 | `theme` | progressive | Uses `DOCUMENT.defaultView`, media query and optional storage behind guards. |
+| `tiered-menu` | progressive | Recursive menu renders on server; nested flyouts and popup mode hydrate on client. |
 | `timeline` | universal | Static chronological content. |
 | `toast` | progressive | Toasts are created from client events. |
 | `toggle-button` | universal | Button state renders deterministically. |

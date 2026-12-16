@@ -1,4 +1,12 @@
 ---
+import '../styles/global.css';
+import '../styles/docs.css';
+import '../styles/m3-shell.css';
+import '../styles/foundations.css';
+import M3NavRail from '../components/M3NavRail.astro';
+import QuickSearchModal from '../components/QuickSearchModal.astro';
+import CaptureLightbox from '../components/CaptureLightbox.astro';
+
 interface Props {
   description: string;
   pathname?: string;
@@ -18,8 +26,16 @@ const socialImage = new URL('/social-card.svg', siteUrl);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#07111a" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#06060e" />
+    <meta name="color-scheme" content="dark light" />
+    <script is:inline>
+      try {
+        const saved = localStorage.getItem('neural-site-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.setAttribute('data-site-theme', saved);
+        }
+      } catch {}
+    </script>
     <link rel="canonical" href={canonical.href} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -27,6 +43,10 @@ const socialImage = new URL('/social-card.svg', siteUrl);
     <link
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/tokyo-night-dark.min.css"
     />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
@@ -40,6 +60,322 @@ const socialImage = new URL('/social-card.svg', siteUrl);
     <title>{title}</title>
   </head>
   <body>
-    <slot />
+    <M3NavRail activePath={pathname} />
+
+    <div class="m3-workspace">
+      <slot />
+    </div>
+
+    <QuickSearchModal />
+    <CaptureLightbox />
+
+    <div id="feedback-toast" class="toast-notification" aria-live="polite">
+      Copied to clipboard!
+    </div>
+
+    <script
+      src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"
+      is:inline
+    ></script>
+    <script src="https://unpkg.com/lucide@0.475.0/dist/umd/lucide.min.js" is:inline></script>
+    <script is:inline>
+      (() => {
+        const toast = document.getElementById('feedback-toast');
+        let toastTimer = null;
+
+        function showToast(message) {
+          if (!toast) return;
+          toast.textContent = message;
+          toast.classList.add('active');
+          if (toastTimer) window.clearTimeout(toastTimer);
+          toastTimer = window.setTimeout(() => {
+            toast.classList.remove('active');
+          }, 2000);
+        }
+
+        window.__neuralShowToast = showToast;
+
+        // ─── Quick Search Modal (Ctrl+K / Cmd+K) ───
+        const searchModal = document.getElementById('m3-search-modal');
+        const searchInput = document.getElementById('m3-search-input');
+        const searchResults = document.getElementById('m3-search-results');
+        const searchEmpty = document.getElementById('m3-search-empty');
+
+        function openSearch() {
+          if (!searchModal || !searchInput) return;
+          searchModal.hidden = false;
+          searchInput.value = '';
+          filterSearch('');
+          window.setTimeout(() => searchInput.focus(), 20);
+        }
+
+        function closeSearch() {
+          if (searchModal) searchModal.hidden = true;
+        }
+
+        function filterSearch(query) {
+          if (!searchResults) return;
+          const q = query.trim().toLowerCase();
+          const items = Array.from(searchResults.querySelectorAll('.m3-search-item'));
+          let visibleCount = 0;
+          items.forEach((item) => {
+            const hay = item.getAttribute('data-search-text') || '';
+            const match = !q || hay.includes(q);
+            item.hidden = !match;
+            item.classList.remove('is-focused');
+            if (match) {
+              if (visibleCount === 0) item.classList.add('is-focused');
+              visibleCount++;
+            }
+          });
+          if (searchEmpty) searchEmpty.hidden = visibleCount > 0;
+        }
+
+        // ─── Capture Lightbox Modal ───
+        const lightbox = document.getElementById('m3-capture-lightbox');
+        const lbImg = document.getElementById('m3-lightbox-img');
+        const lbTitle = document.getElementById('m3-lightbox-title');
+        const lbTag = document.getElementById('m3-lightbox-tag');
+        const lbCaption = document.getElementById('m3-lightbox-caption');
+        const lbLink = document.getElementById('m3-lightbox-link');
+
+        function openLightbox(trigger) {
+          if (!lightbox || !lbImg) return;
+          lbImg.src = trigger.getAttribute('data-capture-src') || '';
+          lbImg.alt = trigger.getAttribute('data-capture-title') || '';
+          if (lbTitle) lbTitle.textContent = trigger.getAttribute('data-capture-title') || '';
+          if (lbTag) lbTag.textContent = trigger.getAttribute('data-capture-tag') || 'Capture';
+          if (lbCaption) lbCaption.textContent = trigger.getAttribute('data-capture-caption') || '';
+          if (lbLink) {
+            const href = trigger.getAttribute('data-capture-href') || '/ui';
+            const cta = trigger.getAttribute('data-capture-cta') || 'Explore guide';
+            lbLink.setAttribute('href', href);
+            lbLink.textContent = `${cta} →`;
+            if (href.startsWith('http')) {
+              lbLink.setAttribute('target', '_blank');
+              lbLink.setAttribute('rel', 'noreferrer');
+            } else {
+              lbLink.removeAttribute('target');
+              lbLink.removeAttribute('rel');
+            }
+          }
+          lightbox.hidden = false;
+        }
+
+        function closeLightbox() {
+          if (lightbox) lightbox.hidden = true;
+        }
+
+        document.addEventListener('click', async (e) => {
+          if (e.target.closest('#m3-open-search') || e.target.closest('[data-open-search]')) {
+            openSearch();
+            return;
+          }
+
+          if (e.target === searchModal) {
+            closeSearch();
+            return;
+          }
+
+          if (e.target === lightbox || e.target.closest('#m3-lightbox-close')) {
+            closeLightbox();
+            return;
+          }
+
+          const captureTrigger = e.target.closest('[data-capture-src]');
+          if (captureTrigger) {
+            openLightbox(captureTrigger);
+            return;
+          }
+
+          const copyBtn = e.target.closest('[data-copy-text]');
+          if (copyBtn) {
+            const text = copyBtn.getAttribute('data-copy-text') || '';
+            try {
+              await navigator.clipboard.writeText(text);
+              showToast('Copied to clipboard');
+            } catch {
+              showToast('Failed to copy');
+            }
+            return;
+          }
+
+          const tokenRow = e.target.closest('.token-interactive-row');
+          if (tokenRow) {
+            const varName = tokenRow.getAttribute('data-copy-value');
+            if (!varName) return;
+            try {
+              await navigator.clipboard.writeText(varName);
+              showToast(`Copied token: ${varName}`);
+            } catch {
+              showToast('Failed to copy token');
+            }
+          }
+        });
+
+        if (searchInput) {
+          searchInput.addEventListener('input', (e) => {
+            filterSearch(e.target.value);
+          });
+        }
+
+        document.addEventListener('keydown', (e) => {
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            if (searchModal && !searchModal.hidden) closeSearch();
+            else openSearch();
+            return;
+          }
+
+          if (e.key === 'Escape') {
+            closeSearch();
+            closeLightbox();
+            return;
+          }
+
+          if (searchModal && !searchModal.hidden && searchResults) {
+            const visible = Array.from(
+              searchResults.querySelectorAll('.m3-search-item:not([hidden])'),
+            );
+            if (!visible.length) return;
+            const currentIdx = Math.max(
+              0,
+              visible.findIndex((el) => el.classList.contains('is-focused')),
+            );
+            if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              visible[currentIdx].classList.remove('is-focused');
+              const next = visible[(currentIdx + 1) % visible.length];
+              next.classList.add('is-focused');
+              next.scrollIntoView({ block: 'nearest' });
+            } else if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              visible[currentIdx].classList.remove('is-focused');
+              const prev = visible[(currentIdx - 1 + visible.length) % visible.length];
+              prev.classList.add('is-focused');
+              prev.scrollIntoView({ block: 'nearest' });
+            } else if (e.key === 'Enter') {
+              e.preventDefault();
+              visible[currentIdx].click();
+              closeSearch();
+            }
+          }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+          if (window.lucide) {
+            window.lucide.createIcons();
+          }
+          if (window.hljs) {
+            window.hljs.highlightAll();
+          }
+
+          // Scroll-triggered reveals with staggered terminal lines
+          const revealNodes = document.querySelectorAll('[data-reveal]');
+          if ('IntersectionObserver' in window) {
+            const io = new IntersectionObserver(
+              (entries) => {
+                entries.forEach((entry) => {
+                  if (entry.isIntersecting) {
+                    const el = entry.target;
+                    el.classList.add('is-visible');
+                    if (el.classList.contains('m3-term-animated')) {
+                      el.querySelectorAll('[data-term-line]').forEach((line, idx) => {
+                        line.style.transitionDelay = `${idx * 70}ms`;
+                      });
+                    }
+                    io.unobserve(el);
+                  }
+                });
+              },
+              { threshold: 0.12, rootMargin: '0px 0px -32px 0px' },
+            );
+            revealNodes.forEach((node) => io.observe(node));
+          } else {
+            revealNodes.forEach((node) => node.classList.add('is-visible'));
+          }
+
+          // Global theme toggle (dark-first default + angular.dev light mode)
+          const themeButtons = document.querySelectorAll('#ed-theme-toggle, [data-theme-toggle-btn]');
+          function syncThemeIcons(theme) {
+            themeButtons.forEach((btn) => {
+              const sun = btn.querySelector('[data-theme-icon="light"]');
+              const moon = btn.querySelector('[data-theme-icon="dark"]');
+              if (sun) sun.style.display = theme === 'light' ? 'none' : '';
+              if (moon) moon.style.display = theme === 'light' ? '' : 'none';
+            });
+          }
+          const initialTheme = document.documentElement.getAttribute('data-site-theme') || 'dark';
+          syncThemeIcons(initialTheme);
+          themeButtons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const current = document.documentElement.getAttribute('data-site-theme') || 'dark';
+              const next = current === 'light' ? 'dark' : 'light';
+              document.documentElement.setAttribute('data-site-theme', next);
+              try {
+                localStorage.setItem('neural-site-theme', next);
+              } catch {}
+              syncThemeIcons(next);
+            });
+          });
+
+          // Mobile docs sidebar drawer toggle
+          const docsSidebar = document.getElementById('ngd-sidebar');
+          const mobileDocsBtn = document.getElementById('ed-mobile-docs-btn');
+          if (docsSidebar && mobileDocsBtn) {
+            mobileDocsBtn.style.display = '';
+            mobileDocsBtn.addEventListener('click', () => {
+              docsSidebar.classList.toggle('is-open');
+            });
+            docsSidebar.addEventListener('click', (ev) => {
+              if (ev.target.closest('a')) docsSidebar.classList.remove('is-open');
+            });
+          }
+
+          // Live scroll-spy for angular.dev right "On this page" TOC
+          const tocLinks = Array.from(document.querySelectorAll('.ngd-toc-link[data-toc-id]'));
+          if (tocLinks.length && 'IntersectionObserver' in window) {
+            const sections = tocLinks
+              .map((link) => document.getElementById(link.getAttribute('data-toc-id') || ''))
+              .filter(Boolean);
+            const setActiveToc = (id) => {
+              tocLinks.forEach((l) =>
+                l.classList.toggle('is-active', l.getAttribute('data-toc-id') === id),
+              );
+            };
+            const spy = new IntersectionObserver(
+              (entries) => {
+                const visible = entries
+                  .filter((e) => e.isIntersecting)
+                  .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+                if (visible.length) {
+                  setActiveToc(visible[0].target.id);
+                }
+              },
+              { rootMargin: '-12% 0px -70% 0px', threshold: 0 },
+            );
+            sections.forEach((sec) => spy.observe(sec));
+          }
+
+          // Global motion pause/resume toggle (rail + hero mosaic buttons)
+          const motionButtons = document.querySelectorAll('#ed-motion-toggle, [data-motion-toggle]');
+          function syncMotionIcons(paused) {
+            motionButtons.forEach((btn) => {
+              btn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+              const pauseIcon = btn.querySelector('[data-motion-icon="pause"]');
+              const playIcon = btn.querySelector('[data-motion-icon="play"]');
+              if (pauseIcon) pauseIcon.style.display = paused ? 'none' : '';
+              if (playIcon) playIcon.style.display = paused ? '' : 'none';
+            });
+          }
+          motionButtons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const paused = document.body.classList.toggle('motion-paused');
+              syncMotionIcons(paused);
+            });
+          });
+        });
+      })();
+    </script>
   </body>
 </html>

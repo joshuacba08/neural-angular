@@ -13,7 +13,7 @@ import {
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 @Component({
-  selector: 'n-color-picker',
+  selector: 'n-color-picker, n-input-color',
   standalone: true,
   providers: [
     {

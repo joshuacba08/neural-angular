@@ -1,0 +1,72 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as AutoCompleteStories from './autocomplete.stories';
+
+<Meta of={AutoCompleteStories} />
+
+# AutoComplete
+
+`NAutoComplete` is a combobox text field with live suggestion filtering, matched substring highlighting, keyboard navigation, and `ControlValueAccessor` support.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="autocomplete-doc-tabs" id="autocomplete-doc-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="autocomplete-doc-tabs" id="autocomplete-doc-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="autocomplete-doc-tabs" id="autocomplete-doc-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="autocomplete-doc-tabs" id="autocomplete-doc-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="AutoComplete documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="autocomplete-doc-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="autocomplete-doc-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="autocomplete-doc-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="autocomplete-doc-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NAutoComplete } from '@neuralangular/angular-ui';
+```
+
+### Basic Suggestions
+
+Emit queries through `(completeMethod)` and feed matching items via `[suggestions]`.
+
+<Canvas of={AutoCompleteStories.Basic} layout="centered" sourceState="shown" />
+
+### Object Suggestions
+
+Bind `[field]` to extract the display property when suggestions are objects.
+
+<Canvas of={AutoCompleteStories.ObjectField} layout="centered" sourceState="hidden" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+<ArgTypes of={AutoCompleteStories} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+`NAutoComplete` consumes `--n-field-bg`, `--n-field-border`, `--n-field-border-focus`, `--n-focus-ring`, `--n-surface-3`, `--n-color-primary-bright`, `--n-elevation-3`, and `--n-radius-md`.
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+<Canvas of={AutoCompleteStories.Playground} layout="centered" />
+<Controls of={AutoCompleteStories.Playground} />
+
+  </section>
+</div>

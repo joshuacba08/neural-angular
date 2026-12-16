@@ -11,8 +11,9 @@ export const neuralTheme = create({
   base: 'dark',
 
   brandTitle: 'Neural Angular UI Docs',
+  brandUrl: 'https://neuralangular.oroyajs.com',
   brandImage: '/brand/neural-angular-ui-icon.svg',
-  brandTarget: '_self',
+  brandTarget: '_blank',
 
   // Gemini accents
   colorPrimary: '#4285f4',

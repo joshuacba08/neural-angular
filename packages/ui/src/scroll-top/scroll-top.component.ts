@@ -1,0 +1,143 @@
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import {
+  afterNextRender,
+  booleanAttribute,
+  Component,
+  ElementRef,
+  inject,
+  input,
+  numberAttribute,
+  OnDestroy,
+  PLATFORM_ID,
+  signal,
+} from '@angular/core';
+
+import { NIcon } from '../icon/icon.component.js';
+import type { NIconName } from '../icon/icon.types.js';
+
+export type NScrollTopTarget = 'window' | 'parent';
+
+@Component({
+  selector: 'n-scroll-top',
+  standalone: true,
+  imports: [NIcon],
+  template: `
+    @if (visible() || alwaysVisible()) {
+      <button
+        type="button"
+        class="n-scroll-top"
+        [class.n-scroll-top--parent]="target() === 'parent'"
+        [attr.aria-label]="ariaLabel()"
+        (click)="scrollToTop()"
+      >
+        <n-icon [name]="icon()" size="sm" />
+      </button>
+    }
+  `,
+  styles: [
+    `
+      :host {
+        display: contents;
+      }
+
+      .n-scroll-top {
+        position: fixed;
+        right: 24px;
+        bottom: 24px;
+        z-index: var(--n-z-overlay, 300);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        border: 1px solid var(--n-overlay-panel-border);
+        border-radius: var(--n-radius-full);
+        background: var(--n-gradient-primary-secondary);
+        color: #fff;
+        box-shadow: var(--n-elevation-4), var(--n-glow-primary-xs);
+        cursor: pointer;
+        animation: n-pop-in 180ms var(--n-ease-decelerate) both;
+        transition:
+          transform var(--n-transition-fast),
+          filter var(--n-transition-fast);
+      }
+
+      .n-scroll-top--parent {
+        position: sticky;
+        float: right;
+        margin: 0 12px 12px 0;
+        right: 12px;
+        bottom: 12px;
+      }
+
+      .n-scroll-top:hover {
+        filter: brightness(1.1);
+        transform: translateY(-2px);
+      }
+
+      .n-scroll-top:focus-visible {
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: 3px;
+      }
+    `,
+  ],
+})
+export class NScrollTop implements OnDestroy {
+  readonly threshold = input(240, { transform: numberAttribute });
+  readonly target = input<NScrollTopTarget>('window');
+  readonly icon = input<NIconName>('arrow-up');
+  readonly behavior = input<ScrollBehavior>('smooth');
+  readonly alwaysVisible = input(false, { transform: booleanAttribute });
+  readonly ariaLabel = input('Scroll back to top');
+
+  readonly visible = signal(false);
+
+  private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly doc = inject(DOCUMENT);
+  private readonly platformId = inject(PLATFORM_ID);
+  private unlisten: (() => void) | undefined;
+
+  constructor() {
+    afterNextRender(() => {
+      if (!isPlatformBrowser(this.platformId)) {
+        return;
+      }
+
+      if (this.target() === 'parent') {
+        const parent = this.el.nativeElement.parentElement;
+        if (!parent) return;
+        const onScroll = () => this.visible.set(parent.scrollTop > this.threshold());
+        parent.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+        this.unlisten = () => parent.removeEventListener('scroll', onScroll);
+        return;
+      }
+
+      const view = this.doc.defaultView;
+      if (!view) return;
+      const onScroll = () => this.visible.set(view.scrollY > this.threshold());
+      view.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+      this.unlisten = () => view.removeEventListener('scroll', onScroll);
+    });
+  }
+
+  scrollToTop(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    if (this.target() === 'parent') {
+      this.el.nativeElement.parentElement?.scrollTo({ top: 0, behavior: this.behavior() });
+      return;
+    }
+
+    this.doc.defaultView?.scrollTo({ top: 0, behavior: this.behavior() });
+  }
+
+  ngOnDestroy(): void {
+    this.unlisten?.();
+  }
+}
+
+export { NScrollTop as NScrollTopComponent };

@@ -1,0 +1,11 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as TieredMenuStories from './tiered-menu.stories';
+
+<Meta of={TieredMenuStories} />
+
+# TieredMenu
+
+**NTieredMenu** (`<n-tiered-menu>`) renders arbitrarily deep nested flyout submenus inline or as a CDK popup (`[popup]="true"`), with animated flyouts, icons, badges, and separators.
+
+<Canvas of={TieredMenuStories.Basic} layout="centered" sourceState="shown" />
+<Canvas of={TieredMenuStories.Popup} layout="centered" sourceState="hidden" />

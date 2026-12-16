@@ -20,6 +20,8 @@
 }
 
 .n-dialog-overlay-panel,
+.n-confirm-dialog-overlay-panel,
+.n-confirm-popup-overlay-panel,
 .n-drawer-overlay-panel,
 .n-toast-overlay-panel,
 .n-tooltip-overlay-panel,
@@ -41,10 +43,132 @@
 .n-overlay-backdrop {
   background: var(--n-overlay-backdrop-bg);
   backdrop-filter: blur(10px);
+  animation: n-backdrop-in 220ms var(--n-ease-decelerate) both;
+}
+
+.n-overlay-backdrop.n-overlay-leaving {
+  animation: n-backdrop-out 180ms var(--n-ease-standard) both;
+  pointer-events: none;
 }
 
 .n-overlay-transparent-backdrop {
   background: transparent;
+}
+
+/* ── Overlay Panel Enter & Exit Transitions ── */
+.n-dialog-overlay-panel .n-dialog,
+.n-confirm-dialog-overlay-panel .n-confirm-dialog {
+  animation: n-scale-in 240ms var(--n-ease-decelerate) both;
+  will-change: transform, opacity;
+}
+
+.n-dialog-overlay-panel.n-overlay-leaving .n-dialog,
+.n-confirm-dialog-overlay-panel.n-overlay-leaving .n-confirm-dialog {
+  animation: n-scale-out 180ms var(--n-ease-standard) both;
+  pointer-events: none;
+}
+
+.n-drawer-overlay-panel .n-drawer {
+  animation: n-slide-in-right 280ms var(--n-ease-decelerate) both;
+  will-change: transform, opacity;
+}
+
+.n-drawer-overlay-panel .n-drawer.n-drawer--left {
+  animation-name: n-slide-in-left;
+}
+
+.n-drawer-overlay-panel .n-drawer.n-drawer--top {
+  animation-name: n-slide-in-top;
+}
+
+.n-drawer-overlay-panel .n-drawer.n-drawer--bottom {
+  animation-name: n-slide-in-bottom;
+}
+
+.n-drawer-overlay-panel .n-drawer.n-drawer--full {
+  animation: n-scale-in 240ms var(--n-ease-decelerate) both;
+}
+
+.n-drawer-overlay-panel.n-overlay-leaving .n-drawer {
+  animation: n-slide-out-right 210ms var(--n-ease-standard) both;
+  pointer-events: none;
+}
+
+.n-drawer-overlay-panel.n-overlay-leaving .n-drawer.n-drawer--left {
+  animation-name: n-slide-out-left;
+}
+
+.n-drawer-overlay-panel.n-overlay-leaving .n-drawer.n-drawer--top {
+  animation-name: n-slide-out-top;
+}
+
+.n-drawer-overlay-panel.n-overlay-leaving .n-drawer.n-drawer--bottom {
+  animation-name: n-slide-out-bottom;
+}
+
+.n-drawer-overlay-panel.n-overlay-leaving .n-drawer.n-drawer--full {
+  animation: n-scale-out 180ms var(--n-ease-standard) both;
+}
+
+.n-confirm-popup-overlay-panel .n-confirm-popup,
+.n-popover-overlay-panel .n-popover {
+  animation: n-pop-in 180ms var(--n-ease-decelerate) both;
+  will-change: transform, opacity;
+}
+
+.n-confirm-popup-overlay-panel.n-overlay-leaving .n-confirm-popup,
+.n-popover-overlay-panel.n-overlay-leaving .n-popover {
+  animation: n-pop-out 140ms var(--n-ease-standard) both;
+  pointer-events: none;
+}
+
+.n-tooltip-overlay-panel .n-tooltip {
+  animation: n-pop-in 140ms var(--n-ease-decelerate) both;
+}
+
+.n-toast-overlay-panel .n-toast {
+  animation: n-slide-in-right 230ms var(--n-ease-decelerate) both;
+  will-change: transform, opacity;
+}
+
+.n-toast-overlay-panel.n-toast-pos--top-left .n-toast,
+.n-toast-overlay-panel.n-toast-pos--bottom-left .n-toast {
+  animation-name: n-slide-in-left;
+}
+
+.n-toast-overlay-panel.n-toast-pos--top-center .n-toast {
+  animation-name: n-slide-in-top;
+}
+
+.n-toast-overlay-panel.n-toast-pos--bottom-center .n-toast {
+  animation-name: n-slide-in-bottom;
+}
+
+.n-toast-overlay-panel.n-toast-pos--center .n-toast {
+  animation-name: n-scale-in;
+}
+
+.n-toast-overlay-panel.n-overlay-leaving .n-toast {
+  animation: n-scale-out 145ms var(--n-ease-standard) both;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .n-overlay-backdrop,
+  .n-overlay-backdrop.n-overlay-leaving,
+  .n-dialog-overlay-panel .n-dialog,
+  .n-dialog-overlay-panel.n-overlay-leaving .n-dialog,
+  .n-confirm-dialog-overlay-panel .n-confirm-dialog,
+  .n-confirm-dialog-overlay-panel.n-overlay-leaving .n-confirm-dialog,
+  .n-drawer-overlay-panel .n-drawer,
+  .n-drawer-overlay-panel.n-overlay-leaving .n-drawer,
+  .n-confirm-popup-overlay-panel .n-confirm-popup,
+  .n-confirm-popup-overlay-panel.n-overlay-leaving .n-confirm-popup,
+  .n-popover-overlay-panel .n-popover,
+  .n-popover-overlay-panel.n-overlay-leaving .n-popover,
+  .n-tooltip-overlay-panel .n-tooltip {
+    animation-duration: 0.01ms !important;
+  }
 }
 
 .n-toast-overlay-panel {

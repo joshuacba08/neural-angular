@@ -1,109 +1,48 @@
-import { ArgTypes, Canvas, Meta, Controls } from '@storybook/addon-docs/blocks';
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
 import * as PopoverStories from './popover.stories';
 
 <Meta of={PopoverStories} />
 
-# Panel & Popover
+# Popover
 
-The **Panel & Popover** suite offers floating UI patterns and containers optimized for dashboard utilities, contextual metadata, tooltips, and interactive overlays.
+**NPopover** provides an anchored floating overlay panel supporting both PrimeNG-style declarative `<n-popover #op>` (`op.toggle($event)`) and lightweight `[nPopover]` directive triggers (`click`, `hover`, `focus`).
 
 <div className="n-doc-tabs">
-  <input
-    className="n-doc-tabs__input"
-    type="radio"
-    name="popover-doc-tabs"
-    id="popover-doc-tab-features"
-    value="features"
-    aria-label="Features"
-    defaultChecked
-  />
-  <input
-    className="n-doc-tabs__input"
-    type="radio"
-    name="popover-doc-tabs"
-    id="popover-doc-tab-api"
-    value="api"
-    aria-label="API"
-  />
-  <input
-    className="n-doc-tabs__input"
-    type="radio"
-    name="popover-doc-tabs"
-    id="popover-doc-tab-theming"
-    value="theming"
-    aria-label="Theming"
-  />
-  <input
-    className="n-doc-tabs__input"
-    type="radio"
-    name="popover-doc-tabs"
-    id="popover-doc-tab-playground"
-    value="playground"
-    aria-label="Playground"
-  />
+  <input className="n-doc-tabs__input" type="radio" name="popover-doc-tabs" id="popover-doc-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="popover-doc-tabs" id="popover-doc-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="popover-doc-tabs" id="popover-doc-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="popover-doc-tabs" id="popover-doc-tab-playground" value="playground" aria-label="Playground" />
 
   <div className="n-doc-tabs__list" aria-label="Popover documentation sections">
-    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="popover-doc-tab-features">
-      Features
-    </label>
-    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="popover-doc-tab-api">
-      API
-    </label>
-    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="popover-doc-tab-theming">
-      Theming
-    </label>
-    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="popover-doc-tab-playground">
-      Playground
-    </label>
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="popover-doc-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="popover-doc-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="popover-doc-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="popover-doc-tab-playground">Playground</label>
   </div>
 
   <section className="n-doc-tabs__panel" data-tab="features" id="features">
 
 ## Features
 
-### Glass Panels & Tooltips
+### Declarative Component (`<n-popover #op>`)
 
-The reference layout combines a glass info panel, directional tooltip, and context menu from the design system.
-
-<Canvas of={PopoverStories.DesignSystem} layout="centered" sourceState="shown" />
-
-### Popover basic
-
-Use `nPopover` to attach a glass-styled text message or template overlay on click, hover, or focus.
+Project interactive Angular content into `<n-popover #op>` and open or toggle it from any trigger event via `op.toggle($event)`.
 
 ```ts
-import { NPopoverDirective } from '@neuralangular/angular-ui/popover';
+import { NPopover, NPopoverDirective } from '@neuralangular/angular-ui';
 ```
+
+<Canvas of={PopoverStories.Declarative} layout="centered" sourceState="shown" />
+
+### Directive Triggers (`[nPopover]`)
+
+Attach quick text or `TemplateRef` overlays on `click`, `hover`, or `focus`.
 
 <Canvas of={PopoverStories.PopoverBasic} layout="centered" sourceState="hidden" />
 
-### Popover Template
-
-Pass an Angular `<ng-template>` to render rich floating panel content.
+### Template Content
 
 <Canvas of={PopoverStories.PopoverTemplate} layout="centered" sourceState="hidden" />
-
-### Tooltips & Directional Arrows
-
-Tooltips display quick text indicators on hover/focus with surface-4 styling and positional arrows.
-
-```ts
-import { NTooltipDirective } from '@neuralangular/angular-ui/tooltip';
-```
-
-<Canvas of={PopoverStories.Tooltips} layout="centered" sourceState="hidden" />
-
-### Glass Panel
-
-Use `.n-glass-panel` for gradient-border glass surfaces with backdrop blur.
-
-<Canvas of={PopoverStories.GlassPanel} layout="centered" sourceState="hidden" />
-
-### Context Menu
-
-Use `.n-ctx-menu` and `.n-ctx-item` utility classes for contextual action menus.
-
-<Canvas of={PopoverStories.ContextMenu} layout="centered" sourceState="hidden" />
 
   </section>
 
@@ -111,99 +50,7 @@ Use `.n-ctx-menu` and `.n-ctx-item` utility classes for contextual action menus.
 
 ## API
 
-The suite exposes two main directives: `NPopoverDirective` and `NTooltipDirective`.
-
-### NPopoverDirective Inputs
-
 <ArgTypes of={PopoverStories.Playground} sort="requiredFirst" />
-
-### NPopoverDirective Details
-
-<div className="n-doc-table-wrap">
-  <table>
-    <thead>
-      <tr>
-        <th>Input</th>
-        <th>Type</th>
-        <th>Default</th>
-        <th>Description</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td><code>nPopover</code></td>
-        <td><code>NPopoverContent</code></td>
-        <td><code>''</code></td>
-        <td>The text content or custom <code>TemplateRef</code> to render within the popover.</td>
-      </tr>
-      <tr>
-        <td><code>nPopoverPosition</code></td>
-        <td><code>NPopoverPosition</code></td>
-        <td><code>'bottom'</code></td>
-        <td>Preferred position of the popover (<code>'top' | 'bottom' | 'left' | 'right'</code>).</td>
-      </tr>
-      <tr>
-        <td><code>nPopoverTrigger</code></td>
-        <td><code>NPopoverTrigger</code></td>
-        <td><code>'click'</code></td>
-        <td>The interaction that triggers the popover (<code>'click' | 'hover' | 'focus'</code>).</td>
-      </tr>
-      <tr>
-        <td><code>nPopoverDisabled</code></td>
-        <td><code>boolean</code></td>
-        <td><code>false</code></td>
-        <td>Whether the popover trigger is disabled.</td>
-      </tr>
-    </tbody>
-  </table>
-</div>
-
-### NTooltipDirective Inputs
-
-<div className="n-doc-table-wrap">
-  <table>
-    <thead>
-      <tr>
-        <th>Input</th>
-        <th>Type</th>
-        <th>Default</th>
-        <th>Description</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td><code>nTooltip</code></td>
-        <td><code>string</code></td>
-        <td><code>''</code></td>
-        <td>Text message to show inside the tooltip overlay.</td>
-      </tr>
-      <tr>
-        <td><code>nTooltipPosition</code></td>
-        <td><code>NTooltipPosition</code></td>
-        <td><code>'top'</code></td>
-        <td>Tooltip position relative to the host element (<code>'top' | 'bottom' | 'left' | 'right'</code>).</td>
-      </tr>
-      <tr>
-        <td><code>nTooltipDisabled</code></td>
-        <td><code>boolean</code></td>
-        <td><code>false</code></td>
-        <td>Whether the tooltip trigger is disabled.</td>
-      </tr>
-      <tr>
-        <td><code>nTooltipShowDelay</code></td>
-        <td><code>number</code></td>
-        <td><code>120</code></td>
-        <td>Delay before showing the tooltip, in milliseconds.</td>
-      </tr>
-      <tr>
-        <td><code>nTooltipHideDelay</code></td>
-        <td><code>number</code></td>
-        <td><code>80</code></td>
-        <td>Delay before hiding the tooltip, in milliseconds.</td>
-      </tr>
-    </tbody>
-  </table>
-</div>
 
   </section>
 
@@ -211,76 +58,15 @@ The suite exposes two main directives: `NPopoverDirective` and `NTooltipDirectiv
 
 ## Theming
 
-### CSS Classes
-
-List of class names used by the floating overlays and contextual panels.
-
 <div className="n-doc-table-wrap">
   <table>
     <thead>
-      <tr>
-        <th>Class</th>
-        <th>Description</th>
-      </tr>
+      <tr><th>Token</th><th>Purpose</th></tr>
     </thead>
     <tbody>
-      <tr>
-        <td><code>.n-glass-panel</code></td>
-        <td>Styled glass card container featuring backdrop blur, padding, and border glow.</td>
-      </tr>
-      <tr>
-        <td><code>.n-tooltip</code></td>
-        <td>Muted, floating tooltip container.</td>
-      </tr>
-      <tr>
-        <td><code>.n-tooltip__arrow</code></td>
-        <td>Absolute positioned directional indicator arrow.</td>
-      </tr>
-      <tr>
-        <td><code>.n-ctx-menu</code></td>
-        <td>Vertical command / option menu stack.</td>
-      </tr>
-      <tr>
-        <td><code>.n-ctx-item</code></td>
-        <td>Menu item with hover lift and flex layout.</td>
-      </tr>
-      <tr>
-        <td><code>.n-ctx-item--active</code></td>
-        <td>Accentuated active state styling.</td>
-      </tr>
-      <tr>
-        <td><code>.n-ctx-item--danger</code></td>
-        <td>Warning highlight color for destructive actions.</td>
-      </tr>
-    </tbody>
-  </table>
-</div>
-
-### Design Tokens
-
-Public CSS Custom Properties consumed by the panel and popover templates.
-
-<div className="n-doc-table-wrap">
-  <table>
-    <thead>
-      <tr>
-        <th>Token</th>
-        <th>Default Value / Purpose</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td><code>--n-tooltip-bg</code></td>
-        <td>Fallback color for tooltip background (defaults to <code>var(--n-surface-3)</code>).</td>
-      </tr>
-      <tr>
-        <td><code>--n-tooltip-border</code></td>
-        <td>Fallback color for tooltip border (defaults to <code>var(--n-border-1)</code>).</td>
-      </tr>
-      <tr>
-        <td><code>--n-gradient-border-primary</code></td>
-        <td>Linear gradient used for glass panel borders.</td>
-      </tr>
+      <tr><td><code>--n-popover-bg</code></td><td>Popover container background fill.</td></tr>
+      <tr><td><code>--n-overlay-panel-border</code></td><td>Popover hairline border.</td></tr>
+      <tr><td><code>--n-overlay-panel-shadow</code></td><td>Floating elevation shadow.</td></tr>
     </tbody>
   </table>
 </div>
@@ -290,8 +76,6 @@ Public CSS Custom Properties consumed by the panel and popover templates.
   <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
 
 ## Playground
-
-Interact with the popover configuration controls below to see options change in real-time. Use the **Show code** button to toggle the raw template code.
 
 <Canvas of={PopoverStories.Playground} layout="centered" sourceState="hidden" />
 <Controls of={PopoverStories.Playground} />

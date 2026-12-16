@@ -1,0 +1,72 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as CascadeSelectStories from './cascade-select.stories';
+
+<Meta of={CascadeSelectStories} />
+
+# CascadeSelect
+
+`NCascadeSelect` presents nested hierarchical categories across cascading columns, emitting leaf selections with full ancestor paths and integrating natively with Angular `ControlValueAccessor`.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="cascade-select-doc-tabs" id="cascade-select-doc-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="cascade-select-doc-tabs" id="cascade-select-doc-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="cascade-select-doc-tabs" id="cascade-select-doc-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="cascade-select-doc-tabs" id="cascade-select-doc-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="CascadeSelect documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="cascade-select-doc-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="cascade-select-doc-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="cascade-select-doc-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="cascade-select-doc-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NCascadeSelect, type NCascadeOption } from '@neuralangular/angular-ui';
+```
+
+### Multi-Column Hierarchy
+
+Hover or click parent branches to expand nested columns on demand.
+
+<Canvas of={CascadeSelectStories.PreviewOpen} layout="centered" sourceState="shown" />
+
+### States
+
+Supports disabled and validation error states alongside size variants (`sm`, `md`, `lg`).
+
+<Canvas of={CascadeSelectStories.States} layout="centered" sourceState="hidden" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+<ArgTypes of={CascadeSelectStories} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+Uses `.n-cascade`, `.n-cascade__trigger`, `.n-cascade__panel`, `.n-cascade__column`, and `.n-cascade__option` styled through `--n-field-bg`, `--n-field-border`, `--n-surface-1`, `--n-surface-2`, `--n-elevation-4`, and `--n-color-primary-bright`.
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+<Canvas of={CascadeSelectStories.Playground} layout="centered" />
+<Controls of={CascadeSelectStories.Playground} />
+
+  </section>
+</div>

@@ -1,0 +1,130 @@
+import { booleanAttribute, Component, input } from '@angular/core';
+
+import type {
+  NScrollAreaOrientation,
+  NScrollAreaScrollbarSize,
+} from './scroll-area.types.js';
+
+@Component({
+  selector: 'n-scroll-area',
+  standalone: true,
+  template: `
+    <div
+      class="n-scroll-area"
+      [class.n-scroll-area--vertical]="orientation() === 'vertical'"
+      [class.n-scroll-area--horizontal]="orientation() === 'horizontal'"
+      [class.n-scroll-area--both]="orientation() === 'both'"
+      [class.n-scroll-area--md]="scrollbarSize() === 'md'"
+      [class.n-scroll-area--bordered]="bordered()"
+      [class.n-scroll-area--padded]="padded()"
+      [style.height]="height() || null"
+      [style.max-height]="maxHeight() || null"
+      [style.width]="width() || null"
+      tabindex="0"
+      role="region"
+      [attr.aria-label]="ariaLabel()"
+    >
+      <div class="n-scroll-area__content">
+        <ng-content />
+      </div>
+    </div>
+  `,
+  styles: [
+    `
+      :host {
+        display: block;
+        width: 100%;
+      }
+
+      .n-scroll-area {
+        --n-scrollbar-size: 6px;
+        --n-scrollbar-thumb: color-mix(in srgb, var(--n-color-primary-bright) 34%, var(--n-border-2));
+        --n-scrollbar-thumb-hover: color-mix(in srgb, var(--n-color-primary-bright) 64%, var(--n-border-2));
+        --n-scrollbar-track: transparent;
+
+        position: relative;
+        width: 100%;
+        box-sizing: border-box;
+        border-radius: var(--n-radius-lg);
+        background: var(--n-surface-1);
+        color: var(--n-text-2);
+        scrollbar-width: thin;
+        scrollbar-color: var(--n-scrollbar-thumb) var(--n-scrollbar-track);
+        scroll-behavior: smooth;
+        outline: none;
+      }
+
+      .n-scroll-area:focus-visible {
+        box-shadow: var(--n-focus-ring);
+      }
+
+      .n-scroll-area--bordered {
+        border: 1px solid var(--n-border-1);
+      }
+
+      .n-scroll-area--padded {
+        padding: var(--n-space-4);
+      }
+
+      .n-scroll-area--md {
+        --n-scrollbar-size: 10px;
+      }
+
+      .n-scroll-area--vertical {
+        overflow-y: auto;
+        overflow-x: hidden;
+      }
+
+      .n-scroll-area--horizontal {
+        overflow-x: auto;
+        overflow-y: hidden;
+      }
+
+      .n-scroll-area--both {
+        overflow: auto;
+      }
+
+      .n-scroll-area::-webkit-scrollbar {
+        width: var(--n-scrollbar-size);
+        height: var(--n-scrollbar-size);
+      }
+
+      .n-scroll-area::-webkit-scrollbar-track {
+        background: var(--n-scrollbar-track);
+        border-radius: var(--n-radius-full);
+      }
+
+      .n-scroll-area::-webkit-scrollbar-thumb {
+        background: var(--n-scrollbar-thumb);
+        border-radius: var(--n-radius-full);
+        transition: background-color var(--n-transition-fast);
+      }
+
+      .n-scroll-area::-webkit-scrollbar-thumb:hover {
+        background: var(--n-scrollbar-thumb-hover);
+      }
+
+      .n-scroll-area__content {
+        min-width: 0;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .n-scroll-area {
+          scroll-behavior: auto;
+        }
+      }
+    `,
+  ],
+})
+export class NScrollArea {
+  readonly orientation = input<NScrollAreaOrientation>('vertical');
+  readonly height = input<string | undefined>(undefined);
+  readonly maxHeight = input<string | undefined>(undefined);
+  readonly width = input<string | undefined>(undefined);
+  readonly scrollbarSize = input<NScrollAreaScrollbarSize>('thin');
+  readonly bordered = input(true, { transform: booleanAttribute });
+  readonly padded = input(true, { transform: booleanAttribute });
+  readonly ariaLabel = input('Scrollable content');
+}
+
+export { NScrollArea as NScrollAreaComponent };

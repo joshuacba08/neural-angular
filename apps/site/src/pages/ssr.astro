@@ -1,0 +1,317 @@
+---
+import DocPageLayout, { type TocItem } from '../components/DocPageLayout.astro';
+import CodeBlock from '../components/CodeBlock.astro';
+import SsrTopologyVisual from '../components/SsrTopologyVisual.astro';
+import { ecosystemMeta } from '../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'entry-points', label: 'Entry Points' },
+  { id: 'hydration', label: 'Client Hydration & Transfer Cache' },
+  { id: 'server-runtime', label: 'Server Runtime & Routes' },
+  { id: 'cache-policies', label: 'Cache Policies & ETags' },
+  { id: 'domains-locales', label: 'Multi-Domain & Locales' },
+  { id: 'request-context', label: 'Request Context DI' },
+  { id: 'testing', label: 'Testing Helpers' },
+];
+
+const entryPointsCode = `import {
+  defineNeuralRequestDomains,
+  defineNeuralServerRoutes,
+  neuralRoute,
+  provideNeuralHydration,
+  provideNeuralServerRuntime,
+} from '@neuralangular/angular-ssr';
+
+import {
+  cachePolicyToHeaders,
+  createNeuralEtag,
+  neuralCache,
+  serializeCacheControl,
+} from '@neuralangular/angular-ssr/cache';
+
+// Server-only: import only from server.ts and API handlers
+import {
+  defineNeuralApiRoute,
+  defineNeuralServerEnv,
+  neuralEnv,
+  toNeuralNodeHandler,
+} from '@neuralangular/angular-ssr/server';
+
+import {
+  createNeuralMockRequest,
+  createNeuralMockRequestContext,
+  expectSafePrivateCache,
+} from '@neuralangular/angular-ssr/testing';`;
+
+const hydrationCode = `import { ApplicationConfig } from '@angular/core';
+import { provideNeuralHydration } from '@neuralangular/angular-ssr';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideNeuralHydration({
+      eventReplay: true,
+      incremental: true,
+      transferCache: {
+        disabled: false,
+        includeAuthenticatedRequests: false,
+        includePostRequests: false,
+        includeHeaders: ['cache-control', 'etag'],
+      },
+    }),
+  ],
+};`;
+
+const routesAndRuntimeCode = `// src/app/app.routes.server.ts
+import { defineNeuralServerRoutes, neuralRoute } from '@neuralangular/angular-ssr';
+
+export const serverRoutes = defineNeuralServerRoutes([
+  neuralRoute.prerender(''),
+
+  neuralRoute.server('products/:id', {
+    cache: 'public-swr',
+    headers: {
+      Vary: 'Accept-Language',
+      'X-App-Route': 'product-detail',
+    },
+  }),
+
+  neuralRoute.client('dashboard/**', {
+    cache: 'private-no-store',
+  }),
+
+  neuralRoute.prerender('blog/:slug', {
+    fallback: 'server',
+    getPrerenderParams: async () => [
+      { slug: 'getting-started' },
+      { slug: 'security-model' },
+    ],
+  }),
+]);
+
+// src/app/app.config.server.ts
+import { provideServerRendering, withRoutes } from '@angular/ssr';
+import { provideNeuralServerRuntime } from '@neuralangular/angular-ssr';
+import { serverRoutes } from './app.routes.server';
+
+export const serverConfig = {
+  providers: [
+    // Keep Angular's official withRoutes() visible for hybrid build discovery
+    provideServerRendering(withRoutes(serverRoutes)),
+    provideNeuralServerRuntime({
+      allowedHosts: ['example.com'],
+      trustProxyHeaders: false,
+      canonicalOrigin: 'https://example.com',
+    }),
+  ],
+};`;
+
+const cacheCode = `import {
+  cachePolicyToHeaders,
+  createNeuralEtag,
+  neuralCache,
+  serializeCacheControl,
+} from '@neuralangular/angular-ssr/cache';
+
+const swrHeaders = cachePolicyToHeaders('public-swr');
+
+const privateHeaders = neuralCache.withHeaders({
+  visibility: 'private',
+  noStore: true,
+});
+
+const customControl = serializeCacheControl({
+  visibility: 'public',
+  maxAge: 60,
+  sharedMaxAge: 300,
+  staleWhileRevalidate: 900,
+});
+
+const etag = await createNeuralEtag(html, { strength: 'weak' });`;
+
+const domainsCode = `import {
+  defineNeuralRequestDomains,
+  provideNeuralServerRuntime,
+} from '@neuralangular/angular-ssr';
+
+const domains = defineNeuralRequestDomains([
+  {
+    hosts: ['tienda.example', 'www.tienda.example'],
+    locales: ['es-AR', 'en'],
+    canonicalOrigin: 'https://tienda.example',
+  },
+  {
+    hosts: ['shop.example'],
+    locales: ['en-CA', 'fr-CA'],
+  },
+]);
+
+export const runtime = provideNeuralServerRuntime({ domains });`;
+
+const requestContextCode = `import { Component } from '@angular/core';
+import {
+  injectNeuralRequestContext,
+  injectRequiredNeuralRequestContext,
+} from '@neuralangular/angular-ssr';
+
+@Component({ standalone: true, template: '...' })
+export class ProductPage {
+  // Returns null in the browser; typed request context on the server
+  readonly req = injectNeuralRequestContext();
+  // Fields: id, url, origin, host, protocol, locale?, trustedProxy
+}
+
+// Inside server-only services where a missing context should throw:
+export function getServerOrigin(): string {
+  return injectRequiredNeuralRequestContext().origin;
+}`;
+
+const testingCode = `import {
+  createNeuralMockRequest,
+  createNeuralMockRequestContext,
+  expectSafePrivateCache,
+} from '@neuralangular/angular-ssr/testing';
+
+const request = createNeuralMockRequest('https://example.test/dashboard');
+const context = createNeuralMockRequestContext('https://example.test/dashboard');
+
+expectSafePrivateCache({
+  visibility: 'private',
+  noStore: true,
+});`;
+---
+
+<DocPageLayout
+  title="SSR Core | Neural Angular"
+  description="Typed server routes, safe hydration, Transfer Cache hardening, multi-domain Accept-Language negotiation, and cache policies for Angular 21 and 22."
+  pathname="/ssr"
+  eyebrow="SSR Core"
+  headline="Typed Angular SSR without hiding Angular"
+  lede="A thin, strictly typed layer next to Angular's official server rendering APIs. It standardizes hydration safety, route validation, cache serialization, multi-domain locale negotiation, and request context across Angular 21 and 22."
+  packageName={ecosystemMeta.ssr.name}
+  packageVersion={ecosystemMeta.ssr.version}
+  installCommand={`pnpm add ${ecosystemMeta.ssr.name}`}
+  toc={toc}
+  prev={{ href: '/get-started', label: 'Get Started Hub', eyebrow: 'Previous guide' }}
+  next={{ href: '/security', label: 'Security & Canary Verify', eyebrow: 'Next guide' }}
+>
+  <div slot="hero-visual" style="width: 100%; display: flex;">
+    <SsrTopologyVisual label="SSR CORE · REQUEST & LOCALE TOPOLOGY" />
+  </div>
+  <section class="doc-section" id="entry-points">
+    <h2>Entry Points</h2>
+    <p>
+      <code>@neuralangular/angular-ssr</code> supports Angular <code>{ecosystemMeta.ssr.angularRange}</code> on
+      Node <code>{ecosystemMeta.ssr.nodeRange}</code> and splits responsibilities across four explicit entry points.
+      It never requires <code>@neuralangular/angular-ui</code>.
+    </p>
+    <CodeBlock title="Subpath imports" lang="typescript" code={entryPointsCode} />
+  </section>
+
+  <section class="doc-section" id="hydration">
+    <h2>Client Hydration &amp; Transfer Cache</h2>
+    <p>
+      <code>provideNeuralHydration</code> wraps Angular's <code>provideClientHydration</code> with conservative
+      defaults that preserve identical semantics across Angular 21 and Angular 22.
+    </p>
+    <CodeBlock title="app.config.ts" lang="typescript" code={hydrationCode} />
+    <ul class="doc-list">
+      <li><strong>Angular 21 &amp; 22 parity</strong>: opts into incremental hydration on Angular 21 and preserves enabled-by-default incremental hydration on Angular 22 unless <code>incremental: false</code> is set.</li>
+      <li><strong>Authenticated request exclusion</strong>: Transfer Cache automatically skips requests with <code>withCredentials</code>, <code>credentials: 'include'</code>, or auth headers unless explicitly opted in.</li>
+      <li><strong>Strict header denylist</strong>: <code>authorization</code>, <code>proxy-authorization</code>, <code>cookie</code>, <code>set-cookie</code>, <code>x-api-key</code>, and <code>x-auth-token</code> can never be transferred, regardless of configuration.</li>
+    </ul>
+  </section>
+
+  <section class="doc-section" id="server-runtime">
+    <h2>Server Runtime &amp; Routes</h2>
+    <p>
+      Neural keeps Angular's <code>provideServerRendering(withRoutes(serverRoutes))</code> visible at the app boundary
+      so Angular's hybrid build discovers routes reliably. <code>defineNeuralServerRoutes</code> validates route shapes
+      at startup and catches duplicate paths, invalid wildcards, illegal prerender status codes, and missing
+      <code>getPrerenderParams</code> callbacks before deploy.
+    </p>
+    <CodeBlock title="app.routes.server.ts & app.config.server.ts" lang="typescript" code={routesAndRuntimeCode} />
+    <div class="doc-callout">
+      <strong>Serverless request factories:</strong> Pass a function <code>provideNeuralServerRuntime((request) =&gt; ({'{ ... }'}))</code> when each incoming serverless request needs independent host or locale configuration.
+    </div>
+  </section>
+
+  <section class="doc-section" id="cache-policies">
+    <h2>Cache Policies &amp; ETags</h2>
+    <p>
+      Use built-in presets or lower-level serialization from <code>@neuralangular/angular-ssr/cache</code>. Contradictory
+      policies—such as public <code>no-store</code>, private <code>s-maxage</code>, or public <code>Vary: Cookie</code> without
+      opt-in—fail early with descriptive errors. Route helpers also deduplicate case-insensitive <code>Vary</code> fields across
+      cache config and custom headers.
+    </p>
+
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Preset</th>
+            <th>Intended Use</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>public-static</code></td>
+            <td>Mostly static public pages suitable for long-lived shared caching.</td>
+          </tr>
+          <tr>
+            <td><code>public-short</code></td>
+            <td>Public dynamic HTML that can be cached briefly at the edge.</td>
+          </tr>
+          <tr>
+            <td><code>public-swr</code></td>
+            <td>Public SSR pages that respond fast from CDN while revalidating in the background.</td>
+          </tr>
+          <tr>
+            <td><code>private-revalidate</code></td>
+            <td>Authenticated or user-specific pages that must revalidate with the origin.</td>
+          </tr>
+          <tr>
+            <td><code>private-no-store</code></td>
+            <td>Sensitive private pages and API responses that must never be stored in a cache.</td>
+          </tr>
+          <tr>
+            <td><code>immutable-asset</code></td>
+            <td>Fingerprinted static scripts, styles, and fonts (not for HTML routes).</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <CodeBlock title="Cache serialization & deterministic weak ETags" lang="typescript" code={cacheCode} />
+  </section>
+
+  <section class="doc-section" id="domains-locales">
+    <h2>Multi-Domain &amp; Accept-Language Negotiation</h2>
+    <p>
+      Register multiple storefronts or regional hostnames once with <code>defineNeuralRequestDomains</code>. Incoming
+      requests resolve the effective host under your proxy policy, reject unknown hosts, resolve the site's
+      <code>canonicalOrigin</code>, and negotiate the best matching locale from <code>Accept-Language</code> quality weights.
+    </p>
+    <CodeBlock title="Multi-domain locale registry" lang="typescript" code={domainsCode} />
+    <div class="doc-callout">
+      <strong>Shared CDN tip:</strong> Whenever a public SSR route renders translated HTML from <code>context.locale</code>, declare <code>headers: {'{ Vary: \'Accept-Language\' }'}</code> on the route so CDN caches isolate language variants cleanly.
+    </div>
+  </section>
+
+  <section class="doc-section" id="request-context">
+    <h2>Request Context DI</h2>
+    <p>
+      Turn a standard Fetch <code>Request</code> into a typed Angular DI token (<code>NEURAL_REQUEST_CONTEXT</code>).
+      Proxy headers are ignored by default until you explicitly opt into <code>trustProxyHeaders</code>.
+    </p>
+    <CodeBlock title="Injecting request context safely" lang="typescript" code={requestContextCode} />
+  </section>
+
+  <section class="doc-section" id="testing">
+    <h2>Testing Helpers</h2>
+    <p>
+      Validate private cache invariants and build deterministic request fixtures in unit and integration tests using
+      <code>@neuralangular/angular-ssr/testing</code>.
+    </p>
+    <CodeBlock title="Unit test assertions" lang="typescript" code={testingCode} />
+  </section>
+</DocPageLayout>

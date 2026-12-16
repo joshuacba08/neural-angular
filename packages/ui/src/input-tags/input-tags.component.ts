@@ -1,0 +1,451 @@
+import {
+  APP_ID,
+  Component,
+  ElementRef,
+  InjectionToken,
+  computed,
+  forwardRef,
+  inject,
+  input,
+  model,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+
+import { NIcon } from '../icon/icon.component.js';
+
+const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
+  providedIn: 'root',
+  factory: () => ({ next: 0 }),
+});
+
+@Component({
+  selector: 'n-input-tags',
+  standalone: true,
+  imports: [NIcon],
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => NInputTags),
+      multi: true,
+    },
+  ],
+  template: `
+    <div
+      class="n-input-tags"
+      [class.n-input-tags--disabled]="isDisabled()"
+      [class.n-input-tags--invalid]="!!error()"
+      [class.n-input-tags--focused]="focused()"
+    >
+      @if (label()) {
+        <label class="n-input-tags__label" [for]="inputId">{{ label() }}</label>
+      }
+
+      <div
+        class="n-input-tags__box"
+        (click)="focusInput()"
+      >
+        <div class="n-input-tags__list" role="list" [attr.aria-label]="label() || 'Tags'">
+          @for (tag of currentTags(); track tag + '-' + $index) {
+            <span class="n-input-tags__chip" role="listitem">
+              <span class="n-input-tags__chip-text">{{ tag }}</span>
+              @if (!isDisabled()) {
+                <button
+                  type="button"
+                  class="n-input-tags__chip-remove"
+                  [attr.aria-label]="'Remove ' + tag"
+                  (click)="removeAt($index, $event)"
+                >
+                  <n-icon name="x" size="xs" aria-hidden="true" />
+                </button>
+              }
+            </span>
+          }
+
+          <input
+            #textInput
+            type="text"
+            class="n-input-tags__input"
+            [id]="inputId"
+            [value]="draft()"
+            [disabled]="isDisabled() || isAtMax()"
+            [placeholder]="currentTags().length === 0 ? placeholder() : (isAtMax() ? 'Limit reached' : 'Add tag...')"
+            [attr.aria-invalid]="error() ? 'true' : null"
+            [attr.aria-describedby]="hint() || error() ? messageId : null"
+            (focus)="focused.set(true)"
+            (blur)="onBlur()"
+            (input)="draft.set(textInput.value)"
+            (keydown)="onKeydown($event)"
+            (paste)="onPaste($event)"
+          />
+        </div>
+
+        @if (clearable() && currentTags().length > 0 && !isDisabled()) {
+          <button
+            type="button"
+            class="n-input-tags__clear"
+            aria-label="Clear all tags"
+            (click)="clearAll($event)"
+          >
+            <n-icon name="x" size="xs" aria-hidden="true" />
+          </button>
+        }
+      </div>
+
+      @if (error() || hint() || maxTags() !== null) {
+        <div class="n-input-tags__footer">
+          <span
+            class="n-input-tags__message"
+            [class.n-input-tags__message--error]="!!error()"
+            [id]="messageId"
+          >
+            {{ error() || hint() }}
+          </span>
+          @if (maxTags() !== null) {
+            <span class="n-input-tags__count">
+              {{ currentTags().length }} / {{ maxTags() }}
+            </span>
+          }
+        </div>
+      }
+    </div>
+  `,
+  styles: [
+    `
+      :host {
+        display: block;
+        width: 100%;
+      }
+
+      .n-input-tags {
+        width: 100%;
+      }
+
+      .n-input-tags__label {
+        display: block;
+        margin-bottom: var(--n-space-2, 8px);
+        color: var(--n-text-2);
+        font-size: var(--n-font-size-14, 0.875rem);
+        font-weight: var(--n-font-weight-semibold, 600);
+      }
+
+      .n-input-tags__box {
+        min-height: 44px;
+        padding: 6px 10px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid var(--n-field-border);
+        border-radius: var(--n-radius-md);
+        background: var(--n-field-bg);
+        cursor: text;
+        box-sizing: border-box;
+        transition:
+          background var(--n-transition-fast),
+          border-color var(--n-transition-fast),
+          box-shadow var(--n-transition-fast);
+      }
+
+      .n-input-tags__box:hover {
+        background: var(--n-field-bg-hover);
+        border-color: var(--n-field-border-hover);
+      }
+
+      .n-input-tags--focused .n-input-tags__box {
+        border-color: var(--n-field-border-focus);
+        box-shadow: var(--n-focus-ring);
+      }
+
+      .n-input-tags--invalid .n-input-tags__box {
+        border-color: var(--n-color-danger);
+      }
+
+      .n-input-tags--disabled .n-input-tags__box {
+        opacity: 0.56;
+        cursor: not-allowed;
+      }
+
+      .n-input-tags__list {
+        flex: 1;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+      }
+
+      .n-input-tags__chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        max-width: 100%;
+        padding: 3px 8px 3px 10px;
+        border-radius: var(--n-radius-full, 999px);
+        background: rgba(123, 92, 246, 0.16);
+        border: 1px solid rgba(123, 92, 246, 0.34);
+        color: var(--n-text-1);
+        font-size: 12.5px;
+        font-weight: 500;
+        line-height: 1.3;
+      }
+
+      .n-input-tags__chip-text {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .n-input-tags__chip-remove {
+        border: 0;
+        background: transparent;
+        color: var(--n-text-3);
+        padding: 0;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background 120ms ease, color 120ms ease;
+      }
+
+      .n-input-tags__chip-remove:hover {
+        background: rgba(255, 255, 255, 0.12);
+        color: var(--n-text-1);
+      }
+
+      .n-input-tags__input {
+        flex: 1;
+        min-width: 96px;
+        border: 0;
+        background: transparent;
+        color: var(--n-text-1);
+        font: inherit;
+        font-size: var(--n-font-size-14, 0.875rem);
+        outline: none;
+        padding: 3px 2px;
+      }
+
+      .n-input-tags__input::placeholder {
+        color: var(--n-text-4);
+      }
+
+      .n-input-tags__clear {
+        border: 0;
+        background: transparent;
+        color: var(--n-text-3);
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+
+      .n-input-tags__clear:hover {
+        background: var(--n-surface-4);
+        color: var(--n-text-1);
+      }
+
+      .n-input-tags__footer {
+        margin-top: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .n-input-tags__message {
+        font-size: var(--n-font-size-12, 0.75rem);
+        color: var(--n-text-3);
+      }
+
+      .n-input-tags__message--error {
+        color: var(--n-color-danger);
+      }
+
+      .n-input-tags__count {
+        font-family: var(--n-font-mono);
+        font-size: 11px;
+        color: var(--n-text-4);
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+    `,
+  ],
+})
+export class NInputTags implements ControlValueAccessor {
+  readonly label = input('');
+  readonly placeholder = input('Type and press Enter');
+  readonly separator = input<string>(',');
+  readonly maxTags = input<number | null>(null);
+  readonly allowDuplicates = input(false);
+  readonly addOnBlur = input(true);
+  readonly clearable = input(true);
+  readonly disabled = input(false);
+  readonly hint = input('');
+  readonly error = input('');
+
+  readonly value = model<string[]>([]);
+  readonly tagAdd = output<string>();
+  readonly tagRemove = output<string>();
+
+  protected readonly inputId = `n-input-tags-${inject(APP_ID)}-${++inject(INPUT_TAGS_IDS).next}`;
+  protected readonly messageId = `${this.inputId}-msg`;
+
+  private readonly textInput =
+    viewChild<ElementRef<HTMLInputElement>>('textInput');
+
+  private readonly formValue = signal<string[] | undefined>(undefined);
+  private readonly formDisabled = signal(false);
+  protected readonly draft = signal('');
+  protected readonly focused = signal(false);
+
+  private onChange: (value: string[]) => void = () => {};
+  private onTouched: () => void = () => {};
+
+  protected readonly isDisabled = computed(
+    () => this.disabled() || this.formDisabled(),
+  );
+
+  protected readonly currentTags = computed<string[]>(
+    () => this.formValue() ?? this.value(),
+  );
+
+  protected readonly isAtMax = computed(() => {
+    const limit = this.maxTags();
+    return limit !== null && this.currentTags().length >= limit;
+  });
+
+  writeValue(value: unknown): void {
+    this.formValue.set(
+      Array.isArray(value) ? value.map((item) => String(item)) : [],
+    );
+  }
+
+  registerOnChange(fn: (value: string[]) => void): void {
+    this.onChange = fn;
+  }
+
+  registerOnTouched(fn: () => void): void {
+    this.onTouched = fn;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.formDisabled.set(disabled);
+  }
+
+  focusInput(): void {
+    if (!this.isDisabled()) {
+      this.textInput()?.nativeElement.focus();
+    }
+  }
+
+  protected onBlur(): void {
+    this.focused.set(false);
+    if (this.addOnBlur() && this.draft().trim()) {
+      this.commitTokens(this.draft());
+    }
+    this.onTouched();
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    if (this.isDisabled()) {
+      return;
+    }
+    const sep = this.separator();
+    if (event.key === 'Enter' || (sep && event.key === sep)) {
+      if (this.draft().trim()) {
+        event.preventDefault();
+        this.commitTokens(this.draft());
+      }
+    } else if (
+      event.key === 'Backspace' &&
+      this.draft().length === 0 &&
+      this.currentTags().length > 0
+    ) {
+      this.removeAt(this.currentTags().length - 1);
+    }
+  }
+
+  protected onPaste(event: ClipboardEvent): void {
+    const text = event.clipboardData?.getData('text') ?? '';
+    const sep = this.separator();
+    if (sep && text.includes(sep)) {
+      event.preventDefault();
+      this.commitTokens(text);
+    }
+  }
+
+  protected removeAt(index: number, event?: MouseEvent): void {
+    event?.stopPropagation();
+    if (this.isDisabled()) {
+      return;
+    }
+    const current = this.currentTags();
+    if (index < 0 || index >= current.length) {
+      return;
+    }
+    const removed = current[index];
+    const next = current.filter((_, idx) => idx !== index);
+    this.updateTags(next);
+    this.tagRemove.emit(removed);
+  }
+
+  protected clearAll(event: MouseEvent): void {
+    event.stopPropagation();
+    if (this.isDisabled()) {
+      return;
+    }
+    this.updateTags([]);
+    this.draft.set('');
+  }
+
+  private commitTokens(raw: string): void {
+    const sep = this.separator();
+    const parts = (sep ? raw.split(sep) : [raw])
+      .map((part) => part.trim())
+      .filter((part) => part.length > 0);
+
+    if (parts.length === 0) {
+      this.draft.set('');
+      return;
+    }
+
+    const next = [...this.currentTags()];
+    const limit = this.maxTags();
+    const added: string[] = [];
+
+    for (const part of parts) {
+      if (limit !== null && next.length >= limit) {
+        break;
+      }
+      if (!this.allowDuplicates() && next.includes(part)) {
+        continue;
+      }
+      next.push(part);
+      added.push(part);
+    }
+
+    this.draft.set('');
+    if (added.length > 0) {
+      this.updateTags(next);
+      for (const tag of added) {
+        this.tagAdd.emit(tag);
+      }
+    }
+  }
+
+  private updateTags(next: string[]): void {
+    if (this.formValue() !== undefined) {
+      this.formValue.set(next);
+      this.onChange(next);
+    }
+    this.value.set(next);
+  }
+}

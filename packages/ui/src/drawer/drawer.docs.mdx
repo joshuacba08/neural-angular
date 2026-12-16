@@ -1,0 +1,74 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+import * as DrawerStories from './drawer.stories';
+
+<Meta of={DrawerStories} />
+
+# Drawer
+
+**NDrawer** (`<n-drawer>`) is an edge-anchored overlay panel supporting `left`, `right`, `top`, `bottom`, and `full` positions, available both declaratively via `[(visible)]` and programmatically via `NDrawerService`.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="drawer-doc-tabs" id="drawer-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="drawer-doc-tabs" id="drawer-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="drawer-doc-tabs" id="drawer-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="drawer-doc-tabs" id="drawer-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="Drawer documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="drawer-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="drawer-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="drawer-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="drawer-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Edge Positions & Fullscreen
+
+Switch seamlessly between `left`, `right`, `top`, `bottom`, and `full` viewport sheets.
+
+```ts
+import { NDrawer, NDrawerService } from '@neuralangular/angular-ui';
+```
+
+<Canvas of={DrawerStories.Basic} layout="centered" sourceState="shown" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+<ArgTypes of={DrawerStories.Playground} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr><th>Token</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>--n-drawer-width-sm</code> / <code>md</code> / <code>lg</code> / <code>xl</code></td><td>Side drawer width scale (320px to 720px).</td></tr>
+      <tr><td><code>--n-overlay-panel-bg</code></td><td>Drawer surface background.</td></tr>
+      <tr><td><code>--n-overlay-panel-border</code></td><td>Edge divider hairline border.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+<Canvas of={DrawerStories.Playground} layout="centered" sourceState="hidden" />
+<Controls of={DrawerStories.Playground} />
+
+  </section>
+</div>

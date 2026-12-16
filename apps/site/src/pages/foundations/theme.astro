@@ -1,0 +1,253 @@
+---
+import DocPageLayout from '../../components/DocPageLayout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc = [
+  { id: 'dark-first', label: 'Dark-first architecture' },
+  { id: 'live-workbench', label: 'Interactive theme workbench' },
+  { id: 'provide-neural-theme', label: 'provideNeuralTheme & service' },
+  { id: 'light-overrides', label: 'Custom light & brand themes' },
+];
+---
+
+<DocPageLayout
+  title="Theme & Dark/Light — Foundations | Neural Angular"
+  description="Configure dark, light, and system themes using provideNeuralTheme(), NeuralThemeService, data-n-theme, and scoped --n-* custom property overrides."
+  pathname="/foundations/theme"
+  sidebar="foundations"
+  sectionLabel="Foundations"
+  eyebrow="Theme"
+  headline="Theme & Dark/Light System"
+  lede="SSR-safe runtime theme orchestration powered by provideNeuralTheme() and NeuralThemeService, setting data-n-theme and .n-theme-{dark|light} on documentElement."
+  packageName="@neuralangular/angular-ui"
+  packageVersion={ecosystemMeta.ui.version}
+  tip="Neural Angular ships a dark-first token set in neural-tokens.css. neural-theme.light.css intentionally provides the minimal color-scheme: light hook so teams can define tailored light brand overrides cleanly."
+  toc={toc}
+  prev={{ href: '/foundations/styling-modes', label: 'Styling Modes & Tailwind', eyebrow: 'Previous' }}
+  next={{ href: '/foundations/colors', label: 'Color Palette', eyebrow: 'Next foundation' }}
+>
+  <section class="doc-section" id="dark-first">
+    <h2>Dark-first architecture</h2>
+    <p>
+      <code>NeuralThemeService</code> updates three synchronized hooks on
+      <code>document.documentElement</code> strictly inside browser execution
+      (<code>isPlatformBrowser</code>):
+    </p>
+    <ul class="doc-list">
+      <li><code>data-n-theme="dark" | "light"</code> attribute for CSS attribute selectors.</li>
+      <li><code>.n-theme-dark</code> / <code>.n-theme-light</code> utility classes.</li>
+      <li>
+        Signal state: <code>theme()</code> (<code>'dark' | 'light' | 'system'</code>) and
+        <code>resolvedTheme()</code> (<code>'dark' | 'light'</code>, resolving safely to
+        <code>'dark'</code> during SSR).
+      </li>
+    </ul>
+  </section>
+
+  <section class="doc-section" id="live-workbench">
+    <h2>Interactive theme &amp; brand accent workbench</h2>
+    <p>
+      Test switching between the canonical dark-first surface, a high-contrast scientific light
+      override, and custom primary accent hues—then copy the generated CSS override directly into
+      your <code>styles.css</code>.
+    </p>
+
+    <div class="fnd-lab">
+      <div class="fnd-lab-controls">
+        <div class="fnd-ctrl-group" id="fnd-theme-mode">
+          <span class="fnd-ctrl-label">Scheme</span>
+          <button type="button" class="fnd-seg-btn is-active" data-mode="dark">dark (canonical)</button>
+          <button type="button" class="fnd-seg-btn" data-mode="light">light override</button>
+        </div>
+
+        <div class="fnd-ctrl-group" id="fnd-theme-accent">
+          <span class="fnd-ctrl-label">Accent</span>
+          <button type="button" class="fnd-seg-btn is-active" data-accent="#4285f4" data-bright="#669df6">Neural Blue</button>
+          <button type="button" class="fnd-seg-btn" data-accent="#7b5cf6" data-bright="#9d7bff">AI Violet</button>
+          <button type="button" class="fnd-seg-btn" data-accent="#10b981" data-bright="#34d399">Bio Emerald</button>
+          <button type="button" class="fnd-seg-btn" data-accent="#f43f5e" data-bright="#fb7185">Signal Rose</button>
+        </div>
+      </div>
+
+      <div class="fnd-stage" id="fnd-theme-stage" style="transition:background 200ms ease;">
+        <div
+          id="fnd-theme-card"
+          style="width:min(420px,100%);padding:22px;border-radius:16px;border:1px solid rgba(255,255,255,0.12);background:#0f0f1c;color:rgba(255,255,255,0.92);display:grid;gap:12px;transition:all 200ms ease;"
+        >
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:15px;">Edge Deployment Policy</strong>
+            <span
+              id="fnd-theme-badge"
+              style="padding:3px 10px;border-radius:999px;font-size:11px;font-family:monospace;background:rgba(66,133,244,0.15);color:#669df6;border:1px solid rgba(66,133,244,0.35);"
+            >
+              data-n-theme="dark"
+            </span>
+          </div>
+          <p id="fnd-theme-copy" style="margin:0;font-size:13px;line-height:1.55;color:rgba(255,255,255,0.62);">
+            Tokens cascade automatically into buttons, cards, dialogs, and overlays without component recompilation.
+          </p>
+          <div style="display:flex;gap:8px;">
+            <span
+              id="fnd-theme-cta"
+              style="padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:600;background:#4285f4;color:#fff;"
+            >
+              Deploy Canary
+            </span>
+            <span
+              id="fnd-theme-ghost"
+              style="padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:600;border:1px solid rgba(255,255,255,0.14);color:rgba(255,255,255,0.8);"
+            >
+              Inspect Diff
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="fnd-stage-readout" style="align-items:flex-start;">
+        <pre
+          id="fnd-theme-css"
+          style="margin:0;white-space:pre-wrap;flex:1;line-height:1.55;"
+          set:text={`[data-n-theme="dark"] {\n  --n-color-primary: #4285f4;\n  --n-color-primary-bright: #669df6;\n}`}
+        ></pre>
+        <button type="button" class="ngd-install-copy" id="fnd-copy-theme-css">Copy</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="doc-section" id="provide-neural-theme">
+    <h2><code>provideNeuralTheme()</code> &amp; <code>NeuralThemeService</code></h2>
+    <p>
+      Register the theme provider once in <code>app.config.ts</code>. Optional
+      <code>localStorage</code> persistence is browser-guarded and disabled by default to keep SSR
+      hydration deterministic.
+    </p>
+
+    <CodeBlock
+      title="app.config.ts"
+      lang="typescript"
+      code={`import { ApplicationConfig } from '@angular/core';
+import { provideNeuralTheme } from '@neuralangular/angular-ui';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideNeuralTheme({
+      defaultTheme: 'dark',
+      storage: true,
+      storageKey: 'neural-theme',
+    }),
+  ],
+};`}
+    />
+
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Member</th>
+            <th>Signature</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><code>theme</code></td><td><code>Signal&lt;'dark' | 'light' | 'system'&gt;</code></td><td>Configured theme preference signal.</td></tr>
+          <tr><td><code>resolvedTheme</code></td><td><code>Signal&lt;'dark' | 'light'&gt;</code></td><td>Effective rendered theme (defaults to <code>'dark'</code> during SSR).</td></tr>
+          <tr><td><code>setTheme(name)</code></td><td><code>(theme: NeuralThemeName) =&gt; void</code></td><td>Updates DOM attribute, classes, media listener, and optional storage.</td></tr>
+          <tr><td><code>getTheme()</code></td><td><code>() =&gt; NeuralThemeName</code></td><td>Reads current theme preference synchronously.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="light-overrides">
+    <h2>Custom light &amp; brand themes</h2>
+    <p>
+      Because <code>neural-theme.light.css</code> currently ships only
+      <code>color-scheme: light;</code>, supply a clean semantic override block targeting
+      <code>[data-n-theme="light"]</code> when your application needs full daylight surfaces:
+    </p>
+
+    <CodeBlock
+      title="styles.css — complete light-mode override recipe"
+      lang="css"
+      code={`[data-n-theme="light"] {
+  --n-bg-canvas: #f8fafc;
+  --n-bg-base: #ffffff;
+  --n-surface-1: #f8fafc;
+  --n-surface-2: #f1f5f9;
+  --n-surface-3: #e2e8f0;
+  --n-surface-4: #cbd5e1;
+  --n-text-1: rgba(15, 23, 42, 0.94);
+  --n-text-2: rgba(15, 23, 42, 0.68);
+  --n-text-3: rgba(15, 23, 42, 0.48);
+  --n-border-1: rgba(15, 23, 42, 0.1);
+  --n-border-2: rgba(15, 23, 42, 0.18);
+}`}
+    />
+  </section>
+
+  <script is:inline>
+    (() => {
+      const modeWrap = document.getElementById('fnd-theme-mode');
+      const accentWrap = document.getElementById('fnd-theme-accent');
+      const stage = document.getElementById('fnd-theme-stage');
+      const card = document.getElementById('fnd-theme-card');
+      const badge = document.getElementById('fnd-theme-badge');
+      const copy = document.getElementById('fnd-theme-copy');
+      const cta = document.getElementById('fnd-theme-cta');
+      const ghost = document.getElementById('fnd-theme-ghost');
+      const cssOut = document.getElementById('fnd-theme-css');
+      const copyBtn = document.getElementById('fnd-copy-theme-css');
+      if (!modeWrap || !accentWrap || !card) return;
+
+      let mode = 'dark';
+      let accent = '#4285f4';
+      let bright = '#669df6';
+
+      function update() {
+        const isLight = mode === 'light';
+        stage.style.background = isLight ? '#eef2f7' : '#06060e';
+        card.style.background = isLight ? '#ffffff' : '#0f0f1c';
+        card.style.borderColor = isLight ? 'rgba(15,23,42,0.14)' : 'rgba(255,255,255,0.12)';
+        card.style.color = isLight ? '#0f172a' : 'rgba(255,255,255,0.92)';
+        copy.style.color = isLight ? 'rgba(15,23,42,0.68)' : 'rgba(255,255,255,0.62)';
+        ghost.style.borderColor = isLight ? 'rgba(15,23,42,0.18)' : 'rgba(255,255,255,0.14)';
+        ghost.style.color = isLight ? '#0f172a' : 'rgba(255,255,255,0.82)';
+        cta.style.background = accent;
+        badge.textContent = `data-n-theme="${mode}"`;
+        badge.style.color = isLight ? accent : bright;
+        badge.style.borderColor = accent;
+        badge.style.background = isLight ? 'rgba(15,23,42,0.04)' : 'rgba(255,255,255,0.05)';
+
+        cssOut.textContent = isLight
+          ? `[data-n-theme="light"] {\n  --n-bg-base: #ffffff;\n  --n-surface-1: #f8fafc;\n  --n-text-1: rgba(15, 23, 42, 0.94);\n  --n-color-primary: ${accent};\n  --n-color-primary-bright: ${bright};\n}`
+          : `[data-n-theme="dark"] {\n  --n-color-primary: ${accent};\n  --n-color-primary-bright: ${bright};\n}`;
+      }
+
+      modeWrap.addEventListener('click', (e) => {
+        const b = e.target.closest('.fnd-seg-btn');
+        if (!b) return;
+        modeWrap.querySelectorAll('.fnd-seg-btn').forEach((x) => x.classList.remove('is-active'));
+        b.classList.add('is-active');
+        mode = b.getAttribute('data-mode') || 'dark';
+        update();
+      });
+
+      accentWrap.addEventListener('click', (e) => {
+        const b = e.target.closest('.fnd-seg-btn');
+        if (!b) return;
+        accentWrap.querySelectorAll('.fnd-seg-btn').forEach((x) => x.classList.remove('is-active'));
+        b.classList.add('is-active');
+        accent = b.getAttribute('data-accent') || '#4285f4';
+        bright = b.getAttribute('data-bright') || '#669df6';
+        update();
+      });
+
+      copyBtn?.addEventListener('click', () => {
+        navigator.clipboard?.writeText(cssOut.textContent || '').then(() => {
+          window.__neuralShowToast?.('Copied theme CSS override!');
+        });
+      });
+    })();
+  </script>
+</DocPageLayout>

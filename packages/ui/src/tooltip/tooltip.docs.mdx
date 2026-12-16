@@ -1,0 +1,80 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+import * as TooltipStories from './tooltip.stories';
+
+<Meta of={TooltipStories} />
+
+# Tooltip
+
+**NTooltipDirective** (`[nTooltip]`) displays concise directional guidance on hover and/or focus using Angular CDK `FlexibleConnectedPositionStrategy`, automatic `aria-describedby` linking, configurable show/hide delays, and `Escape` dismissal.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="tooltip-doc-tabs" id="tooltip-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="tooltip-doc-tabs" id="tooltip-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="tooltip-doc-tabs" id="tooltip-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="tooltip-doc-tabs" id="tooltip-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="Tooltip documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="tooltip-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="tooltip-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="tooltip-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="tooltip-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Directional Positions
+
+Supports `top`, `bottom`, `left`, and `right` placement with viewport fallback pushing.
+
+```ts
+import { NTooltipDirective } from '@neuralangular/angular-ui';
+```
+
+<Canvas of={TooltipStories.Positions} layout="centered" sourceState="shown" />
+
+### Focus-Only Trigger
+
+Set `nTooltipEvent="focus"` on form fields so hints appear when users focus the input.
+
+<Canvas of={TooltipStories.FocusEvent} layout="centered" sourceState="hidden" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+<ArgTypes of={TooltipStories.Playground} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr><th>Token</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>--n-tooltip-bg</code></td><td>Tooltip bubble and arrow fill.</td></tr>
+      <tr><td><code>--n-border-2</code></td><td>Tooltip hairline border.</td></tr>
+      <tr><td><code>--n-text-1</code></td><td>High-contrast tooltip label text.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+<Canvas of={TooltipStories.Playground} layout="centered" sourceState="hidden" />
+<Controls of={TooltipStories.Playground} />
+
+  </section>
+</div>

@@ -1,0 +1,177 @@
+---
+import DocPageLayout from '../../components/DocPageLayout.astro';
+import { fontFamilyTokens, fontSizeScale, fontWeightTokens } from '../../data/foundations';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc = [
+  { id: 'font-families', label: 'Font families' },
+  { id: 'type-scale', label: 'Interactive type scale' },
+  { id: 'weights', label: 'Weight tokens' },
+  { id: 'utility-classes', label: 'Typography utility classes' },
+];
+---
+
+<DocPageLayout
+  title="Typography — Foundations | Neural Angular"
+  description="Plus Jakarta Sans and JetBrains Mono font families, 17-step --n-font-size-* scale, weights, and .sz-* / .mono utility classes."
+  pathname="/foundations/typography"
+  sidebar="foundations"
+  sectionLabel="Foundations"
+  eyebrow="Typography"
+  headline="Typography Scale & Specimens"
+  lede="Geometric clarity with Plus Jakarta Sans for interfaces and tabular JetBrains Mono for telemetry, code blocks, CLI commands, and numeric KPIs."
+  packageName="@neuralangular/angular-ui"
+  packageVersion={ecosystemMeta.ui.version}
+  tip="Import @neuralangular/angular-ui/styles/fonts to opt into Google Fonts, or self-host Plus Jakarta Sans + JetBrains Mono under strict CSP policies."
+  toc={toc}
+  prev={{ href: '/foundations/theme', label: 'Theme & Dark/Light', eyebrow: 'Previous' }}
+  next={{ href: '/foundations/spacing-radius', label: 'Spacing & Rounded', eyebrow: 'Next foundation' }}
+>
+  <section class="doc-section" id="font-families">
+    <h2>Font families</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Token</th>
+            <th>Font stack</th>
+            <th>Role</th>
+          </tr>
+        </thead>
+        <tbody>
+          {fontFamilyTokens.map((f) => (
+            <tr>
+              <td>
+                <button type="button" class="ed-spec-chip" style="cursor:pointer;" data-copy-text={`var(${f.token})`}>
+                  {f.token}
+                </button>
+              </td>
+              <td><code>{f.value}</code></td>
+              <td>{f.role}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="type-scale">
+    <h2>Interactive 17-step type scale</h2>
+    <p>
+      Edit the preview phrase or switch weight below to inspect optical tracking and legibility
+      across all 17 <code>--n-font-size-*</code> steps. Click any token name to copy.
+    </p>
+
+    <div class="fnd-lab">
+      <div class="fnd-lab-controls">
+        <input
+          type="text"
+          id="fnd-type-phrase"
+          class="fnd-type-input"
+          value="Deterministic Angular SSR · P95 19ms"
+          aria-label="Preview typography phrase"
+          style="flex:1;min-width:220px;"
+        />
+        <div class="fnd-ctrl-group" id="fnd-type-weights">
+          <span class="fnd-ctrl-label">Weight</span>
+          <button type="button" class="fnd-seg-btn" data-w="300">300</button>
+          <button type="button" class="fnd-seg-btn" data-w="400">400</button>
+          <button type="button" class="fnd-seg-btn" data-w="500">500</button>
+          <button type="button" class="fnd-seg-btn is-active" data-w="600">600</button>
+          <button type="button" class="fnd-seg-btn" data-w="700">700</button>
+        </div>
+      </div>
+
+      <div class="fnd-type-rows" id="fnd-type-rows">
+        {fontSizeScale.map((step) => (
+          <div class="fnd-type-row">
+            <div class="fnd-type-meta">
+              <button type="button" data-copy-text={`var(${step.token})`} title={`Copy var(${step.token})`}>
+                {step.token}
+              </button>
+              <span class="fnd-type-specs">
+                {step.px}px ({step.rem}) · lh {step.lineHeight} · {step.utility}
+              </span>
+            </div>
+            <div
+              class="fnd-type-sample"
+              style={`font-size:${Math.min(step.px, 44)}px;font-weight:${step.weight};line-height:${step.lineHeight};letter-spacing:${step.tracking};`}
+            >
+              Deterministic Angular SSR · P95 19ms
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="doc-section" id="weights">
+    <h2>Weight tokens</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Token</th>
+            <th>Numeric value</th>
+            <th>Recommended usage</th>
+          </tr>
+        </thead>
+        <tbody>
+          {fontWeightTokens.map((w) => (
+            <tr>
+              <td>
+                <button type="button" class="ed-spec-chip" style="cursor:pointer;" data-copy-text={`var(${w.token})`}>
+                  {w.token}
+                </button>
+              </td>
+              <td><code>{w.value}</code></td>
+              <td>{w.role}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="utility-classes">
+    <h2>Typography utility classes</h2>
+    <p>
+      Shipped in <code>neural-utilities.css</code>, these classes pair size, weight, line-height,
+      and negative optical letter-spacing automatically:
+    </p>
+    <div class="ed-pair-metric-strip">
+      {['.sz-64', '.sz-48', '.sz-36', '.sz-28', '.sz-24', '.sz-20', '.sz-16', '.sz-14', '.sz-13', '.sz-11', '.mono'].map((cls) => (
+        <button type="button" class="ed-spec-chip" style="cursor:pointer;" data-copy-text={cls}>
+          {cls}
+        </button>
+      ))}
+    </div>
+  </section>
+
+  <script is:inline>
+    (() => {
+      const input = document.getElementById('fnd-type-phrase');
+      const weights = document.getElementById('fnd-type-weights');
+      const rows = document.getElementById('fnd-type-rows');
+      if (!input || !rows) return;
+
+      input.addEventListener('input', () => {
+        const text = input.value || 'Neural Angular Typography';
+        rows.querySelectorAll('.fnd-type-sample').forEach((el) => {
+          el.textContent = text;
+        });
+      });
+
+      weights?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.fnd-seg-btn');
+        if (!btn) return;
+        weights.querySelectorAll('.fnd-seg-btn').forEach((b) => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        const w = btn.getAttribute('data-w') || '600';
+        rows.querySelectorAll('.fnd-type-sample').forEach((el) => {
+          el.style.fontWeight = w;
+        });
+      });
+    })();
+  </script>
+</DocPageLayout>

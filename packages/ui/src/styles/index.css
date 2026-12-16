@@ -3,6 +3,7 @@
 @import "./neural-theme.light.css";
 @import "./neural-material-map.css";
 @import "./neural-compat.css";
+@import "./neural-motion.css";
 @import "./neural-overlay.css";
 @import "./neural-base.css";
 @import "./neural-utilities.css";

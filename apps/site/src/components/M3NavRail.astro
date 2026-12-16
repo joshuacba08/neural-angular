@@ -1,0 +1,123 @@
+---
+import { siteConfig, type NavDestination } from '../data/site';
+
+interface Props {
+  activePath?: string;
+}
+
+const { activePath = '/' } = Astro.props;
+
+function isActive(item: NavDestination): boolean {
+  if (item.external) return false;
+  if (item.matchPrefixes && item.matchPrefixes.length > 0) {
+    return item.matchPrefixes.some(
+      (prefix) => activePath === prefix || activePath.startsWith(`${prefix}/`),
+    );
+  }
+  return activePath === item.href;
+}
+---
+
+<aside class="ed-rail" aria-label="Primary navigation">
+  <div class="ed-rail-top">
+    <a class="ed-rail-logo" href="/" title="Neural Angular Home" aria-label="Neural Angular Home">
+      <img src="/favicon.svg" alt="" width="30" height="30" />
+      <span class="ed-rail-ver">v22</span>
+    </a>
+
+    <button
+      type="button"
+      class="ed-rail-search-block"
+      id="m3-open-search"
+      aria-label="Search documentation (Ctrl+K)"
+      title="Search (Ctrl+K)"
+    >
+      <i data-lucide="search"></i>
+      <span class="ed-rail-kkeys">
+        <kbd>Ctrl</kbd>
+        <kbd>K</kbd>
+      </span>
+    </button>
+  </div>
+
+  <nav class="ed-rail-nav" aria-label="Sections">
+    {siteConfig.navLinks.map((item) => {
+      const active = isActive(item);
+      return (
+        <a
+          class={`ed-rail-link ${active ? 'is-active' : ''}`}
+          href={item.href}
+          target={item.external ? '_blank' : undefined}
+          rel={item.external ? 'noreferrer' : undefined}
+          aria-current={active ? 'page' : undefined}
+          title={item.summary}
+        >
+          <span class="ed-rail-indicator">
+            <i data-lucide={item.icon}></i>
+          </span>
+          <span class="ed-rail-label ed-rail-label--full">{item.label}</span>
+          <span class="ed-rail-label ed-rail-label--short">{item.shortLabel}</span>
+        </a>
+      );
+    })}
+  </nav>
+
+  <div class="ed-rail-bottom">
+    <button
+      type="button"
+      class="ed-rail-circle-btn"
+      id="ed-theme-toggle"
+      title="Switch dark / light theme"
+      aria-label="Switch dark or light theme"
+    >
+      <i data-lucide="sun" data-theme-icon="light"></i>
+      <i data-lucide="moon" data-theme-icon="dark" style="display: none;"></i>
+    </button>
+
+    <button
+      type="button"
+      class="ed-rail-circle-btn"
+      id="ed-motion-toggle"
+      aria-pressed="false"
+      title="Pause or resume motion"
+      aria-label="Pause or resume motion"
+    >
+      <i data-lucide="pause" data-motion-icon="pause"></i>
+      <i data-lucide="play" data-motion-icon="play" style="display: none;"></i>
+    </button>
+
+    <a
+      class="ed-rail-circle-btn"
+      href={siteConfig.githubUrl}
+      target="_blank"
+      rel="noreferrer"
+      title="GitHub repository"
+      aria-label="GitHub repository"
+    >
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+        <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1.16-.02-2.11-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a10.98 10.98 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.42.36.79 1.06.79 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.66.79.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+      </svg>
+    </a>
+  </div>
+</aside>
+
+<!-- Minimal mobile header -->
+<header class="ed-mobile-bar">
+  <a class="ed-mobile-brand" href="/">
+    <img src="/favicon.svg" alt="" width="24" height="24" />
+    <span>{siteConfig.brand}</span>
+  </a>
+
+  <div class="ed-mobile-actions">
+    <button type="button" class="ed-rail-circle-btn" data-open-docs-nav aria-label="Documentation menu" style="display: none;" id="ed-mobile-docs-btn">
+      <i data-lucide="menu"></i>
+    </button>
+    <button type="button" class="ed-rail-circle-btn" data-open-search aria-label="Search">
+      <i data-lucide="search"></i>
+    </button>
+    <button type="button" class="ed-rail-circle-btn" data-theme-toggle-btn aria-label="Toggle theme">
+      <i data-lucide="sun" data-theme-icon="light"></i>
+      <i data-lucide="moon" data-theme-icon="dark" style="display: none;"></i>
+    </button>
+  </div>
+</header>

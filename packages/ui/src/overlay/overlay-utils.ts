@@ -1,7 +1,12 @@
 import { importProvidersFrom, type EnvironmentProviders } from '@angular/core';
-import { OverlayModule, type ConnectedPosition } from '@angular/cdk/overlay';
+import { OverlayModule, type ConnectedPosition, type OverlayRef } from '@angular/cdk/overlay';
+import { Subscription, timer } from 'rxjs';
 
 import type { NOverlayPanelClass, NOverlayPosition } from './overlay.types.js';
+
+export const N_OVERLAY_EXIT_FAST_MS = 145;
+export const N_OVERLAY_EXIT_BASE_MS = 185;
+export const N_OVERLAY_EXIT_DRAWER_MS = 215;
 
 export function provideNeuralOverlay(): EnvironmentProviders {
   return importProvidersFrom(OverlayModule);
@@ -12,6 +17,36 @@ export function normalizePanelClass(
   panelClass?: NOverlayPanelClass,
 ): string[] {
   return [baseClass, ...(Array.isArray(panelClass) ? panelClass : panelClass ? [panelClass] : [])];
+}
+
+/**
+ * Triggers the `.n-overlay-leaving` CSS exit animation on both the overlay panel
+ * and backdrop before disposing the CDK `OverlayRef`.
+ * SSR-safe: uses optional DOM checks and RxJS `timer` without raw browser globals.
+ */
+export function disposeOverlayWithAnimation(
+  overlayRef: OverlayRef | undefined,
+  exitDurationMs = N_OVERLAY_EXIT_BASE_MS,
+  onDisposed?: () => void,
+): Subscription {
+  if (!overlayRef) {
+    onDisposed?.();
+    return Subscription.EMPTY;
+  }
+
+  if (!overlayRef.hasAttached() || exitDurationMs <= 0) {
+    overlayRef.dispose();
+    onDisposed?.();
+    return Subscription.EMPTY;
+  }
+
+  overlayRef.addPanelClass('n-overlay-leaving');
+  overlayRef.backdropElement?.classList?.add('n-overlay-leaving');
+
+  return timer(exitDurationMs).subscribe(() => {
+    overlayRef.dispose();
+    onDisposed?.();
+  });
 }
 
 export function connectedPositions(position: NOverlayPosition): ConnectedPosition[] {

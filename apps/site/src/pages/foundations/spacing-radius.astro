@@ -1,0 +1,196 @@
+---
+import DocPageLayout from '../../components/DocPageLayout.astro';
+import { layoutDimensionTokens, radiusScale, spacingScale } from '../../data/foundations';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc = [
+  { id: 'geometry-lab', label: 'Interactive geometry lab' },
+  { id: 'spacing-scale', label: '4px spacing scale' },
+  { id: 'radius-scale', label: 'Border radius (Rounded)' },
+  { id: 'layout-dimensions', label: 'Layout & icon dimensions' },
+];
+---
+
+<DocPageLayout
+  title="Spacing & Rounded — Foundations | Neural Angular"
+  description="4px spatial rhythm (--n-space-1..32), 9 border-radius tokens (--n-radius-none..full), layout widths, and .p-s* / .m-s* / .gap-s* / .r-* utility classes."
+  pathname="/foundations/spacing-radius"
+  sidebar="foundations"
+  sectionLabel="Foundations"
+  eyebrow="Spacing & Rounded"
+  headline="Spacing Grid & Border Radius"
+  lede="Every padding, margin, gap, and rounded corner derives from a strict 4px spatial lattice and a 9-step radius ladder—available both as --n-* tokens and utility classes."
+  packageName="@neuralangular/angular-ui"
+  packageVersion={ecosystemMeta.ui.version}
+  tip="Match concentric corners mathematically: when nesting an inner card inside an outer container, set innerRadius = outerRadius - padding (e.g., 16px card with 4px inset → 12px inner element)."
+  toc={toc}
+  prev={{ href: '/foundations/typography', label: 'Typography', eyebrow: 'Previous' }}
+  next={{ href: '/foundations/elevation-glows', label: 'Elevation & Glows', eyebrow: 'Next foundation' }}
+>
+  <section class="doc-section" id="geometry-lab">
+    <h2>Interactive geometry lab</h2>
+    <p>
+      Combine padding (<code>--n-space-*</code>) and corner rounding (<code>--n-radius-*</code>)
+      below to inspect real spatial balance and copy the exact utility classes.
+    </p>
+
+    <div class="fnd-lab">
+      <div class="fnd-lab-controls">
+        <div class="fnd-ctrl-group" id="fnd-geo-pad">
+          <span class="fnd-ctrl-label">Padding</span>
+          <button type="button" class="fnd-seg-btn" data-pad="8px" data-ptok="--n-space-2" data-pcls=".p-s2">8px</button>
+          <button type="button" class="fnd-seg-btn" data-pad="12px" data-ptok="--n-space-3" data-pcls=".p-s3">12px</button>
+          <button type="button" class="fnd-seg-btn" data-pad="16px" data-ptok="--n-space-4" data-pcls=".p-s4">16px</button>
+          <button type="button" class="fnd-seg-btn is-active" data-pad="24px" data-ptok="--n-space-6" data-pcls=".p-s6">24px</button>
+          <button type="button" class="fnd-seg-btn" data-pad="32px" data-ptok="--n-space-8" data-pcls=".p-s8">32px</button>
+        </div>
+
+        <div class="fnd-ctrl-group" id="fnd-geo-rad">
+          <span class="fnd-ctrl-label">Rounded</span>
+          <button type="button" class="fnd-seg-btn" data-rad="0px" data-rtok="--n-radius-none" data-rcls=".r-none">none</button>
+          <button type="button" class="fnd-seg-btn" data-rad="8px" data-rtok="--n-radius-sm" data-rcls=".r-sm">sm</button>
+          <button type="button" class="fnd-seg-btn" data-rad="12px" data-rtok="--n-radius-md" data-rcls=".r-md">md</button>
+          <button type="button" class="fnd-seg-btn is-active" data-rad="16px" data-rtok="--n-radius-lg" data-rcls=".r-lg">lg</button>
+          <button type="button" class="fnd-seg-btn" data-rad="24px" data-rtok="--n-radius-2xl" data-rcls=".r-2xl">2xl</button>
+          <button type="button" class="fnd-seg-btn" data-rad="9999px" data-rtok="--n-radius-full" data-rcls=".r-full">full</button>
+        </div>
+      </div>
+
+      <div class="fnd-stage">
+        <div
+          id="fnd-geo-box"
+          style="padding:24px;border-radius:16px;border:1px dashed rgba(123,92,246,0.7);background:rgba(123,92,246,0.12);transition:all 200ms ease;"
+        >
+          <div
+            id="fnd-geo-inner"
+            style="padding:14px 20px;border-radius:10px;background:#141426;border:1px solid rgba(255,255,255,0.14);color:#f4f5f8;font-size:13px;text-align:center;"
+          >
+            <strong>Calibrated Surface Content</strong>
+            <div style="font-family:monospace;font-size:11.5px;color:rgba(255,255,255,0.62);margin-top:4px;">
+              Dashed violet perimeter = active padding inset
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fnd-stage-readout">
+        <span id="fnd-geo-readout">padding: var(--n-space-6) /* 24px */ · border-radius: var(--n-radius-lg) /* 16px */ · classes: .p-s6 .r-lg</span>
+        <button type="button" class="ngd-install-copy" id="fnd-geo-copy">Copy CSS</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="doc-section" id="spacing-scale">
+    <h2>4px spacing scale &amp; utilities</h2>
+    <p>Click any step to copy its CSS variable. Utility shorthands (<code>.p-s*</code>, <code>.m-s*</code>, <code>.gap-s*</code>) live in <code>neural-utilities.css</code>.</p>
+
+    <div class="fnd-ruler-list">
+      {spacingScale.map((s) => (
+        <button type="button" class="fnd-ruler-row" data-copy-text={`var(${s.token})`} title={`Copy var(${s.token})`}>
+          <code>{s.token}</code>
+          <span style="font-family:monospace;font-size:0.78rem;color:var(--ed-ink-2);">{s.value}</span>
+          <div class="fnd-ruler-bar" style={`width:${Math.min(s.px, 128)}px;`}></div>
+          <span style="font-size:0.78rem;color:var(--ed-ink-2);">
+            {s.role} <code style="margin-left:6px;opacity:0.75;">{s.utilities}</code>
+          </span>
+        </button>
+      ))}
+    </div>
+  </section>
+
+  <section class="doc-section" id="radius-scale">
+    <h2>Border radius (<code>Rounded</code>)</h2>
+    <p>Nine calibrated rounding steps from razor-sharp split panes (<code>0</code>) to full pills (<code>9999px</code>).</p>
+
+    <div class="fnd-radius-grid">
+      {radiusScale.map((r) => (
+        <button type="button" class="fnd-radius-card" data-copy-text={`var(${r.token})`} title={`Copy var(${r.token})`}>
+          <div class="fnd-radius-box" style={`border-radius:${r.value};`}></div>
+          <div>
+            <code style="font-size:0.8rem;color:var(--ed-ink);font-weight:600;">{r.token}</code>
+            <div style="font-family:monospace;font-size:0.72rem;color:var(--ed-ink-3);margin-top:2px;">
+              {r.value} · {r.utility}
+            </div>
+            <div style="font-size:0.76rem;color:var(--ed-ink-2);margin-top:4px;line-height:1.4;">
+              {r.role}
+            </div>
+          </div>
+        </button>
+      ))}
+    </div>
+  </section>
+
+  <section class="doc-section" id="layout-dimensions">
+    <h2>Layout &amp; icon dimension tokens</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Token</th>
+            <th>Value</th>
+            <th>Component / Shell role</th>
+          </tr>
+        </thead>
+        <tbody>
+          {layoutDimensionTokens.map((d) => (
+            <tr>
+              <td><code>{d.token}</code></td>
+              <td><code>{d.value}</code></td>
+              <td>{d.role}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <script is:inline>
+    (() => {
+      const padWrap = document.getElementById('fnd-geo-pad');
+      const radWrap = document.getElementById('fnd-geo-rad');
+      const box = document.getElementById('fnd-geo-box');
+      const inner = document.getElementById('fnd-geo-inner');
+      const readout = document.getElementById('fnd-geo-readout');
+      const copyBtn = document.getElementById('fnd-geo-copy');
+      if (!padWrap || !radWrap || !box) return;
+
+      let state = { pad: '24px', ptok: '--n-space-6', pcls: '.p-s6', rad: '16px', rtok: '--n-radius-lg', rcls: '.r-lg' };
+
+      function sync() {
+        box.style.padding = state.pad;
+        box.style.borderRadius = state.rad;
+        inner.style.borderRadius = state.rad === '9999px' ? '9999px' : `${Math.max(0, parseInt(state.rad, 10) - 6)}px`;
+        readout.textContent = `padding: var(${state.ptok}) /* ${state.pad} */ · border-radius: var(${state.rtok}) /* ${state.rad} */ · classes: ${state.pcls} ${state.rcls}`;
+      }
+
+      padWrap.addEventListener('click', (e) => {
+        const b = e.target.closest('.fnd-seg-btn');
+        if (!b) return;
+        padWrap.querySelectorAll('.fnd-seg-btn').forEach((x) => x.classList.remove('is-active'));
+        b.classList.add('is-active');
+        state.pad = b.getAttribute('data-pad') || '24px';
+        state.ptok = b.getAttribute('data-ptok') || '--n-space-6';
+        state.pcls = b.getAttribute('data-pcls') || '.p-s6';
+        sync();
+      });
+
+      radWrap.addEventListener('click', (e) => {
+        const b = e.target.closest('.fnd-seg-btn');
+        if (!b) return;
+        radWrap.querySelectorAll('.fnd-seg-btn').forEach((x) => x.classList.remove('is-active'));
+        b.classList.add('is-active');
+        state.rad = b.getAttribute('data-rad') || '16px';
+        state.rtok = b.getAttribute('data-rtok') || '--n-radius-lg';
+        state.rcls = b.getAttribute('data-rcls') || '.r-lg';
+        sync();
+      });
+
+      copyBtn?.addEventListener('click', () => {
+        const css = `padding: var(${state.ptok});\nborder-radius: var(${state.rtok});`;
+        navigator.clipboard?.writeText(css).then(() => {
+          window.__neuralShowToast?.('Copied spacing & radius CSS!');
+        });
+      });
+    })();
+  </script>
+</DocPageLayout>

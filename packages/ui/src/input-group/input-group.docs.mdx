@@ -1,0 +1,63 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as InputGroupStories from './input-group.stories';
+
+<Meta of={InputGroupStories} />
+
+# InputGroup
+
+`NInputGroup` and `NInputGroupAddon` fuse inputs, static prefix/suffix text, icons, and action buttons into a single border-collapsed horizontal control.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="input-group-doc-tabs" id="input-group-doc-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="input-group-doc-tabs" id="input-group-doc-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="input-group-doc-tabs" id="input-group-doc-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="input-group-doc-tabs" id="input-group-doc-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="InputGroup documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="input-group-doc-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="input-group-doc-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="input-group-doc-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="input-group-doc-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NInputGroup, NInputGroupAddon, NInput, NButton } from '@neuralangular/angular-ui';
+```
+
+### Addons & Action Buttons
+
+<Canvas of={InputGroupStories.Basic} layout="centered" sourceState="shown" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Compose any sequence of `<n-input-group-addon>`, `<n-input>`, `<n-input-number>`, `<input>`, and `<n-button>` inside `<n-input-group>`.
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+Consumes `--n-surface-3`, `--n-border-1`, `--n-text-3`, `--n-radius-md`, and `--n-space-3`.
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+<Canvas of={InputGroupStories.Playground} layout="centered" />
+
+  </section>
+</div>

@@ -1,0 +1,37 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+import * as ScrollAreaStories from './scroll-area.stories';
+
+<Meta of={ScrollAreaStories} />
+
+# ScrollArea
+
+**NScrollArea** (`<n-scroll-area>`) provides a lightweight, SSR-safe custom scrollbar container supporting vertical, horizontal, and bidirectional overflow with keyboard focusability (`tabindex="0"`).
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="scroll-area-doc-tabs" id="scroll-area-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="scroll-area-doc-tabs" id="scroll-area-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="scroll-area-doc-tabs" id="scroll-area-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="scroll-area-doc-tabs" id="scroll-area-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="ScrollArea documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="scroll-area-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="scroll-area-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="scroll-area-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="scroll-area-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+    <Canvas of={ScrollAreaStories.Basic} layout="centered" sourceState="shown" />
+    <Canvas of={ScrollAreaStories.Horizontal} layout="centered" sourceState="hidden" />
+  </section>
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+    <ArgTypes of={ScrollAreaStories.Playground} sort="requiredFirst" />
+  </section>
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+    Uses `--n-surface-1`, `--n-border-1`, and `--n-color-primary-bright` for thumb accent.
+  </section>
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+    <Canvas of={ScrollAreaStories.Playground} layout="centered" sourceState="hidden" />
+    <Controls of={ScrollAreaStories.Playground} />
+  </section>
+</div>

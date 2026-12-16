@@ -1,0 +1,64 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as ToggleButtonStories from './toggle-button.stories';
+
+<Meta of={ToggleButtonStories} />
+
+# ToggleButton
+
+`NToggleButton` switches a boolean state through a pressed/unpressed button surface with distinct `onLabel`/`offLabel` and `onIcon`/`offIcon` pairs, implementing `ControlValueAccessor`.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="toggle-button-doc-tabs" id="toggle-button-doc-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="toggle-button-doc-tabs" id="toggle-button-doc-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="toggle-button-doc-tabs" id="toggle-button-doc-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="toggle-button-doc-tabs" id="toggle-button-doc-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="ToggleButton documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="toggle-button-doc-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="toggle-button-doc-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="toggle-button-doc-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="toggle-button-doc-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NToggleButton } from '@neuralangular/angular-ui';
+```
+
+### Pressed & Unpressed States
+
+<Canvas of={ToggleButtonStories.States} layout="centered" sourceState="shown" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+<ArgTypes of={ToggleButtonStories} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+Consumes `--n-surface-2`, `--n-field-border`, `--n-color-primary`, `--n-radius-md`, and `--n-focus-ring`.
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+<Canvas of={ToggleButtonStories.Default} layout="centered" />
+<Controls of={ToggleButtonStories.Default} />
+
+  </section>
+</div>

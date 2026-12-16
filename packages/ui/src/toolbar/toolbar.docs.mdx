@@ -1,0 +1,37 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+import * as ToolbarStories from './toolbar.stories';
+
+<Meta of={ToolbarStories} />
+
+# Toolbar
+
+**NToolbar** (`<n-toolbar>`) groups start, center, and end action slots (`[nToolbarStart]`, `[nToolbarCenter]`, `[nToolbarEnd]`) inside a responsive frosted-glass header with `comfortable` / `compact` densities and optional `sticky` mode.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="toolbar-doc-tabs" id="toolbar-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="toolbar-doc-tabs" id="toolbar-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="toolbar-doc-tabs" id="toolbar-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="toolbar-doc-tabs" id="toolbar-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="Toolbar documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="toolbar-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="toolbar-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="toolbar-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="toolbar-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+    <Canvas of={ToolbarStories.Basic} layout="centered" sourceState="shown" />
+    <Canvas of={ToolbarStories.Compact} layout="centered" sourceState="hidden" />
+  </section>
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+    <ArgTypes of={ToolbarStories.Playground} sort="requiredFirst" />
+  </section>
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+    Uses `--n-toolbar-bg`, `--n-toolbar-border`, and `--n-z-sticky`.
+  </section>
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+    <Canvas of={ToolbarStories.Playground} layout="centered" sourceState="hidden" />
+    <Controls of={ToolbarStories.Playground} />
+  </section>
+</div>

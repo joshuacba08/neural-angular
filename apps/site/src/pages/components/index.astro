@@ -1,0 +1,107 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import ComponentsSidebar from '../../components/ComponentsSidebar.astro';
+import ComponentPreviewArt from '../../components/ComponentPreviewArt.astro';
+import SiteFooter from '../../components/SiteFooter.astro';
+import { componentCategories, componentsCatalog } from '../../data/components-catalog';
+import { siteConfig } from '../../data/site';
+import { ecosystemMeta } from '../../lib/library-meta';
+---
+
+<SiteLayout
+  title="Components | Neural Angular"
+  description="Interactive Angular 22 UI building blocks organized by purpose: actions, Reactive Forms selection, CDK overlays, communication, and AI patterns."
+  pathname="/components"
+>
+  <div class="m3c-shell">
+    <ComponentsSidebar />
+
+    <div class="m3c-content-pane">
+      <div class="m3c-canvas">
+      <!-- 50/50 Expressive Components Hero (m3.material.io/components) -->
+      <section class="m3c-hero" aria-label="Components overview">
+        <div class="m3c-hero-copy">
+          <h1>Components</h1>
+          <p>
+            Standalone Angular 22 building blocks backed by public <code>--n-*</code> tokens,
+            Angular CDK overlays, and {ecosystemMeta.ui.formControlCount} Reactive Forms controls.
+          </p>
+          <div class="m3c-resources-pill">
+            <span>v{ecosystemMeta.ui.version}</span>
+            <a href={siteConfig.storybookUrl} target="_blank" rel="noreferrer">Storybook</a>
+            <a href="/foundations/tokens">Tokens</a>
+            <a href={siteConfig.npmUiUrl} target="_blank" rel="noreferrer">npm</a>
+          </div>
+        </div>
+
+        <!-- Expressive Abstract Geometric Graphic Banner -->
+        <div class="m3c-hero-visual" style="background: #171231;" aria-hidden="true">
+          <svg
+            viewBox="0 0 560 360"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            style="width: 100%; height: 100%; object-fit: cover; display: block;"
+            preserveAspectRatio="xMidYMid slice"
+          >
+            <rect width="560" height="360" fill="url(#cHeroBg)" />
+            <rect x="64" y="-30" width="440" height="420" rx="180" fill="url(#cHeroOrb1)" />
+            <rect x="242" y="56" width="210" height="286" rx="105" fill="url(#cHeroOrb2)" />
+            <rect x="-12" y="106" width="210" height="122" rx="61" fill="url(#cHeroOrb3)" />
+            <circle cx="88" cy="316" r="68" fill="#c084fc" />
+            <defs>
+              <linearGradient id="cHeroBg" x1="0" y1="0" x2="560" y2="360">
+                <stop offset="0%" stop-color="#3b28a8" />
+                <stop offset="100%" stop-color="#191638" />
+              </linearGradient>
+              <linearGradient id="cHeroOrb1" x1="64" y1="0" x2="504" y2="360">
+                <stop offset="0%" stop-color="#7c5cff" />
+                <stop offset="100%" stop-color="#4285f4" />
+              </linearGradient>
+              <linearGradient id="cHeroOrb2" x1="242" y1="56" x2="452" y2="342">
+                <stop offset="0%" stop-color="#34d399" />
+                <stop offset="100%" stop-color="#06b6d4" />
+              </linearGradient>
+              <linearGradient id="cHeroOrb3" x1="0" y1="106" x2="198" y2="228">
+                <stop offset="0%" stop-color="#60a5fa" />
+                <stop offset="100%" stop-color="#818cf8" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+      </section>
+
+      <!-- Categorized 3-Column Visual Component Grids -->
+      {componentCategories.map((category) => {
+        const items = componentsCatalog.filter((c) => c.category === category);
+        return (
+          <section class="m3c-cat-section" id={category.toLowerCase().replace(/[^a-z0-9]+/g, '-')}>
+            <h2 class="m3c-cat-heading">{category}</h2>
+            <div class="m3c-card-grid">
+              {items.map((comp) => (
+                <a class="m3c-card" href={`/components/${comp.slug}`}>
+                  <div class={`m3c-card-stage ${comp.liveStories?.length ? 'has-real-capture' : ''}`}>
+                    <ComponentPreviewArt slug={comp.slug} name={comp.name} size="card" />
+                  </div>
+                  <div class="m3c-card-body">
+                    <div class="m3c-card-head">
+                      <h3>{comp.name}</h3>
+                      {comp.badge && (
+                        <span class={`ngd-badge ${comp.badge === 'New' ? 'tone-new' : 'tone-updated'}`}>
+                          {comp.badge}
+                        </span>
+                      )}
+                    </div>
+                    <p>{comp.summary}</p>
+                  </div>
+                </a>
+              ))}
+            </div>
+          </section>
+        );
+      })}
+      </div>
+
+      <SiteFooter variant="embedded" />
+    </div>
+  </div>
+</SiteLayout>

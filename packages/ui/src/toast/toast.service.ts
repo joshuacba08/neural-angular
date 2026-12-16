@@ -1,35 +1,51 @@
-import { Injectable, Injector, inject } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { Injectable, Injector, PLATFORM_ID, inject } from '@angular/core';
 import { Overlay } from '@angular/cdk/overlay';
 import { ComponentPortal } from '@angular/cdk/portal';
 
 import { NToastComponent } from './toast.component.js';
 import { NToastRef } from './toast-ref.js';
 import { N_TOAST_DATA } from './toast.tokens.js';
-import type { NToastConfig, NToastData, NToastPosition, NToastVariant } from './toast.types.js';
+import type {
+  NToastConfig,
+  NToastData,
+  NToastPosition,
+  NToastVariant,
+} from './toast.types.js';
 
 @Injectable({ providedIn: 'root' })
 export class NToastService {
   private readonly overlay = inject(Overlay);
   private readonly injector = inject(Injector);
+  private readonly platformId = inject(PLATFORM_ID);
   private readonly toasts: NToastRef[] = [];
 
   show(message: string, config: NToastConfig = {}): NToastRef {
+    const variant = config.severity ?? config.variant ?? 'neutral';
+    const duration = config.sticky ? 0 : (config.life ?? config.duration ?? 4000);
     const data: NToastData = {
-      title: config.title ?? '',
-      icon: config.icon ?? this.defaultIcon(config.variant ?? 'neutral'),
-      variant: config.variant ?? 'neutral',
-      duration: config.duration ?? 4000,
+      title: config.summary ?? config.title ?? '',
+      icon: config.icon ?? this.defaultIcon(variant),
+      variant,
+      duration,
       position: config.position ?? 'bottom-right',
-      dismissible: config.dismissible ?? true,
+      dismissible: config.closable ?? config.dismissible ?? true,
       message,
     };
+
     const overlayRef = this.overlay.create({
       hasBackdrop: false,
-      panelClass: 'n-toast-overlay-panel',
+      panelClass: ['n-toast-overlay-panel', `n-toast-pos--${data.position}`],
       positionStrategy: this.toastPosition(data.position, this.toasts.length),
       scrollStrategy: this.overlay.scrollStrategies.noop(),
     });
     const toastRef = new NToastRef(overlayRef);
+
+    if (!isPlatformBrowser(this.platformId)) {
+      overlayRef.dispose();
+      return toastRef;
+    }
+
     const portalInjector = Injector.create({
       parent: this.injector,
       providers: [
@@ -58,8 +74,16 @@ export class NToastService {
     return this.show(message, { ...config, variant: 'warning' });
   }
 
+  warn(message: string, config: NToastConfig = {}): NToastRef {
+    return this.warning(message, config);
+  }
+
   danger(message: string, config: NToastConfig = {}): NToastRef {
     return this.show(message, { ...config, variant: 'danger' });
+  }
+
+  error(message: string, config: NToastConfig = {}): NToastRef {
+    return this.danger(message, config);
   }
 
   dismissAll(): void {
@@ -67,8 +91,12 @@ export class NToastService {
   }
 
   private toastPosition(position: NToastPosition, index: number) {
-    const offset = `${16 + index * 88}px`;
+    const offset = `${16 + index * 92}px`;
     const strategy = this.overlay.position().global();
+
+    if (position === 'center') {
+      return strategy.centerHorizontally().centerVertically();
+    }
 
     if (position.startsWith('top')) {
       strategy.top(offset);
@@ -92,7 +120,11 @@ export class NToastService {
       return 'circle-check';
     }
 
-    if (variant === 'danger' || variant === 'warning') {
+    if (variant === 'danger' || variant === 'error') {
+      return 'circle-x';
+    }
+
+    if (variant === 'warning' || variant === 'warn') {
       return 'alert-circle';
     }
 

@@ -1,0 +1,1173 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import ComponentsSidebar from '../../components/ComponentsSidebar.astro';
+import ComponentPreviewArt from '../../components/ComponentPreviewArt.astro';
+import LiveStoryEmbed from '../../components/LiveStoryEmbed.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import SiteFooter from '../../components/SiteFooter.astro';
+import {
+  componentsCatalog,
+  type ComponentEntry,
+  type ComponentUseCase,
+} from '../../data/components-catalog';
+import { siteConfig } from '../../data/site';
+
+export function getStaticPaths() {
+  return componentsCatalog.map((comp) => ({
+    params: { slug: comp.slug },
+    props: { comp },
+  }));
+}
+
+interface Props {
+  comp: ComponentEntry;
+}
+
+const { comp } = Astro.props;
+const sourceUrl = `${siteConfig.githubUrl}/tree/develop/${comp.sourceDir}`;
+
+const resolvedUseCases: ComponentUseCase[] =
+  comp.useCases && comp.useCases.length > 0
+    ? comp.useCases
+    : [
+        {
+          id: 'uc-default',
+          domain: comp.category,
+          title: `Production ${comp.name} integration`,
+          context: comp.summary,
+          recommendedPattern: comp.dos[0] ?? `Use ${comp.symbol} with semantic --n-* tokens and explicit accessible labels.`,
+          whyItWorks:
+            'Keeps visual hierarchy consistent with the Neural Angular dark-first surface ladder while guaranteeing SSR-safe hydration and predictable keyboard behavior.',
+          antiPattern:
+            comp.donts[0] ?? `Avoid overriding internal structure with hardcoded colors or bypassing ${comp.symbol} ARIA semantics.`,
+        },
+      ];
+
+const overviewTocItems = [
+  { href: '#live-preview', label: 'Live preview' },
+  ...(comp.scientificSpec ? [{ href: '#execution-model', label: 'Execution model' }] : []),
+  { href: '#usage', label: 'Usage' },
+  ...(comp.examples ?? []).map((ex) => ({ href: `#${ex.id}`, label: ex.title })),
+  ...(comp.scientificSpec?.presetMatrix
+    ? [{ href: '#preset-matrix', label: comp.scientificSpec.presetMatrix.title }]
+    : []),
+  { href: '#capabilities', label: 'Key capabilities' },
+];
+
+const specsTocItems = [
+  { href: '#api-inputs', label: 'API properties' },
+  ...(comp.serviceApi ? [{ href: '#service-api', label: comp.serviceApi.name }] : []),
+  { href: '#tokens-classes', label: 'Design tokens & classes' },
+];
+
+const guidelinesTocItems = [
+  { href: '#use-case-scenarios', label: 'Use-case scenarios' },
+  { href: '#dos-donts', label: 'Do & Don’t' },
+  ...(comp.comparison?.length ? [{ href: '#when-to-use', label: 'When to use which' }] : []),
+  { href: '#storybook-link', label: 'Storybook playground' },
+];
+
+const accessibilityTocItems = [
+  { href: '#a11y-tasks', label: 'Assistive tech tasks' },
+  { href: '#keyboard-navigation', label: 'Keyboard navigation' },
+  { href: '#aria-semantics', label: 'ARIA & reduced motion' },
+];
+
+const tocByTabPayload = JSON.stringify({
+  overview: overviewTocItems,
+  specs: specsTocItems,
+  guidelines: guidelinesTocItems,
+  accessibility: accessibilityTocItems,
+});
+---
+
+<SiteLayout
+  title={`${comp.name} — Components | Neural Angular`}
+  description={comp.summary}
+  pathname={`/components/${comp.slug}`}
+>
+  <div class="m3c-shell" id="top">
+    <ComponentsSidebar activeSlug={comp.slug} />
+
+    <div class="m3c-content-pane">
+      <div class="m3c-canvas">
+      <!-- 50/50 Component Detail Hero -->
+      <section class="m3c-hero" aria-label={comp.name}>
+        <div class="m3c-hero-copy">
+          <h1>{comp.name}</h1>
+          <p>{comp.summary}</p>
+
+          <div class="m3c-resources-pill">
+            <span>Resources</span>
+            <a href={comp.storybookPath} target="_blank" rel="noreferrer">Storybook</a>
+            <a href={sourceUrl} target="_blank" rel="noreferrer">Source</a>
+            <a href="/foundations/tokens">Tokens</a>
+            <a href={siteConfig.npmUiUrl} target="_blank" rel="noreferrer">npm</a>
+          </div>
+        </div>
+
+        <div class={`m3c-hero-visual ${comp.liveStories?.length ? 'has-real-capture' : `tone-${comp.heroTone}`}`}>
+          <ComponentPreviewArt slug={comp.slug} name={comp.name} size="hero" />
+        </div>
+      </section>
+
+      <!-- Full-Width Segmented 4-Tab Pill Bar (WAI-ARIA Tablist) -->
+      <div class="m3c-tab-bar" role="tablist" aria-label={`${comp.name} documentation tabs`}>
+        <button
+          type="button"
+          id="tab-overview"
+          class="m3c-tab-btn is-active"
+          data-m3c-tab="overview"
+          role="tab"
+          aria-selected="true"
+          aria-controls="panel-overview"
+          tabindex="0"
+        >
+          <i data-lucide="info"></i>
+          <span>Overview</span>
+        </button>
+        <button
+          type="button"
+          id="tab-specs"
+          class="m3c-tab-btn"
+          data-m3c-tab="specs"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-specs"
+          tabindex="-1"
+        >
+          <i data-lucide="sliders"></i>
+          <span>Specs</span>
+        </button>
+        <button
+          type="button"
+          id="tab-guidelines"
+          class="m3c-tab-btn"
+          data-m3c-tab="guidelines"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-guidelines"
+          tabindex="-1"
+        >
+          <i data-lucide="compass"></i>
+          <span>Guidelines</span>
+        </button>
+        <button
+          type="button"
+          id="tab-accessibility"
+          class="m3c-tab-btn"
+          data-m3c-tab="accessibility"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-accessibility"
+          tabindex="-1"
+        >
+          <i data-lucide="accessibility"></i>
+          <span>Accessibility</span>
+        </button>
+      </div>
+
+      <!-- Detail Body + Right Sticky "On this page" TOC -->
+      <div class="m3c-detail-body">
+        <div>
+          <!-- Tab 1: Overview -->
+          <div
+            id="panel-overview"
+            class="m3c-tab-panel is-active"
+            data-m3c-panel="overview"
+            role="tabpanel"
+            aria-labelledby="tab-overview"
+          >
+            <section class="m3c-section-block" id="live-preview">
+              <h2>Live Angular preview</h2>
+              <p>
+                Interactive <code>{comp.symbol}</code> rendered directly from the live Angular 22
+                Storybook build. Switch variants below to test real states and interactions.
+              </p>
+              <LiveStoryEmbed
+                componentName={comp.name}
+                symbol={comp.symbol}
+                stories={comp.liveStories}
+                storybookDocsUrl={comp.storybookPath}
+                height={comp.liveHeight}
+              />
+            </section>
+
+            {comp.scientificSpec && (
+              <section class="m3c-section-block" id="execution-model">
+                <h2>{comp.scientificSpec.heading ?? 'Scientific execution model'}</h2>
+                <p>{comp.scientificSpec.summary}</p>
+                <div class="m3c-sci-metrics">
+                  {comp.scientificSpec.metrics.map((m) => (
+                    <div class="m3c-sci-metric">
+                      <span class="m3c-sci-metric-label">{m.label}</span>
+                      <strong class="m3c-sci-metric-val">{m.value}</strong>
+                      <span class="m3c-sci-metric-note">{m.note}</span>
+                    </div>
+                  ))}
+                </div>
+                <div class="m3c-sci-invariants">
+                  {comp.scientificSpec.invariants.map((inv, idx) => (
+                    <article class="m3c-sci-inv">
+                      <div class="m3c-sci-inv-head">
+                        <span class="m3c-sci-inv-idx">I{idx + 1}</span>
+                        <h3>{inv.title}</h3>
+                      </div>
+                      {inv.formula && <code class="m3c-sci-formula">{inv.formula}</code>}
+                      <p>{inv.detail}</p>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <section class="m3c-section-block" id="usage">
+              <h2>Usage</h2>
+              <p>
+                Import <code>{comp.symbol}</code> from the root entry
+                <code>@neuralangular/angular-ui</code> and{' '}
+                {comp.selector.startsWith('[') ? (
+                  <>apply the <code>{comp.selector}</code> standalone Angular 22 directive.</>
+                ) : (
+                  <>render <code>&lt;{comp.selector}&gt;</code> as a standalone Angular 22 component.</>
+                )}
+              </p>
+              <CodeBlock title={`${comp.symbol} template`} lang="typescript" code={comp.usageCode} />
+            </section>
+
+            {comp.examples?.map((ex) => (
+              <section class="m3c-section-block" id={ex.id}>
+                <h2>{ex.title}</h2>
+                <p>{ex.description}</p>
+                <CodeBlock title={ex.title} lang={ex.lang ?? 'typescript'} code={ex.code} />
+              </section>
+            ))}
+
+            {comp.scientificSpec?.presetMatrix && (
+              <section class="m3c-section-block" id="preset-matrix">
+                <h2>{comp.scientificSpec.presetMatrix.title}</h2>
+                <div class="doc-table-wrap">
+                  <table class="doc-table">
+                    <thead>
+                      <tr>
+                        {comp.scientificSpec.presetMatrix.columns.map((col) => (
+                          <th>{col}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {comp.scientificSpec.presetMatrix.rows.map((row) => (
+                        <tr>
+                          <td><code>{row[0]}</code></td>
+                          <td><code>{row[1]}</code></td>
+                          <td>{row[2]}</td>
+                          <td>{row[3]}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )}
+
+            <section class="m3c-section-block" id="capabilities">
+              <h2>Key capabilities</h2>
+              <ul class="m3c-diamond-list">
+                <li>Standalone Angular 22 symbol with zero dependency on <code>@neuralangular/angular-ssr</code>.</li>
+                <li>SSR-safe rendering with no unguarded browser globals during initial hydration.</li>
+                {comp.cvaSupported && (
+                  <li>Implements <code>ControlValueAccessor</code> for Reactive Forms (<code>formControlName</code>, <code>[formControl]</code>) and <code>ngModel</code>.</li>
+                )}
+                <li>Styled exclusively through public <code>--n-*</code> CSS custom properties for dark and light modes.</li>
+              </ul>
+            </section>
+          </div>
+
+          <!-- Tab 2: Specs -->
+          <div
+            id="panel-specs"
+            class="m3c-tab-panel"
+            data-m3c-panel="specs"
+            role="tabpanel"
+            aria-labelledby="tab-specs"
+          >
+            <section class="m3c-section-block" id="api-inputs">
+              <h2>API properties</h2>
+              <div class="doc-table-wrap">
+                <table class="doc-table">
+                  <thead>
+                    <tr>
+                      <th>Property</th>
+                      <th>Type</th>
+                      <th>Default</th>
+                      <th>Description</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {comp.specs.map((row) => (
+                      <tr>
+                        <td><code>{row.prop}</code></td>
+                        <td><code>{row.type}</code></td>
+                        <td><code>{row.defaultVal}</code></td>
+                        <td>{row.description}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            {comp.serviceApi && (
+              <section class="m3c-section-block" id="service-api">
+                <h2>{comp.serviceApi.name}</h2>
+                <p>{comp.serviceApi.description}</p>
+                <div class="doc-table-wrap">
+                  <table class="doc-table">
+                    <thead>
+                      <tr>
+                        <th>Method / Symbol</th>
+                        <th>Signature</th>
+                        <th>Default</th>
+                        <th>Description</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {comp.serviceApi.methods.map((row) => (
+                        <tr>
+                          <td><code>{row.prop}</code></td>
+                          <td><code>{row.type}</code></td>
+                          <td><code>{row.defaultVal}</code></td>
+                          <td>{row.description}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )}
+
+            <section class="m3c-section-block" id="tokens-classes">
+              <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                <h2 style="flex:1;">Design tokens &amp; CSS classes</h2>
+                <a href="/foundations/tokens" class="m3c-inline-cta">Inspect in Tokens Explorer &rarr;</a>
+              </div>
+              <p>Click any public CSS variable consumed by <code>{comp.symbol}</code> to copy:</p>
+              <div class="ed-pair-metric-strip">
+                {comp.tokens.map((tok) => (
+                  <button
+                    type="button"
+                    class="ed-spec-chip"
+                    style="cursor: pointer;"
+                    data-copy-text={`var(${tok})`}
+                    title={`Click to copy var(${tok})`}
+                  >
+                    {tok}
+                  </button>
+                ))}
+              </div>
+              <p style="margin-top: 8px;">Root &amp; modifier classes (click to copy):</p>
+              <div class="ed-pair-metric-strip">
+                {comp.classes.map((cls) => (
+                  <button
+                    type="button"
+                    class="ed-spec-chip"
+                    style="cursor: pointer;"
+                    data-copy-text={cls}
+                    title={`Click to copy ${cls}`}
+                  >
+                    {cls}
+                  </button>
+                ))}
+              </div>
+            </section>
+          </div>
+
+          <!-- Tab 3: Guidelines & Use-Case Scenarios -->
+          <div
+            id="panel-guidelines"
+            class="m3c-tab-panel"
+            data-m3c-panel="guidelines"
+            role="tabpanel"
+            aria-labelledby="tab-guidelines"
+          >
+            <section class="m3c-section-block" id="use-case-scenarios">
+              <h2>Use-case scenarios</h2>
+              <p>
+                Concrete architectural contexts showing when to deploy <code>{comp.symbol}</code>,
+                the recommended composition pattern, and the exact failure mode to avoid.
+              </p>
+
+              <div class="m3c-uc-stack">
+                {resolvedUseCases.map((uc, idx) => (
+                  <article class="m3c-uc-card" id={uc.id}>
+                    <header class="m3c-uc-head">
+                      <div class="m3c-uc-head-left">
+                        <span class="m3c-uc-idx">UC-{String(idx + 1).padStart(2, '0')}</span>
+                        <h3>{uc.title}</h3>
+                      </div>
+                      <span class="m3c-uc-domain">{uc.domain}</span>
+                    </header>
+
+                    <p class="m3c-uc-context"><strong>Context:</strong> {uc.context}</p>
+
+                    <div class="m3c-uc-cols">
+                      <div class="m3c-uc-rec">
+                        <div class="m3c-uc-col-label">
+                          <i data-lucide="check-circle-2" style="width:14px;height:14px;"></i>
+                          <span>Recommended pattern</span>
+                        </div>
+                        <p class="m3c-uc-pattern">{uc.recommendedPattern}</p>
+                        <p class="m3c-uc-why"><strong>Why it works:</strong> {uc.whyItWorks}</p>
+                      </div>
+
+                      <div class="m3c-uc-avoid">
+                        <div class="m3c-uc-col-label">
+                          <i data-lucide="x-circle" style="width:14px;height:14px;"></i>
+                          <span>Anti-pattern to avoid</span>
+                        </div>
+                        <p>{uc.antiPattern}</p>
+                      </div>
+                    </div>
+
+                    {uc.snippet && (
+                      <div class="m3c-uc-snippet">
+                        <CodeBlock title={`${uc.title} snippet`} lang="html" code={uc.snippet} />
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </div>
+            </section>
+
+            <section class="m3c-section-block" id="dos-donts">
+              <h2>Do &amp; Don’t</h2>
+
+              {comp.doDontPairs && comp.doDontPairs.length > 0 && (
+                <div class="m3c-pair-stack">
+                  {comp.doDontPairs.map((pair) => (
+                    <div class="m3c-pair-row">
+                      <div class="m3c-pair-cell is-do">
+                        <div class="m3c-pair-tag">
+                          <i data-lucide="check-circle-2" style="width:14px;height:14px;"></i>
+                          <span>Do — {pair.doTitle}</span>
+                        </div>
+                        <p>{pair.doDetail}</p>
+                        {pair.codeGood && <code class="m3c-pair-code is-good">{pair.codeGood}</code>}
+                      </div>
+                      <div class="m3c-pair-cell is-dont">
+                        <div class="m3c-pair-tag">
+                          <i data-lucide="x-circle" style="width:14px;height:14px;"></i>
+                          <span>Don’t — {pair.dontTitle}</span>
+                        </div>
+                        <p>{pair.dontDetail}</p>
+                        {pair.codeBad && <code class="m3c-pair-code is-bad">{pair.codeBad}</code>}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div class="m3c-guideline-grid">
+                <div class="m3c-guide-box is-do">
+                  <div class="m3c-guide-head">
+                    <i data-lucide="check-circle-2" style="width:16px;height:16px;"></i>
+                    <h3>Do</h3>
+                  </div>
+                  <ul class="m3c-semantic-list is-do">
+                    {comp.dos.map((d) => <li>{d}</li>)}
+                  </ul>
+                </div>
+                <div class="m3c-guide-box is-dont">
+                  <div class="m3c-guide-head">
+                    <i data-lucide="x-circle" style="width:16px;height:16px;"></i>
+                    <h3>Don’t</h3>
+                  </div>
+                  <ul class="m3c-semantic-list is-dont">
+                    {comp.donts.map((d) => <li>{d}</li>)}
+                  </ul>
+                </div>
+              </div>
+            </section>
+
+            {comp.comparison && comp.comparison.length > 0 && (
+              <section class="m3c-section-block" id="when-to-use">
+                <h2>When to use which component</h2>
+                <div class="doc-table-wrap">
+                  <table class="doc-table">
+                    <thead>
+                      <tr>
+                        <th>Component</th>
+                        <th>Best suited for</th>
+                        <th>Blocking</th>
+                        <th>Persistence</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {comp.comparison.map((row) => {
+                        const isCurrent = row.component.includes(comp.symbol) || row.component === comp.name;
+                        return (
+                          <tr class={isCurrent ? 'm3c-row-current' : ''}>
+                            <td>
+                              <code>{row.component}</code>
+                              {isCurrent && <span class="ngd-badge tone-new" style="margin-left:6px;">Current</span>}
+                            </td>
+                            <td>{row.bestFor}</td>
+                            <td><span class="m3c-matrix-chip">{row.blocking}</span></td>
+                            <td><span class="m3c-matrix-chip">{row.persistence}</span></td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )}
+
+            <section class="m3c-action-banner" id="storybook-link">
+              <div>
+                <h3>Interactive Storybook Playground</h3>
+                <p>
+                  Adjust every input live and verify automated <code>@storybook/addon-a11y</code>
+                  contrast &amp; ARIA checks in Storybook.
+                </p>
+              </div>
+              <a
+                href={comp.storybookPath}
+                target="_blank"
+                rel="noreferrer"
+                class="ed-hero-cta"
+                style="padding: 10px 20px; font-size: 0.85rem; white-space: nowrap;"
+              >
+                Open {comp.symbol} &rarr;
+              </a>
+            </section>
+          </div>
+
+          <!-- Tab 4: Accessibility -->
+          <div
+            id="panel-accessibility"
+            class="m3c-tab-panel"
+            data-m3c-panel="accessibility"
+            role="tabpanel"
+            aria-labelledby="tab-accessibility"
+          >
+            <section class="m3c-section-block" id="a11y-tasks">
+              <h2>Assistive technology tasks</h2>
+              <p>Users should be able to complete the following tasks with screen readers and keyboard-only navigation:</p>
+              <ul class="m3c-diamond-list">
+                {comp.a11yUseCases.map((u) => <li>{u}</li>)}
+              </ul>
+            </section>
+
+            <section class="m3c-section-block" id="keyboard-navigation">
+              <h2>Keyboard navigation</h2>
+              <div class="doc-table-wrap">
+                <table class="doc-table">
+                  <thead>
+                    <tr>
+                      <th>Key</th>
+                      <th>Behavior</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {comp.keyboard.map((k) => (
+                      <tr>
+                        <td><code>{k.key}</code></td>
+                        <td>{k.action}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="m3c-section-block" id="aria-semantics">
+              <h2>ARIA &amp; reduced motion</h2>
+              <p>{comp.ariaNotes}</p>
+            </section>
+          </div>
+        </div>
+
+        <!-- Right Sticky "On this page" -->
+        <aside class="ngd-toc-col" aria-label="On this page">
+          <div class="ngd-toc-sticky">
+            <div style="font-size: 0.72rem; color: var(--ed-ink-3);">On this page</div>
+            <div class="ngd-toc-title">{comp.name}</div>
+            <nav class="ngd-toc-nav" id="m3c-toc-list" data-toc-map={tocByTabPayload}>
+              {overviewTocItems.map((item, idx) => (
+                <a
+                  class={`ngd-toc-link ${idx === 0 ? 'is-active' : ''}`}
+                  href={item.href}
+                  data-toc-id={item.href.slice(1)}
+                >
+                  {item.label}
+                </a>
+              ))}
+            </nav>
+            <a class="ngd-back-top" href="#top">
+              <i data-lucide="arrow-up" style="width: 13px; height: 13px;"></i>
+              <span>Back to the top</span>
+            </a>
+          </div>
+        </aside>
+      </div>
+      </div>
+
+      <SiteFooter variant="embedded" />
+    </div>
+  </div>
+
+  <script is:inline>
+    (() => {
+      const tocEl = document.getElementById('m3c-toc-list');
+      const tabBar = document.querySelector('.m3c-tab-bar');
+      const tabBtns = [...document.querySelectorAll('[data-m3c-tab]')];
+      let spyObserver = null;
+
+      let tocByTab = {
+        overview: [],
+        specs: [],
+        guidelines: [],
+        accessibility: [],
+      };
+      try {
+        const parsed = tocEl?.getAttribute('data-toc-map');
+        if (parsed) tocByTab = JSON.parse(parsed);
+      } catch {}
+
+      function attachScrollSpy(tabId) {
+        if (spyObserver) spyObserver.disconnect();
+        const panel = document.querySelector(`[data-m3c-panel="${tabId}"]`);
+        if (!panel || !tocEl || !('IntersectionObserver' in window)) return;
+
+        const sections = [...panel.querySelectorAll('section[id]')];
+        if (!sections.length) return;
+
+        spyObserver = new IntersectionObserver(
+          (entries) => {
+            const visible = entries.find((e) => e.isIntersecting);
+            if (!visible) return;
+            const id = visible.target.id;
+            tocEl.querySelectorAll('.ngd-toc-link').forEach((link) => {
+              link.classList.toggle('is-active', link.getAttribute('data-toc-id') === id);
+            });
+          },
+          { rootMargin: '-15% 0px -65% 0px', threshold: 0.05 },
+        );
+
+        sections.forEach((s) => spyObserver.observe(s));
+      }
+
+      function activateTab(tabId, focusTab = false) {
+        tabBtns.forEach((btn) => {
+          const active = btn.getAttribute('data-m3c-tab') === tabId;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-selected', String(active));
+          btn.setAttribute('tabindex', active ? '0' : '-1');
+          if (active && focusTab) btn.focus();
+        });
+
+        document.querySelectorAll('[data-m3c-panel]').forEach((panel) => {
+          panel.classList.toggle('is-active', panel.getAttribute('data-m3c-panel') === tabId);
+        });
+
+        if (tocEl && tocByTab[tabId]) {
+          tocEl.innerHTML = tocByTab[tabId]
+            .map(
+              (item, idx) =>
+                `<a class="ngd-toc-link ${idx === 0 ? 'is-active' : ''}" href="${item.href}" data-toc-id="${item.href.slice(1)}">${item.label}</a>`,
+            )
+            .join('');
+        }
+
+        attachScrollSpy(tabId);
+      }
+
+      document.addEventListener('click', (e) => {
+        const tabBtn = e.target.closest('[data-m3c-tab]');
+        if (!tabBtn) return;
+        const tabId = tabBtn.getAttribute('data-m3c-tab') || 'overview';
+        activateTab(tabId);
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.set('tab', tabId);
+          window.history.replaceState({}, '', url);
+        } catch {}
+      });
+
+      tabBar?.addEventListener('keydown', (e) => {
+        const currentIdx = tabBtns.findIndex((b) => b === document.activeElement);
+        if (currentIdx < 0) return;
+        let nextIdx = currentIdx;
+        if (e.key === 'ArrowRight') nextIdx = (currentIdx + 1) % tabBtns.length;
+        else if (e.key === 'ArrowLeft') nextIdx = (currentIdx - 1 + tabBtns.length) % tabBtns.length;
+        else if (e.key === 'Home') nextIdx = 0;
+        else if (e.key === 'End') nextIdx = tabBtns.length - 1;
+        else return;
+
+        e.preventDefault();
+        const nextTab = tabBtns[nextIdx]?.getAttribute('data-m3c-tab');
+        if (nextTab) activateTab(nextTab, true);
+      });
+
+      // Hash-to-tab deep-link support (e.g. /components/button#dos-donts)
+      const hashId = window.location.hash?.slice(1);
+      const initialTab = new URLSearchParams(window.location.search).get('tab');
+      if (hashId) {
+        const targetEl = document.getElementById(hashId);
+        const ownerPanel = targetEl?.closest('[data-m3c-panel]');
+        const ownerTab = ownerPanel?.getAttribute('data-m3c-panel');
+        if (ownerTab && tocByTab[ownerTab]) {
+          activateTab(ownerTab);
+          window.setTimeout(() => targetEl?.scrollIntoView({ behavior: 'smooth' }), 60);
+        } else {
+          attachScrollSpy('overview');
+        }
+      } else if (initialTab && tocByTab[initialTab]) {
+        activateTab(initialTab);
+      } else {
+        attachScrollSpy('overview');
+      }
+    })();
+  </script>
+
+  <style>
+    /* ── Scientific Execution Model ── */
+    .m3c-sci-metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin: 14px 0 18px;
+    }
+
+    .m3c-sci-metric {
+      display: grid;
+      gap: 4px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--ed-border);
+      background: linear-gradient(180deg, rgba(124, 92, 255, 0.08), rgba(255, 255, 255, 0.02));
+    }
+
+    .m3c-sci-metric-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ed-ink-3);
+    }
+
+    .m3c-sci-metric-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1.04rem;
+      color: var(--ed-ink);
+    }
+
+    .m3c-sci-metric-note {
+      font-size: 0.78rem;
+      color: var(--ed-ink-2);
+      line-height: 1.4;
+    }
+
+    .m3c-sci-invariants {
+      display: grid;
+      gap: 12px;
+    }
+
+    .m3c-sci-inv {
+      padding: 16px 18px;
+      border-radius: 14px;
+      border: 1px solid var(--ed-border);
+      background: var(--ed-surface-1);
+      display: grid;
+      gap: 8px;
+    }
+
+    .m3c-sci-inv-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .m3c-sci-inv-idx,
+    .m3c-uc-idx {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 30px;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: rgba(124, 92, 255, 0.16);
+      border: 1px solid rgba(124, 92, 255, 0.34);
+      color: var(--ed-accent);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .m3c-sci-inv-head h3 {
+      margin: 0;
+      font-size: 0.96rem;
+      color: var(--ed-ink);
+    }
+
+    .m3c-sci-formula {
+      display: inline-block;
+      width: fit-content;
+      max-width: 100%;
+      overflow-x: auto;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      background: rgba(15, 23, 42, 0.72);
+      color: #7dd3fc;
+      font-size: 0.8rem;
+    }
+
+    .m3c-sci-inv p {
+      margin: 0;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      color: var(--ed-ink-2);
+    }
+
+    /* ── Structured Use-Case Scenario Cards ── */
+    .m3c-uc-stack {
+      display: grid;
+      gap: 16px;
+      margin-top: 8px;
+    }
+
+    .m3c-uc-card {
+      padding: 18px 20px;
+      border-radius: 16px;
+      border: 1px solid var(--ed-border);
+      background: var(--ed-surface-1);
+      display: grid;
+      gap: 12px;
+    }
+
+    .m3c-uc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .m3c-uc-head-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .m3c-uc-head h3 {
+      margin: 0;
+      font-size: 1rem;
+      color: var(--ed-ink);
+    }
+
+    .m3c-uc-domain {
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--ed-border);
+      background: var(--ed-surface-2);
+      font-size: 0.73rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: var(--ed-ink-2);
+    }
+
+    .m3c-uc-context {
+      margin: 0;
+      font-size: 0.88rem;
+      line-height: 1.58;
+      color: var(--ed-ink-2);
+      max-width: 72ch;
+    }
+
+    .m3c-uc-cols {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .m3c-uc-rec,
+    .m3c-uc-avoid {
+      padding: 14px 16px;
+      border-radius: 12px;
+      display: grid;
+      gap: 6px;
+      align-content: start;
+    }
+
+    .m3c-uc-rec {
+      border: 1px solid rgba(52, 168, 83, 0.28);
+      background: rgba(52, 168, 83, 0.06);
+    }
+
+    .m3c-uc-avoid {
+      border: 1px solid rgba(234, 67, 53, 0.28);
+      background: rgba(234, 67, 53, 0.06);
+    }
+
+    .m3c-uc-col-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .m3c-uc-rec .m3c-uc-col-label {
+      color: #4ade80;
+    }
+
+    .m3c-uc-avoid .m3c-uc-col-label {
+      color: #f87171;
+    }
+
+    .m3c-uc-pattern,
+    .m3c-uc-why,
+    .m3c-uc-avoid p {
+      margin: 0;
+      font-size: 0.84rem;
+      line-height: 1.55;
+      color: var(--ed-ink-2);
+    }
+
+    .m3c-uc-pattern {
+      color: var(--ed-ink);
+      font-weight: 500;
+    }
+
+    /* ── Aligned Do / Don't Comparison Pairs ── */
+    .m3c-pair-stack {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .m3c-pair-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .m3c-pair-cell {
+      padding: 15px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--ed-border);
+      background: var(--ed-surface-1);
+      display: grid;
+      gap: 8px;
+      align-content: start;
+    }
+
+    .m3c-pair-cell.is-do {
+      border-top: 3px solid #34a853;
+    }
+
+    .m3c-pair-cell.is-dont {
+      border-top: 3px solid #ea4335;
+    }
+
+    .m3c-pair-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .m3c-pair-cell.is-do .m3c-pair-tag {
+      color: #4ade80;
+    }
+
+    .m3c-pair-cell.is-dont .m3c-pair-tag {
+      color: #f87171;
+    }
+
+    .m3c-pair-cell p {
+      margin: 0;
+      font-size: 0.84rem;
+      line-height: 1.55;
+      color: var(--ed-ink-2);
+    }
+
+    .m3c-pair-code {
+      display: block;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      overflow-x: auto;
+    }
+
+    .m3c-pair-code.is-good {
+      background: rgba(52, 168, 83, 0.12);
+      border: 1px solid rgba(52, 168, 83, 0.3);
+      color: #86efac;
+    }
+
+    .m3c-pair-code.is-bad {
+      background: rgba(234, 67, 53, 0.12);
+      border: 1px solid rgba(234, 67, 53, 0.3);
+      color: #fca5a5;
+      text-decoration: line-through;
+    }
+
+    /* ── Upgraded Do / Don't Semantic Boxes ── */
+    .m3c-guide-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .m3c-guide-box.is-do {
+      background: linear-gradient(180deg, rgba(52, 168, 83, 0.08), transparent 46%), var(--ed-surface-1);
+    }
+
+    .m3c-guide-box.is-dont {
+      background: linear-gradient(180deg, rgba(234, 67, 53, 0.08), transparent 46%), var(--ed-surface-1);
+    }
+
+    .m3c-guide-box.is-do .m3c-guide-head {
+      color: #4ade80;
+    }
+
+    .m3c-guide-box.is-dont .m3c-guide-head {
+      color: #f87171;
+    }
+
+    .m3c-guide-head h3 {
+      margin: 0;
+      font-size: 0.96rem;
+    }
+
+    .m3c-semantic-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 10px;
+    }
+
+    .m3c-semantic-list li {
+      position: relative;
+      padding-left: 22px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--ed-border);
+      font-size: 0.87rem;
+      line-height: 1.55;
+      color: var(--ed-ink-2);
+    }
+
+    .m3c-semantic-list li:last-child {
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+
+    .m3c-semantic-list.is-do li::before {
+      content: '✓';
+      position: absolute;
+      left: 0;
+      color: #4ade80;
+      font-weight: 700;
+    }
+
+    .m3c-semantic-list.is-dont li::before {
+      content: '✕';
+      position: absolute;
+      left: 0;
+      color: #f87171;
+      font-weight: 700;
+    }
+
+    .m3c-matrix-chip {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--ed-border);
+      background: var(--ed-surface-2);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.74rem;
+    }
+
+    .m3c-row-current {
+      background: rgba(124, 92, 255, 0.08);
+    }
+
+    .m3c-inline-cta {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ed-accent);
+      text-decoration: none;
+    }
+
+    .m3c-inline-cta:hover {
+      text-decoration: underline;
+    }
+
+    .m3c-action-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 18px 20px;
+      border-radius: 16px;
+      border: 1px solid var(--ed-border);
+      background: var(--ed-surface-1);
+    }
+
+    .m3c-action-banner h3 {
+      margin: 0 0 4px;
+      font-size: 0.98rem;
+      color: var(--ed-ink);
+    }
+
+    .m3c-action-banner p {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--ed-ink-2);
+    }
+
+    /* ── Light-Mode Harmony ── */
+    :global(html[data-site-theme='light']) .m3c-sci-formula {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      color: #0369a1;
+    }
+
+    :global(html[data-site-theme='light']) .m3c-uc-rec .m3c-uc-col-label,
+    :global(html[data-site-theme='light']) .m3c-pair-cell.is-do .m3c-pair-tag,
+    :global(html[data-site-theme='light']) .m3c-guide-box.is-do .m3c-guide-head,
+    :global(html[data-site-theme='light']) .m3c-semantic-list.is-do li::before {
+      color: #15803d;
+    }
+
+    :global(html[data-site-theme='light']) .m3c-uc-avoid .m3c-uc-col-label,
+    :global(html[data-site-theme='light']) .m3c-pair-cell.is-dont .m3c-pair-tag,
+    :global(html[data-site-theme='light']) .m3c-guide-box.is-dont .m3c-guide-head,
+    :global(html[data-site-theme='light']) .m3c-semantic-list.is-dont li::before {
+      color: #b91c1c;
+    }
+
+    :global(html[data-site-theme='light']) .m3c-pair-code.is-good {
+      color: #166534;
+    }
+
+    :global(html[data-site-theme='light']) .m3c-pair-code.is-bad {
+      color: #991b1b;
+    }
+
+    @media (max-width: 760px) {
+      .m3c-uc-cols,
+      .m3c-pair-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</SiteLayout>

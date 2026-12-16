@@ -1,0 +1,64 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as SliderStories from './slider.stories';
+
+<Meta of={SliderStories} />
+
+# Slider
+
+`NSlider` provides a continuous or stepped range input with token-driven track fills, live numeric badge readout, and `ControlValueAccessor` support.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="slider-doc-tabs" id="slider-doc-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="slider-doc-tabs" id="slider-doc-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="slider-doc-tabs" id="slider-doc-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="slider-doc-tabs" id="slider-doc-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="Slider documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="slider-doc-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="slider-doc-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="slider-doc-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="slider-doc-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NSlider } from '@neuralangular/angular-ui';
+```
+
+### Variants & States
+
+<Canvas of={SliderStories.Colors} layout="centered" sourceState="shown" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+<ArgTypes of={SliderStories} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+Consumes `--n-color-primary`, `--n-color-secondary`, `--n-surface-3`, `--n-focus-ring`, and `--n-font-mono`.
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+<Canvas of={SliderStories.Default} layout="centered" />
+<Controls of={SliderStories.Default} />
+
+  </section>
+</div>

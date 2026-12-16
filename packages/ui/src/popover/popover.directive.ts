@@ -1,9 +1,11 @@
+import { isPlatformBrowser } from '@angular/common';
 import {
   Directive,
   ElementRef,
   HostListener,
   Injector,
   OnDestroy,
+  PLATFORM_ID,
   ViewContainerRef,
   inject,
   input,
@@ -12,7 +14,11 @@ import { Overlay, OverlayRef } from '@angular/cdk/overlay';
 import { ComponentPortal } from '@angular/cdk/portal';
 import { Subscription } from 'rxjs';
 
-import { connectedPositions } from '../overlay/overlay-utils.js';
+import {
+  connectedPositions,
+  disposeOverlayWithAnimation,
+  N_OVERLAY_EXIT_FAST_MS,
+} from '../overlay/overlay-utils.js';
 import { NPopoverComponent } from './popover.component.js';
 import { N_POPOVER_DATA } from './popover.tokens.js';
 import type { NPopoverContent, NPopoverPosition, NPopoverTrigger } from './popover.types.js';
@@ -31,8 +37,11 @@ export class NPopoverDirective implements OnDestroy {
   private readonly elementRef = inject<ElementRef>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly viewContainerRef = inject(ViewContainerRef);
+  private readonly platformId = inject(PLATFORM_ID);
   private overlayRef: OverlayRef | undefined;
+  private exitingOverlayRef: OverlayRef | undefined;
   private subscriptions = new Subscription();
+  private exitSub = new Subscription();
 
   @HostListener('click')
   handleClick(): void {
@@ -70,13 +79,21 @@ export class NPopoverDirective implements OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.close();
+    this.flushExitingOverlay();
+    this.close(false);
   }
 
   open(): void {
-    if (this.disabled() || !this.content() || this.overlayRef?.hasAttached()) {
+    if (
+      !isPlatformBrowser(this.platformId) ||
+      this.disabled() ||
+      !this.content() ||
+      this.overlayRef?.hasAttached()
+    ) {
       return;
     }
+
+    this.flushExitingOverlay();
 
     this.subscriptions.unsubscribe();
     this.subscriptions = new Subscription();
@@ -109,10 +126,35 @@ export class NPopoverDirective implements OnDestroy {
     );
   }
 
-  close(): void {
-    this.subscriptions.unsubscribe();
-    this.overlayRef?.dispose();
+  close(animate = true): void {
+    const activeRef = this.overlayRef;
     this.overlayRef = undefined;
+    this.subscriptions.unsubscribe();
+
+    if (activeRef) {
+      if (animate) {
+        this.flushExitingOverlay();
+        this.exitingOverlayRef = activeRef;
+        this.exitSub = disposeOverlayWithAnimation(
+          activeRef,
+          N_OVERLAY_EXIT_FAST_MS,
+          () => {
+            if (this.exitingOverlayRef === activeRef) {
+              this.exitingOverlayRef = undefined;
+            }
+          },
+        );
+      } else {
+        activeRef.dispose();
+      }
+    }
+  }
+
+  private flushExitingOverlay(): void {
+    this.exitSub.unsubscribe();
+    this.exitSub = new Subscription();
+    this.exitingOverlayRef?.dispose();
+    this.exitingOverlayRef = undefined;
   }
 
   private toggle(): void {

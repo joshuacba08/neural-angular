@@ -1,0 +1,209 @@
+---
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+interface Props {
+  slug: string;
+  name?: string;
+  size?: 'card' | 'hero';
+}
+
+const { slug, name = slug, size = 'card' } = Astro.props;
+const captureDiskPath = resolve(
+  process.cwd(),
+  `public/screenshots/components/${slug}.png`,
+);
+const hasRealCapture = existsSync(captureDiskPath);
+const captureSrc = `/screenshots/components/${slug}.png`;
+---
+
+{hasRealCapture ? (
+  <div class={`m3c-real-capture m3c-real-capture--${size}`}>
+    <img
+      src={captureSrc}
+      alt={`Real Angular 22 ${name} component render`}
+      loading={size === 'hero' ? 'eager' : 'lazy'}
+    />
+  </div>
+) : (
+<div class={`m3c-art m3c-art--${size}`} data-art-slug={slug}>
+  {slug === 'button' && (
+    <div class="m3c-mini-stack">
+      <div class="m3c-mini-row">
+        <span class="m3c-pill-filled">Get started</span>
+        <span class="m3c-pill-tonal">Preview</span>
+      </div>
+      <div class="m3c-mini-row">
+        <span class="m3c-pill-outline">Outline</span>
+        <span class="m3c-pill-icon">+</span>
+      </div>
+    </div>
+  )}
+
+  {slug === 'split-button' && (
+    <div class="m3c-mini-split">
+      <span class="m3c-mini-split-main">Deploy</span>
+      <span class="m3c-mini-split-caret">&#9662;</span>
+    </div>
+  )}
+
+  {slug === 'speed-dial' && (
+    <div class="m3c-mini-dial">
+      <span class="m3c-mini-dot-btn">&#10022;</span>
+      <span class="m3c-mini-dot-btn">&#8593;</span>
+      <span class="m3c-mini-fab">+</span>
+    </div>
+  )}
+
+  {slug === 'input' && (
+    <div class="m3c-mini-field">
+      <span class="m3c-mini-field-lbl">Canonical Origin</span>
+      <div class="m3c-mini-field-box">https://tienda.example</div>
+      <span class="m3c-mini-field-hint">Validated at startup</span>
+    </div>
+  )}
+
+  {slug === 'select' && (
+    <div class="m3c-mini-select">
+      <div class="m3c-mini-field-box" style="display:flex; justify-content:space-between;">
+        <span>public-swr</span>
+        <span>&#9662;</span>
+      </div>
+      <div class="m3c-mini-menu">
+        <div class="is-sel">public-swr</div>
+        <div>private-no-store</div>
+      </div>
+    </div>
+  )}
+
+  {slug === 'checkbox' && (
+    <div class="m3c-mini-list">
+      <div class="m3c-mini-check-row"><span class="m3c-chk on">&#10003;</span> Strict canary verify</div>
+      <div class="m3c-mini-check-row"><span class="m3c-chk on">&#10003;</span> Incremental hydration</div>
+      <div class="m3c-mini-check-row"><span class="m3c-chk"></span> Allow local HTTP</div>
+    </div>
+  )}
+
+  {slug === 'radio-group' && (
+    <div class="m3c-mini-list">
+      <div class="m3c-mini-check-row"><span class="m3c-rad on"></span> Node.js 22 (Default)</div>
+      <div class="m3c-mini-check-row"><span class="m3c-rad"></span> Node.js 24</div>
+      <div class="m3c-mini-check-row"><span class="m3c-rad"></span> Node.js 26</div>
+    </div>
+  )}
+
+  {slug === 'switch' && (
+    <div class="m3c-mini-row" style="gap: 16px;">
+      <span class="m3c-sw on"><span class="m3c-sw-thumb"></span></span>
+      <span class="m3c-sw"><span class="m3c-sw-thumb"></span></span>
+    </div>
+  )}
+
+  {slug === 'datepicker' && (
+    <div class="m3c-mini-cal">
+      <div class="m3c-mini-cal-head">Dec 2026</div>
+      <div class="m3c-mini-cal-grid">
+        <span>12</span><span>13</span><span class="is-today">14</span><span class="is-sel">15</span><span class="is-range">16</span><span class="is-sel">17</span><span>18</span>
+      </div>
+    </div>
+  )}
+
+  {slug === 'card' && (
+    <div class="m3c-mini-card-box">
+      <div class="m3c-mini-card-title">SSR Runtime</div>
+      <div class="m3c-mini-card-line"></div>
+      <div class="m3c-mini-card-line short"></div>
+      <span class="m3c-pill-filled" style="padding:4px 12px; font-size:10px; align-self:flex-start; margin-top:4px;">Inspect</span>
+    </div>
+  )}
+
+  {slug === 'dialog' && (
+    <div class="m3c-mini-card-box" style="max-width: 196px;">
+      <div class="m3c-mini-card-title">Deploy v0.3?</div>
+      <div class="m3c-mini-card-line"></div>
+      <div class="m3c-mini-row" style="justify-content: flex-end; margin-top: 6px;">
+        <span class="m3c-pill-outline" style="padding:3px 9px; font-size:10px;">Cancel</span>
+        <span class="m3c-pill-filled" style="padding:3px 9px; font-size:10px;">Confirm</span>
+      </div>
+    </div>
+  )}
+
+  {slug === 'drawer' && (
+    <div class="m3c-mini-drawer-frame">
+      <div class="m3c-mini-drawer-dim"></div>
+      <div class="m3c-mini-drawer-sheet">
+        <div class="m3c-mini-card-line"></div>
+        <div class="m3c-mini-card-line short"></div>
+        <div class="m3c-mini-card-line"></div>
+      </div>
+    </div>
+  )}
+
+  {slug === 'tabs' && (
+    <div class="m3c-mini-tabs">
+      <span class="is-sel">Overview</span>
+      <span>Specs</span>
+      <span>A11y</span>
+    </div>
+  )}
+
+  {slug === 'badge' && (
+    <div class="m3c-mini-row">
+      <span class="m3c-b-pill ok">Verified</span>
+      <span class="m3c-b-pill info">v0.2.0</span>
+      <span class="m3c-b-pill err">Blocked</span>
+    </div>
+  )}
+
+  {slug === 'chip' && (
+    <div class="m3c-mini-row">
+      <span class="m3c-pill-filled" style="padding:5px 12px; font-size:11px;">&#10003; SSR</span>
+      <span class="m3c-pill-outline" style="padding:5px 12px; font-size:11px;">Vercel</span>
+      <span class="m3c-pill-outline" style="padding:5px 12px; font-size:11px;">Tokens &times;</span>
+    </div>
+  )}
+
+  {slug === 'alert' && (
+    <div class="m3c-mini-alert">
+      <span class="m3c-mini-alert-dot">&#10003;</span>
+      <div>
+        <strong>14 / 14 checks passed</strong>
+        <div>Zero canary secrets leaked.</div>
+      </div>
+    </div>
+  )}
+
+  {slug === 'progress' && (
+    <div class="m3c-mini-stack" style="width: 190px;">
+      <div class="m3c-mini-prog-track"><div class="m3c-mini-prog-fill"></div></div>
+      <div class="m3c-mini-prog-track"><div class="m3c-mini-prog-fill alt"></div></div>
+    </div>
+  )}
+
+  {slug === 'ai-pipeline' && (
+    <div class="m3c-mini-pipe">
+      <span class="m3c-pipe-node done">&#10003;</span>
+      <span class="m3c-pipe-line done"></span>
+      <span class="m3c-pipe-node active">&#10022;</span>
+      <span class="m3c-pipe-line"></span>
+      <span class="m3c-pipe-node">3</span>
+    </div>
+  )}
+
+  {slug === 'image-compare' && (
+    <div class="m3c-mini-compare">
+      <div class="m3c-cmp-left">1080p</div>
+      <div class="m3c-cmp-handle"></div>
+      <div class="m3c-cmp-right">4K</div>
+    </div>
+  )}
+
+  {slug === 'table' && (
+    <div class="m3c-mini-table">
+      <div class="m3c-tbl-row head"><span>Route</span><span>Cache</span><span>Hit</span></div>
+      <div class="m3c-tbl-row"><span>/products</span><span>SWR</span><span>98%</span></div>
+      <div class="m3c-tbl-row"><span>/api/chat</span><span>no-store</span><span>—</span></div>
+    </div>
+  )}
+</div>
+)}

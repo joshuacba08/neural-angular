@@ -1,0 +1,65 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as SwitchStories from './switch.stories';
+
+<Meta of={SwitchStories} />
+
+# ToggleSwitch
+
+`NSwitch` (aliased as `NToggleSwitch`) is a binary WAI-ARIA `role="switch"` toggle control with smooth thumb transition and `ControlValueAccessor` support.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="switch-doc-tabs" id="switch-doc-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="switch-doc-tabs" id="switch-doc-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="switch-doc-tabs" id="switch-doc-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="switch-doc-tabs" id="switch-doc-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="ToggleSwitch documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="switch-doc-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="switch-doc-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="switch-doc-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="switch-doc-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NToggleSwitch } from '@neuralangular/angular-ui';
+// or NSwitch
+```
+
+### States
+
+<Canvas of={SwitchStories.States} layout="centered" sourceState="shown" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+<ArgTypes of={SwitchStories} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+Consumes `--n-surface-3`, `--n-border-2`, `--n-gradient-primary-secondary`, and `--n-focus-ring`.
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+<Canvas of={SwitchStories.Default} layout="centered" />
+<Controls of={SwitchStories.Default} />
+
+  </section>
+</div>

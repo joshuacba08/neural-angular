@@ -1,0 +1,137 @@
+import { booleanAttribute, Component, input, model, output } from '@angular/core';
+
+import { NIcon } from '../icon/icon.component.js';
+
+@Component({
+  selector: 'n-inplace',
+  standalone: true,
+  imports: [NIcon],
+  template: `
+    <div class="n-inplace" [class.n-inplace--active]="active()">
+      @if (!active()) {
+        <button
+          type="button"
+          class="n-inplace__display"
+          [disabled]="disabled()"
+          (click)="open()"
+        >
+          <ng-content select="[nInplaceDisplay]" />
+        </button>
+      } @else {
+        <div class="n-inplace__content">
+          <div class="n-inplace__body">
+            <ng-content select="[nInplaceContent]" />
+          </div>
+          @if (closable()) {
+            <button
+              type="button"
+              class="n-inplace__close"
+              aria-label="Close inline editor"
+              (click)="close()"
+            >
+              <n-icon name="x" size="xs" />
+            </button>
+          }
+        </div>
+      }
+    </div>
+  `,
+  styles: [
+    `
+      :host {
+        display: inline-block;
+      }
+
+      .n-inplace__display {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--n-space-2);
+        padding: 8px 14px;
+        border: 1px dashed var(--n-border-2);
+        border-radius: var(--n-radius-md);
+        background: var(--n-surface-1);
+        color: var(--n-text-1);
+        font: inherit;
+        font-size: var(--n-font-size-13);
+        cursor: pointer;
+        transition:
+          border-color var(--n-transition-fast),
+          background-color var(--n-transition-fast);
+      }
+
+      .n-inplace__display:hover:not(:disabled),
+      .n-inplace__display:focus-visible {
+        border-color: var(--n-color-primary-bright);
+        background: color-mix(in srgb, var(--n-color-primary) 8%, var(--n-surface-1));
+        outline: none;
+      }
+
+      .n-inplace__display:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .n-inplace__content {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--n-space-2);
+        animation: n-scale-in 180ms var(--n-ease-decelerate) both;
+      }
+
+      .n-inplace__body {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--n-space-2);
+      }
+
+      .n-inplace__close {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        border: 1px solid var(--n-border-1);
+        border-radius: var(--n-radius-full);
+        background: var(--n-surface-2);
+        color: var(--n-text-2);
+        cursor: pointer;
+        transition:
+          border-color var(--n-transition-fast),
+          color var(--n-transition-fast);
+      }
+
+      .n-inplace__close:hover,
+      .n-inplace__close:focus-visible {
+        border-color: var(--n-border-2);
+        color: var(--n-text-1);
+        outline: none;
+      }
+    `,
+  ],
+})
+export class NInplace {
+  readonly active = model(false);
+  readonly closable = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
+
+  readonly onActivate = output<void>();
+  readonly onDeactivate = output<void>();
+
+  open(): void {
+    if (this.disabled() || this.active()) {
+      return;
+    }
+    this.active.set(true);
+    this.onActivate.emit();
+  }
+
+  close(): void {
+    if (!this.active()) {
+      return;
+    }
+    this.active.set(false);
+    this.onDeactivate.emit();
+  }
+}
+
+export { NInplace as NInplaceComponent };

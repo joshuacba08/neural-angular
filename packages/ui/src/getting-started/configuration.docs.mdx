@@ -44,7 +44,8 @@ export const appConfig: ApplicationConfig = {
 ## Theme
 
 Use `provideNeuralTheme()` to configure the initial theme mode and whether the preference should
-be persisted in `localStorage`.
+be persisted in `localStorage`. While `system` mode is active, the theme tracks OS light/dark
+preference changes live.
 
 ```typescript
 provideNeuralTheme({

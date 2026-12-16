@@ -1,0 +1,63 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as KeyFilterStories from './key-filter.stories';
+
+<Meta of={KeyFilterStories} />
+
+# KeyFilter
+
+`NKeyFilterDirective` (`input[nKeyFilter]`, aliased as `NKeyFilter`) blocks disallowed keystrokes and sanitizes clipboard pastes against built-in presets (`pint`, `int`, `pnum`, `num`, `hex`, `email`, `alpha`, `alphanum`, `money`) or any custom `RegExp`, while also registering as an Angular `NG_VALIDATORS` validator.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="key-filter-doc-tabs" id="key-filter-doc-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="key-filter-doc-tabs" id="key-filter-doc-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="key-filter-doc-tabs" id="key-filter-doc-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="key-filter-doc-tabs" id="key-filter-doc-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="KeyFilter documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="key-filter-doc-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="key-filter-doc-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="key-filter-doc-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="key-filter-doc-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NKeyFilter } from '@neuralangular/angular-ui';
+```
+
+### Presets & Paste Sanitization
+
+<Canvas of={KeyFilterStories.Basic} layout="centered" sourceState="shown" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Accepts `[nKeyFilter]="'pint' | 'int' | 'pnum' | 'num' | 'hex' | 'email' | 'alpha' | 'alphanum' | 'money' | RegExp"`, `[validateOnly]="boolean"`, and emits `(blockedKey)`.
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+Behavior-only directive with zero visual markup overhead.
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+<Canvas of={KeyFilterStories.Playground} layout="centered" />
+
+  </section>
+</div>

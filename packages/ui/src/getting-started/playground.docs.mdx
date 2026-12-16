@@ -24,7 +24,9 @@ How to experiment with Neural UI inside the monorepo.
 Run the UI library documentation locally:
 
 ```bash
-pnpm nx run @neuralangular/angular-ui:storybook
+pnpm storybook
+# or via Nx directly:
+pnpm nx run @neural/angular-ui:storybook
 ```
 
 Storybook is the right place for:
@@ -77,7 +79,7 @@ The workspace playground is the right place for:
 ## Useful Entry Points
 
 ```typescript
-// v0.1.x — import everything from the root entry
+// v0.2.x — import everything from the root entry
 import {
   NButton,
   NCard, NCardHeader, NCardContent, NCardFooter,
@@ -90,7 +92,7 @@ import {
 } from '@neuralangular/angular-ui';
 ```
 
-> **v0.1.x note** — All components are available from the single root entry.
+> **v0.2.x note** — All components are available from the single root entry.
 > Per-component entry points (`/button`, `/card`, etc.) are planned for a future minor release.
 
 </section>

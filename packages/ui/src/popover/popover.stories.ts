@@ -1,17 +1,101 @@
-import { moduleMetadata, type Meta, type StoryObj } from '@storybook/angular';
+import { afterNextRender, Component, ElementRef, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { moduleMetadata, type Meta, type StoryObj } from '@storybook/angular';
 
 import { NButton } from '../button/button.component.js';
 import { NIcon } from '../icon/icon.component.js';
+import { NPopoverComponent } from './popover.component.js';
 import { NPopoverDirective } from './popover.directive.js';
 import { NTooltipDirective } from '../tooltip/tooltip.directive.js';
 
+const metricRow = (label: string, value: string, valueStyle = '') => `
+  <div style="display:flex;justify-content:space-between;gap:12px">
+    <span style="font-size:11px;color:var(--n-text-3)">${label}</span>
+    <span style="font-family:var(--n-font-mono);font-size:10.5px;${valueStyle}">${value}</span>
+  </div>
+`;
+
+@Component({
+  selector: 'n-popover-declarative-demo',
+  standalone: true,
+  imports: [NButton, NIcon, NPopoverComponent],
+  template: `
+    <div style="display:flex;justify-content:center;align-items:center;min-height:180px">
+      <n-button variant="primary" size="sm" (click)="op.toggle($event)">
+        Share deployment
+      </n-button>
+      <n-popover #op position="bottom" [showCloseIcon]="true">
+        <div style="min-width:230px;display:grid;gap:10px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <n-icon name="info" size="sm" style="color:var(--n-color-primary-light)" />
+            <span style="font-size:12.5px;font-weight:600">Preview Environment</span>
+          </div>
+          ${metricRow('Runtime', 'Angular 22 SSR')}
+          ${metricRow('Cache Policy', 'SWR 300s', 'color:var(--n-color-success)')}
+          ${metricRow('Region', 'iad1 · Edge', 'color:var(--n-color-primary-light)')}
+        </div>
+      </n-popover>
+    </div>
+  `,
+})
+class PopoverDeclarativeDemo {}
+
+@Component({
+  selector: 'n-popover-preview-open',
+  standalone: true,
+  imports: [NButton, NIcon, NPopoverComponent],
+  template: `
+    <div style="display:flex;justify-content:center;align-items:flex-start;padding-top:32px;min-height:310px">
+      <n-button #trigger variant="secondary" size="sm" (click)="op.toggle($event)">
+        Inspect Edge Node
+      </n-button>
+      <n-popover #op position="bottom" [showCloseIcon]="true">
+        <div style="min-width:250px;display:grid;gap:8px;padding-right:18px">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px">
+            <n-icon name="info" size="sm" style="color:var(--n-color-primary-light)" />
+            <span style="font-size:12.5px;font-weight:600">Edge Node · iad1</span>
+          </div>
+          ${metricRow('Bundle', '28.4 kB gzip')}
+          ${metricRow('TTFB p95', '42 ms', 'color:var(--n-color-success)')}
+          ${metricRow('CSP Mode', 'Strict Nonce', 'color:var(--n-color-warning)')}
+          <div style="height:1px;background:var(--n-border-0);margin:4px 0"></div>
+          <n-button variant="primary" size="sm" [fullWidth]="true" (click)="op.hide()">
+            Flush Cache Tags
+          </n-button>
+        </div>
+      </n-popover>
+    </div>
+  `,
+})
+class PopoverPreviewOpenDemo {
+  private readonly trigger = viewChild('trigger', { read: ElementRef });
+  private readonly op = viewChild<NPopoverComponent>('op');
+
+  constructor() {
+    afterNextRender(() => {
+      const el = this.trigger();
+      if (el) {
+        this.op()?.show(el);
+      }
+    });
+  }
+}
+
 const meta: Meta<NPopoverDirective> = {
-  title: 'Display & FX/Panel & Popover',
+  title: 'Overlay/Popover',
   component: NPopoverDirective,
   decorators: [
     moduleMetadata({
-      imports: [NPopoverDirective, NTooltipDirective, NButton, NIcon, CommonModule],
+      imports: [
+        NPopoverComponent,
+        NPopoverDirective,
+        NTooltipDirective,
+        NButton,
+        NIcon,
+        CommonModule,
+        PopoverDeclarativeDemo,
+        PopoverPreviewOpenDemo,
+      ],
     }),
   ],
   tags: ['!autodocs'],
@@ -70,11 +154,25 @@ const meta: Meta<NPopoverDirective> = {
 export default meta;
 type Story = StoryObj<NPopoverDirective>;
 
+export const Declarative: Story = {
+  name: 'Declarative Popover',
+  render: () => ({
+    template: `<n-popover-declarative-demo />`,
+  }),
+};
+
+export const PreviewOpen: Story = {
+  name: 'Preview Open',
+  render: () => ({
+    template: `<n-popover-preview-open />`,
+  }),
+};
+
 export const Playground: Story = {
   render: (args) => ({
     props: args,
     template: `
-      <div style="display:flex;justify-content:center;align-items:center;height:120px">
+      <div style="display:flex;justify-content:center;align-items:center;height:140px">
         <n-button
           [nPopover]="content"
           [nPopoverPosition]="position"
@@ -88,72 +186,8 @@ export const Playground: Story = {
   }),
 };
 
-const metricRow = (label: string, value: string, valueStyle = '') => `
-  <div style="display:flex;justify-content:space-between;gap:12px">
-    <span style="font-size:11px;color:var(--n-text-3)">${label}</span>
-    <span style="font-family:var(--n-font-mono);font-size:10.5px;${valueStyle}">${value}</span>
-  </div>
-`;
-
-export const DesignSystem: Story = {
-  name: 'Glass Panels & Tooltips',
-  render: () => ({
-    template: `
-      <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start">
-        <div class="n-glass-panel">
-          <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
-            <n-icon name="info" size="sm" style="color:var(--n-color-primary-light)" />
-            <span style="font-size:12px;font-weight:600">Model Info</span>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:6px">
-            ${metricRow('Name', 'Real-ESRGAN x4')}
-            ${metricRow('Size', '2.3 GB')}
-            ${metricRow('VRAM', '8 GB req.', 'color:var(--n-color-warning)')}
-            ${metricRow('Version', 'v1.2 ✓', 'color:var(--n-color-success)')}
-          </div>
-          <div style="height:1px;background:var(--n-border-0);margin:10px 0"></div>
-          <n-button variant="secondary" size="sm" style="width:100%">Switch Model</n-button>
-        </div>
-
-        <div style="display:flex;flex-direction:column;gap:28px">
-          <div style="position:relative;width:fit-content;padding-top:44px">
-            <n-button variant="secondary" size="sm">Export frame</n-button>
-            <div
-              class="n-tooltip n-tooltip--top"
-              style="position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);pointer-events:none"
-            >
-              Save current frame as PNG
-              <span class="n-tooltip__arrow" aria-hidden="true"></span>
-            </div>
-          </div>
-
-          <div class="n-ctx-menu">
-            <div class="n-ctx-item n-ctx-item--active">
-              <n-icon name="play" size="sm" />
-              <span>Process Now</span>
-            </div>
-            <div class="n-ctx-item">
-              <n-icon name="link" size="sm" />
-              <span>Duplicate Job</span>
-            </div>
-            <div class="n-ctx-item">
-              <n-icon name="upload" size="sm" />
-              <span>Move to Top</span>
-            </div>
-            <div style="height:1px;background:var(--n-border-0);margin:3px 0"></div>
-            <div class="n-ctx-item n-ctx-item--danger">
-              <n-icon name="trash-2" size="sm" />
-              <span>Delete</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    `,
-  }),
-};
-
 export const PopoverBasic: Story = {
-  name: 'Popover Basic',
+  name: 'Directive Triggers',
   render: () => ({
     template: `
       <div style="display:flex;gap:16px;align-items:center;justify-content:center;height:150px">
@@ -172,7 +206,7 @@ export const PopoverBasic: Story = {
 };
 
 export const PopoverTemplate: Story = {
-  name: 'Popover Template',
+  name: 'Template Ref',
   render: () => ({
     template: `
       <div style="display:flex;justify-content:center;align-items:center;height:180px">
@@ -181,92 +215,15 @@ export const PopoverTemplate: Story = {
         </n-button>
 
         <ng-template #popoverContent>
-          <div class="n-glass-panel" style="min-width:220px;padding:14px 16px;box-shadow:none">
-            <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+          <div style="min-width:220px;display:grid;gap:6px">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
               <n-icon name="info" size="sm" style="color:var(--n-color-primary-light)" />
               <span style="font-size:12px;font-weight:600">Real-ESRGAN x4</span>
             </div>
-            <div style="display:flex;flex-direction:column;gap:6px">
-              ${metricRow('VRAM', '8 GB req.', 'color:var(--n-color-warning)')}
-              ${metricRow('Version', 'v1.2 ✓', 'color:var(--n-color-success)')}
-            </div>
-          </div>
-        </ng-template>
-      </div>
-    `,
-  }),
-};
-
-export const Tooltips: Story = {
-  name: 'Tooltips & Arrows',
-  render: () => ({
-    template: `
-      <div style="display:flex;gap:16px;align-items:center;justify-content:center;height:150px">
-        <n-button nTooltip="Save current frame as PNG" nTooltipPosition="top">
-          Tooltip Top
-        </n-button>
-        <n-button nTooltip="Tooltip on bottom" nTooltipPosition="bottom">
-          Tooltip Bottom
-        </n-button>
-        <n-button nTooltip="Tooltip on left" nTooltipPosition="left">
-          Tooltip Left
-        </n-button>
-        <n-button nTooltip="Tooltip on right" nTooltipPosition="right">
-          Tooltip Right
-        </n-button>
-      </div>
-    `,
-  }),
-};
-
-export const GlassPanel: Story = {
-  name: 'Glass Panel',
-  render: () => ({
-    template: `
-      <div style="display:flex;justify-content:center;padding:40px;background:radial-gradient(circle at top right, rgba(123, 92, 246, 0.15), transparent 60%)">
-        <div class="n-glass-panel">
-          <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
-            <n-icon name="info" size="sm" style="color:var(--n-color-primary-light)" />
-            <span style="font-size:12px;font-weight:600">Model Info</span>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:6px">
-            ${metricRow('Name', 'Real-ESRGAN x4')}
-            ${metricRow('Size', '2.3 GB')}
             ${metricRow('VRAM', '8 GB req.', 'color:var(--n-color-warning)')}
             ${metricRow('Version', 'v1.2 ✓', 'color:var(--n-color-success)')}
           </div>
-          <div style="height:1px;background:var(--n-border-0);margin:10px 0"></div>
-          <n-button variant="secondary" size="sm" style="width:100%">Switch Model</n-button>
-        </div>
-      </div>
-    `,
-  }),
-};
-
-export const ContextMenu: Story = {
-  name: 'Context Menu',
-  render: () => ({
-    template: `
-      <div style="display:flex;justify-content:center;align-items:center;height:260px">
-        <div class="n-ctx-menu">
-          <div class="n-ctx-item n-ctx-item--active">
-            <n-icon name="play" size="sm" />
-            <span>Process Now</span>
-          </div>
-          <div class="n-ctx-item">
-            <n-icon name="link" size="sm" />
-            <span>Duplicate Job</span>
-          </div>
-          <div class="n-ctx-item">
-            <n-icon name="upload" size="sm" />
-            <span>Move to Top</span>
-          </div>
-          <div style="height:1px;background:var(--n-border-0);margin:3px 0"></div>
-          <div class="n-ctx-item n-ctx-item--danger">
-            <n-icon name="trash-2" size="sm" />
-            <span>Delete</span>
-          </div>
-        </div>
+        </ng-template>
       </div>
     `,
   }),

@@ -1,0 +1,109 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Getting Started/Ecosystem & SSR" />
+
+# Ecosystem & SSR
+
+`@neuralangular/angular-ui` (`v0.2.0`) is the standalone visual layer of the **Neural Angular** production ecosystem.
+
+<section className="n-guide-page">
+  <div className="n-guide-hero">
+    <p className="n-story-eyebrow">Neural Angular Ecosystem</p>
+    <h2>More than a component library: an Angular-native core for SSR, security, Vercel &amp; UI.</h2>
+    <p className="n-guide-lede">
+      Neural Angular does not try to turn Angular into Next.js. Each package stays explicit,
+      modular, and faithful to Angular's native mental model so you can adopt only the UI system
+      or pair it with typed SSR, canary secret verification, and Vercel Build Output API v3.
+    </p>
+  </div>
+
+## Packages in the Ecosystem
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Package</th>
+        <th>Version</th>
+        <th>Responsibility</th>
+        <th>Docs</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>@neuralangular/angular-ui</code></td>
+        <td><code>0.2.0</code></td>
+        <td>Standalone Angular 22 components, 27 Reactive Forms controls, CDK overlays, ECharts, AI patterns, and <code>--n-*</code> tokens.</td>
+        <td><a href="https://neuralangular.oroyajs.com/ui" target="_blank" rel="noreferrer">neuralangular.oroyajs.com/ui</a></td>
+      </tr>
+      <tr>
+        <td><code>@neuralangular/angular-ssr</code></td>
+        <td><code>0.3.0</code></td>
+        <td>Typed server routes, safe hydration &amp; Transfer Cache filtering, multi-domain <code>Accept-Language</code> negotiation, <code>defineNeuralServerEnv</code>, and <code>defineNeuralApiRoute</code>.</td>
+        <td><a href="https://neuralangular.oroyajs.com/ssr" target="_blank" rel="noreferrer">neuralangular.oroyajs.com/ssr</a></td>
+      </tr>
+      <tr>
+        <td><code>@neuralangular/angular-adapters</code></td>
+        <td><code>0.2.0</code></td>
+        <td>Vercel Build Output API v3 (Node 22/24/26), domain-preserving localized CDN caching, <code>neural-secret-scan</code>, and <code>neural-verify</code> canary testing.</td>
+        <td><a href="https://neuralangular.oroyajs.com/vercel" target="_blank" rel="noreferrer">neuralangular.oroyajs.com/vercel</a></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+## Strict Package Boundaries
+
+`@neuralangular/angular-ui` never depends on `@neuralangular/angular-ssr` or `@neuralangular/angular-adapters`.
+You can use it in pure client-rendered apps, standard Angular SSR apps, or full Neural Angular deployments:
+
+- **SSR-safe components**: browser-only work is isolated behind Angular platform checks and DI providers (`provideNeuralTheme`, `provideNeuralOverlay`, `provideNeuralIcons`).
+- **Hydration-safe markup**: components avoid unguarded `window` / `document` reads during initial render so server and client HTML stay aligned.
+- **Independent versioning**: UI, SSR, and Adapters release independently on npm.
+
+## Pairing UI with Neural SSR
+
+```typescript
+// app.config.ts
+import { ApplicationConfig } from '@angular/core';
+import { provideNeuralHydration } from '@neuralangular/angular-ssr';
+import {
+  provideNeuralIcons,
+  provideNeuralOverlay,
+  provideNeuralTheme,
+} from '@neuralangular/angular-ui';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideNeuralHydration({
+      eventReplay: true,
+      incremental: true,
+    }),
+    provideNeuralTheme({
+      defaultTheme: 'system',
+      storage: true,
+    }),
+    provideNeuralIcons(),
+    provideNeuralOverlay(),
+  ],
+};
+```
+
+## Explore Full Architecture Docs
+
+<div className="n-guide-grid">
+  <article className="n-guide-card">
+    <strong><a href="https://neuralangular.oroyajs.com/ssr" target="_blank" rel="noreferrer">SSR Core &amp; Routing &rarr;</a></strong>
+    <p>Hydration parity across Angular 21 &amp; 22, route validation, cache presets, and multi-domain locales.</p>
+  </article>
+  <article className="n-guide-card">
+    <strong><a href="https://neuralangular.oroyajs.com/security" target="_blank" rel="noreferrer">Security &amp; Canary Verify &rarr;</a></strong>
+    <p>Keep server secrets redacted, harden API endpoints, and prove 14 invariants with <code>neural-verify</code>.</p>
+  </article>
+  <article className="n-guide-card">
+    <strong><a href="https://neuralangular.oroyajs.com/vercel" target="_blank" rel="noreferrer">Vercel Deployment &rarr;</a></strong>
+    <p>Emit Build Output API v3 with Node 22/24/26 Functions and localized CDN caching.</p>
+  </article>
+</div>
+
+</section>

@@ -1,0 +1,70 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as DatePickerStories from './datepicker.stories';
+
+<Meta of={DatePickerStories} />
+
+# DatePicker
+
+`NDatePicker` is an accessible WAI-ARIA calendar grid supporting single-date and date-range selection, full keyboard navigation (Arrows, Home/End, PageUp/PageDown, Shift+PageUp/PageDown), screen-reader status announcements, and `ControlValueAccessor`.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="datepicker-doc-tabs" id="datepicker-doc-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="datepicker-doc-tabs" id="datepicker-doc-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="datepicker-doc-tabs" id="datepicker-doc-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="datepicker-doc-tabs" id="datepicker-doc-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="DatePicker documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="datepicker-doc-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="datepicker-doc-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="datepicker-doc-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="datepicker-doc-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NDatePicker } from '@neuralangular/angular-ui';
+```
+
+### Single Date Selection
+
+<Canvas of={DatePickerStories.SingleDate} layout="centered" sourceState="shown" />
+
+### Date Range Selection
+
+Set `selectionMode="range"` for start/end date interval picking.
+
+<Canvas of={DatePickerStories.DateRange} layout="centered" sourceState="hidden" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+<ArgTypes of={DatePickerStories} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+Consumes `--n-surface-2`, `--n-gradient-border-primary`, `--n-color-primary`, `--n-elevation-3`, `--n-radius-lg`, and `--n-text-*`.
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+<Canvas of={DatePickerStories.Playground} layout="centered" />
+<Controls of={DatePickerStories.Playground} />
+
+  </section>
+</div>

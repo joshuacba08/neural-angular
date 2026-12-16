@@ -1,9 +1,15 @@
 import { OverlayRef } from '@angular/cdk/overlay';
-import { type Observable, Subject, take } from 'rxjs';
+import { type Observable, Subject, Subscription, take } from 'rxjs';
+
+import {
+  disposeOverlayWithAnimation,
+  N_OVERLAY_EXIT_BASE_MS,
+} from '../overlay/overlay-utils.js';
 
 export class NDialogRef<TResult = unknown> {
   private readonly closed = new Subject<TResult | undefined>();
-  private readonly detachment;
+  private readonly detachment: Subscription;
+  private exitSubscription = new Subscription();
   private isClosed = false;
 
   constructor(private readonly overlayRef: OverlayRef) {
@@ -11,7 +17,11 @@ export class NDialogRef<TResult = unknown> {
       .detachments()
       .pipe(take(1))
       .subscribe(() => {
+        if (this.isClosed) {
+          return;
+        }
         this.isClosed = true;
+        this.exitSubscription.unsubscribe();
         this.emitClosed();
       });
   }
@@ -23,8 +33,11 @@ export class NDialogRef<TResult = unknown> {
 
     this.isClosed = true;
     this.detachment.unsubscribe();
-    this.overlayRef.dispose();
     this.emitClosed(result);
+    this.exitSubscription = disposeOverlayWithAnimation(
+      this.overlayRef,
+      N_OVERLAY_EXIT_BASE_MS,
+    );
   }
 
   afterClosed(): Observable<TResult | undefined> {

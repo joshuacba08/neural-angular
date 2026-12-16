@@ -1,0 +1,95 @@
+---
+interface Props {
+  label?: string;
+}
+
+const { label = 'FIG 01 · DETERMINISTIC SSR & CDN PARTITIONING' } = Astro.props;
+---
+
+<div class="ed-sci-canvas">
+  <div class="ed-sci-canvas-head">
+    <span>{label}</span>
+    <span>KEY = (HOST, PATH, VARY)</span>
+  </div>
+
+  <svg
+    class="ed-sci-svg"
+    viewBox="0 0 520 220"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    role="img"
+    aria-label="Deterministic SSR request resolution and localized CDN cache partitioning schematic"
+  >
+    <!-- Calibrated axes -->
+    <line x1="16" y1="196" x2="504" y2="196" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
+    <line x1="16" y1="16" x2="16" y2="196" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
+
+    <!-- Laminar signal paths -->
+    <path
+      d="M 116 64 C 160 64, 162 104, 206 104"
+      stroke="#6fa4ff"
+      stroke-opacity="0.65"
+      stroke-width="1.6"
+      class="ed-flow-dash"
+    />
+    <path
+      d="M 116 144 C 160 144, 162 104, 206 104"
+      stroke="#8f7bff"
+      stroke-opacity="0.65"
+      stroke-width="1.6"
+      class="ed-flow-dash"
+    />
+    <path
+      d="M 332 104 C 364 104, 366 64, 398 64"
+      stroke="#58d68d"
+      stroke-opacity="0.72"
+      stroke-width="1.6"
+      class="ed-flow-dash"
+    />
+    <path
+      d="M 332 104 C 364 104, 366 144, 398 144"
+      stroke="#57d5e8"
+      stroke-opacity="0.72"
+      stroke-width="1.6"
+      class="ed-flow-dash"
+    />
+
+    <!-- Signal nodes -->
+    <circle cx="161" cy="84" r="3.5" fill="#6fa4ff" class="ed-pulse-dot" />
+    <circle cx="161" cy="124" r="3.5" fill="#8f7bff" class="ed-pulse-dot" style="animation-delay: 0.9s;" />
+    <circle cx="365" cy="84" r="3.5" fill="#58d68d" class="ed-pulse-dot" style="animation-delay: 0.4s;" />
+    <circle cx="365" cy="124" r="3.5" fill="#57d5e8" class="ed-pulse-dot" style="animation-delay: 1.3s;" />
+
+    <!-- Input Host A -->
+    <rect x="26" y="40" width="90" height="48" rx="10" fill="#181822" stroke="rgba(111,164,255,0.45)" />
+    <text x="36" y="60" fill="#6fa4ff" font-family="JetBrains Mono, monospace" font-size="9">tienda.ex</text>
+    <text x="36" y="76" fill="#a5a5b6" font-family="JetBrains Mono, monospace" font-size="8.5">es-AR, en</text>
+
+    <!-- Input Host B -->
+    <rect x="26" y="120" width="90" height="48" rx="10" fill="#181822" stroke="rgba(143,123,255,0.45)" />
+    <text x="36" y="140" fill="#b7a7ff" font-family="JetBrains Mono, monospace" font-size="9">shop.ex</text>
+    <text x="36" y="156" fill="#a5a5b6" font-family="JetBrains Mono, monospace" font-size="8.5">fr-CA, en</text>
+
+    <!-- Center Resolver Core -->
+    <rect x="206" y="62" width="126" height="84" rx="14" fill="#1d1a2e" stroke="#8f7bff" stroke-width="1.3" />
+    <text x="218" y="83" fill="#8f7bff" font-family="JetBrains Mono, monospace" font-size="8.5">NEURAL SSR CORE</text>
+    <text x="218" y="102" fill="#f1f1f5" font-family="JetBrains Mono, monospace" font-size="9">Host ≡ X-Fwd</text>
+    <text x="218" y="118" fill="#a5a5b6" font-family="JetBrains Mono, monospace" font-size="8.5">q-weight locale</text>
+    <text x="218" y="134" fill="#58d68d" font-family="JetBrains Mono, monospace" font-size="8.5">TransferCache ✓</text>
+
+    <!-- Output Cache Slot A -->
+    <rect x="398" y="40" width="102" height="48" rx="10" fill="#13211b" stroke="rgba(88,214,141,0.45)" />
+    <text x="408" y="60" fill="#58d68d" font-family="JetBrains Mono, monospace" font-size="8.5">CDN HIT · es-AR</text>
+    <text x="408" y="76" fill="#a5a5b6" font-family="JetBrains Mono, monospace" font-size="8">s-maxage=300</text>
+
+    <!-- Output Cache Slot B -->
+    <rect x="398" y="120" width="102" height="48" rx="10" fill="#112026" stroke="rgba(87,213,232,0.45)" />
+    <text x="408" y="140" fill="#57d5e8" font-family="JetBrains Mono, monospace" font-size="8.5">CDN HIT · fr-CA</text>
+    <text x="408" y="156" fill="#a5a5b6" font-family="JetBrains Mono, monospace" font-size="8">Vary: Accept-Lang</text>
+  </svg>
+
+  <div class="ed-sci-canvas-head">
+    <span>ANGULAR 21 &amp; 22 HYDRATION PARITY</span>
+    <span style="color: var(--ed-green);">DENYLIST ENFORCED</span>
+  </div>
+</div>

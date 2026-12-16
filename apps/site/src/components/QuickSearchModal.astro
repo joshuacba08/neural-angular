@@ -1,0 +1,81 @@
+---
+import { searchIndex, type SearchItem } from '../data/site';
+import { foundationsFlatItems } from '../data/foundations';
+import { componentsCatalog } from '../data/components-catalog';
+
+const foundationSearchItems: SearchItem[] = foundationsFlatItems.map((item) => ({
+  title: item.label,
+  category: 'Foundations',
+  description: item.description,
+  href: item.href,
+  keywords: item.keywords,
+}));
+
+const componentSearchItems: SearchItem[] = componentsCatalog.map((comp) => ({
+  title: `${comp.name} (${comp.symbol})`,
+  category: 'Component',
+  description: comp.summary,
+  href: `/components/${comp.slug}`,
+  keywords: `${comp.slug} ${comp.name} ${comp.symbol} ${comp.selector} ${comp.category} ${comp.tokens.join(' ')}`,
+}));
+
+const existingHrefs = new Set(searchIndex.map((s) => s.href));
+const unifiedSearchIndex: SearchItem[] = [
+  ...searchIndex,
+  ...foundationSearchItems.filter((i) => !existingHrefs.has(i.href)),
+  ...componentSearchItems.filter((i) => !existingHrefs.has(i.href)),
+];
+---
+
+<div
+  class="m3-modal-backdrop"
+  id="m3-search-modal"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="m3-search-title"
+  hidden
+>
+  <div class="m3-search-dialog">
+    <div class="m3-search-header">
+      <i data-lucide="search" class="m3-search-icon"></i>
+      <input
+        type="search"
+        id="m3-search-input"
+        placeholder="Search guides, Foundations, 61 UI components, tokens, or CLI..."
+        autocomplete="off"
+        aria-label="Search Neural Angular documentation"
+      />
+      <kbd class="m3-kbd">ESC</kbd>
+    </div>
+
+    <div class="m3-search-meta" id="m3-search-title">
+      Quick navigation across SSR, Security, Vercel, Foundations &amp; {componentsCatalog.length} UI Components
+    </div>
+
+    <div class="m3-search-results" id="m3-search-results" role="listbox">
+      {unifiedSearchIndex.map((item, idx) => (
+        <a
+          class={`m3-search-item ${idx === 0 ? 'is-focused' : ''}`}
+          href={item.href}
+          target={item.external ? '_blank' : undefined}
+          rel={item.external ? 'noreferrer' : undefined}
+          data-search-text={`${item.title} ${item.category} ${item.description} ${item.keywords}`.toLowerCase()}
+          role="option"
+        >
+          <div class="m3-search-item-top">
+            <strong>{item.title}</strong>
+            <span class={`m3-search-tag tag-${item.category.toLowerCase().replace(/[^a-z]/g, '')}`}>
+              {item.category}
+            </span>
+          </div>
+          <p>{item.description}</p>
+        </a>
+      ))}
+    </div>
+
+    <div class="m3-search-empty" id="m3-search-empty" hidden>
+      No matching guides, tokens, or components found. Try <code>colors</code>, <code>elevation</code>,
+      <code>animate-on-scroll</code>, <code>dialog</code>, or <code>ssr</code>.
+    </div>
+  </div>
+</div>

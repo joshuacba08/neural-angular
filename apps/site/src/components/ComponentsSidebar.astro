@@ -1,0 +1,86 @@
+---
+import { componentCategories, componentsCatalog } from '../data/components-catalog';
+
+interface Props {
+  activeSlug?: string;
+}
+
+const { activeSlug } = Astro.props;
+const isOverview = !activeSlug;
+---
+
+<aside class="m3c-sidebar" id="ngd-sidebar" aria-label="Components navigation">
+  <div class="m3c-sidebar-inner">
+    <a
+      class={`m3c-nav-pill ${isOverview ? 'is-active' : ''}`}
+      href="/components"
+      aria-current={isOverview ? 'page' : undefined}
+    >
+      <span>Components overview</span>
+      <span class="ngd-badge tone-updated">{componentsCatalog.length}</span>
+    </a>
+
+    <div class="m3c-sidebar-filter-wrap">
+      <input
+        type="search"
+        id="m3c-sidebar-filter"
+        class="m3c-sidebar-filter"
+        placeholder={`Filter ${componentsCatalog.length} components...`}
+        aria-label="Filter components sidebar"
+        autocomplete="off"
+      />
+    </div>
+
+    <div id="m3c-sidebar-groups">
+      {componentCategories.map((category) => {
+        const items = componentsCatalog.filter((c) => c.category === category);
+        return (
+          <div class="m3c-nav-group" data-comp-group={category}>
+            <div class="ngd-group-title" style="margin: 12px 0 4px 10px;">
+              {category} ({items.length})
+            </div>
+            {items.map((comp) => {
+              const active = activeSlug === comp.slug;
+              return (
+                <a
+                  class={`m3c-nav-pill ${active ? 'is-active' : ''}`}
+                  href={`/components/${comp.slug}`}
+                  aria-current={active ? 'page' : undefined}
+                  data-comp-filter={`${comp.name} ${comp.symbol} ${comp.slug} ${category}`.toLowerCase()}
+                >
+                  <span>{comp.name}</span>
+                  {comp.badge && (
+                    <span class={`ngd-badge ${comp.badge === 'New' ? 'tone-new' : 'tone-updated'}`}>
+                      {comp.badge}
+                    </span>
+                  )}
+                </a>
+              );
+            })}
+          </div>
+        );
+      })}
+    </div>
+  </div>
+</aside>
+
+<script is:inline>
+  (() => {
+    const input = document.getElementById('m3c-sidebar-filter');
+    const groupsRoot = document.getElementById('m3c-sidebar-groups');
+    if (!input || !groupsRoot) return;
+
+    input.addEventListener('input', () => {
+      const q = (input.value || '').trim().toLowerCase();
+      groupsRoot.querySelectorAll('.m3c-nav-group').forEach((grp) => {
+        let visibleInGroup = 0;
+        grp.querySelectorAll('[data-comp-filter]').forEach((link) => {
+          const match = !q || (link.getAttribute('data-comp-filter') || '').includes(q);
+          link.hidden = !match;
+          if (match) visibleInGroup += 1;
+        });
+        grp.hidden = visibleInGroup === 0;
+      });
+    });
+  })();
+</script>

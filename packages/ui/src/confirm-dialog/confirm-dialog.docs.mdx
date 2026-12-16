@@ -1,0 +1,81 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+import * as ConfirmDialogStories from './confirm-dialog.stories';
+
+<Meta of={ConfirmDialogStories} />
+
+# ConfirmDialog
+
+**NConfirmDialog** displays an accessible confirmation modal (`role="alertdialog"`) powered by `NConfirmationService` and Angular CDK Overlay, with built-in severity badges, focus trapping, and SSR-safe portal mounting.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="confirm-dialog-doc-tabs" id="confirm-dialog-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="confirm-dialog-doc-tabs" id="confirm-dialog-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="confirm-dialog-doc-tabs" id="confirm-dialog-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="confirm-dialog-doc-tabs" id="confirm-dialog-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="ConfirmDialog documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="confirm-dialog-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="confirm-dialog-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="confirm-dialog-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="confirm-dialog-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Service-Driven Confirmation
+
+Place `<n-confirm-dialog />` once in your view and invoke `NConfirmationService.confirm(...)` for destructive, warning, or informational confirmations.
+
+```ts
+import { NConfirmDialog, NConfirmationService } from '@neuralangular/angular-ui';
+```
+
+<Canvas of={ConfirmDialogStories.Basic} layout="centered" sourceState="shown" />
+
+### Viewport Positions
+
+Anchor confirmations to any of 9 viewport coordinates (`center`, `top`, `bottom`, `left`, `right`, or corners).
+
+<Canvas of={ConfirmDialogStories.Positions} layout="centered" sourceState="hidden" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+<ArgTypes of={ConfirmDialogStories.Playground} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr><th>Token</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>--n-overlay-panel-bg</code></td><td>Modal dialog surface fill.</td></tr>
+      <tr><td><code>--n-overlay-panel-border</code></td><td>Dialog hairline border color.</td></tr>
+      <tr><td><code>--n-overlay-backdrop-bg</code></td><td>Modal backdrop scrim fill.</td></tr>
+      <tr><td><code>--n-color-danger</code></td><td>Destructive icon badge and accept button tone.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+<Canvas of={ConfirmDialogStories.Playground} layout="centered" sourceState="hidden" />
+<Controls of={ConfirmDialogStories.Playground} />
+
+  </section>
+</div>

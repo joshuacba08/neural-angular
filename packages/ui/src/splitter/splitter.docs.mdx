@@ -1,0 +1,38 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+import * as SplitterStories from './splitter.stories';
+
+<Meta of={SplitterStories} />
+
+# Splitter
+
+**NSplitter** (`<n-splitter>`) separates and resizes sibling panels horizontally, vertically, or nested using Pointer Capture and full keyboard accessibility (`ArrowLeft`/`ArrowRight`/`ArrowUp`/`ArrowDown`/`Home`/`End`).
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="splitter-doc-tabs" id="splitter-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="splitter-doc-tabs" id="splitter-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="splitter-doc-tabs" id="splitter-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="splitter-doc-tabs" id="splitter-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="Splitter documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="splitter-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="splitter-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="splitter-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="splitter-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+    <Canvas of={SplitterStories.Nested} layout="centered" sourceState="shown" />
+    <Canvas of={SplitterStories.Horizontal} layout="centered" sourceState="hidden" />
+    <Canvas of={SplitterStories.Vertical} layout="centered" sourceState="hidden" />
+  </section>
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+    <ArgTypes of={SplitterStories.Playground} sort="requiredFirst" />
+  </section>
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+    Uses `--n-surface-1`, `--n-border-1`, and `--n-color-primary-bright` on active resize handles.
+  </section>
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+    <Canvas of={SplitterStories.Playground} layout="centered" sourceState="hidden" />
+    <Controls of={SplitterStories.Playground} />
+  </section>
+</div>

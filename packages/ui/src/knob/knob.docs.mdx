@@ -1,0 +1,64 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as KnobStories from './knob.stories';
+
+<Meta of={KnobStories} />
+
+# Knob
+
+`NKnob` is a rotary SVG slider control (`role="slider"`) supporting pointer drag, full keyboard increments (`Arrow*`, `PageUp/PageDown`, `Home/End`), gradient arc rendering, and `ControlValueAccessor`.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="knob-doc-tabs" id="knob-doc-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="knob-doc-tabs" id="knob-doc-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="knob-doc-tabs" id="knob-doc-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="knob-doc-tabs" id="knob-doc-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="Knob documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="knob-doc-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="knob-doc-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="knob-doc-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="knob-doc-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NKnob } from '@neuralangular/angular-ui';
+```
+
+### Rotary Parameter Dials
+
+<Canvas of={KnobStories.TelemetryDials} layout="centered" sourceState="shown" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+<ArgTypes of={KnobStories} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+Consumes `--n-font-mono`, `--n-text-1`, `--n-text-4`, and `--n-color-primary`.
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+<Canvas of={KnobStories.Playground} layout="centered" />
+<Controls of={KnobStories.Playground} />
+
+  </section>
+</div>

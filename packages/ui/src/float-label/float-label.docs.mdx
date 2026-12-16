@@ -1,0 +1,65 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as FloatLabelStories from './float-label.stories';
+
+<Meta of={FloatLabelStories} />
+
+# FloatLabel
+
+`NFloatLabel` animates an inline `<label>` upward on focus or when the paired input holds a value (`:not(:placeholder-shown)`), using pure CSS with zero runtime DOM listeners.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="float-label-doc-tabs" id="float-label-doc-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="float-label-doc-tabs" id="float-label-doc-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="float-label-doc-tabs" id="float-label-doc-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="float-label-doc-tabs" id="float-label-doc-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="FloatLabel documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="float-label-doc-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="float-label-doc-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="float-label-doc-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="float-label-doc-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NFloatLabel } from '@neuralangular/angular-ui';
+```
+
+### Floating Label Pattern
+
+Always include `placeholder=" "` on the native `<input>` so CSS `:not(:placeholder-shown)` accurately detects non-empty fields on SSR and hydration.
+
+<Canvas of={FloatLabelStories.Basic} layout="centered" sourceState="shown" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+`NFloatLabel` is a projection wrapper (`<ng-content />`) expecting an `<input placeholder=" ">` followed by its associated `<label for="...">`.
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+Consumes `--n-field-bg`, `--n-field-border`, `--n-field-border-focus`, `--n-focus-ring`, `--n-color-primary-bright`, `--n-text-1`, and `--n-text-3`.
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+<Canvas of={FloatLabelStories.Playground} layout="centered" />
+
+  </section>
+</div>

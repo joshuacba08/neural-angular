@@ -1,0 +1,63 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as InputMaskStories from './input-mask.stories';
+
+<Meta of={InputMaskStories} />
+
+# InputMask
+
+`NInputMaskDirective` (`input[nInputMask]`, aliased as `NInputMask`) formats structured text such as phone numbers, serial keys, and ISO dates as the user types, implementing `ControlValueAccessor` with caret preservation.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="input-mask-doc-tabs" id="input-mask-doc-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="input-mask-doc-tabs" id="input-mask-doc-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="input-mask-doc-tabs" id="input-mask-doc-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="input-mask-doc-tabs" id="input-mask-doc-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="InputMask documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="input-mask-doc-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="input-mask-doc-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="input-mask-doc-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="input-mask-doc-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NInputMask } from '@neuralangular/angular-ui';
+```
+
+### Mask Patterns (`9` digit, `a` alpha, `*` alphanumeric)
+
+<Canvas of={InputMaskStories.Basic} layout="centered" sourceState="shown" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Bind `nInputMask` on any native `<input>` with literals plus `9` (`[0-9]`), `a` (`[a-zA-Z]`), and `*` (`[a-zA-Z0-9]`). Integrates directly with `ngModel` and `formControlName`.
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+Directive-only primitive: inherits host `<input>` styles or composes inside `<n-input-group>`, `<n-float-label>`, or `<n-ifta-label>`.
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+<Canvas of={InputMaskStories.Playground} layout="centered" />
+
+  </section>
+</div>

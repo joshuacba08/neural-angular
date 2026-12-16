@@ -1,9 +1,12 @@
+import { isPlatformBrowser } from '@angular/common';
 import {
   Directive,
   ElementRef,
+  HostBinding,
   HostListener,
   Injector,
   OnDestroy,
+  PLATFORM_ID,
   ViewContainerRef,
   inject,
   input,
@@ -16,7 +19,9 @@ import { Subscription, timer } from 'rxjs';
 import { connectedPositions } from '../overlay/overlay-utils.js';
 import { NTooltipComponent } from './tooltip.component.js';
 import { N_TOOLTIP_DATA } from './tooltip.tokens.js';
-import type { NTooltipPosition } from './tooltip.types.js';
+import type { NTooltipEvent, NTooltipPosition } from './tooltip.types.js';
+
+let nextTooltipId = 0;
 
 @Directive({
   selector: '[nTooltip]',
@@ -25,6 +30,7 @@ import type { NTooltipPosition } from './tooltip.types.js';
 export class NTooltipDirective implements OnDestroy {
   readonly tooltip = input('', { alias: 'nTooltip' });
   readonly position = input<NTooltipPosition>('top', { alias: 'nTooltipPosition' });
+  readonly event = input<NTooltipEvent>('both', { alias: 'nTooltipEvent' });
   readonly disabled = input(false, { alias: 'nTooltipDisabled' });
   readonly showDelay = input(120, {
     alias: 'nTooltipShowDelay',
@@ -39,14 +45,48 @@ export class NTooltipDirective implements OnDestroy {
   private readonly elementRef = inject<ElementRef>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly viewContainerRef = inject(ViewContainerRef);
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly tooltipId = `n-tooltip-${++nextTooltipId}`;
   private overlayRef: OverlayRef | undefined;
   private showSubscription = new Subscription();
   private hideSubscription = new Subscription();
+  private keySubscription = new Subscription();
+
+  @HostBinding('attr.aria-describedby')
+  get describedBy(): string | null {
+    return this.overlayRef?.hasAttached() ? this.tooltipId : null;
+  }
 
   @HostListener('mouseenter')
+  handleMouseEnter(): void {
+    if (this.event() === 'hover' || this.event() === 'both') {
+      this.show();
+    }
+  }
+
   @HostListener('focusin')
+  handleFocusIn(): void {
+    if (this.event() === 'focus' || this.event() === 'both') {
+      this.show();
+    }
+  }
+
+  @HostListener('mouseleave')
+  handleMouseLeave(): void {
+    if (this.event() === 'hover' || this.event() === 'both') {
+      this.hide();
+    }
+  }
+
+  @HostListener('focusout')
+  handleFocusOut(): void {
+    if (this.event() === 'focus' || this.event() === 'both') {
+      this.hide();
+    }
+  }
+
   show(): void {
-    if (this.disabled() || !this.tooltip()) {
+    if (!isPlatformBrowser(this.platformId) || this.disabled() || !this.tooltip()) {
       return;
     }
 
@@ -54,8 +94,6 @@ export class NTooltipDirective implements OnDestroy {
     this.showSubscription = timer(this.showDelay()).subscribe(() => this.attach());
   }
 
-  @HostListener('mouseleave')
-  @HostListener('focusout')
   hide(): void {
     this.clearTimer('show');
     this.hideSubscription = timer(this.hideDelay()).subscribe(() => this.detach());
@@ -68,7 +106,7 @@ export class NTooltipDirective implements OnDestroy {
   }
 
   private attach(): void {
-    if (this.overlayRef?.hasAttached()) {
+    if (!isPlatformBrowser(this.platformId) || this.overlayRef?.hasAttached()) {
       return;
     }
 
@@ -87,7 +125,11 @@ export class NTooltipDirective implements OnDestroy {
       providers: [
         {
           provide: N_TOOLTIP_DATA,
-          useValue: { text: this.tooltip(), position: this.position() },
+          useValue: {
+            id: this.tooltipId,
+            text: this.tooltip(),
+            position: this.position(),
+          },
         },
       ],
     });
@@ -95,9 +137,17 @@ export class NTooltipDirective implements OnDestroy {
     this.overlayRef.attach(
       new ComponentPortal(NTooltipComponent, this.viewContainerRef, portalInjector),
     );
+    this.keySubscription.unsubscribe();
+    this.keySubscription = this.overlayRef.keydownEvents().subscribe((keyEvent) => {
+      if (keyEvent.key === 'Escape') {
+        this.detach();
+      }
+    });
   }
 
   private detach(): void {
+    this.keySubscription.unsubscribe();
+    this.keySubscription = new Subscription();
     this.overlayRef?.dispose();
     this.overlayRef = undefined;
   }

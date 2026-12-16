@@ -1,0 +1,226 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import DocsSidebar from './DocsSidebar.astro';
+import FoundationsSidebar from './FoundationsSidebar.astro';
+import SiteFooter from './SiteFooter.astro';
+import { siteConfig } from '../data/site';
+
+export interface TocItem {
+  id: string;
+  label: string;
+}
+
+export interface NavPager {
+  href: string;
+  label: string;
+  eyebrow: string;
+}
+
+interface Props {
+  title: string;
+  description: string;
+  pathname: string;
+  eyebrow: string;
+  headline: string;
+  lede: string;
+  tone?: 'default' | 'security' | 'vercel' | 'ui';
+  heroImage?: string;
+  heroImageAlt?: string;
+  heroImageTag?: string;
+  heroImageCaption?: string;
+  packageName?: string;
+  packageVersion?: string;
+  installCommand?: string;
+  tip?: string;
+  sidebar?: 'docs' | 'foundations';
+  sectionLabel?: string;
+  sourcePath?: string;
+  toc: TocItem[];
+  prev?: NavPager;
+  next?: NavPager;
+}
+
+const {
+  title,
+  description,
+  pathname,
+  eyebrow,
+  headline,
+  lede,
+  heroImage,
+  heroImageAlt = headline,
+  heroImageTag = eyebrow,
+  heroImageCaption = lede,
+  packageName,
+  packageVersion,
+  installCommand,
+  tip,
+  sidebar = 'docs',
+  sectionLabel = 'Docs',
+  sourcePath,
+  toc,
+  prev,
+  next,
+} = Astro.props;
+
+const hasHeroVisualSlot = Astro.slots.has('hero-visual');
+const slug = pathname.replace(/^\/|\/$/g, '') || 'index';
+const resolvedSourcePath = sourcePath ?? `${slug}.astro`;
+const editUrl = `${siteConfig.githubUrl}/blob/develop/apps/site/src/pages/${resolvedSourcePath}`;
+const defaultTip =
+  tip ??
+  'Every Neural Angular package is independently versioned. Use the Interactive Playground (/tutorials) to test SSR cache keys, canary probes, and --n-* tokens live.';
+---
+
+<SiteLayout title={title} description={description} pathname={pathname}>
+  <div class="ngd-shell" id="top">
+    <!-- Column 2: Secondary Tree Sidebar (angular.dev style) -->
+    {sidebar === 'foundations' ? (
+      <FoundationsSidebar activePath={pathname} />
+    ) : (
+      <DocsSidebar activePath={pathname} />
+    )}
+
+    <!-- Column 3 + 4 + Embedded Footer Pane -->
+    <div class="ngd-content-pane">
+      <div class="ngd-main-wrap">
+      <main class="ngd-article-col">
+        <!-- angular.dev-style Compact Rounded Header Card -->
+        <header class="ngd-header-card">
+          <div class="ngd-header-card-main">
+            <div class="ngd-breadcrumb">
+              <span>{sectionLabel}</span>
+              <span>&rsaquo;</span>
+              <span>{eyebrow}</span>
+              {packageVersion && (
+                <>
+                  <span>·</span>
+                  <span class="ngd-header-ver">v{packageVersion}</span>
+                </>
+              )}
+            </div>
+
+            <h1>{headline}</h1>
+            <p class="ngd-header-lede">{lede}</p>
+
+            {installCommand && (
+              <div class="ngd-install-strip">
+                <span class="cli-prompt">$</span>
+                <code>{installCommand}</code>
+                <button
+                  type="button"
+                  class="ngd-install-copy"
+                  data-copy-text={installCommand}
+                >
+                  Copy
+                </button>
+              </div>
+            )}
+          </div>
+
+          <a
+            class="ngd-edit-btn"
+            href={editUrl}
+            target="_blank"
+            rel="noreferrer"
+            title="Edit this page on GitHub"
+            aria-label="Edit this page on GitHub"
+          >
+            <i data-lucide="pencil"></i>
+          </a>
+        </header>
+
+        <!-- angular.dev-style Subtle TIP Strip -->
+        <div class="ngd-tip-bar">
+          <i data-lucide="sparkles" class="ngd-tip-icon"></i>
+          <p><strong>TIP:</strong> {defaultTip}</p>
+        </div>
+
+        <!-- Optional Compact Visual / Scientific Figure Banner -->
+        {hasHeroVisualSlot ? (
+          <figure class="ngd-figure-banner">
+            <slot name="hero-visual" />
+          </figure>
+        ) : heroImage ? (
+          <figure class="ngd-figure-banner">
+            <button
+              type="button"
+              class="ngd-figure-img-btn"
+              data-capture-src={heroImage}
+              data-capture-title={headline}
+              data-capture-tag={heroImageTag}
+              data-capture-caption={heroImageCaption}
+              data-capture-href={pathname}
+              data-capture-cta="Stay on guide"
+              aria-label={`Zoom preview: ${heroImageAlt}`}
+            >
+              <img src={heroImage} alt={heroImageAlt} />
+            </button>
+          </figure>
+        ) : null}
+
+        <!-- Main Article Prose -->
+        <article class="ngd-prose doc-content">
+          <slot />
+        </article>
+
+        <!-- Prev / Next Pagination -->
+        {(prev || next) && (
+          <nav class="doc-pager" aria-label="Documentation pagination">
+            {prev ? (
+              <a class="doc-pager-card ngd-pager-card" href={prev.href}>
+                <span class="doc-pager-eyebrow">&larr; {prev.eyebrow}</span>
+                <strong>{prev.label}</strong>
+              </a>
+            ) : (
+              <div />
+            )}
+
+            {next ? (
+              <a class="doc-pager-card doc-pager-next ngd-pager-card" href={next.href}>
+                <span class="doc-pager-eyebrow">{next.eyebrow} &rarr;</span>
+                <strong>{next.label}</strong>
+              </a>
+            ) : (
+              <div />
+            )}
+          </nav>
+        )}
+      </main>
+
+      <!-- Column 4: Right Sticky "On this page" TOC + Back to the top -->
+      <aside class="ngd-toc-col" aria-label="On this page">
+        <div class="ngd-toc-sticky">
+          <div class="ngd-toc-title">On this page</div>
+          <nav class="ngd-toc-nav" id="ngd-toc-nav">
+            {toc.map((item, idx) => (
+              <a
+                class={`ngd-toc-link ${idx === 0 ? 'is-active' : ''}`}
+                href={`#${item.id}`}
+                data-toc-id={item.id}
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+
+          <a class="ngd-back-top" href="#top">
+            <i data-lucide="arrow-up" style="width: 13px; height: 13px;"></i>
+            <span>Back to the top</span>
+          </a>
+
+          {packageName && packageVersion && (
+            <div class="ngd-pkg-meta">
+              <span>Package</span>
+              <code>{packageName}</code>
+              <span class="ngd-badge tone-updated">v{packageVersion}</span>
+            </div>
+          )}
+        </div>
+      </aside>
+      </div>
+
+      <SiteFooter variant="embedded" />
+    </div>
+  </div>
+</SiteLayout>

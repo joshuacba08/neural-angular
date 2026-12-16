@@ -1,0 +1,297 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as AnimateOnScrollStories from './animate-on-scroll.stories';
+
+<Meta of={AnimateOnScrollStories} />
+
+# AnimateOnScroll
+
+`NAnimateOnScroll` (`[nAnimateOnScroll]`) is an SSR-safe, off-main-thread viewport observation directive built on `IntersectionObserver` and Angular `afterNextRender`. It composes GPU-accelerated CSS keyframes (`transform` and `opacity`) with deterministic `enterClass` / `leaveClass` transitions, custom `[scrollRoot]` containers, real-time `intersectionRatio` telemetry, and automatic WCAG 2.3.3 `prefers-reduced-motion` protection.
+
+<div className="n-doc-tabs">
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="aos-doc-tabs"
+    id="aos-doc-tab-features"
+    value="features"
+    aria-label="Features"
+    defaultChecked
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="aos-doc-tabs"
+    id="aos-doc-tab-api"
+    value="api"
+    aria-label="API"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="aos-doc-tabs"
+    id="aos-doc-tab-theming"
+    value="theming"
+    aria-label="Theming"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="aos-doc-tabs"
+    id="aos-doc-tab-playground"
+    value="playground"
+    aria-label="Playground"
+  />
+
+  <div className="n-doc-tabs__list" aria-label="AnimateOnScroll documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="aos-doc-tab-features">
+      Features
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="aos-doc-tab-api">
+      API
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="aos-doc-tab-theming">
+      Theming
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="aos-doc-tab-playground">
+      Playground
+    </label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NAnimateOnScroll } from '@neuralangular/angular-ui';
+```
+
+Ensure the Neural Motion stylesheet is loaded (included automatically when importing `@neuralangular/angular-ui/styles`):
+
+```css
+@import '@neuralangular/angular-ui/styles/motion';
+```
+
+### Scientific Execution Model
+
+- **Intersection Geometry**: Entry fires asynchronously off the main thread when the observed element's visible area satisfies `Area(Element ∩ RootBox) / Area(Element) >= threshold` after applying `rootMargin` expansion/inset.
+- **Zero-Reflow Compositing**: Every `.n-anim-*` preset mutates only compositor-promoted properties (`transform`, `opacity`, and optional optical `filter`), avoiding layout recalculation (`0 reflow`, `0 paint`) on 60 Hz and 120 Hz viewports.
+- **Deterministic Hydration**: Observer instantiation runs exclusively inside Angular `afterNextRender()`, preventing server/client DOM drift. Under `prefers-reduced-motion: reduce`, elements reveal immediately with `opacity: 1`.
+
+### Hero Reveal (Optical Blur-In)
+
+Scroll inside the preview viewport (or click **Scroll to Reveal**) to observe `enterClass="n-anim-blur-in n-duration-700"` and live `intersectionRatio` telemetry.
+
+<Canvas of={AnimateOnScrollStories.HeroReveal} layout="centered" sourceState="shown" />
+
+### Enter & Leave (Directional Vectors)
+
+Set `[once]="false"` alongside `leaveClass` to symmetrically animate cards in from opposite horizontal/vertical vectors (`n-anim-slide-right`, `n-anim-slide-left`, `n-anim-slide-up`) and fade/scale them out on scroll exit.
+
+<Canvas of={AnimateOnScrollStories.EnterAndLeave} layout="centered" sourceState="hidden" />
+
+### Staggered Avatars (Zoom & Delay Cascade)
+
+Compose `.n-anim-zoom-in` with stagger modifiers (`.n-delay-100`, `.n-delay-200`, `.n-delay-300`) to orchestrate sequential focal reveals across research or team grids.
+
+<Canvas of={AnimateOnScrollStories.StaggeredAvatars} layout="centered" sourceState="hidden" />
+
+### Telemetry Metrics (3D Flip-Up & Gradients)
+
+Combine perspective pitch keyframes (`.n-anim-flip-up`) with `.n-duration-700` for high-contrast KPI and telemetry cards.
+
+<Canvas of={AnimateOnScrollStories.TelemetryMetrics} layout="centered" sourceState="hidden" />
+
+### Motion Physics Lab
+
+Compare spring overshoot, optical blur-in, 3D perspective pitch, and symmetric `scale3d` curves side by side with real-time `(entered)` event tracking.
+
+<Canvas of={AnimateOnScrollStories.MotionPhysics} layout="centered" sourceState="hidden" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Defines the signal inputs and outputs of `NAnimateOnScrollDirective` (`[nAnimateOnScroll]`).
+
+<ArgTypes of={AnimateOnScrollStories} sort="requiredFirst" />
+
+### Scroll Root Resolution (`[scrollRoot]`)
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Value</th>
+        <th>Resolution Behavior</th>
+        <th>Recommended Use Case</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>null</code> (default)</td>
+        <td>Observes the browser document viewport</td>
+        <td>Landing pages, marketing hero sections, editorial articles</td>
+      </tr>
+      <tr>
+        <td><code>HTMLElement</code> (<code>#stage</code>)</td>
+        <td>Observes intersections relative to the referenced scroll container</td>
+        <td>Embedded dashboards, split-view inspectors, Storybook stages</td>
+      </tr>
+      <tr>
+        <td><code>'@closest-scroll'</code></td>
+        <td>Walks ancestors until the first element with <code>overflow-y: auto | scroll</code></td>
+        <td>Reusable widgets placed inside unknown scrollable panels</td>
+      </tr>
+      <tr>
+        <td>CSS Selector (<code>'#log-pane'</code>)</td>
+        <td>Resolves via Angular <code>DOCUMENT.querySelector()</code></td>
+        <td>Sibling or layout-shell scroll regions</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+### Outputs
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Output</th>
+        <th>Payload</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>(entered)</code></td>
+        <td><code>void</code></td>
+        <td>Emits when intersection transitions into the observed threshold.</td>
+      </tr>
+      <tr>
+        <td><code>(left)</code></td>
+        <td><code>void</code></td>
+        <td>Emits when a previously entered element exits (only when <code>once="false"</code>).</td>
+      </tr>
+      <tr>
+        <td><code>(intersectionRatio)</code></td>
+        <td><code>number</code></td>
+        <td>Emits the measured 2-decimal IntersectionObserver ratio (<code>0..1</code>) on transition.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming & Motion Presets
+
+### Scroll Animation Utility Classes
+
+All classes below are exported by `@neuralangular/angular-ui/styles/motion` and honor `prefers-reduced-motion: reduce`.
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Class</th>
+        <th>Transform / Filter Physics</th>
+        <th>Compositing Cost</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>.n-anim-slide-up</code></td>
+        <td><code>translate3d(0, 22px, 0) → 0</code> + opacity <code>0 → 1</code></td>
+        <td>GPU only (0 reflow)</td>
+      </tr>
+      <tr>
+        <td><code>.n-anim-slide-down</code></td>
+        <td><code>translate3d(0, -22px, 0) → 0</code> + opacity <code>0 → 1</code></td>
+        <td>GPU only (0 reflow)</td>
+      </tr>
+      <tr>
+        <td><code>.n-anim-slide-left</code></td>
+        <td><code>translate3d(32px, 0, 0) → 0</code> + opacity <code>0 → 1</code></td>
+        <td>GPU only (0 reflow)</td>
+      </tr>
+      <tr>
+        <td><code>.n-anim-slide-right</code></td>
+        <td><code>translate3d(-32px, 0, 0) → 0</code> + opacity <code>0 → 1</code></td>
+        <td>GPU only (0 reflow)</td>
+      </tr>
+      <tr>
+        <td><code>.n-anim-zoom-in</code> / <code>.n-anim-zoom-out</code></td>
+        <td><code>scale3d(0.86) ↔ scale3d(1)</code> + opacity</td>
+        <td>GPU only (0 reflow)</td>
+      </tr>
+      <tr>
+        <td><code>.n-anim-flip-up</code></td>
+        <td><code>perspective(900px) rotateX(16deg) translate3d(0, 24px, 0) → flat</code></td>
+        <td>GPU 3D layer</td>
+      </tr>
+      <tr>
+        <td><code>.n-anim-blur-in</code></td>
+        <td><code>blur(8px) translate3d(0, 14px, 0) → sharp</code> + opacity</td>
+        <td>GPU filter layer</td>
+      </tr>
+      <tr>
+        <td><code>.n-anim-fade-in</code> / <code>.n-anim-fade-out</code></td>
+        <td>Pure opacity dissolve <code>0 ↔ 1</code></td>
+        <td>GPU only (lowest cost)</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+### Timing & Easing Modifiers
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Token / Utility</th>
+        <th>Value</th>
+        <th>Purpose</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>.n-duration-fast</code> / <code>base</code> / <code>slow</code> / <code>slower</code> / <code>700</code> / <code>1000</code></td>
+        <td><code>150ms</code> · <code>250ms</code> · <code>350ms</code> · <code>550ms</code> · <code>700ms</code> · <code>1000ms</code></td>
+        <td>Overrides <code>--n-anim-duration</code></td>
+      </tr>
+      <tr>
+        <td><code>.n-delay-50</code> → <code>.n-delay-500</code></td>
+        <td><code>50ms</code>, <code>100ms</code>, <code>150ms</code>, <code>200ms</code>, <code>300ms</code>, <code>400ms</code>, <code>500ms</code></td>
+        <td>Overrides <code>--n-anim-delay</code> for staggered grids</td>
+      </tr>
+      <tr>
+        <td><code>.n-ease-standard</code> / <code>decelerate</code> / <code>spring</code></td>
+        <td><code>--n-ease-standard</code>, <code>--n-ease-decelerate</code>, <code>--n-ease-spring</code></td>
+        <td>Overrides <code>--n-anim-ease</code> cubic-bezier curve</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+Configure `enterClass`, `leaveClass`, `threshold`, `rootMargin`, and `once` in real time, then scroll inside the preview box (or click **Scroll to Element**) to observe the exact transition physics.
+
+<Canvas of={AnimateOnScrollStories.Playground} layout="centered" sourceState="hidden" />
+<Controls of={AnimateOnScrollStories.Playground} />
+
+  </section>
+</div>

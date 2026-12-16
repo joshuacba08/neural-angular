@@ -1,0 +1,147 @@
+---
+import { existsSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { LiveStoryVariant } from '../data/components-catalog';
+import { siteConfig } from '../data/site';
+
+interface Props {
+  componentName: string;
+  symbol: string;
+  stories?: LiveStoryVariant[];
+  storybookDocsUrl: string;
+  height?: number;
+}
+
+const {
+  componentName,
+  symbol,
+  stories = [],
+  storybookDocsUrl,
+  height = 320,
+} = Astro.props;
+
+const here = dirname(fileURLToPath(import.meta.url));
+const localSbExists =
+  existsSync(resolve(here, '../../../../dist/storybook/@neural/angular-ui/index.json')) ||
+  existsSync(resolve(process.cwd(), 'dist/storybook/@neural/angular-ui/index.json')) ||
+  existsSync(resolve(process.cwd(), '../../dist/storybook/@neural/angular-ui/index.json'));
+
+const hasLocalStorybook =
+  import.meta.env.DEV &&
+  !import.meta.env.PUBLIC_STORYBOOK_URL &&
+  localSbExists;
+
+const storybookBase = hasLocalStorybook
+  ? '/_storybook'
+  : siteConfig.storybookUrl.replace(/\/+$/, '');
+const resolvedDocsUrl = hasLocalStorybook
+  ? storybookDocsUrl.replace(siteConfig.storybookUrl.replace(/\/+$/, ''), '/_storybook')
+  : storybookDocsUrl;
+const firstStory = stories[0];
+const initialIframeUrl = firstStory
+  ? `${storybookBase}/iframe.html?id=${encodeURIComponent(firstStory.id)}&viewMode=story`
+  : '';
+---
+
+{firstStory ? (
+  <div class="m3c-live-shell" data-live-embed data-sb-base={storybookBase}>
+    <div class="m3c-live-bar">
+      <div class="m3c-live-left">
+        <span class="m3c-live-badge">
+          <span class="m3c-live-dot" aria-hidden="true"></span>
+          Live Angular 22
+        </span>
+
+        <div class="m3c-live-variants" role="tablist" aria-label={`${componentName} live stories`}>
+          {stories.map((story, idx) => (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={idx === 0 ? 'true' : 'false'}
+              class={`m3c-live-var-btn ${idx === 0 ? 'is-active' : ''}`}
+              data-story-id={story.id}
+            >
+              {story.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="m3c-live-actions">
+        <a
+          class="m3c-live-ext"
+          href={resolvedDocsUrl}
+          target="_blank"
+          rel="noreferrer"
+          data-live-open-link
+        >
+          Open in Storybook &rarr;
+        </a>
+      </div>
+    </div>
+
+    <div class="m3c-live-stage" style={`min-height: ${height}px;`}>
+      <div class="m3c-live-loader" data-live-loader>
+        <span>Booting real <code>{symbol}</code> from Storybook…</span>
+      </div>
+
+      <iframe
+        src={initialIframeUrl}
+        title={`${componentName} live Angular component preview`}
+        class="m3c-live-iframe"
+        style={`height: ${height}px;`}
+        loading="lazy"
+        data-live-iframe
+      ></iframe>
+    </div>
+  </div>
+) : (
+  <div class="m3c-live-fallback">
+    <div>
+      <strong>Interactive story coming soon for <code>{symbol}</code></strong>
+      <p>
+        This component is exported from <code>@neuralangular/angular-ui</code> and tested in
+        <code>apps/playground</code>. Open Storybook to browse the full catalog.
+      </p>
+    </div>
+    <a href={storybookDocsUrl} target="_blank" rel="noreferrer" class="ed-pill-btn-sm">
+      Open Storybook &rarr;
+    </a>
+  </div>
+)}
+
+<script is:inline>
+  (() => {
+    document.querySelectorAll('[data-live-embed]').forEach((root) => {
+      if (root.getAttribute('data-live-bound') === 'true') return;
+      root.setAttribute('data-live-bound', 'true');
+
+      const base = root.getAttribute('data-sb-base') || '';
+      const iframe = root.querySelector('[data-live-iframe]');
+      const loader = root.querySelector('[data-live-loader]');
+
+      if (iframe && loader) {
+        iframe.addEventListener('load', () => {
+          loader.classList.add('is-hidden');
+        });
+      }
+
+      root.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-story-id]');
+        if (!btn || !iframe) return;
+        const storyId = btn.getAttribute('data-story-id');
+        if (!storyId) return;
+
+        root.querySelectorAll('[data-story-id]').forEach((el) => {
+          const on = el === btn;
+          el.classList.toggle('is-active', on);
+          el.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+
+        if (loader) loader.classList.remove('is-hidden');
+        iframe.src = `${base}/iframe.html?id=${encodeURIComponent(storyId)}&viewMode=story`;
+      });
+    });
+  })();
+</script>

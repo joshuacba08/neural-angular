@@ -1,0 +1,67 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as ColorPickerStories from './color-picker.stories';
+
+<Meta of={ColorPickerStories} />
+
+# InputColor
+
+`NColorPicker` (aliased as `NInputColor`, matching both `<n-color-picker>` and `<n-input-color>`) provides curated swatches, sanitized 6-digit hex entry, live preview bar, and full `ControlValueAccessor` support.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="input-color-doc-tabs" id="input-color-doc-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="input-color-doc-tabs" id="input-color-doc-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="input-color-doc-tabs" id="input-color-doc-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="input-color-doc-tabs" id="input-color-doc-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="InputColor documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="input-color-doc-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="input-color-doc-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="input-color-doc-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="input-color-doc-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NInputColor } from '@neuralangular/angular-ui';
+// or NColorPicker
+```
+
+### Swatch Grid & Hex Input
+
+Select from 14 Neural palette swatches or enter any 6-character hex code.
+
+<Canvas of={ColorPickerStories.SwatchAndHex} layout="centered" sourceState="shown" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+<ArgTypes of={ColorPickerStories} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+Consumes `--n-surface-2`, `--n-surface-3`, `--n-field-bg`, `--n-field-border`, `--n-elevation-3`, `--n-radius-lg`, and `--n-font-mono`.
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+<Canvas of={ColorPickerStories.Playground} layout="centered" />
+<Controls of={ColorPickerStories.Playground} />
+
+  </section>
+</div>

@@ -1,0 +1,90 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+import * as MessageStories from './message.stories';
+
+<Meta of={MessageStories} />
+
+# Message
+
+**NMessage** (`<n-message>`) displays inline contextual feedback, status callouts, and form validation hints with 6 severities (`success`, `info`, `warn`, `error`, `secondary`, `contrast`), 3 visual variants (`filled`, `outlined`, `simple`), 3 sizes, smooth enter/exit animations, optional `closable`, and auto-dismiss `life`.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="message-doc-tabs" id="message-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="message-doc-tabs" id="message-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="message-doc-tabs" id="message-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="message-doc-tabs" id="message-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="Message documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="message-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="message-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="message-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="message-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Severities
+
+```ts
+import { NMessage } from '@neuralangular/angular-ui';
+```
+
+<Canvas of={MessageStories.Severities} layout="centered" sourceState="shown" />
+
+### Variants (`filled`, `outlined`, `simple`)
+
+<Canvas of={MessageStories.Variants} layout="centered" sourceState="hidden" />
+
+### Sizes (`small`, `normal`, `large`)
+
+<Canvas of={MessageStories.Sizes} layout="centered" sourceState="hidden" />
+
+### Inline Form Validation
+
+Pair `variant="simple"` and `size="small"` directly below form controls.
+
+<Canvas of={MessageStories.FormValidation} layout="centered" sourceState="hidden" />
+
+### Closable & Dynamic Feed
+
+<Canvas of={MessageStories.ClosableAndDynamic} layout="centered" sourceState="hidden" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+<ArgTypes of={MessageStories.Playground} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr><th>Token</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>--n-color-success</code> / <code>primary-bright</code> / <code>warning</code> / <code>danger</code></td><td>Semantic foreground, tinted fill, and border mix.</td></tr>
+      <tr><td><code>--n-surface-2</code> / <code>--n-border-1</code></td><td>Neutral secondary severity container tokens.</td></tr>
+      <tr><td><code>--n-radius-md</code> / <code>--n-radius-sm</code></td><td>Border radius across normal and small sizes.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+<Canvas of={MessageStories.Playground} layout="centered" sourceState="hidden" />
+<Controls of={MessageStories.Playground} />
+
+  </section>
+</div>

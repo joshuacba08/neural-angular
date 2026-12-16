@@ -1,0 +1,41 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+import * as DividerStories from './divider.stories';
+
+<Meta of={DividerStories} />
+
+# Divider
+
+**NDivider** (`<n-divider>`) separates sibling content horizontally or vertically with `solid`, `dashed`, or `dotted` rules and optional aligned label or badge content.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="divider-doc-tabs" id="divider-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="divider-doc-tabs" id="divider-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="divider-doc-tabs" id="divider-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="divider-doc-tabs" id="divider-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="Divider documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="divider-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="divider-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="divider-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="divider-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+<Canvas of={DividerStories.TypesAndAlignment} layout="centered" sourceState="shown" />
+<Canvas of={DividerStories.Vertical} layout="centered" sourceState="hidden" />
+
+  </section>
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+    <ArgTypes of={DividerStories.Playground} sort="requiredFirst" />
+  </section>
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+    Uses `--n-border-1` and `--n-text-3`.
+  </section>
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+    <Canvas of={DividerStories.Playground} layout="centered" sourceState="hidden" />
+    <Controls of={DividerStories.Playground} />
+  </section>
+</div>

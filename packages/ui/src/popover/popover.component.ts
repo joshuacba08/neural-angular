@@ -1,50 +1,277 @@
-import { NgTemplateOutlet } from '@angular/common';
-import { Component, TemplateRef, inject } from '@angular/core';
+import { isPlatformBrowser, NgTemplateOutlet } from '@angular/common';
+import {
+  booleanAttribute,
+  Component,
+  ElementRef,
+  inject,
+  input,
+  OnDestroy,
+  output,
+  PLATFORM_ID,
+  signal,
+  TemplateRef,
+  viewChild,
+  ViewContainerRef,
+} from '@angular/core';
+import { Overlay, type OverlayRef } from '@angular/cdk/overlay';
+import { TemplatePortal } from '@angular/cdk/portal';
+import { Subscription } from 'rxjs';
 
+import { NIcon } from '../icon/icon.component.js';
+import {
+  connectedPositions,
+  disposeOverlayWithAnimation,
+  N_OVERLAY_EXIT_FAST_MS,
+  normalizePanelClass,
+} from '../overlay/overlay-utils.js';
 import { N_POPOVER_DATA } from './popover.tokens.js';
+import type { NPopoverPosition } from './popover.types.js';
 
 @Component({
   selector: 'n-popover',
   standalone: true,
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, NIcon],
   template: `
-    <section class="n-popover">
-      @if (templateContent) {
-        <ng-container [ngTemplateOutlet]="templateContent" />
-      } @else {
-        <p>{{ textContent }}</p>
-      }
-    </section>
+    @if (isDirectiveMode) {
+      <section class="n-popover" role="dialog">
+        @if (templateContent) {
+          <ng-container [ngTemplateOutlet]="templateContent" />
+        } @else {
+          <p>{{ textContent }}</p>
+        }
+      </section>
+    } @else {
+      <ng-template #declarativePortal>
+        <section class="n-popover n-popover--declarative" role="dialog">
+          @if (showCloseIcon()) {
+            <button
+              type="button"
+              class="n-popover__close"
+              aria-label="Close popover"
+              (click)="hide()"
+            >
+              <n-icon name="x" size="xs" />
+            </button>
+          }
+          <div class="n-popover__body">
+            <ng-content />
+          </div>
+        </section>
+      </ng-template>
+    }
   `,
   styles: [
     `
+      :host {
+        display: contents;
+      }
+
       .n-popover {
+        position: relative;
         min-width: 180px;
-        max-width: min(320px, calc(100vw - 32px));
+        max-width: min(360px, calc(100vw - 32px));
         padding: 16px;
-        border: 1px solid transparent;
+        border: 1px solid var(--n-overlay-panel-border);
         border-radius: 14px;
-        background:
-          linear-gradient(rgba(20, 20, 38, 0.88), rgba(15, 15, 28, 0.92)) padding-box,
-          var(--n-gradient-border-primary) border-box;
+        background: var(--n-popover-bg);
         backdrop-filter: blur(16px);
         color: var(--n-text-1);
-        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+        box-shadow: var(--n-overlay-panel-shadow);
       }
 
       .n-popover p {
         margin: 0;
         color: var(--n-text-2);
-        font-size: 11.5px;
+        font-size: 12.5px;
         line-height: 1.6;
+      }
+
+      .n-popover__close {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 26px;
+        height: 26px;
+        border: 1px solid var(--n-border-1);
+        border-radius: var(--n-radius-full);
+        background: transparent;
+        color: var(--n-text-2);
+        cursor: pointer;
+      }
+
+      .n-popover__close:hover,
+      .n-popover__close:focus-visible {
+        border-color: var(--n-border-2);
+        color: var(--n-text-1);
+        outline: none;
+      }
+
+      .n-popover__body {
+        min-width: 0;
       }
     `,
   ],
 })
-export class NPopoverComponent {
-  readonly data = inject(N_POPOVER_DATA);
+export class NPopoverComponent implements OnDestroy {
+  readonly position = input<NPopoverPosition>('bottom');
+  readonly dismissable = input(true, { transform: booleanAttribute });
+  readonly showCloseIcon = input(false, { transform: booleanAttribute });
+  readonly closeOnEscape = input(true, { transform: booleanAttribute });
+  readonly panelClass = input<string | string[] | undefined>(undefined);
+
+  readonly onShow = output<void>();
+  readonly onHide = output<void>();
+
+  readonly data = inject(N_POPOVER_DATA, { optional: true });
+  readonly isDirectiveMode = Boolean(this.data);
   readonly templateContent =
-    this.data.content instanceof TemplateRef ? this.data.content : null;
+    this.data && this.data.content instanceof TemplateRef ? this.data.content : null;
   readonly textContent =
-    this.data.content instanceof TemplateRef ? '' : this.data.content;
+    this.data && !(this.data.content instanceof TemplateRef) ? this.data.content : '';
+
+  readonly visible = signal(false);
+
+  private readonly declarativePortal = viewChild<TemplateRef<unknown>>('declarativePortal');
+  private readonly overlay = inject(Overlay);
+  private readonly viewContainerRef = inject(ViewContainerRef);
+  private readonly platformId = inject(PLATFORM_ID);
+  private overlayRef: OverlayRef | undefined;
+  private exitingOverlayRef: OverlayRef | undefined;
+  private overlaySubs = new Subscription();
+  private exitSub = new Subscription();
+  private lastTarget: ElementRef<HTMLElement> | HTMLElement | null = null;
+
+  toggle(
+    event: Event | EventTarget | ElementRef<HTMLElement> | HTMLElement,
+    target?: ElementRef<HTMLElement> | HTMLElement,
+  ): void {
+    const resolved = this.resolveTarget(target ?? event);
+    if (this.visible() && resolved === this.lastTarget) {
+      this.hide();
+      return;
+    }
+    this.show(event, target);
+  }
+
+  show(
+    event: Event | EventTarget | ElementRef<HTMLElement> | HTMLElement,
+    target?: ElementRef<HTMLElement> | HTMLElement,
+  ): void {
+    if (this.isDirectiveMode || !isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    const resolvedTarget = this.resolveTarget(target ?? event);
+    const tpl = this.declarativePortal();
+    if (!resolvedTarget || !tpl) {
+      return;
+    }
+
+    this.flushExitingOverlay();
+    this.hide(false, false);
+    this.lastTarget = resolvedTarget;
+
+    this.overlayRef = this.overlay.create({
+      hasBackdrop: this.dismissable(),
+      backdropClass: 'n-overlay-transparent-backdrop',
+      panelClass: normalizePanelClass('n-popover-overlay-panel', this.panelClass()),
+      positionStrategy: this.overlay
+        .position()
+        .flexibleConnectedTo(resolvedTarget)
+        .withPositions(connectedPositions(this.position()))
+        .withPush(true),
+      scrollStrategy: this.overlay.scrollStrategies.reposition(),
+      disposeOnNavigation: true,
+    });
+
+    this.overlayRef.attach(new TemplatePortal(tpl, this.viewContainerRef));
+    this.visible.set(true);
+    this.onShow.emit();
+
+    if (this.dismissable()) {
+      this.overlaySubs.add(
+        this.overlayRef.backdropClick().subscribe(() => this.hide()),
+      );
+    }
+
+    if (this.closeOnEscape()) {
+      this.overlaySubs.add(
+        this.overlayRef.keydownEvents().subscribe((keyEvent) => {
+          if (keyEvent.key === 'Escape') {
+            this.hide();
+          }
+        }),
+      );
+    }
+  }
+
+  hide(emitEvent = true, animate = true): void {
+    const wasVisible = this.visible();
+    const activeRef = this.overlayRef;
+    this.overlayRef = undefined;
+    this.overlaySubs.unsubscribe();
+    this.overlaySubs = new Subscription();
+    this.lastTarget = null;
+    this.visible.set(false);
+
+    if (activeRef) {
+      if (animate) {
+        this.flushExitingOverlay();
+        this.exitingOverlayRef = activeRef;
+        this.exitSub = disposeOverlayWithAnimation(
+          activeRef,
+          N_OVERLAY_EXIT_FAST_MS,
+          () => {
+            if (this.exitingOverlayRef === activeRef) {
+              this.exitingOverlayRef = undefined;
+            }
+          },
+        );
+      } else {
+        activeRef.dispose();
+      }
+    }
+
+    if (wasVisible && emitEvent) {
+      this.onHide.emit();
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.flushExitingOverlay();
+    this.hide(false, false);
+  }
+
+  private flushExitingOverlay(): void {
+    this.exitSub.unsubscribe();
+    this.exitSub = new Subscription();
+    this.exitingOverlayRef?.dispose();
+    this.exitingOverlayRef = undefined;
+  }
+
+  private resolveTarget(
+    target: Event | EventTarget | ElementRef<HTMLElement> | HTMLElement | null | undefined,
+  ): ElementRef<HTMLElement> | HTMLElement | null {
+    if (!target) {
+      return null;
+    }
+    if (target instanceof ElementRef) {
+      return target;
+    }
+    if (typeof target === 'object' && 'currentTarget' in target && target.currentTarget) {
+      return target.currentTarget as HTMLElement;
+    }
+    if (typeof target === 'object' && 'target' in target && target.target) {
+      return target.target as HTMLElement;
+    }
+    if (typeof target === 'object' && 'nodeType' in target) {
+      return target as HTMLElement;
+    }
+    return null;
+  }
 }
+
+export { NPopoverComponent as NPopover };

@@ -1,0 +1,11 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as MegaMenuStories from './mega-menu.stories';
+
+<Meta of={MegaMenuStories} />
+
+# MegaMenu
+
+**NMegaMenu** (`<n-mega-menu>`) renders multi-column structured dropdown panels in `horizontal` or `vertical` orientation with `[nMegaMenuStart]` / `[nMegaMenuEnd]` slots and animated `n-pop-in` menus.
+
+<Canvas of={MegaMenuStories.Basic} layout="centered" sourceState="shown" />
+<Canvas of={MegaMenuStories.Vertical} layout="centered" sourceState="hidden" />

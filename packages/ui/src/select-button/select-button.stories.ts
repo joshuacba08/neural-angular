@@ -1,18 +1,51 @@
-import { type Meta, type StoryObj } from '@storybook/angular';
-import { NSelectButton } from './select-button.component';
+import { moduleMetadata, type Meta, type StoryObj } from '@storybook/angular';
+
+import { NSelectButton } from './select-button.component.js';
 
 const meta: Meta<NSelectButton> = {
   title: 'Forms/Select Button',
   component: NSelectButton,
-  tags: ['autodocs'],
+  tags: ['!autodocs'],
+  decorators: [
+    moduleMetadata({
+      imports: [NSelectButton],
+    }),
+  ],
+  args: {
+    options: ['Prerender', 'SSR', 'Client'],
+    value: 'SSR',
+    multiple: false,
+  },
 };
 
 export default meta;
 type Story = StoryObj<NSelectButton>;
 
 export const Default: Story = {
-  args: {
-    options: ['Upscale', 'Enhance', 'Restore'],
-    value: 'Upscale',
-  },
+  render: (args) => ({
+    props: { ...args },
+    template: `
+      <n-select-button
+        [options]="options"
+        [multiple]="multiple"
+        [(value)]="value"
+      />
+    `,
+  }),
+};
+
+export const Multiple: Story = {
+  render: () => ({
+    props: {
+      options: ['CSP', 'HSTS', 'Origin Guard', 'Rate Limit'],
+      selected: ['CSP', 'HSTS'],
+    },
+    template: `
+      <n-select-button
+        [options]="options"
+        [multiple]="true"
+        [(value)]="selected"
+      />
+    `,
+  }),
 };

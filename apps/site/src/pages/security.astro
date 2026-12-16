@@ -1,0 +1,301 @@
+---
+import DocPageLayout, { type TocItem } from '../components/DocPageLayout.astro';
+import CodeBlock from '../components/CodeBlock.astro';
+import CanaryMatrixVisual from '../components/CanaryMatrixVisual.astro';
+import { ecosystemMeta } from '../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'server-secrets', label: 'Server-Only Secrets' },
+  { id: 'api-routes', label: 'Hardened API Routes' },
+  { id: 'rate-limiting', label: 'Upstash & Redis Rate Limits' },
+  { id: 'secret-scan', label: 'Static Secret Scanning' },
+  { id: 'neural-verify', label: 'Canary Verification (neural-verify)' },
+  { id: 'threat-matrix', label: '14 Threats Covered (T1–T14)' },
+  { id: 'niche-comparison', label: 'Why Not Just a Next.js Clone?' },
+];
+
+const serverEnvCode = `// src/server-env.ts — ONLY import from server.ts and API handlers
+import {
+  defineNeuralServerEnv,
+  neuralEnv,
+} from '@neuralangular/angular-ssr/server';
+
+export const serverEnv = defineNeuralServerEnv({
+  OPENAI_API_KEY: neuralEnv.secret({ minLength: 20 }),
+  OPENAI_MODEL: neuralEnv.string({ default: 'gpt-4.1-mini' }),
+  AI_RATE_LIMIT: neuralEnv.integer({ default: 20, min: 1 }),
+  LOCAL_OLLAMA_URL: neuralEnv.url({ allowLocalHttp: true }),
+});
+
+// String(), JSON.stringify(), templates, and console.log print "[redacted]".
+// Call reveal() only at the destination SDK call:
+const openai = new OpenAI({ apiKey: serverEnv.OPENAI_API_KEY.reveal() });`;
+
+const apiRouteCode = `import {
+  defineNeuralApiRoute,
+  NeuralApiError,
+  toNeuralNodeHandler,
+} from '@neuralangular/angular-ssr/server';
+
+const chatRoute = defineNeuralApiRoute<{ prompt: string }>({
+  name: 'ai-chat',
+  methods: ['POST'],
+  body: { maxBytes: 4_000, parse: chatSchema.parse },
+  rateLimit: { limit: 10, windowMs: 60_000 },
+  timeoutMs: 15_000,
+  handler: async ({ body, signal }) => {
+    const completion = await openai.chat.completions.create(
+      {
+        model: serverEnv.OPENAI_MODEL,
+        messages: [{ role: 'user', content: body.prompt }],
+      },
+      { signal },
+    );
+    return { answer: completion.choices[0]?.message.content ?? '' };
+  },
+});
+
+// Mount before express.json() or any other body parser
+app.post('/api/ai/chat', toNeuralNodeHandler(chatRoute));`;
+
+const rateLimitCode = `import {
+  createNeuralRedisRateLimitStore,
+  createNeuralUpstashRateLimitStore,
+  defineNeuralApiRoute,
+} from '@neuralangular/angular-ssr/server';
+
+// Option A: Upstash REST API (zero SDK, works seamlessly on Vercel)
+// Reads UPSTASH_REDIS_REST_* or Vercel's KV_REST_API_* env vars
+const upstashStore = createNeuralUpstashRateLimitStore();
+
+// Option B: Any Redis client (e.g. ioredis) via eval
+const redisStore = createNeuralRedisRateLimitStore({
+  eval: (script, keys, args) =>
+    redis.eval(script, keys.length, ...keys, ...args),
+});
+
+export const guardedRoute = defineNeuralApiRoute({
+  name: 'ai-chat',
+  methods: ['POST'],
+  rateLimit: {
+    limit: 10,
+    windowMs: 60_000,
+    store: upstashStore,
+    failOpen: false, // Answers 503 if Redis is unreachable
+  },
+  handler: async () => ({ ok: true }),
+});`;
+
+const verifyConfigCode = `// neural.verify.json
+{
+  "project": "dist/my-app",
+  "routes": ["/product/sample"],
+  "api": [
+    { "path": "/api/status" },
+    { "path": "/api/catalog", "cache": "public" },
+    { "path": "/api/chat", "method": "POST", "body": { "prompt": "hello" } }
+  ],
+  "secrets": {
+    "canary": { "STRIPE_KEY": "sk_test_a_value_your_validation_accepts" },
+    "skip": [{ "name": "REDIS_TOKEN", "reason": "needs a reachable Redis" }]
+  }
+}`;
+
+const cliCommandsCode = `# Scan any Angular browser output before publishing (non-Vercel hosts too)
+npx neural-secret-scan dist/my-app/browser --secret-env OPENAI_ORG
+
+# Run full canary verification across static files, SSR HTML, APIs, headers, and logs
+npx neural-verify dist/my-app --strict
+
+# Rebuild with canaries to catch build-time inlined secrets too
+npx neural-verify dist/my-app --build "pnpm nx build my-app" --strict`;
+---
+
+<DocPageLayout
+  title="Security & Canary Verification | Neural Angular"
+  description="Keep server secrets out of Angular browser bundles, harden API routes against CSRF and abuse, and prove 14 security invariants with neural-verify."
+  pathname="/security"
+  eyebrow="Security Model"
+  tone="security"
+  headline="Verifiable security boundaries for Angular SSR"
+  lede="Every security rule in Neural Angular is backed by an automated check and an executable test. Secrets are redacting runtime objects, API routes are hardened by default, and neural-verify proves your compiled app leaks nothing using fake canary secrets."
+  packageName={`${ecosystemMeta.ssr.name}/server`}
+  packageVersion={ecosystemMeta.ssr.version}
+  installCommand={`pnpm add ${ecosystemMeta.ssr.name} ${ecosystemMeta.adapters.name}`}
+  toc={toc}
+  prev={{ href: '/ssr', label: 'SSR Core & Routing', eyebrow: 'Previous guide' }}
+  next={{ href: '/vercel', label: 'Vercel Deployment', eyebrow: 'Next guide' }}
+>
+  <div slot="hero-visual" style="width: 100%; display: flex;">
+    <CanaryMatrixVisual label="SECURITY CORE · CANARY BOUNDARY PROOF" />
+  </div>
+  <section class="doc-section" id="server-secrets">
+    <h2>Server-Only Secrets (<code>defineNeuralServerEnv</code>)</h2>
+    <p>
+      Read application credentials through <code>@neuralangular/angular-ssr/server</code>. The entry point has zero
+      static Angular imports (so it also loads in plain Node scripts), refuses to execute in a browser runtime, and
+      embeds a server-only marker that <code>neural-secret-scan</code> rejects in browser output.
+    </p>
+    <CodeBlock title="src/server-env.ts" lang="typescript" code={serverEnvCode} />
+    <ul class="doc-list">
+      <li><strong>Fail closed at startup</strong>: missing or malformed env variables throw one <code>NeuralServerEnvError</code> listing every problem by variable name, never by value.</li>
+      <li><strong>Automatic redaction</strong>: <code>NeuralSecret</code> stores its value in a private <code>WeakMap</code>; <code>toString</code>, <code>toJSON</code>, template literals, and <code>util.inspect</code> always emit <code>[redacted]</code>.</li>
+      <li><strong>Explicit public prefix</strong>: browser-safe variables use <code>NEURAL_PUBLIC_</code>; secrets are forbidden from using that prefix.</li>
+    </ul>
+  </section>
+
+  <section class="doc-section" id="api-routes">
+    <h2>Hardened API Routes (<code>defineNeuralApiRoute</code>)</h2>
+    <p>
+      Declare JSON endpoints with safe production defaults and mount them via <code>toNeuralNodeHandler</code> in
+      Express or plain Node—or invoke <code>route.fetch(request)</code> directly on Web Fetch runtimes.
+    </p>
+    <CodeBlock title="Hardened AI or backend endpoint" lang="typescript" code={apiRouteCode} />
+
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Default</th>
+            <th>Enforced Behavior</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Methods &amp; CORS</td>
+            <td>Only declared methods succeed; others (including <code>OPTIONS</code>) get <code>405</code> with no CORS headers.</td>
+          </tr>
+          <tr>
+            <td>Origin / CSRF</td>
+            <td><code>POST</code>, <code>PUT</code>, <code>PATCH</code>, and <code>DELETE</code> from foreign origins or cross-site <code>Sec-Fetch-Site</code> get <code>403</code>.</td>
+          </tr>
+          <tr>
+            <td>JSON &amp; Size Limits</td>
+            <td><code>application/json</code> only (<code>415</code>), 100 KB default or <code>body.maxBytes</code> (<code>413</code>, even for chunked streams without <code>Content-Length</code>), validated by <code>body.parse</code> (<code>400</code>).</td>
+          </tr>
+          <tr>
+            <td>Timeouts</td>
+            <td>60 s default or <code>timeoutMs</code> aborts <code>signal</code>, returns <code>504</code>, and terminates stalled streams. Client disconnect also aborts <code>signal</code>.</td>
+          </tr>
+          <tr>
+            <td>Caching &amp; Sniffing</td>
+            <td>Emits <code>Cache-Control: private, no-store</code> and <code>X-Content-Type-Options: nosniff</code> unless overridden.</td>
+          </tr>
+          <tr>
+            <td>Error Redaction</td>
+            <td><code>NeuralApiError</code> sends structured client errors; unexpected errors become a generic <code>500</code> with request ID while server logs pass through <code>redactNeuralSecrets</code>.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="rate-limiting">
+    <h2>Distributed Atomic Rate Limiting</h2>
+    <p>
+      The built-in in-memory store limits per instance. For Vercel Functions and multi-instance deployments, plug in
+      <code>createNeuralUpstashRateLimitStore</code> (REST-based, no SDK required) or
+      <code>createNeuralRedisRateLimitStore</code>. Both execute a single atomic Lua script and hash keys with SHA-256
+      so Redis never stores raw client IP addresses.
+    </p>
+    <CodeBlock title="Shared Redis / Upstash rate-limit store" lang="typescript" code={rateLimitCode} />
+  </section>
+
+  <section class="doc-section" id="secret-scan">
+    <h2>Pre-Publish Static Secret Scanning</h2>
+    <p>
+      <code>neural-vercel-build</code> automatically scans <code>browser/</code> before writing
+      <code>.vercel/output/static</code>—and you can run <code>neural-secret-scan</code> on any host. It rejects raw,
+      base64, base64url, URL-encoded, and JSON-escaped secret values, known credential formats (<code>sk-…</code>,
+      AWS, GitHub, Stripe live, Slack, PEM keys), server-only module markers, and stray <code>.env</code> or key files.
+    </p>
+    <CodeBlock title="CLI verification commands" lang="bash" code={cliCommandsCode} />
+  </section>
+
+  <section class="doc-section" id="neural-verify">
+    <h2>Canary Verification (<code>neural-verify</code>)</h2>
+    <p>
+      <code>neural-verify</code> proves end-to-end invariants against your compiled app without ever touching your real
+      production secrets:
+    </p>
+    <ol class="doc-list">
+      <li><strong>Startup discovery</strong>: starts the server with no secrets and <code>NEURAL_VERIFY_SCHEMA</code> enabled to learn declared secret names/formats and confirm the server refuses to start without required secrets.</li>
+      <li><strong>Canary synthesis</strong>: generates realistic fake canaries matching each variable's <code>minLength</code> and <code>pattern</code> (preserving prefixes like <code>sk-</code>).</li>
+      <li><strong>Active probing</strong>: boots the server with canaries, crawls Angular manifest routes and same-origin links, probes pages with <code>Cookie</code>, <code>Authorization</code>, and foreign <code>Host</code>/<code>X-Forwarded-Host</code>, and tests every configured API endpoint with cross-site origins, 2 MB bodies, invalid JSON, and wrong methods.</li>
+      <li><strong>Multi-encoding leak search</strong>: scans <code>browser/</code>, every response body and header, and server stdout/stderr for raw, URL-encoded, JSON-escaped, base64/base64url at every alignment, and any 12-character slice of every canary.</li>
+    </ol>
+    <CodeBlock title="neural.verify.json" lang="json" code={verifyConfigCode} />
+  </section>
+
+  <section class="doc-section" id="threat-matrix">
+    <h2>14 Threats Covered (T1–T14)</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Check</th>
+            <th>Fails When</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><code>leak.static</code></td><td><code>browser/</code> contains a canary, real secret, credential format, server-only marker, or <code>.env</code>/key file.</td></tr>
+          <tr><td><code>leak.html</code> / <code>leak.api</code></td><td>Any rendered HTML page, API body, or response header contains a canary (raw, encoded, or 12-char substring).</td></tr>
+          <tr><td><code>leak.logs</code></td><td>Server <code>stdout</code> or <code>stderr</code> logs a canary even on uncaught provider errors.</td></tr>
+          <tr><td><code>leak.stack</code></td><td>A response leaks a stack trace or server filesystem path.</td></tr>
+          <tr><td><code>config.startup</code></td><td>The server starts and answers traffic when required secrets are missing.</td></tr>
+          <tr><td><code>cache.private</code></td><td>A route declared <code>private</code> or <code>no-store</code> in Angular's manifest omits those directives.</td></tr>
+          <tr><td><code>cache.cookie</code> / <code>cache.reflection</code></td><td>A publicly cacheable response sets a cookie or reflects request <code>Cookie</code> / <code>Authorization</code>.</td></tr>
+          <tr><td><code>host.poisoning</code></td><td>A foreign <code>Host</code> or <code>X-Forwarded-Host</code> is accepted below 400 and reflected in body or <code>Location</code>.</td></tr>
+          <tr><td><code>api.origin</code> / <code>api.cache</code> / <code>api.body-limit</code></td><td>An API route accepts cross-site unsafe requests, emits public caching unexpectedly, or accepts a 2 MB body.</td></tr>
+          <tr><td><code>api.rate-limit</code> &amp; <code>headers.*</code></td><td>Warnings (fail with <code>--strict</code>) for missing <code>RateLimit</code> headers, missing <code>nosniff</code>, or exposed <code>X-Powered-By</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="niche-comparison">
+    <h2>Why Not Just a Next.js Clone?</h2>
+    <p>
+      Neural Angular targets a concrete engineering niche: Angular teams deploying real SSR and AI apps who want
+      build-artifact + runtime proof rather than import-graph conventions alone.
+    </p>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Protection</th>
+            <th>Typical Meta-Framework Baseline</th>
+            <th>Neural Angular</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Server-only enforcement</td>
+            <td>Import-graph marker only</td>
+            <td>Runtime browser throw + compiled <code>browser/</code> static scan</td>
+          </tr>
+          <tr>
+            <td>Secret tainting &amp; redaction</td>
+            <td>Experimental opt-in APIs</td>
+            <td><code>NeuralSecret</code> WeakMap redaction + multi-encoding artifact &amp; canary scan</td>
+          </tr>
+          <tr>
+            <td>Startup env validation</td>
+            <td>External third-party library</td>
+            <td>Built-in <code>defineNeuralServerEnv</code></td>
+          </tr>
+          <tr>
+            <td>API route hardening</td>
+            <td>Manual origin, body-limit, and rate-limit wiring</td>
+            <td>Built into <code>defineNeuralApiRoute</code> (Origin/Sec-Fetch-Site, streaming 413, timeout 504, Upstash/Redis)</td>
+          </tr>
+          <tr>
+            <td>Release verification</td>
+            <td>Custom ad-hoc scripts</td>
+            <td>Single CLI command: <code>neural-verify dist/my-app --strict</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</DocPageLayout>

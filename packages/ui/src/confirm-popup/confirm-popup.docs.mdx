@@ -1,0 +1,74 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+import * as ConfirmPopupStories from './confirm-popup.stories';
+
+<Meta of={ConfirmPopupStories} />
+
+# ConfirmPopup
+
+**NConfirmPopup** anchors a lightweight confirmation prompt directly to its triggering button via Angular CDK `FlexibleConnectedPositionStrategy`, preventing full-page modal interruption for inline actions.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="confirm-popup-doc-tabs" id="confirm-popup-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="confirm-popup-doc-tabs" id="confirm-popup-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="confirm-popup-doc-tabs" id="confirm-popup-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="confirm-popup-doc-tabs" id="confirm-popup-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="ConfirmPopup documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="confirm-popup-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="confirm-popup-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="confirm-popup-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="confirm-popup-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Anchored Inline Confirmation
+
+Pass `target: event.currentTarget` to `NConfirmationService.confirm(...)` or invoke `#cp.confirm($event, ...)` directly.
+
+```ts
+import { NConfirmPopup, NConfirmationService } from '@neuralangular/angular-ui';
+```
+
+<Canvas of={ConfirmPopupStories.Basic} layout="centered" sourceState="shown" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+<ArgTypes of={ConfirmPopupStories.Playground} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr><th>Token</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>--n-overlay-panel-bg</code></td><td>Popup container surface background.</td></tr>
+      <tr><td><code>--n-overlay-panel-border</code></td><td>Popup border color.</td></tr>
+      <tr><td><code>--n-overlay-panel-shadow</code></td><td>Floating elevation shadow.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+<Canvas of={ConfirmPopupStories.Playground} layout="centered" sourceState="hidden" />
+<Controls of={ConfirmPopupStories.Playground} />
+
+  </section>
+</div>

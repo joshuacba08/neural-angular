@@ -1,6 +1,27 @@
 # Neural Angular Site
 
-Small Astro landing page for the published `@neuralangular/angular-ui` package.
+Astro documentation and landing site for the Neural Angular ecosystem (`@neuralangular/angular-ssr`, `@neuralangular/angular-adapters`, and `@neuralangular/angular-ui`).
+
+## Pages
+
+- `/` — Material Design 3 inspired ecosystem landing with persistent left Navigation Rail, quick search (`Ctrl+K`), animated hero capture stage, "What's new" media strip, animated architecture beam, kinetic screenshot showcase with lightbox, and `neural-verify` spotlight.
+- `/get-started` — Onboarding hub with adoption tracks, Angular 21/22 compatibility matrix, and strict package boundaries.
+- `/ssr` — `@neuralangular/angular-ssr` guide (hydration, Transfer Cache safety, typed server routes, cache presets, multi-domain `Accept-Language` negotiation, request context DI, testing).
+- `/security` — Server-only secrets (`defineNeuralServerEnv`, `NeuralSecret`), hardened API routes (`defineNeuralApiRoute`), Upstash/Redis rate limiting, `neural-secret-scan`, `neural-verify` canary testing, and the T1–T14 threat matrix.
+- `/vercel` — `@neuralangular/angular-adapters` guide (Build Output API v3, Node 22/24/26 Functions, multi-domain localized CDN caching, automatic CDN header promotion, CLI & programmatic APIs).
+- `/ui` — `@neuralangular/angular-ui` guide (setup, Reactive Forms across 27 controls, interactive sandbox, public `--n-*` design tokens, and deep links to Storybook).
+- `/tutorials` — Interactive Core Playground (live SSR/CDN multi-domain simulator, `neural-verify` security threat lab, live `--n-*` token studio) and 3 step-by-step production tutorials.
+- `/components` & `/components/[slug]` — Material Design 3 style catalog covering 20 flagship `@neuralangular/angular-ui` components with live embedded Angular 22 Storybook previews (`iframe.html`), 4-tab documentation (*Overview*, *Specs*, *Guidelines*, *Accessibility*), and keyboard/ARIA specs.
+
+### Live Angular previews locally
+
+To preview local Storybook edits live inside `/components/[slug]`, run Storybook and point `PUBLIC_STORYBOOK_URL` at it:
+
+```sh
+pnpm storybook
+# in another terminal:
+PUBLIC_STORYBOOK_URL=http://localhost:4400 pnpm site:dev
+```
 
 ## Local commands
 
@@ -13,24 +34,11 @@ pnpm nx run site:build
 pnpm nx run site:typecheck
 ```
 
-## Why this app exists
-
-The site is intentionally small and focused:
-
-- main landing page for `neuralangular.oroyajs.com`
-- direct link to the published npm package
-- direct link to the static Storybook deployment
-- clear routing into GitHub source
-
-Storybook remains the deep documentation surface. The Astro site stays fast,
-content-first, and SEO-friendly.
-
 ## Vercel setup
 
-Recommended setup: use two Vercel projects pointed at the same repository, each
-with its own root directory.
+Recommended setup: use two Vercel projects pointed at the same repository, each with its own root directory.
 
-### 1. Main Astro site
+### 1. Main Astro ecosystem & docs site
 
 - Project domain: `neuralangular.oroyajs.com`
 - Framework preset: `Astro`
@@ -45,15 +53,14 @@ Optional environment variables:
 - `PUBLIC_SITE_URL`
 - `PUBLIC_STORYBOOK_URL`
 - `PUBLIC_NPM_PACKAGE_URL`
+- `PUBLIC_NPM_SSR_URL`
+- `PUBLIC_NPM_ADAPTERS_URL`
 - `PUBLIC_GITHUB_URL`
 
-### 2. Static Storybook
+### 2. Static UI Storybook
 
 - Project domain: `docs.neuralangular.oroyajs.com`
 - Root directory: repository root
 - Install command: `pnpm install --frozen-lockfile`
 - Build command: `pnpm nx run @neural/angular-ui:build-storybook`
 - Output directory: `dist/storybook/@neural/angular-ui`
-
-This keeps the marketing site and the component docs independently cacheable and
-easier to evolve.

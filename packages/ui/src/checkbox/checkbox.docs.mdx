@@ -1,0 +1,123 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as CheckboxStories from './checkbox.stories';
+
+<Meta of={CheckboxStories} />
+
+# Checkbox
+
+`NCheckbox` is a standalone Angular component backed by a native `<input type="checkbox">`. Introduced in `v0.2.0`, it supports both standalone signal bindings and Angular Reactive / Template-driven Forms via `ControlValueAccessor`.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="checkbox-doc-tabs" id="checkbox-doc-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="checkbox-doc-tabs" id="checkbox-doc-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="checkbox-doc-tabs" id="checkbox-doc-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="checkbox-doc-tabs" id="checkbox-doc-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="Checkbox documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="checkbox-doc-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="checkbox-doc-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="checkbox-doc-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="checkbox-doc-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NCheckbox } from '@neuralangular/angular-ui';
+```
+
+> **v0.2.x** — Import from the root entry `@neuralangular/angular-ui`.
+
+### Basic
+
+`label` is required for accessible naming. Use `[checked]` and `(checkedChange)` for standalone bindings.
+
+<Canvas of={CheckboxStories.Basic} layout="centered" sourceState="shown" />
+
+### States
+
+Disabled states suppress changes and preserve clear keyboard focus indicators on active controls.
+
+<Canvas of={CheckboxStories.States} layout="centered" sourceState="hidden" />
+
+### Reactive Forms
+
+Bind directly with `[formControl]`, `formControlName`, or `[(ngModel)]`. Calling `control.disable()` updates the native checkbox automatically.
+
+<Canvas of={CheckboxStories.ReactiveForm} layout="centered" sourceState="shown" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Defines the inputs and outputs of `NCheckbox`.
+
+<ArgTypes of={CheckboxStories} sort="requiredFirst" />
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Member</th>
+        <th>Type</th>
+        <th>Default</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>label</code></td><td><code>string</code> (required)</td><td>—</td><td>Visible label associated with the native checkbox.</td></tr>
+      <tr><td><code>checked</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Checked state for standalone usage.</td></tr>
+      <tr><td><code>disabled</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Disables user interaction (also respected from Angular Forms).</td></tr>
+      <tr><td><code>checkedChange</code></td><td><code>OutputEmitterRef&lt;boolean&gt;</code></td><td>—</td><td>Emits the updated boolean state on user toggle.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+### CSS Classes
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Class</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>.n-checkbox</code></td><td>Root label container.</td></tr>
+      <tr><td><code>.n-checkbox__input</code></td><td>Native checkbox input element.</td></tr>
+      <tr><td><code>.n-checkbox--disabled</code></td><td>Applied when disabled via input or Angular Forms.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+### Design Tokens
+
+Consumes `--n-color-primary`, `--n-text-1`, `--n-text-2`, `--n-font-size-14`, and `--n-space-2`.
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+Interact with `NCheckbox` controls below.
+
+<Canvas of={CheckboxStories.Playground} layout="centered" sourceState="hidden" />
+<Controls of={CheckboxStories.Playground} />
+
+  </section>
+</div>

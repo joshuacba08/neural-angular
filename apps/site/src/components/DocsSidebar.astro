@@ -1,0 +1,50 @@
+---
+import { docsSidebarGroups } from '../data/site';
+
+interface Props {
+  activePath: string;
+}
+
+const { activePath } = Astro.props;
+
+function isExactRoute(href: string): boolean {
+  if (href.includes('#')) return false;
+  return activePath === href || activePath === `${href}/`;
+}
+---
+
+<aside class="ngd-sidebar" id="ngd-sidebar" aria-label="Documentation navigation">
+  <div class="ngd-sidebar-inner">
+    {docsSidebarGroups.map((group) => (
+      <div class="ngd-group">
+        <div class="ngd-group-title">{group.title}</div>
+        <ul class="ngd-group-list">
+          {group.items.map((item) => {
+            const active = isExactRoute(item.href);
+            return (
+              <li>
+                <a
+                  class={`ngd-tree-link ${active ? 'is-active' : ''}`}
+                  href={item.href}
+                  target={item.external ? '_blank' : undefined}
+                  rel={item.external ? 'noreferrer' : undefined}
+                  aria-current={active ? 'page' : undefined}
+                >
+                  <span class="ngd-tree-label">{item.label}</span>
+                  {item.badge && (
+                    <span class={`ngd-badge tone-${item.badgeTone ?? 'updated'}`}>
+                      {item.badge}
+                    </span>
+                  )}
+                  {item.external && (
+                    <i data-lucide="arrow-up-right" style="width: 13px; height: 13px; opacity: 0.55; margin-left: auto;"></i>
+                  )}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    ))}
+  </div>
+</aside>

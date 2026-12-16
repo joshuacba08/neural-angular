@@ -1,12 +1,34 @@
-import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
-import { Component, TemplateRef, inject } from '@angular/core';
+import { isPlatformBrowser, NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
+import {
+  booleanAttribute,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  model,
+  OnDestroy,
+  output,
+  PLATFORM_ID,
+  TemplateRef,
+  viewChild,
+  ViewContainerRef,
+} from '@angular/core';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
-import type { ComponentType } from '@angular/cdk/portal';
+import { Overlay, type OverlayRef } from '@angular/cdk/overlay';
+import { TemplatePortal, type ComponentType } from '@angular/cdk/portal';
+import { Subscription } from 'rxjs';
 
 import { NIcon } from '../icon/icon.component.js';
+import {
+  disposeOverlayWithAnimation,
+  N_OVERLAY_EXIT_DRAWER_MS,
+  normalizePanelClass,
+} from '../overlay/overlay-utils.js';
 import type { NOverlayContentContext } from '../overlay/overlay.types.js';
 import { NDrawerRef } from './drawer-ref.js';
 import { N_DRAWER_CONTAINER_DATA } from './drawer.tokens.js';
+import type { NDrawerPosition, NDrawerSize } from './drawer.types.js';
 
 let nextDrawerId = 0;
 
@@ -15,71 +37,90 @@ let nextDrawerId = 0;
   standalone: true,
   imports: [CdkTrapFocus, NgComponentOutlet, NgTemplateOutlet, NIcon],
   template: `
-    <aside
-      class="n-drawer"
-      [class.n-drawer--left]="data.config.position === 'left'"
-      [class.n-drawer--top]="data.config.position === 'top'"
-      [class.n-drawer--bottom]="data.config.position === 'bottom'"
-      [class.n-drawer--sm]="data.config.size === 'sm'"
-      [class.n-drawer--lg]="data.config.size === 'lg'"
-      [class.n-drawer--xl]="data.config.size === 'xl'"
-      role="dialog"
-      aria-modal="true"
-      [attr.aria-labelledby]="data.config.title ? titleId : null"
-      [attr.aria-describedby]="data.config.description ? descriptionId : null"
-      cdkTrapFocus
-      [cdkTrapFocusAutoCapture]="true"
-    >
-      @if (data.config.title || data.config.description || data.config.showCloseButton) {
-        <header class="n-drawer__header">
-          <div>
-            @if (data.config.title) {
-              <h2 [id]="titleId">{{ data.config.title }}</h2>
-            }
-            @if (data.config.description) {
-              <p [id]="descriptionId">{{ data.config.description }}</p>
-            }
-          </div>
+    @if (isServiceMode) {
+      <ng-container [ngTemplateOutlet]="drawerSurface" />
+    } @else {
+      <ng-template #declarativePortal>
+        <ng-container [ngTemplateOutlet]="drawerSurface" />
+      </ng-template>
+    }
 
-          @if (data.config.showCloseButton) {
-            <button
-              type="button"
-              class="n-drawer__close"
-              aria-label="Close drawer"
-              (click)="drawerRef.close()"
-            >
-              <n-icon name="x" size="sm" />
-            </button>
-          }
-        </header>
-      }
+    <ng-template #drawerSurface>
+      <aside
+        class="n-drawer"
+        [class.n-drawer--left]="resolvedPosition() === 'left'"
+        [class.n-drawer--top]="resolvedPosition() === 'top'"
+        [class.n-drawer--bottom]="resolvedPosition() === 'bottom'"
+        [class.n-drawer--full]="resolvedPosition() === 'full'"
+        [class.n-drawer--sm]="resolvedSize() === 'sm'"
+        [class.n-drawer--lg]="resolvedSize() === 'lg'"
+        [class.n-drawer--xl]="resolvedSize() === 'xl'"
+        role="dialog"
+        [attr.aria-modal]="resolvedModal() ? 'true' : null"
+        [attr.aria-labelledby]="resolvedHeader() ? titleId : null"
+        [attr.aria-describedby]="resolvedDescription() ? descriptionId : null"
+        cdkTrapFocus
+        [cdkTrapFocusAutoCapture]="resolvedModal()"
+      >
+        @if (resolvedHeader() || resolvedDescription() || resolvedClosable()) {
+          <header class="n-drawer__header">
+            <div class="n-drawer__heading">
+              <ng-content select="[nDrawerHeader]" />
+              @if (resolvedHeader()) {
+                <h2 [id]="titleId">{{ resolvedHeader() }}</h2>
+              }
+              @if (resolvedDescription()) {
+                <p [id]="descriptionId">{{ resolvedDescription() }}</p>
+              }
+            </div>
 
-      <div class="n-drawer__content">
-        @if (templateContent) {
-          <ng-container
-            [ngTemplateOutlet]="templateContent"
-            [ngTemplateOutletContext]="contentContext"
-          />
-        } @else if (componentContent) {
-          <ng-container [ngComponentOutlet]="componentContent" />
+            @if (resolvedClosable()) {
+              <button
+                type="button"
+                class="n-drawer__close"
+                aria-label="Close drawer"
+                (click)="requestClose()"
+              >
+                <n-icon name="x" size="sm" />
+              </button>
+            }
+          </header>
         }
-      </div>
-    </aside>
+
+        <div class="n-drawer__content">
+          @if (isServiceMode) {
+            @if (templateContent) {
+              <ng-container
+                [ngTemplateOutlet]="templateContent"
+                [ngTemplateOutletContext]="contentContext"
+              />
+            } @else if (componentContent) {
+              <ng-container [ngComponentOutlet]="componentContent" />
+            }
+          } @else {
+            <ng-content />
+          }
+        </div>
+
+        @if (!isServiceMode) {
+          <div class="n-drawer__footer-slot">
+            <ng-content select="[nDrawerFooter]" />
+          </div>
+        }
+      </aside>
+    </ng-template>
   `,
   styles: [
     `
       :host {
-        display: block;
-        width: var(--n-drawer-width-md);
-        max-width: calc(100vw - 24px);
-        height: 100vh;
+        display: contents;
       }
 
       .n-drawer {
         display: grid;
-        grid-template-rows: auto minmax(0, 1fr);
-        width: 100%;
-        height: 100%;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        width: min(calc(100vw - 24px), var(--n-drawer-width-md));
+        height: 100vh;
         overflow: hidden;
         border-left: 1px solid var(--n-overlay-panel-border);
         background: var(--n-overlay-panel-bg);
@@ -92,31 +133,49 @@ let nextDrawerId = 0;
         border-left: 0;
       }
 
-      .n-drawer--top,
+      .n-drawer--top {
+        width: 100vw;
+        height: min(72vh, var(--n-drawer-width-lg));
+        border-left: 0;
+        border-bottom: 1px solid var(--n-overlay-panel-border);
+      }
+
       .n-drawer--bottom {
         width: 100vw;
         height: min(72vh, var(--n-drawer-width-lg));
         border-left: 0;
+        border-top: 1px solid var(--n-overlay-panel-border);
       }
 
-      .n-drawer--sm {
-        width: var(--n-drawer-width-sm);
+      .n-drawer--full {
+        width: 100vw;
+        height: 100vh;
+        border: 0;
       }
 
-      .n-drawer--lg {
-        width: var(--n-drawer-width-lg);
+      .n-drawer--sm:not(.n-drawer--top):not(.n-drawer--bottom):not(.n-drawer--full) {
+        width: min(calc(100vw - 24px), var(--n-drawer-width-sm));
       }
 
-      .n-drawer--xl {
-        width: var(--n-drawer-width-xl);
+      .n-drawer--lg:not(.n-drawer--top):not(.n-drawer--bottom):not(.n-drawer--full) {
+        width: min(calc(100vw - 24px), var(--n-drawer-width-lg));
+      }
+
+      .n-drawer--xl:not(.n-drawer--top):not(.n-drawer--bottom):not(.n-drawer--full) {
+        width: min(calc(100vw - 24px), var(--n-drawer-width-xl));
       }
 
       .n-drawer__header {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
         gap: var(--n-space-4);
+        align-items: start;
         padding: var(--n-space-5);
         border-bottom: 1px solid var(--n-border-1);
+      }
+
+      .n-drawer__heading {
+        min-width: 0;
       }
 
       .n-drawer__header h2,
@@ -127,6 +186,7 @@ let nextDrawerId = 0;
       .n-drawer__header h2 {
         font-family: var(--n-font-display);
         font-size: var(--n-font-size-20);
+        font-weight: var(--n-font-weight-semibold);
       }
 
       .n-drawer__header p {
@@ -147,6 +207,16 @@ let nextDrawerId = 0;
         background: transparent;
         color: var(--n-text-2);
         cursor: pointer;
+        transition:
+          border-color var(--n-transition-fast),
+          color var(--n-transition-fast);
+      }
+
+      .n-drawer__close:hover,
+      .n-drawer__close:focus-visible {
+        border-color: var(--n-border-2);
+        color: var(--n-text-1);
+        outline: none;
       }
 
       .n-drawer__content {
@@ -154,21 +224,217 @@ let nextDrawerId = 0;
         overflow: auto;
         padding: var(--n-space-5);
       }
+
+      .n-drawer__footer-slot:empty {
+        display: none;
+      }
+
+      .n-drawer__footer-slot {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: var(--n-space-2);
+        padding: var(--n-space-4) var(--n-space-5);
+        border-top: 1px solid var(--n-border-1);
+        background: color-mix(in srgb, var(--n-surface-1) 60%, transparent);
+      }
     `,
   ],
 })
-export class NDrawerComponent {
-  readonly data = inject(N_DRAWER_CONTAINER_DATA);
-  readonly drawerRef = inject(NDrawerRef);
+export class NDrawerComponent implements OnDestroy {
+  readonly visible = model(false);
+  readonly header = input<string | undefined>(undefined);
+  readonly title = input<string | undefined>(undefined);
+  readonly description = input<string | undefined>(undefined);
+  readonly position = input<NDrawerPosition>('right');
+  readonly size = input<NDrawerSize>('md');
+  readonly modal = input(true, { transform: booleanAttribute });
+  readonly closable = input(true, { transform: booleanAttribute });
+  readonly dismissableMask = input(true, { transform: booleanAttribute });
+  readonly closeOnEscape = input(true, { transform: booleanAttribute });
+  readonly panelClass = input<string | string[] | undefined>(undefined);
+
+  readonly show = output<void>();
+  readonly hide = output<void>();
+
+  readonly data = inject(N_DRAWER_CONTAINER_DATA, { optional: true });
+  readonly drawerRef = inject(NDrawerRef, { optional: true });
+  readonly isServiceMode = Boolean(this.data);
+
   readonly titleId = `n-drawer-title-${++nextDrawerId}`;
-  readonly descriptionId = `n-drawer-description-${nextDrawerId}`;
+  readonly descriptionId = `n-drawer-description-${++nextDrawerId}`;
   readonly templateContent =
-    this.data.content instanceof TemplateRef ? this.data.content : null;
+    this.data && this.data.content instanceof TemplateRef ? this.data.content : null;
   readonly componentContent =
-    this.data.content instanceof TemplateRef ? null : (this.data.content as ComponentType<unknown>);
-  readonly contentContext: NOverlayContentContext<unknown, NDrawerRef> = {
-    $implicit: this.data.config.data,
-    data: this.data.config.data,
-    ref: this.drawerRef,
-  };
+    this.data && !(this.data.content instanceof TemplateRef)
+      ? (this.data.content as ComponentType<unknown>)
+      : null;
+  readonly contentContext: NOverlayContentContext<unknown, NDrawerRef> | null =
+    this.data && this.drawerRef
+      ? {
+          $implicit: this.data.config.data,
+          data: this.data.config.data,
+          ref: this.drawerRef,
+        }
+      : null;
+
+  readonly resolvedHeader = computed(
+    () => this.data?.config.header ?? this.data?.config.title ?? this.header() ?? this.title(),
+  );
+  readonly resolvedDescription = computed(
+    () => this.data?.config.description ?? this.description(),
+  );
+  readonly resolvedPosition = computed<NDrawerPosition>(
+    () => this.data?.config.position ?? this.position(),
+  );
+  readonly resolvedSize = computed<NDrawerSize>(
+    () => this.data?.config.size ?? this.size(),
+  );
+  readonly resolvedModal = computed(() => this.data?.config.modal ?? this.modal());
+  readonly resolvedClosable = computed(
+    () => this.data?.config.showCloseButton ?? this.closable(),
+  );
+
+  private readonly declarativePortal = viewChild<TemplateRef<unknown>>('declarativePortal');
+  private readonly overlay = inject(Overlay);
+  private readonly viewContainerRef = inject(ViewContainerRef);
+  private readonly platformId = inject(PLATFORM_ID);
+  private overlayRef: OverlayRef | undefined;
+  private exitingOverlayRef: OverlayRef | undefined;
+  private overlaySubs = new Subscription();
+  private exitSub = new Subscription();
+
+  constructor() {
+    effect(() => {
+      if (this.isServiceMode) {
+        return;
+      }
+
+      const isVisible = this.visible();
+      const tpl = this.declarativePortal();
+      if (!isPlatformBrowser(this.platformId) || !tpl) {
+        return;
+      }
+
+      if (isVisible) {
+        this.attachDeclarativeOverlay(tpl);
+      } else {
+        this.detachDeclarativeOverlay();
+      }
+    });
+  }
+
+  requestClose(): void {
+    if (this.isServiceMode) {
+      this.drawerRef?.close();
+      return;
+    }
+
+    this.visible.set(false);
+  }
+
+  ngOnDestroy(): void {
+    this.flushExitingOverlay();
+    this.detachDeclarativeOverlay(false, false);
+  }
+
+  private attachDeclarativeOverlay(template: TemplateRef<unknown>): void {
+    if (this.overlayRef?.hasAttached()) {
+      return;
+    }
+
+    this.flushExitingOverlay();
+    this.overlaySubs.unsubscribe();
+    this.overlaySubs = new Subscription();
+
+    const isModal = this.modal();
+    this.overlayRef = this.overlay.create({
+      hasBackdrop: isModal,
+      backdropClass: 'n-overlay-backdrop',
+      panelClass: normalizePanelClass('n-drawer-overlay-panel', this.panelClass()),
+      positionStrategy: this.createPositionStrategy(this.position()),
+      scrollStrategy: isModal
+        ? this.overlay.scrollStrategies.block()
+        : this.overlay.scrollStrategies.noop(),
+      disposeOnNavigation: true,
+    });
+
+    this.overlayRef.attach(new TemplatePortal(template, this.viewContainerRef));
+    this.show.emit();
+
+    if (isModal && this.dismissableMask()) {
+      this.overlaySubs.add(
+        this.overlayRef.backdropClick().subscribe(() => this.requestClose()),
+      );
+    }
+
+    if (this.closeOnEscape()) {
+      this.overlaySubs.add(
+        this.overlayRef.keydownEvents().subscribe((event) => {
+          if (event.key === 'Escape') {
+            this.requestClose();
+          }
+        }),
+      );
+    }
+  }
+
+  private detachDeclarativeOverlay(emitHide = true, animate = true): void {
+    const activeRef = this.overlayRef;
+    this.overlayRef = undefined;
+    this.overlaySubs.unsubscribe();
+    this.overlaySubs = new Subscription();
+
+    if (activeRef) {
+      if (animate) {
+        this.flushExitingOverlay();
+        this.exitingOverlayRef = activeRef;
+        this.exitSub = disposeOverlayWithAnimation(
+          activeRef,
+          N_OVERLAY_EXIT_DRAWER_MS,
+          () => {
+            if (this.exitingOverlayRef === activeRef) {
+              this.exitingOverlayRef = undefined;
+            }
+          },
+        );
+      } else {
+        activeRef.dispose();
+      }
+      if (emitHide) {
+        this.hide.emit();
+      }
+    }
+  }
+
+  private flushExitingOverlay(): void {
+    this.exitSub.unsubscribe();
+    this.exitSub = new Subscription();
+    this.exitingOverlayRef?.dispose();
+    this.exitingOverlayRef = undefined;
+  }
+
+  private createPositionStrategy(position: NDrawerPosition) {
+    const strategy = this.overlay.position().global();
+
+    if (position === 'left') {
+      return strategy.left('0').top('0').bottom('0');
+    }
+
+    if (position === 'top') {
+      return strategy.top('0').left('0').right('0');
+    }
+
+    if (position === 'bottom') {
+      return strategy.bottom('0').left('0').right('0');
+    }
+
+    if (position === 'full') {
+      return strategy.top('0').bottom('0').left('0').right('0');
+    }
+
+    return strategy.right('0').top('0').bottom('0');
+  }
 }
+
+export { NDrawerComponent as NDrawer };

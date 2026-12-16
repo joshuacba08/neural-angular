@@ -1,0 +1,43 @@
+---
+interface Props {
+  code: string;
+  lang?: string;
+  title?: string;
+}
+
+const { code, lang = 'typescript', title } = Astro.props;
+const trimmed = code.trim();
+---
+
+<div class="doc-code-card">
+  {title && (
+    <div class="doc-code-header">
+      <span class="doc-code-title">{title}</span>
+      <div style="display: flex; align-items: center; gap: 0.75rem;">
+        <span class="doc-code-lang">{lang}</span>
+        <button
+          type="button"
+          class="copy-code-btn"
+          style="position: static; padding: 0.2rem 0.55rem;"
+          data-copy-text={trimmed}
+          aria-label={`Copy ${title} snippet`}
+        >
+          Copy
+        </button>
+      </div>
+    </div>
+  )}
+  <div class="doc-code-body">
+    <pre><code class={`language-${lang}`}>{trimmed}</code></pre>
+    {!title && (
+      <button
+        type="button"
+        class="copy-code-btn"
+        data-copy-text={trimmed}
+        aria-label={`Copy ${lang} snippet`}
+      >
+        Copy
+      </button>
+    )}
+  </div>
+</div>

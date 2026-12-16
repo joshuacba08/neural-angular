@@ -1,0 +1,141 @@
+---
+import DocPageLayout from '../../components/DocPageLayout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import { foundationsFlatItems } from '../../data/foundations';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc = [
+  { id: 'architecture', label: 'Foundation modules' },
+  { id: 'import-layers', label: 'CSS layer stack builder' },
+  { id: 'naming-contract', label: 'Public --n-* contract' },
+];
+---
+
+<DocPageLayout
+  title="Foundations — Neural Angular Design System"
+  description="Utility foundations for @neuralangular/angular-ui: color palette, dark/light theme, typography, spacing, border radius, elevation, glows, motion utilities, and public --n-* tokens."
+  pathname="/foundations"
+  sourcePath="foundations/index.astro"
+  sidebar="foundations"
+  sectionLabel="Foundations"
+  eyebrow="Overview"
+  headline="Design System Foundations"
+  lede="The non-component primitives powering @neuralangular/angular-ui: semantic colors, dark-first surfaces, typography, spacing, rounded geometry, elevation, glows, GPU motion utilities, and the public --n-* token contract."
+  packageName="@neuralangular/angular-ui"
+  packageVersion={ecosystemMeta.ui.version}
+  installCommand="pnpm add @neuralangular/angular-ui"
+  tip="Every foundation utility is framework-agnostic CSS backed by --n-* custom properties—use them with Angular components or plain semantic HTML."
+  toc={toc}
+  next={{ href: '/foundations/styling-modes', label: 'Styling Modes & Tailwind', eyebrow: 'Next foundation' }}
+>
+  <section class="doc-section" id="architecture">
+    <h2>Foundation modules</h2>
+    <p>
+      Explore each utility layer below. Every swatch, ruler, and specimen on these pages maps
+      directly to real CSS custom properties and utility classes shipped in
+      <code>@neuralangular/angular-ui/styles</code>.
+    </p>
+
+    <div class="fnd-grid">
+      {foundationsFlatItems.slice(1).map((item) => (
+        <a class="fnd-card" href={item.href}>
+          <div class="fnd-card-head">
+            <span class="fnd-card-icon">
+              <i data-lucide={item.icon} style="width:17px;height:17px;"></i>
+            </span>
+            {item.badge && (
+              <span class={`ngd-badge ${item.badgeTone === 'new' ? 'tone-new' : 'tone-updated'}`}>
+                {item.badge}
+              </span>
+            )}
+          </div>
+          <h3>{item.label}</h3>
+          <p>{item.description}</p>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section class="doc-section" id="import-layers">
+    <h2>CSS layer stack builder</h2>
+    <p>
+      Import the complete bundle via <code>@import '@neuralangular/angular-ui/styles';</code> or
+      compose individual foundation layers below to minimize CSS payload.
+    </p>
+
+    <div class="fnd-lab">
+      <div class="fnd-lab-controls">
+        <div class="fnd-ctrl-group" id="fnd-layer-toggles">
+          <span class="fnd-ctrl-label">Layers</span>
+          <button type="button" class="fnd-seg-btn is-active" data-layer="@neuralangular/angular-ui/styles/tokens">tokens</button>
+          <button type="button" class="fnd-seg-btn is-active" data-layer="@neuralangular/angular-ui/styles/dark">dark</button>
+          <button type="button" class="fnd-seg-btn" data-layer="@neuralangular/angular-ui/styles/light">light</button>
+          <button type="button" class="fnd-seg-btn is-active" data-layer="@neuralangular/angular-ui/styles/motion">motion</button>
+          <button type="button" class="fnd-seg-btn is-active" data-layer="@neuralangular/angular-ui/styles/utilities">utilities</button>
+          <button type="button" class="fnd-seg-btn" data-layer="@neuralangular/angular-ui/styles/fonts">fonts</button>
+          <button type="button" class="fnd-seg-btn is-active" data-layer="@neuralangular/angular-ui/styles/base">base</button>
+        </div>
+        <button type="button" class="ngd-install-copy" id="fnd-copy-layers">Copy CSS</button>
+      </div>
+
+      <pre class="fnd-stage-readout" id="fnd-layer-output" style="margin:0;white-space:pre-wrap;display:block;line-height:1.65;">@import '@neuralangular/angular-ui/styles/tokens';
+@import '@neuralangular/angular-ui/styles/dark';
+@import '@neuralangular/angular-ui/styles/motion';
+@import '@neuralangular/angular-ui/styles/utilities';
+@import '@neuralangular/angular-ui/styles/base';</pre>
+    </div>
+  </section>
+
+  <section class="doc-section" id="naming-contract">
+    <h2>Public <code>--n-*</code> contract</h2>
+    <p>
+      All public design tokens follow the <code>--n-&lt;group&gt;-&lt;role&gt;[-&lt;step&gt;]</code>
+      taxonomy across 12 groups (<code>color</code>, <code>surface</code>, <code>text</code>,
+      <code>border</code>, <code>gradient</code>, <code>spacing</code>, <code>radius</code>,
+      <code>typography</code>, <code>elevation</code>, <code>glow</code>, <code>motion</code>,
+      <code>zIndex</code>). Legacy <code>--nn-*</code> aliases remain supported via
+      <code>neural-compat.css</code>.
+    </p>
+
+    <CodeBlock
+      title="Global styles.css (recommended entry)"
+      lang="css"
+      code={`/* Imports tokens, dark/light hooks, motion, utilities, overlay & base in order */
+@import '@neuralangular/angular-ui/styles';
+
+/* Optional: load Plus Jakarta Sans + JetBrains Mono from Google Fonts */
+@import '@neuralangular/angular-ui/styles/fonts';`}
+    />
+  </section>
+
+  <script is:inline>
+    (() => {
+      const container = document.getElementById('fnd-layer-toggles');
+      const output = document.getElementById('fnd-layer-output');
+      const copyBtn = document.getElementById('fnd-copy-layers');
+      if (!container || !output) return;
+
+      function render() {
+        const active = [...container.querySelectorAll('.fnd-seg-btn.is-active')].map(
+          (b) => `@import '${b.getAttribute('data-layer')}';`,
+        );
+        output.textContent =
+          active.length > 0 ? active.join('\n') : "/* Select at least one CSS layer above */";
+      }
+
+      container.addEventListener('click', (e) => {
+        const btn = e.target.closest('.fnd-seg-btn');
+        if (!btn) return;
+        btn.classList.toggle('is-active');
+        render();
+      });
+
+      copyBtn?.addEventListener('click', () => {
+        const text = output.textContent || '';
+        navigator.clipboard?.writeText(text).then(() => {
+          window.__neuralShowToast?.('Copied CSS @import stack!');
+        });
+      });
+    })();
+  </script>
+</DocPageLayout>

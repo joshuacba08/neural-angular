@@ -9,6 +9,7 @@ import { N_TOOLTIP_DATA } from './tooltip.tokens.js';
     <div
       class="n-tooltip"
       role="tooltip"
+      [attr.id]="data.id || null"
       [class]="'n-tooltip--' + (data.position || 'top')"
     >
       {{ data.text }}
@@ -28,7 +29,7 @@ import { N_TOOLTIP_DATA } from './tooltip.tokens.js';
         border: 1px solid var(--n-border-2);
         border-radius: 7px;
         background: var(--n-tooltip-bg);
-        color: var(--n-text-2);
+        color: var(--n-text-1);
         box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
         font-size: 11.5px;
         line-height: 1.45;
@@ -43,7 +44,6 @@ import { N_TOOLTIP_DATA } from './tooltip.tokens.js';
         pointer-events: none;
       }
 
-      /* Position variants for arrow */
       .n-tooltip--top .n-tooltip__arrow {
         top: 100%;
         left: 50%;

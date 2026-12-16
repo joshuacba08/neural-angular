@@ -1,0 +1,37 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+import * as PanelStories from './panel.stories';
+
+<Meta of={PanelStories} />
+
+# Panel
+
+**NPanel** (`<n-panel>`) is a structured header/body/footer container with optional smooth toggleable collapse (`[(collapsed)]`), header icon badge, `[nPanelIcons]` action slot, and `[nPanelFooter]` bar.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="panel-doc-tabs" id="panel-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="panel-doc-tabs" id="panel-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="panel-doc-tabs" id="panel-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="panel-doc-tabs" id="panel-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="Panel documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="panel-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="panel-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="panel-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="panel-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+    <Canvas of={PanelStories.Basic} layout="centered" sourceState="shown" />
+    <Canvas of={PanelStories.Variants} layout="centered" sourceState="hidden" />
+  </section>
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+    <ArgTypes of={PanelStories.Playground} sort="requiredFirst" />
+  </section>
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+    Uses `--n-surface-1`, `--n-surface-2`, `--n-border-1`, `--n-elevation-3`, and `--n-transition-base`.
+  </section>
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+    <Canvas of={PanelStories.Playground} layout="centered" sourceState="hidden" />
+    <Controls of={PanelStories.Playground} />
+  </section>
+</div>

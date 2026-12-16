@@ -1,0 +1,35 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as MotionStories from './motion.stories';
+
+<Meta of={MotionStories} />
+
+# Motion & Animation Utilities
+
+`@neuralangular/angular-ui` ships a dedicated GPU-composited motion layer (`@neuralangular/angular-ui/styles/motion`, included automatically in `@neuralangular/angular-ui/styles`). All animations power the **Overlay** suite (`NDrawer`, `NDialog`, `NConfirmDialog`, `NConfirmPopup`, `NPopover`, `NTooltip`) and are exposed as composable CSS utility classes with built-in `prefers-reduced-motion: reduce` protection.
+
+<Canvas of={MotionStories.Showcase} layout="centered" sourceState="shown" />
+
+## Entrance & Exit Utility Classes
+
+| Class | Behavior | Typical usage |
+|---|---|---|
+| `.n-anim-fade-in` / `.n-anim-fade-out` | Smooth opacity dissolve | Backdrops, subtle reveals |
+| `.n-anim-scale-in` / `.n-anim-scale-out` | Scale `0.95 → 1` + vertical glide | `NDialog`, `NConfirmDialog`, `NDynamicDialog` |
+| `.n-anim-pop-in` / `.n-anim-pop-out` | Snappy `140–180ms` pop | `NConfirmPopup`, `NPopover`, `NTooltip` |
+| `.n-anim-slide-up` / `.n-anim-slide-down` | Subtle `±22px` vertical glide | Cards, section headers, `NAnimateOnScroll` |
+| `.n-anim-slide-left` / `.n-anim-slide-right` | Subtle `±32px` lateral glide | Bidirectional Enter & Leave scroll reveals |
+| `.n-anim-zoom-in` / `.n-anim-zoom-out` | Symmetric `scale3d(0.86 ↔ 1)` | Staggered avatars, feature spotlights |
+| `.n-anim-flip-up` | `perspective(900px) rotateX(16deg → 0deg)` | KPI & telemetry gradient cards |
+| `.n-anim-blur-in` | `blur(8px) → sharp` + `14px` glide | Hero headline scroll reveals |
+| `.n-anim-slide-in-right` / `.n-anim-slide-out-right` | Edge slide from/to right (`100%`) | Right `NDrawer` |
+| `.n-anim-slide-in-left` / `.n-anim-slide-out-left` | Edge slide from/to left (`-100%`) | Left `NDrawer` |
+| `.n-anim-slide-in-top` / `.n-anim-slide-out-top` | Edge slide from/to top (`-100%`) | Top `NDrawer` |
+| `.n-anim-slide-in-bottom` / `.n-anim-slide-out-bottom` | Edge slide from/to bottom (`100%`) | Bottom `NDrawer` |
+
+## Modifiers & Micro-Interactions
+
+- **Duration**: `.n-duration-fast` (`150ms`), `.n-duration-base` (`250ms`), `.n-duration-slow` (`350ms`), `.n-duration-slower` (`550ms`), `.n-duration-700` (`700ms`), `.n-duration-1000` (`1000ms`)
+- **Delay (stagger)**: `.n-delay-50`, `.n-delay-100`, `.n-delay-150`, `.n-delay-200`, `.n-delay-300`, `.n-delay-400`, `.n-delay-500`
+- **Easing**: `.n-ease-standard`, `.n-ease-decelerate`, `.n-ease-spring`
+- **Transitions**: `.n-transition-fast`, `.n-transition-base`, `.n-transition-slow`, `.n-transition-spring`, `.n-transition-colors`, `.n-transition-transform`, `.n-transition-opacity`
+- **Interactive**: `.n-hover-lift`, `.n-hover-scale`, `.n-press-scale`

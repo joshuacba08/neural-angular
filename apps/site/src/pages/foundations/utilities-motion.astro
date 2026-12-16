@@ -1,0 +1,271 @@
+---
+import DocPageLayout from '../../components/DocPageLayout.astro';
+import { motionPresetGroups, motionTokens } from '../../data/foundations';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc = [
+  { id: 'replay-bench', label: 'Interactive motion replay bench' },
+  { id: 'entrances-exits', label: 'Animation utility catalog' },
+  { id: 'modifiers', label: 'Duration, delay & easing' },
+  { id: 'micro-interactions', label: 'Transitions & micro-interactions' },
+  { id: 'reduced-motion', label: 'WCAG 2.3.3 reduced motion' },
+];
+---
+
+<DocPageLayout
+  title="Utilities & Motion — Foundations | Neural Angular"
+  description="23 GPU-composited .n-anim-* utility classes, duration/delay/easing modifiers, hover/press micro-interactions, ripple helpers, and WCAG 2.3.3 reduced-motion."
+  pathname="/foundations/utilities-motion"
+  sidebar="foundations"
+  sectionLabel="Foundations"
+  eyebrow="Utilities & Motion"
+  headline="Motion System & Utility Classes"
+  lede="Every animation in @neuralangular/angular-ui/styles/motion mutates only GPU-composited transform, opacity, or filter layers—delivering zero layout reflow on 60/120 Hz displays."
+  packageName="@neuralangular/angular-ui"
+  packageVersion={ecosystemMeta.ui.version}
+  tip="Compose any .n-anim-* class with .n-duration-* and .n-delay-* modifiers directly inside HTML templates, [nAnimateOnScroll], or [nStyleClass]."
+  toc={toc}
+  prev={{ href: '/foundations/elevation-glows', label: 'Elevation & Glows', eyebrow: 'Previous' }}
+  next={{ href: '/foundations/tokens', label: 'Tokens Explorer', eyebrow: 'Next foundation' }}
+>
+  <section class="doc-section" id="replay-bench">
+    <h2>Interactive motion replay bench</h2>
+    <p>
+      Test real Neural motion physics, switch duration and cubic-bezier easing, or toggle
+      <strong>Simulate reduced-motion</strong> to observe WCAG 2.3.3 <code>0.01ms</code> clamping.
+    </p>
+
+    <div class="fnd-lab">
+      <div class="fnd-lab-controls">
+        <div class="fnd-ctrl-group" id="fnd-mot-anim">
+          <span class="fnd-ctrl-label">Preset</span>
+          <button type="button" class="fnd-seg-btn is-active" data-kf="fnd-scale-in" data-cls="n-anim-scale-in">scale-in</button>
+          <button type="button" class="fnd-seg-btn" data-kf="fnd-slide-up" data-cls="n-anim-slide-up">slide-up</button>
+          <button type="button" class="fnd-seg-btn" data-kf="fnd-slide-right" data-cls="n-anim-slide-right">slide-right</button>
+          <button type="button" class="fnd-seg-btn" data-kf="fnd-zoom-in" data-cls="n-anim-zoom-in">zoom-in</button>
+          <button type="button" class="fnd-seg-btn" data-kf="fnd-flip-up" data-cls="n-anim-flip-up">flip-up</button>
+          <button type="button" class="fnd-seg-btn" data-kf="fnd-blur-in" data-cls="n-anim-blur-in">blur-in</button>
+          <button type="button" class="fnd-seg-btn" data-kf="fnd-slide-in-right" data-cls="n-anim-slide-in-right">drawer-right</button>
+        </div>
+
+        <div class="fnd-ctrl-group" id="fnd-mot-dur">
+          <span class="fnd-ctrl-label">Duration</span>
+          <button type="button" class="fnd-seg-btn" data-dur="150ms" data-dcls="n-duration-fast">150ms</button>
+          <button type="button" class="fnd-seg-btn" data-dur="250ms" data-dcls="n-duration-base">250ms</button>
+          <button type="button" class="fnd-seg-btn is-active" data-dur="350ms" data-dcls="n-duration-slow">350ms</button>
+          <button type="button" class="fnd-seg-btn" data-dur="700ms" data-dcls="n-duration-700">700ms</button>
+        </div>
+
+        <div class="fnd-ctrl-group" id="fnd-mot-ease">
+          <span class="fnd-ctrl-label">Easing</span>
+          <button type="button" class="fnd-seg-btn" data-ease="cubic-bezier(0.2, 0, 0, 1)" data-ecls="n-ease-standard">standard</button>
+          <button type="button" class="fnd-seg-btn is-active" data-ease="cubic-bezier(0, 0, 0.2, 1)" data-ecls="n-ease-decelerate">decelerate</button>
+          <button type="button" class="fnd-seg-btn" data-ease="cubic-bezier(0.34, 1.56, 0.64, 1)" data-ecls="n-ease-spring">spring</button>
+        </div>
+      </div>
+
+      <div class="fnd-lab-controls">
+        <div class="fnd-ctrl-group">
+          <button type="button" class="fnd-seg-btn is-active" id="fnd-mot-replay">Replay Animation</button>
+          <button type="button" class="fnd-seg-btn" id="fnd-mot-reduce" aria-pressed="false">Simulate prefers-reduced-motion</button>
+        </div>
+      </div>
+
+      <div class="fnd-stage" id="fnd-mot-stage">
+        <div class="fnd-motion-target" id="fnd-mot-target">
+          <strong style="font-size:15px;">GPU Composited Target</strong>
+          <span id="fnd-mot-caption" style="font-family:monospace;font-size:11.5px;color:#8ab4f8;">
+            .n-anim-scale-in .n-duration-slow .n-ease-decelerate
+          </span>
+        </div>
+      </div>
+
+      <div class="fnd-stage-readout">
+        <span id="fnd-mot-readout">class="n-anim-scale-in n-duration-slow n-ease-decelerate"</span>
+        <button type="button" class="ngd-install-copy" id="fnd-mot-copy">Copy classes</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="doc-section" id="entrances-exits">
+    <h2>Animation utility catalog</h2>
+    {motionPresetGroups.map((grp) => (
+      <div style="margin-bottom:22px;">
+        <h3 style="margin:14px 0 8px;font-size:1rem;color:var(--ed-ink);">{grp.category}</h3>
+        <div class="doc-table-wrap">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>Class</th>
+                <th>Keyframe physics</th>
+                <th>Typical usage</th>
+              </tr>
+            </thead>
+            <tbody>
+              {grp.items.map((item) => (
+                <tr>
+                  <td>
+                    <button type="button" class="ed-spec-chip" style="cursor:pointer;" data-copy-text={item.cls}>
+                      .{item.cls}
+                    </button>
+                  </td>
+                  <td><code>{item.physics}</code></td>
+                  <td>{item.use}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    ))}
+  </section>
+
+  <section class="doc-section" id="modifiers">
+    <h2>Duration, delay &amp; easing tokens</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Token</th>
+            <th>Value</th>
+            <th>Role</th>
+          </tr>
+        </thead>
+        <tbody>
+          {motionTokens.map((t) => (
+            <tr>
+              <td>
+                <button type="button" class="ed-spec-chip" style="cursor:pointer;" data-copy-text={`var(${t.token})`}>
+                  {t.token}
+                </button>
+              </td>
+              <td><code>{t.value}</code></td>
+              <td>{t.role}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top:12px;">Composable modifier classes:</p>
+    <div class="ed-pair-metric-strip">
+      {['.n-duration-fast', '.n-duration-base', '.n-duration-slow', '.n-duration-slower', '.n-duration-700', '.n-duration-1000', '.n-delay-50', '.n-delay-100', '.n-delay-150', '.n-delay-200', '.n-delay-300', '.n-delay-400', '.n-delay-500', '.n-ease-standard', '.n-ease-decelerate', '.n-ease-spring'].map((cls) => (
+        <button type="button" class="ed-spec-chip" style="cursor:pointer;" data-copy-text={cls}>
+          {cls}
+        </button>
+      ))}
+    </div>
+  </section>
+
+  <section class="doc-section" id="micro-interactions">
+    <h2>Transitions, micro-interactions &amp; helpers</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Class</th>
+            <th>Behavior</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><code>.n-transition-fast</code> / <code>base</code> / <code>slow</code> / <code>spring</code></td><td>Applies standard token-driven transition shorthands.</td></tr>
+          <tr><td><code>.n-transition-colors</code> / <code>transform</code> / <code>opacity</code></td><td>Property-scoped transitions avoiding expensive <code>all</code> transitions.</td></tr>
+          <tr><td><code>.n-hover-lift</code></td><td>Elevates cards by <code>-2px</code> on hover with <code>--n-elevation-3</code>.</td></tr>
+          <tr><td><code>.n-hover-scale</code> / <code>.n-press-scale</code></td><td>Subtle <code>1.02x</code> hover emphasis and <code>0.97x</code> tactile press depression.</td></tr>
+          <tr><td><code>.n-ripple-host</code> / <code>.n-ripple-ink</code></td><td>Pointer-origin ink wave layer used by <code>[nRipple]</code>.</td></tr>
+          <tr><td><code>.n-hidden</code></td><td>Clean display toggle target used by <code>[nStyleClass]</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="reduced-motion">
+    <h2>WCAG 2.3.3 reduced-motion guarantee</h2>
+    <p>
+      <code>neural-motion.css</code> automatically ships a global
+      <code>@media (prefers-reduced-motion: reduce)</code> override that suppresses
+      <code>.n-ripple-ink</code>, collapses all <code>[class*="n-anim-"]</code> and
+      <code>.n-transition-*</code> durations to <code>0.01ms</code>, and neutralizes hover
+      translations so animation callbacks still fire cleanly without motion sickness.
+    </p>
+  </section>
+
+  <script is:inline>
+    (() => {
+      const aWrap = document.getElementById('fnd-mot-anim');
+      const dWrap = document.getElementById('fnd-mot-dur');
+      const eWrap = document.getElementById('fnd-mot-ease');
+      const stage = document.getElementById('fnd-mot-stage');
+      const target = document.getElementById('fnd-mot-target');
+      const caption = document.getElementById('fnd-mot-caption');
+      const out = document.getElementById('fnd-mot-readout');
+      const replayBtn = document.getElementById('fnd-mot-replay');
+      const reduceBtn = document.getElementById('fnd-mot-reduce');
+      const copyBtn = document.getElementById('fnd-mot-copy');
+      if (!aWrap || !target || !stage) return;
+
+      let st = {
+        kf: 'fnd-scale-in',
+        cls: 'n-anim-scale-in',
+        dur: '350ms',
+        dcls: 'n-duration-slow',
+        ease: 'cubic-bezier(0, 0, 0.2, 1)',
+        ecls: 'n-ease-decelerate',
+      };
+
+      function play() {
+        const classes = `${st.cls} ${st.dcls} ${st.ecls}`;
+        caption.textContent = `.${st.cls} .${st.dcls} .${st.ecls}`;
+        out.textContent = `class="${classes}"`;
+        target.style.animation = 'none';
+        void target.offsetWidth;
+        target.style.animation = `${st.kf} ${st.dur} ${st.ease} both`;
+      }
+
+      aWrap.addEventListener('click', (e) => {
+        const b = e.target.closest('.fnd-seg-btn');
+        if (!b) return;
+        aWrap.querySelectorAll('.fnd-seg-btn').forEach((x) => x.classList.remove('is-active'));
+        b.classList.add('is-active');
+        st.kf = b.getAttribute('data-kf') || 'fnd-scale-in';
+        st.cls = b.getAttribute('data-cls') || 'n-anim-scale-in';
+        play();
+      });
+
+      dWrap?.addEventListener('click', (e) => {
+        const b = e.target.closest('.fnd-seg-btn');
+        if (!b) return;
+        dWrap.querySelectorAll('.fnd-seg-btn').forEach((x) => x.classList.remove('is-active'));
+        b.classList.add('is-active');
+        st.dur = b.getAttribute('data-dur') || '350ms';
+        st.dcls = b.getAttribute('data-dcls') || 'n-duration-slow';
+        play();
+      });
+
+      eWrap?.addEventListener('click', (e) => {
+        const b = e.target.closest('.fnd-seg-btn');
+        if (!b) return;
+        eWrap.querySelectorAll('.fnd-seg-btn').forEach((x) => x.classList.remove('is-active'));
+        b.classList.add('is-active');
+        st.ease = b.getAttribute('data-ease') || 'cubic-bezier(0, 0, 0.2, 1)';
+        st.ecls = b.getAttribute('data-ecls') || 'n-ease-decelerate';
+        play();
+      });
+
+      replayBtn?.addEventListener('click', play);
+
+      reduceBtn?.addEventListener('click', () => {
+        const next = !stage.classList.contains('is-reduced');
+        stage.classList.toggle('is-reduced', next);
+        reduceBtn.classList.toggle('is-active', next);
+        reduceBtn.setAttribute('aria-pressed', String(next));
+        play();
+      });
+
+      copyBtn?.addEventListener('click', () => {
+        navigator.clipboard?.writeText(`${st.cls} ${st.dcls} ${st.ecls}`).then(() => {
+          window.__neuralShowToast?.('Copied motion utility classes!');
+        });
+      });
+    })();
+  </script>
+</DocPageLayout>

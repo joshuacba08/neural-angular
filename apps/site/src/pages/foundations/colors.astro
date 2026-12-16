@@ -1,0 +1,189 @@
+---
+import DocPageLayout from '../../components/DocPageLayout.astro';
+import {
+  brandColorTokens,
+  gradientTokens,
+  statusColorTokens,
+  surfaceLadderTokens,
+  textBorderTokens,
+} from '../../data/foundations';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc = [
+  { id: 'brand-ramps', label: 'Brand ramps' },
+  { id: 'status-semantic', label: 'Semantic statuses' },
+  { id: 'surface-ladder', label: 'Matte surface ladder' },
+  { id: 'text-borders', label: 'Text & border tokens' },
+  { id: 'gradients', label: 'Gradients & shaders' },
+];
+---
+
+<DocPageLayout
+  title="Color Palette — Foundations | Neural Angular"
+  description="Calibrated dark-first color system: brand ramps, semantic statuses, 6-step matte surface ladder with WCAG contrast badges, borders, and Gemini gradients."
+  pathname="/foundations/colors"
+  sidebar="foundations"
+  sectionLabel="Foundations"
+  eyebrow="Color Palette"
+  headline="Color Palette & Surface Ladder"
+  lede="Click any swatch or surface step to copy its CSS custom property (var(--n-*)). Every foreground accent is calibrated against --n-bg-base (#0a0a15) for WCAG AA/AAA readability."
+  packageName="@neuralangular/angular-ui"
+  packageVersion={ecosystemMeta.ui.version}
+  tip="Avoid hardcoding hex values inside components. Use semantic --n-surface-* steps for depth and --n-color-*-alpha-10 for translucent status surfaces."
+  toc={toc}
+  prev={{ href: '/foundations/theme', label: 'Theme & Dark/Light', eyebrow: 'Previous' }}
+  next={{ href: '/foundations/typography', label: 'Typography', eyebrow: 'Next foundation' }}
+>
+  <section class="doc-section" id="brand-ramps">
+    <h2>Brand ramps</h2>
+    <p>
+      Three chromatic accents anchor the Neural Angular visual identity: <strong>Primary Blue</strong>
+      (<code>#4285f4</code>) for actions and focus, <strong>Secondary Violet</strong>
+      (<code>#7b5cf6</code>) for AI and orchestration workflows, and <strong>Tertiary Magenta</strong>
+      (<code>#d946ef</code>) for expressive Gemini gradients.
+    </p>
+
+    <div class="fnd-swatch-grid">
+      {brandColorTokens.map((item) => (
+        <button
+          type="button"
+          class="fnd-swatch"
+          data-copy-text={`var(${item.token})`}
+          title={`Click to copy var(${item.token})`}
+        >
+          <div class="fnd-swatch-chip" style={`background:${item.value};`}>
+            {item.contrastOnBase && <span class="fnd-swatch-contrast">{item.contrastOnBase}</span>}
+          </div>
+          <div class="fnd-swatch-meta">
+            <code>{item.token}</code>
+            <span class="fnd-swatch-val">{item.value}</span>
+            <span class="fnd-swatch-role">{item.role}</span>
+          </div>
+        </button>
+      ))}
+    </div>
+  </section>
+
+  <section class="doc-section" id="status-semantic">
+    <h2>Semantic statuses &amp; alpha tints</h2>
+    <p>
+      Status colors pair full-intensity foreground tokens with 10% translucent fills
+      (<code>-alpha-10</code>) for <code>NMessage</code>, <code>NAlert</code>, <code>NBadge</code>,
+      and <code>NTag</code> without overwhelming dark workspaces.
+    </p>
+
+    <div class="fnd-swatch-grid">
+      {statusColorTokens.map((item) => (
+        <button
+          type="button"
+          class="fnd-swatch"
+          data-copy-text={`var(${item.token})`}
+          title={`Click to copy var(${item.token})`}
+        >
+          <div
+            class="fnd-swatch-chip"
+            style={`background:${item.value};background-image:${item.value.startsWith('rgba') ? `linear-gradient(${item.value},${item.value}),radial-gradient(#202038 1px,#0a0a15 1px)` : 'none'};background-size:10px 10px;`}
+          >
+            {item.contrastOnBase && <span class="fnd-swatch-contrast">{item.contrastOnBase}</span>}
+          </div>
+          <div class="fnd-swatch-meta">
+            <code>{item.token}</code>
+            <span class="fnd-swatch-val">{item.value}</span>
+            <span class="fnd-swatch-role">{item.role}</span>
+          </div>
+        </button>
+      ))}
+    </div>
+  </section>
+
+  <section class="doc-section" id="surface-ladder">
+    <h2>Matte surface ladder</h2>
+    <p>
+      In dark interfaces, elevation is communicated primarily through surface luminance progression
+      rather than heavy drop shadows. Step sequentially from <code>--n-bg-canvas</code>
+      (<code>#06060e</code>) up to <code>--n-surface-4</code> (<code>#202038</code>).
+    </p>
+
+    <div class="fnd-ladder">
+      {surfaceLadderTokens.slice(0, 6).map((item) => (
+        <button
+          type="button"
+          class="fnd-ladder-step"
+          style={`background:${item.value};`}
+          data-copy-text={`var(${item.token})`}
+          title={`Click to copy var(${item.token})`}
+        >
+          <code>{item.token}</code>
+          <span class="fnd-ladder-hex">{item.value}</span>
+          <span class="fnd-ladder-role">{item.role}</span>
+          {item.contrastOnBase && <span class="fnd-pill-aa">{item.contrastOnBase}</span>}
+        </button>
+      ))}
+    </div>
+  </section>
+
+  <section class="doc-section" id="text-borders">
+    <h2>Text &amp; border hierarchy</h2>
+    <p>
+      Alpha-based white text and hairline borders adapt naturally across every rung of the matte
+      surface ladder while keeping structural separators unobtrusive.
+    </p>
+
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Token</th>
+            <th>Value</th>
+            <th>Role</th>
+            <th>Contrast / Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {textBorderTokens.map((item) => (
+            <tr>
+              <td>
+                <button
+                  type="button"
+                  class="ed-spec-chip"
+                  style="cursor:pointer;"
+                  data-copy-text={`var(${item.token})`}
+                >
+                  {item.token}
+                </button>
+              </td>
+              <td><code>{item.value}</code></td>
+              <td>{item.role}</td>
+              <td>{item.contrastOnBase ?? 'UI chrome'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="gradients">
+    <h2>Gradients &amp; optical shaders</h2>
+    <p>
+      Reserve multi-stop gradients for primary CTAs, AI pipeline progress bars, active chips, and
+      focal hero accents.
+    </p>
+
+    <div class="fnd-swatch-grid">
+      {gradientTokens.map((item) => (
+        <button
+          type="button"
+          class="fnd-swatch"
+          data-copy-text={`var(${item.token})`}
+          title={`Click to copy var(${item.token})`}
+        >
+          <div class="fnd-swatch-chip" style={`background:${item.value};height:78px;`}></div>
+          <div class="fnd-swatch-meta">
+            <code>{item.token}</code>
+            <span class="fnd-swatch-role">{item.role}</span>
+          </div>
+        </button>
+      ))}
+    </div>
+  </section>
+</DocPageLayout>

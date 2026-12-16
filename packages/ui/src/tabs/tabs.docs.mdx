@@ -1,0 +1,37 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+import * as TabsStories from './tabs.stories';
+
+<Meta of={TabsStories} />
+
+# Tabs
+
+**NTabs** (`<n-tabs>`, `<n-tab-item>`, `<n-tab-panel>`) organizes sibling views with underline (`line`) and segmented (`pill`) variants, Lucide icons, badges, animated panel fade-in, and `ControlValueAccessor` support.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="tabs-doc-tabs" id="tabs-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="tabs-doc-tabs" id="tabs-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="tabs-doc-tabs" id="tabs-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="tabs-doc-tabs" id="tabs-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="Tabs documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="tabs-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="tabs-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="tabs-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="tabs-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+    <Canvas of={TabsStories.Basic} layout="centered" sourceState="shown" />
+    <Canvas of={TabsStories.PillVariant} layout="centered" sourceState="hidden" />
+  </section>
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+    <ArgTypes of={TabsStories.Playground} sort="requiredFirst" />
+  </section>
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+    Uses `--n-color-primary-bright`, `--n-gradient-primary-secondary`, `--n-surface-2`, and `--n-border-1`.
+  </section>
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+    <Canvas of={TabsStories.Playground} layout="centered" sourceState="hidden" />
+    <Controls of={TabsStories.Playground} />
+  </section>
+</div>

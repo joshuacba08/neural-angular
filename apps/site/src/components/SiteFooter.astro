@@ -1,0 +1,82 @@
+---
+import { siteConfig } from '../data/site';
+import { ecosystemMeta } from '../lib/library-meta';
+
+interface Props {
+  variant?: 'full' | 'embedded';
+}
+
+const { variant = 'full' } = Astro.props;
+---
+
+<footer class={`site-footer-expanded ${variant === 'embedded' ? 'site-footer--embedded' : ''}`}>
+  <div class="site-footer-inner">
+    <div class="footer-brand-col">
+      <a class="brand" href="/">
+        <img src="/favicon.svg" class="brand-logo-img footer-logo" alt="Neural Angular Logo" />
+        <span class="brand-copy">
+          <strong>{siteConfig.brand}</strong>
+          <span>Angular-native production ecosystem</span>
+        </span>
+      </a>
+      <p class="footer-summary">
+        Modular packages for Angular 21 &amp; 22: typed SSR, verified secret boundaries,
+        Vercel Build Output API v3 deployment, and a dark-first UI design system.
+      </p>
+      <p class="footer-copy">
+        &copy; {new Date().getFullYear()} {siteConfig.brand}. MIT License.
+      </p>
+    </div>
+
+    <div class="footer-col">
+      <h4>Documentation</h4>
+      <a href="/">Home Overview</a>
+      <a href="/get-started">Get Started Hub</a>
+      <a href="/ssr">SSR Core &amp; Routing</a>
+      <a href="/security">Security &amp; Canary Verify</a>
+      <a href="/vercel">Vercel Deployment</a>
+      <a href="/ui">UI System Overview</a>
+      <a href="/foundations">Foundations &amp; Tokens</a>
+      <a href="/components">Components Catalog</a>
+      <a href="/playground">Monaco IDE Playground</a>
+      <a href="/tutorials">Guided Tutorials</a>
+    </div>
+
+    <div class="footer-col">
+      <h4>npm Packages</h4>
+      <a href={siteConfig.npmSsrUrl} target="_blank" rel="noreferrer">
+        @neuralangular/angular-ssr <code>v{ecosystemMeta.ssr.version}</code>
+      </a>
+      <a href={siteConfig.npmAdaptersUrl} target="_blank" rel="noreferrer">
+        @neuralangular/angular-adapters <code>v{ecosystemMeta.adapters.version}</code>
+      </a>
+      <a href={siteConfig.npmUiUrl} target="_blank" rel="noreferrer">
+        @neuralangular/angular-ui <code>v{ecosystemMeta.ui.version}</code>
+      </a>
+    </div>
+
+    <div class="footer-col">
+      <h4>Resources</h4>
+      <a href={siteConfig.storybookUrl} target="_blank" rel="noreferrer">
+        Component Storybook &rarr;
+      </a>
+      <a href={siteConfig.githubUrl} target="_blank" rel="noreferrer">
+        GitHub Monorepo &rarr;
+      </a>
+      <a
+        href={`${siteConfig.githubUrl}/blob/develop/docs/architecture/security-model.md`}
+        target="_blank"
+        rel="noreferrer"
+      >
+        Security Model RFC
+      </a>
+      <a
+        href={`${siteConfig.githubUrl}/blob/develop/CHANGELOG.md`}
+        target="_blank"
+        rel="noreferrer"
+      >
+        Changelog
+      </a>
+    </div>
+  </div>
+</footer>

@@ -1,0 +1,12 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+import * as DockStories from './dock.stories';
+
+<Meta of={DockStories} />
+
+# Dock
+
+**NDock** (`<n-dock>`) renders a frosted-glass application dock with spring magnification across hovered and adjacent icons, floating tooltips, active indicators, and `bottom` / `top` / `left` / `right` orientations.
+
+<Canvas of={DockStories.Basic} layout="centered" sourceState="shown" />
+<ArgTypes of={DockStories.Playground} sort="requiredFirst" />
+<Controls of={DockStories.Playground} />

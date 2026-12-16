@@ -10,6 +10,7 @@
     "site:build": "nx run site:build",
     "site:preview": "nx run site:preview",
     "site:typecheck": "nx run site:typecheck",
+    "site:capture-components": "node tools/scripts/capture-component-screenshots.mjs",
     "storybook": "nx run @neural/angular-ui:storybook",
     "ssr:build": "nx run @neural/angular-ssr:build",
     "ssr:example": "nx run angular-ssr:build",

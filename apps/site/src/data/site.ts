@@ -1,18 +1,375 @@
+export interface NavDestination {
+  href: string;
+  label: string;
+  shortLabel: string;
+  icon: string;
+  summary: string;
+  external?: boolean;
+  matchPrefixes?: string[];
+}
+
+export interface DocsTreeItem {
+  label: string;
+  href: string;
+  badge?: string;
+  badgeTone?: 'new' | 'updated';
+  external?: boolean;
+}
+
+export interface DocsTreeGroup {
+  title: string;
+  items: DocsTreeItem[];
+}
+
+export interface SearchItem {
+  title: string;
+  category: 'Guide' | 'Foundations' | 'Component' | 'API & CLI' | 'Storybook';
+  description: string;
+  href: string;
+  keywords: string;
+  external?: boolean;
+}
+
+export interface ShowcaseCapture {
+  id: string;
+  src: string;
+  alt: string;
+  title: string;
+  tag: string;
+  caption: string;
+  href: string;
+  cta: string;
+}
+
 export const siteConfig = {
   brand: 'Neural Angular',
+  tagline: 'Angular-first SSR, security, Vercel & UI core',
   packageName: '@neuralangular/angular-ui',
+  ssrPackageName: '@neuralangular/angular-ssr',
+  adaptersPackageName: '@neuralangular/angular-adapters',
   domain: 'neuralangular.oroyajs.com',
   siteUrl:
     import.meta.env.PUBLIC_SITE_URL ?? 'https://neuralangular.oroyajs.com',
   storybookUrl:
     import.meta.env.PUBLIC_STORYBOOK_URL ??
     'https://docs.neuralangular.oroyajs.com/',
-  npmUrl:
+  npmUiUrl:
     import.meta.env.PUBLIC_NPM_PACKAGE_URL ??
     'https://www.npmjs.com/package/@neuralangular/angular-ui',
+  npmSsrUrl:
+    import.meta.env.PUBLIC_NPM_SSR_URL ??
+    'https://www.npmjs.com/package/@neuralangular/angular-ssr',
+  npmAdaptersUrl:
+    import.meta.env.PUBLIC_NPM_ADAPTERS_URL ??
+    'https://www.npmjs.com/package/@neuralangular/angular-adapters',
   githubUrl:
     import.meta.env.PUBLIC_GITHUB_URL ??
     'https://github.com/joshuacba08/neural-angular',
   heroDescription:
-    'Angular-first UI components with a polished dark-mode visual system, token-driven styling, and a comprehensive design system built for professional documentation.',
+    'An Angular-native production ecosystem for verified SSR security, multi-domain Vercel CDN caching, hardened API routes, and a dark-first UI design system—built for Angular’s own niche, not as a Next.js clone.',
+  navLinks: [
+    {
+      href: '/get-started',
+      label: 'Docs',
+      shortLabel: 'Docs',
+      icon: 'file-text',
+      summary: 'Guides for SSR Core, Security, Vercel Adapters, and UI System',
+      matchPrefixes: ['/get-started', '/ssr', '/security', '/vercel', '/ui'],
+    },
+    {
+      href: '/foundations',
+      label: 'Foundations',
+      shortLabel: 'Found.',
+      icon: 'swatch-book',
+      summary: 'Color palette, dark/light theme, typography, spacing, rounded radii, elevation, glows, utilities, and --n-* tokens',
+      matchPrefixes: ['/foundations'],
+    },
+    {
+      href: '/components',
+      label: 'Components',
+      shortLabel: 'UI',
+      icon: 'layout-grid',
+      summary: 'Visual catalog, specs, guidelines, and accessibility for Angular 22 UI components',
+      matchPrefixes: ['/components'],
+    },
+    {
+      href: '/playground',
+      label: 'Playground',
+      shortLabel: 'IDE',
+      icon: 'flask-conical',
+      summary: 'Interactive Monaco IDE with live UI preview, --n-* token editing, Vercel SSR simulator & Canary T1–T14 lab',
+      matchPrefixes: ['/playground', '/tutorials'],
+    },
+    {
+      href:
+        import.meta.env.PUBLIC_STORYBOOK_URL ??
+        'https://docs.neuralangular.oroyajs.com/',
+      label: 'Storybook',
+      shortLabel: 'Storybook',
+      icon: 'book-open',
+      summary: 'Interactive UI Storybook component canvas & ArgTypes',
+      external: true,
+    },
+  ] satisfies NavDestination[],
 };
+
+export const docsSidebarGroups: DocsTreeGroup[] = [
+  {
+    title: 'Introduction',
+    items: [
+      { label: 'Get Started', href: '/get-started' },
+      { label: 'Version Matrix', href: '/get-started#compatibility' },
+      { label: 'Package Boundaries', href: '/get-started#boundaries' },
+    ],
+  },
+  {
+    title: 'Core Guides',
+    items: [
+      { label: 'SSR & Hybrid Routing', href: '/ssr', badge: 'v0.3', badgeTone: 'updated' },
+      { label: 'Multi-Domain & Locales', href: '/ssr#domains-locales', badge: 'New', badgeTone: 'new' },
+      { label: 'Cache Policies & ETags', href: '/ssr#cache-policies' },
+      { label: 'Security Model', href: '/security', badge: 'T1–T14', badgeTone: 'updated' },
+      { label: 'Hardened API Routes', href: '/security#api-routes' },
+      { label: 'Canary Verify CLI', href: '/security#neural-verify', badge: 'New', badgeTone: 'new' },
+      { label: 'Vercel Build Output v3', href: '/vercel', badge: 'v0.2', badgeTone: 'updated' },
+      { label: 'Localized CDN Caching', href: '/vercel#multi-domain' },
+    ],
+  },
+  {
+    title: 'UI & Design System',
+    items: [
+      { label: 'UI System Overview', href: '/ui', badge: 'v0.2', badgeTone: 'updated' },
+      { label: 'Foundations & Utilities', href: '/foundations', badge: 'New', badgeTone: 'new' },
+      { label: 'Tokens Explorer (--n-*)', href: '/foundations/tokens' },
+      { label: 'Reactive Forms (27)', href: '/ui#reactive-forms' },
+      {
+        label: 'Component Storybook',
+        href:
+          import.meta.env.PUBLIC_STORYBOOK_URL ??
+          'https://docs.neuralangular.oroyajs.com/',
+        external: true,
+      },
+    ],
+  },
+  {
+    title: 'Interactive & Learn',
+    items: [
+      { label: 'Monaco IDE Playground', href: '/playground', badge: 'IDE', badgeTone: 'new' },
+      { label: 'Guided Tutorials', href: '/tutorials' },
+      { label: 'Localized Vercel SSR', href: '/playground?track=vercel-ssr' },
+      { label: 'Security Lab (T1–T14)', href: '/playground?track=security-lab' },
+    ],
+  },
+];
+
+export const showcaseCaptures: ShowcaseCapture[] = [
+  {
+    id: 'prod-studio',
+    src: '/screenshots/final-v3.png',
+    alt: 'Production AI video workspace built with Neural Angular UI',
+    title: 'Production AI Studio Shell',
+    tag: 'Production App · UI 0.2.0',
+    caption:
+      'Dark-first split-view workspace combining image comparison, AI model cards, enhancement sliders, live VRAM metrics, and timeline controls.',
+    href: '/ui',
+    cta: 'Explore UI System',
+  },
+  {
+    id: 'sb-ecosystem',
+    src: '/screenshots/sb-ecosystem.png',
+    alt: 'Neural Angular Storybook Ecosystem and SSR overview documentation',
+    title: 'Unified Ecosystem Docs in Storybook',
+    tag: 'Storybook · Ecosystem & SSR',
+    caption:
+      'Component docs connected directly to @neuralangular/angular-ssr and @neuralangular/angular-adapters with strict package boundaries.',
+    href: '/get-started',
+    cta: 'Open Get Started',
+  },
+  {
+    id: 'sb-tokens',
+    src: '/screenshots/sb-tokens.png',
+    alt: 'Neural Angular Foundation Tokens reference in Storybook',
+    title: 'Public --n-* Token Contract',
+    tag: 'Foundation · 12 Token Groups',
+    caption:
+      'Semantic color, surface ladder, typography, elevation, glow, and motion tokens shared cleanly across dark and light modes.',
+    href: '/ui#tokens',
+    cta: 'Inspect Tokens',
+  },
+  {
+    id: 'sb-ai-pipeline',
+    src: '/screenshots/sb-ai-pipeline.png',
+    alt: 'NAIPipeline vertical inspector documentation in Storybook',
+    title: 'AI Pipeline & App Patterns',
+    tag: 'App Patterns · NAIPipeline',
+    caption:
+      'Multi-step AI processing timelines, job cards, prompt inputs, streaming text, and voice orbs tailored for real AI apps.',
+    href: '/ui#sandbox',
+    cta: 'Try UI Sandbox',
+  },
+  {
+    id: 'prod-exports',
+    src: '/screenshots/exports-actions.png',
+    alt: 'Export History data table screen built with Neural Angular',
+    title: 'Dense Data Tables & Shell Navigation',
+    tag: 'Data Display · Production Screen',
+    caption:
+      'Clean tabular hierarchy, inline action controls, and persistent telemetry cards engineered for dashboards and admin panels.',
+    href: '/ui',
+    cta: 'Explore UI System',
+  },
+  {
+    id: 'sb-buttons',
+    src: '/screenshots/sb-buttons.png',
+    alt: 'NButton interactive Storybook documentation with Features, API, Theming, and Playground tabs',
+    title: 'Four-Tab Component Documentation',
+    tag: 'Storybook · Features / API / Theming',
+    caption:
+      'Every component page pairs live Angular canvases with ArgTypes, CSS classes, public --n-* tokens, and interactive controls.',
+    href: siteConfig.storybookUrl,
+    cta: 'Open Storybook',
+  },
+  {
+    id: 'prod-inspector',
+    src: '/screenshots/pipeline-compact.png',
+    alt: 'Compact inspector panel and split-view preview built with Neural Angular',
+    title: 'Split-View Inspector & Controls',
+    tag: 'Layout & Forms · Reactive Controls',
+    caption:
+      'Native-backed checkboxes, switches, sliders, and collapsible inspector sections that hydrate cleanly under Angular SSR.',
+    href: '/ssr',
+    cta: 'Explore SSR Core',
+  },
+];
+
+export const searchIndex: SearchItem[] = [
+  {
+    title: 'Monaco IDE Playground',
+    category: 'Guide',
+    description: 'Modern 3-pane Monaco IDE with TypeScript IntelliSense, live @neuralangular/angular-ui preview, SSR header simulator, and T1–T14 Security Lab.',
+    href: '/playground',
+    keywords: 'playground monaco ide editor live preview install ui theme tokens ssr vercel canary security lab',
+  },
+  {
+    title: 'Components Catalog (61 UI Components)',
+    category: 'Guide',
+    description: 'Overview, Specs, Guidelines, and Accessibility across Actions, Forms, Overlay (7), Messages (2), Panel (10), Menu (9), Misc (20), Communication, and AI & Data.',
+    href: '/components',
+    keywords: 'components catalog button card accordion divider fieldset panel scrollarea splitter stepper tabs toolbar breadcrumb command menu context dock megamenu menubar sidebar tieredmenu animateonscroll autofocus avatar badge bind blockui chip classnames fluid focustrap inplace metergroup progressbar progressspinner ripple scrolltop skeleton styleclass tag terminal checkbox radio select confirm dialog popup drawer dynamic popover tooltip message toast alert table ai pipeline',
+  },
+  {
+    title: 'Message (NMessage)',
+    category: 'Guide',
+    description: 'Inline contextual messages with 6 severities, filled/outlined/simple variants, form validation, closable exit animations, and auto-dismiss life.',
+    href: '/components/message',
+    keywords: 'message n-message inline validation severity outlined simple closable life',
+  },
+  {
+    title: 'Toast (NToast & NMessageService)',
+    category: 'Guide',
+    description: 'Floating notification stack with 7 viewport positions, directional animations, sticky alerts, batch addAll(), and imperative NToastService.',
+    href: '/components/toast',
+    keywords: 'toast n-toast notification nmessageservice ntoastservice sticky position snackbar',
+  },
+  {
+    title: 'Interactive Playground & Tutorials',
+    category: 'Guide',
+    description: 'Live SSR/CDN simulator, neural-verify threat lab, --n-* token studio, and step-by-step guides.',
+    href: '/tutorials',
+    keywords: 'playground tutorials learn simulator interactive lab ssr security tokens hands-on',
+  },
+  {
+    title: 'Get Started Hub',
+    category: 'Guide',
+    description: 'Pick an adoption track: SSR + Vercel, Security + APIs, or UI Design System.',
+    href: '/get-started',
+    keywords: 'install setup start requirements angular 21 22 node pnpm',
+  },
+  {
+    title: 'SSR Core & Typed Routing',
+    category: 'Guide',
+    description: 'defineNeuralServerRoutes, provideNeuralHydration, Transfer Cache, and multi-domain locales.',
+    href: '/ssr',
+    keywords: 'ssr routing hydration transfer cache accept-language domain i18n etag',
+  },
+  {
+    title: 'Security Model & Canary Verify',
+    category: 'Guide',
+    description: 'Server-only secrets, hardened API routes, Upstash/Redis rate limits, and 14 threats (T1–T14).',
+    href: '/security',
+    keywords: 'security secrets csrf rate limit redis upstash canary scan verify t1 t14',
+  },
+  {
+    title: 'Vercel Build Output API v3',
+    category: 'Guide',
+    description: 'Deploy Angular 22 SSR to Vercel Node 22/24/26 Functions with localized CDN caching.',
+    href: '/vercel',
+    keywords: 'vercel deploy build output api v3 cdn cache vary host x-forwarded-host',
+  },
+  {
+    title: 'UI System, Sandbox & --n-* Tokens',
+    category: 'Guide',
+    description: 'Standalone Angular 22 components, 27 Reactive Forms controls, interactive preview, and CSS tokens.',
+    href: '/ui',
+    keywords: 'ui components tokens dark mode light mode reactive forms checkbox radio button card',
+  },
+  {
+    title: 'defineNeuralServerEnv & NeuralSecret',
+    category: 'API & CLI',
+    description: 'Startup env validation with WeakMap-backed [redacted] secrets and browser throw guard.',
+    href: '/security#server-secrets',
+    keywords: 'env secret redacted openai api key server-only',
+  },
+  {
+    title: 'defineNeuralApiRoute & toNeuralNodeHandler',
+    category: 'API & CLI',
+    description: 'Same-origin CSRF guard, JSON-only 415, streaming body limits 413, timeouts 504, and rate limiting.',
+    href: '/security#api-routes',
+    keywords: 'api route express node handler csrf body limit timeout 403 413 429 504',
+  },
+  {
+    title: 'neural-verify (Canary Security CLI)',
+    category: 'API & CLI',
+    description: 'Boots your compiled app with fake canary secrets to prove zero leaks across bundles, HTML, APIs, and logs.',
+    href: '/security#neural-verify',
+    keywords: 'cli neural-verify strict canary neural.verify.json leak',
+  },
+  {
+    title: 'neural-vercel-build & neural-secret-scan',
+    category: 'API & CLI',
+    description: 'Emits .vercel/output v3 and scans browser/ output for secrets before publishing.',
+    href: '/vercel#quick-deploy',
+    keywords: 'cli neural-vercel-build neural-secret-scan nodejs22 nodejs24 nodejs26',
+  },
+  {
+    title: 'defineNeuralRequestDomains',
+    category: 'API & CLI',
+    description: 'Multi-domain host allowlist, canonical origins, and Accept-Language quality-weight negotiation.',
+    href: '/ssr#domains-locales',
+    keywords: 'domains locales i18n accept-language canonical origin multi-tenant',
+  },
+  {
+    title: 'Storybook — Ecosystem & SSR',
+    category: 'Storybook',
+    description: 'Interactive Storybook overview connecting UI 0.2.0 to SSR 0.3.0 and Adapters 0.2.0.',
+    href: `${siteConfig.storybookUrl}?path=/docs/getting-started-ecosystem-ssr--docs`,
+    keywords: 'storybook ecosystem ssr docs',
+    external: true,
+  },
+  {
+    title: 'Storybook — Reactive Forms (27 Controls)',
+    category: 'Storybook',
+    description: 'ControlValueAccessor guide including NCheckbox, NRadioGroup, NSelect, and NDatePicker.',
+    href: `${siteConfig.storybookUrl}?path=/docs/getting-started-reactive-forms--docs`,
+    keywords: 'storybook reactive forms formcontrol checkbox radio select datepicker',
+    external: true,
+  },
+  {
+    title: 'Storybook — Foundation Tokens',
+    category: 'Storybook',
+    description: 'Complete --n-* token reference across 12 groups.',
+    href: `${siteConfig.storybookUrl}?path=/docs/foundation-tokens--docs`,
+    keywords: 'storybook tokens colors surfaces spacing radius motion',
+    external: true,
+  },
+];

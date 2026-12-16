@@ -1,0 +1,507 @@
+/* ═══════════════════════════════════════════════════════════
+   NEURAL ANGULAR — Motion Keyframes & Animation Utilities
+   GPU-composited (transform + opacity) · SSR-safe · A11y-aware
+   ═══════════════════════════════════════════════════════════ */
+
+/* ── Core Keyframes ── */
+@keyframes n-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes n-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes n-scale-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes n-scale-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.96);
+  }
+}
+
+@keyframes n-pop-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes n-pop-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 3px, 0) scale(0.96);
+  }
+}
+
+@keyframes n-slide-in-right {
+  from {
+    opacity: 0.4;
+    transform: translate3d(100%, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes n-slide-out-right {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0.2;
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+@keyframes n-slide-in-left {
+  from {
+    opacity: 0.4;
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes n-slide-out-left {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0.2;
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+@keyframes n-slide-in-top {
+  from {
+    opacity: 0.4;
+    transform: translate3d(0, -100%, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes n-slide-out-top {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0.2;
+    transform: translate3d(0, -100%, 0);
+  }
+}
+
+@keyframes n-slide-in-bottom {
+  from {
+    opacity: 0.4;
+    transform: translate3d(0, 100%, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes n-slide-out-bottom {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0.2;
+    transform: translate3d(0, 100%, 0);
+  }
+}
+
+@keyframes n-slide-up-subtle {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes n-slide-down-subtle {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -22px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes n-slide-left-subtle {
+  from {
+    opacity: 0;
+    transform: translate3d(32px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes n-slide-right-subtle {
+  from {
+    opacity: 0;
+    transform: translate3d(-32px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes n-zoom-in {
+  from {
+    opacity: 0;
+    transform: scale3d(0.86, 0.86, 1);
+  }
+  to {
+    opacity: 1;
+    transform: scale3d(1, 1, 1);
+  }
+}
+
+@keyframes n-zoom-out {
+  from {
+    opacity: 1;
+    transform: scale3d(1, 1, 1);
+  }
+  to {
+    opacity: 0;
+    transform: scale3d(0.88, 0.88, 1);
+  }
+}
+
+@keyframes n-flip-up {
+  from {
+    opacity: 0;
+    transform: perspective(900px) rotateX(16deg) translate3d(0, 24px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(900px) rotateX(0deg) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes n-blur-in {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes n-bounce-y {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, 6px, 0);
+  }
+}
+
+@keyframes n-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes n-backdrop-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* ── Public Entrance & Exit Utility Classes ── */
+.n-anim-fade-in {
+  animation: n-fade-in var(--n-anim-duration, var(--n-duration-base)) var(--n-anim-ease, var(--n-ease-decelerate)) var(--n-anim-delay, 0ms) both;
+}
+
+.n-anim-fade-out {
+  animation: n-fade-out var(--n-anim-duration, var(--n-duration-fast)) var(--n-anim-ease, var(--n-ease-standard)) var(--n-anim-delay, 0ms) both;
+}
+
+.n-anim-scale-in {
+  animation: n-scale-in var(--n-anim-duration, var(--n-duration-base)) var(--n-anim-ease, var(--n-ease-decelerate)) var(--n-anim-delay, 0ms) both;
+}
+
+.n-anim-scale-out {
+  animation: n-scale-out var(--n-anim-duration, var(--n-duration-fast)) var(--n-anim-ease, var(--n-ease-standard)) var(--n-anim-delay, 0ms) both;
+}
+
+.n-anim-pop-in {
+  animation: n-pop-in var(--n-anim-duration, var(--n-duration-fast)) var(--n-anim-ease, var(--n-ease-decelerate)) var(--n-anim-delay, 0ms) both;
+}
+
+.n-anim-pop-out {
+  animation: n-pop-out var(--n-anim-duration, var(--n-duration-fast)) var(--n-anim-ease, var(--n-ease-standard)) var(--n-anim-delay, 0ms) both;
+}
+
+.n-anim-slide-up {
+  animation: n-slide-up-subtle var(--n-anim-duration, var(--n-duration-slow)) var(--n-anim-ease, var(--n-ease-decelerate)) var(--n-anim-delay, 0ms) both;
+}
+
+.n-anim-slide-down {
+  animation: n-slide-down-subtle var(--n-anim-duration, var(--n-duration-slow)) var(--n-anim-ease, var(--n-ease-decelerate)) var(--n-anim-delay, 0ms) both;
+}
+
+.n-anim-slide-left {
+  animation: n-slide-left-subtle var(--n-anim-duration, var(--n-duration-slow)) var(--n-anim-ease, var(--n-ease-decelerate)) var(--n-anim-delay, 0ms) both;
+}
+
+.n-anim-slide-right {
+  animation: n-slide-right-subtle var(--n-anim-duration, var(--n-duration-slow)) var(--n-anim-ease, var(--n-ease-decelerate)) var(--n-anim-delay, 0ms) both;
+}
+
+.n-anim-zoom-in {
+  animation: n-zoom-in var(--n-anim-duration, var(--n-duration-slow)) var(--n-anim-ease, var(--n-ease-decelerate)) var(--n-anim-delay, 0ms) both;
+}
+
+.n-anim-zoom-out {
+  animation: n-zoom-out var(--n-anim-duration, var(--n-duration-base)) var(--n-anim-ease, var(--n-ease-standard)) var(--n-anim-delay, 0ms) both;
+}
+
+.n-anim-flip-up {
+  animation: n-flip-up var(--n-anim-duration, 550ms) var(--n-anim-ease, var(--n-ease-decelerate)) var(--n-anim-delay, 0ms) both;
+}
+
+.n-anim-blur-in {
+  animation: n-blur-in var(--n-anim-duration, 550ms) var(--n-anim-ease, var(--n-ease-decelerate)) var(--n-anim-delay, 0ms) both;
+}
+
+.n-anim-bounce-y {
+  animation: n-bounce-y 1.8s var(--n-ease-standard) infinite;
+}
+
+.n-anim-slide-in-right {
+  animation: n-slide-in-right var(--n-anim-duration, var(--n-duration-slow)) var(--n-anim-ease, var(--n-ease-decelerate)) var(--n-anim-delay, 0ms) both;
+}
+
+.n-anim-slide-out-right {
+  animation: n-slide-out-right var(--n-anim-duration, var(--n-duration-base)) var(--n-anim-ease, var(--n-ease-standard)) var(--n-anim-delay, 0ms) both;
+}
+
+.n-anim-slide-in-left {
+  animation: n-slide-in-left var(--n-anim-duration, var(--n-duration-slow)) var(--n-anim-ease, var(--n-ease-decelerate)) var(--n-anim-delay, 0ms) both;
+}
+
+.n-anim-slide-out-left {
+  animation: n-slide-out-left var(--n-anim-duration, var(--n-duration-base)) var(--n-anim-ease, var(--n-ease-standard)) var(--n-anim-delay, 0ms) both;
+}
+
+.n-anim-slide-in-top {
+  animation: n-slide-in-top var(--n-anim-duration, var(--n-duration-slow)) var(--n-anim-ease, var(--n-ease-decelerate)) var(--n-anim-delay, 0ms) both;
+}
+
+.n-anim-slide-out-top {
+  animation: n-slide-out-top var(--n-anim-duration, var(--n-duration-base)) var(--n-anim-ease, var(--n-ease-standard)) var(--n-anim-delay, 0ms) both;
+}
+
+.n-anim-slide-in-bottom {
+  animation: n-slide-in-bottom var(--n-anim-duration, var(--n-duration-slow)) var(--n-anim-ease, var(--n-ease-decelerate)) var(--n-anim-delay, 0ms) both;
+}
+
+.n-anim-slide-out-bottom {
+  animation: n-slide-out-bottom var(--n-anim-duration, var(--n-duration-base)) var(--n-anim-ease, var(--n-ease-standard)) var(--n-anim-delay, 0ms) both;
+}
+
+/* ── Duration, Delay & Easing Modifiers ── */
+.n-duration-fast { --n-anim-duration: var(--n-duration-fast); transition-duration: var(--n-duration-fast); }
+.n-duration-base { --n-anim-duration: var(--n-duration-base); transition-duration: var(--n-duration-base); }
+.n-duration-slow { --n-anim-duration: var(--n-duration-slow); transition-duration: var(--n-duration-slow); }
+.n-duration-slower { --n-anim-duration: var(--n-duration-slower); transition-duration: var(--n-duration-slower); }
+.n-duration-700 { --n-anim-duration: 700ms; transition-duration: 700ms; }
+.n-duration-1000 { --n-anim-duration: 1000ms; transition-duration: 1000ms; }
+
+.n-delay-50 { --n-anim-delay: 50ms; transition-delay: 50ms; }
+.n-delay-100 { --n-anim-delay: 100ms; transition-delay: 100ms; }
+.n-delay-150 { --n-anim-delay: 150ms; transition-delay: 150ms; }
+.n-delay-200 { --n-anim-delay: 200ms; transition-delay: 200ms; }
+.n-delay-300 { --n-anim-delay: 300ms; transition-delay: 300ms; }
+.n-delay-400 { --n-anim-delay: 400ms; transition-delay: 400ms; }
+.n-delay-500 { --n-anim-delay: 500ms; transition-delay: 500ms; }
+
+.n-ease-standard { --n-anim-ease: var(--n-ease-standard); transition-timing-function: var(--n-ease-standard); }
+.n-ease-decelerate { --n-anim-ease: var(--n-ease-decelerate); transition-timing-function: var(--n-ease-decelerate); }
+.n-ease-spring { --n-anim-ease: var(--n-ease-spring); transition-timing-function: var(--n-ease-spring); }
+
+/* ── Transition Presets ── */
+.n-transition-fast {
+  transition: all var(--n-transition-fast);
+}
+
+.n-transition-base {
+  transition: all var(--n-transition-base);
+}
+
+.n-transition-slow {
+  transition: all var(--n-transition-slow);
+}
+
+.n-transition-spring {
+  transition: transform var(--n-transition-spring), opacity var(--n-transition-base);
+}
+
+.n-transition-colors {
+  transition:
+    color var(--n-transition-fast),
+    background-color var(--n-transition-fast),
+    border-color var(--n-transition-fast);
+}
+
+.n-transition-transform {
+  transition: transform var(--n-transition-base);
+}
+
+.n-transition-opacity {
+  transition: opacity var(--n-transition-base);
+}
+
+/* ── Micro-Interaction Helpers ── */
+.n-hover-lift {
+  transition:
+    transform var(--n-transition-base),
+    box-shadow var(--n-transition-base),
+    border-color var(--n-transition-fast);
+}
+
+.n-hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--n-elevation-3);
+}
+
+.n-hover-scale {
+  transition: transform var(--n-transition-fast);
+}
+
+.n-hover-scale:hover {
+  transform: scale(1.02);
+}
+
+.n-press-scale {
+  transition: transform var(--n-transition-fast);
+}
+
+.n-press-scale:active {
+  transform: scale(0.97);
+}
+
+/* ── Ripple & Visibility Helpers ── */
+@keyframes n-ripple-wave {
+  from {
+    opacity: 0.42;
+    transform: scale(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+.n-ripple-host {
+  position: relative;
+  overflow: hidden;
+}
+
+.n-ripple-ink {
+  position: absolute;
+  border-radius: 50%;
+  background: currentColor;
+  pointer-events: none;
+  animation: n-ripple-wave 540ms var(--n-ease-decelerate) forwards;
+}
+
+.n-hidden {
+  display: none !important;
+}
+
+/* ── Reduced Motion Guarantee (WCAG 2.3.3) ── */
+@media (prefers-reduced-motion: reduce) {
+  .n-ripple-ink {
+    display: none !important;
+  }
+  [class*="n-anim-"] {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  .n-transition-fast,
+  .n-transition-base,
+  .n-transition-slow,
+  .n-transition-spring,
+  .n-transition-colors,
+  .n-transition-transform,
+  .n-transition-opacity,
+  .n-hover-lift,
+  .n-hover-scale,
+  .n-press-scale {
+    transition-duration: 0.01ms !important;
+  }
+
+  .n-hover-lift:hover,
+  .n-hover-scale:hover,
+  .n-press-scale:active {
+    transform: none !important;
+  }
+}

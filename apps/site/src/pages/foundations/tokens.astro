@@ -1,0 +1,186 @@
+---
+import DocPageLayout from '../../components/DocPageLayout.astro';
+import { allPublicTokens } from '../../data/foundations';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const groups = [
+  'All',
+  'Color',
+  'Status',
+  'Surface',
+  'Text',
+  'Border',
+  'Gradient',
+  'Typography',
+  'Spacing',
+  'Radius',
+  'Elevation',
+  'Glow',
+  'Motion',
+  'Z-Index',
+] as const;
+
+const toc = [
+  { id: 'explorer', label: 'Instant token explorer' },
+  { id: 'ts-exports', label: 'TypeScript token constants' },
+];
+---
+
+<DocPageLayout
+  title="Tokens Explorer — Foundations | Neural Angular"
+  description="Searchable, filterable registry of all public --n-* CSS custom properties in @neuralangular/angular-ui across 12 semantic groups."
+  pathname="/foundations/tokens"
+  sidebar="foundations"
+  sectionLabel="Foundations"
+  eyebrow="Tokens Explorer"
+  headline="Public --n-* Tokens Explorer"
+  lede={`Search and filter ${allPublicTokens.length} verified CSS custom properties extracted directly from neural-tokens.css. Click any row to copy var(--n-*) or toggle raw value copy.`}
+  packageName="@neuralangular/angular-ui"
+  packageVersion={ecosystemMeta.ui.version}
+  tip="Every token below is part of the stable public styling contract for @neuralangular/angular-ui and maps automatically onto Angular Material M3 system tokens via neural-material-map.css."
+  toc={toc}
+  prev={{ href: '/foundations/utilities-motion', label: 'Utilities & Motion', eyebrow: 'Previous' }}
+  next={{ href: '/components', label: 'Components Catalog', eyebrow: 'Explore components' }}
+>
+  <section class="doc-section" id="explorer">
+    <h2>Instant token explorer</h2>
+
+    <div class="fnd-explorer-bar">
+      <div class="fnd-lab-controls">
+        <input
+          type="search"
+          id="fnd-tok-search"
+          class="fnd-type-input"
+          placeholder="Filter tokens by name, hex value, or role (e.g. primary, surface, radius, glow, ease)..."
+          aria-label="Filter public design tokens"
+          style="flex:1;min-width:220px;"
+        />
+        <div class="fnd-ctrl-group" id="fnd-tok-copy-mode">
+          <span class="fnd-ctrl-label">Copy as</span>
+          <button type="button" class="fnd-seg-btn is-active" data-cmode="var">var(--n-*)</button>
+          <button type="button" class="fnd-seg-btn" data-cmode="raw">raw value</button>
+        </div>
+      </div>
+
+      <div class="fnd-ctrl-group" id="fnd-tok-groups">
+        {groups.map((g, i) => (
+          <button type="button" class={`fnd-seg-btn ${i === 0 ? 'is-active' : ''}`} data-group={g}>
+            {g}
+          </button>
+        ))}
+      </div>
+
+      <div style="font-family:monospace;font-size:0.76rem;color:var(--ed-ink-3);" id="fnd-tok-count">
+        Showing {allPublicTokens.length} of {allPublicTokens.length} tokens
+      </div>
+    </div>
+
+    <div class="fnd-token-list" id="fnd-token-list">
+      {allPublicTokens.map((t) => (
+        <button
+          type="button"
+          class="fnd-token-row"
+          data-group={t.group}
+          data-token={t.token}
+          data-raw={t.value}
+          data-search={`${t.token} ${t.value} ${t.group} ${t.role}`.toLowerCase()}
+          title={`Click to copy var(${t.token})`}
+        >
+          {t.previewType === 'color' || t.previewType === 'gradient' ? (
+            <span class="fnd-token-dot" style={`background:${t.value};`}></span>
+          ) : t.previewType === 'radius' ? (
+            <span class="fnd-token-dot" style={`border-radius:${t.value};border-color:#7b5cf6;background:rgba(123,92,246,0.18);`}></span>
+          ) : t.previewType === 'shadow' ? (
+            <span class="fnd-token-dot" style={`background:#141426;box-shadow:${t.value};`}></span>
+          ) : (
+            <span class="fnd-token-dot">{t.group.slice(0, 2)}</span>
+          )}
+
+          <code style="font-size:0.8rem;color:var(--ed-ink);font-weight:600;">{t.token}</code>
+
+          <span style="display:grid;gap:2px;">
+            <span style="font-family:monospace;font-size:0.74rem;color:var(--ed-accent);word-break:break-all;">{t.value}</span>
+            <span style="font-size:0.77rem;color:var(--ed-ink-2);">{t.role}</span>
+          </span>
+
+          <span class="ngd-badge tone-updated">{t.group}</span>
+        </button>
+      ))}
+    </div>
+  </section>
+
+  <section class="doc-section" id="ts-exports">
+    <h2>TypeScript token constants</h2>
+    <p>
+      For programmatic tooling, style audits, or design-system tests, import the verified token
+      arrays directly from <code>@neuralangular/angular-ui</code>:
+    </p>
+    <div class="ed-pair-metric-strip">
+      {['NEURAL_TOKEN_GROUPS', 'NEURAL_COLOR_TOKENS', 'NEURAL_SURFACE_TOKENS', 'NEURAL_TEXT_TOKENS', 'NEURAL_RADIUS_TOKENS', 'NEURAL_MOTION_TOKENS'].map((sym) => (
+        <button type="button" class="ed-spec-chip" style="cursor:pointer;" data-copy-text={sym}>
+          {sym}
+        </button>
+      ))}
+    </div>
+  </section>
+
+  <script is:inline>
+    (() => {
+      const search = document.getElementById('fnd-tok-search');
+      const groupsEl = document.getElementById('fnd-tok-groups');
+      const modeEl = document.getElementById('fnd-tok-copy-mode');
+      const list = document.getElementById('fnd-token-list');
+      const countEl = document.getElementById('fnd-tok-count');
+      if (!list) return;
+
+      const rows = [...list.querySelectorAll('.fnd-token-row')];
+      let activeGroup = 'All';
+      let copyMode = 'var';
+
+      function filter() {
+        const q = (search?.value || '').trim().toLowerCase();
+        let shown = 0;
+        for (const row of rows) {
+          const gMatch = activeGroup === 'All' || row.getAttribute('data-group') === activeGroup;
+          const qMatch = !q || (row.getAttribute('data-search') || '').includes(q);
+          const visible = gMatch && qMatch;
+          row.hidden = !visible;
+          if (visible) shown += 1;
+        }
+        if (countEl) {
+          countEl.textContent = `Showing ${shown} of ${rows.length} tokens`;
+        }
+      }
+
+      search?.addEventListener('input', filter);
+
+      groupsEl?.addEventListener('click', (e) => {
+        const b = e.target.closest('.fnd-seg-btn');
+        if (!b) return;
+        groupsEl.querySelectorAll('.fnd-seg-btn').forEach((x) => x.classList.remove('is-active'));
+        b.classList.add('is-active');
+        activeGroup = b.getAttribute('data-group') || 'All';
+        filter();
+      });
+
+      modeEl?.addEventListener('click', (e) => {
+        const b = e.target.closest('.fnd-seg-btn');
+        if (!b) return;
+        modeEl.querySelectorAll('.fnd-seg-btn').forEach((x) => x.classList.remove('is-active'));
+        b.classList.add('is-active');
+        copyMode = b.getAttribute('data-cmode') || 'var';
+      });
+
+      list.addEventListener('click', (e) => {
+        const row = e.target.closest('.fnd-token-row');
+        if (!row) return;
+        const tok = row.getAttribute('data-token') || '';
+        const raw = row.getAttribute('data-raw') || '';
+        const payload = copyMode === 'var' ? `var(${tok})` : raw;
+        navigator.clipboard?.writeText(payload).then(() => {
+          window.__neuralShowToast?.(`Copied ${payload}`);
+        });
+      });
+    })();
+  </script>
+</DocPageLayout>

@@ -1,0 +1,252 @@
+---
+import DocPageLayout from '../../components/DocPageLayout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc = [
+  { id: 'architecture-overview', label: 'No Tailwind lock-in' },
+  { id: 'styled-mode', label: 'Styled Mode (default)' },
+  { id: 'modular-layers', label: 'Modular / Tokens-Only' },
+  { id: 'isolated-mode', label: 'Scoped & Isolated Mode' },
+  { id: 'tailwind-integration', label: 'Tailwind CSS v4 & v3' },
+];
+---
+
+<DocPageLayout
+  title="Styling Modes & Tailwind — Foundations | Neural Angular"
+  description="Understand how @neuralangular/angular-ui styles work without Tailwind lock-in: Styled Mode, Modular Tokens-Only layers, Scoped/Isolated containers, and zero-conflict Tailwind CSS v4 integration."
+  pathname="/foundations/styling-modes"
+  sidebar="foundations"
+  sectionLabel="Foundations"
+  eyebrow="Styling Modes"
+  headline="Styling Modes & Tailwind CSS"
+  lede="@neuralangular/angular-ui does not depend on Tailwind CSS—it is built on pure CSS custom properties (--n-*), modular CSS layers, and Angular CDK. Adopt full Styled Mode out of the box, compose selective layers, isolate widgets in legacy apps, or bridge seamlessly into Tailwind v4."
+  packageName="@neuralangular/angular-ui"
+  packageVersion={ecosystemMeta.ui.version}
+  tip="Because every component consumes standard CSS variables (--n-*), Neural Angular works identically with plain CSS, SCSS, Angular Material M3, or Tailwind CSS v4 (@layer + @theme)."
+  toc={toc}
+  prev={{ href: '/foundations', label: 'Foundations Overview', eyebrow: 'Previous' }}
+  next={{ href: '/foundations/theme', label: 'Theme & Dark/Light', eyebrow: 'Next foundation' }}
+>
+  <section class="doc-section" id="architecture-overview">
+    <h2>Styling architecture (zero framework lock-in)</h2>
+    <p>
+      Compare the four supported adoption patterns depending on whether you are building a greenfield
+      Neural Angular product, embedding widgets inside an existing portal, or pairing with Tailwind CSS:
+    </p>
+
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Mode</th>
+            <th>CSS Entrypoint</th>
+            <th>Best suited for</th>
+            <th>Global side effects</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Styled Mode</strong> (Default)</td>
+            <td><code>@neuralangular/angular-ui/styles</code></td>
+            <td>Complete Neural dark-first apps, dashboards &amp; AI studios</td>
+            <td>Loads tokens, base typography, motion &amp; utilities</td>
+          </tr>
+          <tr>
+            <td><strong>Modular / Tokens-Only</strong></td>
+            <td><code>styles/tokens</code> + <code>styles/motion</code></td>
+            <td>Apps keeping their own CSS reset / layout utilities</td>
+            <td>Defines <code>:root</code> <code>--n-*</code> tokens &amp; keyframes only</td>
+          </tr>
+          <tr>
+            <td><strong>Scoped / Isolated</strong></td>
+            <td>Container class + Angular <code>ViewEncapsulation</code></td>
+            <td>Micro-frontends, legacy Bootstrap/enterprise portals, white-label embeds</td>
+            <td>Zero global overrides; tokens scoped to widget container</td>
+          </tr>
+          <tr>
+            <td><strong>Tailwind CSS v4 / v3</strong></td>
+            <td><code>@layer neural</code> + <code>@theme</code> mapping</td>
+            <td>Teams writing Tailwind utility layouts alongside Neural components</td>
+            <td>Deterministic cascade; Tailwind utilities always override cleanly</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="styled-mode">
+    <h2>Styled Mode (default)</h2>
+    <p>
+      Styled Mode ships the complete visual system in a single import: all 128 public
+      <code>--n-*</code> tokens, dark/light theme hooks, Angular Material M3 variable mapping
+      (<code>neural-material-map.css</code>), GPU motion keyframes, overlays, base rules, and
+      utility classes.
+    </p>
+
+    <CodeBlock
+      title="src/styles.css — Full Styled Mode"
+      lang="css"
+      code={`@import '@neuralangular/angular-ui/styles';
+@import '@neuralangular/angular-ui/styles/fonts';
+
+/* Override any token globally to adapt the entire design system */
+:root {
+  --n-color-primary: #4285f4;
+  --n-radius-lg: 16px;
+}`}
+    />
+  </section>
+
+  <section class="doc-section" id="modular-layers">
+    <h2>Modular / Tokens-Only mode</h2>
+    <p>
+      If your application already enforces a strict corporate stylesheet or custom reset and you
+      want to avoid loading <code>neural-base.css</code> or <code>neural-utilities.css</code>, import
+      only the non-invasive token, theme, overlay, and motion layers:
+    </p>
+
+    <CodeBlock
+      title="src/styles.css — Minimal non-invasive layers"
+      lang="css"
+      code={`/* Only variables, CDK overlay surfaces, and GPU keyframes — zero global resets */
+@import '@neuralangular/angular-ui/styles/tokens';
+@import '@neuralangular/angular-ui/styles/dark';
+@import '@neuralangular/angular-ui/styles/overlay';
+@import '@neuralangular/angular-ui/styles/motion';`}
+    />
+  </section>
+
+  <section class="doc-section" id="isolated-mode">
+    <h2>Scoped &amp; Isolated Mode</h2>
+    <p>
+      Every Neural Angular component uses Angular's default <code>ViewEncapsulation.Emulated</code>
+      (or optional <code>ShadowDom</code>) and reads CSS custom properties from the nearest ancestor
+      scope. You can mount two completely different brand themes or isolate a Neural widget inside a
+      legacy application without leaking styles globally.
+    </p>
+
+    <div class="fnd-lab">
+      <div class="fnd-lab-controls">
+        <span class="fnd-ctrl-label">Live Scoped Isolation Demo — Two independent token scopes on one page</span>
+        <button type="button" class="fnd-seg-btn" id="fnd-iso-swap">Swap Scoped Themes</button>
+      </div>
+
+      <div class="fnd-stage" style="padding:20px;">
+        <div class="fnd-iso-grid">
+          <div
+            id="fnd-iso-a"
+            style="padding:18px;border-radius:16px;background:#0f0f1c;border:1px solid rgba(123,92,246,0.45);color:#f4f5f8;display:grid;gap:10px;"
+          >
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:14px;">Scope A · Dark AI Console</strong>
+              <code style="font-size:11px;color:#c4b5fd;">.scope-dark</code>
+            </div>
+            <p style="margin:0;font-size:12.5px;color:rgba(255,255,255,0.65);">
+              Reads <code>--n-color-primary: #7b5cf6</code> &amp; <code>--n-radius-lg: 16px</code> strictly inside this container.
+            </p>
+            <div>
+              <span style="display:inline-block;padding:6px 14px;border-radius:999px;background:linear-gradient(135deg,#7b5cf6,#d946ef);color:#fff;font-size:12px;font-weight:600;">
+                Scoped Action
+              </span>
+            </div>
+          </div>
+
+          <div
+            id="fnd-iso-b"
+            style="padding:18px;border-radius:6px;background:#ffffff;border:1px solid #cbd5e1;color:#0f172a;display:grid;gap:10px;"
+          >
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:14px;">Scope B · Light Enterprise Embed</strong>
+              <code style="font-size:11px;color:#047857;">.scope-light</code>
+            </div>
+            <p style="margin:0;font-size:12.5px;color:#475569;">
+              Overrides <code>--n-color-primary: #059669</code> &amp; <code>--n-radius-lg: 6px</code> without affecting Scope A.
+            </p>
+            <div>
+              <span style="display:inline-block;padding:6px 14px;border-radius:6px;background:#059669;color:#fff;font-size:12px;font-weight:600;">
+                Isolated Action
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <CodeBlock
+      title="Scoped token container (zero global bleed)"
+      lang="css"
+      code={`.legacy-host .neural-widget-scope {
+  --n-bg-base: #ffffff;
+  --n-surface-1: #f8fafc;
+  --n-text-1: #0f172a;
+  --n-color-primary: #059669;
+  --n-radius-lg: 6px;
+}`}
+    />
+  </section>
+
+  <section class="doc-section" id="tailwind-integration">
+    <h2>Tailwind CSS v4 &amp; v3 integration</h2>
+    <p>
+      Using Tailwind CSS for page layout grids while keeping <code>@neuralangular/angular-ui</code>
+      for complex accessible components (overlays, tables, Reactive Forms, telemetry) is a first-class
+      pattern. Declare a CSS cascade layer order so Tailwind utilities always win cleanly without
+      <code>!important</code>:
+    </p>
+
+    <CodeBlock
+      title="src/styles.css — Tailwind CSS v4 (@layer + @theme)"
+      lang="css"
+      code={`/* 1. Lock deterministic CSS Cascade Layer precedence */
+@layer theme, base, neural, components, utilities;
+
+@import 'tailwindcss';
+
+/* 2. Place Neural Angular UI inside the 'neural' layer below Tailwind utilities */
+@import '@neuralangular/angular-ui/styles/tokens' layer(neural);
+@import '@neuralangular/angular-ui/styles/dark' layer(neural);
+@import '@neuralangular/angular-ui/styles/overlay' layer(neural);
+@import '@neuralangular/angular-ui/styles/motion' layer(neural);
+
+/* 3. Expose --n-* tokens directly as Tailwind v4 utility classes */
+@theme inline {
+  --color-n-primary: var(--n-color-primary);
+  --color-n-secondary: var(--n-color-secondary);
+  --color-n-surface-1: var(--n-surface-1);
+  --color-n-surface-2: var(--n-surface-2);
+  --color-n-border: var(--n-border-1);
+  --radius-n-md: var(--n-radius-md);
+  --radius-n-lg: var(--n-radius-lg);
+  --font-sans: var(--n-font-body);
+  --font-mono: var(--n-font-mono);
+}`}
+    />
+
+    <CodeBlock
+      title="Component template combining Tailwind layout + Neural components"
+      lang="html"
+      code={`<section class="grid gap-6 md:grid-cols-2 p-6 bg-n-surface-1 rounded-n-lg border border-n-border">
+  <n-card [elevated]="true" class="n-hover-lift">
+    <h3 class="text-lg font-semibold mb-2">Hybrid Architecture</h3>
+    <n-button variant="gemini" class="mt-4 w-full">Deploy to Vercel</n-button>
+  </n-card>
+</section>`}
+    />
+  </section>
+
+  <script is:inline>
+    (() => {
+      const btn = document.getElementById('fnd-iso-swap');
+      const a = document.getElementById('fnd-iso-a');
+      const b = document.getElementById('fnd-iso-b');
+      if (!btn || !a || !b) return;
+      let swapped = false;
+      btn.addEventListener('click', () => {
+        swapped = !swapped;
+        a.style.order = swapped ? '2' : '1';
+        b.style.order = swapped ? '1' : '2';
+      });
+    })();
+  </script>
+</DocPageLayout>

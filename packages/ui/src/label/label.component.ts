@@ -1,0 +1,104 @@
+import { Component, input } from '@angular/core';
+
+@Component({
+  selector: 'n-label',
+  standalone: true,
+  template: `
+    <label
+      class="n-label"
+      [class.n-label--sm]="size() === 'sm'"
+      [class.n-label--lg]="size() === 'lg'"
+      [class.n-label--disabled]="disabled()"
+      [class.n-label--invalid]="invalid()"
+      [attr.for]="forId() || null"
+    >
+      <span class="n-label__text">
+        <ng-content />
+        @if (required()) {
+          <span class="n-label__required" aria-hidden="true">*</span>
+        }
+        @if (optional() && !required()) {
+          <span class="n-label__optional">Optional</span>
+        }
+      </span>
+      @if (hint()) {
+        <span class="n-label__hint">{{ hint() }}</span>
+      }
+    </label>
+  `,
+  styles: [
+    `
+      :host {
+        display: inline-flex;
+      }
+
+      .n-label {
+        display: inline-flex;
+        flex-direction: column;
+        gap: 3px;
+        color: var(--n-text-2);
+        font-size: var(--n-font-size-14, 0.875rem);
+        font-weight: var(--n-font-weight-semibold, 600);
+        line-height: 1.35;
+        cursor: pointer;
+        user-select: none;
+        transition: color var(--n-transition-fast);
+      }
+
+      .n-label--sm {
+        font-size: var(--n-font-size-12, 0.75rem);
+      }
+
+      .n-label--lg {
+        font-size: var(--n-font-size-15, 0.9375rem);
+      }
+
+      .n-label--invalid {
+        color: var(--n-color-danger);
+      }
+
+      .n-label--disabled {
+        opacity: 0.54;
+        cursor: not-allowed;
+      }
+
+      .n-label__text {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .n-label__required {
+        color: var(--n-color-danger);
+        font-weight: 700;
+      }
+
+      .n-label__optional {
+        font-size: 10.5px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        padding: 1px 6px;
+        border-radius: var(--n-radius-full, 999px);
+        background: var(--n-surface-3);
+        border: 1px solid var(--n-border-1);
+        color: var(--n-text-3);
+      }
+
+      .n-label__hint {
+        font-size: var(--n-font-size-12, 0.75rem);
+        font-weight: 400;
+        color: var(--n-text-3);
+      }
+    `,
+  ],
+})
+export class NLabel {
+  readonly forId = input<string>('');
+  readonly required = input(false);
+  readonly optional = input(false);
+  readonly disabled = input(false);
+  readonly invalid = input(false);
+  readonly size = input<'sm' | 'md' | 'lg'>('md');
+  readonly hint = input('');
+}

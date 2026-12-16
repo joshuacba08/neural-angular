@@ -1,0 +1,10 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as ContextMenuStories from './context-menu.stories';
+
+<Meta of={ContextMenuStories} />
+
+# ContextMenu
+
+**NContextMenu** (`<n-context-menu>`) opens an animated CDK overlay menu at the exact pointer coordinates on `(contextmenu)`, with nested flyout submenus, keyboard shortcuts, danger items, and `Escape` / outside-click dismissal.
+
+<Canvas of={ContextMenuStories.Basic} layout="centered" sourceState="shown" />

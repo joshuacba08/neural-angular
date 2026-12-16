@@ -1,0 +1,144 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Getting Started/Reactive Forms" />
+
+# Reactive Forms
+
+Starting in `@neuralangular/angular-ui@0.2.0`, 27 form controls implement Angular's `ControlValueAccessor` while keeping their standalone signal inputs and outputs intact.
+
+<section className="n-guide-page">
+  <div className="n-guide-hero">
+    <p className="n-story-eyebrow">Forms &amp; Accessibility</p>
+    <h2>Use FormControl, formControlName, or ngModel across the entire form suite.</h2>
+    <p className="n-guide-lede">
+      Every supported control synchronizes value, touched state, and disabled state directly with
+      Angular Forms—without losing standalone property bindings or keyboard accessibility.
+    </p>
+  </div>
+
+## Complete Example
+
+```typescript
+import { Component } from '@angular/core';
+import {
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
+import {
+  NButton,
+  NCheckbox,
+  NInput,
+  NRadioGroup,
+  NSelect,
+  NSwitch,
+  type NRadioOption,
+} from '@neuralangular/angular-ui';
+
+@Component({
+  selector: 'app-runtime-form',
+  standalone: true,
+  imports: [
+    ReactiveFormsModule,
+    NButton,
+    NCheckbox,
+    NInput,
+    NRadioGroup,
+    NSelect,
+    NSwitch,
+  ],
+  template: `
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <n-input
+        label="Application Name"
+        placeholder="neural-storefront"
+        formControlName="name"
+      />
+
+      <n-radio-group
+        label="Vercel Node Runtime"
+        [options]="runtimes"
+        formControlName="runtime"
+      />
+
+      <n-checkbox
+        label="Fail CI on neural-verify warnings (--strict)"
+        formControlName="strict"
+      />
+
+      <n-switch formControlName="incrementalHydration" />
+
+      <n-button variant="primary" type="submit" [disabled]="form.invalid">
+        Save settings
+      </n-button>
+    </form>
+  `,
+})
+export class RuntimeFormComponent {
+  readonly runtimes: NRadioOption<string>[] = [
+    { value: 'nodejs22.x', label: 'Node.js 22 (Default)' },
+    { value: 'nodejs24.x', label: 'Node.js 24' },
+    { value: 'nodejs26.x', label: 'Node.js 26' },
+  ];
+
+  readonly form = new FormGroup({
+    name: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
+    runtime: new FormControl('nodejs22.x', { nonNullable: true }),
+    strict: new FormControl(true, { nonNullable: true }),
+    incrementalHydration: new FormControl(true, { nonNullable: true }),
+  });
+
+  submit(): void {
+    if (this.form.valid) {
+      console.log(this.form.getRawValue());
+    }
+  }
+}
+```
+
+## Supported Controls (`ControlValueAccessor`)
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Category</th>
+        <th>Components</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Text &amp; Prompt</td>
+        <td><code>NInput</code>, <code>NTextarea</code>, <code>NPassword</code>, <code>NInputMask</code>, <code>NPromptInput</code></td>
+      </tr>
+      <tr>
+        <td>Numeric &amp; Range</td>
+        <td><code>NInputNumber</code>, <code>NInputOtp</code>, <code>NSlider</code>, <code>NKnob</code>, <code>NRating</code></td>
+      </tr>
+      <tr>
+        <td>Boolean &amp; Choice</td>
+        <td><code>NCheckbox</code>, <code>NRadioGroup</code>, <code>NSwitch</code>, <code>NToggleButton</code>, <code>NSelectButton</code></td>
+      </tr>
+      <tr>
+        <td>Selection &amp; Pickers</td>
+        <td><code>NSelect</code>, <code>NMultiSelect</code>, <code>NAutoComplete</code>, <code>NListbox</code>, <code>NPickList</code>, <code>NDatePicker</code>, <code>NColorPicker</code></td>
+      </tr>
+      <tr>
+        <td>Media &amp; Navigation</td>
+        <td><code>NDropzone</code>, <code>NImageCompare</code>, <code>NTabs</code>, <code>NAccordionTab</code>, <code>NTable</code></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+## Accessibility Highlights in `0.2.0`
+
+- `NCheckbox` and `NRadioGroup` render real native `<input type="checkbox">`, `<input type="radio">`, `<fieldset>`, and `<legend>` semantics with SSR-safe unique group IDs.
+- `NAutoComplete`, `NMultiSelect`, `NListbox`, `NSelect`, and `NDatePicker` include full keyboard navigation, screen-reader attributes, and month/year keyboard jumps in the calendar.
+- Calling `control.disable()` / `control.enable()` in Angular Forms updates native disabled state automatically without mutating your template inputs.
+
+</section>

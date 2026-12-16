@@ -1,0 +1,829 @@
+---
+import DocPageLayout, { type TocItem } from '../components/DocPageLayout.astro';
+import CodeBlock from '../components/CodeBlock.astro';
+import SsrTopologyVisual from '../components/SsrTopologyVisual.astro';
+import { siteConfig } from '../data/site';
+import { ecosystemMeta } from '../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'playground', label: 'Interactive Core Playground' },
+  { id: 'tut-vercel-ssr', label: 'Tutorial 01 · Localized Vercel SSR' },
+  { id: 'tut-secure-ai', label: 'Tutorial 02 · Secure AI API Route' },
+  { id: 'tut-ui-forms', label: 'Tutorial 03 · Reactive Forms & Theme' },
+];
+
+const tutorials = [
+  {
+    id: 'tut-vercel-ssr',
+    badge: 'Tutorial 01 · 10 min',
+    packages: `@neuralangular/angular-ssr@${ecosystemMeta.ssr.version} + angular-adapters@${ecosystemMeta.adapters.version}`,
+    title: 'Multi-Domain Localized SSR on Vercel',
+    summary: 'Serve two domains with Accept-Language negotiation and isolated Vercel CDN cache keys.',
+    steps: [
+      {
+        label: '1. Domains',
+        heading: 'Register hostnames and supported locales once',
+        note: 'Unknown hosts are rejected at context resolution; aliases inherit the site canonicalOrigin.',
+        lang: 'typescript',
+        title: 'src/app/domains.ts',
+        code: `import { defineNeuralRequestDomains } from '@neuralangular/angular-ssr';
+
+export const domains = defineNeuralRequestDomains([
+  {
+    hosts: ['tienda.example', 'www.tienda.example'],
+    locales: ['es-AR', 'en'],
+    canonicalOrigin: 'https://tienda.example',
+  },
+  {
+    hosts: ['shop.example'],
+    locales: ['en-CA', 'fr-CA'],
+  },
+]);`,
+      },
+      {
+        label: '2. Routes',
+        heading: 'Declare typed server routes with Vary: Accept-Language',
+        note: 'Keep public-swr routes varying on Accept-Language and keep private routes strictly private-no-store.',
+        lang: 'typescript',
+        title: 'src/app/app.routes.server.ts',
+        code: `import { defineNeuralServerRoutes, neuralRoute } from '@neuralangular/angular-ssr';
+
+export const serverRoutes = defineNeuralServerRoutes([
+  neuralRoute.prerender(''),
+  neuralRoute.server('products/:id', {
+    cache: 'public-swr',
+    headers: { Vary: 'Accept-Language' },
+  }),
+  neuralRoute.client('dashboard/**', { cache: 'private-no-store' }),
+]);`,
+      },
+      {
+        label: '3. Handler',
+        heading: 'Wire Vercel runtime options into AngularNodeAppEngine',
+        note: 'In Vercel mode, Host and X-Forwarded-Host must agree before Angular renders so SSR matches the CDN key.',
+        lang: 'typescript',
+        title: 'src/server.ts',
+        code: `import { AngularNodeAppEngine } from '@angular/ssr/node';
+import {
+  createNeuralVercelNodeHandler,
+  createNeuralVercelRuntimeOptions,
+} from '@neuralangular/angular-adapters/vercel';
+import { domains } from './app/domains';
+
+export const runtime = createNeuralVercelRuntimeOptions(process.env, { domains });
+
+export default createNeuralVercelNodeHandler(
+  new AngularNodeAppEngine({
+    allowedHosts: runtime.allowedHosts,
+    trustProxyHeaders: runtime.trustProxyHeaders
+      ? runtime.trustProxyHeaders === true
+        ? true
+        : runtime.trustProxyHeaders.headers
+      : false,
+  }),
+);`,
+      },
+      {
+        label: '4. Deploy',
+        heading: 'Emit Build Output API v3 and verify before deploying',
+        note: 'neural-vercel-build automatically runs neural-secret-scan before copying browser/ into .vercel/output/static.',
+        lang: 'bash',
+        title: 'Terminal',
+        code: `pnpm nx build my-app
+npx neural-vercel-build --input dist/my-app --runtime nodejs24.x
+npx neural-verify dist/my-app --strict
+vercel deploy --prebuilt`,
+      },
+    ],
+  },
+  {
+    id: 'tut-secure-ai',
+    badge: 'Tutorial 02 · 8 min',
+    packages: `@neuralangular/angular-ssr/server + neural-verify`,
+    title: 'Hardened AI Endpoint with Redacted Secrets & Redis Limits',
+    summary: 'Keep provider keys server-only, enforce CSRF/body limits/timeouts, and prove 0 leaks with canaries.',
+    steps: [
+      {
+        label: '1. Secrets',
+        heading: 'Validate server env at startup with NeuralSecret',
+        note: 'Only import this module from server.ts and API handlers. String/JSON/logs always print [redacted].',
+        lang: 'typescript',
+        title: 'src/server-env.ts',
+        code: `import { defineNeuralServerEnv, neuralEnv } from '@neuralangular/angular-ssr/server';
+
+export const serverEnv = defineNeuralServerEnv({
+  OPENAI_API_KEY: neuralEnv.secret({ minLength: 20 }),
+  OPENAI_MODEL: neuralEnv.string({ default: 'gpt-4.1-mini' }),
+});`,
+      },
+      {
+        label: '2. API Route',
+        heading: 'Declare a JSON endpoint with Upstash atomic rate limiting',
+        note: 'Defaults enforce 403 cross-site refusal, 415 JSON-only, streaming 413 body limits, 504 timeouts, and private, no-store.',
+        lang: 'typescript',
+        title: 'src/api/chat.route.ts',
+        code: `import {
+  createNeuralUpstashRateLimitStore,
+  defineNeuralApiRoute,
+} from '@neuralangular/angular-ssr/server';
+import { serverEnv } from '../server-env';
+
+const store = createNeuralUpstashRateLimitStore();
+
+export const chatRoute = defineNeuralApiRoute<{ prompt: string }>({
+  name: 'ai-chat',
+  methods: ['POST'],
+  body: { maxBytes: 4_000, parse: (raw) => parsePrompt(raw) },
+  rateLimit: { limit: 10, windowMs: 60_000, store },
+  timeoutMs: 15_000,
+  handler: async ({ body, signal }) => {
+    const key = serverEnv.OPENAI_API_KEY.reveal();
+    return callProvider(key, serverEnv.OPENAI_MODEL, body.prompt, signal);
+  },
+});`,
+      },
+      {
+        label: '3. Mount',
+        heading: 'Mount before any Express body parser',
+        note: 'Mounting before express.json() lets Neural enforce exact byte streaming limits even without Content-Length.',
+        lang: 'typescript',
+        title: 'src/server.ts',
+        code: `import { toNeuralNodeHandler } from '@neuralangular/angular-ssr/server';
+import { chatRoute } from './api/chat.route';
+
+app.post('/api/ai/chat', toNeuralNodeHandler(chatRoute));`,
+      },
+      {
+        label: '4. Canary Proof',
+        heading: 'Prove T1–T14 invariants in CI with fake canaries',
+        note: 'neural-verify discovers declared secrets via NEURAL_VERIFY_SCHEMA, injects fake canaries, and asserts zero leaks.',
+        lang: 'bash',
+        title: 'Terminal',
+        code: `npx neural-verify dist/my-app --strict`,
+      },
+    ],
+  },
+  {
+    id: 'tut-ui-forms',
+    badge: 'Tutorial 03 · 6 min',
+    packages: `@neuralangular/angular-ui@${ecosystemMeta.ui.version}`,
+    title: 'SSR-Safe Reactive Forms & Custom --n-* Theme',
+    summary: 'Wire NInput, NRadioGroup, and NCheckbox into Angular Reactive Forms with live OS theme tracking.',
+    steps: [
+      {
+        label: '1. Styles',
+        heading: 'Import the unified stylesheet and override --n-* tokens',
+        note: 'A single CSS import provides tokens, dark and light layers, and base surfaces.',
+        lang: 'css',
+        title: 'src/styles.css',
+        code: `@import "@neuralangular/angular-ui/styles";
+
+:root {
+  --n-color-primary: #8f7bff;
+  --n-radius-md: 16px;
+}`,
+      },
+      {
+        label: '2. Providers',
+        heading: 'Register system-aware theme, Lucide icons, and CDK overlays',
+        note: 'In v0.2.0, system mode tracks OS light/dark changes live without manual listeners.',
+        lang: 'typescript',
+        title: 'src/app/app.config.ts',
+        code: `import { ApplicationConfig } from '@angular/core';
+import {
+  provideNeuralIcons,
+  provideNeuralOverlay,
+  provideNeuralTheme,
+} from '@neuralangular/angular-ui';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideNeuralTheme({ defaultTheme: 'system', storage: true }),
+    provideNeuralIcons(),
+    provideNeuralOverlay(),
+  ],
+};`,
+      },
+      {
+        label: '3. Form',
+        heading: 'Bind standalone controls with ReactiveFormsModule',
+        note: '27 controls implement ControlValueAccessor while preserving native accessibility semantics.',
+        lang: 'typescript',
+        title: 'src/app/settings-form.component.ts',
+        code: `import { Component } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { NButton, NCheckbox, NInput, NRadioGroup, type NRadioOption } from '@neuralangular/angular-ui';
+
+@Component({
+  selector: 'app-settings-form',
+  standalone: true,
+  imports: [ReactiveFormsModule, NButton, NCheckbox, NInput, NRadioGroup],
+  template: \`
+    <form [formGroup]="form">
+      <n-input label="Project" formControlName="project" />
+      <n-radio-group label="Runtime" [options]="runtimes" formControlName="runtime" />
+      <n-checkbox label="Strict canary verify" formControlName="strict" />
+      <n-button variant="primary" type="submit">Save</n-button>
+    </form>
+  \`,
+})
+export class SettingsFormComponent {
+  readonly runtimes: NRadioOption<string>[] = [
+    { value: 'nodejs22.x', label: 'Node.js 22' },
+    { value: 'nodejs24.x', label: 'Node.js 24' },
+  ];
+  readonly form = new FormGroup({
+    project: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    runtime: new FormControl('nodejs24.x', { nonNullable: true }),
+    strict: new FormControl(true, { nonNullable: true }),
+  });
+}`,
+      },
+    ],
+  },
+];
+---
+
+<DocPageLayout
+  title="Playground & Tutorials | Neural Angular"
+  description="Interactive browser playground for Neural Angular SSR routing, canary security verification, and --n-* theme tokens, paired with step-by-step production tutorials."
+  pathname="/tutorials"
+  eyebrow="Playground & Tutorials"
+  headline="Experiment with the Core live, then ship step by step"
+  lede="Simulate multi-domain SSR cache keys, fire real security probes against defineNeuralApiRoute, customize --n-* tokens in real time, and follow concise production walkthroughs."
+  toc={toc}
+  prev={{ href: '/get-started', label: 'Get Started Hub', eyebrow: 'Previous' }}
+  next={{ href: '/ssr', label: 'SSR Core Reference', eyebrow: 'Deep dive' }}
+>
+  <div slot="hero-visual" style="width: 100%; display: flex;">
+    <SsrTopologyVisual label="INTERACTIVE LAB · LIVE BROWSER SIMULATORS" />
+  </div>
+
+  <!-- Interactive Core Playground -->
+  <section class="doc-section" id="playground" data-reveal>
+    <h2>Interactive Core Playground</h2>
+    <p>
+      Switch between the three live simulators below. Every rule mirrors the real runtime logic of
+      <code>@neuralangular/angular-ssr</code>, <code>@neuralangular/angular-adapters</code>, and
+      <code>@neuralangular/angular-ui</code>.
+    </p>
+
+    <div class="ed-pg-shell">
+      <div class="ed-lab-bar">
+        <div class="ed-lab-tabs" role="tablist" aria-label="Playground simulators">
+          <button type="button" class="ed-lab-tab is-active" data-pg-tab="ssr" role="tab" aria-selected="true">
+            01 · SSR &amp; CDN Simulator
+          </button>
+          <button type="button" class="ed-lab-tab" data-pg-tab="security" role="tab" aria-selected="false">
+            02 · Security &amp; Canary Lab
+          </button>
+          <button type="button" class="ed-lab-tab" data-pg-tab="tokens" role="tab" aria-selected="false">
+            03 · Live --n-* Token Studio
+          </button>
+        </div>
+        <a href={siteConfig.storybookUrl} target="_blank" rel="noreferrer" class="ed-pair-eyebrow" style="color: var(--ed-accent);">
+          Component Canvas in Storybook &rarr;
+        </a>
+      </div>
+
+      <!-- Simulator 1: SSR Multi-Domain & Locale Negotiation -->
+      <div class="ed-pg-panel is-active" data-pg-panel="ssr">
+        <div class="ed-pg-controls">
+          <div class="ed-pg-field">
+            <span class="ed-pg-label">Incoming Host Header</span>
+            <div class="ed-pg-pills" data-ssr-group="host">
+              <button type="button" class="ed-pg-pill is-active" data-val="tienda.example">tienda.example</button>
+              <button type="button" class="ed-pg-pill" data-val="www.tienda.example">www.tienda.example</button>
+              <button type="button" class="ed-pg-pill" data-val="shop.example">shop.example</button>
+              <button type="button" class="ed-pg-pill is-danger" data-val="evil.attacker">evil.attacker</button>
+            </div>
+          </div>
+
+          <div class="ed-pg-field">
+            <span class="ed-pg-label">X-Forwarded-Host (Vercel Edge Check)</span>
+            <div class="ed-pg-pills" data-ssr-group="xfwd">
+              <button type="button" class="ed-pg-pill is-active" data-val="match">Matches Host</button>
+              <button type="button" class="ed-pg-pill is-danger" data-val="poisoned">Spoofed (poison.test)</button>
+            </div>
+          </div>
+
+          <div class="ed-pg-field">
+            <span class="ed-pg-label">Accept-Language Header</span>
+            <input
+              type="text"
+              class="ed-pg-input"
+              id="pg-accept-lang"
+              value="es-AR, en;q=0.7"
+              aria-label="Accept-Language header"
+            />
+            <div class="ed-pg-pills" data-ssr-group="langPreset">
+              <button type="button" class="ed-pg-pill" data-val="es-AR, en;q=0.7">es-AR, en;q=0.7</button>
+              <button type="button" class="ed-pg-pill" data-val="en;q=0.3, fr-FR;q=0.9">en;q=0.3, fr-FR;q=0.9</button>
+              <button type="button" class="ed-pg-pill" data-val="de-DE">de-DE (fallback)</button>
+            </div>
+          </div>
+
+          <div class="ed-pg-field">
+            <span class="ed-pg-label">Route Policy</span>
+            <div class="ed-pg-pills" data-ssr-group="route">
+              <button type="button" class="ed-pg-pill is-active" data-val="product">/products/42 (public-swr)</button>
+              <button type="button" class="ed-pg-pill" data-val="dashboard">/dashboard (private-no-store)</button>
+              <button type="button" class="ed-pg-pill" data-val="auth">/products/42 + Authorization</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ed-pg-output">
+          <div class="ed-pg-result-card">
+            <div class="ed-pg-result-head">
+              <span class="ed-pg-label">Resolved NEURAL_REQUEST_CONTEXT</span>
+              <span class="ed-status-pill" id="pg-ssr-status">200 OK · CDN ELIGIBLE</span>
+            </div>
+            <pre class="ed-pg-pre" id="pg-ssr-context"></pre>
+          </div>
+
+          <div class="ed-pg-result-card">
+            <div class="ed-pg-result-head">
+              <span class="ed-pg-label">Response Headers &amp; Vercel CDN Key</span>
+              <span class="ed-spec-chip" id="pg-ssr-key"></span>
+            </div>
+            <pre class="ed-pg-pre" id="pg-ssr-headers"></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Simulator 2: Security & Canary Threat Probes -->
+      <div class="ed-pg-panel" data-pg-panel="security">
+        <div class="ed-pg-controls">
+          <div class="ed-pg-field">
+            <span class="ed-pg-label">Fire a live probe against POST /api/ai/chat</span>
+            <div class="ed-pg-pills" id="pg-sec-probes">
+              <button type="button" class="ed-pg-pill is-active" data-probe="valid">Valid same-origin JSON</button>
+              <button type="button" class="ed-pg-pill is-danger" data-probe="csrf">Cross-site Origin (CSRF)</button>
+              <button type="button" class="ed-pg-pill is-danger" data-probe="form">Form POST (non-JSON)</button>
+              <button type="button" class="ed-pg-pill is-danger" data-probe="oversize">2 MB chunked payload</button>
+              <button type="button" class="ed-pg-pill is-danger" data-probe="ratelimit">Burst 11th request</button>
+              <button type="button" class="ed-pg-pill is-danger" data-probe="upstream">Provider throws sk-canary</button>
+              <button type="button" class="ed-pg-pill is-danger" data-probe="startup">Boot without OPENAI_API_KEY</button>
+            </div>
+          </div>
+
+          <div class="ed-pg-result-card" style="margin-top: 4px;">
+            <span class="ed-pg-label">Active Threat Invariant</span>
+            <div id="pg-sec-invariant" style="font-size: 0.88rem; color: var(--ed-ink); line-height: 1.55;"></div>
+          </div>
+        </div>
+
+        <div class="ed-pg-output">
+          <div class="ed-pg-result-card">
+            <div class="ed-pg-result-head">
+              <span class="ed-pg-label">Client HTTP Response</span>
+              <span class="ed-status-pill" id="pg-sec-status">200 OK</span>
+            </div>
+            <pre class="ed-pg-pre" id="pg-sec-response"></pre>
+          </div>
+
+          <div class="ed-pg-result-card">
+            <div class="ed-pg-result-head">
+              <span class="ed-pg-label">Server Log Output (redactNeuralSecrets)</span>
+              <span class="ed-spec-chip" id="pg-sec-canary">CANARY: 0 LEAKS</span>
+            </div>
+            <pre class="ed-pg-pre" id="pg-sec-log"></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Simulator 3: Live --n-* Token Studio -->
+      <div class="ed-pg-panel" data-pg-panel="tokens">
+        <div class="ed-pg-controls">
+          <div class="ed-pg-field">
+            <span class="ed-pg-label">Theme Layer (data-n-theme)</span>
+            <div class="ed-pg-pills" data-tok-group="theme">
+              <button type="button" class="ed-pg-pill is-active" data-val="dark">dark</button>
+              <button type="button" class="ed-pg-pill" data-val="light">light</button>
+            </div>
+          </div>
+
+          <div class="ed-pg-field">
+            <span class="ed-pg-label">Primary Accent (--n-color-primary)</span>
+            <div class="ed-pg-pills" data-tok-group="accent">
+              <button type="button" class="ed-pg-pill is-active" data-val="#8f7bff">Violet #8f7bff</button>
+              <button type="button" class="ed-pg-pill" data-val="#4285f4">Blue #4285f4</button>
+              <button type="button" class="ed-pg-pill" data-val="#34a853">Emerald #34a853</button>
+              <button type="button" class="ed-pg-pill" data-val="#d946ef">Gemini #d946ef</button>
+            </div>
+          </div>
+
+          <div class="ed-pg-field">
+            <span class="ed-pg-label">Surface Radius (--n-radius-md)</span>
+            <div class="ed-pg-pills" data-tok-group="radius">
+              <button type="button" class="ed-pg-pill" data-val="6px">Sharp 6px</button>
+              <button type="button" class="ed-pg-pill is-active" data-val="12px">Standard 12px</button>
+              <button type="button" class="ed-pg-pill" data-val="22px">Expressive 22px</button>
+            </div>
+          </div>
+
+          <div class="ed-pg-result-card">
+            <div class="ed-pg-result-head">
+              <span class="ed-pg-label">Generated Token Override</span>
+              <button type="button" class="copy-code-btn" style="position: static; padding: 0.2rem 0.6rem;" id="pg-tok-copy" data-copy-text="">
+                Copy CSS
+              </button>
+            </div>
+            <pre class="ed-pg-pre" id="pg-tok-css"></pre>
+          </div>
+        </div>
+
+        <div class="ed-pg-output">
+          <div class="ed-token-stage" id="pg-tok-stage" data-theme="dark">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong style="font-size: 0.95rem;">Live Token Preview</strong>
+              <span class="ed-spec-chip" id="pg-tok-badge" style="color: inherit;">dark · 12px</span>
+            </div>
+
+            <div class="ed-token-card-demo">
+              <div style="font-weight: 600; font-size: 1rem;">Deployment Readiness</div>
+              <p style="font-size: 0.85rem; opacity: 0.78; line-height: 1.5; margin: 0;">
+                Components consume public <code>--n-*</code> variables so switching themes or brand
+                accents needs zero component rewrites.
+              </p>
+              <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:4px;">
+                <button type="button" class="ed-token-btn-demo">Deploy prebuilt</button>
+                <button type="button" class="ed-token-btn-outline">Run neural-verify</button>
+              </div>
+            </div>
+
+            <label style="display:inline-flex; align-items:center; gap:8px; font-size:0.86rem; cursor:pointer;">
+              <input type="checkbox" checked style="accent-color: var(--demo-accent, #8f7bff); width: 15px; height: 15px;" />
+              <span>Fail CI on warning findings (--strict)</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Guided Step-by-Step Tutorials -->
+  {tutorials.map((tut) => (
+    <section class="doc-section" id={tut.id} data-reveal>
+      <div class="ed-tut-card" data-tutorial={tut.id}>
+        <div class="ed-tut-head">
+          <div>
+            <span class="ed-pair-eyebrow">{tut.badge} · {tut.packages}</span>
+            <h3>{tut.title}</h3>
+            <p>{tut.summary}</p>
+          </div>
+        </div>
+
+        <div class="ed-tut-steps-bar" role="tablist" aria-label={`${tut.title} steps`}>
+          {tut.steps.map((step, sIdx) => (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sIdx === 0 ? 'true' : 'false'}
+              class={`ed-tut-step-btn ${sIdx === 0 ? 'is-active' : ''}`}
+              data-tut-step={sIdx}
+            >
+              {step.label}
+            </button>
+          ))}
+        </div>
+
+        <div class="ed-tut-body">
+          {tut.steps.map((step, sIdx) => (
+            <div class={`ed-tut-pane ${sIdx === 0 ? 'is-active' : ''}`} data-tut-pane={sIdx}>
+              <div class="ed-tut-notes">
+                <span class="ed-pg-label">Step {sIdx + 1} of {tut.steps.length}</span>
+                <h4>{step.heading}</h4>
+                <p>{step.note}</p>
+              </div>
+              <CodeBlock title={step.title} lang={step.lang} code={step.code} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  ))}
+
+  <script is:inline>
+    (() => {
+      // ─── Top Playground Tab Switcher ───
+      document.addEventListener('click', (e) => {
+        const pgTab = e.target.closest('[data-pg-tab]');
+        if (pgTab) {
+          const target = pgTab.getAttribute('data-pg-tab');
+          document.querySelectorAll('[data-pg-tab]').forEach((b) => {
+            const on = b === pgTab;
+            b.classList.toggle('is-active', on);
+            b.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
+          document.querySelectorAll('[data-pg-panel]').forEach((p) => {
+            p.classList.toggle('is-active', p.getAttribute('data-pg-panel') === target);
+          });
+          return;
+        }
+
+        // ─── Tutorial Stepper Switcher ───
+        const stepBtn = e.target.closest('[data-tut-step]');
+        if (stepBtn) {
+          const card = stepBtn.closest('[data-tutorial]');
+          if (!card) return;
+          const idx = stepBtn.getAttribute('data-tut-step');
+          card.querySelectorAll('[data-tut-step]').forEach((b) => {
+            const on = b === stepBtn;
+            b.classList.toggle('is-active', on);
+            b.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
+          card.querySelectorAll('[data-tut-pane]').forEach((p) => {
+            p.classList.toggle('is-active', p.getAttribute('data-tut-pane') === idx);
+          });
+        }
+      });
+
+      // ─── Simulator 1: SSR Multi-Domain & Locale Negotiation ───
+      const domainRegistry = [
+        {
+          hosts: ['tienda.example', 'www.tienda.example'],
+          locales: ['es-AR', 'en'],
+          canonicalOrigin: 'https://tienda.example',
+        },
+        {
+          hosts: ['shop.example'],
+          locales: ['en-CA', 'fr-CA'],
+          canonicalOrigin: 'https://shop.example',
+        },
+      ];
+
+      const ssrState = {
+        host: 'tienda.example',
+        xfwd: 'match',
+        lang: 'es-AR, en;q=0.7',
+        route: 'product',
+      };
+
+      function negotiateLocale(header, supported) {
+        const parsed = header
+          .split(',')
+          .map((part, order) => {
+            const [tagPart, ...params] = part.trim().split(';');
+            const tag = (tagPart || '').trim().toLowerCase();
+            let q = 1;
+            params.forEach((p) => {
+              const m = p.trim().match(/^q=([0-9.]+)$/i);
+              if (m) q = Math.min(1, Math.max(0, parseFloat(m[1])));
+            });
+            return { tag, q, order };
+          })
+          .filter((x) => x.tag)
+          .sort((a, b) => b.q - a.q || a.order - b.order);
+
+        for (const pref of parsed) {
+          if (pref.q === 0) continue;
+          const exact = supported.find((s) => s.toLowerCase() === pref.tag);
+          if (exact) return exact;
+          const primary = pref.tag.split('-')[0];
+          const base = supported.find((s) => s.toLowerCase().split('-')[0] === primary);
+          if (base) return base;
+        }
+        return supported[0];
+      }
+
+      function renderSsrSim() {
+        const statusEl = document.getElementById('pg-ssr-status');
+        const ctxEl = document.getElementById('pg-ssr-context');
+        const hdrEl = document.getElementById('pg-ssr-headers');
+        const keyEl = document.getElementById('pg-ssr-key');
+        if (!statusEl || !ctxEl || !hdrEl || !keyEl) return;
+
+        if (ssrState.xfwd === 'poisoned') {
+          statusEl.textContent = '400 BAD REQUEST · HOST MISMATCH';
+          statusEl.className = 'ed-status-pill is-err';
+          keyEl.textContent = 'CDN: REJECTED BEFORE SSR';
+          ctxEl.textContent = JSON.stringify(
+            {
+              error: 'Host and X-Forwarded-Host disagree',
+              host: ssrState.host,
+              xForwardedHost: 'poison.test',
+              rendered: false,
+            },
+            null,
+            2,
+          );
+          hdrEl.textContent = 'HTTP/1.1 400 Bad Request\nCache-Control: private, no-store';
+          return;
+        }
+
+        const site = domainRegistry.find((d) => d.hosts.includes(ssrState.host));
+        if (!site) {
+          statusEl.textContent = '400 REJECTED · UNKNOWN HOST';
+          statusEl.className = 'ed-status-pill is-err';
+          keyEl.textContent = 'NOT IN ALLOWLIST';
+          ctxEl.textContent = JSON.stringify(
+            {
+              error: 'Host is not registered in defineNeuralRequestDomains()',
+              host: ssrState.host,
+              allowedHosts: ['tienda.example', 'www.tienda.example', 'shop.example'],
+            },
+            null,
+            2,
+          );
+          hdrEl.textContent = 'HTTP/1.1 400 Bad Request\nCache-Control: private, no-store';
+          return;
+        }
+
+        const locale = negotiateLocale(ssrState.lang, site.locales);
+        const path = ssrState.route === 'dashboard' ? '/dashboard' : '/products/42';
+        const isPrivate = ssrState.route === 'dashboard';
+        const hasAuth = ssrState.route === 'auth';
+
+        ctxEl.textContent = JSON.stringify(
+          {
+            host: ssrState.host,
+            origin: site.canonicalOrigin,
+            url: `https://${ssrState.host}${path}`,
+            locale,
+            trustedProxy: true,
+          },
+          null,
+          2,
+        );
+
+        if (isPrivate) {
+          statusEl.textContent = '200 OK · PRIVATE NO-STORE';
+          statusEl.className = 'ed-status-pill is-warn';
+          keyEl.textContent = 'CDN: BYPASS (PRIVATE)';
+          hdrEl.textContent =
+            'HTTP/1.1 200 OK\nCache-Control: private, no-store\nX-Content-Type-Options: nosniff\n# Vercel-CDN-Cache-Control omitted (private route)';
+        } else if (hasAuth) {
+          statusEl.textContent = '200 OK · CDN PROMOTION SKIPPED';
+          statusEl.className = 'ed-status-pill is-warn';
+          keyEl.textContent = 'CDN: SKIPPED (AUTH HEADER)';
+          hdrEl.textContent =
+            'HTTP/1.1 200 OK\nCache-Control: public, max-age=0, s-maxage=300, stale-while-revalidate=900\nVary: Accept-Language\n# Authorization present -> Vercel-CDN-Cache-Control NOT promoted\n# Transfer Cache excludes authenticated requests';
+        } else {
+          statusEl.textContent = '200 OK · CDN HIT ELIGIBLE';
+          statusEl.className = 'ed-status-pill';
+          keyEl.textContent = `KEY: (${ssrState.host}, ${path}, ${locale})`;
+          hdrEl.textContent =
+            'HTTP/1.1 200 OK\nCache-Control: public, max-age=0, s-maxage=300, stale-while-revalidate=900\nVercel-CDN-Cache-Control: public, s-maxage=300, stale-while-revalidate=900\nVary: Accept-Language';
+        }
+      }
+
+      document.querySelectorAll('[data-ssr-group]').forEach((group) => {
+        const key = group.getAttribute('data-ssr-group');
+        group.addEventListener('click', (e) => {
+          const btn = e.target.closest('.ed-pg-pill');
+          if (!btn) return;
+          const val = btn.getAttribute('data-val') || '';
+          if (key === 'langPreset') {
+            const langInput = document.getElementById('pg-accept-lang');
+            if (langInput) langInput.value = val;
+            ssrState.lang = val;
+          } else {
+            group.querySelectorAll('.ed-pg-pill').forEach((b) => b.classList.toggle('is-active', b === btn));
+            ssrState[key] = val;
+          }
+          renderSsrSim();
+        });
+      });
+
+      const langInputEl = document.getElementById('pg-accept-lang');
+      if (langInputEl) {
+        langInputEl.addEventListener('input', (e) => {
+          ssrState.lang = e.target.value;
+          renderSsrSim();
+        });
+      }
+
+      // ─── Simulator 2: Security & Canary Threat Probes ───
+      const probes = {
+        valid: {
+          status: '200 OK',
+          cls: '',
+          canary: 'CANARY: 0 LEAKS',
+          invariant: 'T12 · Valid same-origin JSON request answered with private, no-store and RateLimit headers.',
+          response:
+            'HTTP/1.1 200 OK\nCache-Control: private, no-store\nX-Content-Type-Options: nosniff\nRateLimit-Limit: 10\nRateLimit-Remaining: 9\n\n{ "answer": "Hydration and Transfer Cache verified." }',
+          log: '[info] ai-chat req_9a82f1 200 142ms (0 secrets exposed)',
+        },
+        csrf: {
+          status: '403 FORBIDDEN',
+          cls: 'is-err',
+          canary: 'T9 · BLOCKED',
+          invariant: 'T9 · defineNeuralApiRoute compares Origin against request host and refuses cross-site unsafe methods.',
+          response:
+            'HTTP/1.1 403 Forbidden\nCache-Control: private, no-store\n\n{ "error": { "code": "forbidden_origin", "message": "Cross-origin request rejected" }, "requestId": "req_4c10b2" }',
+          log: '[warn] ai-chat req_4c10b2 403 Origin=https://evil.example rejected',
+        },
+        form: {
+          status: '415 UNSUPPORTED MEDIA TYPE',
+          cls: 'is-err',
+          canary: 'T9 / T11 · BLOCKED',
+          invariant: 'T9 & T11 · JSON-only enforcement prevents simple cross-site HTML form posts without preflight.',
+          response:
+            'HTTP/1.1 415 Unsupported Media Type\nCache-Control: private, no-store\n\n{ "error": { "code": "unsupported_media_type", "message": "Expected application/json" }, "requestId": "req_8f02d4" }',
+          log: '[warn] ai-chat req_8f02d4 415 Content-Type=application/x-www-form-urlencoded',
+        },
+        oversize: {
+          status: '413 PAYLOAD TOO LARGE',
+          cls: 'is-err',
+          canary: 'T11 · STREAM ABORTED',
+          invariant: 'T11 · Enforces body.maxBytes (4,000 B) while counting chunks, even when Content-Length is omitted.',
+          response:
+            'HTTP/1.1 413 Payload Too Large\nCache-Control: private, no-store\n\n{ "error": { "code": "payload_too_large", "message": "Request body exceeds limit" }, "requestId": "req_11d9e0" }',
+          log: '[warn] ai-chat req_11d9e0 413 stream aborted at 4096 bytes',
+        },
+        ratelimit: {
+          status: '429 TOO MANY REQUESTS',
+          cls: 'is-warn',
+          canary: 'T10 · REDIS LUA',
+          invariant: 'T10 · Shared Upstash/Redis atomic Lua script enforces limits across serverless instances using SHA-256 keys (no raw IPs stored).',
+          response:
+            'HTTP/1.1 429 Too Many Requests\nRetry-After: 48\nRateLimit-Limit: 10\nRateLimit-Remaining: 0\n\n{ "error": { "code": "rate_limited", "message": "Too many requests" }, "requestId": "req_77b3a1" }',
+          log: '[warn] ai-chat req_77b3a1 429 key=sha256:9f2c...81e4 count=11/10',
+        },
+        upstream: {
+          status: '500 INTERNAL ERROR (REDACTED)',
+          cls: 'is-err',
+          canary: 'T5 / T6 · 0 LEAKS',
+          invariant: 'T5 & T6 · Client gets a generic 500 with requestId; server error logs pass through redactNeuralSecrets().',
+          response:
+            'HTTP/1.1 500 Internal Server Error\nCache-Control: private, no-store\n\n{ "error": { "code": "internal_error", "message": "Unexpected server error" }, "requestId": "req_e219c8" }',
+          log: '[error] ai-chat req_e219c8 UpstreamError: Incorrect API key provided: [redacted]',
+        },
+        startup: {
+          status: 'EXIT 1 · BOOT REFUSED',
+          cls: 'is-err',
+          canary: 'T8 · FAIL CLOSED',
+          invariant: 'T8 · defineNeuralServerEnv validates on module load and stops the server by variable name, never value.',
+          response:
+            'Server refused to listen on $PORT.\nneural-verify check config.startup: PASS',
+          log: 'NeuralServerEnvError: Invalid server environment:\n  - OPENAI_API_KEY: missing required secret (minLength: 20)',
+        },
+      };
+
+      function renderSecProbe(key) {
+        const p = probes[key];
+        if (!p) return;
+        const st = document.getElementById('pg-sec-status');
+        const inv = document.getElementById('pg-sec-invariant');
+        const res = document.getElementById('pg-sec-response');
+        const log = document.getElementById('pg-sec-log');
+        const can = document.getElementById('pg-sec-canary');
+        if (st) {
+          st.textContent = p.status;
+          st.className = `ed-status-pill ${p.cls}`;
+        }
+        if (inv) inv.textContent = p.invariant;
+        if (res) res.textContent = p.response;
+        if (log) log.textContent = p.log;
+        if (can) can.textContent = p.canary;
+      }
+
+      const probesRoot = document.getElementById('pg-sec-probes');
+      if (probesRoot) {
+        probesRoot.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-probe]');
+          if (!btn) return;
+          probesRoot.querySelectorAll('[data-probe]').forEach((b) => b.classList.toggle('is-active', b === btn));
+          renderSecProbe(btn.getAttribute('data-probe'));
+        });
+      }
+
+      // ─── Simulator 3: Live --n-* Token Studio ───
+      const tokState = { theme: 'dark', accent: '#8f7bff', radius: '12px' };
+
+      function renderTokenLab() {
+        const stage = document.getElementById('pg-tok-stage');
+        const badge = document.getElementById('pg-tok-badge');
+        const cssEl = document.getElementById('pg-tok-css');
+        const copyBtn = document.getElementById('pg-tok-copy');
+        if (!stage || !cssEl) return;
+
+        stage.setAttribute('data-theme', tokState.theme);
+        stage.style.setProperty('--demo-accent', tokState.accent);
+        stage.style.setProperty('--demo-radius', tokState.radius);
+        if (badge) badge.textContent = `${tokState.theme} · ${tokState.radius}`;
+
+        const cssText = `@import "@neuralangular/angular-ui/styles";\n\n:root[data-n-theme="${tokState.theme}"] {\n  --n-color-primary: ${tokState.accent};\n  --n-radius-md: ${tokState.radius};\n}`;
+        cssEl.textContent = cssText;
+        if (copyBtn) copyBtn.setAttribute('data-copy-text', cssText);
+      }
+
+      document.querySelectorAll('[data-tok-group]').forEach((group) => {
+        const key = group.getAttribute('data-tok-group');
+        group.addEventListener('click', (e) => {
+          const btn = e.target.closest('.ed-pg-pill');
+          if (!btn) return;
+          group.querySelectorAll('.ed-pg-pill').forEach((b) => b.classList.toggle('is-active', b === btn));
+          tokState[key] = btn.getAttribute('data-val') || '';
+          renderTokenLab();
+        });
+      });
+
+      renderSsrSim();
+      renderSecProbe('valid');
+      renderTokenLab();
+    })();
+  </script>
+</DocPageLayout>

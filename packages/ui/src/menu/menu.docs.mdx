@@ -1,0 +1,35 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+import * as MenuStories from './menu.stories';
+
+<Meta of={MenuStories} />
+
+# Menu
+
+**NMenu** (`<n-menu>`) renders vertical grouped navigation menus inline or as animated CDK popup menus (`[popup]="true"` + `#menu.toggle($event)`) with Lucide icons, badges, keyboard shortcuts, separators, and `[nMenuStart]` / `[nMenuEnd]` slots.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="menu-doc-tabs" id="menu-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="menu-doc-tabs" id="menu-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="menu-doc-tabs" id="menu-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="menu-doc-tabs" id="menu-tab-playground" value="playground" aria-label="Playground" />
+  <div className="n-doc-tabs__list" aria-label="Menu documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="menu-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="menu-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="menu-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="menu-tab-playground">Playground</label>
+  </div>
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+    <Canvas of={MenuStories.Basic} layout="centered" sourceState="shown" />
+    <Canvas of={MenuStories.Popup} layout="centered" sourceState="hidden" />
+  </section>
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+    <ArgTypes of={MenuStories.Playground} sort="requiredFirst" />
+  </section>
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+    Uses `--n-surface-1`, `--n-overlay-panel-bg`, `--n-border-1`, and `--n-color-primary-alpha-10`.
+  </section>
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+    <Canvas of={MenuStories.Playground} layout="centered" sourceState="hidden" />
+    <Controls of={MenuStories.Playground} />
+  </section>
+</div>

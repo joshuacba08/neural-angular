@@ -1,0 +1,10 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as MenubarStories from './menubar.stories';
+
+<Meta of={MenubarStories} />
+
+# Menubar
+
+**NMenubar** (`<n-menubar>`) provides a horizontal application navigation bar with dropdown submenus, `[nMenubarStart]` / `[nMenubarEnd]` slots, badges, keyboard shortcuts, and `Escape` dismissal.
+
+<Canvas of={MenubarStories.Basic} layout="centered" sourceState="shown" />

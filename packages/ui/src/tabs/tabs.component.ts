@@ -227,3 +227,40 @@ export class NTabItem {
     }
   }
 }
+
+@Component({
+  selector: 'n-tab-panel',
+  standalone: true,
+  template: `
+    @if (active()) {
+      <div class="n-tab-panel" role="tabpanel">
+        <ng-content />
+      </div>
+    }
+  `,
+  styles: [
+    `
+      :host {
+        display: block;
+      }
+
+      .n-tab-panel {
+        padding-top: var(--n-space-4);
+        animation: n-fade-in 180ms var(--n-ease-decelerate) both;
+      }
+    `,
+  ],
+})
+export class NTabPanel {
+  readonly tabs = inject(N_TABS_CONTEXT, { optional: true });
+  readonly value = input.required<string>();
+  readonly activeValue = input<string | null | undefined>(undefined);
+
+  active(): boolean {
+    const explicit = this.activeValue();
+    if (explicit !== undefined) {
+      return explicit === this.value();
+    }
+    return this.tabs?.activeValue() === this.value();
+  }
+}

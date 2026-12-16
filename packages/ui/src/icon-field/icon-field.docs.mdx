@@ -1,0 +1,63 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as IconFieldStories from './icon-field.stories';
+
+<Meta of={IconFieldStories} />
+
+# IconField
+
+`NIconField` pairs with `[nInputIcon]` to position leading (`prefix`) and trailing (`suffix`) icons inside a text field with automatic horizontal padding adjustment.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="icon-field-doc-tabs" id="icon-field-doc-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="icon-field-doc-tabs" id="icon-field-doc-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="icon-field-doc-tabs" id="icon-field-doc-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="icon-field-doc-tabs" id="icon-field-doc-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="IconField documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="icon-field-doc-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="icon-field-doc-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="icon-field-doc-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="icon-field-doc-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NIconField, NInputIcon, NIcon } from '@neuralangular/angular-ui';
+```
+
+### Prefix & Suffix Icons
+
+<Canvas of={IconFieldStories.Basic} layout="centered" sourceState="shown" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+`[nInputIcon]` accepts `position: 'prefix' | 'suffix'` (default `'prefix'`). `NIconField` automatically detects projected icons and applies left/right input insets.
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+Consumes `--n-field-bg`, `--n-field-border`, `--n-field-border-focus`, `--n-focus-ring`, `--n-text-1`, and `--n-text-3`.
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+<Canvas of={IconFieldStories.Playground} layout="centered" />
+
+  </section>
+</div>

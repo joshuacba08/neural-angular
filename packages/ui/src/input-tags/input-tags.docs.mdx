@@ -1,0 +1,68 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as InputTagsStories from './input-tags.stories';
+
+<Meta of={InputTagsStories} />
+
+# InputTags
+
+`NInputTags` tokenizes user entries into removable chips using Enter, custom separators (`,`), or clipboard paste, supporting duplicate deduplication, `maxTags` counters, Backspace deletion, and `ControlValueAccessor`.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="input-tags-doc-tabs" id="input-tags-doc-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="input-tags-doc-tabs" id="input-tags-doc-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="input-tags-doc-tabs" id="input-tags-doc-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="input-tags-doc-tabs" id="input-tags-doc-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="InputTags documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="input-tags-doc-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="input-tags-doc-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="input-tags-doc-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="input-tags-doc-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NInputTags } from '@neuralangular/angular-ui';
+```
+
+### Multi-Tag Chip Entry
+
+<Canvas of={InputTagsStories.Basic} layout="centered" sourceState="shown" />
+
+### States
+
+<Canvas of={InputTagsStories.States} layout="centered" sourceState="hidden" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+<ArgTypes of={InputTagsStories} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+Uses `.n-input-tags`, `.n-input-tags__box`, `.n-input-tags__chip`, and `.n-input-tags__count` powered by `--n-field-bg`, `--n-field-border`, `--n-focus-ring`, `--n-radius-md`, and `--n-font-mono`.
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+<Canvas of={InputTagsStories.Playground} layout="centered" />
+<Controls of={InputTagsStories.Playground} />
+
+  </section>
+</div>

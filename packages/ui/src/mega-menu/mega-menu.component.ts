@@ -1,0 +1,313 @@
+import { Component, input, output, signal } from '@angular/core';
+
+import { NBadge } from '../badge/badge.component.js';
+import { NIcon } from '../icon/icon.component.js';
+import type { NMenuItem } from '../menu/menu.types.js';
+import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
+
+@Component({
+  selector: 'n-mega-menu',
+  standalone: true,
+  imports: [NIcon, NBadge],
+  host: {
+    '(keydown.escape)': 'activeIndex.set(null)',
+  },
+  template: `
+    <nav
+      class="n-mega-menu"
+      [class.n-mega-menu--vertical]="orientation() === 'vertical'"
+      [attr.aria-label]="ariaLabel()"
+    >
+      <div class="n-mega-menu__start">
+        <ng-content select="[nMegaMenuStart]" />
+      </div>
+
+      <ul class="n-mega-menu__root" role="menubar">
+        @for (root of model(); track $index; let idx = $index) {
+          <li
+            class="n-mega-menu__root-item"
+            role="none"
+            (mouseleave)="orientation() === 'horizontal' ? null : null"
+          >
+            <button
+              type="button"
+              class="n-mega-menu__trigger"
+              [class.n-mega-menu__trigger--open]="activeIndex() === idx"
+              [disabled]="root.disabled"
+              role="menuitem"
+              [attr.aria-haspopup]="root.columns?.length ? 'menu' : null"
+              [attr.aria-expanded]="root.columns?.length ? activeIndex() === idx : null"
+              (click)="toggleRoot($event, root, idx)"
+            >
+              @if (root.icon) {
+                <n-icon [name]="root.icon" size="xs" />
+              }
+              <span>{{ root.label }}</span>
+              @if (root.badge) {
+                <n-badge variant="primary" size="sm">{{ root.badge }}</n-badge>
+              }
+              @if (root.columns?.length) {
+                <n-icon
+                  [name]="orientation() === 'vertical' ? 'chevron-right' : 'chevron-down'"
+                  size="xs"
+                  class="n-mega-menu__caret"
+                />
+              }
+            </button>
+
+            @if (root.columns?.length && activeIndex() === idx) {
+              <div class="n-mega-menu__panel" role="menu">
+                <div class="n-mega-menu__grid">
+                  @for (col of root.columns; track $index) {
+                    <div class="n-mega-menu__col">
+                      @if (col.label) {
+                        <div class="n-mega-menu__col-title">{{ col.label }}</div>
+                      }
+                      <ul class="n-mega-menu__col-list">
+                        @for (child of col.items; track $index) {
+                          <li role="none">
+                            @if (child.url && !child.disabled) {
+                              <a
+                                class="n-mega-menu__link"
+                                [href]="child.url"
+                                role="menuitem"
+                                (click)="activateChild($event, child)"
+                              >
+                                @if (child.icon) {
+                                  <n-icon [name]="child.icon" size="xs" />
+                                }
+                                <span>{{ child.label }}</span>
+                                @if (child.badge) {
+                                  <n-badge variant="primary" size="sm">{{ child.badge }}</n-badge>
+                                }
+                              </a>
+                            } @else {
+                              <button
+                                type="button"
+                                class="n-mega-menu__link"
+                                [disabled]="child.disabled"
+                                role="menuitem"
+                                (click)="activateChild($event, child)"
+                              >
+                                @if (child.icon) {
+                                  <n-icon [name]="child.icon" size="xs" />
+                                }
+                                <span>{{ child.label }}</span>
+                                @if (child.badge) {
+                                  <n-badge variant="primary" size="sm">{{ child.badge }}</n-badge>
+                                }
+                              </button>
+                            }
+                          </li>
+                        }
+                      </ul>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+
+      <div class="n-mega-menu__end">
+        <ng-content select="[nMegaMenuEnd]" />
+      </div>
+    </nav>
+  `,
+  styles: [
+    `
+      :host {
+        display: block;
+      }
+
+      .n-mega-menu {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: var(--n-space-3);
+        padding: 8px 12px;
+        border: 1px solid var(--n-border-1);
+        border-radius: var(--n-radius-lg);
+        background: var(--n-surface-1);
+        color: var(--n-text-1);
+      }
+
+      .n-mega-menu--vertical {
+        flex-direction: column;
+        align-items: stretch;
+        width: 240px;
+      }
+
+      .n-mega-menu__start:empty,
+      .n-mega-menu__end:empty {
+        display: none;
+      }
+
+      .n-mega-menu__end {
+        margin-left: auto;
+      }
+
+      .n-mega-menu__root {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+
+      .n-mega-menu--vertical .n-mega-menu__root {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .n-mega-menu__root-item {
+        position: relative;
+      }
+
+      .n-mega-menu__trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        width: 100%;
+        padding: 8px 12px;
+        border: 0;
+        border-radius: var(--n-radius-sm);
+        background: transparent;
+        color: var(--n-text-2);
+        font: inherit;
+        font-size: var(--n-font-size-13);
+        font-weight: var(--n-font-weight-semibold);
+        cursor: pointer;
+        transition:
+          background-color var(--n-transition-fast),
+          color var(--n-transition-fast);
+      }
+
+      .n-mega-menu__trigger:hover:not(:disabled),
+      .n-mega-menu__trigger--open {
+        background: rgba(255, 255, 255, 0.055);
+        color: var(--n-text-1);
+      }
+
+      .n-mega-menu__caret {
+        margin-left: auto;
+        opacity: 0.7;
+      }
+
+      .n-mega-menu__panel {
+        position: absolute;
+        top: calc(100% + 10px);
+        left: 0;
+        z-index: var(--n-z-overlay, 300);
+        min-width: 440px;
+        max-width: min(720px, calc(100vw - 32px));
+        padding: 16px;
+        border: 1px solid var(--n-overlay-panel-border);
+        border-radius: var(--n-radius-xl);
+        background: var(--n-overlay-panel-bg);
+        box-shadow: var(--n-overlay-panel-shadow);
+        backdrop-filter: blur(16px);
+        animation: n-pop-in 170ms var(--n-ease-decelerate) both;
+      }
+
+      .n-mega-menu--vertical .n-mega-menu__panel {
+        top: 0;
+        left: calc(100% + 10px);
+      }
+
+      .n-mega-menu__grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 16px;
+      }
+
+      .n-mega-menu__col-title {
+        padding: 0 8px 8px;
+        color: var(--n-text-3);
+        font-size: 11px;
+        font-weight: var(--n-font-weight-bold);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .n-mega-menu__col-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 2px;
+      }
+
+      .n-mega-menu__link {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        padding: 7px 8px;
+        border: 0;
+        border-radius: var(--n-radius-sm);
+        background: transparent;
+        color: var(--n-text-2);
+        font: inherit;
+        font-size: var(--n-font-size-13);
+        text-align: left;
+        text-decoration: none;
+        cursor: pointer;
+        transition:
+          background-color var(--n-transition-fast),
+          color var(--n-transition-fast);
+      }
+
+      .n-mega-menu__link:hover:not(:disabled) {
+        background: rgba(255, 255, 255, 0.055);
+        color: var(--n-text-1);
+      }
+    `,
+  ],
+})
+export class NMegaMenu {
+  readonly model = input<readonly NMegaMenuItem[]>([]);
+  readonly orientation = input<NMegaMenuOrientation>('horizontal');
+  readonly initialOpenIndex = input<number | null>(null);
+  readonly ariaLabel = input('Mega menu');
+
+  readonly itemSelect = output<NMenuItem>();
+
+  readonly activeIndex = signal<number | null>(null);
+
+  ngOnInit(): void {
+    const initial = this.initialOpenIndex();
+    if (initial !== null) {
+      this.activeIndex.set(initial);
+    }
+  }
+
+  toggleRoot(event: Event, item: NMegaMenuItem, idx: number): void {
+    if (item.disabled) {
+      return;
+    }
+
+    if (item.columns?.length) {
+      this.activeIndex.set(this.activeIndex() === idx ? null : idx);
+      return;
+    }
+
+    item.command?.({ originalEvent: event, item });
+    this.activeIndex.set(null);
+  }
+
+  activateChild(event: Event, child: NMenuItem): void {
+    if (child.disabled) {
+      event.preventDefault();
+      return;
+    }
+    child.command?.({ originalEvent: event, item: child });
+    this.itemSelect.emit(child);
+    this.activeIndex.set(null);
+  }
+}
+
+export { NMegaMenu as NMegaMenuComponent };

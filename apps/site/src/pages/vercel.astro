@@ -1,0 +1,201 @@
+---
+import DocPageLayout, { type TocItem } from '../components/DocPageLayout.astro';
+import CodeBlock from '../components/CodeBlock.astro';
+import SsrTopologyVisual from '../components/SsrTopologyVisual.astro';
+import { ecosystemMeta } from '../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'quick-deploy', label: 'Build Output API v3' },
+  { id: 'node-handler', label: 'Vercel Node Handler' },
+  { id: 'multi-domain', label: 'Multi-Domain & Localized CDN' },
+  { id: 'cache-promotion', label: 'CDN Cache Promotion Rules' },
+  { id: 'cli-and-programmatic', label: 'CLI & Programmatic API' },
+  { id: 'env-and-verification', label: 'Env Vars & Verification' },
+];
+
+const quickDeployCode = `# 1. Build your Angular SSR app (produces browser/ and server/)
+pnpm nx build my-app
+
+# 2. Emit Vercel Build Output API v3 (scans browser/ for secrets automatically)
+npx neural-vercel-build --input dist/my-app --runtime nodejs22.x
+
+# 3. Run canary verification before deployment
+npx neural-verify dist/my-app --strict
+
+# 4. Deploy prebuilt output to Vercel
+vercel deploy --prebuilt`;
+
+const handlerCode = `// src/server.ts
+import { AngularNodeAppEngine } from '@angular/ssr/node';
+import { createNeuralVercelNodeHandler } from '@neuralangular/angular-adapters/vercel';
+
+const angularApp = new AngularNodeAppEngine();
+export default createNeuralVercelNodeHandler(angularApp);`;
+
+const multiDomainCode = `import { AngularNodeAppEngine } from '@angular/ssr/node';
+import { defineNeuralRequestDomains } from '@neuralangular/angular-ssr';
+import {
+  createNeuralVercelNodeHandler,
+  createNeuralVercelRuntimeOptions,
+} from '@neuralangular/angular-adapters/vercel';
+
+export const runtime = createNeuralVercelRuntimeOptions(process.env, {
+  domains: defineNeuralRequestDomains([
+    { hosts: ['tienda.example'], locales: ['es-AR', 'en'] },
+    { hosts: ['shop.example'], locales: ['en-CA', 'fr-CA'] },
+  ]),
+});
+
+// Pass the same runtime to provideNeuralServerRuntime(runtime) in app.config.server.ts
+export default createNeuralVercelNodeHandler(
+  new AngularNodeAppEngine({
+    allowedHosts: runtime.allowedHosts,
+    trustProxyHeaders: runtime.trustProxyHeaders
+      ? runtime.trustProxyHeaders === true
+        ? true
+        : runtime.trustProxyHeaders.headers
+      : false,
+  }),
+);`;
+
+const cliOptionsCode = `# Target Node.js 24, pin regions, set max duration, and emit JSON paths for CI
+npx neural-vercel-build \\
+  --input dist/my-app \\
+  --runtime nodejs24.x \\
+  --regions iad1,hnd1 \\
+  --max-duration max \\
+  --json`;
+
+const programmaticCode = `import { buildNeuralVercelOutput } from '@neuralangular/angular-adapters/vercel/build';
+
+const result = buildNeuralVercelOutput({
+  inputPath: 'dist/my-app',
+  runtime: 'nodejs24.x',
+  regions: ['iad1', 'hnd1'],
+});
+
+console.log(result.outputPath, result.staticPath, result.functionPath);`;
+
+const vercelEnvCode = `# Store sensitive variables in Vercel — never copied into .vercel/output
+vercel env add OPENAI_API_KEY production --sensitive
+vercel env pull
+vercel env run -e preview -- pnpm nx serve my-app`;
+---
+
+<DocPageLayout
+  title="Vercel Deployment | Neural Angular"
+  description="Deploy Angular 22 SSR applications to Vercel with Build Output API v3, Node 22/24/26 Functions, domain-preserving localized CDN caching, and pre-publish secret scanning."
+  pathname="/vercel"
+  eyebrow="Vercel Adapter"
+  tone="vercel"
+  headline="First-class Angular SSR on Vercel Build Output API v3"
+  lede="Convert a standard Angular browser/ + server/ build into Vercel Build Output API v3 with Node.js 22, 24, or 26 Functions, localized multi-domain CDN cache safety, and automatic pre-publish secret scanning."
+  packageName={ecosystemMeta.adapters.name}
+  packageVersion={ecosystemMeta.adapters.version}
+  installCommand={`pnpm add ${ecosystemMeta.adapters.name}`}
+  toc={toc}
+  prev={{ href: '/security', label: 'Security & Canary Verify', eyebrow: 'Previous guide' }}
+  next={{ href: '/ui', label: 'UI System & Tokens', eyebrow: 'Next guide' }}
+>
+  <div slot="hero-visual" style="width: 100%; display: flex;">
+    <SsrTopologyVisual label="VERCEL ADAPTER · BUILD OUTPUT API V3" />
+  </div>
+  <section class="doc-section" id="quick-deploy">
+    <h2>Build Output API v3</h2>
+    <p>
+      <code>neural-vercel-build</code> turns your Angular build output into a standalone
+      <code>.vercel/output</code> tree with static assets, immutable hash routing rules, and a
+      configured Node.js Function. It stages the new output in a sibling directory and swaps it
+      atomically—and aborts without publishing if the secret scan finds a leak.
+    </p>
+    <CodeBlock title="Build, verify, and deploy" lang="bash" code={quickDeployCode} />
+  </section>
+
+  <section class="doc-section" id="node-handler">
+    <h2>Vercel Node Handler</h2>
+    <p>
+      Wrap Angular's <code>AngularNodeAppEngine</code> with
+      <code>createNeuralVercelNodeHandler</code> in your server entry point. The handler runs
+      with zero framework lock-in and stays thin enough to inspect in minutes.
+    </p>
+    <CodeBlock title="src/server.ts" lang="typescript" code={handlerCode} />
+  </section>
+
+  <section class="doc-section" id="multi-domain">
+    <h2>Multi-Domain &amp; Localized CDN Caching</h2>
+    <p>
+      Vercel forwards the public domain in <code>Host</code> and <code>X-Forwarded-Host</code>.
+      In Vercel mode, the Neural Node handler verifies that both headers agree before rendering
+      (returning <code>400</code> with <code>private, no-store</code> on mismatch), guaranteeing
+      that the domain rendered by Angular SSR matches the domain used as the CDN cache key.
+    </p>
+    <CodeBlock title="Shared domain registry for Vercel & Neural SSR" lang="typescript" code={multiDomainCode} />
+
+    <div class="arch-flow" aria-label="Vercel localized SSR cache flow">
+      <div class="arch-node">
+        <span class="arch-node-step">Step 1</span>
+        <h4>Client Request</h4>
+        <p>Sends public <code>Host</code> and <code>Accept-Language</code> to Vercel CDN.</p>
+        <code>GET /products/42</code>
+      </div>
+      <div class="arch-node">
+        <span class="arch-node-step">Step 2</span>
+        <h4>Host Agreement</h4>
+        <p>Node adapter checks <code>Host</code> matches <code>X-Forwarded-Host</code>; rejects poisoned mismatches with 400.</p>
+        <code>400 private, no-store</code>
+      </div>
+      <div class="arch-node">
+        <span class="arch-node-step">Step 3</span>
+        <h4>Localized SSR</h4>
+        <p>Neural SSR resolves domain + negotiated locale and renders HTML with <code>Vary: Accept-Language</code>.</p>
+        <code>context.locale</code>
+      </div>
+      <div class="arch-node">
+        <span class="arch-node-step">Step 4</span>
+        <h4>CDN Storage</h4>
+        <p>Adapter promotes eligible public <code>s-maxage</code> to <code>Vercel-CDN-Cache-Control</code>.</p>
+        <code>x-vercel-cache: HIT</code>
+      </div>
+    </div>
+  </section>
+
+  <section class="doc-section" id="cache-promotion">
+    <h2>CDN Cache Promotion Rules</h2>
+    <p>
+      For eligible <code>GET</code> and <code>HEAD</code> responses, the adapter mirrors a public
+      policy carrying one numeric <code>s-maxage</code> into <code>Vercel-CDN-Cache-Control</code>
+      while preserving <code>Cache-Control</code> for browsers and downstream intermediaries.
+    </p>
+    <ul class="doc-list">
+      <li><strong>Explicit headers win</strong>: if your handler already emits <code>Vercel-CDN-Cache-Control</code>, it is never overwritten.</li>
+      <li><strong>Safety exclusions</strong>: automatic CDN promotion is skipped for requests with <code>Authorization</code>, responses setting <code>Set-Cookie</code>, private or revalidation-only policies, and responses varying on <code>Cookie</code>, <code>Authorization</code>, or <code>*</code>.</li>
+      <li><strong>Immutable static assets</strong>: generated routing rules apply a one-year immutable cache lifetime to Angular hash-fingerprinted scripts, styles, and fonts while keeping stable files like <code>ngsw-worker.js</code> on platform defaults.</li>
+    </ul>
+  </section>
+
+  <section class="doc-section" id="cli-and-programmatic">
+    <h2>CLI &amp; Programmatic Build API</h2>
+    <p>
+      Target <code>nodejs22.x</code> (default), <code>nodejs24.x</code>, or <code>nodejs26.x</code>,
+      pin function regions, and emit machine-readable artifact paths for CI pipelines—or invoke the
+      Node-only filesystem builder directly from custom scripts.
+    </p>
+    <CodeBlock title="CI build options" lang="bash" code={cliOptionsCode} />
+    <CodeBlock title="Programmatic generator (@neuralangular/angular-adapters/vercel/build)" lang="typescript" code={programmaticCode} />
+  </section>
+
+  <section class="doc-section" id="env-and-verification">
+    <h2>Environment Variables &amp; Live Verification</h2>
+    <p>
+      Secrets are always read at Function runtime via <code>process.env</code> and validated with
+      <code>defineNeuralServerEnv</code>. The adapter never writes environment values into
+      <code>.vercel/output</code>.
+    </p>
+    <CodeBlock title="Managing Vercel runtime secrets" lang="bash" code={vercelEnvCode} />
+    <div class="doc-callout">
+      <strong>Built-in verification:</strong> Run <code>neural-vercel-build</code> to enforce static
+      secret scanning automatically, and pair it with <code>neural-verify dist/my-app --strict</code>
+      in CI before promoting any deployment.
+    </div>
+  </section>
+</DocPageLayout>

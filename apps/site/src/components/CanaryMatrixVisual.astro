@@ -1,0 +1,74 @@
+---
+interface Props {
+  label?: string;
+}
+
+const { label = 'FIG 02 · CANARY BOUNDARY PROOF (T1–T14)' } = Astro.props;
+---
+
+<div class="ed-sci-canvas">
+  <div class="ed-sci-canvas-head">
+    <span>{label}</span>
+    <span style="color: var(--ed-green);">0 LEAKS · 6 ENCODINGS</span>
+  </div>
+
+  <svg
+    class="ed-sci-svg"
+    viewBox="0 0 520 220"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    role="img"
+    aria-label="Canary secret boundary verification matrix across static output, HTML, APIs, and server logs"
+  >
+    <!-- Boundary Isolation Wall -->
+    <line x1="258" y1="16" x2="258" y2="204" stroke="#8f7bff" stroke-dasharray="4 4" stroke-width="1.5" />
+    <rect x="206" y="8" width="104" height="20" rx="10" fill="#231c3a" stroke="rgba(143,123,255,0.5)" />
+    <text x="258" y="21" text-anchor="middle" fill="#d7ceff" font-family="JetBrains Mono, monospace" font-size="8.5">SERVER BOUNDARY</text>
+
+    <!-- Left: Server Runtime Zone -->
+    <rect x="20" y="42" width="212" height="150" rx="14" fill="#181526" stroke="rgba(255,255,255,0.08)" />
+    <text x="34" y="64" fill="#8f7bff" font-family="JetBrains Mono, monospace" font-size="9">defineNeuralServerEnv</text>
+    <rect x="34" y="76" width="184" height="32" rx="8" fill="#11101b" stroke="rgba(143,123,255,0.35)" />
+    <text x="44" y="96" fill="#f1f1f5" font-family="JetBrains Mono, monospace" font-size="9">WeakMap → [redacted]</text>
+    <rect x="34" y="118" width="184" height="28" rx="8" fill="#11101b" stroke="rgba(255,255,255,0.08)" />
+    <text x="44" y="136" fill="#a5a5b6" font-family="JetBrains Mono, monospace" font-size="8.5">Origin / 413 / 429 / 504</text>
+    <rect x="34" y="154" width="184" height="26" rx="8" fill="#11101b" stroke="rgba(88,214,141,0.3)" />
+    <text x="44" y="171" fill="#58d68d" font-family="JetBrains Mono, monospace" font-size="8.5">Redis Lua SHA-256 Store</text>
+
+    <!-- Right: Canary Verifier Probes -->
+    <rect x="288" y="42" width="212" height="150" rx="14" fill="#111917" stroke="rgba(88,214,141,0.22)" />
+    <text x="302" y="64" fill="#58d68d" font-family="JetBrains Mono, monospace" font-size="9">neural-verify --strict</text>
+    <text x="302" y="88" fill="#d8f5e5" font-family="JetBrains Mono, monospace" font-size="8.5">✔ leak.static   browser/ clean</text>
+    <text x="302" y="108" fill="#d8f5e5" font-family="JetBrains Mono, monospace" font-size="8.5">✔ leak.html     raw + base64</text>
+    <text x="302" y="128" fill="#d8f5e5" font-family="JetBrains Mono, monospace" font-size="8.5">✔ leak.api      error redacted</text>
+    <text x="302" y="148" fill="#d8f5e5" font-family="JetBrains Mono, monospace" font-size="8.5">✔ cache.reflect 0 auth echo</text>
+    <text x="302" y="168" fill="#d8f5e5" font-family="JetBrains Mono, monospace" font-size="8.5">✔ host.poison   400 rejected</text>
+
+    <!-- Animated subtle scanner sweep across right panel -->
+    <clipPath id="canaryClip">
+      <rect x="288" y="42" width="212" height="150" rx="14" />
+    </clipPath>
+    <g clip-path="url(#canaryClip)">
+      <rect
+        x="288"
+        y="42"
+        width="64"
+        height="150"
+        fill="url(#scanGrad)"
+        class="ed-scan-sweep"
+      />
+    </g>
+    <defs>
+      <linearGradient id="scanGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#58d68d" stop-opacity="0" />
+        <stop offset="50%" stop-color="#58d68d" stop-opacity="0.14" />
+        <stop offset="100%" stop-color="#58d68d" stop-opacity="0" />
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <div class="ed-sci-canvas-head">
+    <span>RAW · URL · JSON · BASE64 · BASE64URL · 12-CHAR SLICE</span>
+    <span>EXIT 0</span>
+  </div>
+</div>

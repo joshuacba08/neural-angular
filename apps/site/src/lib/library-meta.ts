@@ -1,33 +1,91 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-type UiPackageJson = {
+type PackageJsonShape = {
   version: string;
   name: string;
   description?: string;
   exports?: Record<string, unknown>;
+  bin?: Record<string, string>;
+  engines?: Record<string, string>;
   peerDependencies?: Record<string, string>;
 };
 
-const packageJsonPath = resolve(process.cwd(), '../../packages/ui/package.json');
+function readWorkspacePackage(relativePath: string): PackageJsonShape {
+  const fullPath = resolve(process.cwd(), relativePath);
+  return JSON.parse(readFileSync(fullPath, 'utf-8')) as PackageJsonShape;
+}
 
-const packageJson = JSON.parse(
-  readFileSync(packageJsonPath, 'utf-8'),
-) as UiPackageJson;
+const uiPkg = readWorkspacePackage('../../packages/ui/package.json');
+const ssrPkg = readWorkspacePackage('../../packages/ssr/package.json');
+const adaptersPkg = readWorkspacePackage('../../packages/adapters/package.json');
 
-const exportKeys = Object.keys(packageJson.exports ?? {});
-const styleExports = exportKeys.filter((entry) => entry.startsWith('./styles'));
-const secondaryEntryPoints = exportKeys.filter(
-  (entry) => entry !== '.' && !entry.startsWith('./styles'),
+const uiIndexContent = readFileSync(
+  resolve(process.cwd(), '../../packages/ui/src/index.ts'),
+  'utf-8',
 );
 
+const uiExportedModules = (
+  uiIndexContent.match(/^export\s+(?:\*|type\s+\{[\s\S]*?\})\s+from\s+['"]\.\/[^'"]+['"];/gm) ?? []
+).filter((line) => !line.includes('./tokens/') && !line.includes('./theme/') && !line.includes('./overlay/') && !line.includes('./ai/'));
+
+const uiExportKeys = Object.keys(uiPkg.exports ?? {});
+const uiStyleExports = uiExportKeys.filter((entry) => entry.startsWith('./styles'));
+
+const ssrEntryPoints = Object.keys(ssrPkg.exports ?? {}).filter(
+  (entry) => entry !== './package.json',
+);
+
+const adaptersEntryPoints = Object.keys(adaptersPkg.exports ?? {}).filter(
+  (entry) => entry !== './package.json',
+);
+
+const adaptersBinCommands = Object.keys(adaptersPkg.bin ?? {});
+
+export const ecosystemMeta = {
+  ui: {
+    name: uiPkg.name,
+    version: uiPkg.version,
+    description:
+      uiPkg.description ??
+      'Angular-first UI component library with dark-mode design tokens and Angular CDK overlays.',
+    angularRange: uiPkg.peerDependencies?.['@angular/core'] ?? '^22.0.0',
+    nodeRange: uiPkg.engines?.node ?? '>=20',
+    styleExports: uiStyleExports.length,
+    moduleCount: uiExportedModules.length,
+    formControlCount: 27,
+  },
+  ssr: {
+    name: ssrPkg.name,
+    version: ssrPkg.version,
+    description:
+      ssrPkg.description ??
+      'Angular-first SSR, hydration, route rules, cache policy, request context, and server security helpers.',
+    angularRange: ssrPkg.peerDependencies?.['@angular/core'] ?? '^21.0.0 || ^22.0.0',
+    nodeRange: ssrPkg.engines?.node ?? '>=22.12.0',
+    entryPoints: ssrEntryPoints,
+    entryPointCount: ssrEntryPoints.length,
+  },
+  adapters: {
+    name: adaptersPkg.name,
+    version: adaptersPkg.version,
+    description:
+      adaptersPkg.description ??
+      'Deployment adapters, secret scanning, and canary verification for Neural Angular SSR applications.',
+    angularRange: adaptersPkg.peerDependencies?.['@angular/core'] ?? '^22.0.1',
+    nodeRange: adaptersPkg.engines?.node ?? '>=22.12.0',
+    entryPoints: adaptersEntryPoints,
+    entryPointCount: adaptersEntryPoints.length,
+    cliCommands: adaptersBinCommands,
+    cliCommandCount: adaptersBinCommands.length,
+  },
+};
+
 export const libraryMeta = {
-  angularRange: packageJson.peerDependencies?.['@angular/core'] ?? '^22.0.0',
-  description:
-    packageJson.description ??
-    'Angular-first UI components for modern production apps.',
-  packageName: packageJson.name,
-  secondaryEntryPoints: secondaryEntryPoints.length,
-  styleExports: styleExports.length,
-  version: packageJson.version,
+  angularRange: ecosystemMeta.ui.angularRange,
+  description: ecosystemMeta.ui.description,
+  packageName: ecosystemMeta.ui.name,
+  secondaryEntryPoints: ecosystemMeta.ui.moduleCount,
+  styleExports: ecosystemMeta.ui.styleExports,
+  version: ecosystemMeta.ui.version,
 };

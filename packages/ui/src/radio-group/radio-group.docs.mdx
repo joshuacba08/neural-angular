@@ -1,0 +1,128 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as RadioGroupStories from './radio-group.stories';
+
+<Meta of={RadioGroupStories} />
+
+# Radio Group
+
+`NRadioGroup` renders a native `<fieldset>`, `<legend>`, and `<input type="radio">` group with SSR-safe unique group names. Introduced in `v0.2.0`, it supports typed `string | number | boolean` values, per-option disabling, and Angular Reactive / Template-driven Forms via `ControlValueAccessor`.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="radio-group-doc-tabs" id="radio-group-doc-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="radio-group-doc-tabs" id="radio-group-doc-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="radio-group-doc-tabs" id="radio-group-doc-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="radio-group-doc-tabs" id="radio-group-doc-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="RadioGroup documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="radio-group-doc-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="radio-group-doc-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="radio-group-doc-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="radio-group-doc-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NRadioGroup, type NRadioOption } from '@neuralangular/angular-ui';
+```
+
+> **v0.2.x** — Import from the root entry `@neuralangular/angular-ui`.
+
+### Basic
+
+Provide a required `label` (rendered as `<legend>`) and an array of `NRadioOption<T>` items.
+
+<Canvas of={RadioGroupStories.Basic} layout="centered" sourceState="shown" />
+
+### Disabled Options &amp; Disabled Group
+
+Disable individual choices via `option.disabled` or disable the entire `<fieldset>` with `[disabled]="true"`.
+
+<Canvas of={RadioGroupStories.DisabledOptions} layout="centered" sourceState="hidden" />
+<Canvas of={RadioGroupStories.DisabledGroup} layout="centered" sourceState="hidden" />
+
+### Reactive Forms
+
+Bind with `[formControl]` or `formControlName`. Focus leaving the fieldset triggers `onTouched` automatically.
+
+<Canvas of={RadioGroupStories.ReactiveForm} layout="centered" sourceState="shown" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Defines the inputs and outputs of `NRadioGroup<T>`.
+
+<ArgTypes of={RadioGroupStories} sort="requiredFirst" />
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Member</th>
+        <th>Type</th>
+        <th>Default</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>label</code></td><td><code>string</code> (required)</td><td>—</td><td>Fieldset legend describing the choice group.</td></tr>
+      <tr><td><code>options</code></td><td><code>readonly NRadioOption&lt;T&gt;[]</code> (required)</td><td>—</td><td>Array of <code>&#123; value, label, disabled? &#125;</code> options.</td></tr>
+      <tr><td><code>value</code></td><td><code>T | null</code></td><td><code>null</code></td><td>Selected value for standalone usage.</td></tr>
+      <tr><td><code>disabled</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Disables the entire fieldset (also respected from Angular Forms).</td></tr>
+      <tr><td><code>valueChange</code></td><td><code>OutputEmitterRef&lt;T&gt;</code></td><td>—</td><td>Emits the newly selected option value.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+### CSS Classes
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Class</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>.n-radio-group</code></td><td>Root <code>&lt;fieldset&gt;</code> container.</td></tr>
+      <tr><td><code>.n-radio-group__legend</code></td><td>Group title <code>&lt;legend&gt;</code>.</td></tr>
+      <tr><td><code>.n-radio-group__options</code></td><td>Grid layout holding radio options.</td></tr>
+      <tr><td><code>.n-radio-group__option</code></td><td>Label wrapper for each radio choice.</td></tr>
+      <tr><td><code>.n-radio-group__input</code></td><td>Native radio input element.</td></tr>
+      <tr><td><code>.n-radio-group__option--disabled</code></td><td>Muted state for disabled option or fieldset.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+### Design Tokens
+
+Consumes `--n-color-primary`, `--n-text-1`, `--n-text-2`, `--n-font-size-14`, `--n-font-weight-semibold`, and `--n-space-2`.
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+Interact with `NRadioGroup` controls below.
+
+<Canvas of={RadioGroupStories.Playground} layout="centered" sourceState="hidden" />
+<Controls of={RadioGroupStories.Playground} />
+
+  </section>
+</div>

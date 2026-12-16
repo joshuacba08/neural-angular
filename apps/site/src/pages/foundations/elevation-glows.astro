@@ -1,0 +1,245 @@
+---
+import DocPageLayout from '../../components/DocPageLayout.astro';
+import { elevationLevels, glowTokens, zIndexTokens } from '../../data/foundations';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc = [
+  { id: 'depth-stage', label: 'Interactive Z-depth & glow stage' },
+  { id: 'elevation-levels', label: 'Elevation scale (0–5)' },
+  { id: 'glow-tokens', label: 'Optical glow emissions' },
+  { id: 'fx-utilities', label: 'Surface, glass & neon utilities' },
+  { id: 'z-index', label: 'Z-index stacking layers' },
+];
+---
+
+<DocPageLayout
+  title="Elevation & Glows — Foundations | Neural Angular"
+  description="6-step elevation shadows (--n-elevation-0..5), optical glows (--n-glow-*), glass panels, neon chips, gradient text, and z-index stacking tokens."
+  pathname="/foundations/elevation-glows"
+  sidebar="foundations"
+  sectionLabel="Foundations"
+  eyebrow="Elevation & Glows"
+  headline="Elevation, Shadows & Optical Glows"
+  lede="Layered dark-mode depth combining ambient drop shadows (--n-elevation-0..5), controlled chromatic halos (--n-glow-*), frosted glass panels, and strict z-index tiers."
+  packageName="@neuralangular/angular-ui"
+  packageVersion={ecosystemMeta.ui.version}
+  tip="Pair matte surface steps (--n-surface-2) with --n-elevation-3..5 for modals and overlays; reserve --n-glow-* for active focus states, AI actions, and status feedback."
+  toc={toc}
+  prev={{ href: '/foundations/spacing-radius', label: 'Spacing & Rounded', eyebrow: 'Previous' }}
+  next={{ href: '/foundations/utilities-motion', label: 'Utilities & Motion', eyebrow: 'Next foundation' }}
+>
+  <section class="doc-section" id="depth-stage">
+    <h2>Interactive Z-depth &amp; optical glow stage</h2>
+    <p>Combine any elevation tier with an optical glow token to preview composite shadow stacking on a dark canvas.</p>
+
+    <div class="fnd-lab">
+      <div class="fnd-lab-controls">
+        <div class="fnd-ctrl-group" id="fnd-elev-ctrl">
+          <span class="fnd-ctrl-label">Elevation</span>
+          {elevationLevels.map((e, i) => (
+            <button
+              type="button"
+              class={`fnd-seg-btn ${i === 3 ? 'is-active' : ''}`}
+              data-etok={e.token}
+              data-eval={e.value}
+              data-ecls={`.elev-${i}`}
+            >
+              L{i}
+            </button>
+          ))}
+        </div>
+
+        <div class="fnd-ctrl-group" id="fnd-glow-ctrl">
+          <span class="fnd-ctrl-label">Glow</span>
+          <button type="button" class="fnd-seg-btn" data-gtok="" data-gval="">none</button>
+          <button type="button" class="fnd-seg-btn is-active" data-gtok="--n-glow-primary-md" data-gval="0 0 30px rgba(66, 133, 244, 0.38), 0 0 10px rgba(66, 133, 244, 0.2)">primary</button>
+          <button type="button" class="fnd-seg-btn" data-gtok="--n-glow-secondary-md" data-gval="0 0 30px rgba(123, 92, 246, 0.36)">violet</button>
+          <button type="button" class="fnd-seg-btn" data-gtok="--n-glow-gradient-sm" data-gval="0 0 24px rgba(79, 142, 255, 0.28), 0 0 48px rgba(217, 70, 239, 0.16)">gemini</button>
+          <button type="button" class="fnd-seg-btn" data-gtok="--n-glow-success-sm" data-gval="0 0 16px rgba(52, 168, 83, 0.28)">success</button>
+          <button type="button" class="fnd-seg-btn" data-gtok="--n-glow-danger-sm" data-gval="0 0 16px rgba(234, 67, 53, 0.28)">danger</button>
+        </div>
+      </div>
+
+      <div class="fnd-stage" style="min-height:240px;">
+        <div
+          id="fnd-depth-card"
+          style="width:min(360px,100%);padding:24px;border-radius:16px;background:#141426;border:1px solid rgba(255,255,255,0.14);color:#f4f5f8;text-align:center;transition:box-shadow 220ms ease;box-shadow:0 8px 24px rgba(0, 0, 0, 0.62), 0 3px 8px rgba(0, 0, 0, 0.4), 0 0 30px rgba(66, 133, 244, 0.38), 0 0 10px rgba(66, 133, 244, 0.2);"
+        >
+          <strong style="font-size:15px;">Calibrated Optical Surface</strong>
+          <p style="margin:6px 0 0;font-size:12.5px;color:rgba(255,255,255,0.62);">
+            Live composite of elevation shadow + chromatic glow emission.
+          </p>
+        </div>
+      </div>
+
+      <div class="fnd-stage-readout">
+        <span id="fnd-depth-readout">box-shadow: var(--n-elevation-3), var(--n-glow-primary-md);</span>
+        <button type="button" class="ngd-install-copy" id="fnd-depth-copy">Copy CSS</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="doc-section" id="elevation-levels">
+    <h2>Elevation scale (<code>--n-elevation-0..5</code>)</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Token</th>
+            <th>Utility</th>
+            <th>CSS Shadow Value</th>
+            <th>Typical usage</th>
+          </tr>
+        </thead>
+        <tbody>
+          {elevationLevels.map((e, i) => (
+            <tr>
+              <td>
+                <button type="button" class="ed-spec-chip" style="cursor:pointer;" data-copy-text={`var(${e.token})`}>
+                  {e.token}
+                </button>
+              </td>
+              <td><code>.elev-{i}</code></td>
+              <td><code>{e.value}</code></td>
+              <td>{e.role}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="glow-tokens">
+    <h2>Optical glow emissions</h2>
+    <div class="fnd-swatch-grid">
+      {glowTokens.map((g) => (
+        <button
+          type="button"
+          class="fnd-swatch"
+          data-copy-text={`var(${g.token})`}
+          title={`Copy var(${g.token})`}
+        >
+          <div class="fnd-swatch-chip" style="background:#0a0a15;display:grid;place-items:center;height:82px;">
+            <span
+              style={`width:56%;height:26px;border-radius:999px;background:#141426;border:1px solid rgba(255,255,255,0.18);box-shadow:${g.value};`}
+            ></span>
+          </div>
+          <div class="fnd-swatch-meta">
+            <code>{g.token}</code>
+            <span class="fnd-swatch-role">{g.role}</span>
+          </div>
+        </button>
+      ))}
+    </div>
+  </section>
+
+  <section class="doc-section" id="fx-utilities">
+    <h2>Surface, glass &amp; neon utility classes</h2>
+    <p>Available in <code>neural-utilities.css</code> and <code>neural-overlay.css</code>:</p>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Utility class</th>
+            <th>Category</th>
+            <th>Effect</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><code>.n-glass-panel</code></td><td>Glassmorphism</td><td>Translucent overlay panel with backdrop blur &amp; hairline border.</td></tr>
+          <tr><td><code>.glow-blue-md</code> / <code>.glow-violet-md</code> / <code>.glow-pink-md</code> / <code>.glow-gemini</code></td><td>Optical Glow</td><td>Applies corresponding <code>--n-glow-*</code> shadow directly.</td></tr>
+          <tr><td><code>.n-glow-text-gemini</code> / <code>.n-glow-text-blue-v</code> / <code>.n-glow-text-v-pink</code></td><td>Gradient Text</td><td>Applies background-clipped spectral gradient fill to display headings.</td></tr>
+          <tr><td><code>.n-neon-chip</code> + <code>--blue</code> / <code>--violet</code> / <code>--gemini</code> / <code>--success</code> / <code>--error</code></td><td>Neon Pill</td><td>Luminous border pill for status &amp; AI feature callouts.</td></tr>
+          <tr><td><code>.nn-card</code> + <code>--blue</code> / <code>--violet</code></td><td>Gradient Card</td><td>Surface card with subtle chromatic gradient border treatment.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="z-index">
+    <h2>Z-index stacking layers</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Token</th>
+            <th>Z-index</th>
+            <th>Layer responsibility</th>
+          </tr>
+        </thead>
+        <tbody>
+          {zIndexTokens.map((z) => (
+            <tr>
+              <td>
+                <button type="button" class="ed-spec-chip" style="cursor:pointer;" data-copy-text={`var(${z.token})`}>
+                  {z.token}
+                </button>
+              </td>
+              <td><code>{z.value}</code></td>
+              <td>{z.role}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <script is:inline>
+    (() => {
+      const eWrap = document.getElementById('fnd-elev-ctrl');
+      const gWrap = document.getElementById('fnd-glow-ctrl');
+      const card = document.getElementById('fnd-depth-card');
+      const out = document.getElementById('fnd-depth-readout');
+      const copyBtn = document.getElementById('fnd-depth-copy');
+      if (!eWrap || !gWrap || !card) return;
+
+      let st = {
+        etok: '--n-elevation-3',
+        eval: '0 8px 24px rgba(0, 0, 0, 0.62), 0 3px 8px rgba(0, 0, 0, 0.4)',
+        gtok: '--n-glow-primary-md',
+        gval: '0 0 30px rgba(66, 133, 244, 0.38), 0 0 10px rgba(66, 133, 244, 0.2)',
+      };
+
+      function update() {
+        const parts = [];
+        const tokParts = [];
+        if (st.eval && st.eval !== 'none') {
+          parts.push(st.eval);
+          tokParts.push(`var(${st.etok})`);
+        }
+        if (st.gval) {
+          parts.push(st.gval);
+          tokParts.push(`var(${st.gtok})`);
+        }
+        card.style.boxShadow = parts.length ? parts.join(', ') : 'none';
+        out.textContent = `box-shadow: ${tokParts.length ? tokParts.join(', ') : 'none'};`;
+      }
+
+      eWrap.addEventListener('click', (e) => {
+        const b = e.target.closest('.fnd-seg-btn');
+        if (!b) return;
+        eWrap.querySelectorAll('.fnd-seg-btn').forEach((x) => x.classList.remove('is-active'));
+        b.classList.add('is-active');
+        st.etok = b.getAttribute('data-etok') || '--n-elevation-0';
+        st.eval = b.getAttribute('data-eval') || 'none';
+        update();
+      });
+
+      gWrap.addEventListener('click', (e) => {
+        const b = e.target.closest('.fnd-seg-btn');
+        if (!b) return;
+        gWrap.querySelectorAll('.fnd-seg-btn').forEach((x) => x.classList.remove('is-active'));
+        b.classList.add('is-active');
+        st.gtok = b.getAttribute('data-gtok') || '';
+        st.gval = b.getAttribute('data-gval') || '';
+        update();
+      });
+
+      copyBtn?.addEventListener('click', () => {
+        navigator.clipboard?.writeText(out.textContent || '').then(() => {
+          window.__neuralShowToast?.('Copied composite elevation CSS!');
+        });
+      });
+    })();
+  </script>
+</DocPageLayout>

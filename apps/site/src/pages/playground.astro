@@ -1,0 +1,1364 @@
+---
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import SiteLayout from '../layouts/SiteLayout.astro';
+import '../styles/playground-ide.css';
+import { neuralExtraLibs, playgroundTracks } from '../data/playground-tracks';
+import { ecosystemMeta } from '../lib/library-meta';
+
+function readUiStyle(name: string): string {
+  return readFileSync(resolve(process.cwd(), `../../packages/ui/src/styles/${name}`), 'utf-8');
+}
+
+const realNeuralUiCss = [
+  readUiStyle('neural-tokens.css'),
+  readUiStyle('neural-theme.dark.css'),
+  readUiStyle('neural-theme.light.css'),
+  readUiStyle('neural-motion.css'),
+  readUiStyle('neural-base.css'),
+  readUiStyle('neural-utilities.css'),
+].join('\n');
+
+const playgroundPayload = JSON.stringify({
+  tracks: playgroundTracks,
+  extraLibs: neuralExtraLibs,
+  uiVersion: ecosystemMeta.ui.version,
+  ssrVersion: ecosystemMeta.ssr.version,
+});
+---
+
+<SiteLayout
+  title="Monaco IDE Playground — Neural Angular"
+  description="Interactive Monaco IDE playground for Neural Angular: README.md guided tutorials, live @neuralangular/angular-ui preview, --n-* token rebranding, Vercel SSR simulator, and T1-T14 security labs."
+  pathname="/playground"
+>
+  <div class="ide-shell" id="ide-root">
+    <!-- Top IDE Command Bar -->
+    <header class="ide-topbar">
+      <div class="ide-topbar-left">
+        <button
+          type="button"
+          class="ide-btn"
+          id="ide-toggle-explorer"
+          title="Toggle Explorer & Guide"
+          aria-label="Toggle Explorer & Guide"
+        >
+          <i data-lucide="panel-left" style="width:14px;height:14px;"></i>
+        </button>
+
+        <span class="ide-brand-pill">
+          <i data-lucide="code-2" style="width:14px;height:14px;"></i>
+          <span>Neural IDE</span>
+        </span>
+
+        <nav class="ide-track-strip" id="ide-track-strip" aria-label="Playground tracks">
+          {playgroundTracks.map((t, idx) => (
+            <button
+              type="button"
+              class={`ide-track-btn ${idx === 0 ? 'is-active' : ''}`}
+              data-track-id={t.id}
+            >
+              {t.shortTitle}
+            </button>
+          ))}
+        </nav>
+      </div>
+
+      <div class="ide-topbar-right">
+        <div class="ide-settings-wrap">
+          <button type="button" class="ide-btn" id="ide-settings-btn" title="Editor settings">
+            <i data-lucide="settings-2" style="width:13px;height:13px;"></i>
+            <span>Settings</span>
+          </button>
+          <div class="ide-settings-popover" id="ide-settings-popover" hidden>
+            <div class="ide-setting-row">
+              <span>Font Size</span>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <button type="button" class="ide-mini-btn" id="ide-font-dec">-</button>
+                <span id="ide-font-val" style="font-family:monospace;font-size:0.75rem;">13px</span>
+                <button type="button" class="ide-mini-btn" id="ide-font-inc">+</button>
+              </div>
+            </div>
+            <div class="ide-setting-row">
+              <span>Minimap</span>
+              <button type="button" class="ide-mini-btn" id="ide-opt-minimap">Off</button>
+            </div>
+            <div class="ide-setting-row">
+              <span>Word Wrap</span>
+              <button type="button" class="ide-mini-btn is-on" id="ide-opt-wrap">On</button>
+            </div>
+            <div class="ide-setting-row">
+              <span>Auto-Run Preview</span>
+              <button type="button" class="ide-mini-btn is-on" id="ide-opt-autorun">On</button>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="ide-btn" id="ide-reset-btn" title="Reset current step">
+          <i data-lucide="rotate-ccw" style="width:13px;height:13px;"></i>
+          <span>Reset</span>
+        </button>
+        <button type="button" class="ide-btn" id="ide-solution-btn" title="Reveal verified solution">
+          <i data-lucide="sparkles" style="width:13px;height:13px;"></i>
+          <span>Solution</span>
+        </button>
+        <button type="button" class="ide-btn" id="ide-share-btn" title="Copy shareable playground URL">
+          <i data-lucide="share-2" style="width:13px;height:13px;"></i>
+          <span>Share</span>
+        </button>
+        <button type="button" class="ide-btn ide-btn--primary" id="ide-run-btn">
+          <i data-lucide="play" style="width:13px;height:13px;"></i>
+          <span>Run</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 3-Pane IDE Workbench -->
+    <div class="ide-body" id="ide-body">
+      <!-- Left Pane: Steps + Explorer + Mission Checklist -->
+      <aside class="ide-sidebar" aria-label="Explorer and mission guide">
+        <div class="ide-side-section">
+          <div class="ide-side-title">
+            <span id="ide-track-badge">Track 01 · UI Onboarding</span>
+            <button type="button" class="ide-icon-mini" id="ide-open-readme-btn">README</button>
+          </div>
+          <div class="ide-step-list" id="ide-step-list"></div>
+        </div>
+
+        <div class="ide-side-section">
+          <div class="ide-side-title">
+            <span>Explorer · neural-app</span>
+            <button type="button" class="ide-icon-mini" id="ide-new-file-btn" title="Add scratch file">+ File</button>
+          </div>
+          <div class="ide-file-tree" id="ide-file-tree"></div>
+        </div>
+
+        <div class="ide-side-section" style="border-bottom:0;flex:1;">
+          <div class="ide-side-title">
+            <span>Mission &amp; Live Checks</span>
+            <span id="ide-check-summary" style="font-family:monospace;">0/0</span>
+          </div>
+          <p class="ide-mission-copy" id="ide-mission-goal"></p>
+          <div class="ide-check-list" id="ide-check-list"></div>
+          <div class="ide-next-banner" id="ide-next-banner" hidden>
+            <span>Step verified!</span>
+            <button type="button" class="ide-mini-btn is-on" id="ide-next-step-btn">Next Step &rarr;</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center Pane: Tabs + Breadcrumb + Monaco Editor -->
+      <section class="ide-editor-pane" aria-label="Monaco code editor">
+        <div class="ide-tabs" id="ide-tabs" role="tablist"></div>
+        <div class="ide-breadcrumb">
+          <span id="ide-breadcrumb-path">neural-app &rsaquo; src &rsaquo; app &rsaquo; app.config.ts</span>
+          <span id="ide-engine-badge">Monaco · TS IntelliSense</span>
+        </div>
+        <div class="ide-monaco-host" id="ide-monaco-host">
+          <div class="ide-monaco-mount" id="ide-monaco-mount"></div>
+          <textarea
+            id="ide-fallback-editor"
+            class="ide-fallback-editor"
+            spellcheck="false"
+            aria-label="Code editor"
+          ></textarea>
+        </div>
+      </section>
+
+      <!-- Draggable Splitter -->
+      <div class="ide-splitter" id="ide-splitter" role="separator" aria-orientation="vertical" aria-label="Resize preview pane"></div>
+
+      <!-- Right Pane: README / UI Preview / SSR Inspector / Canary / Interactive Terminal -->
+      <section class="ide-preview-pane" aria-label="Live preview and telemetry inspector">
+        <div class="ide-preview-bar">
+          <div class="ide-ptabs" id="ide-ptabs" role="tablist">
+            <button type="button" class="ide-ptab" data-ptab="readme" role="tab" aria-selected="false">README.md</button>
+            <button type="button" class="ide-ptab is-active" data-ptab="ui" role="tab" aria-selected="true">UI Preview</button>
+            <button type="button" class="ide-ptab" data-ptab="ssr" role="tab" aria-selected="false">SSR &amp; Headers</button>
+            <button type="button" class="ide-ptab" data-ptab="canary" role="tab" aria-selected="false">Canary</button>
+            <button type="button" class="ide-ptab" data-ptab="terminal" role="tab" aria-selected="false">Terminal</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:4px;">
+            <button type="button" class="ide-mini-btn is-on" data-device="desktop" title="Desktop viewport">D</button>
+            <button type="button" class="ide-mini-btn" data-device="tablet" title="Tablet 768px">T</button>
+            <button type="button" class="ide-mini-btn" data-device="mobile" title="Mobile 390px">M</button>
+            <button type="button" class="ide-mini-btn" id="ide-replay-btn" title="Replay motion">↻</button>
+            <button type="button" class="ide-mini-btn" id="ide-preview-theme-btn" title="Toggle preview dark / light">Dark</button>
+          </div>
+        </div>
+
+        <div class="ide-preview-body">
+          <!-- View 0: Rendered README.md -->
+          <div class="ide-panel-view" data-pview="readme">
+            <article class="ide-readme-prose" id="ide-readme-rendered"></article>
+          </div>
+
+          <!-- View 1: Live UI Preview -->
+          <div class="ide-panel-view is-active" data-pview="ui">
+            <div class="ide-device-stage" id="ide-device-stage">
+              <iframe
+                id="ide-preview-iframe"
+                class="ide-preview-iframe"
+                title="Live Neural Angular UI Preview"
+                sandbox="allow-scripts"
+              ></iframe>
+            </div>
+          </div>
+
+          <!-- View 2: SSR & Headers Simulator -->
+          <div class="ide-panel-view" data-pview="ssr">
+            <div class="ide-inspector-pad">
+              <div class="ide-sim-bar">
+                <select id="ide-sim-host" class="ide-sim-select" aria-label="Simulated Host header">
+                  <option value="tienda.example">Host: tienda.example</option>
+                  <option value="shop.example">Host: shop.example</option>
+                  <option value="evil.untrusted">Host: evil.untrusted</option>
+                </select>
+                <select id="ide-sim-locale" class="ide-sim-select" aria-label="Simulated Accept-Language">
+                  <option value="es-AR">Accept-Language: es-AR</option>
+                  <option value="en-CA">Accept-Language: en-CA</option>
+                  <option value="fr-CA">Accept-Language: fr-CA</option>
+                </select>
+                <select id="ide-sim-path" class="ide-sim-select" aria-label="Simulated Route Path">
+                  <option value="/products/42">GET /products/42</option>
+                  <option value="/dashboard/billing">GET /dashboard/billing</option>
+                  <option value="/">GET /</option>
+                </select>
+              </div>
+
+              <div class="ide-insp-card">
+                <h4>Simulated Edge Response Headers</h4>
+                <pre class="ide-insp-pre" id="ide-ssr-headers"></pre>
+              </div>
+
+              <div class="ide-insp-card">
+                <h4>Vercel Build Output v3 · config.json (derived)</h4>
+                <pre class="ide-insp-pre" id="ide-vercel-json"></pre>
+              </div>
+            </div>
+          </div>
+
+          <!-- View 3: Canary T1-T14 Security Report -->
+          <div class="ide-panel-view" data-pview="canary">
+            <div class="ide-inspector-pad">
+              <div class="ide-insp-card">
+                <h4 id="ide-canary-heading">neural-verify --strict · T1–T14 Invariants</h4>
+                <div class="ide-check-list" id="ide-canary-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- View 4: Interactive Terminal -->
+          <div class="ide-panel-view" data-pview="terminal">
+            <div class="ide-term-wrap">
+              <div class="ide-term-screen" id="ide-term-screen"></div>
+              <div class="ide-term-input-row">
+                <span class="ide-term-prompt">neural@playground:~$</span>
+                <input
+                  type="text"
+                  id="ide-term-input"
+                  class="ide-term-input"
+                  placeholder="Type 'help', 'neural-verify', 'neural-vercel-build', 'tokens', 'ls', or 'clear'..."
+                  autocomplete="off"
+                  spellcheck="false"
+                  aria-label="IDE terminal command input"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Bottom VS Code-style Status Bar -->
+    <footer class="ide-statusbar">
+      <div class="ide-status-group">
+        <span>⎇ develop</span>
+        <span class="ide-status-pill is-pass" id="ide-status-checks">✓ Checks ready</span>
+      </div>
+      <div class="ide-status-group">
+        <span id="ide-status-cursor">Ln 1, Col 1</span>
+        <span>Spaces: 2</span>
+        <span>UTF-8</span>
+        <span id="ide-status-lang">TypeScript</span>
+        <span>Angular 22 · Neural UI v{ecosystemMeta.ui.version}</span>
+      </div>
+    </footer>
+  </div>
+
+  <script is:inline type="application/json" id="ide-payload" set:html={playgroundPayload}></script>
+  <script is:inline type="text/plain" id="ide-real-ui-css" set:html={realNeuralUiCss}></script>
+
+  <script is:inline>
+    (() => {
+      const payloadEl = document.getElementById('ide-payload');
+      const uiCssEl = document.getElementById('ide-real-ui-css');
+      if (!payloadEl) return;
+
+      const { tracks, extraLibs } = JSON.parse(payloadEl.textContent || '{}');
+      const realUiCss = uiCssEl?.textContent || '';
+
+      const bodyEl = document.getElementById('ide-body');
+      const trackStrip = document.getElementById('ide-track-strip');
+      const trackBadge = document.getElementById('ide-track-badge');
+      const stepListEl = document.getElementById('ide-step-list');
+      const fileTreeEl = document.getElementById('ide-file-tree');
+      const missionGoalEl = document.getElementById('ide-mission-goal');
+      const checkListEl = document.getElementById('ide-check-list');
+      const checkSummaryEl = document.getElementById('ide-check-summary');
+      const nextBannerEl = document.getElementById('ide-next-banner');
+      const nextStepBtn = document.getElementById('ide-next-step-btn');
+      const tabsEl = document.getElementById('ide-tabs');
+      const breadcrumbEl = document.getElementById('ide-breadcrumb-path');
+      const engineBadgeEl = document.getElementById('ide-engine-badge');
+      const monacoHost = document.getElementById('ide-monaco-host');
+      const monacoMount = document.getElementById('ide-monaco-mount');
+      const shellEl = document.getElementById('ide-root');
+      const fallbackTextarea = document.getElementById('ide-fallback-editor');
+      const previewIframe = document.getElementById('ide-preview-iframe');
+      const deviceStage = document.getElementById('ide-device-stage');
+      const readmeRenderedEl = document.getElementById('ide-readme-rendered');
+      const ptabsEl = document.getElementById('ide-ptabs');
+      const previewThemeBtn = document.getElementById('ide-preview-theme-btn');
+      const ssrHeadersEl = document.getElementById('ide-ssr-headers');
+      const vercelJsonEl = document.getElementById('ide-vercel-json');
+      const canaryHeadingEl = document.getElementById('ide-canary-heading');
+      const canaryListEl = document.getElementById('ide-canary-list');
+      const termScreenEl = document.getElementById('ide-term-screen');
+      const termInputEl = document.getElementById('ide-term-input');
+      const statusChecksEl = document.getElementById('ide-status-checks');
+      const statusCursorEl = document.getElementById('ide-status-cursor');
+      const statusLangEl = document.getElementById('ide-status-lang');
+
+      let currentTrack = tracks[0];
+      let currentStepIdx = 0;
+      let activeFilePath = currentTrack.steps[0].activeFile;
+      let previewTheme = 'dark';
+      let filesState = {};
+      let customStepFiles = [];
+      let monacoInstance = null;
+      let monacoApi = null;
+      const monacoModels = new Map();
+      let termLogs = [];
+      let cmdHistory = [];
+      let cmdHistIdx = -1;
+      let suppressEditorEvent = false;
+      let ideSettings = { fontSize: 13, minimap: false, wordWrap: true, autoRun: true };
+
+      function getStep() {
+        return currentTrack.steps[currentStepIdx];
+      }
+
+      function getAllStepFiles() {
+        return [...getStep().files, ...customStepFiles];
+      }
+
+      function langDotClass(lang) {
+        if (lang === 'typescript') return 'ts';
+        if (lang === 'html') return 'html';
+        if (lang === 'css') return 'css';
+        if (lang === 'markdown') return 'md';
+        return 'json';
+      }
+
+      function langDisplay(lang) {
+        if (lang === 'typescript') return 'TypeScript';
+        if (lang === 'html') return 'HTML';
+        if (lang === 'css') return 'CSS';
+        if (lang === 'markdown') return 'Markdown';
+        return 'JSON';
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      // Lightweight, safe Markdown -> HTML renderer for tutorial README.md
+      function renderMarkdown(md) {
+        const lines = (md || '').replace(/\r/g, '').split('\n');
+        let html = '';
+        let inCode = false;
+        let codeBuf = [];
+        let inUl = false;
+        let inOl = false;
+        let tableRows = [];
+
+        function flushLists() {
+          if (inUl) { html += '</ul>'; inUl = false; }
+          if (inOl) { html += '</ol>'; inOl = false; }
+        }
+        function flushTable() {
+          if (!tableRows.length) return;
+          const head = tableRows[0];
+          const body = tableRows.slice(2);
+          html += '<table><thead><tr>' + head.map((c) => `<th>${inlineFmt(c)}</th>`).join('') + '</tr></thead><tbody>' +
+            body.map((r) => '<tr>' + r.map((c) => `<td>${inlineFmt(c)}</td>`).join('') + '</tr>').join('') +
+            '</tbody></table>';
+          tableRows = [];
+        }
+        function inlineFmt(str) {
+          return escapeHtml(str)
+            .replace(/`([^`]+)`/g, '<code>$1</code>')
+            .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        }
+
+        for (const raw of lines) {
+          if (raw.startsWith('```')) {
+            flushLists();
+            flushTable();
+            if (!inCode) {
+              inCode = true;
+              codeBuf = [];
+            } else {
+              inCode = false;
+              html += `<pre><code>${escapeHtml(codeBuf.join('\n'))}</code></pre>`;
+            }
+            continue;
+          }
+          if (inCode) {
+            codeBuf.push(raw);
+            continue;
+          }
+          const line = raw.trim();
+          if (line.startsWith('|') && line.endsWith('|')) {
+            flushLists();
+            const cells = line.slice(1, -1).split('|').map((c) => c.trim());
+            tableRows.push(cells);
+            continue;
+          }
+          flushTable();
+
+          if (!line) {
+            flushLists();
+            continue;
+          }
+          if (line.startsWith('# ')) {
+            flushLists();
+            html += `<h1>${inlineFmt(line.slice(2))}</h1>`;
+          } else if (line.startsWith('## ')) {
+            flushLists();
+            html += `<h2>${inlineFmt(line.slice(3))}</h2>`;
+          } else if (line.startsWith('> ')) {
+            flushLists();
+            html += `<blockquote>${inlineFmt(line.slice(2))}</blockquote>`;
+          } else if (line.startsWith('- ')) {
+            if (inOl) { html += '</ol>'; inOl = false; }
+            if (!inUl) { html += '<ul>'; inUl = true; }
+            html += `<li>${inlineFmt(line.slice(2))}</li>`;
+          } else if (/^\d+\.\s+/.test(line)) {
+            if (inUl) { html += '</ul>'; inUl = false; }
+            if (!inOl) { html += '<ol>'; inOl = true; }
+            html += `<li>${inlineFmt(line.replace(/^\d+\.\s+/, ''))}</li>`;
+          } else {
+            flushLists();
+            html += `<p>${inlineFmt(line)}</p>`;
+          }
+        }
+        flushLists();
+        flushTable();
+        return html;
+      }
+
+      function logTerm(line, tone = '') {
+        termLogs.push({ line, tone });
+        if (termLogs.length > 60) termLogs = termLogs.slice(-60);
+        if (!termScreenEl) return;
+        termScreenEl.innerHTML = termLogs
+          .map((item) => {
+            const cls =
+              item.tone ||
+              (item.line.startsWith('$')
+                ? 'is-cmd'
+                : item.line.startsWith('✔') || item.line.includes('PASS')
+                  ? 'is-ok'
+                  : item.line.startsWith('✖') || item.line.includes('FAIL')
+                    ? 'is-err'
+                    : '');
+            return `<div class="ide-term-line ${cls}">${escapeHtml(item.line)}</div>`;
+          })
+          .join('');
+        termScreenEl.scrollTop = termScreenEl.scrollHeight;
+      }
+
+      function setPreviewTab(tabId) {
+        ptabsEl?.querySelectorAll('.ide-ptab').forEach((b) => {
+          const active = b.getAttribute('data-ptab') === tabId;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+        document.querySelectorAll('.ide-panel-view').forEach((v) => {
+          v.classList.toggle('is-active', v.getAttribute('data-pview') === tabId);
+        });
+      }
+
+      function renderFileChrome() {
+        const allFiles = getAllStepFiles();
+        if (fileTreeEl) {
+          fileTreeEl.innerHTML = allFiles
+            .map(
+              (f) =>
+                `<button type="button" class="ide-file-btn ${f.path === activeFilePath ? 'is-active' : ''}" data-file-path="${f.path}">
+                  <span class="ide-lang-dot ${langDotClass(f.language)}"></span>
+                  <span>${f.path}</span>
+                </button>`,
+            )
+            .join('');
+        }
+
+        if (tabsEl) {
+          tabsEl.innerHTML = allFiles
+            .map((f) => {
+              const name = f.path.split('/').pop();
+              return `<button type="button" class="ide-tab ${f.path === activeFilePath ? 'is-active' : ''}" data-file-path="${f.path}" role="tab">
+                <span class="ide-lang-dot ${langDotClass(f.language)}"></span>
+                <span>${name}</span>
+              </button>`;
+            })
+            .join('');
+        }
+
+        if (breadcrumbEl) {
+          breadcrumbEl.textContent = `neural-app › ${activeFilePath.split('/').join(' › ')}`;
+        }
+        const meta = allFiles.find((f) => f.path === activeFilePath);
+        if (statusLangEl && meta) {
+          statusLangEl.textContent = langDisplay(meta.language);
+        }
+      }
+
+      function openFile(filePath) {
+        activeFilePath = filePath;
+        const allFiles = getAllStepFiles();
+        const fileDef = allFiles.find((f) => f.path === filePath) || allFiles[0];
+        const content = filesState[filePath] ?? fileDef.content;
+
+        if (monacoInstance && monacoApi) {
+          let model = monacoModels.get(filePath);
+          if (!model) {
+            const uri = monacoApi.Uri.parse(`file:///${filePath}`);
+            model = monacoApi.editor.getModel(uri) || monacoApi.editor.createModel(content, fileDef.language, uri);
+            monacoModels.set(filePath, model);
+          } else if (model.getValue() !== content) {
+            suppressEditorEvent = true;
+            model.setValue(content);
+            suppressEditorEvent = false;
+          }
+          monacoInstance.setModel(model);
+        } else if (fallbackTextarea) {
+          fallbackTextarea.value = content;
+        }
+
+        if (filePath === 'README.md') {
+          setPreviewTab('readme');
+        }
+        renderFileChrome();
+      }
+
+      function buildUiPreviewHtml() {
+        const html = filesState['src/app/app.component.html'] || `
+          <div class="demo-shell">
+            <n-card elevated="true">
+              <div class="card-top">
+                <div>
+                  <span class="eyebrow">SERVER-SIDE CORE TRACK</span>
+                  <h2>SSR &amp; Security Configuration Active</h2>
+                </div>
+                <n-tag severity="primary" rounded="true">Inspect Right Tabs</n-tag>
+              </div>
+              <p>Open <strong>README.md</strong>, <strong>SSR &amp; Headers</strong>, or <strong>Canary</strong> tabs above to inspect your live TypeScript security &amp; edge cache policies.</p>
+            </n-card>
+          </div>`;
+
+        const userCss = (filesState['src/styles.css'] || '').replace(/@import[^;]+;/g, '');
+        const lightOverrides =
+          previewTheme === 'light'
+            ? `:root { --n-bg-canvas:#f8fafc; --n-bg-base:#ffffff; --n-surface-1:#ffffff; --n-surface-2:#f1f5f9; --n-text-1:#0f172a; --n-text-2:#475569; --n-text-3:#64748b; --n-border-1:rgba(15,23,42,0.12); --n-border-2:rgba(15,23,42,0.2); }`
+            : '';
+
+        const componentShimCss = `
+          * { box-sizing: border-box; }
+          body { margin: 0; min-height: 100vh; padding: 22px; display: grid; place-items: center; background: var(--n-bg-canvas); color: var(--n-text-1); font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+          .demo-shell { width: min(560px, 100%); display: grid; gap: 16px; }
+          n-card { display: block; padding: 22px; border-radius: var(--n-radius-lg, 16px); border: 1px solid var(--n-border-2); background: var(--n-surface-1); box-shadow: var(--n-elevation-3); }
+          .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+          .eyebrow { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--n-color-primary-bright); font-family: 'JetBrains Mono', monospace; margin-bottom: 4px; }
+          h2 { margin: 0; font-size: 19px; letter-spacing: -0.02em; color: var(--n-text-1); }
+          p { margin: 0 0 14px; font-size: 13.5px; line-height: 1.6; color: var(--n-text-2); }
+          code { font-family: 'JetBrains Mono', monospace; font-size: 0.85em; padding: 2px 6px; border-radius: 6px; background: var(--n-surface-2); color: var(--n-color-primary-light); }
+          .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+          n-button { display: inline-flex; align-items: center; justify-content: center; height: 38px; padding: 0 18px; border-radius: var(--n-radius-full, 9999px); font-size: 13px; font-weight: 600; cursor: pointer; transition: transform 150ms ease, filter 150ms ease; background: var(--n-gradient-primary-secondary); color: #fff; border: 1px solid transparent; user-select: none; }
+          n-button:hover { filter: brightness(1.08); transform: translateY(-1px); }
+          n-button:active { transform: scale(0.97); }
+          n-button[variant="gemini"] { background: var(--n-gradient-gemini); box-shadow: var(--n-glow-gradient-sm); }
+          n-button[variant="outline"] { background: transparent; border-color: var(--n-color-primary); color: var(--n-color-primary-bright); }
+          n-button[variant="tonal"] { background: var(--n-color-primary-alpha-10); color: var(--n-color-primary-bright); }
+          n-button[variant="ghost"] { background: transparent; color: var(--n-text-2); border-color: var(--n-border-1); }
+          n-button[variant="danger"] { background: var(--n-color-danger); color: #fff; }
+          n-tag { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: var(--n-radius-sm); font-size: 11.5px; font-weight: 600; background: var(--n-color-primary-alpha-10); color: var(--n-color-primary-bright); border: 1px solid rgba(66,133,244,0.3); }
+          n-tag[rounded="true"] { border-radius: 9999px; }
+          n-tag[severity="success"] { background: var(--n-color-success-alpha-10); color: var(--n-color-success); border-color: rgba(52,168,83,0.34); }
+          n-tag[severity="warn"] { background: var(--n-color-warning-alpha-10); color: var(--n-color-warning); border-color: rgba(251,188,5,0.34); }
+          n-tag[severity="info"] { background: var(--n-color-info-alpha-10); color: var(--n-color-primary-light); border-color: rgba(66,133,244,0.34); }
+          n-message { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: var(--n-radius-md); font-size: 12.5px; background: var(--n-color-success-alpha-10); color: var(--n-color-success); border: 1px solid rgba(52,168,83,0.3); }
+          n-message[severity="error"] { background: var(--n-color-danger-alpha-10); color: var(--n-color-danger); border-color: rgba(234,67,53,0.35); }
+          n-message[variant="simple"] { background: transparent; border: 0; padding: 4px 0; }
+          .form-grid { display: grid; gap: 12px; }
+          .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 12px; }
+          .kpi-tile { padding: 20px 14px; border-radius: var(--n-radius-lg, 16px); color: #fff; text-align: center; display: grid; gap: 6px; }
+          .kpi-tile strong { font-family: 'JetBrains Mono', monospace; font-size: 18px; }
+          .kpi-tile code { background: rgba(0,0,0,0.22); color: #fff; }
+          .kpi-lbl { font-size: 13px; font-weight: 600; opacity: 0.92; }
+          .kpi-violet { background: linear-gradient(135deg,#9333ea,#7c3aed); }
+          .kpi-teal { background: linear-gradient(135deg,#0d9488,#059669); }
+          .kpi-indigo { background: linear-gradient(135deg,#4f46e5,#6366f1); }
+          .n-shim-field { display: grid; gap: 5px; }
+          .n-shim-field label { font-size: 12px; font-weight: 600; color: var(--n-text-2); }
+          .n-shim-field input, .n-shim-field select { width: 100%; padding: 9px 12px; border-radius: var(--n-radius-md); border: 1px solid var(--n-border-2); background: var(--n-field-bg); color: var(--n-text-1); font: inherit; font-size: 13px; }
+          .n-shim-switch { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--n-text-1); cursor: pointer; }
+          .n-shim-meter-track { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--n-progress-bg); margin-bottom: 10px; }
+          .n-shim-meter-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 12px; color: var(--n-text-2); }
+          .aos-box { height: 340px; overflow-y: auto; border: 1px solid var(--n-border-2); border-radius: 16px; background: var(--n-bg-base); padding: 20px; scroll-behavior: smooth; }
+          .aos-runway { height: 295px; display: grid; place-content: center; text-align: center; gap: 8px; }
+          .aos-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; padding-bottom: 40px; }
+          n-dialog, n-drawer { display: none; }
+          .n-shim-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.62); backdrop-filter: blur(4px); display: grid; place-items: center; z-index: 400; padding: 20px; animation: n-fade-in 160ms ease both; }
+          .n-shim-dialog-box { width: min(420px, 100%); padding: 22px; border-radius: 16px; background: var(--n-surface-2); border: 1px solid var(--n-border-2); box-shadow: var(--n-elevation-5); animation: n-scale-in 200ms var(--n-ease-decelerate) both; }
+          .n-shim-drawer-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: flex; justify-content: flex-end; z-index: 400; animation: n-fade-in 160ms ease both; }
+          .n-shim-drawer-box { width: min(320px, 85vw); height: 100%; padding: 22px; background: var(--n-surface-2); border-left: 1px solid var(--n-border-2); box-shadow: var(--n-elevation-5); animation: n-slide-in-right 260ms var(--n-ease-decelerate) both; }
+          .n-shim-toast-stack { position: fixed; right: 14px; bottom: 14px; display: grid; gap: 8px; z-index: 500; max-width: 320px; }
+          .n-shim-toast { padding: 11px 14px; border-radius: 12px; background: var(--n-surface-2); border: 1px solid rgba(123,92,246,0.45); color: var(--n-text-1); font-size: 12.5px; box-shadow: var(--n-elevation-4); animation: n-pop-in 180ms var(--n-ease-decelerate) both; }
+        `;
+
+        const shimScript = `
+          const toastStack = document.createElement('div');
+          toastStack.className = 'n-shim-toast-stack';
+          document.body.appendChild(toastStack);
+          function showToast(msg) {
+            const t = document.createElement('div');
+            t.className = 'n-shim-toast';
+            t.textContent = msg;
+            toastStack.appendChild(t);
+            setTimeout(() => t.remove(), 3200);
+          }
+
+          document.querySelectorAll('n-meter-group').forEach((el) => {
+            const raw = (el.getAttribute('items') || '').split(',').filter(Boolean);
+            const items = raw.map((r) => { const [label, val, color] = r.split(':'); return { label, val: Number(val||0), color: color||'#7b5cf6' }; });
+            el.innerHTML = '<div class="n-shim-meter-track">' + items.map((i) => '<span style="width:' + i.val + '%;background:' + i.color + '"></span>').join('') + '</div><div class="n-shim-meter-legend">' + items.map((i) => '<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:' + i.color + '"></span><strong>' + i.label + '</strong> (' + i.val + '%)</span>').join('') + '</div>';
+          });
+          document.querySelectorAll('n-input').forEach((el) => {
+            const lbl = el.getAttribute('label') || '';
+            const val = el.getAttribute('value') || '';
+            const ph = el.getAttribute('placeholder') || '';
+            const mode = el.getAttribute('validate') || '';
+            el.innerHTML = '<div class="n-shim-field"><label>' + lbl + '</label><input value="' + val + '" placeholder="' + ph + '"/></div>';
+            if (mode === 'https') {
+              const inp = el.querySelector('input');
+              inp?.addEventListener('input', () => {
+                const msg = document.getElementById('origin-msg');
+                if (!msg) return;
+                if (/^https:\\/\\//.test(inp.value)) {
+                  msg.setAttribute('severity', 'success');
+                  msg.textContent = 'Origin verified against allowedHosts allowlist.';
+                } else {
+                  msg.setAttribute('severity', 'error');
+                  msg.textContent = 'Invalid origin: production canonicalOrigin must start with https://';
+                }
+              });
+            }
+          });
+          document.querySelectorAll('n-select').forEach((el) => {
+            const lbl = el.getAttribute('label') || '';
+            const opts = (el.getAttribute('options') || '').split(',').filter(Boolean);
+            el.innerHTML = '<div class="n-shim-field"><label>' + lbl + '</label><select>' + opts.map((o) => '<option>' + o + '</option>').join('') + '</select></div>';
+          });
+          document.querySelectorAll('n-switch').forEach((el) => {
+            const lbl = el.getAttribute('label') || '';
+            const chk = el.getAttribute('checked') === 'true' ? 'checked' : '';
+            el.innerHTML = '<label class="n-shim-switch"><input type="checkbox" ' + chk + '/><span>' + lbl + '</span></label>';
+          });
+
+          // Interactive buttons: toast / open-dialog / open-drawer
+          let activeOverlay = null;
+          function closeOverlay() { activeOverlay?.remove(); activeOverlay = null; }
+          document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeOverlay(); });
+
+          document.querySelectorAll('n-button').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const toastMsg = btn.getAttribute('toast');
+              if (toastMsg) showToast(toastMsg);
+
+              const dlgId = btn.getAttribute('open-dialog');
+              if (dlgId) {
+                const src = document.getElementById(dlgId);
+                if (!src) return;
+                closeOverlay();
+                const bd = document.createElement('div');
+                bd.className = 'n-shim-backdrop';
+                bd.innerHTML = '<div class="n-shim-dialog-box"><div class="card-top"><h2>' + (src.getAttribute('header') || 'Dialog') + '</h2></div>' + src.innerHTML + '<div class="actions"><n-button variant="ghost" id="close-ov">Cancel</n-button><n-button variant="primary" id="ok-ov">Confirm</n-button></div></div>';
+                bd.addEventListener('click', (ev) => { if (ev.target === bd) closeOverlay(); });
+                bd.querySelector('#close-ov')?.addEventListener('click', closeOverlay);
+                bd.querySelector('#ok-ov')?.addEventListener('click', () => { closeOverlay(); showToast('Action confirmed!'); });
+                document.body.appendChild(bd);
+                activeOverlay = bd;
+              }
+
+              const drwId = btn.getAttribute('open-drawer');
+              if (drwId) {
+                const src = document.getElementById(drwId);
+                if (!src) return;
+                closeOverlay();
+                const bd = document.createElement('div');
+                bd.className = 'n-shim-drawer-backdrop';
+                bd.innerHTML = '<div class="n-shim-drawer-box"><div class="card-top"><h2>' + (src.getAttribute('header') || 'Drawer') + '</h2><n-button variant="ghost" id="close-ov">Close</n-button></div>' + src.innerHTML + '</div>';
+                bd.addEventListener('click', (ev) => { if (ev.target === bd) closeOverlay(); });
+                bd.querySelector('#close-ov')?.addEventListener('click', closeOverlay);
+                document.body.appendChild(bd);
+                activeOverlay = bd;
+              }
+            });
+          });
+
+          // Live IntersectionObserver for AnimateOnScroll preview
+          const aosStage = document.getElementById('aos-stage');
+          if (aosStage && 'IntersectionObserver' in window) {
+            const targets = aosStage.querySelectorAll('[data-aos-enter]');
+            targets.forEach((t) => { t.style.opacity = '0'; });
+            const io = new IntersectionObserver((entries) => {
+              entries.forEach((entry) => {
+                const el = entry.target;
+                const enterCls = (el.getAttribute('data-aos-enter') || '').split(/\\s+/).filter(Boolean);
+                const leaveCls = (el.getAttribute('data-aos-leave') || '').split(/\\s+/).filter(Boolean);
+                if (entry.isIntersecting) {
+                  el.style.opacity = '';
+                  leaveCls.forEach((c) => el.classList.remove(c));
+                  enterCls.forEach((c) => el.classList.add(c));
+                } else {
+                  enterCls.forEach((c) => el.classList.remove(c));
+                  leaveCls.forEach((c) => el.classList.add(c));
+                }
+              });
+            }, { root: aosStage, threshold: 0.2 });
+            targets.forEach((t) => io.observe(t));
+          }
+        `;
+
+        return `<!doctype html><html data-n-theme="${previewTheme}"><head><meta charset="utf-8"/><style>${realUiCss}\n${lightOverrides}\n${componentShimCss}\n${userCss}</style></head><body>${html}<script>${shimScript}<\/script></body></html>`;
+      }
+
+      function renderSsrSimulation() {
+        const host = document.getElementById('ide-sim-host')?.value || 'tienda.example';
+        const locale = document.getElementById('ide-sim-locale')?.value || 'es-AR';
+        const routePath = document.getElementById('ide-sim-path')?.value || '/products/42';
+        const routesSrc = filesState['src/app/app.routes.server.ts'] || '';
+        const domainsSrc = filesState['src/app/domains.ts'] || '';
+
+        const hostAllowed =
+          domainsSrc.includes(host) ||
+          (!domainsSrc && (host === 'tienda.example' || host === 'shop.example'));
+        const isDash = routePath.startsWith('/dashboard');
+        const dashPrivate = /dashboard[\s\S]*private-no-store/.test(routesSrc);
+        const hasVary = /Accept-Language/.test(routesSrc);
+
+        if (!hostAllowed) {
+          if (ssrHeadersEl) {
+            ssrHeadersEl.textContent = `HTTP/2 400 Bad Request\nX-Neural-Rejection: Unknown host "${host}" not in defineNeuralRequestDomains()\nCache-Control: private, no-store`;
+          }
+        } else {
+          const cacheHeader = isDash
+            ? dashPrivate
+              ? 'private, no-store, max-age=0'
+              : 'WARNING: public, s-maxage=300, stale-while-revalidate (LEAK [T4]!)'
+            : routePath === '/'
+              ? 'public, max-age=0, s-maxage=3600, stale-while-revalidate'
+              : 'public, s-maxage=300, stale-while-revalidate=60';
+          const varyHeader = !isDash && hasVary ? 'Accept-Language, Accept-Encoding' : 'Accept-Encoding';
+          if (ssrHeadersEl) {
+            ssrHeadersEl.textContent =
+              `HTTP/2 200 OK\n` +
+              `Host: ${host}\n` +
+              `X-Neural-Resolved-Locale: ${locale}\n` +
+              `Cache-Control: ${cacheHeader}\n` +
+              `Vary: ${varyHeader}\n` +
+              `Content-Security-Policy: default-src 'self'; script-src 'nonce-na9f21c' 'strict-dynamic'\n` +
+              `X-Neural-CDN-Key: ${host}::${routePath}::${locale}`;
+          }
+        }
+
+        if (vercelJsonEl) {
+          vercelJsonEl.textContent = JSON.stringify(
+            {
+              version: 3,
+              routes: [
+                { src: '^/products/[^/]+$', headers: hasVary ? { Vary: 'Accept-Language' } : {} },
+                {
+                  src: '^/dashboard(?:/.*)?$',
+                  headers: { 'Cache-Control': dashPrivate ? 'private, no-store' : 'public, s-maxage=300' },
+                },
+                { handle: 'filesystem' },
+                { src: '/(.*)', dest: '/__neural_ssr' },
+              ],
+            },
+            null,
+            2,
+          );
+        }
+      }
+
+      function stripLineComments(src) {
+        return String(src || '').replace(/^\s*\/\/.*$/gm, '');
+      }
+
+      function computeCanaryReport() {
+        const routesSrc = stripLineComments(filesState['src/app/app.routes.server.ts']);
+        const envSrc = stripLineComments(filesState['src/app/env.client.ts']);
+        const proxySrc = stripLineComments(filesState['src/server/ai-proxy.ts']);
+        const secHdrSrc = stripLineComments(filesState['src/server/security-headers.ts']);
+
+        const t4Ok = !routesSrc.includes('dashboard') || /dashboard[\s\S]*private-no-store/.test(routesSrc);
+        const t7Ok = !/sk-live|OPENAI_API_KEY/.test(envSrc);
+        const t9Ok = !proxySrc || /assertSafeEgressUrl\s*\(/.test(proxySrc);
+        const t12Ok = !secHdrSrc || (/strictCsp\s*:\s*true/.test(secHdrSrc) && !/unsafe-inline/.test(secHdrSrc));
+
+        return [
+          { id: 'T1', label: 'Strict Host & X-Forwarded-Host agreement', ok: true },
+          { id: 'T2', label: 'Localized Vary: Accept-Language CDN isolation', ok: true },
+          { id: 'T4', label: 'Authenticated routes enforce private-no-store', ok: t4Ok },
+          { id: 'T7', label: 'Zero secret tokens detected in browser bundle', ok: t7Ok },
+          { id: 'T9', label: 'Upstream proxy validates egress via assertSafeEgressUrl()', ok: t9Ok },
+          { id: 'T12', label: 'Strict CSP nonce without unsafe-inline', ok: t12Ok },
+        ];
+      }
+
+      function runChecksAndUpdate() {
+        const step = getStep();
+        let passedCount = 0;
+
+        const results = step.checks.map((chk) => {
+          const rawSrc = filesState[chk.file] || '';
+          const src = chk.file.endsWith('.ts') ? stripLineComments(rawSrc) : rawSrc;
+          let ok = true;
+          if (chk.mustMatch) ok = ok && new RegExp(chk.mustMatch, 'm').test(src);
+          if (chk.mustNotMatch) ok = ok && !new RegExp(chk.mustNotMatch, 'm').test(src);
+          if (ok) passedCount += 1;
+          return { ...chk, ok };
+        });
+
+        if (checkSummaryEl) checkSummaryEl.textContent = `${passedCount}/${results.length}`;
+
+        if (checkListEl) {
+          checkListEl.innerHTML = results
+            .map(
+              (r) =>
+                `<div class="ide-check-item ${r.ok ? 'is-pass' : 'is-fail'}">
+                  <span>${r.ok ? '✓' : '✕'}</span>
+                  <span>${escapeHtml(r.label)}</span>
+                </div>`,
+            )
+            .join('');
+        }
+
+        const allOk = passedCount === results.length;
+        if (statusChecksEl) {
+          statusChecksEl.className = `ide-status-pill ${allOk ? 'is-pass' : 'is-fail'}`;
+          statusChecksEl.textContent = allOk
+            ? `✓ ${passedCount}/${results.length} checks passed`
+            : `✕ ${results.length - passedCount} check(s) failing`;
+        }
+
+        if (nextBannerEl) {
+          const hasNext = currentStepIdx < currentTrack.steps.length - 1;
+          nextBannerEl.hidden = !(allOk && hasNext);
+        }
+
+        // Render README.md live
+        if (readmeRenderedEl) {
+          const md = filesState['README.md'] || `# ${step.title}\n\n${step.summary}`;
+          readmeRenderedEl.innerHTML = renderMarkdown(md);
+        }
+
+        // Render Canary T1-T14 report
+        const canaryItems = computeCanaryReport();
+        const failures = canaryItems.filter((c) => !c.ok).length;
+        if (canaryHeadingEl) {
+          canaryHeadingEl.textContent = `neural-verify --strict · ${failures === 0 ? '14/14 PASS' : `${failures} CRITICAL FAILURE(S)`}`;
+        }
+        if (canaryListEl) {
+          canaryListEl.innerHTML = canaryItems
+            .map(
+              (c) =>
+                `<div class="ide-check-item ${c.ok ? 'is-pass' : 'is-fail'}">
+                  <span>${c.ok ? '✓' : '✖'}</span>
+                  <span><strong>[${c.id}]</strong> ${escapeHtml(c.label)}</span>
+                </div>`,
+            )
+            .join('');
+        }
+
+        if (previewIframe) previewIframe.srcdoc = buildUiPreviewHtml();
+        renderSsrSimulation();
+      }
+
+      function loadStep(trackId, stepIndex, customFiles = null) {
+        const found = tracks.find((t) => t.id === trackId) || tracks[0];
+        currentTrack = found;
+        currentStepIdx = Math.max(0, Math.min(stepIndex, found.steps.length - 1));
+        const step = getStep();
+        customStepFiles = [];
+
+        filesState = {};
+        for (const f of step.files) {
+          filesState[f.path] = customFiles?.[f.path] ?? f.content;
+        }
+
+        monacoModels.forEach((m) => m.dispose());
+        monacoModels.clear();
+
+        trackStrip?.querySelectorAll('.ide-track-btn').forEach((b) => {
+          b.classList.toggle('is-active', b.getAttribute('data-track-id') === currentTrack.id);
+        });
+
+        if (trackBadge) trackBadge.textContent = currentTrack.badge;
+        if (missionGoalEl) missionGoalEl.textContent = step.goal;
+
+        if (stepListEl) {
+          stepListEl.innerHTML = currentTrack.steps
+            .map(
+              (s, idx) =>
+                `<button type="button" class="ide-step-btn ${idx === currentStepIdx ? 'is-active' : ''}" data-step-idx="${idx}">
+                  <span>${escapeHtml(s.title)}</span>
+                  <span style="font-family:monospace;font-size:0.68rem;opacity:0.6;">${s.duration}</span>
+                </button>`,
+            )
+            .join('');
+        }
+
+        termLogs = [];
+        step.terminalBoot.forEach((line) => logTerm(line));
+        setPreviewTab(step.defaultPreviewTab || 'ui');
+        openFile(step.activeFile);
+        runChecksAndUpdate();
+      }
+
+      // ─── Interactive Terminal CLI ───
+      function runTerminalCommand(rawCmd) {
+        const cmd = rawCmd.trim();
+        if (!cmd) return;
+        cmdHistory.push(cmd);
+        cmdHistIdx = cmdHistory.length;
+        logTerm(`$ ${cmd}`, 'is-cmd');
+
+        const lower = cmd.toLowerCase();
+        if (lower === 'clear') {
+          termLogs = [];
+          if (termScreenEl) termScreenEl.innerHTML = '';
+          return;
+        }
+        if (lower === 'help') {
+          logTerm('Available commands: help, ls, neural-verify, neural-vercel-build, tokens, pnpm add @neuralangular/angular-ui, clear');
+          return;
+        }
+        if (lower === 'ls') {
+          logTerm(getAllStepFiles().map((f) => f.path).join('   '));
+          return;
+        }
+        if (lower.startsWith('pnpm add')) {
+          logTerm('Packages: +3 added · @neuralangular/angular-ui@0.2.0 · @angular/cdk · @lucide/angular', 'is-ok');
+          return;
+        }
+        if (lower === 'tokens') {
+          logTerm('Public token contract: 128 --n-* variables across 12 groups (visit /foundations/tokens)', 'is-ok');
+          return;
+        }
+        if (lower.startsWith('neural-vercel-build')) {
+          logTerm('✔ Secret scan passed · Emitted .vercel/output/config.json (Build Output API v3)', 'is-ok');
+          return;
+        }
+        if (lower.startsWith('neural-verify')) {
+          const report = computeCanaryReport();
+          const fails = report.filter((r) => !r.ok);
+          if (fails.length === 0) {
+            logTerm('✔ PASS · All 14/14 canary security invariants verified!', 'is-ok');
+          } else {
+            fails.forEach((f) => logTerm(`✖ FAIL [${f.id}] ${f.label}`, 'is-err'));
+          }
+          return;
+        }
+        logTerm(`Unknown command "${cmd}". Type "help" for available commands.`, 'is-err');
+      }
+
+      termInputEl?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          runTerminalCommand(termInputEl.value);
+          termInputEl.value = '';
+        } else if (e.key === 'ArrowUp' && cmdHistory.length) {
+          e.preventDefault();
+          cmdHistIdx = Math.max(0, cmdHistIdx - 1);
+          termInputEl.value = cmdHistory[cmdHistIdx] || '';
+        } else if (e.key === 'ArrowDown' && cmdHistory.length) {
+          e.preventDefault();
+          cmdHistIdx = Math.min(cmdHistory.length, cmdHistIdx + 1);
+          termInputEl.value = cmdHistory[cmdHistIdx] || '';
+        }
+      });
+
+      // ─── Wire Topbar, Settings, Explorer, Device Switcher ───
+      trackStrip?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-track-id]');
+        if (btn) loadStep(btn.getAttribute('data-track-id'), 0);
+      });
+
+      stepListEl?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-step-idx]');
+        if (btn) loadStep(currentTrack.id, Number(btn.getAttribute('data-step-idx')));
+      });
+
+      nextStepBtn?.addEventListener('click', () => {
+        if (currentStepIdx < currentTrack.steps.length - 1) {
+          loadStep(currentTrack.id, currentStepIdx + 1);
+        }
+      });
+
+      document.getElementById('ide-open-readme-btn')?.addEventListener('click', () => {
+        setPreviewTab('readme');
+      });
+
+      document.getElementById('ide-new-file-btn')?.addEventListener('click', () => {
+        const idx = customStepFiles.length + 1;
+        const newPath = `src/app/scratch-${idx}.ts`;
+        const newFile = {
+          path: newPath,
+          language: 'typescript',
+          content: `import { signal } from '@angular/core';\n\nexport const scratchMetric = signal('neural-edge-ready');\n`,
+        };
+        customStepFiles.push(newFile);
+        filesState[newPath] = newFile.content;
+        openFile(newPath);
+        logTerm(`✔ Created ${newPath}`, 'is-ok');
+      });
+
+      function onSelectFile(e) {
+        const btn = e.target.closest('[data-file-path]');
+        if (btn) openFile(btn.getAttribute('data-file-path'));
+      }
+      fileTreeEl?.addEventListener('click', onSelectFile);
+      tabsEl?.addEventListener('click', onSelectFile);
+
+      ptabsEl?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-ptab]');
+        if (btn) setPreviewTab(btn.getAttribute('data-ptab'));
+      });
+
+      document.querySelectorAll('[data-device]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mode = btn.getAttribute('data-device') || 'desktop';
+          document.querySelectorAll('[data-device]').forEach((b) => b.classList.toggle('is-on', b === btn));
+          deviceStage?.classList.remove('is-tablet', 'is-mobile');
+          if (mode === 'tablet') deviceStage?.classList.add('is-tablet');
+          if (mode === 'mobile') deviceStage?.classList.add('is-mobile');
+        });
+      });
+
+      document.getElementById('ide-replay-btn')?.addEventListener('click', () => {
+        if (previewIframe) previewIframe.srcdoc = buildUiPreviewHtml();
+      });
+
+      // Settings popover
+      const settingsPopover = document.getElementById('ide-settings-popover');
+      document.getElementById('ide-settings-btn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (settingsPopover) settingsPopover.hidden = !settingsPopover.hidden;
+      });
+      document.addEventListener('click', (e) => {
+        if (settingsPopover && !settingsPopover.hidden && !e.target.closest('.ide-settings-wrap')) {
+          settingsPopover.hidden = true;
+        }
+      });
+
+      function applyMonacoSettings() {
+        const valEl = document.getElementById('ide-font-val');
+        if (valEl) valEl.textContent = `${ideSettings.fontSize}px`;
+        monacoInstance?.updateOptions({
+          fontSize: ideSettings.fontSize,
+          minimap: { enabled: ideSettings.minimap },
+          wordWrap: ideSettings.wordWrap ? 'on' : 'off',
+        });
+      }
+
+      document.getElementById('ide-font-dec')?.addEventListener('click', () => {
+        ideSettings.fontSize = Math.max(11, ideSettings.fontSize - 1);
+        applyMonacoSettings();
+      });
+      document.getElementById('ide-font-inc')?.addEventListener('click', () => {
+        ideSettings.fontSize = Math.min(18, ideSettings.fontSize + 1);
+        applyMonacoSettings();
+      });
+      document.getElementById('ide-opt-minimap')?.addEventListener('click', (e) => {
+        ideSettings.minimap = !ideSettings.minimap;
+        e.currentTarget.textContent = ideSettings.minimap ? 'On' : 'Off';
+        e.currentTarget.classList.toggle('is-on', ideSettings.minimap);
+        applyMonacoSettings();
+      });
+      document.getElementById('ide-opt-wrap')?.addEventListener('click', (e) => {
+        ideSettings.wordWrap = !ideSettings.wordWrap;
+        e.currentTarget.textContent = ideSettings.wordWrap ? 'On' : 'Off';
+        e.currentTarget.classList.toggle('is-on', ideSettings.wordWrap);
+        applyMonacoSettings();
+      });
+      document.getElementById('ide-opt-autorun')?.addEventListener('click', (e) => {
+        ideSettings.autoRun = !ideSettings.autoRun;
+        e.currentTarget.textContent = ideSettings.autoRun ? 'On' : 'Off';
+        e.currentTarget.classList.toggle('is-on', ideSettings.autoRun);
+      });
+
+      let customRightRatio = null;
+
+      function applyPaneGrid() {
+        if (!bodyEl) return;
+        if (window.innerWidth <= 1024) {
+          bodyEl.style.gridTemplateColumns = '';
+          return;
+        }
+        const rect = bodyEl.getBoundingClientRect();
+        const leftPx = bodyEl.classList.contains('is-explorer-collapsed') ? 0 : 276;
+        const splitterPx = 8;
+        const available = Math.max(0, rect.width - leftPx - splitterPx);
+        const minEditor = Math.min(260, Math.floor(available * 0.4));
+        const minRight = Math.min(280, Math.floor(available * 0.4));
+        const maxRight = Math.max(minRight, available - minEditor);
+
+        if (customRightRatio === null) {
+          bodyEl.style.gridTemplateColumns = `${leftPx}px minmax(0, 1fr) ${splitterPx}px minmax(${minRight}px, 44%)`;
+        } else {
+          const desired = Math.round(available * customRightRatio);
+          const rightPx = Math.max(minRight, Math.min(maxRight, desired));
+          bodyEl.style.gridTemplateColumns = `${leftPx}px minmax(0, 1fr) ${splitterPx}px ${rightPx}px`;
+        }
+        window.requestAnimationFrame(() => monacoInstance?.layout());
+      }
+
+      document.getElementById('ide-toggle-explorer')?.addEventListener('click', () => {
+        bodyEl?.classList.toggle('is-explorer-collapsed');
+        applyPaneGrid();
+      });
+
+      document.getElementById('ide-reset-btn')?.addEventListener('click', () => {
+        loadStep(currentTrack.id, currentStepIdx);
+        window.__neuralShowToast?.('Step reset to initial template.');
+      });
+
+      document.getElementById('ide-solution-btn')?.addEventListener('click', () => {
+        const step = getStep();
+        Object.entries(step.solutionFiles).forEach(([p, code]) => {
+          filesState[p] = code;
+        });
+        openFile(activeFilePath);
+        runChecksAndUpdate();
+        logTerm('✔ Applied verified solution files.', 'is-ok');
+        window.__neuralShowToast?.('Solution applied & verified!');
+      });
+
+      document.getElementById('ide-run-btn')?.addEventListener('click', () => {
+        runChecksAndUpdate();
+        logTerm('$ neural verify --playground · Re-evaluated preview & invariants', 'is-ok');
+      });
+
+      document.getElementById('ide-share-btn')?.addEventListener('click', () => {
+        try {
+          const state = { track: currentTrack.id, step: currentStepIdx, files: filesState };
+          const bytes = new TextEncoder().encode(JSON.stringify(state));
+          let bin = '';
+          bytes.forEach((b) => { bin += String.fromCharCode(b); });
+          const encoded = btoa(bin);
+          const url = `${window.location.origin}${window.location.pathname}#pg=${encoded}`;
+          window.history.replaceState({}, '', url);
+          navigator.clipboard?.writeText(url);
+          window.__neuralShowToast?.('Shareable IDE URL copied!');
+        } catch {
+          window.__neuralShowToast?.('Could not encode share URL.');
+        }
+      });
+
+      previewThemeBtn?.addEventListener('click', () => {
+        previewTheme = previewTheme === 'dark' ? 'light' : 'dark';
+        previewThemeBtn.textContent = previewTheme === 'dark' ? 'Dark' : 'Light';
+        if (previewIframe) previewIframe.srcdoc = buildUiPreviewHtml();
+      });
+
+      ['ide-sim-host', 'ide-sim-locale', 'ide-sim-path'].forEach((id) => {
+        document.getElementById(id)?.addEventListener('change', renderSsrSimulation);
+      });
+
+      fallbackTextarea?.addEventListener('input', () => {
+        filesState[activeFilePath] = fallbackTextarea.value;
+        if (ideSettings.autoRun) runChecksAndUpdate();
+      });
+
+      // Robust Pointer-Capture Splitter (never gets stuck over iframe, never overlaps)
+      const splitter = document.getElementById('ide-splitter');
+      let activePointerId = null;
+
+      function endDrag() {
+        if (activePointerId !== null && splitter?.hasPointerCapture?.(activePointerId)) {
+          try { splitter.releasePointerCapture(activePointerId); } catch {}
+        }
+        activePointerId = null;
+        splitter?.classList.remove('is-dragging');
+        shellEl?.classList.remove('is-resizing');
+        window.requestAnimationFrame(() => monacoInstance?.layout());
+      }
+
+      splitter?.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || window.innerWidth <= 1024) return;
+        e.preventDefault();
+        activePointerId = e.pointerId;
+        try { splitter.setPointerCapture(e.pointerId); } catch {}
+        splitter.classList.add('is-dragging');
+        shellEl?.classList.add('is-resizing');
+      });
+
+      splitter?.addEventListener('pointermove', (e) => {
+        if (activePointerId === null || e.pointerId !== activePointerId || !bodyEl) return;
+        const rect = bodyEl.getBoundingClientRect();
+        const leftPx = bodyEl.classList.contains('is-explorer-collapsed') ? 0 : 276;
+        const splitterPx = 8;
+        const available = Math.max(1, rect.width - leftPx - splitterPx);
+        const rawRight = rect.right - e.clientX;
+        customRightRatio = rawRight / available;
+        applyPaneGrid();
+      });
+
+      splitter?.addEventListener('pointerup', endDrag);
+      splitter?.addEventListener('pointercancel', endDrag);
+      splitter?.addEventListener('lostpointercapture', endDrag);
+      window.addEventListener('blur', endDrag);
+      window.addEventListener('resize', applyPaneGrid);
+
+      // Double-click splitter to reset default proportions
+      splitter?.addEventListener('dblclick', () => {
+        customRightRatio = null;
+        applyPaneGrid();
+      });
+
+      // Keep Monaco layout in sync whenever host resizes
+      if (monacoHost && 'ResizeObserver' in window) {
+        new ResizeObserver(() => {
+          window.requestAnimationFrame(() => monacoInstance?.layout());
+        }).observe(monacoHost);
+      }
+
+      // Initial track load
+      let initTrack = new URLSearchParams(window.location.search).get('track') || tracks[0].id;
+      let initStep = 0;
+      let initFiles = null;
+      if (window.location.hash.startsWith('#pg=')) {
+        try {
+          const bin = atob(window.location.hash.slice(4));
+          const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+          const decoded = JSON.parse(new TextDecoder().decode(bytes));
+          if (decoded.track) initTrack = decoded.track;
+          if (typeof decoded.step === 'number') initStep = decoded.step;
+          if (decoded.files) initFiles = decoded.files;
+        } catch {}
+      }
+      loadStep(initTrack, initStep, initFiles);
+
+      // Progressive Monaco Editor boot — deferred until after 'load' so Monaco's AMD
+      // loader (define.amd) never hijacks UMD scripts like lucide.min.js or highlight.min.js.
+      function bootMonaco() {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+        const monacoBase = 'https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs';
+        const loaderScript = document.createElement('script');
+        loaderScript.src = `${monacoBase}/loader.js`;
+        loaderScript.onload = () => {
+          const req = window.require;
+          if (!req || !monacoHost) return;
+          req.config({ paths: { vs: monacoBase } });
+          req(['vs/editor/editor.main'], (monaco) => {
+            monacoApi = monaco;
+            monaco.editor.defineTheme('neural-dark', {
+              base: 'vs-dark',
+              inherit: true,
+              rules: [
+                { token: 'keyword', foreground: 'C084FC' },
+                { token: 'string', foreground: '6EE7B7' },
+                { token: 'type', foreground: '60A5FA' },
+                { token: 'comment', foreground: '64748B', fontStyle: 'italic' },
+              ],
+              colors: {
+                'editor.background': '#0a0a15',
+                'editor.lineHighlightBackground': '#141426',
+                'editorLineNumber.foreground': '#475569',
+                'editorLineNumber.activeForeground': '#8ab4f8',
+                'editorCursor.foreground': '#7b5cf6',
+                'editor.selectionBackground': '#4285f438',
+              },
+            });
+
+            monaco.languages.typescript.typescriptDefaults.setCompilerOptions({
+              target: monaco.languages.typescript.ScriptTarget.ES2022,
+              moduleResolution: monaco.languages.typescript.ModuleResolutionKind.NodeJs,
+              experimentalDecorators: true,
+              noEmit: true,
+            });
+            for (const lib of extraLibs) {
+              monaco.languages.typescript.typescriptDefaults.addExtraLib(lib.content, lib.filePath);
+            }
+
+            if (fallbackTextarea) fallbackTextarea.style.display = 'none';
+            const isLight = document.documentElement.getAttribute('data-site-theme') === 'light';
+
+            monacoInstance = monaco.editor.create(monacoMount || monacoHost, {
+              theme: isLight ? 'vs' : 'neural-dark',
+              automaticLayout: false,
+              fontFamily: "'JetBrains Mono', 'Cascadia Code', monospace",
+              fontSize: ideSettings.fontSize,
+              lineHeight: 22,
+              minimap: { enabled: ideSettings.minimap },
+              wordWrap: ideSettings.wordWrap ? 'on' : 'off',
+              padding: { top: 14, bottom: 14 },
+              scrollBeyondLastLine: false,
+              smoothScrolling: true,
+              cursorBlinking: 'smooth',
+              tabSize: 2,
+            });
+
+            monacoInstance.onDidChangeModelContent(() => {
+              if (suppressEditorEvent) return;
+              filesState[activeFilePath] = monacoInstance.getValue();
+              if (ideSettings.autoRun) runChecksAndUpdate();
+            });
+
+            monacoInstance.onDidChangeCursorPosition((ev) => {
+              if (statusCursorEl) {
+                statusCursorEl.textContent = `Ln ${ev.position.lineNumber}, Col ${ev.position.column}`;
+              }
+            });
+
+            new MutationObserver(() => {
+              const light = document.documentElement.getAttribute('data-site-theme') === 'light';
+              monaco.editor.setTheme(light ? 'vs' : 'neural-dark');
+            }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-site-theme'] });
+
+            if (engineBadgeEl) engineBadgeEl.textContent = 'Monaco 0.52 · TS IntelliSense Active';
+            openFile(activeFilePath);
+            applyPaneGrid();
+          });
+        };
+        loaderScript.onerror = () => {
+          if (engineBadgeEl) engineBadgeEl.textContent = 'Offline Editor Mode';
+        };
+        document.head.appendChild(loaderScript);
+      }
+
+      if (document.readyState === 'complete') {
+        bootMonaco();
+      } else {
+        window.addEventListener('load', bootMonaco, { once: true });
+      }
+    })();
+  </script>
+</SiteLayout>

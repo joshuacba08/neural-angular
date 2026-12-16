@@ -1,0 +1,87 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+import * as ToastStories from './toast.stories';
+
+<Meta of={ToastStories} />
+
+# Toast
+
+**NToast** displays non-blocking transient notifications with directional slide-in/out animations across 7 viewport positions, supporting both PrimeNG-style declarative `<n-toast />` + `NMessageService` and imperative `NToastService`.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="toast-doc-tabs" id="toast-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="toast-doc-tabs" id="toast-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="toast-doc-tabs" id="toast-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="toast-doc-tabs" id="toast-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="Toast documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="toast-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="toast-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="toast-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="toast-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Severities with `NMessageService`
+
+Place `<n-toast />` in your shell and dispatch messages via `NMessageService.add(...)`.
+
+```ts
+import { NToast, NMessageService } from '@neuralangular/angular-ui';
+```
+
+<Canvas of={ToastStories.Basic} layout="centered" sourceState="shown" />
+
+### 7 Viewport Positions
+
+<Canvas of={ToastStories.Positions} layout="centered" sourceState="hidden" />
+
+### Sticky, Multiple & Clear
+
+<Canvas of={ToastStories.StickyAndMultiple} layout="centered" sourceState="hidden" />
+
+### Imperative `NToastService`
+
+<Canvas of={ToastStories.ServiceApi} layout="centered" sourceState="hidden" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+<ArgTypes of={ToastStories.Playground} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr><th>Token</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>--n-toast-bg</code></td><td>Toast card surface background.</td></tr>
+      <tr><td><code>--n-overlay-panel-border</code></td><td>Default hairline border.</td></tr>
+      <tr><td><code>--n-overlay-panel-shadow</code></td><td>Floating elevation shadow.</td></tr>
+      <tr><td><code>--n-z-toast</code></td><td>Stacking layer above modals (<code>500</code>).</td></tr>
+    </tbody>
+  </table>
+</div>
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+<Canvas of={ToastStories.Playground} layout="centered" sourceState="hidden" />
+<Controls of={ToastStories.Playground} />
+
+  </section>
+</div>

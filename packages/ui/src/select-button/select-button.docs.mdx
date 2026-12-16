@@ -1,0 +1,68 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as SelectButtonStories from './select-button.stories';
+
+<Meta of={SelectButtonStories} />
+
+# SelectButton
+
+`NSelectButton` renders a segmented button group for single or multi-option selection with `ControlValueAccessor` integration.
+
+<div className="n-doc-tabs">
+  <input className="n-doc-tabs__input" type="radio" name="select-button-doc-tabs" id="select-button-doc-tab-features" value="features" aria-label="Features" defaultChecked />
+  <input className="n-doc-tabs__input" type="radio" name="select-button-doc-tabs" id="select-button-doc-tab-api" value="api" aria-label="API" />
+  <input className="n-doc-tabs__input" type="radio" name="select-button-doc-tabs" id="select-button-doc-tab-theming" value="theming" aria-label="Theming" />
+  <input className="n-doc-tabs__input" type="radio" name="select-button-doc-tabs" id="select-button-doc-tab-playground" value="playground" aria-label="Playground" />
+
+  <div className="n-doc-tabs__list" aria-label="SelectButton documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="select-button-doc-tab-features">Features</label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="select-button-doc-tab-api">API</label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="select-button-doc-tab-theming">Theming</label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="select-button-doc-tab-playground">Playground</label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NSelectButton } from '@neuralangular/angular-ui';
+```
+
+### Single Selection
+
+<Canvas of={SelectButtonStories.Default} layout="centered" sourceState="shown" />
+
+### Multiple Selection
+
+<Canvas of={SelectButtonStories.Multiple} layout="centered" sourceState="hidden" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+<ArgTypes of={SelectButtonStories} sort="requiredFirst" />
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+Consumes `--n-surface-2`, `--n-field-border`, `--n-color-primary`, `--n-radius-md`, and `--n-text-*`.
+
+  </section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+<Canvas of={SelectButtonStories.Default} layout="centered" />
+<Controls of={SelectButtonStories.Default} />
+
+  </section>
+</div>

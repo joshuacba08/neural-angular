@@ -1,0 +1,742 @@
+---
+import DocPageLayout, { type TocItem } from '../components/DocPageLayout.astro';
+import CodeBlock from '../components/CodeBlock.astro';
+import { siteConfig } from '../data/site';
+import { ecosystemMeta } from '../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'setup', label: 'Installation & Providers' },
+  { id: 'reactive-forms', label: 'Reactive Forms & 0.2.0' },
+  { id: 'sandbox', label: 'Interactive Sandbox' },
+  { id: 'tokens', label: 'Public --n-* Tokens' },
+  { id: 'motion-utilities', label: 'Motion & Animation Utilities' },
+  { id: 'storybook', label: 'Full Storybook Catalog' },
+];
+
+const stylesCode = `/* src/styles.css */
+@import "@neuralangular/angular-ui/styles";`;
+
+const providersCode = `import { ApplicationConfig } from '@angular/core';
+import {
+  provideNeuralIcons,
+  provideNeuralOverlay,
+  provideNeuralTheme,
+} from '@neuralangular/angular-ui';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideNeuralTheme({
+      defaultTheme: 'system', // Tracks OS light/dark changes automatically
+      storage: true,
+      storageKey: 'neural-app-theme',
+    }),
+    provideNeuralIcons(),
+    provideNeuralOverlay(),
+  ],
+};`;
+
+const reactiveFormsCode = `import { Component } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  NButton,
+  NCheckbox,
+  NInput,
+  NRadioGroup,
+  type NRadioOption,
+} from '@neuralangular/angular-ui';
+
+@Component({
+  selector: 'app-deploy-form',
+  standalone: true,
+  imports: [ReactiveFormsModule, NButton, NCheckbox, NInput, NRadioGroup],
+  template: \`
+    <form [formGroup]="form">
+      <n-input label="Project Name" formControlName="name" placeholder="neural-prod" />
+
+      <n-radio-group
+        label="Node.js Runtime"
+        [options]="runtimes"
+        formControlName="runtime"
+      />
+
+      <n-checkbox
+        label="Run neural-verify in strict mode"
+        formControlName="strictVerify"
+      />
+
+      <n-button variant="primary" type="submit">Save configuration</n-button>
+    </form>
+  \`,
+})
+export class DeployFormComponent {
+  readonly runtimes: NRadioOption<string>[] = [
+    { value: 'nodejs22.x', label: 'Node.js 22 (Default)' },
+    { value: 'nodejs24.x', label: 'Node.js 24' },
+    { value: 'nodejs26.x', label: 'Node.js 26' },
+  ];
+
+  readonly form = new FormGroup({
+    name: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    runtime: new FormControl('nodejs22.x', { nonNullable: true }),
+    strictVerify: new FormControl(true, { nonNullable: true }),
+  });
+}`;
+
+const buttonsHtmlCode = `<div class="sandbox-group">
+  <h4>Gradient Filled</h4>
+  <div class="sandbox-row">
+    <button type="button" class="nn-btn nn-btn-f">Blue &rarr; Violet</button>
+    <button type="button" class="nn-btn nn-btn-fg">&#10022; Gemini</button>
+    <button type="button" class="nn-btn nn-btn-fv">Violet &rarr; Pink</button>
+    <button type="button" class="nn-btn nn-btn-fd">Danger</button>
+    <button type="button" class="nn-btn nn-btn-f" disabled>Disabled</button>
+    <button type="button" class="nn-btn nn-btn-f nn-btn-load">Loading</button>
+  </div>
+</div>
+
+<div class="sandbox-group">
+  <h4>Outlined, Tonal, &amp; Ghost</h4>
+  <div class="sandbox-row">
+    <button type="button" class="nn-btn nn-btn-o">Gradient Border</button>
+    <button type="button" class="nn-btn nn-btn-og">Gemini Border</button>
+    <button type="button" class="nn-btn nn-btn-t">Tonal Blue</button>
+    <button type="button" class="nn-btn nn-btn-tv">Tonal Violet</button>
+    <button type="button" class="nn-btn nn-btn-g">Ghost Primary</button>
+    <button type="button" class="nn-btn nn-btn-gm">Ghost Muted</button>
+  </div>
+</div>
+
+<div class="sandbox-group">
+  <h4>Sizes &amp; Icon Buttons</h4>
+  <div class="sandbox-row">
+    <button type="button" class="nn-btn nn-btn-f nn-btn-sm">Small 32px</button>
+    <button type="button" class="nn-btn nn-btn-f">Medium 40px</button>
+    <button type="button" class="nn-btn nn-btn-f nn-btn-lg">Large 48px</button>
+    <button type="button" class="nn-btn nn-btn-f nn-btn-xl">XLarge 56px</button>
+  </div>
+</div>`;
+
+const inputsHtmlCode = `<div class="form-grid">
+  <div class="nn-field">
+    <label class="nn-lbl">Project Slug</label>
+    <input class="nn-input" type="text" placeholder="neural-commerce" />
+  </div>
+  <div class="nn-field">
+    <label class="nn-lbl">Canonical Origin</label>
+    <input class="nn-input" type="url" placeholder="https://app.example.com" />
+  </div>
+</div>
+
+<div class="form-grid" style="margin-top: 16px;">
+  <div class="nn-field">
+    <label class="nn-lbl">Environment Variable (with Hint)</label>
+    <input class="nn-input" type="text" placeholder="OPENAI_API_KEY" />
+    <div class="nn-hint">Validated at startup through defineNeuralServerEnv</div>
+  </div>
+  <div class="nn-field">
+    <label class="nn-lbl">Validation State (with Error)</label>
+    <input class="nn-input err" type="text" value="NEURAL_PUBLIC_SECRET" />
+    <div class="nn-err-msg">Secrets cannot use the NEURAL_PUBLIC_ prefix</div>
+  </div>
+</div>
+
+<div class="sandbox-group" style="margin-top: 20px;">
+  <h4>Toggles, Checkboxes &amp; Radio Groups</h4>
+  <div class="sandbox-row toggle-row">
+    <div class="nn-tog-wrap" onclick="this.querySelector('.nn-tog').classList.toggle('on')">
+      <div class="nn-tog on"></div>
+      <span class="nn-tog-lbl">Incremental Hydration</span>
+    </div>
+    <div class="nn-chk-wrap" onclick="this.querySelector('.nn-chk').classList.toggle('on')">
+      <div class="nn-chk on"></div>
+      <span class="nn-chk-lbl">Strict neural-verify</span>
+    </div>
+    <div class="nn-radio-wrap" onclick="document.querySelectorAll('.rg-sb').forEach(r => r.classList.remove('on')); this.querySelector('.nn-radio').classList.add('on')">
+      <div class="nn-radio on rg-sb"></div>
+      <span class="nn-chk-lbl">Node.js 22</span>
+    </div>
+    <div class="nn-radio-wrap" onclick="document.querySelectorAll('.rg-sb').forEach(r => r.classList.remove('on')); this.querySelector('.nn-radio').classList.add('on')">
+      <div class="nn-radio rg-sb"></div>
+      <span class="nn-chk-lbl">Node.js 24</span>
+    </div>
+  </div>
+</div>`;
+
+const cardsHtmlCode = `<div class="card-grid">
+  <div class="nn-card">
+    <div class="card-icon"><i data-lucide="zap"></i></div>
+    <h3 class="nn-card-title">SSR Runtime</h3>
+    <p class="nn-card-body">Typed routes, multi-domain locales, and safe Transfer Cache filtering.</p>
+    <div class="card-meta">GEMINI FULL GRADIENT</div>
+  </div>
+  <div class="nn-card bv">
+    <div class="card-icon" style="background: var(--nn-grad-blue-v); color: #fff;"><i data-lucide="shield-check"></i></div>
+    <h3 class="nn-card-title">Canary Verify</h3>
+    <p class="nn-card-body">Automated proof that secrets never reach bundles, HTML, APIs, or logs.</p>
+    <div class="card-meta" style="background: var(--nn-grad-blue-v); -webkit-background-clip: text; -webkit-text-fill-color: transparent; color: transparent;">BLUE &rarr; VIOLET</div>
+  </div>
+  <div class="nn-card vp">
+    <div class="card-icon" style="background: var(--nn-grad-v-pink); color: #fff;"><i data-lucide="globe"></i></div>
+    <h3 class="nn-card-title">Vercel CDN</h3>
+    <p class="nn-card-body">Domain-scoped edge caching with Vary: Accept-Language and Node 22/24/26.</p>
+    <div class="card-meta" style="background: var(--nn-grad-v-pink); -webkit-background-clip: text; -webkit-text-fill-color: transparent; color: transparent;">VIOLET &rarr; PINK</div>
+  </div>
+</div>`;
+
+const chipsHtmlCode = `<div class="sandbox-group">
+  <h4>Interactive Filter Chips</h4>
+  <div class="sandbox-row">
+    <div class="nn-chip on" onclick="this.classList.toggle('on')">All Packages</div>
+    <div class="nn-chip" onclick="this.classList.toggle('on')">angular-ssr</div>
+    <div class="nn-chip" onclick="this.classList.toggle('on')">angular-adapters</div>
+    <div class="nn-chip" onclick="this.classList.toggle('on')">angular-ui</div>
+    <div class="nn-chip" onclick="this.classList.toggle('on')">Reactive Forms</div>
+  </div>
+</div>
+
+<div class="sandbox-group">
+  <h4>Status Badges</h4>
+  <div class="sandbox-row">
+    <span class="nn-badge nb-g">Gemini Gradient</span>
+    <span class="nn-badge nb-bv">Blue Tonal</span>
+    <span class="nn-badge nb-vp">Violet Tonal</span>
+    <span class="nn-badge nb-s">Verified</span>
+    <span class="nn-badge nb-w">Warning</span>
+    <span class="nn-badge nb-e">Blocked</span>
+  </div>
+</div>`;
+
+const progressHtmlCode = `<div class="form-grid">
+  <div style="display: flex; flex-direction: column; gap: 20px; justify-content: center;">
+    <div>
+      <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; color: var(--nn-t2);">
+        <span>Static Secret Scan</span>
+        <span>100%</span>
+      </div>
+      <div class="nn-prog-bar-bg">
+        <div class="nn-prog-bar" style="width: 100%; background: var(--nn-grad-blue-v);">
+          <div class="nn-prog-shim"></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; color: var(--nn-t2);">
+        <span>Indeterminate Stream</span>
+      </div>
+      <div class="nn-prog-bar-bg nn-prog-indet">
+        <div class="nn-prog-indet-bar"></div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="nn-card" style="padding: 16px;">
+      <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 16px;">
+        <div class="nn-skel" style="width: 40px; height: 40px; border-radius: 50%;"></div>
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 6px;">
+          <div class="nn-skel" style="width: 60%; height: 12px;"></div>
+          <div class="nn-skel" style="width: 40%; height: 8px;"></div>
+        </div>
+      </div>
+      <div class="nn-skel" style="width: 100%; height: 52px;"></div>
+    </div>
+  </div>
+</div>`;
+
+const buttonsAngularCode = `import { NButton, NIcon } from '@neuralangular/angular-ui';
+
+<!-- Filled, Outlined, Tonal & Ghost -->
+<n-button variant="primary">Blue → Violet</n-button>
+<n-button variant="gemini">✦ Gemini</n-button>
+<n-button variant="accent">Violet → Pink</n-button>
+<n-button variant="outline">Gradient Border</n-button>
+<n-button variant="tonal-violet">Tonal Violet</n-button>
+<n-button variant="primary" [loading]="true">Deploying</n-button>`;
+
+const formsAngularCode = `import { NCheckbox, NInput, NRadioGroup, NSwitch } from '@neuralangular/angular-ui';
+
+<!-- Standalone or Reactive Forms (formControlName) -->
+<n-input label="Project Slug" formControlName="slug" placeholder="neural-commerce" />
+<n-input label="Canonical Origin" formControlName="origin" type="url" />
+<n-radio-group label="Runtime" [options]="runtimes" formControlName="runtime" />
+<n-checkbox label="Strict neural-verify" formControlName="strictVerify" />
+<n-switch formControlName="incrementalHydration" />`;
+
+const cardsAngularCode = `import { NCard, NCardContent, NCardHeader, NCardTitle, NMetricCard } from '@neuralangular/angular-ui';
+
+<n-card [interactive]="true">
+  <n-card-header>
+    <n-card-title>SSR Runtime</n-card-title>
+  </n-card-header>
+  <n-card-content>
+    Typed routes, multi-domain locales, and safe Transfer Cache filtering.
+  </n-card-content>
+</n-card>
+
+<n-metric-card title="CDN Cache Hit Rate" value="98.4" unit="%" variant="success" />`;
+
+const chipsAngularCode = `import { NBadge, NChip } from '@neuralangular/angular-ui';
+
+<n-chip [selected]="true">All Packages</n-chip>
+<n-chip>angular-ssr</n-chip>
+<n-chip>angular-adapters</n-chip>
+
+<n-badge variant="success">Verified</n-badge>
+<n-badge variant="warning">Warning</n-badge>
+<n-badge variant="danger">Blocked</n-badge>`;
+
+const progressAngularCode = `import { NProgress, NSkeleton } from '@neuralangular/angular-ui';
+
+<n-progress [value]="100" variant="primary" label="Static Secret Scan" [showValue]="true" />
+<n-progress [indeterminate]="true" variant="secondary" label="Indeterminate Stream" />
+<n-skeleton shape="circle" width="40px" height="40px" />
+<n-skeleton width="100%" height="52px" />`;
+
+const sandboxTabs = [
+  {
+    id: 'buttons',
+    name: 'Buttons & CTAs',
+    icon: 'mouse-pointer-click',
+    title: 'NButton',
+    desc: 'Gradient fills, gradient borders, tonal treatments, loading states, and accessible button semantics.',
+    sbUrl: `${siteConfig.storybookUrl}?path=/docs/components-button--docs`,
+    htmlCode: buttonsHtmlCode,
+    angularCode: buttonsAngularCode,
+  },
+  {
+    id: 'forms',
+    name: 'Forms & Controls',
+    icon: 'sliders',
+    title: 'NInput, NCheckbox, NRadioGroup & NSwitch',
+    desc: '27 form controls implementing ControlValueAccessor for Reactive Forms alongside standalone bindings.',
+    sbUrl: `${siteConfig.storybookUrl}?path=/docs/getting-started-reactive-forms--docs`,
+    htmlCode: inputsHtmlCode,
+    angularCode: formsAngularCode,
+  },
+  {
+    id: 'cards',
+    name: 'Cards & Metrics',
+    icon: 'credit-card',
+    title: 'NCard & NMetricCard',
+    desc: 'Interactive gradient-border surfaces, metric panels, and dashboard data cards.',
+    sbUrl: `${siteConfig.storybookUrl}?path=/docs/components-card--docs`,
+    htmlCode: cardsHtmlCode,
+    angularCode: cardsAngularCode,
+  },
+  {
+    id: 'chips',
+    name: 'Chips & Badges',
+    icon: 'tag',
+    title: 'NChip & NBadge',
+    desc: 'Selectable filter chips, removable tags, and semantic status indicators.',
+    sbUrl: `${siteConfig.storybookUrl}?path=/docs/components-chip--docs`,
+    htmlCode: chipsHtmlCode,
+    angularCode: chipsAngularCode,
+  },
+  {
+    id: 'progress',
+    name: 'Progress & Skeletons',
+    icon: 'loader',
+    title: 'NProgress & NSkeleton',
+    desc: 'Determinate and indeterminate progress tracks paired with shimmer loading skeletons.',
+    sbUrl: `${siteConfig.storybookUrl}?path=/docs/components-progress--docs`,
+    htmlCode: progressHtmlCode,
+    angularCode: progressAngularCode,
+  },
+];
+
+const colorTokens = [
+  { name: '--n-color-primary', value: '#4285f4', desc: 'Primary brand blue & focus accent' },
+  { name: '--n-color-secondary', value: '#7b5cf6', desc: 'Secondary Gemini violet accent' },
+  { name: '--n-color-tertiary', value: '#d946ef', desc: 'Tertiary Gemini pink accent' },
+  { name: '--n-color-success', value: '#34a853', desc: 'Success status & verification pass' },
+  { name: '--n-color-warning', value: '#fbbc05', desc: 'Warning banner & caution accent' },
+  { name: '--n-color-danger', value: '#ea4335', desc: 'Destructive action & validation error' },
+];
+
+const surfaceTokens = [
+  { name: '--n-bg-canvas', value: '#06060e', desc: 'Deepest application canvas' },
+  { name: '--n-bg-base', value: '#0a0a15', desc: 'Base shell and container surface' },
+  { name: '--n-surface-1', value: '#0f0f1c', desc: 'Layer 1 cards and sidebars' },
+  { name: '--n-surface-2', value: '#141426', desc: 'Layer 2 elevated cards and toolbars' },
+  { name: '--n-surface-3', value: '#1a1a2e', desc: 'Layer 3 popovers, menus, and headers' },
+  { name: '--n-surface-4', value: '#202038', desc: 'Layer 4 tooltips and high-contrast overlays' },
+];
+
+const radiusTokens = [
+  { name: '--n-radius-xs', value: '4px', desc: 'Compact chips and inline code badges' },
+  { name: '--n-radius-sm', value: '8px', desc: 'Small controls and inputs' },
+  { name: '--n-radius-md', value: '12px', desc: 'Standard cards and panels' },
+  { name: '--n-radius-lg', value: '16px', desc: 'Primary content containers' },
+  { name: '--n-radius-xl', value: '20px', desc: 'Dialogs and featured cards' },
+  { name: '--n-radius-full', value: '9999px', desc: 'Pill buttons, badges, and avatars' },
+];
+---
+
+<DocPageLayout
+  title="UI System & Tokens | Neural Angular"
+  description="Dark-first standalone Angular 22 component library with 27 Reactive Forms controls, CDK overlays, AI patterns, and public --n-* design tokens."
+  pathname="/ui"
+  eyebrow="UI Design System"
+  tone="ui"
+  headline="SSR-safe Angular 22 UI built on public --n-* tokens"
+  lede="Standalone components with zero dependency on the SSR package. Adopt @neuralangular/angular-ui in CSR, SSR, or hybrid Angular apps with Angular CDK overlays, Reactive Forms, ECharts, and live system dark/light theming."
+  heroImage="/screenshots/final-v3.png"
+  heroImageAlt="Production dark-mode AI workspace built with Neural Angular UI"
+  heroImageTag="Production App · UI 0.2.0"
+  heroImageCaption="Real split-view workspace powered by @neuralangular/angular-ui components, sliders, AI pipelines, and --n-* design tokens."
+  packageName={ecosystemMeta.ui.name}
+  packageVersion={ecosystemMeta.ui.version}
+  installCommand={`pnpm add ${ecosystemMeta.ui.name} @angular/cdk @lucide/angular`}
+  toc={toc}
+  prev={{ href: '/vercel', label: 'Vercel Deployment', eyebrow: 'Previous guide' }}
+  next={{ href: '/foundations', label: 'Foundations & Tokens', eyebrow: 'Next section' }}
+>
+  <section class="doc-section" id="setup">
+    <h2>Installation &amp; Providers</h2>
+    <p>
+      Import the single bundled stylesheet once in your global CSS—it includes public
+      <code>--n-*</code> tokens, dark and light theme layers, and base typography. Then register
+      the theme, icon, and overlay providers at the application boundary.
+    </p>
+    <CodeBlock title="src/styles.css" lang="css" code={stylesCode} />
+    <CodeBlock title="src/app/app.config.ts" lang="typescript" code={providersCode} />
+    <div class="doc-callout">
+      <strong>Package independence:</strong> <code>@neuralangular/angular-ui</code> has zero
+      dependency on <code>@neuralangular/angular-ssr</code> or <code>@neuralangular/angular-adapters</code>,
+      while keeping every component SSR-safe without unguarded browser globals.
+    </div>
+  </section>
+
+  <section class="doc-section" id="reactive-forms">
+    <h2>Reactive Forms &amp; What's New in v{ecosystemMeta.ui.version}</h2>
+    <p>
+      Version <code>{ecosystemMeta.ui.version}</code> adds native-backed <code>NCheckbox</code> and
+      <code>NRadioGroup</code>, wires <code>ControlValueAccessor</code> across
+      <strong>{ecosystemMeta.ui.formControlCount} form controls</strong> (text, numeric, date,
+      selection, toggle, and media), improves keyboard &amp; screen-reader accessibility in
+      <code>NAutoComplete</code>, <code>NMultiSelect</code>, <code>NListbox</code>,
+      <code>NSelect</code>, and <code>NDatePicker</code>, tracks live OS theme changes in
+      <code>system</code> mode, and hardens <code>NECharts</code> lifecycle disposal.
+    </p>
+    <CodeBlock title="Reactive Forms with NInput, NRadioGroup & NCheckbox" lang="typescript" code={reactiveFormsCode} />
+  </section>
+
+  <section class="doc-section" id="sandbox">
+    <h2>Interactive Component Sandbox</h2>
+    <p>
+      Preview core visual treatments directly and toggle the Angular template markup. For live
+      controls, ArgTypes, theming tables, and all {ecosystemMeta.ui.moduleCount}+ component modules,
+      jump into Storybook.
+    </p>
+
+    <div class="sandbox-container">
+      <div class="sandbox-sidebar">
+        <h3>Categories</h3>
+        {sandboxTabs.map((tab, idx) => (
+          <button
+            type="button"
+            class={`sandbox-tab-btn ${idx === 0 ? 'active' : ''}`}
+            data-sandbox-tab={tab.id}
+            data-title={tab.title}
+            data-desc={tab.desc}
+            data-sb-url={tab.sbUrl}
+          >
+            <i data-lucide={tab.icon}></i>
+            <span>{tab.name}</span>
+          </button>
+        ))}
+      </div>
+
+      <div class="sandbox-content">
+        <div class="sandbox-canvas">
+          {sandboxTabs.map((tab, idx) => (
+            <div
+              class={`sandbox-canvas-panel ${idx === 0 ? 'active' : ''}`}
+              data-sandbox-panel={tab.id}
+            >
+              <div set:html={tab.htmlCode}></div>
+            </div>
+          ))}
+        </div>
+
+        <div class="sandbox-toolbar">
+          <div class="sandbox-info">
+            <span class="sandbox-info-title" id="sandbox-info-title">{sandboxTabs[0].title}</span>
+            <span class="sandbox-info-desc" id="sandbox-info-desc">{sandboxTabs[0].desc}</span>
+          </div>
+          <div class="sandbox-actions">
+            <button type="button" class="sandbox-btn-toggle-code" id="sandbox-btn-toggle-code">
+              <i data-lucide="code"></i>
+              <span>Show Angular Code</span>
+            </button>
+            <a
+              href={sandboxTabs[0].sbUrl}
+              target="_blank"
+              rel="noreferrer"
+              class="btn btn-secondary nn-btn-sm"
+              id="sandbox-sb-link"
+              style="height: 32px; padding: 0 14px; font-size: 11.5px;"
+            >
+              Open in Storybook &rarr;
+            </a>
+          </div>
+        </div>
+
+        <div class="sandbox-code-drawer" id="sandbox-code-drawer">
+          <pre><code class="language-xml" id="sandbox-code-pre"></code></pre>
+          <button
+            type="button"
+            class="copy-code-btn"
+            id="sandbox-drawer-copy-btn"
+            data-copy-text=""
+          >
+            Copy
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sandbox-code-sources" style="display: none;">
+      {sandboxTabs.map((tab) => (
+        <pre class="sandbox-code-source-panel" data-code-panel={tab.id}>{tab.angularCode}</pre>
+      ))}
+    </div>
+  </section>
+
+  <section class="doc-section" id="tokens">
+    <h2>Public <code>--n-*</code> Design Tokens</h2>
+    <p>
+      All components consume public <code>--n-*</code> CSS custom properties from
+      <code>@neuralangular/angular-ui/styles/tokens</code>. Click any row to copy the CSS variable
+      name to your clipboard.
+    </p>
+
+    <div class="tokens-layout-board">
+      <div class="tokens-nav-tabs">
+        <button type="button" class="token-tab-trigger active" data-token-tab="colors">Colors</button>
+        <button type="button" class="token-tab-trigger" data-token-tab="surfaces">Surfaces</button>
+        <button type="button" class="token-tab-trigger" data-token-tab="radii">Border Radius</button>
+      </div>
+
+      <div class="token-lists-container">
+        <div class="token-list-panel active" data-token-panel="colors">
+          <div class="tokens-table-wrapper">
+            <table class="tokens-display-table">
+              <thead>
+                <tr>
+                  <th>Visual</th>
+                  <th>CSS Variable</th>
+                  <th>Default Value</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                {colorTokens.map((tok) => (
+                  <tr class="token-interactive-row" data-copy-value={tok.name}>
+                    <td><div class="visual-token-swatch" style={`background-color: ${tok.value};`}></div></td>
+                    <td><code class="token-name-label">{tok.name}</code></td>
+                    <td><code class="token-value-label">{tok.value}</code></td>
+                    <td>{tok.desc}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="token-list-panel" data-token-panel="surfaces">
+          <div class="tokens-table-wrapper">
+            <table class="tokens-display-table">
+              <thead>
+                <tr>
+                  <th>Visual</th>
+                  <th>CSS Variable</th>
+                  <th>Default Value</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                {surfaceTokens.map((tok) => (
+                  <tr class="token-interactive-row" data-copy-value={tok.name}>
+                    <td><div class="visual-token-surface" style={`background-color: ${tok.value};`}></div></td>
+                    <td><code class="token-name-label">{tok.name}</code></td>
+                    <td><code class="token-value-label">{tok.value}</code></td>
+                    <td>{tok.desc}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="token-list-panel" data-token-panel="radii">
+          <div class="tokens-table-wrapper">
+            <table class="tokens-display-table">
+              <thead>
+                <tr>
+                  <th>Visual</th>
+                  <th>CSS Variable</th>
+                  <th>Default Value</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                {radiusTokens.map((tok) => (
+                  <tr class="token-interactive-row" data-copy-value={tok.name}>
+                    <td><div class="visual-token-radius" style={`border-radius: ${tok.value};`}></div></td>
+                    <td><code class="token-name-label">{tok.name}</code></td>
+                    <td><code class="token-value-label">{tok.value}</code></td>
+                    <td>{tok.desc}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="doc-section" id="motion-utilities">
+    <h2>Motion &amp; Animation Utilities</h2>
+    <p>
+      <code>@neuralangular/angular-ui/styles/motion</code> (bundled inside{' '}
+      <code>@neuralangular/angular-ui/styles</code>) provides GPU-composited enter/exit
+      animations for the entire <strong>Overlay</strong> suite (including directional{' '}
+      <code>NDrawer</code> slides, <code>NDialog</code> scale-in/out, and backdrop fades)
+      plus reusable CSS utility classes that automatically respect{' '}
+      <code>prefers-reduced-motion: reduce</code>.
+    </p>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Group</th>
+            <th>Utility Classes</th>
+            <th>Usage</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Entrances &amp; Exits</strong></td>
+            <td><code>.n-anim-fade-in</code>, <code>.n-anim-scale-in</code>, <code>.n-anim-pop-in</code>, <code>.n-anim-slide-up</code></td>
+            <td>Smooth opacity, scale, pop, and editorial reveal keyframes (plus <code>*-out</code> exits).</td>
+          </tr>
+          <tr>
+            <td><strong>Directional Slides</strong></td>
+            <td><code>.n-anim-slide-in-right</code>, <code>-left</code>, <code>-top</code>, <code>-bottom</code></td>
+            <td>Edge-anchored enter/exit motion used by <code>NDrawer</code> and slide-over panels.</td>
+          </tr>
+          <tr>
+            <td><strong>Transitions</strong></td>
+            <td><code>.n-transition-fast</code>, <code>.n-transition-base</code>, <code>.n-transition-slow</code>, <code>.n-transition-spring</code>, <code>.n-transition-colors</code></td>
+            <td>Token-backed transition presets using <code>--n-duration-*</code> and <code>--n-ease-*</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Micro-Interactions</strong></td>
+            <td><code>.n-hover-lift</code>, <code>.n-hover-scale</code>, <code>.n-press-scale</code></td>
+            <td>Subtle card elevation lift, scale hover, and tactile active press compression.</td>
+          </tr>
+          <tr>
+            <td><strong>Modifiers</strong></td>
+            <td><code>.n-duration-*</code>, <code>.n-delay-50..300</code>, <code>.n-ease-standard</code>, <code>.n-ease-decelerate</code>, <code>.n-ease-spring</code></td>
+            <td>Composable timing, stagger delay, and curve overrides via CSS custom properties.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="storybook">
+    <h2>Full Storybook Catalog</h2>
+    <p>
+      Storybook at <code>docs.neuralangular.oroyajs.com</code> hosts interactive Angular canvases,
+      automated accessibility checks (<code>@storybook/addon-a11y</code>), live controls, and
+      per-component API &amp; theming tables.
+    </p>
+    <div class="hero-actions">
+      <a href={siteConfig.storybookUrl} target="_blank" rel="noreferrer" class="nn-btn nn-btn-f">
+        Open UI Storybook &rarr;
+      </a>
+      <a href={siteConfig.npmUiUrl} target="_blank" rel="noreferrer" class="nn-btn nn-btn-o">
+        View on npm
+      </a>
+    </div>
+  </section>
+
+  <script is:inline>
+    function loadSandboxCode(tabId) {
+      const codePre = document.getElementById('sandbox-code-pre');
+      const activeCodePanel = document.querySelector(
+        `.sandbox-code-source-panel[data-code-panel="${tabId}"]`,
+      );
+      if (!codePre || !activeCodePanel) return;
+
+      const text = (activeCodePanel.textContent || '').trim();
+      codePre.textContent = text;
+      if (window.hljs) {
+        codePre.removeAttribute('data-highlighted');
+        codePre.className = 'language-xml';
+        window.hljs.highlightElement(codePre);
+      }
+      const drawerCopyBtn = document.getElementById('sandbox-drawer-copy-btn');
+      if (drawerCopyBtn) {
+        drawerCopyBtn.setAttribute('data-copy-text', text);
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      const sandboxTabBtn = e.target.closest('.sandbox-tab-btn');
+      if (sandboxTabBtn) {
+        const targetTab = sandboxTabBtn.getAttribute('data-sandbox-tab');
+        document.querySelectorAll('.sandbox-tab-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn === sandboxTabBtn);
+        });
+        document.querySelectorAll('.sandbox-canvas-panel').forEach((panel) => {
+          panel.classList.toggle(
+            'active',
+            panel.getAttribute('data-sandbox-panel') === targetTab,
+          );
+        });
+
+        const infoTitleEl = document.getElementById('sandbox-info-title');
+        const infoDescEl = document.getElementById('sandbox-info-desc');
+        const sbLinkEl = document.getElementById('sandbox-sb-link');
+        if (infoTitleEl) infoTitleEl.textContent = sandboxTabBtn.getAttribute('data-title');
+        if (infoDescEl) infoDescEl.textContent = sandboxTabBtn.getAttribute('data-desc');
+        if (sbLinkEl) sbLinkEl.setAttribute('href', sandboxTabBtn.getAttribute('data-sb-url') || '#');
+
+        loadSandboxCode(targetTab);
+        return;
+      }
+
+      const toggleCodeBtn = e.target.closest('#sandbox-btn-toggle-code');
+      if (toggleCodeBtn) {
+        const codeDrawer = document.getElementById('sandbox-code-drawer');
+        if (codeDrawer) {
+          const isActive = codeDrawer.classList.toggle('active');
+          toggleCodeBtn.classList.toggle('active', isActive);
+        }
+        return;
+      }
+
+      const tabBtn = e.target.closest('.token-tab-trigger');
+      if (tabBtn) {
+        const targetTab = tabBtn.getAttribute('data-token-tab');
+        document.querySelectorAll('.token-tab-trigger').forEach((btn) => {
+          btn.classList.toggle('active', btn === tabBtn);
+        });
+        document.querySelectorAll('.token-list-panel').forEach((panel) => {
+          panel.classList.toggle(
+            'active',
+            panel.getAttribute('data-token-panel') === targetTab,
+          );
+        });
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadSandboxCode('buttons');
+    });
+  </script>
+</DocPageLayout>

@@ -48,7 +48,8 @@
     "./styles/dark": "./src/styles/neural-theme.dark.css",
     "./styles/light": "./src/styles/neural-theme.light.css",
     "./styles/material": "./src/styles/neural-material-map.css",
-    "./styles/compat": "./src/styles/neural-compat.css"
+    "./styles/compat": "./src/styles/neural-compat.css",
+    "./styles/motion": "./src/styles/neural-motion.css"
   },
   "peerDependencies": {
     "@angular/cdk": "^22.0.0",

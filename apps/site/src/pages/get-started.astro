@@ -1,0 +1,177 @@
+---
+import DocPageLayout, { type TocItem } from '../components/DocPageLayout.astro';
+import CodeBlock from '../components/CodeBlock.astro';
+import { siteConfig } from '../data/site';
+import { ecosystemMeta } from '../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'choose-path', label: 'Choose Your Track' },
+  { id: 'compatibility', label: 'Version & Runtime Matrix' },
+  { id: 'boundaries', label: 'Strict Package Boundaries' },
+  { id: 'quickstart', label: 'Full-Stack Setup' },
+];
+
+const fullStackInstall = `pnpm add ${ecosystemMeta.ssr.name} ${ecosystemMeta.adapters.name} ${ecosystemMeta.ui.name} @angular/cdk @lucide/angular`;
+
+const appBootstrapCode = `// src/app/app.config.ts
+import { ApplicationConfig } from '@angular/core';
+import { provideNeuralHydration } from '@neuralangular/angular-ssr';
+import {
+  provideNeuralIcons,
+  provideNeuralOverlay,
+  provideNeuralTheme,
+} from '@neuralangular/angular-ui';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideNeuralHydration({
+      eventReplay: true,
+      incremental: true,
+    }),
+    provideNeuralTheme({
+      defaultTheme: 'system',
+      storage: true,
+    }),
+    provideNeuralIcons(),
+    provideNeuralOverlay(),
+  ],
+};`;
+
+const verifyWorkflowCode = `# 1. Build your Angular SSR application
+pnpm nx build my-app
+
+# 2. Emit Vercel Build Output API v3 + scan browser/ for secrets
+npx neural-vercel-build --input dist/my-app --runtime nodejs22.x
+
+# 3. Boot with canary secrets and prove 14 security invariants
+npx neural-verify dist/my-app --strict`;
+---
+
+<DocPageLayout
+  title="Get Started | Neural Angular"
+  description="Start adopting Neural Angular incrementally: SSR Core, Vercel Build Output API v3, Canary Security Verification, or the Angular 22 UI Design System."
+  pathname="/get-started"
+  eyebrow="Get Started"
+  headline="Start with one package, or adopt the full Angular production stack"
+  lede="Every package in Neural Angular is independently versioned and useful on its own. Pick the entry path that solves your team's immediate bottleneck—without replacing Angular's native mental model."
+  heroImage="/screenshots/sb-ecosystem.png"
+  heroImageAlt="Neural Angular ecosystem packages overview inside Storybook"
+  heroImageTag="Ecosystem Overview · 3 Packages"
+  heroImageCaption="UI, SSR, and Adapters release independently with strict dependency boundaries."
+  installCommand={fullStackInstall}
+  toc={toc}
+  prev={{ href: '/', label: 'Home Overview', eyebrow: 'Back' }}
+  next={{ href: '/ssr', label: 'SSR Core & Routing', eyebrow: 'Next guide' }}
+>
+  <section class="doc-section" id="choose-path" data-reveal>
+    <h2>Choose Your Adoption Track</h2>
+    <p>
+      Jump straight into the layer your project needs right now. Each guide includes copy-ready
+      configuration, real API contracts, and verification commands.
+    </p>
+
+    <div class="doc-card-grid">
+      <a class="doc-mini-card" href="/ssr">
+        <span class="stack-card-ver" style="align-self: flex-start;">Track 01 · v{ecosystemMeta.ssr.version}</span>
+        <h4>SSR Core &amp; Multi-Domain Routing &rarr;</h4>
+        <p>
+          Configure <code>provideNeuralHydration</code>, typed <code>neuralRoute</code> rules,
+          Transfer Cache allowlists, cache presets, and <code>Accept-Language</code> negotiation.
+        </p>
+      </a>
+
+      <a class="doc-mini-card" href="/security">
+        <span class="stack-card-ver" style="align-self: flex-start; background: rgba(52,168,83,0.14); color: #7ee098; border-color: rgba(52,168,83,0.3);">Track 02 · T1–T14</span>
+        <h4>Security, APIs &amp; Canary Verify &rarr;</h4>
+        <p>
+          Validate env secrets with <code>NeuralSecret</code>, harden JSON endpoints with Upstash/Redis
+          rate limiting, and run <code>neural-verify --strict</code> in CI.
+        </p>
+      </a>
+
+      <a class="doc-mini-card" href="/vercel">
+        <span class="stack-card-ver violet" style="align-self: flex-start;">Track 03 · v{ecosystemMeta.adapters.version}</span>
+        <h4>Vercel Build Output API v3 &rarr;</h4>
+        <p>
+          Convert your Angular build for Node 22, 24, or 26 Functions with host agreement checks,
+          localized CDN cache promotion, and pre-publish secret scanning.
+        </p>
+      </a>
+
+      <a class="doc-mini-card" href="/ui">
+        <span class="stack-card-ver pink" style="align-self: flex-start;">Track 04 · v{ecosystemMeta.ui.version}</span>
+        <h4>UI Design System &amp; Tokens &rarr;</h4>
+        <p>
+          Drop {ecosystemMeta.ui.moduleCount}+ standalone Angular 22 modules, {ecosystemMeta.ui.formControlCount} Reactive
+          Forms controls, CDK overlays, and public <code>--n-*</code> tokens into any Angular app.
+        </p>
+      </a>
+    </div>
+  </section>
+
+  <section class="doc-section" id="compatibility" data-reveal>
+    <h2>Version &amp; Runtime Matrix</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Package</th>
+            <th>Version</th>
+            <th>Angular Peer Range</th>
+            <th>Node.js</th>
+            <th>Primary Entry Points</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>{ecosystemMeta.ssr.name}</code></td>
+            <td><code>v{ecosystemMeta.ssr.version}</code></td>
+            <td><code>{ecosystemMeta.ssr.angularRange}</code></td>
+            <td><code>{ecosystemMeta.ssr.nodeRange}</code></td>
+            <td><code>.</code>, <code>/cache</code>, <code>/server</code>, <code>/testing</code></td>
+          </tr>
+          <tr>
+            <td><code>{ecosystemMeta.adapters.name}</code></td>
+            <td><code>v{ecosystemMeta.adapters.version}</code></td>
+            <td><code>{ecosystemMeta.adapters.angularRange}</code></td>
+            <td><code>{ecosystemMeta.adapters.nodeRange}</code></td>
+            <td><code>/vercel</code>, <code>/vercel/build</code>, <code>/security</code>, <code>/verify</code></td>
+          </tr>
+          <tr>
+            <td><code>{ecosystemMeta.ui.name}</code></td>
+            <td><code>v{ecosystemMeta.ui.version}</code></td>
+            <td><code>{ecosystemMeta.ui.angularRange}</code></td>
+            <td><code>{ecosystemMeta.ui.nodeRange}</code></td>
+            <td><code>.</code>, <code>/styles</code> (+ 7 modular CSS sheets)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="boundaries" data-reveal>
+    <h2>Strict Package Boundaries</h2>
+    <p>
+      Neural Angular enforces conservative package boundaries so adopting one capability never drags
+      in unrelated runtime weight:
+    </p>
+    <ul class="doc-list">
+      <li><strong>UI stays SSR-independent</strong>: <code>@neuralangular/angular-ui</code> never imports <code>@neuralangular/angular-ssr</code> or adapters, while staying safe under SSR hydration.</li>
+      <li><strong>SSR stays UI-independent</strong>: <code>@neuralangular/angular-ssr</code> works with Angular Material, Tailwind, PrimeNG, custom CSS, or Neural UI.</li>
+      <li><strong>Server-only code stays out of browser bundles</strong>: <code>@neuralangular/angular-ssr/server</code> throws in browsers and carries a marker rejected by <code>neural-secret-scan</code>.</li>
+    </ul>
+  </section>
+
+  <section class="doc-section" id="quickstart" data-reveal>
+    <h2>Full-Stack Bootstrap &amp; CI Pipeline</h2>
+    <CodeBlock title="src/app/app.config.ts" lang="typescript" code={appBootstrapCode} />
+    <CodeBlock title="Production build & verification pipeline" lang="bash" code={verifyWorkflowCode} />
+    <div class="doc-callout">
+      <strong>Interactive Component Reference:</strong> Browse live component canvases, ArgTypes,
+      accessibility audits, and playgrounds in{' '}
+      <a href={siteConfig.storybookUrl} target="_blank" rel="noreferrer" style="color: var(--brand-primary-bright); text-decoration: underline;">
+        Neural Angular UI Storybook
+      </a>.
+    </div>
+  </section>
+</DocPageLayout>
