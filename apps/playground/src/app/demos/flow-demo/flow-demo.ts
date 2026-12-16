@@ -15,6 +15,8 @@ import {
   NFlowMiniMapComponent,
   NFlowPanelComponent,
   NFlowPayloadInspectorComponent,
+  NFlowQuickAddComponent,
+  createInMemoryCollabBus,
   generateStressGraph,
   isSameConnection,
   type NFlowBackgroundVariant,
@@ -28,6 +30,7 @@ import {
   type NFlowLayoutDirection,
   type NFlowNode,
   type NFlowNodeTypes,
+  type NFlowQuickAddItem,
   type NFlowSnapshot,
 } from '@neural/angular-flow';
 import { NBadge, NButton, NIcon } from '@neural/angular-ui';
@@ -194,6 +197,7 @@ function createInitialEdges(): NFlowEdge[] {
     NFlowMiniMapComponent,
     NFlowPanelComponent,
     NFlowPayloadInspectorComponent,
+    NFlowQuickAddComponent,
     NBadge,
     NButton,
     NIcon,
@@ -225,6 +229,8 @@ export class FlowDemo {
   readonly activePreset = signal<'workflow' | '500' | '1500' | '5000'>('workflow');
   readonly isSimulating = signal(false);
   readonly diffActive = signal(false);
+  readonly collabActive = signal(false);
+  readonly exportTab = signal<'none' | 'mermaid' | 'svg' | 'schema'>('none');
   readonly showSnapshot = signal(false);
   readonly dropMenu = signal<{
     event: NFlowConnectionDropEvent;
@@ -232,8 +238,98 @@ export class FlowDemo {
     y: number;
   } | null>(null);
   readonly lastEvent = signal(
-    'v0.4.0: ejecuta "Run Trace" para probar telemetría en vivo, Time-Travel Replay, Payload Inspector y Visual Graph Diff.',
+    'v0.5.0: pulsa Ctrl+K (Quick-Add), prueba "Simulate Peers" (multiplayer), "Mermaid / SVG" export, o navega con Tab / Flechas.',
   );
+
+  readonly quickAddCatalog: readonly NFlowQuickAddItem[] = [
+    {
+      id: 'agent',
+      type: 'workflow',
+      label: 'AI Agent',
+      subtitle: 'LLM reasoning & synthesis step',
+      category: 'AI',
+      badge: 'Agent',
+      defaultData: {
+        title: 'AI Agent',
+        subtitle: 'LLM reasoning step',
+        kind: 'agent',
+        icon: 'sparkles',
+        badge: 'Agent',
+        status: 'online',
+        latency: '85ms',
+      } satisfies WorkflowNodeData,
+    },
+    {
+      id: 'tool',
+      type: 'workflow',
+      label: 'API Tool Runner',
+      subtitle: 'Sandboxed external function call',
+      category: 'Tools',
+      badge: 'Tool',
+      defaultData: {
+        title: 'API Tool Runner',
+        subtitle: 'Sandboxed function call',
+        kind: 'tool',
+        icon: 'terminal',
+        badge: 'Tool',
+        status: 'online',
+        latency: '140ms',
+      } satisfies WorkflowNodeData,
+    },
+    {
+      id: 'router',
+      type: 'workflow',
+      label: 'Intent Router',
+      subtitle: 'Conditional multi-branch router',
+      category: 'Flow',
+      badge: 'Router',
+      defaultData: {
+        title: 'Intent Router',
+        subtitle: 'Classify & route branch',
+        kind: 'router',
+        icon: 'git-branch',
+        badge: 'Router',
+        status: 'online',
+        latency: '42ms',
+      } satisfies WorkflowNodeData,
+    },
+    {
+      id: 'output',
+      type: 'workflow',
+      label: 'Response Synthesizer',
+      subtitle: 'Verified streaming output sink',
+      category: 'Output',
+      badge: 'Output',
+      defaultData: {
+        title: 'Response Synthesizer',
+        subtitle: 'Final response sink',
+        kind: 'output',
+        icon: 'cpu',
+        badge: 'Output',
+        status: 'online',
+        latency: '220ms',
+      } satisfies WorkflowNodeData,
+    },
+  ];
+
+  private collabTimer: ReturnType<typeof setInterval> | null = null;
+
+  readonly exportedText = computed(() => {
+    const tab = this.exportTab();
+    const flow = this.flowRef();
+    if (tab === 'none' || !flow) {
+      return '';
+    }
+    this.nodes();
+    this.edges();
+    if (tab === 'mermaid') {
+      return flow.exportMermaid({ direction: 'LR' });
+    }
+    if (tab === 'svg') {
+      return flow.exportSvg({ theme: 'dark' });
+    }
+    return JSON.stringify(flow.exportJsonSchema(), null, 2);
+  });
 
   private baselineSnapshot: Pick<NFlowSnapshot, 'nodes' | 'edges'> = {
     nodes: createInitialNodes(),
@@ -701,6 +797,105 @@ export class FlowDemo {
         ? `Visual Diff activo: +${s.addedNodes} nodos, ~${s.modifiedNodes} modificados, -${s.removedNodes} eliminados, +${s.addedEdges} edges.`
         : 'Visual Diff activo: sin cambios respecto al snapshot base (mueve o añade un nodo y vuelve a comparar).',
     );
+  }
+
+  openQuickAddMenu(): void {
+    this.flowRef()?.openQuickAdd();
+  }
+
+  onQuickAddSpawned(evt: { item: NFlowQuickAddItem; node: NFlowNode }): void {
+    this.lastEvent.set(
+      `Quick-Add: insertado "${evt.item.label}" (${evt.node.id}) con conexión automática si proviene de un wire drop.`,
+    );
+  }
+
+  toggleCollabPeers(): void {
+    const flow = this.flowRef();
+    if (!flow) {
+      return;
+    }
+    if (this.collabActive()) {
+      if (this.collabTimer) {
+        clearInterval(this.collabTimer);
+        this.collabTimer = null;
+      }
+      flow.disconnectCollab();
+      this.collabActive.set(false);
+      this.lastEvent.set('Simulación Multiplayer desconectada.');
+      return;
+    }
+
+    const bus = createInMemoryCollabBus();
+    flow.connectCollab(bus.createAdapter('local'), {
+      peerId: 'local',
+      name: 'You',
+      color: '#669df6',
+    });
+    this.collabActive.set(true);
+
+    let tick = 0;
+    const emitPeers = () => {
+      tick++;
+      bus.broadcast({
+        type: 'peer-presence',
+        timestamp: tick,
+        peer: {
+          peerId: 'peer-elena',
+          name: 'Elena · Prompt Eng',
+          color: '#34d399',
+          cursor: {
+            x: 340 + Math.cos(tick * 0.45) * 140,
+            y: 190 + Math.sin(tick * 0.45) * 85,
+          },
+          selectedNodeIds: tick % 4 < 2 ? ['router'] : ['rag-node'],
+          lastSeen: tick,
+        },
+      });
+      bus.broadcast({
+        type: 'peer-presence',
+        timestamp: tick,
+        peer: {
+          peerId: 'peer-marco',
+          name: 'Marco · Infra',
+          color: '#f59e0b',
+          cursor: {
+            x: 780 + Math.sin(tick * 0.35) * 120,
+            y: 230 + Math.cos(tick * 0.35) * 90,
+          },
+          selectedNodeIds: ['synth'],
+          lastSeen: tick,
+        },
+      });
+    };
+
+    emitPeers();
+    this.collabTimer = setInterval(emitPeers, 350);
+    this.destroyRef.onDestroy(() => {
+      if (this.collabTimer) {
+        clearInterval(this.collabTimer);
+        this.collabTimer = null;
+      }
+    });
+    this.lastEvent.set(
+      'Multiplayer activo: 2 colaboradores simulados con cursores y selección remota en vivo.',
+    );
+  }
+
+  toggleExport(tab: 'mermaid' | 'svg' | 'schema'): void {
+    this.exportTab.update((curr) => (curr === tab ? 'none' : tab));
+  }
+
+  reimportCurrentMermaid(): void {
+    const flow = this.flowRef();
+    if (!flow) {
+      return;
+    }
+    const mermaid = flow.exportMermaid({ direction: 'LR' });
+    const res = flow.importMermaid(mermaid);
+    this.lastEvent.set(
+      `Mermaid re-importado bidireccionalmente: ${res.nodes.length} nodos y ${res.edges.length} edges.`,
+    );
+    queueMicrotask(() => flow.fitView());
   }
 
   addAgentNode(): void {

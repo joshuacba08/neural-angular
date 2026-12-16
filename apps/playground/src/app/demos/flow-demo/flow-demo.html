@@ -136,6 +136,30 @@
         <n-icon name="plus" size="sm" />
         Add Node
       </n-button>
+      <n-button size="sm" variant="secondary" (click)="openQuickAddMenu()">
+        Quick-Add (Ctrl+K)
+      </n-button>
+      <n-button
+        size="sm"
+        [variant]="collabActive() ? 'primary' : 'secondary'"
+        (click)="toggleCollabPeers()"
+      >
+        {{ collabActive() ? 'Stop Peers' : 'Simulate Peers' }}
+      </n-button>
+      <n-button
+        size="sm"
+        [variant]="exportTab() === 'mermaid' ? 'primary' : 'secondary'"
+        (click)="toggleExport('mermaid')"
+      >
+        Mermaid
+      </n-button>
+      <n-button
+        size="sm"
+        [variant]="exportTab() === 'svg' ? 'primary' : 'secondary'"
+        (click)="toggleExport('svg')"
+      >
+        SVG
+      </n-button>
       <n-button size="sm" variant="ghost" (click)="toggleSnapshot()">
         {{ showSnapshot() ? 'Ocultar JSON' : 'JSON' }}
       </n-button>
@@ -177,7 +201,7 @@
       />
       <n-flow-panel position="top-left">
         <div class="flow-demo__hud">
-          <n-badge variant="primary">v0.4.0</n-badge>
+          <n-badge variant="primary">v0.5.0</n-badge>
           <span>
             DOM {{ perfStats().renderedNodes }} / {{ perfStats().totalNodes }} nodos
             @if (perfStats().culledNodes > 0) {
@@ -196,6 +220,10 @@
           }
         </div>
       </n-flow-panel>
+      <n-flow-quick-add
+        [items]="quickAddCatalog"
+        (nodeSpawned)="onQuickAddSpawned($event)"
+      />
       <n-flow-payload-inspector position="top-right" />
       <n-flow-execution-bar position="bottom-center" />
     </n-flow>
@@ -229,6 +257,18 @@
     <n-icon name="activity" size="sm" />
     <span>{{ lastEvent() }}</span>
   </footer>
+
+  @if (exportTab() !== 'none') {
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;">
+      <strong style="font-size:12px;">Export · {{ exportTab().toUpperCase() }}</strong>
+      @if (exportTab() === 'mermaid') {
+        <n-button size="sm" variant="secondary" (click)="reimportCurrentMermaid()">
+          Re-import Mermaid into Canvas
+        </n-button>
+      }
+    </div>
+    <pre class="flow-demo__snapshot"><code>{{ exportedText() }}</code></pre>
+  }
 
   @if (showSnapshot()) {
     <pre class="flow-demo__snapshot"><code>{{ snapshotJson() }}</code></pre>

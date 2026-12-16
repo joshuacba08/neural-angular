@@ -81,12 +81,12 @@ Características pensadas para agentes de IA, ETL y plataformas no-code/low-code
 
 ---
 
-## v0.5.0 — Collaboration, Blueprint UX & Accessibility
+## v0.5.0 — Collaboration, Blueprint UX, Export & Accessibility *(Completado)*
 
-- [ ] **Drop-to-Add Node Menu**: Soltar un cable en el espacio vacío abre un menú contextual/command palette para insertar y conectar un nodo compatible en un solo gesto.
-- [ ] **Multiplayer & CRDT Adapters**: Cursores remotos, selección por usuario y adaptadores agnósticos para Yjs / Liveblocks / WebSockets.
-- [ ] **Accesibilidad completa WCAG 2.2 AA**: Navegación completa entre nodos, puertos y edges por teclado + anuncios ARIA live para lectores de pantalla.
-- [ ] **Exportación nativa**: PNG de alta resolución, SVG standalone, JSON Schema y exportación bidireccional a diagramas Mermaid.
+- [x] **Built-in Quick-Add Command Palette (`<n-flow-quick-add>`)**: Búsqueda difusa, navegación por teclado (`↑↓`/`Enter`/`Esc`), atajo `Ctrl+K`/`/` y apertura automática al soltar un cable en el vacío (Drop-to-Add).
+- [x] **Multiplayer & Collab Adapters (`<n-flow-presence-layer>`)**: Contrato `NFlowCollabAdapter` agnóstico al transporte, reducer determinista `applyCollabOperation`, `createBroadcastChannelAdapter` (multi-pestaña instantáneo), `createInMemoryCollabBus`, cursores remotos y badges de selección remota por nodo.
+- [x] **Accesibilidad completa WCAG 2.2 AA**: Navegación espacial por teclado (`Tab`/`Shift+Tab`, `Alt + Flechas`, `Flechas` para mover nodos con historial Undo) y región ARIA live integrada (`role="status" aria-live="polite"`).
+- [x] **Exportación nativa zero-dep**: `exportFlowToMermaid` + `importMermaidToFlow` (bidireccional con subgrafos y auto-layout), `exportFlowToSvg` standalone (SSR & browser) y `exportFlowToJsonSchema`.
 
 ---
 

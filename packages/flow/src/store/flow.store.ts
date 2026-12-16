@@ -3,6 +3,7 @@ import {
   DEFAULT_LOD_THRESHOLDS,
   addEdge,
   appendExecutionEvent,
+  applyCollabOperation,
   buildHandleSpatialIndex,
   buildNodeSpatialIndex,
   calculateFitViewViewport,
@@ -15,19 +16,26 @@ import {
   createExecutionTrace,
   diffWorkflowGraphs,
   estimatePayloadBytes,
+  exportFlowToJsonSchema,
+  exportFlowToMermaid,
+  exportFlowToSvg,
+  findDirectionalNeighborNode,
   findNearestMagneticHandle,
   findProximityConnection,
   findVisibleCollapsedAncestor,
   flowToScreenPosition,
   formatPayloadPreview,
+  getAccessibleNodeLabel,
   getEdgePath,
   getEffectiveHiddenNodeIds,
   getHandleAnchorPoint,
+  getKeyboardSelectionCycle,
   getNodeDimensions,
   getNodesBounds,
   getSmartPath,
   getVisibleFlowRect,
   getWaypointPath,
+  importMermaidToFlow,
   layoutWorkflowGraph,
   queryVisibleNodeIds,
   reconstructExecutionStateAt,
@@ -40,6 +48,8 @@ import {
   sortNodesForRendering,
   summarizeExecutionState,
   zoomAtPoint,
+  type NFlowCollabAdapter,
+  type NFlowCollabOp,
   type NFlowConnection,
   type NFlowConnectionDropEvent,
   type NFlowConnectionState,
@@ -47,6 +57,7 @@ import {
   type NFlowDiffOptions,
   type NFlowDiffStatus,
   type NFlowDimensions,
+  type NFlowDirection,
   type NFlowEdge,
   type NFlowEdgeAnimation,
   type NFlowEdgeDiff,
@@ -67,6 +78,7 @@ import {
   type NFlowLodThresholds,
   type NFlowMarkerConfig,
   type NFlowMarkerInput,
+  type NFlowMermaidExportOptions,
   type NFlowNode,
   type NFlowNodeDiff,
   type NFlowNodeExecutionTelemetry,
@@ -74,9 +86,12 @@ import {
   type NFlowPoint,
   type NFlowPosition,
   type NFlowProximityCandidate,
+  type NFlowQuickAddItem,
   type NFlowRect,
+  type NFlowRemotePeer,
   type NFlowSnapshot,
   type NFlowSnapTarget,
+  type NFlowSvgExportOptions,
   type NFlowValidConnectionFn,
   type NFlowViewport,
 } from '@neuralangular/angular-flow/core';
@@ -283,6 +298,37 @@ export class NFlowStore {
   readonly replayTotalSteps = computed(
     () => this.activeTrace()?.events.length ?? this.executionState().totalSteps,
   );
+
+  // v0.5.0 Quick-Add Command Palette, Multiplayer Collab & WCAG 2.2 AA A11y
+  readonly quickAddState = signal<{
+    open: boolean;
+    screenPosition: NFlowPoint;
+    flowPosition: NFlowPoint;
+    dropEvent: NFlowConnectionDropEvent | null;
+  } | null>(null);
+
+  readonly remotePeers = signal<ReadonlyMap<string, NFlowRemotePeer>>(
+    new Map(),
+  );
+  readonly localPeer = signal<Omit<NFlowRemotePeer, 'lastSeen'> | null>(null);
+  readonly ariaAnnouncement = signal('');
+
+  readonly remotePeerList = computed(() => [...this.remotePeers().values()]);
+  readonly remoteSelectedPeerByNodeId = computed(() => {
+    const map = new Map<string, NFlowRemotePeer>();
+    for (const peer of this.remotePeers().values()) {
+      for (const nodeId of peer.selectedNodeIds ?? []) {
+        if (!map.has(nodeId)) {
+          map.set(nodeId, peer);
+        }
+      }
+    }
+    return map;
+  });
+
+  private collabAdapter: NFlowCollabAdapter | null = null;
+  private collabTick = 0;
+  private quickAddCounter = 0;
 
   // Remember expanded group sizes when collapsing/expanding
   private readonly expandedGroupSizes = new Map<string, NFlowDimensions>();
@@ -2274,6 +2320,280 @@ export class NFlowStore {
 
   clearGraphDiff(): void {
     this.graphDiff.set(null);
+  }
+
+  // =========================================================================
+  // v0.5.0 Quick-Add Command Palette, Multiplayer Collab, Export & A11y
+  // =========================================================================
+
+  announce(message: string): void {
+    this.ariaAnnouncement.set(message);
+  }
+
+  openQuickAdd(
+    flowPosition?: NFlowPoint,
+    screenPosition?: NFlowPoint,
+    dropEvent: NFlowConnectionDropEvent | null = null,
+  ): void {
+    const size = this.containerSize();
+    const defaultScreen: NFlowPoint = screenPosition ?? {
+      x: Math.max(24, (size.width || 640) / 2 - 140),
+      y: Math.max(24, (size.height || 420) / 3),
+    };
+    const defaultFlow: NFlowPoint =
+      flowPosition ?? this.screenToFlowPosition(defaultScreen);
+    this.quickAddState.set({
+      open: true,
+      screenPosition: defaultScreen,
+      flowPosition: defaultFlow,
+      dropEvent,
+    });
+  }
+
+  closeQuickAdd(): void {
+    this.quickAddState.set(null);
+  }
+
+  spawnQuickAddItem(item: NFlowQuickAddItem): NFlowNode {
+    const state = this.quickAddState();
+    const flowPos = state?.flowPosition ?? { x: 180, y: 140 };
+    const dropEvent = state?.dropEvent ?? null;
+    this.closeQuickAdd();
+
+    const id = `${item.id}-${++this.quickAddCounter}`;
+    const newNode: NFlowNode = {
+      id,
+      type: item.type ?? 'default',
+      position: {
+        x: Math.round(flowPos.x - (item.width ?? 180) / 4),
+        y: Math.round(flowPos.y - 36),
+      },
+      width: item.width,
+      height: item.height,
+      data: { ...item.defaultData },
+      selected: true,
+    };
+
+    this.addNodes([newNode]);
+
+    if (dropEvent) {
+      const connection: NFlowConnection =
+        dropEvent.fromHandleType === 'source'
+          ? {
+              source: dropEvent.fromNodeId,
+              sourceHandle: dropEvent.fromHandleId,
+              target: id,
+              targetHandle: null,
+            }
+          : {
+              source: id,
+              sourceHandle: null,
+              target: dropEvent.fromNodeId,
+              targetHandle: dropEvent.fromHandleId,
+            };
+      this.addEdges([connection], false);
+    }
+
+    this.announce(`Added node ${item.label}`);
+    this.sendCollabOp({
+      type: 'node-add',
+      peerId: this.localPeer()?.peerId ?? this.instanceId,
+      node: newNode,
+      timestamp: ++this.collabTick,
+    });
+    return newNode;
+  }
+
+  focusNextNode(reverse = false): NFlowNode | null {
+    const selected = this.selectedNodes();
+    const currentId = selected.length > 0 ? selected[0].id : null;
+    const next = getKeyboardSelectionCycle(
+      this.visibleNodes(),
+      this.absolutePositions(),
+      currentId,
+      reverse,
+    );
+    if (next) {
+      this.selectNode(next.id, false);
+      this.announce(`Selected node ${getAccessibleNodeLabel(next)}`);
+    }
+    return next;
+  }
+
+  focusDirectionalNode(direction: NFlowDirection): NFlowNode | null {
+    const selected = this.selectedNodes();
+    if (selected.length === 0) {
+      return this.focusNextNode(false);
+    }
+    const next = findDirectionalNeighborNode(
+      selected[0].id,
+      direction,
+      this.visibleNodes(),
+      this.absolutePositions(),
+    );
+    if (next) {
+      this.selectNode(next.id, false);
+      this.announce(
+        `Moved focus ${direction} to ${getAccessibleNodeLabel(next)}`,
+      );
+    }
+    return next;
+  }
+
+  nudgeSelectedNodes(dx: number, dy: number): boolean {
+    if (!this.interactive()) {
+      return false;
+    }
+    const selected = this.selectedNodes().filter((n) => n.draggable !== false);
+    if (selected.length === 0) {
+      return false;
+    }
+    this.recordHistorySnapshot();
+    const selectedSet = new Set(selected.map((n) => n.id));
+    const nextNodes = this.nodes().map((node) => {
+      if (!selectedSet.has(node.id)) {
+        return node;
+      }
+      const nextPos = {
+        x: Math.round(node.position.x + dx),
+        y: Math.round(node.position.y + dy),
+      };
+      this.sendCollabOp({
+        type: 'node-move',
+        peerId: this.localPeer()?.peerId ?? this.instanceId,
+        nodeId: node.id,
+        position: nextPos,
+        timestamp: ++this.collabTick,
+      });
+      return { ...node, position: nextPos };
+    });
+    this.setNodes(nextNodes);
+    const label =
+      selected.length === 1
+        ? getAccessibleNodeLabel(selected[0])
+        : `${selected.length} nodes`;
+    this.announce(`Moved ${label} by ${dx}, ${dy}`);
+    return true;
+  }
+
+  connectCollab(
+    adapter: NFlowCollabAdapter,
+    peer: Omit<NFlowRemotePeer, 'lastSeen'>,
+  ): void {
+    this.disconnectCollab();
+    this.collabAdapter = adapter;
+    this.localPeer.set(peer);
+
+    adapter.connect((op) => {
+      this.applyRemoteCollabOp(op);
+    });
+
+    this.sendCollabOp({
+      type: 'peer-presence',
+      peer: {
+        ...peer,
+        selectedNodeIds: this.selectedNodes().map((n) => n.id),
+        lastSeen: ++this.collabTick,
+      },
+      timestamp: this.collabTick,
+    });
+  }
+
+  disconnectCollab(): void {
+    const local = this.localPeer();
+    if (this.collabAdapter && local) {
+      this.collabAdapter.send({
+        type: 'peer-leave',
+        peerId: local.peerId,
+        timestamp: ++this.collabTick,
+      });
+    }
+    this.collabAdapter?.disconnect();
+    this.collabAdapter = null;
+    this.localPeer.set(null);
+    this.remotePeers.set(new Map());
+  }
+
+  broadcastCursor(flowPosition: NFlowPoint): void {
+    const local = this.localPeer();
+    if (!this.collabAdapter || !local) {
+      return;
+    }
+    this.sendCollabOp({
+      type: 'peer-presence',
+      peer: {
+        ...local,
+        cursor: flowPosition,
+        selectedNodeIds: this.selectedNodes().map((n) => n.id),
+        lastSeen: ++this.collabTick,
+      },
+      timestamp: this.collabTick,
+    });
+  }
+
+  upsertRemotePeer(peer: NFlowRemotePeer): void {
+    const next = new Map(this.remotePeers());
+    next.set(peer.peerId, { ...peer });
+    this.remotePeers.set(next);
+  }
+
+  removeRemotePeer(peerId: string): void {
+    if (!this.remotePeers().has(peerId)) {
+      return;
+    }
+    const next = new Map(this.remotePeers());
+    next.delete(peerId);
+    this.remotePeers.set(next);
+  }
+
+  exportMermaid(options?: NFlowMermaidExportOptions): string {
+    return exportFlowToMermaid(this.nodes(), this.edges(), options);
+  }
+
+  importMermaid(source: string): { nodes: NFlowNode[]; edges: NFlowEdge[] } {
+    const parsed = importMermaidToFlow(source);
+    this.recordHistorySnapshot();
+    this.setNodes(parsed.nodes);
+    this.setEdges(parsed.edges);
+    this.announce(
+      `Imported Mermaid diagram with ${parsed.nodes.length} nodes and ${parsed.edges.length} edges`,
+    );
+    return { nodes: parsed.nodes, edges: parsed.edges };
+  }
+
+  exportSvg(options?: NFlowSvgExportOptions): string {
+    return exportFlowToSvg(this.nodes(), this.edges(), options);
+  }
+
+  exportJsonSchema(): Record<string, unknown> {
+    return exportFlowToJsonSchema(this.nodes(), this.edges());
+  }
+
+  private applyRemoteCollabOp(op: NFlowCollabOp): void {
+    const localId = this.localPeer()?.peerId;
+    const prevPeers = new Map(this.remotePeers());
+    const next = applyCollabOperation(
+      {
+        nodes: this.nodes(),
+        edges: this.edges(),
+        peers: prevPeers,
+      },
+      op,
+      localId,
+    );
+    if (next.peers !== prevPeers) {
+      this.remotePeers.set(next.peers);
+    }
+    if (next.nodes !== this.nodes()) {
+      this.setNodes(next.nodes);
+    }
+    if (next.edges !== this.edges()) {
+      this.setEdges(next.edges);
+    }
+  }
+
+  private sendCollabOp(op: NFlowCollabOp): void {
+    this.collabAdapter?.send(op);
   }
 
   toObject<

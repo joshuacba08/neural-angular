@@ -37,3 +37,5 @@ export { NFlowNodeToolbarComponent, type NFlowToolbarAlign } from './components/
 export { NFlowCanvasEdgeLayerComponent } from './components/canvas-edge-layer/canvas-edge-layer.component.js';
 export { NFlowExecutionBarComponent } from './components/execution-bar/execution-bar.component.js';
 export { NFlowPayloadInspectorComponent } from './components/payload-inspector/payload-inspector.component.js';
+export { NFlowQuickAddComponent } from './components/quick-add/quick-add.component.js';
+export { NFlowPresenceLayerComponent } from './components/presence-layer/presence-layer.component.js';

@@ -838,4 +838,116 @@ for (const symbol of [
   injector.destroy();
 }
 
-console.log('Neural Flow v0.4.0 package tests passed (Execution telemetry, Time-Travel Replay, Payload Inspector, Visual Graph Diff, 5k-node Quadtree, culling, LOD, Canvas edges, subflows, A* routing).');
+// ============================================================================
+// 12. v0.5.0 Export (Mermaid/SVG/Schema), Collab Bus, Quick-Add & WCAG A11y
+// ============================================================================
+{
+  const {
+    exportFlowToMermaid,
+    importMermaidToFlow,
+    exportFlowToSvg,
+    exportFlowToJsonSchema,
+    createInMemoryCollabBus,
+  } = core;
+
+  const sampleNodes = [
+    { id: 'trigger', position: { x: 0, y: 100 }, data: { title: 'User Prompt' } },
+    { id: 'grp', type: 'group', position: { x: 240, y: 20 }, width: 260, height: 220, data: { label: 'Subflow' } },
+    { id: 'rag', parentId: 'grp', position: { x: 20, y: 60 }, data: { title: 'Vector RAG' } },
+    { id: 'out', position: { x: 560, y: 100 }, data: { title: 'Synthesizer' } },
+  ];
+  const sampleEdges = [
+    { id: 'e1', source: 'trigger', target: 'rag', label: 'query' },
+    { id: 'e2', source: 'rag', target: 'out', label: 'context' },
+  ];
+
+  // Bidirectional Mermaid export & import
+  const mermaid = exportFlowToMermaid(sampleNodes, sampleEdges, { direction: 'LR' });
+  assert.ok(mermaid.startsWith('flowchart LR'));
+  assert.ok(mermaid.includes('subgraph grp["Subflow"]'));
+  assert.ok(mermaid.includes('trigger -->|"query"| rag'));
+
+  const imported = importMermaidToFlow(mermaid);
+  assert.equal(imported.direction, 'LR');
+  assert.equal(imported.nodes.length, 4);
+  assert.equal(imported.edges.length, 2);
+
+  // Standalone SSR-safe SVG & JSON Schema export
+  const svg = exportFlowToSvg(sampleNodes, sampleEdges, { theme: 'dark' });
+  assert.ok(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"'));
+  assert.ok(svg.includes('User Prompt'));
+  assert.ok(svg.includes('Vector RAG'));
+
+  const schema = exportFlowToJsonSchema(sampleNodes, sampleEdges);
+  assert.equal(schema.version, '0.5.0');
+  assert.equal(schema.stats.nodeCount, 4);
+  assert.equal(schema.stats.subflowCount, 1);
+
+  // SSR exports check
+  assert.ok(flow.NFlowQuickAddComponent);
+  assert.ok(flow.NFlowPresenceLayerComponent);
+
+  // Two live NFlowStore instances synced over InMemoryCollabBus
+  const bus = createInMemoryCollabBus();
+  const injA = createEnvironmentInjector([flow.NFlowStore]);
+  const injB = createEnvironmentInjector([flow.NFlowStore]);
+  const storeA = injA.get(flow.NFlowStore);
+  const storeB = injB.get(flow.NFlowStore);
+
+  storeA.setNodes(sampleNodes);
+  storeA.setEdges(sampleEdges);
+  storeB.setNodes(sampleNodes);
+  storeB.setEdges(sampleEdges);
+
+  storeA.connectCollab(bus.createAdapter('peer-a'), { peerId: 'peer-a', name: 'Alice', color: '#34d399' });
+  storeB.connectCollab(bus.createAdapter('peer-b'), { peerId: 'peer-b', name: 'Bob', color: '#f59e0b' });
+
+  storeA.broadcastCursor({ x: 180, y: 120 });
+  assert.equal(storeB.remotePeers().get('peer-a')?.name, 'Alice');
+  assert.deepEqual(storeB.remotePeers().get('peer-a')?.cursor, { x: 180, y: 120 });
+
+  // Quick-Add with drop-to-connect + Collab broadcast
+  storeA.openQuickAdd(
+    { x: 420, y: 260 },
+    { x: 420, y: 260 },
+    {
+      fromNodeId: 'trigger',
+      fromHandleId: null,
+      fromHandleType: 'source',
+      flowPosition: { x: 420, y: 260 },
+      screenPosition: { x: 420, y: 260 },
+    },
+  );
+  const spawned = storeA.spawnQuickAddItem({
+    id: 'guard',
+    label: 'Policy Guard',
+    defaultData: { title: 'Policy Guard' },
+  });
+  assert.ok(storeA.nodes().some((n) => n.id === spawned.id));
+  assert.ok(storeA.edges().some((e) => e.source === 'trigger' && e.target === spawned.id));
+  assert.ok(storeB.nodes().some((n) => n.id === spawned.id), 'Collab peer B should receive spawned node');
+
+  // WCAG 2.2 AA Keyboard Navigation + Nudge + ARIA Announcement
+  storeA.clearSelection();
+  const firstFocused = storeA.focusNextNode(false);
+  assert.ok(firstFocused);
+  assert.ok(storeA.ariaAnnouncement().includes('Selected node'));
+
+  const movedRight = storeA.focusDirectionalNode('right');
+  assert.ok(movedRight);
+  assert.ok(storeA.ariaAnnouncement().includes('Moved focus right'));
+
+  const prevX = movedRight.position.x;
+  assert.equal(storeA.nudgeSelectedNodes(16, 0), true);
+  assert.equal(
+    storeA.nodes().find((n) => n.id === movedRight.id)?.position.x,
+    prevX + 16,
+  );
+
+  storeA.disconnectCollab();
+  storeB.disconnectCollab();
+  injA.destroy();
+  injB.destroy();
+}
+
+console.log('Neural Flow v0.5.0 package tests passed (Quick-Add, Multiplayer Collab, Bidirectional Mermaid/SVG/Schema Export, WCAG 2.2 AA A11y, Execution Replay, Visual Diff, 5k-node Quadtree, LOD, Canvas edges, Subflows, A* routing).');

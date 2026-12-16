@@ -389,6 +389,56 @@ export const FLOW_SANDBOX_CSS = `
     background: rgba(102,157,246,0.34);
     border: 1px solid rgba(102,157,246,0.6);
   }
+  .nfs-peer-cursor {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 3px;
+    pointer-events: none;
+    transition: transform 280ms linear;
+    z-index: 22;
+  }
+  .nfs-peer-tag {
+    margin-top: 10px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 9.5px;
+    font-weight: 700;
+    color: #070812;
+    white-space: nowrap;
+  }
+  .nfs-quick-menu {
+    position: absolute;
+    top: 52px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 240px;
+    padding: 8px;
+    border-radius: 12px;
+    border: 1px solid rgba(102,157,246,0.45);
+    background: rgba(10,13,26,0.96);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 16px 36px rgba(0,0,0,0.48);
+    z-index: 25;
+    display: grid;
+    gap: 4px;
+  }
+  .nfs-quick-menu button {
+    text-align: left;
+    padding: 6px 9px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: rgba(255,255,255,0.03);
+    color: var(--n-text-1, #f1f5f9);
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .nfs-quick-menu button:hover {
+    border-color: #669df6;
+    background: rgba(66,133,244,0.16);
+  }
   [data-n-theme="light"] .nfs-hud,
   [data-n-theme="light"] .nfs-controls,
   [data-n-theme="light"] .nfs-inspector,
@@ -440,6 +490,11 @@ export const FLOW_SANDBOX_SCRIPT = `
     let inspected = null;
     let wireDraft = null;
     let layoutDir = 'LR';
+    let peersOn = mode === 'collab-export';
+    let peerTick = 0;
+    let peerTimer = null;
+    let quickOpen = false;
+    let exportView = null;
 
     const traceScript = [
       { label: 'Pipeline triggered by prompt', node: {}, edge: {} },
@@ -501,7 +556,7 @@ export const FLOW_SANDBOX_SCRIPT = `
 
     host.innerHTML =
       '<div class="nfs-bar">' +
-        '<div class="nfs-bar-left"><span class="nfs-badge">v0.4.0</span><span class="nfs-title">' + title + '</span></div>' +
+        '<div class="nfs-bar-left"><span class="nfs-badge">v0.5.0</span><span class="nfs-title">' + title + '</span></div>' +
         '<div class="nfs-bar-right" data-actions></div>' +
       '</div>' +
       '<div class="nfs-stage ' + (grid === 'lines' ? 'is-lines' : '') + '">' +
@@ -510,6 +565,7 @@ export const FLOW_SANDBOX_SCRIPT = `
           '<svg class="nfs-svg" width="1" height="1"></svg>' +
           '<div class="nfs-nodes"></div>' +
           '<div class="nfs-edge-chips"></div>' +
+          '<div class="nfs-peers"></div>' +
         '</div>' +
         '<div class="nfs-hud" data-hud></div>' +
         '<div class="nfs-controls">' +
@@ -517,6 +573,7 @@ export const FLOW_SANDBOX_SCRIPT = `
           '<button type="button" class="nfs-btn" data-zoom="out">-</button>' +
           '<button type="button" class="nfs-btn" data-zoom="fit">Fit</button>' +
         '</div>' +
+        '<div class="nfs-quick-slot"></div>' +
         '<div class="nfs-inspector-slot"></div>' +
         '<div class="nfs-replay-slot"></div>' +
       '</div>';
@@ -528,7 +585,9 @@ export const FLOW_SANDBOX_SCRIPT = `
     const svgEl = host.querySelector('.nfs-svg');
     const nodesEl = host.querySelector('.nfs-nodes');
     const chipsEl = host.querySelector('.nfs-edge-chips');
+    const peersEl = host.querySelector('.nfs-peers');
     const hudEl = host.querySelector('[data-hud]');
+    const quickSlot = host.querySelector('.nfs-quick-slot');
     const inspectorSlot = host.querySelector('.nfs-inspector-slot');
     const replaySlot = host.querySelector('.nfs-replay-slot');
 
@@ -568,6 +627,12 @@ export const FLOW_SANDBOX_SCRIPT = `
           '<button type="button" class="nfs-btn ' + (cullingOn ? 'is-active' : '') + '" data-toggle="culling">Culling</button>' +
           '<button type="button" class="nfs-btn ' + (lodOn ? 'is-active' : '') + '" data-toggle="lod">LOD</button>' +
           '<button type="button" class="nfs-btn ' + (canvasEdgesOn ? 'is-active' : '') + '" data-toggle="canvas">Canvas</button>';
+      } else if (mode === 'collab-export') {
+        actionsEl.innerHTML =
+          '<button type="button" class="nfs-btn is-primary" data-quick-toggle>+ Quick-Add</button>' +
+          '<button type="button" class="nfs-btn ' + (peersOn ? 'is-active' : '') + '" data-peers-toggle>' + (peersOn ? 'Peers: On' : 'Live Peers') + '</button>' +
+          '<button type="button" class="nfs-btn ' + (exportView === 'mermaid' ? 'is-active' : '') + '" data-export="mermaid">Mermaid</button>' +
+          '<button type="button" class="nfs-btn ' + (exportView === 'svg' ? 'is-active' : '') + '" data-export="svg">SVG</button>';
       } else {
         actionsEl.innerHTML =
           '<button type="button" class="nfs-btn is-primary" data-run-trace>▶ Run AI Trace</button>' +
@@ -715,8 +780,25 @@ export const FLOW_SANDBOX_SCRIPT = `
         '<span>· LOD: <strong>' + lod + '</strong></span>' +
         '<span>· ' + Math.round(vp.zoom * 100) + '%</span>';
 
-      // Inspector
-      if (inspected && stepData) {
+      // Inspector or Export Preview
+      if (exportView) {
+        let code = '';
+        if (exportView === 'mermaid') {
+          code = 'flowchart LR\\n' +
+            nodes.map((n) => '  ' + n.id + '["' + n.title + '"]').join('\\n') + '\\n' +
+            edges.map((e) => '  ' + e.source + (e.label ? ' -->|"' + e.label + '"| ' : ' --> ') + e.target).join('\\n');
+        } else {
+          code = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 320">\\n' +
+            edges.map((e) => '  <path data-edge="' + e.id + '" stroke="' + (e.color || '#669df6') + '" />').join('\\n') + '\\n' +
+            nodes.map((n) => '  <rect x="' + Math.round(n.x) + '" y="' + Math.round(n.y) + '" width="' + n.w + '" height="' + n.h + '" rx="12" /> <!-- ' + n.title + ' -->').join('\\n') + '\\n</svg>';
+        }
+        inspectorSlot.innerHTML =
+          '<div class="nfs-inspector">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;"><strong>EXPORT · ' + exportView.toUpperCase() + '</strong>' +
+            '<button type="button" class="nfs-btn" data-close-export>&times;</button></div>' +
+            '<pre>' + code.replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</pre>' +
+          '</div>';
+      } else if (inspected && stepData) {
         const dataObj = inspected.kind === 'edge' ? stepData.edge?.[inspected.id] : stepData.node?.[inspected.id];
         if (dataObj) {
           const payload = inspected.kind === 'edge' ? dataObj.payload : dataObj.out;
@@ -732,6 +814,36 @@ export const FLOW_SANDBOX_SCRIPT = `
         }
       } else {
         inspectorSlot.innerHTML = '';
+      }
+
+      // Multiplayer peers & Quick-Add palette
+      if (peersOn && peersEl) {
+        const p1x = 270 + Math.cos(peerTick * 0.45) * 110;
+        const p1y = 115 + Math.sin(peerTick * 0.45) * 65;
+        const p2x = 530 + Math.sin(peerTick * 0.35) * 90;
+        const p2y = 140 + Math.cos(peerTick * 0.35) * 70;
+        peersEl.innerHTML =
+          '<div class="nfs-peer-cursor" style="transform:translate3d(' + p1x + 'px,' + p1y + 'px,0)">' +
+            '<svg width="14" height="16" viewBox="0 0 16 18"><path d="M1.5 1.5L14 8.2L8.4 9.9L5.8 15.8Z" fill="#34d399" stroke="#070812" stroke-width="1.5"/></svg>' +
+            '<span class="nfs-peer-tag" style="background:#34d399">Elena · Prompt</span>' +
+          '</div>' +
+          '<div class="nfs-peer-cursor" style="transform:translate3d(' + p2x + 'px,' + p2y + 'px,0)">' +
+            '<svg width="14" height="16" viewBox="0 0 16 18"><path d="M1.5 1.5L14 8.2L8.4 9.9L5.8 15.8Z" fill="#f59e0b" stroke="#070812" stroke-width="1.5"/></svg>' +
+            '<span class="nfs-peer-tag" style="background:#f59e0b">Marco · Infra</span>' +
+          '</div>';
+      } else if (peersEl) {
+        peersEl.innerHTML = '';
+      }
+
+      if (quickSlot) {
+        quickSlot.innerHTML = quickOpen
+          ? '<div class="nfs-quick-menu">' +
+              '<div style="font-size:10px;font-weight:700;color:#94a3b8;padding:2px 6px;">QUICK-ADD NODE (CTRL+K)</div>' +
+              '<button type="button" data-spawn-kind="AI Guardrail|Agent|Policy & PII filter">✦ AI Guardrail · Agent</button>' +
+              '<button type="button" data-spawn-kind="Vector Cache|RAG|Semantic lookup">✦ Vector Cache · RAG</button>' +
+              '<button type="button" data-spawn-kind="Webhook Action|Tool|HTTP POST sink">✦ Webhook Action · Tool</button>' +
+            '</div>'
+          : '';
       }
 
       // Time-Travel Replay bar
@@ -794,6 +906,28 @@ export const FLOW_SANDBOX_SCRIPT = `
       if (btn.getAttribute('data-toggle') === 'culling') { cullingOn = !cullingOn; renderActionBar(); render(); return; }
       if (btn.getAttribute('data-toggle') === 'lod') { lodOn = !lodOn; renderActionBar(); render(); return; }
       if (btn.getAttribute('data-toggle') === 'canvas') { canvasEdgesOn = !canvasEdgesOn; renderActionBar(); render(); return; }
+      if (btn.hasAttribute('data-quick-toggle')) { quickOpen = !quickOpen; render(); return; }
+      if (btn.hasAttribute('data-spawn-kind')) {
+        const [lbl, badge, sub] = btn.getAttribute('data-spawn-kind').split('|');
+        const id = 'qa-' + (nodes.length + 1);
+        nodes.push({ id, x: 260 + (nodes.length * 32) % 260, y: 245, w: 174, h: 66, title: lbl, badge, sub });
+        edges.push({ id: 'e-qa-' + nodes.length, source: 'router', target: id, label: 'auto', color: '#38bdf8' });
+        quickOpen = false;
+        render();
+        return;
+      }
+      if (btn.hasAttribute('data-peers-toggle')) {
+        peersOn = !peersOn;
+        if (peersOn && !peerTimer) { peerTimer = setInterval(() => { peerTick++; render(); }, 380); }
+        else if (!peersOn && peerTimer) { clearInterval(peerTimer); peerTimer = null; }
+        renderActionBar(); render(); return;
+      }
+      if (btn.hasAttribute('data-export')) {
+        const next = btn.getAttribute('data-export');
+        exportView = exportView === next ? null : next;
+        renderActionBar(); render(); return;
+      }
+      if (btn.hasAttribute('data-close-export')) { exportView = null; renderActionBar(); render(); return; }
       if (btn.hasAttribute('data-run-trace')) { runTrace(); return; }
       if (btn.hasAttribute('data-toggle-diff')) { diffActive = !diffActive; renderActionBar(); render(); return; }
       if (btn.hasAttribute('data-inspect-edge')) { inspected = { kind: 'edge', id: btn.getAttribute('data-inspect-edge') }; render(); return; }
@@ -915,6 +1049,9 @@ export const FLOW_SANDBOX_SCRIPT = `
       // Auto-start at final step so telemetry pills, payload chips, and Time-Travel bar are visible immediately!
       traceStep = traceScript.length - 1;
       render();
+    }
+    if (mode === 'collab-export') {
+      peerTimer = setInterval(() => { peerTick++; render(); }, 380);
     }
   });
 })();

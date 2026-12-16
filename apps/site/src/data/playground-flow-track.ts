@@ -58,17 +58,24 @@ export const neuralFlowExtraLibs: { filePath: string; content: string }[] = [
   export class NFlowNodeToolbarComponent {}
   export class NFlowExecutionBarComponent {}
   export class NFlowPayloadInspectorComponent {}
+  export class NFlowQuickAddComponent {}
+  export class NFlowPresenceLayerComponent {}
   export function injectNFlow(): unknown;
   export function injectNFlowNode<T = Record<string, unknown>>(): { id: string; data: () => T; selected: () => boolean };
   export function generateStressGraph(count: number): { nodes: NFlowNode[]; edges: NFlowEdge[] };
   export function diffWorkflowGraphs(base: { nodes: NFlowNode[]; edges: NFlowEdge[] }, target: { nodes: NFlowNode[]; edges: NFlowEdge[] }): unknown;
+  export function exportFlowToMermaid(nodes: NFlowNode[], edges: NFlowEdge[]): string;
+  export function importMermaidToFlow(source: string): { nodes: NFlowNode[]; edges: NFlowEdge[] };
+  export function exportFlowToSvg(nodes: NFlowNode[], edges: NFlowEdge[]): string;
+  export function createBroadcastChannelAdapter(roomId: string): unknown;
+  export function createInMemoryCollabBus(): unknown;
 }`,
   },
 ];
 
 export const neuralFlowTrack: PlaygroundTrack = {
   id: 'neural-flow',
-  badge: 'Track 02 · Neural Flow v0.4.0',
+  badge: 'Track 01 · Neural Flow v0.5.0',
   title: 'Neural Flow — Interactive AI Workflow Engine',
   shortTitle: 'Neural Flow',
   description:
@@ -528,6 +535,106 @@ export class ExecutionTraceComponent {
           label: 'Render execution replay & diff sandbox in app.component.html',
           file: 'src/app/app.component.html',
           mustMatch: 'mode="execution"',
+        },
+      ],
+    },
+    {
+      id: 'flow-step-5',
+      title: '5. Quick-Add, Collab & Mermaid/SVG Export',
+      duration: '4 min',
+      summary:
+        'Use the built-in Quick-Add palette (Ctrl+K), multiplayer presence cursors, bidirectional Mermaid/SVG export, and WCAG 2.2 AA keyboard navigation.',
+      goal: 'Toggle "Live Peers" in the Preview to watch multiplayer cursors, click "Quick-Add" to insert a node, and click "Mermaid" or "SVG" to inspect live zero-dep exports.',
+      defaultPreviewTab: 'ui',
+      activeFile: 'src/app/collab-export.component.ts',
+      terminalBoot: [
+        '$ neural-flow --demo collab-export-a11y --v0.5.0',
+        '✔ <n-flow-quick-add> Blueprint Command Palette ready (Ctrl+K / Drop-to-Add)',
+        '✔ BroadcastChannel / InMemory multiplayer adapter ready',
+        '✔ Pure-TS Mermaid (bidirectional) & Standalone SVG serializers ready',
+      ],
+      files: [
+        {
+          path: 'README.md',
+          language: 'markdown',
+          content: `# Neural Flow · Example 5: Quick-Add, Collab & Mermaid/SVG Export (\`v0.5.0\`)
+
+Ship collaborative, accessible, exportable AI workflow editors with **zero external dependencies**:
+
+## Try it live in the Preview
+1. **Quick-Add Palette**: Click **+ Quick-Add** (or press \`/\`) to search and spawn new AI nodes onto the canvas.
+2. **Multiplayer Cursors**: Click **Live Peers** to see real-time remote collaborator cursors and node selection badges.
+3. **Native Export**: Click **Mermaid** or **SVG** to generate clean Mermaid flowcharts or standalone SVG diagrams directly from the live canvas state.
+4. **WCAG 2.2 AA Keyboard Navigation**: Use \`Tab\` / \`Shift+Tab\`, \`Alt + Arrows\`, and \`Arrow\` keys to navigate and nudge nodes with ARIA live-region announcements.`,
+        },
+        {
+          path: 'src/app/collab-export.component.ts',
+          language: 'typescript',
+          content: `import { Component } from '@angular/core';
+import {
+  NFlowComponent,
+  NFlowQuickAddComponent,
+  createBroadcastChannelAdapter,
+  exportFlowToMermaid,
+  importMermaidToFlow,
+  exportFlowToSvg,
+} from '@neuralangular/angular-flow';
+
+@Component({
+  selector: 'app-collab-export',
+  standalone: true,
+  imports: [NFlowComponent, NFlowQuickAddComponent],
+  templateUrl: './app.component.html',
+})
+export class CollabExportComponent {
+  readonly collabAdapter = createBroadcastChannelAdapter('ai-studio-room');
+  readonly toMermaid = exportFlowToMermaid;
+  readonly fromMermaid = importMermaidToFlow;
+  readonly toSvg = exportFlowToSvg;
+}`,
+        },
+        {
+          path: 'src/app/app.component.html',
+          language: 'html',
+          content: `<n-flow-sandbox
+  mode="collab-export"
+  edge-type="smart"
+  animation="pulse"
+  title="v0.5.0 · Quick-Add, Multiplayer Collab & Mermaid/SVG Export"
+></n-flow-sandbox>`,
+        },
+        {
+          path: 'src/styles.css',
+          language: 'css',
+          content: `@import '@neuralangular/angular-flow/styles';`,
+        },
+      ],
+      solutionFiles: {
+        'src/app/app.component.html': `<n-flow-sandbox
+  mode="collab-export"
+  edge-type="smart"
+  animation="pulse"
+  title="v0.5.0 · Quick-Add, Multiplayer Collab & Mermaid/SVG Export"
+></n-flow-sandbox>`,
+      },
+      checks: [
+        {
+          id: 'chk-flow-5-quickadd',
+          label: 'Import NFlowQuickAddComponent & createBroadcastChannelAdapter',
+          file: 'src/app/collab-export.component.ts',
+          mustMatch: 'NFlowQuickAddComponent',
+        },
+        {
+          id: 'chk-flow-5-export',
+          label: 'Import exportFlowToMermaid and exportFlowToSvg',
+          file: 'src/app/collab-export.component.ts',
+          mustMatch: 'exportFlowToMermaid',
+        },
+        {
+          id: 'chk-flow-5-mode',
+          label: 'Render mode="collab-export" sandbox in app.component.html',
+          file: 'src/app/app.component.html',
+          mustMatch: 'mode="collab-export"',
         },
       ],
     },

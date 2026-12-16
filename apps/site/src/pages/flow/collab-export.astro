@@ -1,0 +1,117 @@
+---
+import DocPageLayout, { type TocItem } from '../../components/DocPageLayout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'quick-add', label: 'Built-in Quick-Add Palette (<n-flow-quick-add>)' },
+  { id: 'collab', label: 'Multiplayer & Transport-Agnostic CRDT Adapters' },
+  { id: 'export', label: 'Mermaid (Bidirectional), Standalone SVG & JSON Schema' },
+  { id: 'a11y', label: 'WCAG 2.2 AA Keyboard Navigation & Live Region' },
+];
+
+const quickAddCode = `<n-flow #flow [(nodes)]="nodes" [(edges)]="edges">
+  <n-flow-background variant="dots" />
+  <n-flow-controls position="bottom-left" />
+
+  <!-- Opens automatically on Ctrl+K, '/', or dropping a wire on empty space -->
+  <n-flow-quick-add
+    [items]="nodeCatalog"
+    (nodeSpawned)="onNodeSpawned($event)"
+  />
+</n-flow>`;
+
+const collabCode = `import { createBroadcastChannelAdapter } from '@neuralangular/angular-flow';
+
+// Zero-dep multi-tab multiplayer out of the box (or implement NFlowCollabAdapter for WebSockets / Yjs)
+const adapter = createBroadcastChannelAdapter('ai-workflow-room-42');
+
+flow.connectCollab(adapter, {
+  peerId: 'user-elena',
+  name: 'Elena · Prompt Eng',
+  color: '#34d399',
+});`;
+
+const exportCode = `import {
+  exportFlowToMermaid,
+  importMermaidToFlow,
+  exportFlowToSvg,
+  exportFlowToJsonSchema,
+} from '@neuralangular/angular-flow/core';
+
+// 1. Export to Mermaid flowchart (preserving subflow groups as subgraphs)
+const mermaid = flow.exportMermaid({ direction: 'LR' });
+
+// 2. Import any Mermaid flowchart right back onto the canvas with auto-layout
+flow.importMermaid(mermaid);
+
+// 3. Pure-TS standalone SVG export (works in Node SSR & browsers)
+const svg = flow.exportSvg({ theme: 'dark' });
+
+// 4. Portable JSON Schema blueprint manifest
+const schema = flow.exportJsonSchema();`;
+---
+
+<DocPageLayout
+  title="Quick-Add, Collab, Export & A11y — Neural Flow | Neural Angular"
+  description="Ship collaborative, accessible, exportable Angular workflow editors with Neural Flow v0.5.0: <n-flow-quick-add>, multiplayer presence cursors, bidirectional Mermaid & SVG export, and WCAG 2.2 AA keyboard navigation."
+  pathname="/flow/collab-export"
+  sourcePath="flow/collab-export.astro"
+  sidebar="flow"
+  sectionLabel="Neural Flow"
+  eyebrow="Blueprint UX, Collab & A11y · v0.5.0"
+  headline="Command Palette, Multiplayer Presence, Native Export & WCAG 2.2 AA"
+  lede="Everything required to ship an enterprise-grade workflow editor—built-in Quick-Add palette, transport-agnostic multiplayer cursors, bidirectional Mermaid & standalone SVG export, and full keyboard accessibility—with zero runtime dependencies."
+  packageName={ecosystemMeta.flow.name}
+  packageVersion={ecosystemMeta.flow.version}
+  toc={toc}
+  prev={{ href: '/flow/execution', label: 'Execution & AI-Native', eyebrow: 'Learn' }}
+  next={{ href: '/flow/reference', label: 'Components & Core API', eyebrow: 'Reference' }}
+>
+  <section class="doc-section" id="quick-add">
+    <h2>Built-in Quick-Add Palette (<code>&lt;n-flow-quick-add&gt;</code>)</h2>
+    <p>
+      Drop <code>&lt;n-flow-quick-add [items]="nodeCatalog" /&gt;</code> inside <code>&lt;n-flow&gt;</code> to enable
+      a searchable Blueprint Command Palette. It opens automatically whenever a user presses <code>Ctrl/Cmd + K</code>,
+      presses <code>/</code>, or releases a wire on open canvas—spawning the selected node and auto-connecting the wire
+      in a single gesture.{' '}
+      <a href="/playground?track=neural-flow&step=4"><strong>Try Quick-Add, Collab &amp; Export live in Playground &rarr;</strong></a>
+    </p>
+    <CodeBlock title="quick-add.component.html" lang="html" code={quickAddCode} />
+  </section>
+
+  <section class="doc-section" id="collab">
+    <h2>Multiplayer &amp; Transport-Agnostic Collab Adapters</h2>
+    <p>
+      Neural Flow ships a lightweight, transport-agnostic <code>NFlowCollabAdapter</code> contract plus a deterministic
+      LWW reducer (<code>applyCollabOperation</code>), an instant browser <code>createBroadcastChannelAdapter(roomId)</code>
+      for multi-tab sync, and <code>createInMemoryCollabBus()</code> for local multi-peer simulation and testing.
+      Remote cursors and node selection badges render automatically via <code>&lt;n-flow-presence-layer&gt;</code>.
+    </p>
+    <CodeBlock title="multiplayer-collab.ts" lang="typescript" code={collabCode} />
+  </section>
+
+  <section class="doc-section" id="export">
+    <h2>Bidirectional Mermaid, Standalone SVG &amp; JSON Schema Export</h2>
+    <p>
+      All serializers live in <code>@neuralangular/angular-flow/core</code> with <strong>zero DOM dependencies</strong>,
+      meaning you can generate clean Mermaid diagrams, standalone SVGs, and JSON Schema blueprints on the server (SSR/CI)
+      or client—and even parse pasted Mermaid flowcharts back into an auto-laid-out interactive canvas.
+    </p>
+    <CodeBlock title="export-import.ts" lang="typescript" code={exportCode} />
+  </section>
+
+  <section class="doc-section" id="a11y">
+    <h2>WCAG 2.2 AA Keyboard Navigation &amp; Screen-Reader Live Region</h2>
+    <p>
+      <code>&lt;n-flow&gt;</code> includes an integrated <code>role="status" aria-live="polite"</code> announcement
+      region and complete spatial keyboard navigation out of the box:
+    </p>
+    <ul class="doc-list">
+      <li><code>Tab</code> / <code>Shift + Tab</code>: Cycle node selection in reading order (top-left &rarr; bottom-right).</li>
+      <li><code>Alt + Arrow Keys</code>: Jump focus spatially to the nearest neighbor node in that direction.</li>
+      <li><code>Arrow Keys</code> (<code>Shift + Arrow</code> for fine 4px steps): Nudge selected nodes with undo checkpoints and ARIA announcements.</li>
+      <li><code>Ctrl/Cmd + K</code> or <code>/</code>: Open the <code>&lt;n-flow-quick-add&gt;</code> palette.</li>
+    </ul>
+  </section>
+</DocPageLayout>

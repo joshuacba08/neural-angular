@@ -425,3 +425,62 @@ export type NFlowPanelPosition =
   | 'bottom-left'
   | 'bottom-center'
   | 'bottom-right';
+
+export interface NFlowQuickAddItem {
+  id: string;
+  type?: string;
+  label: string;
+  subtitle?: string;
+  category?: string;
+  badge?: string;
+  portTypes?: string[];
+  width?: number;
+  height?: number;
+  defaultData: Record<string, unknown>;
+}
+
+export interface NFlowRemotePeer {
+  peerId: string;
+  name: string;
+  color: string;
+  cursor?: NFlowPoint;
+  selectedNodeIds?: string[];
+  lastSeen: number;
+}
+
+export type NFlowCollabOp =
+  | { type: 'peer-presence'; peer: NFlowRemotePeer; timestamp: number }
+  | { type: 'peer-leave'; peerId: string; timestamp: number }
+  | {
+      type: 'node-move';
+      peerId: string;
+      nodeId: string;
+      position: NFlowPoint;
+      timestamp: number;
+    }
+  | { type: 'node-add'; peerId: string; node: NFlowNode; timestamp: number }
+  | { type: 'node-remove'; peerId: string; nodeId: string; timestamp: number }
+  | {
+      type: 'node-data';
+      peerId: string;
+      nodeId: string;
+      patch: Record<string, unknown>;
+      timestamp: number;
+    }
+  | { type: 'edge-add'; peerId: string; edge: NFlowEdge; timestamp: number }
+  | { type: 'edge-remove'; peerId: string; edgeId: string; timestamp: number }
+  | {
+      type: 'snapshot-sync';
+      peerId: string;
+      nodes: NFlowNode[];
+      edges: NFlowEdge[];
+      timestamp: number;
+    };
+
+export interface NFlowCollabAdapter {
+  connect(onOperation: (op: NFlowCollabOp) => void): void;
+  send(op: NFlowCollabOp): void;
+  disconnect(): void;
+}
+
+export type NFlowDirection = 'up' | 'down' | 'left' | 'right';

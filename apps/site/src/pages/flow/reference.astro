@@ -22,6 +22,8 @@ const componentRows = [
   { selector: '<n-flow-canvas-edge-layer>', symbol: 'NFlowCanvasEdgeLayerComponent', role: 'High-scale DPR-aware HTML5 2D Canvas edge renderer activated via [canvasEdgeLayer]="true".' },
   { selector: '<n-flow-execution-bar>', symbol: 'NFlowExecutionBarComponent', role: 'Floating Time-Travel Execution Replay scrubber with Play/Pause, step controls, and latency/token/cost summary.' },
   { selector: '<n-flow-payload-inspector>', symbol: 'NFlowPayloadInspectorComponent', role: 'Interactive JSON payload, latency, token, cost, and error inspector for clicked nodes and edge payload chips.' },
+  { selector: '<n-flow-quick-add>', symbol: 'NFlowQuickAddComponent', role: 'Searchable Blueprint Command Palette (Ctrl+K / Drop-to-Add) with keyboard navigation and automatic wire connection.' },
+  { selector: '<n-flow-presence-layer>', symbol: 'NFlowPresenceLayerComponent', role: 'Multiplayer presence overlay rendering live remote collaborator cursors inside the flow viewport.' },
   { selector: 'ng-template[nFlowNodeTemplate]', symbol: 'NFlowNodeTemplateDirective', role: 'Inline custom node template directive matching a node type or wildcard *.' },
 ];
 
@@ -121,6 +123,7 @@ const inputRows = [
       <li><strong>Selection</strong>: <code>selectNode(id, additive?)</code>, <code>selectEdge(id, additive?)</code>, <code>selectAll()</code>, <code>clearSelection()</code>.</li>
       <li><strong>Serialization &amp; Telemetry</strong>: <code>toObject()</code> returns a JSON-serializable <code>&#123; nodes, edges, viewport &#125;</code> snapshot; <code>performanceStats()</code> exposes live culling, LOD, and renderer counts.</li>
       <li><strong>Execution, Replay &amp; Diff</strong>: <code>startExecutionTrace</code>, <code>recordExecutionEvent</code>, <code>loadExecutionTrace</code>, <code>seekExecutionStep</code>, <code>exitReplay</code>, <code>clearExecution</code>, <code>inspectNode</code>, <code>inspectEdge</code>, <code>compareWithSnapshot</code>, <code>clearGraphDiff</code>.</li>
+      <li><strong>Collab, Export, Quick-Add &amp; A11y</strong>: <code>connectCollab</code>, <code>disconnectCollab</code>, <code>openQuickAdd</code>, <code>exportMermaid</code>, <code>importMermaid</code>, <code>exportSvg</code>, <code>exportJsonSchema</code>, <code>focusNextNode</code>, <code>focusDirectionalNode</code>, <code>nudgeSelectedNodes</code>.</li>
     </ul>
   </section>
 
@@ -141,8 +144,11 @@ const inputRows = [
       <code>NFlowQuadtree</code>, <code>buildNodeSpatialIndex</code>, <code>buildHandleSpatialIndex</code>,{' '}
       <code>getVisibleFlowRect</code>, <code>resolveLodLevel</code>, <code>queryVisibleNodeIds</code>,{' '}
       <code>generateStressGraph</code>, <code>createExecutionTrace</code>, <code>appendExecutionEvent</code>,{' '}
-      <code>reconstructExecutionStateAt</code>, <code>summarizeExecutionState</code>, and{' '}
-      <code>diffWorkflowGraphs</code>.
+      <code>reconstructExecutionStateAt</code>, <code>summarizeExecutionState</code>, <code>diffWorkflowGraphs</code>,{' '}
+      <code>exportFlowToMermaid</code>, <code>importMermaidToFlow</code>, <code>exportFlowToSvg</code>,{' '}
+      <code>exportFlowToJsonSchema</code>, <code>applyCollabOperation</code>, <code>createBroadcastChannelAdapter</code>,{' '}
+      <code>createInMemoryCollabBus</code>, <code>getKeyboardSelectionCycle</code>, and{' '}
+      <code>findDirectionalNeighborNode</code>.
     </p>
   </section>
 </DocPageLayout>

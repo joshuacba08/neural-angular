@@ -58,7 +58,7 @@ const { nodes, edges } = generateStressGraph(5000);
 // [canvasEdgeLayer]="true"`;
 
 const playgroundCmd = `pnpm exec nx run playground:serve
-# Open the "Neural Flow (0.4.0)" tab to test 5k Nodes, Run Trace, Replay & Compare Diff`;
+# Open the "Neural Flow (0.5.0)" tab to test 5k Nodes, Replay, Diff, Quick-Add, Peers & Mermaid/SVG`;
 ---
 
 <DocPageLayout
@@ -124,6 +124,7 @@ const playgroundCmd = `pnpm exec nx run playground:serve
       <li><a href="/playground?track=neural-flow&step=1">Example 2 — Collapsible Subflows &amp; Smart A* Routing</a></li>
       <li><a href="/playground?track=neural-flow&step=2">Example 3 — High-Scale Engine (5,000+ Nodes &amp; LOD)</a></li>
       <li><a href="/playground?track=neural-flow&step=3">Example 4 — Execution Replay, Payload Inspector &amp; Visual Diff</a></li>
+      <li><a href="/playground?track=neural-flow&step=4">Example 5 — Quick-Add Palette, Multiplayer Collab &amp; Mermaid/SVG Export</a></li>
     </ul>
     <p>
       You can also run the full Angular 22 monorepo cockpit locally to test all 6 path types (including A* smart

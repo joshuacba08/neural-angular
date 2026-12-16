@@ -80,6 +80,16 @@ const NO_DRAG_SELECTOR =
     '(pointercancel)': 'onPointerCancel($event)',
   },
   template: `
+    @if (remotePeer(); as peer) {
+      <span
+        class="nf-node-peer-badge"
+        [style.background]="peer.color"
+        aria-hidden="true"
+      >
+        {{ peer.name }}
+      </span>
+    }
+
     @if (lodLevel() === 'minimal' && node().type !== 'group') {
       <div
         class="nf-lod-minimal"
@@ -166,6 +176,10 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
   }
 
   protected readonly isSelected = computed(() => Boolean(this.node().selected));
+
+  protected readonly remotePeer = computed(
+    () => this.store.remoteSelectedPeerByNodeId().get(this.node().id) ?? null,
+  );
 
   protected readonly executionTelemetry = computed(
     () => this.store.executionState().nodeTelemetry[this.node().id] ?? null,

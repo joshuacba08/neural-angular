@@ -2,15 +2,16 @@
 
 Angular-first node-based workflow and graph editor powered by **Angular Signals** and a **zero-dependency TypeScript engine** (`@neuralangular/angular-flow/core`).
 
-## Highlights (`v0.4.0`)
+## Highlights (`v0.5.0`)
 
-- **Zero external runtime dependencies**: Native Pointer Events, Signals, and pure TypeScript geometry, Quadtree spatial indexing, A* routing, DAG layout, execution traces, and graph diffing.
-- **SSR-Safe by default**: Every DOM/Canvas observer and browser listener is guarded behind `isPlatformBrowser` and `afterNextRender` (0 SSR audit warnings).
-- **Magnetic Handles & Typed Ports**: Configurable `connectionRadius`, semantic `portType` compatibility, live valid/invalid snap feedback, `isValidConnection` hooks, proximity auto-connect, and `(connectDropOnPane)` Drop-to-Add UX.
+- **Zero external runtime dependencies**: Native Pointer Events, Signals, and pure TypeScript geometry, Quadtree spatial indexing, A* routing, DAG layout, execution traces, graph diffing, collaboration, and native export.
+- **SSR-Safe by default**: Every DOM/Canvas observer and browser listener is guarded behind `isPlatformBrowser` and `afterNextRender`.
+- **Magnetic Handles & Typed Ports**: Configurable `connectionRadius`, semantic `portType` compatibility, live valid/invalid snap feedback, `isValidConnection` hooks, proximity auto-connect, and `<n-flow-quick-add>` Command Palette (`Ctrl+K` / Drop-to-Add).
 - **6 Path Engines + Waypoints + Animations**: `bezier`, `simplebezier`, `smoothstep`, `step`, `straight`, and zero-dep A* obstacle-avoiding `smart` routing, with editable waypoints, markers, HTML labels, CSS dash flow, and SVG `<animateMotion>` pulse animations.
 - **Pro Editing & Collapsible Subflows**: Transactional Undo/Redo (`Ctrl+Z/Y`), Copy/Paste/Duplicate (`Ctrl+C/V/D`), alignment helper lines, `<n-flow-node-resizer>`, `<n-flow-node-toolbar>`, `<n-flow-group-node>` collapsible subflows with automatic edge re-anchoring, and zero-dep layered DAG `autoLayout()` (`LR`/`RL`/`TB`/`BT`).
 - **High-Scale Engine (5,000+ Nodes)**: `NFlowQuadtree` (`O(log n)` culling, marquee & snapping), `[onlyRenderVisibleElements]` viewport virtualization, automatic zoom Level-of-Detail (`full` / `simplified` / `minimal`), hybrid HTML5 2D Canvas edge layer (`[canvasEdgeLayer]`), and live `performanceStats()`.
 - **Execution & AI-Native (`v0.4.0`)**: Live node/edge execution telemetry overlays (`idle | queued | running | success | error | skipped`, latency, tokens, cost), data-driven edge pulses & clickable payload chips, `<n-flow-execution-bar>` **Time-Travel Execution Replay**, `<n-flow-payload-inspector>`, and **Visual Graph Diff** (`compareWithSnapshot` / `diffWorkflowGraphs`).
+- **Collab, Export & WCAG 2.2 AA (`v0.5.0`)**: Transport-agnostic multiplayer adapters (`createBroadcastChannelAdapter`, `createInMemoryCollabBus`, `<n-flow-presence-layer>`), bidirectional Mermaid + standalone SVG + JSON Schema export, and full spatial keyboard navigation + ARIA live region.
 
 ## Quick Start
 

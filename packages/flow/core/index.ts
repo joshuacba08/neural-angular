@@ -12,3 +12,6 @@ export * from './src/spatial-index.js';
 export * from './src/virtualization.js';
 export * from './src/execution.js';
 export * from './src/diff.js';
+export * from './src/export.js';
+export * from './src/collab.js';
+export * from './src/a11y.js';

@@ -158,12 +158,13 @@ export const docsSidebarGroups: DocsTreeGroup[] = [
   {
     title: 'Workflow Engine',
     items: [
-      { label: 'Neural Flow Hub', href: '/flow', badge: 'v0.4.0', badgeTone: 'new' },
+      { label: 'Neural Flow Hub', href: '/flow', badge: 'v0.5.0', badgeTone: 'new' },
       { label: 'Quick Start', href: '/flow/learn' },
       { label: 'Custom Angular Nodes', href: '/flow/custom-nodes' },
       { label: 'Paths & Magnetic Handles', href: '/flow/paths-handles' },
       { label: 'High-Scale (5k+ Nodes)', href: '/flow/performance' },
-      { label: 'Execution & AI-Native', href: '/flow/execution', badge: 'v0.4.0', badgeTone: 'new' },
+      { label: 'Execution & AI-Native', href: '/flow/execution' },
+      { label: 'Collab, Export & A11y', href: '/flow/collab-export', badge: 'v0.5.0', badgeTone: 'new' },
       { label: 'API Reference', href: '/flow/reference' },
       { label: 'AI & Media Examples', href: '/flow/examples' },
       { label: 'Roadmap (0.0.1 → 1.0.0)', href: '/flow/roadmap', badge: 'v1.0', badgeTone: 'updated' },
@@ -318,6 +319,13 @@ export const searchIndex: SearchItem[] = [
     description: 'Live execution telemetry overlays (latency, tokens, cost), Time-Travel Execution Replay (<n-flow-execution-bar>), Payload Inspector (<n-flow-payload-inspector>), and Visual Graph Diff.',
     href: '/flow/execution',
     keywords: 'execution telemetry latency tokens replay time travel scrubber payload inspector visual diff graph diff ai native',
+  },
+  {
+    title: 'Neural Flow — Quick-Add, Multiplayer Collab, Export & A11y',
+    category: 'Guide',
+    description: 'Built-in <n-flow-quick-add> Command Palette (Ctrl+K), multiplayer presence cursors, bidirectional Mermaid & standalone SVG export, and WCAG 2.2 AA keyboard navigation.',
+    href: '/flow/collab-export',
+    keywords: 'quick add command palette ctrl+k collab multiplayer cursors crdt broadcastchannel mermaid svg export json schema wcag a11y keyboard',
   },
   {
     title: 'Neural Flow — API Reference & Core Math',

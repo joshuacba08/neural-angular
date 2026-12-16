@@ -20,6 +20,7 @@ import {
 import {
   DEFAULT_LOD_THRESHOLDS,
   normalizeRect,
+  type NFlowCollabAdapter,
   type NFlowConnection,
   type NFlowConnectionDropEvent,
   type NFlowDefaultEdgeOptions,
@@ -35,10 +36,13 @@ import {
   type NFlowHandleType,
   type NFlowLayoutOptions,
   type NFlowLodThresholds,
+  type NFlowMermaidExportOptions,
   type NFlowNode,
   type NFlowNodeExecutionTelemetry,
   type NFlowPoint,
+  type NFlowRemotePeer,
   type NFlowSnapshot,
+  type NFlowSvgExportOptions,
   type NFlowValidConnectionFn,
   type NFlowViewport,
 } from '@neuralangular/angular-flow/core';
@@ -49,6 +53,7 @@ import type { NFlowNodeTemplateContext, NFlowNodeTypes } from '../../tokens.js';
 import { NFlowCanvasEdgeLayerComponent } from '../canvas-edge-layer/canvas-edge-layer.component.js';
 import { NFlowEdgeLayerComponent } from '../edge-layer/edge-layer.component.js';
 import { NFlowNodeWrapperComponent } from '../node-wrapper/node-wrapper.component.js';
+import { NFlowPresenceLayerComponent } from '../presence-layer/presence-layer.component.js';
 
 @Component({
   selector: 'n-flow',
@@ -57,6 +62,7 @@ import { NFlowNodeWrapperComponent } from '../node-wrapper/node-wrapper.componen
     NFlowCanvasEdgeLayerComponent,
     NFlowEdgeLayerComponent,
     NFlowNodeWrapperComponent,
+    NFlowPresenceLayerComponent,
   ],
   providers: [NFlowStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -126,6 +132,10 @@ import { NFlowNodeWrapperComponent } from '../node-wrapper/node-wrapper.componen
           }
         }
       </div>
+
+      @if (store.remotePeerList().length > 0) {
+        <n-flow-presence-layer />
+      }
     </div>
 
     @if (store.selectionBox(); as box) {
@@ -141,8 +151,17 @@ import { NFlowNodeWrapperComponent } from '../node-wrapper/node-wrapper.componen
 
     <div class="nf-overlays">
       <ng-content
-        select="n-flow-controls, n-flow-minimap, n-flow-panel, n-flow-execution-bar, n-flow-payload-inspector"
+        select="n-flow-controls, n-flow-minimap, n-flow-panel, n-flow-execution-bar, n-flow-payload-inspector, n-flow-quick-add"
       />
+    </div>
+
+    <div
+      class="nf-sr-only"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+    >
+      {{ store.ariaAnnouncement() }}
     </div>
   `,
 })
@@ -257,7 +276,18 @@ export class NFlowComponent {
       onEdgeReconnectCommit: (evt) => this.edgeReconnect.emit(evt),
       onConnectStartCommit: (origin) => this.connectStart.emit(origin),
       onConnectEndCommit: (conn) => this.connectEnd.emit(conn),
-      onConnectDropOnPaneCommit: (evt) => this.connectDropOnPane.emit(evt),
+      onConnectDropOnPaneCommit: (evt) => {
+        const origin = this.store.containerOrigin();
+        this.store.openQuickAdd(
+          evt.flowPosition,
+          {
+            x: evt.screenPosition.x - origin.x,
+            y: evt.screenPosition.y - origin.y,
+          },
+          evt,
+        );
+        this.connectDropOnPane.emit(evt);
+      },
     });
 
     effect(() => {
@@ -312,6 +342,42 @@ export class NFlowComponent {
   readonly executionSummary = this.store.executionSummary;
   readonly isReplaying = this.store.isReplaying;
   readonly graphDiff = this.store.graphDiff;
+  readonly remotePeers = this.store.remotePeers;
+
+  openQuickAdd(flowPosition?: NFlowPoint, screenPosition?: NFlowPoint): void {
+    this.store.openQuickAdd(flowPosition, screenPosition);
+  }
+
+  closeQuickAdd(): void {
+    this.store.closeQuickAdd();
+  }
+
+  connectCollab(
+    adapter: NFlowCollabAdapter,
+    peer: Omit<NFlowRemotePeer, 'lastSeen'>,
+  ): void {
+    this.store.connectCollab(adapter, peer);
+  }
+
+  disconnectCollab(): void {
+    this.store.disconnectCollab();
+  }
+
+  exportMermaid(options?: NFlowMermaidExportOptions): string {
+    return this.store.exportMermaid(options);
+  }
+
+  importMermaid(source: string): { nodes: NFlowNode[]; edges: NFlowEdge[] } {
+    return this.store.importMermaid(source);
+  }
+
+  exportSvg(options?: NFlowSvgExportOptions): string {
+    return this.store.exportSvg(options);
+  }
+
+  exportJsonSchema(): Record<string, unknown> {
+    return this.store.exportJsonSchema();
+  }
 
   protected removedNodeLabel(node: NFlowNode): string {
     const title = node.data?.['title'] ?? node.data?.['label'];
@@ -490,6 +556,14 @@ export class NFlowComponent {
   }
 
   protected onPanePointerMove(event: PointerEvent): void {
+    if (this.store.localPeer()) {
+      const flowPt = this.store.screenToFlowPosition({
+        x: event.clientX,
+        y: event.clientY,
+      });
+      this.store.broadcastCursor(flowPt);
+    }
+
     if (this.activePointerId !== event.pointerId || !this.pointerStartScreen) {
       return;
     }
@@ -549,6 +623,7 @@ export class NFlowComponent {
     }
 
     if (!dragged) {
+      this.store.closeQuickAdd();
       this.store.clearSelection();
       this.paneClick.emit(event);
     }
@@ -573,8 +648,52 @@ export class NFlowComponent {
     }
 
     if (event.key === 'Escape') {
+      this.store.closeQuickAdd();
       this.store.cancelConnection();
       this.store.clearSelection();
+      return;
+    }
+
+    if (
+      ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') ||
+      event.key === '/'
+    ) {
+      event.preventDefault();
+      this.store.openQuickAdd();
+      return;
+    }
+
+    if (event.key === 'Tab') {
+      event.preventDefault();
+      this.store.focusNextNode(event.shiftKey);
+      return;
+    }
+
+    if (
+      event.key === 'ArrowUp' ||
+      event.key === 'ArrowDown' ||
+      event.key === 'ArrowLeft' ||
+      event.key === 'ArrowRight'
+    ) {
+      event.preventDefault();
+      const dirMap = {
+        ArrowUp: 'up',
+        ArrowDown: 'down',
+        ArrowLeft: 'left',
+        ArrowRight: 'right',
+      } as const;
+      if (event.altKey) {
+        this.store.focusDirectionalNode(dirMap[event.key]);
+      } else {
+        const step = event.shiftKey ? 4 : 16;
+        const dx =
+          event.key === 'ArrowRight' ? step : event.key === 'ArrowLeft' ? -step : 0;
+        const dy =
+          event.key === 'ArrowDown' ? step : event.key === 'ArrowUp' ? -step : 0;
+        if (!this.store.nudgeSelectedNodes(dx, dy)) {
+          this.store.focusDirectionalNode(dirMap[event.key]);
+        }
+      }
       return;
     }
 
