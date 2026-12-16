@@ -4,23 +4,25 @@ import {
   ElementRef,
   InjectionToken,
   Injector,
+  LOCALE_ID,
   afterNextRender,
   computed,
   forwardRef,
   inject,
   input,
   model,
+  numberAttribute,
   output,
   signal,
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 
 type DatePickerRange = [Date | null, Date | null];
 type DatePickerValue = Date | DatePickerRange | null;
 
-const dateLabel = new Intl.DateTimeFormat('en', { dateStyle: 'full' });
 const dayOffsets: Readonly<Partial<Record<string, number>>> = {
   ArrowLeft: -1,
   ArrowRight: 1,
@@ -54,7 +56,7 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
         <button
           type="button"
           class="n-datepicker__nav-btn"
-          aria-label="Previous month"
+          [attr.aria-label]="t.previousMonth"
           [disabled]="formDisabled()"
           (click)="prevMonth()"
         >
@@ -70,7 +72,7 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
         <button
           type="button"
           class="n-datepicker__nav-btn"
-          aria-label="Next month"
+          [attr.aria-label]="t.nextMonth"
           [disabled]="formDisabled()"
           (click)="nextMonth()"
         >
@@ -79,20 +81,18 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
       </div>
 
       <span class="n-datepicker__sr-only" [id]="helpId">
-        Use arrow keys to move by day or week, Home and End to move within a
-        week, and Page Up or Page Down to move by month. Hold Shift to move by
-        year. Press Enter or Space to select a date.
+        {{ t.calendarHelp }}
       </span>
       <span class="n-datepicker__sr-only" [id]="statusId" role="status">{{
         selectionStatus()
       }}</span>
       @if (selectionMode() === 'range') {
         <span class="n-datepicker__sr-only" [id]="rangeStartId"
-          >Range start</span
+          >{{ t.rangeStart }}</span
         >
-        <span class="n-datepicker__sr-only" [id]="rangeEndId">Range end</span>
+        <span class="n-datepicker__sr-only" [id]="rangeEndId">{{ t.rangeEnd }}</span>
         <span class="n-datepicker__sr-only" [id]="rangeInteriorId"
-          >Inside selected range</span
+          >{{ t.insideRange }}</span
         >
       }
 
@@ -108,13 +108,13 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
         "
       >
         <div class="n-datepicker__week" role="row">
-          @for (name of weekdayNames; track name; let i = $index) {
+          @for (name of weekdayNames(); track name; let i = $index) {
             <div
               class="n-datepicker__grid-label"
               role="columnheader"
               [attr.aria-label]="name"
             >
-              {{ weekdayLabels[i] }}
+              {{ weekdayLabels()[i] }}
             </div>
           }
         </div>
@@ -162,7 +162,7 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
           [disabled]="formDisabled()"
           (click)="selectToday()"
         >
-          Today
+          {{ t.today }}
         </button>
         <button
           type="button"
@@ -170,7 +170,7 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
           [disabled]="formDisabled()"
           (click)="applySelection()"
         >
-          Apply
+          {{ t.applyDate }}
         </button>
       </div>
     </div>
@@ -233,7 +233,7 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
       }
 
       .n-datepicker__nav-btn:hover {
-        background: rgba(255, 255, 255, 0.06);
+        background: rgb(var(--n-ink) / 0.06);
         color: var(--n-text-1);
       }
 
@@ -289,7 +289,7 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
       }
 
       .dp-day:hover {
-        background: rgba(255, 255, 255, 0.07);
+        background: rgb(var(--n-ink) / 0.07);
         color: var(--n-text-1);
       }
 
@@ -361,8 +361,13 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
   ],
 })
 export class NDatePicker implements ControlValueAccessor {
+  protected readonly t = injectNeuralMessages();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  private readonly locale = inject(LOCALE_ID);
+  private readonly dateFormat = new Intl.DateTimeFormat(this.locale, {
+    dateStyle: 'full',
+  });
   private readonly today = new Date();
   private readonly calendarId = `n-datepicker-${inject(APP_ID)}-${++inject(DATEPICKER_IDS).next}`;
   protected readonly labelId = `${this.calendarId}-label`;
@@ -376,6 +381,8 @@ export class NDatePicker implements ControlValueAccessor {
 
   readonly label = input('');
   readonly selectionMode = input<'single' | 'range'>('single');
+  /** First column of the calendar: 0 is Sunday and 1 is Monday. */
+  readonly firstDayOfWeek = input(0, { transform: numberAttribute });
 
   readonly value = model<any>(null);
   readonly select = output<any>();
@@ -393,30 +400,13 @@ export class NDatePicker implements ControlValueAccessor {
   readonly currentMonth = signal(this.today.getMonth());
   readonly currentYear = signal(this.today.getFullYear());
 
-  readonly weekdayLabels = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-  protected readonly weekdayNames = [
-    'Sunday',
-    'Monday',
-    'Tuesday',
-    'Wednesday',
-    'Thursday',
-    'Friday',
-    'Saturday',
-  ];
-  readonly monthNames = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
+  readonly weekdayLabels = computed(() => this.weekdays('narrow'));
+  protected readonly weekdayNames = computed(() => this.weekdays('long'));
+  readonly monthNames = Array.from({ length: 12 }, (_, month) =>
+    new Intl.DateTimeFormat(this.locale, { month: 'long' }).format(
+      new Date(2000, month, 1),
+    ),
+  );
 
   protected readonly monthLabel = computed(
     () => `${this.monthNames[this.currentMonth()]} ${this.currentYear()}`,
@@ -426,8 +416,8 @@ export class NDatePicker implements ControlValueAccessor {
     if (this.selectionMode() === 'single') {
       const date = this.validDate(selection);
       return date
-        ? `Selected date: ${this.formatDate(date)}.`
-        : 'Choose a date.';
+        ? this.t.selectedDate(this.formatDate(date))
+        : this.t.chooseDate;
     }
 
     const start = this.validDate(
@@ -435,12 +425,15 @@ export class NDatePicker implements ControlValueAccessor {
     );
     const end = this.validDate(Array.isArray(selection) ? selection[1] : null);
     if (start && end) {
-      return `Selected range: ${this.formatDate(start)} to ${this.formatDate(end)}.`;
+      return this.t.selectedRange(
+        this.formatDate(start),
+        this.formatDate(end),
+      );
     }
     if (start) {
-      return `Start date: ${this.formatDate(start)}. Choose an end date.`;
+      return this.t.selectedStart(this.formatDate(start));
     }
-    return end ? `End date: ${this.formatDate(end)}.` : 'Choose a start date.';
+    return end ? this.t.selectedEnd(this.formatDate(end)) : this.t.chooseStartDate;
   });
   protected readonly focusedDate = signal<number | null>(null);
   protected readonly weeks = computed(() => {
@@ -467,7 +460,7 @@ export class NDatePicker implements ControlValueAccessor {
   });
 
   protected formatDate(date: Date): string {
-    return dateLabel.format(date);
+    return this.dateFormat.format(date);
   }
 
   protected isToday(date: Date): boolean {
@@ -556,6 +549,19 @@ export class NDatePicker implements ControlValueAccessor {
     this.moveDayFocus(target);
   }
 
+  /** Column of a date, counted from the first day of the week. */
+  private weekdayIndex(date: Date): number {
+    return (date.getDay() - this.firstDayOfWeek() + 7) % 7;
+  }
+
+  private weekdays(weekday: 'long' | 'narrow'): string[] {
+    const format = new Intl.DateTimeFormat(this.locale, { weekday });
+    // 2 January 2000 was a Sunday.
+    return Array.from({ length: 7 }, (_, day) =>
+      format.format(new Date(2000, 0, 2 + day + this.firstDayOfWeek())),
+    );
+  }
+
   private dateForKey(event: KeyboardEvent, date: Date): Date | undefined {
     if (event.key === 'PageUp' || event.key === 'PageDown') {
       const target = new Date(date);
@@ -569,9 +575,9 @@ export class NDatePicker implements ControlValueAccessor {
     }
     let offset = dayOffsets[event.key];
     if (event.key === 'Home') {
-      offset = -date.getDay();
+      offset = -this.weekdayIndex(date);
     } else if (event.key === 'End') {
-      offset = 6 - date.getDay();
+      offset = 6 - this.weekdayIndex(date);
     }
     if (offset === undefined) {
       return;
@@ -614,7 +620,7 @@ export class NDatePicker implements ControlValueAccessor {
     const year = this.currentYear();
     const month = this.currentMonth();
 
-    const firstDayIndex = new Date(year, month, 1).getDay();
+    const firstDayIndex = this.weekdayIndex(new Date(year, month, 1));
     const totalDays = new Date(year, month + 1, 0).getDate();
     const prevMonthTotalDays = new Date(year, month, 0).getDate();
 

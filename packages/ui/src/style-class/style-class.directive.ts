@@ -136,5 +136,3 @@ export class NStyleClassDirective implements OnDestroy {
     }
   }
 }
-
-export { NStyleClassDirective as NStyleClass };

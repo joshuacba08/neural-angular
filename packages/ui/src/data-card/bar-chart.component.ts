@@ -21,9 +21,9 @@ import { Component, computed, input } from '@angular/core';
         </defs>
 
         @if (gridLines()) {
-          <line x1="0" y1="16" x2="320" y2="16" stroke="rgba(255, 255, 255, 0.04)" stroke-width="1" />
-          <line x1="0" y1="32" x2="320" y2="32" stroke="rgba(255, 255, 255, 0.04)" stroke-width="1" />
-          <line x1="0" y1="48" x2="320" y2="48" stroke="rgba(255, 255, 255, 0.04)" stroke-width="1" />
+          <line x1="0" y1="16" x2="320" y2="16" stroke="rgb(var(--n-ink) / 0.04)" stroke-width="1" />
+          <line x1="0" y1="32" x2="320" y2="32" stroke="rgb(var(--n-ink) / 0.04)" stroke-width="1" />
+          <line x1="0" y1="48" x2="320" y2="48" stroke="rgb(var(--n-ink) / 0.04)" stroke-width="1" />
         }
 
         @for (bar of computedBars(); track $index) {

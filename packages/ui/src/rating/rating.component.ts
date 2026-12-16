@@ -12,6 +12,8 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
+
 @Component({
   selector: 'n-rating',
   standalone: true,
@@ -127,12 +129,13 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
   ],
 })
 export class NRating implements ControlValueAccessor {
+  protected readonly t = injectNeuralMessages();
   readonly value = input(0, { transform: numberAttribute });
   readonly max = input(5, { transform: numberAttribute });
   readonly readonly = input(false, { transform: booleanAttribute });
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly showValue = input(false, { transform: booleanAttribute });
-  readonly ariaLabel = input('Rating');
+  readonly ariaLabel = input(this.t.rating);
   readonly valueChange = output<number>();
 
   private readonly hoverState = signal<number | null>(null);

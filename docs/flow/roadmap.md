@@ -36,14 +36,16 @@ Base arquitectónica zero-dependency y editor funcional listo para pruebas reale
 
 ---
 
-## v0.1.0 — Advanced Editing Essentials
+## v0.1.0 — Advanced Editing, Auto-Layout & Typed Ports *(Completado)*
 
-- [ ] **Undo / Redo Command Stack**: Historial transaccional con snapshots comprimidos (`Ctrl+Z` / `Ctrl+Shift+Z`) y agrupación de drags continuos en una sola acción.
-- [ ] **Copy / Paste / Duplicate Subgraphs**: Copiar subgrafos seleccionados preservando edges internos y desplazando posiciones limpiamente (`Ctrl+C`, `Ctrl+V`, `Ctrl+D`).
-- [ ] **Magnetic Helper & Alignment Guidelines**: Guías de alineación magnética nodo-a-nodo (bordes y centros) con indicadores numéricos de distancia.
-- [ ] **Edge Reconnection & Waypoints**: Arrastrar los extremos de un edge existente hacia otro handle y editar puntos intermedios (control points / waypoints) en rutas ortogonales o curvas.
-- [ ] **`<n-flow-node-resizer>`**: 8 handles de redimensionamiento con `minWidth`/`maxWidth`, `keepAspectRatio` y snap-to-grid.
-- [ ] **`<n-flow-node-toolbar>`**: Barra flotante contextual posicionada automáticamente alrededor de nodos seleccionados.
+- [x] **Undo / Redo Command Stack**: Historial transaccional (`Ctrl+Z` / `Ctrl+Shift+Z` / `Ctrl+Y`) con agrupación automática de drags/resizes y botones en `<n-flow-controls>`.
+- [x] **Copy / Paste / Duplicate Subgraphs**: Copiar/pegar/duplicar subgrafos preservando edges internos (`Ctrl+C`, `Ctrl+V`, `Ctrl+D`, `cloneSubgraph`).
+- [x] **Magnetic Helper & Alignment Guidelines**: Guías de alineación magnética nodo-a-nodo (`resolveHelperLines`) con snapping automático.
+- [x] **Edge Reconnection**: Arrastrar los extremos de un edge existente para reconectarlo magnéticamente a otro puerto.
+- [x] **`<n-flow-node-resizer>`**: 8 handles de redimensionamiento con `minWidth`/`maxWidth`, `keepAspectRatio` y `snapToGrid`.
+- [x] **`<n-flow-node-toolbar>`**: Barra flotante contextual posicionada automáticamente alrededor de nodos seleccionados.
+- [x] **Zero-Dep Layered DAG Auto-Layout**: Motor `layoutWorkflowGraph` integrado en `/core` (`LR`/`RL`/`TB`/`BT`) sin dependencias externas.
+- [x] **Typed Ports & Execution Status**: `[portType]` con validación semántica automática + estado de ejecución nativo (`idle | queued | running | success | error`).
 
 ---
 

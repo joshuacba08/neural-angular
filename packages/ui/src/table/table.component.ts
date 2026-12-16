@@ -16,6 +16,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NEmptyState } from '../empty-state/empty-state.component.js';
 import { NIcon } from '../icon/icon.component.js';
 import { toCsv } from './to-csv.js';
@@ -63,7 +64,7 @@ export class NTemplate {
               class="n-table__search-input"
               [value]="filterQuery()"
               [placeholder]="filterPlaceholder()"
-              aria-label="Filter table rows"
+              [attr.aria-label]="t.filterTableRows"
               (input)="onGlobalFilterInput(globalFilterInput.value)"
             />
           </div>
@@ -86,7 +87,7 @@ export class NTemplate {
                       <input
                         type="checkbox"
                         class="n-table__checkbox"
-                        aria-label="Select all rows"
+                        [attr.aria-label]="t.selectAllRows"
                         [checked]="allSelected()"
                         [disabled]="selectionDisabled()"
                         (change)="toggleAllRows($event)"
@@ -143,7 +144,7 @@ export class NTemplate {
                         class="n-table__expand-btn"
                         [class.is-open]="isRowExpanded(row)"
                         [attr.aria-expanded]="isRowExpanded(row)"
-                        aria-label="Toggle row details"
+                        [attr.aria-label]="t.toggleRowDetails"
                         (click)="toggleRowExpand(row, $event)"
                       >
                         <n-icon name="chevron-right" size="xs" aria-hidden="true" />
@@ -155,7 +156,7 @@ export class NTemplate {
                       <input
                         type="checkbox"
                         class="n-table__checkbox"
-                        [attr.aria-label]="'Select row ' + row[dataKey()]"
+                        [attr.aria-label]="t.selectRow(row[dataKey()])"
                         [checked]="isRowSelected(row)"
                         [disabled]="selectionDisabled()"
                         (click)="$event.stopPropagation()"
@@ -191,7 +192,7 @@ export class NTemplate {
         @if (paginator()) {
           <div class="n-table__paginator">
             <span class="n-table__paginator-info">
-              {{ first() + 1 }}–{{ lastRecordIndex() }} of {{ totalCount() }} {{ paginatorLabel() }}
+              {{ t.pageRange(first() + 1, lastRecordIndex(), totalCount()) }} {{ paginatorLabel() }}
             </span>
 
             <div class="nn-pag">
@@ -200,7 +201,7 @@ export class NTemplate {
                 class="nn-pg"
                 [disabled]="first() === 0"
                 (click)="prevPage()"
-                aria-label="Previous page"
+                [attr.aria-label]="t.previousPage"
               >
                 <n-icon name="chevron-left" size="xs" style="width: 12px; height: 12px;" />
               </button>
@@ -225,7 +226,7 @@ export class NTemplate {
                 class="nn-pg"
                 [disabled]="first() + rows() >= totalCount()"
                 (click)="nextPage()"
-                aria-label="Next page"
+                [attr.aria-label]="t.nextPage"
               >
                 <n-icon name="chevron-right" size="xs" style="width: 12px; height: 12px;" />
               </button>
@@ -235,10 +236,10 @@ export class NTemplate {
               class="n-table__paginator-select"
               [value]="rows()"
               (change)="onRowsPerPageChange($event)"
-              aria-label="Rows per page"
+              [attr.aria-label]="t.rowsPerPage"
             >
               @for (opt of rowsPerPageOptions(); track opt) {
-                <option [value]="opt">{{ opt }} / page</option>
+                <option [value]="opt">{{ t.rowsPerPageOption(opt) }}</option>
               }
             </select>
           </div>
@@ -418,7 +419,7 @@ export class NTemplate {
       }
 
       .nn-pg:hover:not(:disabled) {
-        background: rgba(255, 255, 255, 0.04);
+        background: rgb(var(--n-ink) / 0.04);
         color: var(--n-text-2, #ffffff);
         border-color: var(--n-border-2, rgba(255, 255, 255, 0.12));
       }
@@ -537,12 +538,13 @@ export class NTemplate {
   ],
 })
 export class NTable implements ControlValueAccessor {
+  protected readonly t = injectNeuralMessages();
   readonly columns = input<ReadonlyArray<NTableColumn<NTableRow>>>([]);
   readonly data = input<ReadonlyArray<NTableRow>>([]);
   readonly density = input<NTableDensity>('comfortable');
   readonly variant = input<NTableVariant>('default');
-  readonly emptyTitle = input('No data');
-  readonly emptyDescription = input('There are no records to display.');
+  readonly emptyTitle = input(this.t.emptyTable);
+  readonly emptyDescription = input(this.t.emptyTableDescription);
 
   // Sorting
   readonly sortable = input(false);
@@ -572,9 +574,9 @@ export class NTable implements ControlValueAccessor {
   readonly first = model<number>(0);
   readonly totalRecords = input<number | null>(null);
   readonly rowsPerPageOptions = input<number[]>([10, 25, 50]);
-  readonly paginatorLabel = input('items');
+  readonly paginatorLabel = input(this.t.items);
   readonly globalFilter = input(false);
-  readonly filterPlaceholder = input('Search rows...');
+  readonly filterPlaceholder = input(this.t.searchRows);
   readonly stickyHeader = input(false);
   readonly scrollHeight = input<string>('');
   readonly expandable = input(false);

@@ -1,6 +1,7 @@
 /**
- * Runs axe (WCAG 2.1 A and AA) on every story of the built Storybook and fails
- * when a story has a violation or does not render.
+ * Runs axe (WCAG 2.1 A and AA) on every story of the built Storybook in
+ * the dark and light themes, and fails when a story has a violation or does
+ * not render.
  *
  * Usage: node tools/scripts/storybook-a11y.mjs [story-id-filter]
  */
@@ -42,10 +43,15 @@ if (stories.length === 0) {
 
 const browser = await chromium.launch();
 const failures = [];
-const queue = [...stories];
+const checks = ['dark', 'light'].flatMap((theme) =>
+  stories.map((story) => ({ story, theme })),
+);
+const queue = [...checks];
 
-async function check(page, story) {
-  await page.goto(`${origin}/iframe.html?viewMode=story&id=${story.id}`);
+async function check(page, { story, theme }) {
+  await page.goto(
+    `${origin}/iframe.html?viewMode=story&id=${story.id}&globals=theme:${theme}`,
+  );
   await page.waitForFunction(() =>
     /sb-show-(main|errordisplay|nopreview)/.test(document.body.className),
   );
@@ -58,6 +64,11 @@ async function check(page, story) {
   }
   // Give overlays and lazily loaded content time to settle.
   await page.waitForTimeout(500);
+  // axe cannot measure contrast over a gradient, so use the plain canvas.
+  await page.addStyleTag({
+    content:
+      'html body.sb-show-main.sb-show-main { background: var(--n-bg-canvas) !important; }',
+  });
   await page.addScriptTag({ path: axePath });
   const violations = await page.evaluate(
     async ({ runOnly, ignored }) =>
@@ -92,15 +103,15 @@ async function work() {
     }),
   );
   const page = await context.newPage();
-  for (let story = queue.shift(); story; story = queue.shift()) {
+  for (let next = queue.shift(); next; next = queue.shift()) {
     let problems;
     try {
-      problems = await check(page, story);
+      problems = await check(page, next);
     } catch (error) {
       problems = [error.message.split('\n')[0]];
     }
     if (problems.length > 0) {
-      failures.push({ story, problems });
+      failures.push({ ...next, problems });
     }
   }
   await context.close();
@@ -109,10 +120,10 @@ async function work() {
 await Promise.all(Array.from({ length: workers }, work));
 await browser.close();
 
-for (const { story, problems } of failures.sort((a, b) =>
+for (const { story, theme, problems } of failures.sort((a, b) =>
   a.story.id.localeCompare(b.story.id),
 )) {
-  console.error(`\n${story.title} › ${story.name} (${story.id})`);
+  console.error(`\n${story.title} › ${story.name} (${story.id}, ${theme})`);
   for (const problem of problems) {
     console.error(`  - ${problem}`);
   }
@@ -120,9 +131,9 @@ for (const { story, problems } of failures.sort((a, b) =>
 
 if (failures.length > 0) {
   console.error(
-    `\nAccessibility check failed: ${failures.length} of ${stories.length} stories have problems.`,
+    `\nAccessibility check failed: ${failures.length} of ${checks.length} checks have problems.`,
   );
   process.exitCode = 1;
 } else {
-  console.log(`Accessibility check passed for ${stories.length} stories.`);
+  console.log(`Accessibility check passed for ${stories.length} stories in two themes.`);
 }

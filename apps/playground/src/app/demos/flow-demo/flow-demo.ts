@@ -1,7 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
+  inject,
   signal,
   viewChild,
 } from '@angular/core';
@@ -18,6 +20,7 @@ import {
   type NFlowEdge,
   type NFlowEdgeAnimation,
   type NFlowEdgeType,
+  type NFlowLayoutDirection,
   type NFlowNode,
   type NFlowNodeTypes,
 } from '@neural/angular-flow';
@@ -175,6 +178,7 @@ function createInitialEdges(): NFlowEdge[] {
 })
 export class FlowDemo {
   private readonly flowRef = viewChild(NFlowComponent);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly nodeTypes: NFlowNodeTypes = {
     workflow: WorkflowNodeComponent,
@@ -187,9 +191,11 @@ export class FlowDemo {
   readonly animation = signal<NFlowEdgeAnimation>('both');
   readonly bgVariant = signal<NFlowBackgroundVariant>('dots');
   readonly snapToGrid = signal(false);
+  readonly helperLines = signal(true);
+  readonly isSimulating = signal(false);
   readonly showSnapshot = signal(false);
   readonly lastEvent = signal(
-    'Arrastra desde cualquier puerto para probar la imantación magnética.',
+    'v0.1.0: selecciona un nodo para Resizer/Toolbar, arrastra para guías de alineación o reconecta un edge desde sus extremos.',
   );
 
   readonly edgeTypes: readonly NFlowEdgeType[] = [
@@ -269,6 +275,54 @@ export class FlowDemo {
     this.lastEvent.set(
       `Conectado ${connection.source} (${connection.sourceHandle ?? 'default'}) -> ${connection.target} (${connection.targetHandle ?? 'default'})`,
     );
+  }
+
+  onEdgeReconnect(event: {
+    oldEdge: NFlowEdge;
+    newConnection: NFlowConnection;
+  }): void {
+    this.lastEvent.set(
+      `Edge ${event.oldEdge.id} reconectado -> ${event.newConnection.source} a ${event.newConnection.target}`,
+    );
+  }
+
+  autoLayout(direction: NFlowLayoutDirection): void {
+    this.flowRef()?.autoLayout({ direction });
+    this.lastEvent.set(`Auto-Layout aplicado en dirección ${direction}.`);
+  }
+
+  toggleHelperLines(): void {
+    this.helperLines.update((value) => !value);
+  }
+
+  simulateRun(): void {
+    const flow = this.flowRef();
+    if (!flow || this.isSimulating()) {
+      return;
+    }
+    this.isSimulating.set(true);
+    const orderedIds = this.nodes().map((n) => n.id);
+    for (const id of orderedIds) {
+      flow.store.setNodeStatus(id, 'queued');
+    }
+    this.lastEvent.set('Ejecutando simulación del workflow paso a paso...');
+
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    orderedIds.forEach((id, idx) => {
+      const startTimer = setTimeout(() => {
+        flow.store.setNodeStatus(id, 'running');
+      }, idx * 550);
+      const doneTimer = setTimeout(() => {
+        flow.store.setNodeStatus(id, 'success');
+        if (idx === orderedIds.length - 1) {
+          this.isSimulating.set(false);
+          this.lastEvent.set('Simulación completada: todos los nodos ejecutados con éxito.');
+        }
+      }, idx * 550 + 480);
+      timers.push(startTimer, doneTimer);
+    });
+
+    this.destroyRef.onDestroy(() => timers.forEach((t) => clearTimeout(t)));
   }
 
   addAgentNode(): void {

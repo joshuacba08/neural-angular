@@ -21,7 +21,7 @@ export const flowNavGroups: FlowNavGroup[] = [
         href: '/flow',
         icon: 'sparkles',
         description: 'Interactive showcase, AI use cases, and core capabilities.',
-        badge: 'v0.0.1',
+        badge: 'v0.1.0',
         badgeTone: 'new',
       },
     ],

@@ -17,6 +17,7 @@ import { Overlay, type OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal } from '@angular/cdk/portal';
 import { Subscription } from 'rxjs';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import {
   focusMenuItem,
@@ -188,7 +189,7 @@ import {
 
       .n-context-menu__item:hover:not(:disabled),
       .n-context-menu__item:focus-visible {
-        background: rgba(255, 255, 255, 0.06);
+        background: rgb(var(--n-ink) / 0.06);
         color: var(--n-text-1);
         outline: none;
       }
@@ -224,8 +225,9 @@ import {
   ],
 })
 export class NContextMenu implements OnDestroy {
+  protected readonly t = injectNeuralMessages();
   readonly model = input<readonly NMenuItem[]>([]);
-  readonly ariaLabel = input('Context menu');
+  readonly ariaLabel = input(this.t.contextMenu);
   readonly panelClass = input<string | string[] | undefined>(undefined);
 
   readonly itemSelect = output<NMenuItem>();
@@ -366,5 +368,3 @@ export class NContextMenu implements OnDestroy {
     this.exitingOverlayRef = undefined;
   }
 }
-
-export { NContextMenu as NContextMenuComponent };

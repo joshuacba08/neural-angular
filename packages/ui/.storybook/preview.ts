@@ -9,17 +9,30 @@ import { neuralTheme } from './theme.js';
 
 const preview: Preview = {
   decorators: [
-    applicationConfig({
-      providers: [
-        provideNeuralTheme({
-          defaultTheme: 'dark',
-          storage: false,
-        }),
-        provideNeuralIcons(),
-        provideNeuralOverlay(),
-      ],
-    }),
+    (story, context) =>
+      applicationConfig({
+        providers: [
+          provideNeuralTheme({
+            defaultTheme: context.globals['theme'] === 'light' ? 'light' : 'dark',
+            storage: false,
+          }),
+          provideNeuralIcons(),
+          provideNeuralOverlay(),
+        ],
+      })(story, context),
   ],
+  initialGlobals: { theme: 'dark' },
+  globalTypes: {
+    theme: {
+      description: 'Neural theme',
+      toolbar: {
+        title: 'Theme',
+        icon: 'contrast',
+        items: ['dark', 'light'],
+        dynamicTitle: true,
+      },
+    },
+  },
   parameters: {
     viewMode: 'docs',
     backgrounds: {

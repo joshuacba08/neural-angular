@@ -5,7 +5,7 @@ import * as MotionStories from './motion.stories';
 
 # Motion & Animation Utilities
 
-`@neuralangular/angular-ui` ships a dedicated GPU-composited motion layer (`@neuralangular/angular-ui/styles/motion`, included automatically in `@neuralangular/angular-ui/styles`). All animations power the **Overlay** suite (`NDrawer`, `NDialog`, `NConfirmDialog`, `NConfirmPopup`, `NPopover`, `NTooltip`) and are exposed as composable CSS utility classes with built-in `prefers-reduced-motion: reduce` protection.
+`@neuralangular/angular-ui` ships a dedicated GPU-composited motion layer (`@neuralangular/angular-ui/styles/motion`, included automatically in `@neuralangular/angular-ui/styles`). All animations power the **Overlay** suite (`NDrawerComponent`, `NDialogComponent`, `NConfirmDialog`, `NConfirmPopup`, `NPopoverComponent`, `NTooltip`) and are exposed as composable CSS utility classes with built-in `prefers-reduced-motion: reduce` protection.
 
 <Canvas of={MotionStories.Showcase} layout="centered" sourceState="shown" />
 
@@ -14,17 +14,17 @@ import * as MotionStories from './motion.stories';
 | Class | Behavior | Typical usage |
 |---|---|---|
 | `.n-anim-fade-in` / `.n-anim-fade-out` | Smooth opacity dissolve | Backdrops, subtle reveals |
-| `.n-anim-scale-in` / `.n-anim-scale-out` | Scale `0.95 → 1` + vertical glide | `NDialog`, `NConfirmDialog`, `NDynamicDialog` |
-| `.n-anim-pop-in` / `.n-anim-pop-out` | Snappy `140–180ms` pop | `NConfirmPopup`, `NPopover`, `NTooltip` |
-| `.n-anim-slide-up` / `.n-anim-slide-down` | Subtle `±22px` vertical glide | Cards, section headers, `NAnimateOnScroll` |
+| `.n-anim-scale-in` / `.n-anim-scale-out` | Scale `0.95 → 1` + vertical glide | `NDialogComponent`, `NConfirmDialog`, `NDynamicDialog` |
+| `.n-anim-pop-in` / `.n-anim-pop-out` | Snappy `140–180ms` pop | `NConfirmPopup`, `NPopoverComponent`, `NTooltip` |
+| `.n-anim-slide-up` / `.n-anim-slide-down` | Subtle `±22px` vertical glide | Cards, section headers, `NAnimateOnScrollDirective` |
 | `.n-anim-slide-left` / `.n-anim-slide-right` | Subtle `±32px` lateral glide | Bidirectional Enter & Leave scroll reveals |
 | `.n-anim-zoom-in` / `.n-anim-zoom-out` | Symmetric `scale3d(0.86 ↔ 1)` | Staggered avatars, feature spotlights |
 | `.n-anim-flip-up` | `perspective(900px) rotateX(16deg → 0deg)` | KPI & telemetry gradient cards |
 | `.n-anim-blur-in` | `blur(8px) → sharp` + `14px` glide | Hero headline scroll reveals |
-| `.n-anim-slide-in-right` / `.n-anim-slide-out-right` | Edge slide from/to right (`100%`) | Right `NDrawer` |
-| `.n-anim-slide-in-left` / `.n-anim-slide-out-left` | Edge slide from/to left (`-100%`) | Left `NDrawer` |
-| `.n-anim-slide-in-top` / `.n-anim-slide-out-top` | Edge slide from/to top (`-100%`) | Top `NDrawer` |
-| `.n-anim-slide-in-bottom` / `.n-anim-slide-out-bottom` | Edge slide from/to bottom (`100%`) | Bottom `NDrawer` |
+| `.n-anim-slide-in-right` / `.n-anim-slide-out-right` | Edge slide from/to right (`100%`) | Right `NDrawerComponent` |
+| `.n-anim-slide-in-left` / `.n-anim-slide-out-left` | Edge slide from/to left (`-100%`) | Left `NDrawerComponent` |
+| `.n-anim-slide-in-top` / `.n-anim-slide-out-top` | Edge slide from/to top (`-100%`) | Top `NDrawerComponent` |
+| `.n-anim-slide-in-bottom` / `.n-anim-slide-out-bottom` | Edge slide from/to bottom (`100%`) | Bottom `NDrawerComponent` |
 
 ## Modifiers & Micro-Interactions
 

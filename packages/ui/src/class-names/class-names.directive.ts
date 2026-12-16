@@ -77,5 +77,3 @@ export class NClassNamesDirective {
     });
   }
 }
-
-export { NClassNamesDirective as NClassNames };

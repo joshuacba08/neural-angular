@@ -22,9 +22,9 @@ import type { NSkeletonShape } from './skeleton.types.js';
         border-radius: 6px;
         background: linear-gradient(
           90deg,
-          rgba(255, 255, 255, 0.04) 0%,
-          rgba(255, 255, 255, 0.09) 50%,
-          rgba(255, 255, 255, 0.04) 100%
+          rgb(var(--n-ink) / 0.04) 0%,
+          rgb(var(--n-ink) / 0.09) 50%,
+          rgb(var(--n-ink) / 0.04) 100%
         );
         background-size: 200% 100%;
         animation: n-skeleton-wave 1.4s ease-in-out infinite;

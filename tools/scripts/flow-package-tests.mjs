@@ -46,6 +46,10 @@ for (const symbol of [
   'getConnectedEdges',
   'getIncomers',
   'getOutgoers',
+  'resolveHelperLines',
+  'layoutWorkflowGraph',
+  'cloneSubgraph',
+  'arePortTypesCompatible',
 ]) {
   assert.equal(
     typeof core[symbol],
@@ -67,6 +71,8 @@ for (const symbol of [
   'NFlowControlsComponent',
   'NFlowMiniMapComponent',
   'NFlowPanelComponent',
+  'NFlowNodeResizerComponent',
+  'NFlowNodeToolbarComponent',
   'NFlowNodeTemplateDirective',
   'NFlowStore',
   'N_FLOW_NODE_CONTEXT',
@@ -442,7 +448,116 @@ for (const symbol of [
   assert.equal(snapshot.nodes.length, 1);
   assert.equal(typeof snapshot.viewport.zoom, 'number');
 
+  // 7. v0.1.0: Helper Lines, DAG Auto-Layout, Subgraph Clone, Typed Ports
+  assert.equal(core.arePortTypesCompatible('prompt', 'prompt'), true);
+  assert.equal(core.arePortTypesCompatible('media', 'vector'), false);
+  assert.equal(core.arePortTypesCompatible('media', 'any'), true);
+  assert.equal(core.arePortTypesCompatible(undefined, 'json'), true);
+
+  const hl = core.resolveHelperLines(
+    'drag',
+    { x: 103, y: 204 },
+    { width: 200, height: 80 },
+    [
+      { id: 'drag', position: { x: 103, y: 204 }, width: 200, height: 80, data: {} },
+      { id: 'ref', position: { x: 100, y: 400 }, width: 200, height: 80, data: {} },
+      { id: 'ref2', position: { x: 500, y: 200 }, width: 200, height: 80, data: {} },
+    ],
+    undefined,
+    undefined,
+    7,
+  );
+  assert.deepEqual(hl.snappedPosition, { x: 100, y: 200 });
+  assert.equal(hl.lines.length, 2);
+
+  // Cycle-safe layered DAG layout (LR & TB)
+  const layoutNodes = [
+    { id: 'a', position: { x: 500, y: 500 }, width: 200, height: 80, data: {} },
+    { id: 'b', position: { x: 0, y: 0 }, width: 200, height: 80, data: {} },
+    { id: 'c', position: { x: 10, y: 10 }, width: 200, height: 80, data: {} },
+  ];
+  const layoutEdges = [
+    { id: 'e1', source: 'a', target: 'b' },
+    { id: 'e2', source: 'b', target: 'c' },
+    { id: 'e3', source: 'c', target: 'a' }, // cycle should not hang
+  ];
+  const lr = core.layoutWorkflowGraph(layoutNodes, layoutEdges, undefined, { direction: 'LR' });
+  const mapLR = new Map(lr.map((n) => [n.id, n]));
+  assert.ok(mapLR.get('a').position.x < mapLR.get('b').position.x);
+  assert.ok(mapLR.get('b').position.x < mapLR.get('c').position.x);
+
+  const tb = core.layoutWorkflowGraph(layoutNodes, layoutEdges, undefined, { direction: 'TB' });
+  const mapTB = new Map(tb.map((n) => [n.id, n]));
+  assert.ok(mapTB.get('a').position.y < mapTB.get('b').position.y);
+
+  // Subgraph clone preserves internal edges & remaps IDs
+  const cloned = core.cloneSubgraph(
+    [layoutNodes[0], layoutNodes[1]],
+    layoutEdges,
+    { offset: { x: 50, y: 50 } },
+  );
+  assert.equal(cloned.nodes.length, 2);
+  assert.equal(cloned.edges.length, 1);
+  assert.equal(cloned.edges[0].source, cloned.nodes[0].id);
+  assert.equal(cloned.edges[0].target, cloned.nodes[1].id);
+
+  // 8. v0.1.0 NFlowStore: Undo/Redo, Copy/Paste/Duplicate, Resize, Status, AutoLayout, Edge Reconnect
+  store.clearHistory();
+  store.setNodes([
+    { id: 'n1', position: { x: 20, y: 20 }, width: 200, height: 80, data: { label: 'N1' } },
+    { id: 'n2', position: { x: 320, y: 20 }, width: 200, height: 80, data: { label: 'N2' } },
+    { id: 'n3', position: { x: 320, y: 180 }, width: 200, height: 80, data: { label: 'N3' } },
+  ]);
+  store.setEdges([{ id: 'e-1-2', source: 'n1', target: 'n2', sourceHandle: 'out', targetHandle: 'in' }]);
+
+  // Register typed ports
+  store.registerHandle({
+    id: 'out', nodeId: 'n1', type: 'source', position: 'right', portType: 'prompt',
+    x: 194, y: 34, width: 12, height: 12, isConnectable: true,
+  });
+  store.registerHandle({
+    id: 'in', nodeId: 'n2', type: 'target', position: 'left', portType: 'prompt',
+    x: -6, y: 34, width: 12, height: 12, isConnectable: true,
+  });
+  store.registerHandle({
+    id: 'in', nodeId: 'n3', type: 'target', position: 'left', portType: 'prompt',
+    x: -6, y: 34, width: 12, height: 12, isConnectable: true,
+  });
+
+  // Edge reconnection from n2 -> n3
+  store.startEdgeReconnect('e-1-2', 'target');
+  store.updateConnection({ x: 320, y: 220 });
+  const rewired = store.completeConnection();
+  assert.ok(rewired);
+  assert.equal(store.edges()[0].target, 'n3');
+  assert.equal(store.canUndo(), true);
+
+  // Undo restores edge to n2; Redo restores edge to n3
+  assert.equal(store.undo(), true);
+  assert.equal(store.edges()[0].target, 'n2');
+  assert.equal(store.redo(), true);
+  assert.equal(store.edges()[0].target, 'n3');
+
+  // Copy & Paste subgraph
+  store.selectNode('n1', false);
+  store.selectNode('n3', true);
+  assert.equal(store.copySelected(), 2);
+  const pasted = store.paste();
+  assert.equal(pasted.length, 2);
+  assert.equal(store.nodes().length, 5);
+  assert.equal(store.edges().length, 2); // internal edge n1->n3 cloned too!
+
+  // Resize & Status
+  store.resizeNode('n1', { x: 10, y: 15, width: 280, height: 140 });
+  assert.equal(store.nodesById().get('n1').width, 280);
+  store.setNodeStatus('n1', 'running');
+  assert.equal(store.nodesById().get('n1').status, 'running');
+
+  // Auto-layout
+  store.autoLayout({ direction: 'TB' }, false);
+  assert.ok(store.canUndo());
+
   injector.destroy();
 }
 
-console.log('Neural Flow v0.0.1 package tests passed (core math, magnetic snapping, paths, Angular DI store, SSR import).');
+console.log('Neural Flow v0.1.0 package tests passed (core math, helper lines, DAG layout, clipboard, typed ports, undo/redo, edge reconnect, Angular DI store, SSR import).');

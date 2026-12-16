@@ -13,6 +13,7 @@ import {
   viewChildren,
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { OptionTypeahead } from '../forms/option-typeahead.js';
 
 const LISTBOX_IDS = new InjectionToken('Neural listbox IDs', {
@@ -41,7 +42,7 @@ const LISTBOX_IDS = new InjectionToken('Neural listbox IDs', {
       role="listbox"
       [tabIndex]="formDisabled() || options().length === 0 ? -1 : 0"
       [attr.aria-labelledby]="label() ? labelId : null"
-      [attr.aria-label]="label() ? null : 'Options'"
+      [attr.aria-label]="label() ? null : t.options"
       [attr.aria-multiselectable]="multiple() ? 'true' : null"
       [attr.aria-disabled]="formDisabled()"
       [attr.aria-activedescendant]="activeOptionId()"
@@ -117,7 +118,7 @@ const LISTBOX_IDS = new InjectionToken('Neural listbox IDs', {
       }
 
       .nn-listbox[aria-disabled='false'] .nn-lb-item:hover {
-        background: rgba(255, 255, 255, 0.04);
+        background: rgb(var(--n-ink) / 0.04);
         color: var(--n-text-1);
       }
 
@@ -167,6 +168,7 @@ const LISTBOX_IDS = new InjectionToken('Neural listbox IDs', {
   ],
 })
 export class NListbox implements ControlValueAccessor {
+  protected readonly t = injectNeuralMessages();
   readonly label = input('');
   readonly options = input<any[]>([]);
   readonly field = input<string | undefined>(undefined);

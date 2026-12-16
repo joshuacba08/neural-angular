@@ -12,6 +12,8 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
+
 export interface NOrgChartNode {
   label: string;
   role?: string;
@@ -48,7 +50,7 @@ export interface NOrgChartNode {
             type="button"
             class="nn-org-toggle"
             [attr.aria-expanded]="isExpanded()"
-            [attr.aria-label]="(isExpanded() ? 'Collapse ' : 'Expand ') + node.label"
+            [attr.aria-label]="isExpanded() ? t.collapseItem(node.label) : t.expandItem(node.label)"
             (click)="toggleCollapse($event)"
           >
             {{ isExpanded() ? '−' : '+' + node.children!.length }}
@@ -91,6 +93,7 @@ export interface NOrgChartNode {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NOrgChartNodeComponent {
+  protected readonly t = injectNeuralMessages();
   @Input() node!: NOrgChartNode;
   @Input() collapsible = false;
   @Input() selectable = false;
@@ -126,16 +129,16 @@ export class NOrgChartNodeComponent {
 }
 
 @Component({
-  selector: 'n-org-chart, n-organization-chart',
+  selector: 'n-org-chart',
   standalone: true,
   imports: [CommonModule, NOrgChartNodeComponent],
   template: `
     <div class="n-org-shell">
       @if (zoomable()) {
         <div class="n-org-zoom-bar">
-          <button type="button" class="n-org-zoom-btn" (click)="adjustZoom(-0.1)" aria-label="Zoom out">−</button>
+          <button type="button" class="n-org-zoom-btn" (click)="adjustZoom(-0.1)" [attr.aria-label]="t.zoomOut">−</button>
           <button type="button" class="n-org-zoom-btn" (click)="zoom.set(1)">{{ Math.round(zoom() * 100) }}%</button>
-          <button type="button" class="n-org-zoom-btn" (click)="adjustZoom(0.1)" aria-label="Zoom in">+</button>
+          <button type="button" class="n-org-zoom-btn" (click)="adjustZoom(0.1)" [attr.aria-label]="t.zoomIn">+</button>
         </div>
       }
       <div
@@ -314,7 +317,7 @@ export class NOrgChartNodeComponent {
       }
 
       .n-org-zoom-btn:hover {
-        background: rgba(255, 255, 255, 0.07);
+        background: rgb(var(--n-ink) / 0.07);
         color: var(--n-text-1);
       }
 
@@ -353,6 +356,7 @@ export class NOrgChartNodeComponent {
   ],
 })
 export class NOrgChart {
+  protected readonly t = injectNeuralMessages();
   protected readonly Math = Math;
   @Input() data: NOrgChartNode[] = [];
   @Output() nodeSelect = new EventEmitter<NOrgChartNode>();
@@ -377,5 +381,3 @@ export class NOrgChart {
     this.nodeSelect.emit(node);
   }
 }
-
-export { NOrgChart as NOrganizationChart };

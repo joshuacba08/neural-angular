@@ -1,5 +1,6 @@
 import { booleanAttribute, Component, computed, input, output } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type { NIconSize } from '../icon/icon.types.js';
 import type { NVoiceOrbSize, NVoiceOrbState } from './voice-orb.types.js';
@@ -332,6 +333,7 @@ import type { NVoiceOrbSize, NVoiceOrbState } from './voice-orb.types.js';
   ],
 })
 export class NVoiceOrb {
+  protected readonly t = injectNeuralMessages();
   readonly state = input<NVoiceOrbState>('idle');
   readonly size = input<NVoiceOrbSize>('md');
   readonly label = input<string | undefined>(undefined);
@@ -358,14 +360,14 @@ export class NVoiceOrb {
       return `${label} · ${this.stateLabel()}`;
     }
 
-    return `Voice orb · ${this.stateLabel()}`;
+    return `${this.t.voiceOrb} · ${this.stateLabel()}`;
   });
 
   stateCaption(): string {
     const caption = this.stateLabel();
 
     if (this.interactive()) {
-      return `${caption} · clic para cambiar`;
+      return `${caption} · ${this.t.voiceHint}`;
     }
 
     return caption;
@@ -374,17 +376,17 @@ export class NVoiceOrb {
   stateLabel(): string {
     switch (this.state()) {
       case 'listening':
-        return 'Escuchando';
+        return this.t.voiceListening;
       case 'thinking':
-        return 'Procesando';
+        return this.t.voiceThinking;
       case 'speaking':
-        return 'Respondiendo';
+        return this.t.voiceSpeaking;
       case 'error':
-        return 'Error';
+        return this.t.voiceError;
       case 'muted':
-        return 'Silenciado';
+        return this.t.voiceMuted;
       default:
-        return 'Idle';
+        return this.t.voiceIdle;
     }
   }
 

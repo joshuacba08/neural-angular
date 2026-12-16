@@ -47,7 +47,7 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
       .nn-selbtn {
         display: flex;
-        background: rgba(0, 0, 0, 0.25);
+        background: var(--n-well-bg);
         padding: 3px;
         border-radius: 10px;
         gap: 3px;

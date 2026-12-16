@@ -184,5 +184,3 @@ export class NAnimateOnScrollDirective implements OnDestroy {
     }
   }
 }
-
-export { NAnimateOnScrollDirective as NAnimateOnScroll };

@@ -60,8 +60,8 @@ import type { NEmptyStateOrientation, NEmptyStateVariant } from './empty-state.t
       }
 
       .n-empty-state--neutral {
-        border-color: rgba(255, 255, 255, 0.07);
-        background: rgba(255, 255, 255, 0.01);
+        border-color: rgb(var(--n-ink) / 0.07);
+        background: rgb(var(--n-ink) / 0.01);
       }
 
       .n-empty-state--error {
@@ -88,12 +88,12 @@ import type { NEmptyStateOrientation, NEmptyStateVariant } from './empty-state.t
       .n-empty-state--primary .n-empty-state__icon {
         border: 1px solid rgba(66, 133, 244, 0.18);
         background: rgba(66, 133, 244, 0.1);
-        color: rgba(66, 133, 244, 0.8);
+        color: var(--n-color-primary-bright);
       }
 
       .n-empty-state--neutral .n-empty-state__icon {
         border: 1px solid var(--n-border-1);
-        background: rgba(255, 255, 255, 0.04);
+        background: rgb(var(--n-ink) / 0.04);
         color: var(--n-text-1);
       }
 

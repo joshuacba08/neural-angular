@@ -1,6 +1,6 @@
-# NInputMask
+# NInputMaskDirective
 
-`NInputMask` is a directive for simple masked text entry. Use it for predictable formats such as verification codes, phone numbers, short IDs, or date-like strings.
+`NInputMaskDirective` is a directive for simple masked text entry. Use it for predictable formats such as verification codes, phone numbers, short IDs, or date-like strings.
 
 ## Status
 

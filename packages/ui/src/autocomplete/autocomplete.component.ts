@@ -16,6 +16,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 
 const AUTOCOMPLETE_IDS = new InjectionToken('Neural autocomplete IDs', {
@@ -54,7 +55,7 @@ const AUTOCOMPLETE_IDS = new InjectionToken('Neural autocomplete IDs', {
           role="combobox"
           aria-autocomplete="list"
           [id]="inputId"
-          [attr.aria-label]="label() ? null : placeholder() || 'Search'"
+          [attr.aria-label]="label() ? null : placeholder() || t.search"
           [attr.aria-expanded]="popupVisible()"
           [attr.aria-controls]="popupVisible() ? listboxId : null"
           [attr.aria-activedescendant]="
@@ -77,7 +78,7 @@ const AUTOCOMPLETE_IDS = new InjectionToken('Neural autocomplete IDs', {
           class="nn-ac-drop"
           [id]="listboxId"
           role="listbox"
-          [attr.aria-label]="label() || placeholder() || 'Suggestions'"
+          [attr.aria-label]="label() || placeholder() || t.suggestions"
         >
           @for (item of suggestions(); track $index) {
             @let active = $index === visibleActiveIndex();
@@ -223,6 +224,7 @@ const AUTOCOMPLETE_IDS = new InjectionToken('Neural autocomplete IDs', {
   ],
 })
 export class NAutoComplete implements ControlValueAccessor {
+  protected readonly t = injectNeuralMessages();
   private readonly elementRef = inject(ElementRef);
   private readonly renderer = inject(Renderer2);
 

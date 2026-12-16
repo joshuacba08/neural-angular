@@ -27,6 +27,26 @@ export interface NFlowMagneticOrigin {
   nodeId: string;
   handleId: string | null;
   handleType: NFlowHandleType;
+  portType?: string;
+}
+
+/**
+ * Semantic port compatibility check: omitted or `'any'` ports accept any type;
+ * otherwise exact string match is required.
+ */
+export function arePortTypesCompatible(
+  sourceType?: string,
+  targetType?: string,
+): boolean {
+  if (!sourceType || !targetType) {
+    return true;
+  }
+  const a = sourceType.trim().toLowerCase();
+  const b = targetType.trim().toLowerCase();
+  if (!a || !b || a === 'any' || b === 'any') {
+    return true;
+  }
+  return a === b;
 }
 
 /**
@@ -123,14 +143,20 @@ export function findNearestMagneticHandle(
 
     const connection = normalizeConnection(origin, handle);
     const isSelf = connection.source === connection.target;
+    const portsCompatible = arePortTypesCompatible(
+      origin.portType,
+      handle.portType,
+    );
     const valid =
       (!isSelf || allowSelfConnections) &&
+      portsCompatible &&
       (isValidConnection ? isValidConnection(connection) : true);
 
     closest = {
       nodeId: handle.nodeId,
       handleId: handle.id,
       handleType: handle.type,
+      portType: handle.portType,
       position: handle.position,
       point,
       distance,

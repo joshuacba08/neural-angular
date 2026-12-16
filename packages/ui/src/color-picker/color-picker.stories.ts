@@ -42,6 +42,6 @@ export const Playground: Story = {
 export const SwatchAndHex: Story = {
   render: () => ({
     props: { accent: '4285F4' },
-    template: `<n-input-color [(value)]="accent" />`,
+    template: `<n-color-picker [(value)]="accent" />`,
   }),
 };

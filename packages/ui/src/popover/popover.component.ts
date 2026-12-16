@@ -17,6 +17,7 @@ import { Overlay, type OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal } from '@angular/cdk/portal';
 import { Subscription } from 'rxjs';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import {
   connectedPositions,
@@ -47,7 +48,7 @@ import type { NPopoverPosition } from './popover.types.js';
             <button
               type="button"
               class="n-popover__close"
-              aria-label="Close popover"
+              [attr.aria-label]="t.closePopover"
               (click)="hide()"
             >
               <n-icon name="x" size="xs" />
@@ -116,6 +117,7 @@ import type { NPopoverPosition } from './popover.types.js';
   ],
 })
 export class NPopoverComponent implements OnDestroy {
+  protected readonly t = injectNeuralMessages();
   readonly position = input<NPopoverPosition>('bottom');
   readonly dismissable = input(true, { transform: booleanAttribute });
   readonly showCloseIcon = input(false, { transform: booleanAttribute });
@@ -273,5 +275,3 @@ export class NPopoverComponent implements OnDestroy {
     return null;
   }
 }
-
-export { NPopoverComponent as NPopover };

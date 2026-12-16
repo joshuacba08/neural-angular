@@ -19,6 +19,7 @@ import { Overlay, type OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal } from '@angular/cdk/portal';
 import { Subscription } from 'rxjs';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NButton } from '../button/button.component.js';
 import type { NButtonVariant } from '../button/button.types.js';
 import { NIcon } from '../icon/icon.component.js';
@@ -177,11 +178,12 @@ let nextConfirmPopupId = 0;
   ],
 })
 export class NConfirmPopup implements OnDestroy {
+  protected readonly t = injectNeuralMessages();
   readonly key = input<string | undefined>(undefined);
   readonly position = input<NOverlayPosition>('bottom');
   readonly severity = input<NConfirmationSeverity>('warning');
-  readonly acceptLabel = input('Confirm');
-  readonly rejectLabel = input('Cancel');
+  readonly acceptLabel = input(this.t.confirm);
+  readonly rejectLabel = input(this.t.cancel);
   readonly acceptVisible = input(true, { transform: booleanAttribute });
   readonly rejectVisible = input(true, { transform: booleanAttribute });
   readonly acceptButtonVariant = input<NButtonVariant | undefined>(undefined);
@@ -217,7 +219,7 @@ export class NConfirmPopup implements OnDestroy {
 
   readonly resolvedHeader = computed(() => this.activeConfirmation()?.header ?? '');
   readonly resolvedMessage = computed(
-    () => this.activeConfirmation()?.message ?? 'Are you sure you want to proceed?',
+    () => this.activeConfirmation()?.message ?? this.t.confirmQuestion,
   );
 
   readonly resolvedIcon = computed<NIconName>(() => {
@@ -428,5 +430,3 @@ export class NConfirmPopup implements OnDestroy {
     return null;
   }
 }
-
-export { NConfirmPopup as NConfirmPopupComponent };

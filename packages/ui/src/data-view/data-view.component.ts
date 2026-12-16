@@ -1,6 +1,7 @@
 import { Component, ContentChild, computed, input, model, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import { NPaginator } from '../paginator/paginator.component.js';
 import { NGridItem, NListItem } from './data-view-item.directive.js';
@@ -29,7 +30,7 @@ export interface NDataViewSortOption {
                   class="n-dv-search__input"
                   [value]="filterQuery()"
                   [placeholder]="filterPlaceholder()"
-                  aria-label="Filter items"
+                  [attr.aria-label]="t.filterItems"
                   (input)="onFilterInput(searchInput.value)"
                 />
               </div>
@@ -38,10 +39,10 @@ export interface NDataViewSortOption {
             @if (sortOptions().length > 0) {
               <select
                 class="n-dv-sort"
-                aria-label="Sort items"
+                [attr.aria-label]="t.sortItems"
                 (change)="onSortChange($event)"
               >
-                <option value="">Sort by...</option>
+                <option value="">{{ t.sortBy }}</option>
                 @for (opt of sortOptions(); track opt.label; let idx = $index) {
                   <option [value]="idx">{{ opt.label }}</option>
                 }
@@ -50,13 +51,13 @@ export interface NDataViewSortOption {
           </div>
 
           <div class="n-dv-toolbar__right">
-            <span class="n-dv-count">{{ filteredData().length }} items</span>
-            <div class="n-dv-switcher" role="group" aria-label="Layout mode">
+            <span class="n-dv-count">{{ t.itemCount(filteredData().length) }}</span>
+            <div class="n-dv-switcher" role="group" [attr.aria-label]="t.layoutMode">
               <button
                 type="button"
                 class="n-dv-sw-btn"
                 [class.is-active]="layout() === 'grid'"
-                aria-label="Grid layout"
+                [attr.aria-label]="t.gridLayout"
                 [attr.aria-pressed]="layout() === 'grid'"
                 (click)="layout.set('grid')"
               >
@@ -66,7 +67,7 @@ export interface NDataViewSortOption {
                 type="button"
                 class="n-dv-sw-btn"
                 [class.is-active]="layout() === 'list'"
-                aria-label="List layout"
+                [attr.aria-label]="t.listLayout"
                 [attr.aria-pressed]="layout() === 'list'"
                 (click)="layout.set('list')"
               >
@@ -314,19 +315,20 @@ export interface NDataViewSortOption {
   ],
 })
 export class NDataView {
+  protected readonly t = injectNeuralMessages();
   readonly data = input<ReadonlyArray<any>>([]);
   readonly layout = model<'grid' | 'list'>('grid');
   readonly dataKey = input<string>('id');
   readonly showToolbar = input(false);
   readonly filter = input(false);
   readonly filterFields = input<string[]>([]);
-  readonly filterPlaceholder = input('Filter items...');
+  readonly filterPlaceholder = input(this.t.filterItemsPlaceholder);
   readonly sortOptions = input<NDataViewSortOption[]>([]);
   readonly paginator = input(false);
   readonly rows = model(6);
   readonly first = model(0);
   readonly loading = input(false);
-  readonly emptyMessage = input('No matching items');
+  readonly emptyMessage = input(this.t.noMatchingItems);
 
   @ContentChild(NGridItem) gridItemTemplate?: NGridItem;
   @ContentChild(NListItem) listItemTemplate?: NListItem;

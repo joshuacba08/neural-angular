@@ -19,6 +19,7 @@ import {
   transferArrayItem,
 } from '@angular/cdk/drag-drop';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 
 export interface NPickListItem<T = any> {
@@ -65,7 +66,7 @@ export interface NPickListValue<T = any> {
             class="nn-pl-filter-input"
             [value]="sourceFilter()"
             [placeholder]="sourceFilterPlaceholder"
-            aria-label="Filter source items"
+            [attr.aria-label]="t.filterSource"
             (input)="sourceFilter.set($any($event.target).value)"
           />
         </div>
@@ -106,8 +107,8 @@ export interface NPickListValue<T = any> {
         <button
           type="button"
           class="nn-pl-btn"
-          title="Move →"
-          aria-label="Move selected to target"
+          [title]="t.move + ' →'"
+          [attr.aria-label]="t.moveSelectedToTarget"
           [disabled]="formDisabled()"
           (click)="moveSelectedToTarget()"
         >
@@ -116,8 +117,8 @@ export interface NPickListValue<T = any> {
         <button
           type="button"
           class="nn-pl-btn"
-          title="Move all →"
-          aria-label="Move all to target"
+          [title]="t.moveAll + ' →'"
+          [attr.aria-label]="t.moveAllToTarget"
           [disabled]="formDisabled()"
           (click)="moveAllToTarget()"
         >
@@ -126,8 +127,8 @@ export interface NPickListValue<T = any> {
         <button
           type="button"
           class="nn-pl-btn"
-          title="← Move back"
-          aria-label="Move selected to source"
+          [title]="'← ' + t.moveBack"
+          [attr.aria-label]="t.moveSelectedToSource"
           [disabled]="formDisabled()"
           (click)="moveSelectedToSource()"
         >
@@ -136,8 +137,8 @@ export interface NPickListValue<T = any> {
         <button
           type="button"
           class="nn-pl-btn"
-          title="← Move all"
-          aria-label="Move all to source"
+          [title]="'← ' + t.moveAll"
+          [attr.aria-label]="t.moveAllToSource"
           [disabled]="formDisabled()"
           (click)="moveAllToSource()"
         >
@@ -157,7 +158,7 @@ export interface NPickListValue<T = any> {
             class="nn-pl-filter-input"
             [value]="targetFilter()"
             [placeholder]="targetFilterPlaceholder"
-            aria-label="Filter target items"
+            [attr.aria-label]="t.filterTarget"
             (input)="targetFilter.set($any($event.target).value)"
           />
         </div>
@@ -247,7 +248,7 @@ export interface NPickListValue<T = any> {
       font-size: 10px;
       padding: 1px 6px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.06);
+      background: rgb(var(--n-ink) / 0.06);
       color: var(--n-text-2);
     }
     .nn-pl-filter {
@@ -290,7 +291,7 @@ export interface NPickListValue<T = any> {
       border-bottom: none;
     }
     .nn-pl-item:hover:not(:disabled) {
-      background: rgba(255,255,255,.04);
+      background: rgb(var(--n-ink) / 0.04);
     }
     .nn-pl-item.on {
       background: rgba(66,133,244,.1);
@@ -350,6 +351,7 @@ export interface NPickListValue<T = any> {
   `],
 })
 export class NPickList<T = any> implements ControlValueAccessor {
+  protected readonly t = injectNeuralMessages();
   @Input() source: NPickListItem<T>[] = [];
   @Input() target: NPickListItem<T>[] = [];
 

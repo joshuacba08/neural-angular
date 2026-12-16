@@ -6,6 +6,7 @@ import {
   output,
 } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type { NIconName } from '../icon/icon.types.js';
 import type { NPanelVariant } from './panel.types.js';
@@ -49,7 +50,7 @@ let nextPanelId = 0;
               class="n-panel__toggle"
               [attr.aria-expanded]="!collapsed()"
               [attr.aria-controls]="contentId"
-              [attr.aria-label]="collapsed() ? 'Expand panel' : 'Collapse panel'"
+              [attr.aria-label]="collapsed() ? t.expandPanel : t.collapsePanel"
               (click)="toggle()"
             >
               <span class="n-panel__chevron" aria-hidden="true">
@@ -182,7 +183,7 @@ let nextPanelId = 0;
       .n-panel__toggle:focus-visible {
         border-color: var(--n-border-2);
         color: var(--n-text-1);
-        background: rgba(255, 255, 255, 0.04);
+        background: rgb(var(--n-ink) / 0.04);
         outline: none;
       }
 
@@ -246,6 +247,7 @@ let nextPanelId = 0;
   ],
 })
 export class NPanel {
+  protected readonly t = injectNeuralMessages();
   readonly header = input<string | undefined>(undefined);
   readonly subheader = input<string | undefined>(undefined);
   readonly icon = input<NIconName | undefined>(undefined);
@@ -266,5 +268,3 @@ export class NPanel {
     this.afterToggle.emit(next);
   }
 }
-
-export { NPanel as NPanelComponent };

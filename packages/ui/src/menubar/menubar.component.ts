@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NBadge } from '../badge/badge.component.js';
 import { NIcon } from '../icon/icon.component.js';
 import { handleMenuKeydown, menuTabStop } from '../menu/menu-keyboard.js';
@@ -185,7 +186,7 @@ import type { NMenuItem } from '../menu/menu.types.js';
 
       .n-menubar__trigger:hover:not(:disabled),
       .n-menubar__trigger--active {
-        background: rgba(255, 255, 255, 0.06);
+        background: rgb(var(--n-ink) / 0.06);
         color: var(--n-text-1);
       }
 
@@ -239,7 +240,7 @@ import type { NMenuItem } from '../menu/menu.types.js';
 
       .n-menubar__subitem:hover:not(:disabled),
       .n-menubar__subitem:focus-visible {
-        background: rgba(255, 255, 255, 0.06);
+        background: rgb(var(--n-ink) / 0.06);
         color: var(--n-text-1);
       }
 
@@ -265,9 +266,10 @@ import type { NMenuItem } from '../menu/menu.types.js';
   ],
 })
 export class NMenubar implements OnInit {
+  protected readonly t = injectNeuralMessages();
   readonly model = input<readonly NMenuItem[]>([]);
   readonly initialOpenIndex = input<number | null>(null);
-  readonly ariaLabel = input('Menubar');
+  readonly ariaLabel = input(this.t.menubar);
 
   readonly itemSelect = output<NMenuItem>();
 
@@ -322,5 +324,3 @@ export class NMenubar implements OnInit {
     this.openIndex.set(null);
   }
 }
-
-export { NMenubar as NMenubarComponent };

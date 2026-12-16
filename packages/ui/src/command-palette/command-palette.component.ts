@@ -13,6 +13,7 @@ import {
   ViewChild,
 } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import { NCommandPaletteGroup } from './command-palette-group.component.js';
 import { NCommandPaletteItem } from './command-palette-item.component.js';
@@ -60,13 +61,13 @@ const COMMAND_PALETTE_IDS = new InjectionToken('Neural command palette IDs', {
 
       <div class="n-command-palette__footer">
         <span class="n-command-palette__footer-hint">
-          <kbd class="n-command-palette__kb-sm">↑↓</kbd>navigate
+          <kbd class="n-command-palette__kb-sm">↑↓</kbd>{{ t.commandNavigate }}
         </span>
         <span class="n-command-palette__footer-hint">
-          <kbd class="n-command-palette__kb-sm">↵</kbd>select
+          <kbd class="n-command-palette__kb-sm">↵</kbd>{{ t.commandSelect }}
         </span>
         <span class="n-command-palette__footer-hint">
-          <kbd class="n-command-palette__kb-sm">esc</kbd>close
+          <kbd class="n-command-palette__kb-sm">esc</kbd>{{ t.commandClose }}
         </span>
       </div>
     </div>
@@ -124,7 +125,7 @@ const COMMAND_PALETTE_IDS = new InjectionToken('Neural command palette IDs', {
         font-size: 9.5px;
         padding: 2px 6px;
         border-radius: 5px;
-        background: rgba(255, 255, 255, 0.06);
+        background: rgb(var(--n-ink) / 0.06);
         border: 1px solid var(--n-border-2);
         color: var(--n-text-3);
         white-space: nowrap;
@@ -162,7 +163,7 @@ const COMMAND_PALETTE_IDS = new InjectionToken('Neural command palette IDs', {
         font-size: 9px;
         padding: 1px 5px;
         border-radius: 4px;
-        background: rgba(255, 255, 255, 0.06);
+        background: rgb(var(--n-ink) / 0.06);
         border: 1px solid var(--n-border-1);
         color: var(--n-text-3);
         line-height: 1;
@@ -171,9 +172,10 @@ const COMMAND_PALETTE_IDS = new InjectionToken('Neural command palette IDs', {
   ],
 })
 export class NCommandPalette implements AfterContentInit, OnDestroy {
+  protected readonly t = injectNeuralMessages();
   protected readonly listId = `n-command-palette-${inject(APP_ID)}-${++inject(COMMAND_PALETTE_IDS).next}`;
 
-  readonly placeholder = input<string>('Type a command or search...');
+  readonly placeholder = input<string>(this.t.commandPlaceholder);
 
   readonly selected = output<NCommandPaletteItemClickEvent>();
   readonly closed = output<void>();

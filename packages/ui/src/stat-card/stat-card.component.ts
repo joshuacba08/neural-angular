@@ -1,5 +1,6 @@
 import { booleanAttribute, Component, computed, input } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NSparkline } from '../data-card/sparkline.component.js';
 import { NIcon } from '../icon/icon.component.js';
 import type {
@@ -74,7 +75,7 @@ import type {
           <div
             class="n-stat-card__progress"
             role="progressbar"
-            [attr.aria-label]="label() || 'Progress'"
+            [attr.aria-label]="label() || t.progress"
             [attr.aria-valuenow]="progress()"
             aria-valuemin="0"
             aria-valuemax="100"
@@ -188,7 +189,7 @@ import type {
       }
 
       .n-stat-card--success .n-stat-card__meta {
-        color: rgba(52, 168, 83, 0.6);
+        color: var(--n-color-success);
       }
 
       .n-stat-card--mini {
@@ -366,7 +367,7 @@ import type {
         height: 4px;
         overflow: hidden;
         border-radius: 99px;
-        background: rgba(255, 255, 255, 0.05);
+        background: rgb(var(--n-ink) / 0.05);
       }
 
       .n-stat-card__progress-fill {
@@ -411,6 +412,7 @@ import type {
   ],
 })
 export class NStatCard {
+  protected readonly t = injectNeuralMessages();
   readonly label = input<string | undefined>(undefined);
   readonly value = input<string | number | undefined>(undefined);
   readonly unit = input<string | undefined>(undefined);

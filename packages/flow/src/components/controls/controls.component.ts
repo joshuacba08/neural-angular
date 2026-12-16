@@ -88,6 +88,65 @@ import { NFlowStore } from '../../store/flow.store.js';
       </button>
     }
 
+    @if (showHistory()) {
+      <span class="nf-controls__divider" aria-hidden="true"></span>
+      <button
+        type="button"
+        class="nf-controls__btn"
+        title="Undo (Ctrl+Z)"
+        aria-label="Undo"
+        [disabled]="!store.canUndo()"
+        (click)="store.undo()"
+      >
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <path
+            d="M5 4L2.5 6.5L5 9M3 6.5h6.5a3.5 3.5 0 1 1 0 7H7"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="nf-controls__btn"
+        title="Redo (Ctrl+Shift+Z)"
+        aria-label="Redo"
+        [disabled]="!store.canRedo()"
+        (click)="store.redo()"
+      >
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <path
+            d="M11 4l2.5 2.5L11 9M13 6.5H6.5a3.5 3.5 0 1 0 0 7H9"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </button>
+    }
+
+    @if (showLayout()) {
+      <button
+        type="button"
+        class="nf-controls__btn"
+        title="Auto-layout workflow"
+        aria-label="Auto-layout workflow"
+        (click)="store.autoLayout()"
+      >
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <rect x="2" y="2.5" width="4" height="3.5" rx="0.8" fill="none" stroke="currentColor" stroke-width="1.3" />
+          <rect x="10" y="2.5" width="4" height="3.5" rx="0.8" fill="none" stroke="currentColor" stroke-width="1.3" />
+          <rect x="10" y="10" width="4" height="3.5" rx="0.8" fill="none" stroke="currentColor" stroke-width="1.3" />
+          <path d="M6 4.25h4M8 4.25v7.5h2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+    }
+
     @if (showInteractive()) {
       <button
         type="button"
@@ -149,6 +208,8 @@ export class NFlowControlsComponent {
   readonly position = input<NFlowPanelPosition>('bottom-left');
   readonly showZoom = input(true, { transform: booleanAttribute });
   readonly showFitView = input(true, { transform: booleanAttribute });
+  readonly showHistory = input(true, { transform: booleanAttribute });
+  readonly showLayout = input(true, { transform: booleanAttribute });
   readonly showInteractive = input(true, { transform: booleanAttribute });
 
   protected readonly zoomPercent = computed(() =>

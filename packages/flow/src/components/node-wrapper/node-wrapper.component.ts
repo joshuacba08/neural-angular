@@ -51,10 +51,17 @@ const NO_DRAG_SELECTOR =
     '[class.nf-node--selected]': 'isSelected()',
     '[class.nf-node--dragging]': 'isDragging()',
     '[class.nf-node--draggable]': 'isDraggable()',
+    '[class.nf-node--status-queued]': 'node().status === "queued"',
+    '[class.nf-node--status-running]': 'node().status === "running"',
+    '[class.nf-node--status-success]': 'node().status === "success"',
+    '[class.nf-node--status-error]': 'node().status === "error"',
     '[class]': 'node().className ?? ""',
     '[style.transform]': 'transformStyle()',
+    '[style.width.px]': 'node().width ?? null',
+    '[style.height.px]': 'node().height ?? null',
     '[style.z-index]': 'zIndexStyle()',
     '[attr.data-node-id]': 'node().id',
+    '[attr.data-node-status]': 'node().status ?? null',
     '[attr.aria-label]': 'node().ariaLabel ?? node().id',
     '[attr.aria-selected]': 'isSelected()',
     '(pointerdown)': 'onPointerDown($event)',
@@ -240,6 +247,7 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
 
     if (!this.hasMoved) {
       this.hasMoved = true;
+      this.store.recordHistorySnapshot();
       this.store.setDraggingNodeIds(this.dragStartPositions.keys());
       this.nodeDragStart.emit({ node: this.node(), event });
     }
@@ -249,6 +257,7 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
       this.dragStartPositions,
       dxScreen / zoom,
       dyScreen / zoom,
+      this.node().id,
     );
     this.nodeDrag.emit({ node: this.node(), event });
   }
@@ -280,6 +289,7 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
     this.hasMoved = false;
     this.dragStartPositions.clear();
     this.store.setDraggingNodeIds([]);
+    this.store.clearHelperLines();
     try {
       this.elementRef.nativeElement.releasePointerCapture?.(pointerId);
     } catch {

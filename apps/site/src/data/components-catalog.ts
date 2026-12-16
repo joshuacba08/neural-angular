@@ -581,7 +581,7 @@ this.confirmationService.confirm({
     tokens: ['--n-overlay-panel-bg', '--n-overlay-panel-border', '--n-overlay-backdrop-bg', '--n-color-danger', '--n-z-modal'],
     classes: ['.n-confirm-dialog', '.n-confirm-dialog--danger', '.n-confirm-dialog__badge', '.n-confirm-dialog__footer'],
     dos: ['Use severity="danger" for irreversible actions so the accept button uses destructive contrast.', 'Keep confirmation messages concise and explicit about consequences.'],
-    donts: ['Do not use ConfirmDialog for multi-field forms—use NDialog instead.'],
+    donts: ['Do not use ConfirmDialog for multi-field forms—use NDialogComponent instead.'],
     a11yUseCases: ['Announce urgent confirmation prompts via role="alertdialog" and aria-modal="true"', 'Trap focus cleanly and dismiss via Escape or Cancel'],
     keyboard: [
       { key: 'Tab / Shift+Tab', action: 'Cycles focus strictly within the confirmation dialog.' },
@@ -639,7 +639,7 @@ this.confirmationService.confirm({
   {
     slug: 'dialog',
     name: 'Dialog',
-    symbol: 'NDialog',
+    symbol: 'NDialogComponent',
     selector: 'n-dialog',
     category: 'Overlay',
     summary: 'Declarative modal container with two-way [(visible)], header/footer slots, fullscreen maximize, and 9 positions.',
@@ -652,7 +652,7 @@ this.confirmationService.confirm({
       { label: '9 Positions', id: 'overlay-dialog--positions' },
     ],
     sourceDir: 'packages/ui/src/dialog',
-    usageCode: `import { NDialog, NButton } from '@neuralangular/angular-ui';
+    usageCode: `import { NDialogComponent, NButton } from '@neuralangular/angular-ui';
 
 <n-dialog
   [(visible)]="open"
@@ -678,7 +678,7 @@ this.confirmationService.confirm({
     tokens: ['--n-overlay-panel-bg', '--n-overlay-backdrop-bg', '--n-dialog-width-md', '--n-z-modal'],
     classes: ['.n-dialog', '.n-dialog--fullscreen', '.n-dialog__header', '.n-dialog__content', '.n-dialog__footer-slot'],
     dos: ['Use declarative <n-dialog [(visible)]> when modal state belongs directly to the parent template.'],
-    donts: ['Do not stack multiple dialogs on top of each other; prefer NDrawer or multi-step flows inside one dialog.'],
+    donts: ['Do not stack multiple dialogs on top of each other; prefer NDrawerComponent or multi-step flows inside one dialog.'],
     useCases: [
       {
         id: 'uc-dialog-focused-edit',
@@ -687,7 +687,7 @@ this.confirmationService.confirm({
         context: 'Editing a route cache policy or API key requires 3–6 form fields while preserving the underlying dashboard scroll state.',
         recommendedPattern: 'Use <n-dialog [(visible)]="open" size="md" [maximizable]="true"> with projected [nDialogFooter] Cancel + Primary actions.',
         whyItWorks: 'CDK overlay isolates focus inside the dialog via CdkTrapFocus, locks background scroll, and plays GPU-composited .n-anim-scale-in/out transitions.',
-        antiPattern: 'Using NDialog for simple binary "Are you sure?" confirmations (use NConfirmDialog) or massive 20-field workflows (use a dedicated route or NDrawer).',
+        antiPattern: 'Using NDialogComponent for simple binary "Are you sure?" confirmations (use NConfirmDialog) or massive 20-field workflows (use a dedicated route or NDrawerComponent).',
       },
     ],
     doDontPairs: [
@@ -710,7 +710,7 @@ this.confirmationService.confirm({
   {
     slug: 'drawer',
     name: 'Drawer',
-    symbol: 'NDrawer',
+    symbol: 'NDrawerComponent',
     selector: 'n-drawer',
     category: 'Overlay',
     summary: 'Edge-anchored slide-over sheets (left, right, top, bottom, full) available declaratively and via NDrawerService.',
@@ -722,7 +722,7 @@ this.confirmationService.confirm({
       { label: 'All 5 Positions', id: 'overlay-drawer--basic' },
     ],
     sourceDir: 'packages/ui/src/drawer',
-    usageCode: `import { NDrawer, NButton } from '@neuralangular/angular-ui';
+    usageCode: `import { NDrawerComponent, NButton } from '@neuralangular/angular-ui';
 
 <n-drawer
   [(visible)]="inspectorOpen"
@@ -800,7 +800,7 @@ ref.afterClosed().subscribe((choice) => { /* strongly typed result */ });`,
   {
     slug: 'popover',
     name: 'Popover',
-    symbol: 'NPopover',
+    symbol: 'NPopoverComponent',
     selector: 'n-popover / [nPopover]',
     category: 'Overlay',
     summary: 'Anchored floating panel supporting both declarative <n-popover #op> (toggle/show/hide) and [nPopover] directive triggers.',
@@ -814,7 +814,7 @@ ref.afterClosed().subscribe((choice) => { /* strongly typed result */ });`,
       { label: 'Template Ref', id: 'overlay-popover--popover-template' },
     ],
     sourceDir: 'packages/ui/src/popover',
-    usageCode: `import { NPopover, NButton } from '@neuralangular/angular-ui';
+    usageCode: `import { NPopoverComponent, NButton } from '@neuralangular/angular-ui';
 
 <n-button (click)="op.toggle($event)">Inspect Edge Node</n-button>
 <n-popover #op position="bottom" [showCloseIcon]="true">
@@ -871,7 +871,7 @@ ref.afterClosed().subscribe((choice) => { /* strongly typed result */ });`,
     tokens: ['--n-tooltip-bg', '--n-border-2', '--n-text-1'],
     classes: ['.n-tooltip', '.n-tooltip--top', '.n-tooltip--bottom', '.n-tooltip__arrow'],
     dos: ['Keep tooltip copy short (under 10 words) and supplemental rather than essential.'],
-    donts: ['Never place clickable buttons or links inside a tooltip—use NPopover instead.'],
+    donts: ['Never place clickable buttons or links inside a tooltip—use NPopoverComponent instead.'],
     a11yUseCases: ['Link host element to active tooltip via automatic aria-describedby', 'Allow dismissing hover/focus tooltips with Escape (WCAG 1.4.13)'],
     keyboard: [
       { key: 'Tab', action: 'Reveals tooltip on focus when nTooltipEvent is "both" or "focus".' },
@@ -980,7 +980,7 @@ ref.afterClosed().subscribe((choice) => { /* strongly typed result */ });`,
     ],
     comparison: [
       { component: 'NMessage', bestFor: 'Inline form validation, section hints, compact status rows', blocking: 'No (in-flow)', persistence: 'Static, closable, or timed via life' },
-      { component: 'NToast', bestFor: 'Global async operation feedback (saves, deploys, errors)', blocking: 'No (floating overlay)', persistence: 'Auto-dismiss (default 3–4s) or sticky' },
+      { component: 'NToastComponent', bestFor: 'Global async operation feedback (saves, deploys, errors)', blocking: 'No (floating overlay)', persistence: 'Auto-dismiss (default 3–4s) or sticky' },
       { component: 'NAlert', bestFor: 'Structured banners with title, description & action buttons', blocking: 'No (in-flow)', persistence: 'Persistent until resolved or closed' },
       { component: 'NConfirmDialog', bestFor: 'Irreversible or destructive user decisions', blocking: 'Yes (modal backdrop)', persistence: 'Until user clicks Accept or Cancel' },
     ],
@@ -992,7 +992,7 @@ ref.afterClosed().subscribe((choice) => { /* strongly typed result */ });`,
       'Provide concise, actionable phrasing that explains both what happened and how to fix it.',
     ],
     donts: [
-      'Do not use NMessage for transient global notifications after async saves—use NToast instead.',
+      'Do not use NMessage for transient global notifications after async saves—use NToastComponent instead.',
       'Avoid setting very short life timers (< 3000ms) on long error messages that users need time to read.',
     ],
     useCases: [
@@ -1003,7 +1003,7 @@ ref.afterClosed().subscribe((choice) => { /* strongly typed result */ });`,
         context: 'Users need immediate, field-scoped correction guidance without shifting the entire page layout or triggering floating toast clutter.',
         recommendedPattern: 'Render <n-message severity="error" variant="simple" size="small"> bound to Angular FormControl invalid && touched state.',
         whyItWorks: 'Uses role="alert" automatically for error/warn severities while keeping visual weight light enough for dense forms.',
-        antiPattern: 'Broadcasting field-level validation errors as floating NToast notifications in the top-right corner.',
+        antiPattern: 'Broadcasting field-level validation errors as floating NToastComponent notifications in the top-right corner.',
       },
     ],
     a11yUseCases: [
@@ -1020,7 +1020,7 @@ ref.afterClosed().subscribe((choice) => { /* strongly typed result */ });`,
   {
     slug: 'toast',
     name: 'Toast',
-    symbol: 'NToast',
+    symbol: 'NToastComponent',
     selector: 'n-toast',
     category: 'Messages',
     summary: 'Non-blocking floating notification stack with directional enter/exit animations across 7 viewport positions, supporting both declarative <n-toast> + NMessageService and imperative NToastService.',
@@ -1037,11 +1037,11 @@ ref.afterClosed().subscribe((choice) => { /* strongly typed result */ });`,
     ],
     sourceDir: 'packages/ui/src/toast',
     usageCode: `import { Component, inject } from '@angular/core';
-import { NButton, NMessageService, NToast } from '@neuralangular/angular-ui';
+import { NButton, NMessageService, NToastComponent } from '@neuralangular/angular-ui';
 
 @Component({
   standalone: true,
-  imports: [NButton, NToast],
+  imports: [NButton, NToastComponent],
   template: \`
     <n-toast position="top-right" />
     <n-button (click)="notify()">Deploy release</n-button>
@@ -1145,7 +1145,7 @@ toast.error('Rate limit exceeded on /api/chat.', {
       ],
     },
     comparison: [
-      { component: 'NToast', bestFor: 'Transient async feedback (saved, deployed, copied, network error)', blocking: 'No (floating overlay)', persistence: 'Auto-dismiss (3–4s) or sticky' },
+      { component: 'NToastComponent', bestFor: 'Transient async feedback (saved, deployed, copied, network error)', blocking: 'No (floating overlay)', persistence: 'Auto-dismiss (3–4s) or sticky' },
       { component: 'NMessage', bestFor: 'Inline validation or contextual page-section notes', blocking: 'No (in-flow)', persistence: 'Stays inline in layout flow' },
       { component: 'NConfirmPopup', bestFor: 'Inline yes/no confirmation anchored to a button', blocking: 'Light dismiss', persistence: 'Until accepted or dismissed' },
       { component: 'NConfirmDialog', bestFor: 'High-stakes destructive actions requiring focus trap', blocking: 'Yes (modal backdrop)', persistence: 'Until accepted or cancelled' },
@@ -1158,7 +1158,7 @@ toast.error('Rate limit exceeded on /api/chat.', {
       'Use sticky: true for critical failure messages that include recovery steps.',
     ],
     donts: [
-      'Do not put multi-paragraph forms or required decisions inside a toast—use NDialog or NConfirmDialog.',
+      'Do not put multi-paragraph forms or required decisions inside a toast—use NDialogComponent or NConfirmDialog.',
       'Avoid firing more than 3–4 simultaneous toasts; group batch results into a single summary notification.',
     ],
     a11yUseCases: [
@@ -1688,7 +1688,7 @@ toast.error('Rate limit exceeded on /api/chat.', {
     tokens: ['--n-toolbar-bg', '--n-toolbar-border', '--n-z-sticky', '--n-space-5'],
     classes: ['.n-toolbar', '.n-toolbar--compact', '.n-toolbar--bordered', '.n-toolbar--sticky', '.n-toolbar__start', '.n-toolbar__center', '.n-toolbar__end'],
     dos: ['Group creation/navigation controls in [nToolbarStart], title/status in [nToolbarCenter], and primary CTA in [nToolbarEnd].'],
-    donts: ['Avoid overcrowding toolbars with more than 4–5 primary controls; move secondary actions into NSplitButton or NPopover.'],
+    donts: ['Avoid overcrowding toolbars with more than 4–5 primary controls; move secondary actions into NSplitButton or NPopoverComponent.'],
     a11yUseCases: ['Group action controls semantically inside <header role="toolbar">', 'Stack gracefully on mobile viewports under 700px'],
     keyboard: [
       { key: 'Tab', action: 'Moves cleanly across projected buttons and controls from start to end.' },
@@ -1741,7 +1741,7 @@ items: NBreadcrumbItem[] = [
   {
     slug: 'command-menu',
     name: 'CommandMenu',
-    symbol: 'NCommandMenu',
+    symbol: 'NCommandPalette',
     selector: 'n-command-palette',
     category: 'Menu',
     summary: 'Keyboard-first command launcher (Ctrl/⌘K) with live search filtering, grouped actions, shortcut hints, and arrow-key navigation.',
@@ -1753,7 +1753,7 @@ items: NBreadcrumbItem[] = [
       { label: 'Interactive Search', id: 'components-command-palette--interactive-palette' },
     ],
     sourceDir: 'packages/ui/src/command-palette',
-    usageCode: `import { NCommandMenu, NCommandMenuGroup, NCommandMenuItem } from '@neuralangular/angular-ui';
+    usageCode: `import { NCommandPalette, NCommandPaletteGroup, NCommandPaletteItem } from '@neuralangular/angular-ui';
 
 <n-command-palette placeholder="Search routes, commands, or docs…">
   <n-command-palette-group label="Actions">
@@ -1763,12 +1763,11 @@ items: NBreadcrumbItem[] = [
 </n-command-palette>`,
     specs: [
       { prop: 'placeholder', type: 'string', defaultVal: "'Search commands…'", description: 'Input placeholder inside the search bar.' },
-      { prop: 'NCommandMenu / NCommandPalette', type: 'Component', defaultVal: '—', description: 'Aliased exports so PrimeNG-familiar NCommandMenu and NCommandPalette both work.' },
       { prop: 'itemSelect', type: 'OutputEmitterRef<NCommandPaletteItemClickEvent>', defaultVal: '—', description: 'Emitted when the user activates an item via click or Enter.' },
     ],
     tokens: ['--n-surface-2', '--n-gradient-border', '--n-text-1', '--n-text-3', '--n-color-primary-bright'],
     classes: ['.n-command-palette', '.n-command-palette__search', '.n-command-palette__list', '.n-command-palette__footer'],
-    dos: ['Pair NCommandMenu with NDialog or a global Ctrl/⌘K shortcut for power-user navigation.'],
+    dos: ['Pair NCommandPalette with NDialogComponent or a global Ctrl/⌘K shortcut for power-user navigation.'],
     donts: ['Avoid overloading results with hundreds of ungrouped actions; organize items into clear groups.'],
     a11yUseCases: ['Filter commands as you type and traverse results using ArrowUp / ArrowDown', 'Execute with Enter and dismiss with Escape'],
     keyboard: [
@@ -1776,7 +1775,7 @@ items: NBreadcrumbItem[] = [
       { key: 'Enter', action: 'Executes the highlighted command item.' },
       { key: 'Escape', action: 'Emits close / clears focus.' },
     ],
-    ariaNotes: 'Exported as both NCommandMenu and NCommandPalette for seamless ecosystem naming.',
+    ariaNotes: 'The search field is a combobox that announces the active option.',
   },
   {
     slug: 'context-menu',
@@ -2004,7 +2003,7 @@ items: NDockItem[] = [
     tokens: ['--n-bg-base', '--n-sidebar-border', '--n-sidebar-width-md', '--n-gradient-primary-secondary'],
     classes: ['.n-sidebar', '.n-sidebar--floating', '.n-sidebar--collapsed', '.n-sidebar-item--active'],
     dos: ['Organize persistent dashboard navigation into 2–4 concise NSidebarSection groups.'],
-    donts: ['Use NDrawer instead for temporary mobile or overlay navigation sheets.'],
+    donts: ['Use NDrawerComponent instead for temporary mobile or overlay navigation sheets.'],
     a11yUseCases: ['Expose <nav aria-label="Main navigation"> and aria-current="page" on active items'],
     keyboard: [
       { key: 'Tab', action: 'Traverses sidebar links and buttons sequentially.' },
@@ -2056,7 +2055,7 @@ items: NDockItem[] = [
   {
     slug: 'animate-on-scroll',
     name: 'AnimateOnScroll',
-    symbol: 'NAnimateOnScroll',
+    symbol: 'NAnimateOnScrollDirective',
     selector: '[nAnimateOnScroll]',
     category: 'Misc',
     summary: 'SSR-safe, off-main-thread IntersectionObserver directive composing GPU-accelerated enter/leave motion keyframes, custom [scrollRoot] containers, and real-time intersectionRatio telemetry.',
@@ -2075,7 +2074,7 @@ items: NDockItem[] = [
     scientificSpec: {
       heading: 'Scientific execution model & motion physics',
       summary:
-        'NAnimateOnScroll replaces scroll-event listeners (which block the main thread and trigger forced synchronous layout) with asynchronous IntersectionObserver callbacks scoped to either the document viewport or an explicit [scrollRoot] container.',
+        'NAnimateOnScrollDirective replaces scroll-event listeners (which block the main thread and trigger forced synchronous layout) with asynchronous IntersectionObserver callbacks scoped to either the document viewport or an explicit [scrollRoot] container.',
       metrics: [
         {
           label: 'Compositing Layer',
@@ -2131,7 +2130,7 @@ items: NDockItem[] = [
         ],
       },
     },
-    usageCode: `import { NAnimateOnScroll } from '@neuralangular/angular-ui';
+    usageCode: `import { NAnimateOnScrollDirective } from '@neuralangular/angular-ui';
 
 <!-- Ensure @neuralangular/angular-ui/styles (or styles/motion) is loaded -->
 <section
@@ -2307,7 +2306,7 @@ items: NDockItem[] = [
   {
     slug: 'auto-focus',
     name: 'AutoFocus',
-    symbol: 'NAutoFocus',
+    symbol: 'NAutoFocusDirective',
     selector: '[nAutoFocus]',
     category: 'Misc',
     summary: 'SSR-safe directive that focuses an input or interactive element cleanly after hydration using afterNextRender.',
@@ -2317,7 +2316,7 @@ items: NDockItem[] = [
     liveHeight: 280,
     liveStories: [{ label: 'Auto-Focused Input', id: 'misc-autofocus--basic' }],
     sourceDir: 'packages/ui/src/auto-focus',
-    usageCode: `import { NAutoFocus } from '@neuralangular/angular-ui';
+    usageCode: `import { NAutoFocusDirective } from '@neuralangular/angular-ui';
 
 <input nAutoFocus [nAutoFocusDelay]="0" placeholder="Ready to type..." />`,
     specs: [
@@ -2409,7 +2408,7 @@ items: NDockItem[] = [
   {
     slug: 'bind',
     name: 'Bind',
-    symbol: 'NBind',
+    symbol: 'NBindDirective',
     selector: '[nBind]',
     category: 'Misc',
     summary: 'Dynamic attribute, class, inline style, and DOM event binder directive powered by Angular Renderer2.',
@@ -2419,7 +2418,7 @@ items: NDockItem[] = [
     liveHeight: 300,
     liveStories: [{ label: 'Dynamic Binding', id: 'misc-bind--basic' }],
     sourceDir: 'packages/ui/src/bind',
-    usageCode: `import { NBind, type NBindValue } from '@neuralangular/angular-ui';
+    usageCode: `import { NBindDirective, type NBindValue } from '@neuralangular/angular-ui';
 
 readonly attrs: NBindValue = {
   attrs: { 'data-region': 'eu-west-1', 'aria-live': 'polite' },
@@ -2510,7 +2509,7 @@ readonly attrs: NBindValue = {
   {
     slug: 'class-names',
     name: 'ClassNames',
-    symbol: 'NClassNames',
+    symbol: 'NClassNamesDirective',
     selector: '[nClassNames]',
     category: 'Misc',
     summary: 'Conditional CSS class composer directive accepting strings, nested arrays, and boolean record maps cleanly via Renderer2.',
@@ -2520,7 +2519,7 @@ readonly attrs: NBindValue = {
     liveHeight: 300,
     liveStories: [{ label: 'Conditional Classes', id: 'misc-classnames--basic' }],
     sourceDir: 'packages/ui/src/class-names',
-    usageCode: `import { NClassNames } from '@neuralangular/angular-ui';
+    usageCode: `import { NClassNamesDirective } from '@neuralangular/angular-ui';
 
 <div
   [nClassNames]="[
@@ -2575,7 +2574,7 @@ readonly attrs: NBindValue = {
   {
     slug: 'focus-trap',
     name: 'FocusTrap',
-    symbol: 'NFocusTrap',
+    symbol: 'NFocusTrapDirective',
     selector: '[nFocusTrap]',
     category: 'Misc',
     summary: 'Keyboard focus containment directive keeping Tab / Shift+Tab cycling inside a modal region, drawer, or security prompt.',
@@ -2585,7 +2584,7 @@ readonly attrs: NBindValue = {
     liveHeight: 340,
     liveStories: [{ label: 'Interactive Trap', id: 'misc-focus-trap--basic' }],
     sourceDir: 'packages/ui/src/focus-trap',
-    usageCode: `import { NFocusTrap } from '@neuralangular/angular-ui';
+    usageCode: `import { NFocusTrapDirective } from '@neuralangular/angular-ui';
 
 <div [nFocusTrap]="trapped()" [nFocusTrapAutoFocus]="true">
   <input placeholder="First focusable field" />
@@ -2681,7 +2680,7 @@ readonly quota: NMeterItem[] = [
     tokens: ['--n-progress-bg', '--n-color-primary-bright', '--n-color-secondary', '--n-color-success', '--n-font-mono'],
     classes: ['.n-meter-group', '.n-meter-group--vertical', '.n-meter-group__track', '.n-meter-group__bar', '.n-meter-group__labels'],
     dos: ['Limit groups to 3–5 distinct categories so each bar segment and legend swatch remains immediately legible.'],
-    donts: ['Use NProgressBar instead when tracking a single linear completion percentage.'],
+    donts: ['Use NProgress instead when tracking a single linear completion percentage.'],
     a11yUseCases: ['Expose role="meter" with aria-valuemin, aria-valuemax, and computed aria-valuenow plus ordered legend labels'],
     keyboard: [{ key: '—', action: 'Read-only scalar data visualization.' }],
     ariaNotes: 'Pairs color segments with explicit text labels, icons, and monospace percentages for colorblind accessibility.',
@@ -2689,10 +2688,10 @@ readonly quota: NMeterItem[] = [
   {
     slug: 'progress',
     name: 'ProgressBar',
-    symbol: 'NProgressBar',
+    symbol: 'NProgress',
     selector: 'n-progress',
     category: 'Misc',
-    summary: 'Determinate linear bars, indeterminate waves, and segmented progress meters (exported as both NProgress and NProgressBar).',
+    summary: 'Determinate linear bars, indeterminate waves, and segmented progress meters.',
     heroTone: 'blue',
     storybookPath: sb('/docs/components-progress--docs'),
     liveHeight: 340,
@@ -2702,7 +2701,7 @@ readonly quota: NMeterItem[] = [
       { label: 'Segmented', id: 'components-progress--segmented' },
     ],
     sourceDir: 'packages/ui/src/progress',
-    usageCode: `import { NProgressBar } from '@neuralangular/angular-ui';
+    usageCode: `import { NProgress } from '@neuralangular/angular-ui';
 
 <n-progress [value]="68" label="Uploading bundle" [showValue]="true" />
 <n-progress [indeterminate]="true" variant="secondary" />`,
@@ -2717,15 +2716,15 @@ readonly quota: NMeterItem[] = [
     donts: ['Avoid spinning indicators for sub-150ms local state changes.'],
     a11yUseCases: ['Communicate current percentage via aria-valuenow, aria-valuemin, and aria-valuemax'],
     keyboard: [{ key: '—', action: 'Read-only status meter.' }],
-    ariaNotes: 'Renders role="progressbar" and respects prefers-reduced-motion. Exported as both NProgress and NProgressBar.',
+    ariaNotes: 'Renders role="progressbar" and respects prefers-reduced-motion.',
   },
   {
     slug: 'progress-spinner',
     name: 'ProgressSpinner',
-    symbol: 'NProgressSpinner',
+    symbol: 'NSpinner',
     selector: 'n-spinner',
     category: 'Misc',
-    summary: 'Animated SVG circular loading indicator supporting indeterminate spins and determinate radial rings (exported as NSpinner and NProgressSpinner).',
+    summary: 'Animated SVG circular loading indicator supporting indeterminate spins and determinate radial rings.',
     heroTone: 'violet',
     storybookPath: sb('/docs/components-spinner--docs'),
     liveHeight: 300,
@@ -2735,7 +2734,7 @@ readonly quota: NMeterItem[] = [
       { label: 'Modes', id: 'components-spinner--modes' },
     ],
     sourceDir: 'packages/ui/src/spinner',
-    usageCode: `import { NProgressSpinner } from '@neuralangular/angular-ui';
+    usageCode: `import { NSpinner } from '@neuralangular/angular-ui';
 
 <n-spinner variant="primary" size="md" />
 <n-spinner mode="determinate" [value]="74" variant="success" />`,
@@ -2756,7 +2755,7 @@ readonly quota: NMeterItem[] = [
   {
     slug: 'ripple',
     name: 'Ripple',
-    symbol: 'NRipple',
+    symbol: 'NRippleDirective',
     selector: '[nRipple]',
     category: 'Misc',
     summary: 'Tactile pointer-origin ink wave directive built with Renderer2 and CSS keyframes for cards, tiles, and custom triggers.',
@@ -2766,7 +2765,7 @@ readonly quota: NMeterItem[] = [
     liveHeight: 280,
     liveStories: [{ label: 'Interactive Surfaces', id: 'misc-ripple--basic' }],
     sourceDir: 'packages/ui/src/ripple',
-    usageCode: `import { NRipple } from '@neuralangular/angular-ui';
+    usageCode: `import { NRippleDirective } from '@neuralangular/angular-ui';
 
 <button type="button" nRipple nRippleColor="rgba(139, 92, 246, 0.36)">
   Deploy to Edge
@@ -2865,7 +2864,7 @@ readonly quota: NMeterItem[] = [
   {
     slug: 'style-class',
     name: 'StyleClass',
-    symbol: 'NStyleClass',
+    symbol: 'NStyleClassDirective',
     selector: '[nStyleClass]',
     category: 'Misc',
     summary: 'Declarative click directive toggling CSS utility classes or enter/leave animations on relative (@next, @parent) or CSS-selector targets.',
@@ -2875,7 +2874,7 @@ readonly quota: NMeterItem[] = [
     liveHeight: 320,
     liveStories: [{ label: 'Toggle & Animate', id: 'misc-styleclass--toggle-and-animate' }],
     sourceDir: 'packages/ui/src/style-class',
-    usageCode: `import { NStyleClass, NButton } from '@neuralangular/angular-ui';
+    usageCode: `import { NStyleClassDirective, NButton } from '@neuralangular/angular-ui';
 
 <n-button
   variant="primary"
@@ -2897,7 +2896,7 @@ readonly quota: NMeterItem[] = [
     tokens: ['--n-ease-decelerate', '--n-ease-accelerate'],
     classes: ['.n-hidden', '.n-anim-scale-in', '.n-anim-scale-out', '.n-hover-lift'],
     dos: ['Use for lightweight disclosure toggles, utility class switches, and micro-interactions without boilerplate signals.'],
-    donts: ['Use NDialog, NDrawer, or NPopover when focus trapping, backdrop dismissal, or overlay positioning is needed.'],
+    donts: ['Use NDialogComponent, NDrawerComponent, or NPopoverComponent when focus trapping, backdrop dismissal, or overlay positioning is needed.'],
     a11yUseCases: ['Supports Escape dismissal via [hideOnEscape]="true" and clean DOM hiding via .n-hidden'],
     keyboard: [
       { key: 'Enter / Space', action: 'Triggers click toggling when attached to a native button.' },
@@ -3151,7 +3150,7 @@ this.terminalService.commandHandler.subscribe((cmd) => {
         context: 'Operators scan dozens of deployment runs, timestamps, latency metrics, and status badges simultaneously and select batches for export.',
         recommendedPattern: 'Combine <n-table [selectable]="true"> with JetBrains Mono numeric columns, semantic <n-tag> status cells, and Reactive Forms CVA selection.',
         whyItWorks: 'Tabular monospace alignment lets human eyes compare P95 latencies vertically in milliseconds while native <table> semantics preserve screen-reader cell coordinates.',
-        antiPattern: 'Rendering multi-paragraph prose or complex nested forms directly inside narrow table cells instead of opening a detail NDrawer.',
+        antiPattern: 'Rendering multi-paragraph prose or complex nested forms directly inside narrow table cells instead of opening a detail NDrawerComponent.',
       },
     ],
     a11yUseCases: ['Navigate semantic <table> headers and cells predictably with assistive technology'],

@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import type { NInputNumberSize } from './input-number.types.js';
 
 let nextInputNumberId = 0;
@@ -46,7 +47,7 @@ let nextInputNumberId = 0;
         <button
           type="button"
           class="n-number__btn"
-          aria-label="Decrease"
+          [attr.aria-label]="t.decrease"
           [disabled]="isDisabled() || atMin()"
           (click)="step(-1)"
         >
@@ -73,7 +74,7 @@ let nextInputNumberId = 0;
         <button
           type="button"
           class="n-number__btn"
-          aria-label="Increase"
+          [attr.aria-label]="t.increase"
           [disabled]="isDisabled() || atMax()"
           (click)="step(1)"
         >
@@ -201,6 +202,7 @@ let nextInputNumberId = 0;
   ],
 })
 export class NInputNumber implements ControlValueAccessor {
+  protected readonly t = injectNeuralMessages();
   readonly inputId = `n-input-number-${++nextInputNumberId}`;
   readonly messageId = `${this.inputId}-message`;
 

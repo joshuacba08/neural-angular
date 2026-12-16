@@ -19,6 +19,7 @@ import { Overlay, type OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal, type ComponentType } from '@angular/cdk/portal';
 import { Subscription } from 'rxjs';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import {
   disposeOverlayWithAnimation,
@@ -78,7 +79,7 @@ let nextDrawerId = 0;
               <button
                 type="button"
                 class="n-drawer__close"
-                aria-label="Close drawer"
+                [attr.aria-label]="t.closeDrawer"
                 (click)="requestClose()"
               >
                 <n-icon name="x" size="sm" />
@@ -242,6 +243,7 @@ let nextDrawerId = 0;
   ],
 })
 export class NDrawerComponent implements OnDestroy {
+  protected readonly t = injectNeuralMessages();
   readonly visible = model(false);
   readonly header = input<string | undefined>(undefined);
   readonly title = input<string | undefined>(undefined);
@@ -436,5 +438,3 @@ export class NDrawerComponent implements OnDestroy {
     return strategy.right('0').top('0').bottom('0');
   }
 }
-
-export { NDrawerComponent as NDrawer };

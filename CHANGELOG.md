@@ -17,7 +17,6 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - **Angular UI:** Added `NTabPanel` to show content for the active tab.
 - **Angular UI:** Added motion utilities, also available from `@neuralangular/angular-ui/styles/motion`.
 - **Angular UI:** Added the `@neuralangular/angular-ui/styles/overlay` and `@neuralangular/angular-ui/styles/utilities` entry points for apps that import styles separately. The full stylesheet already includes both.
-- **Angular UI:** Added alias exports for existing components, including `NInputText`, `NInputPassword`, `NInputMask`, `NInputColor`, `NToggleSwitch`, `NProgressBar`, `NProgressSpinner`, `NCommandMenu`, and `NOrganizationChart`.
 
 ### Improved
 

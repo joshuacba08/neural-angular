@@ -1,5 +1,6 @@
 import { booleanAttribute, Component, computed, input, numberAttribute } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import type { NProgressIndeterminateMode, NProgressSize, NProgressVariant } from './progress.types.js';
 
 @Component({
@@ -207,7 +208,7 @@ import type { NProgressIndeterminateMode, NProgressSize, NProgressVariant } from
 
       .n-progress__track--lg {
         height: 10px;
-        background: rgba(255, 255, 255, 0.05);
+        background: rgb(var(--n-ink) / 0.05);
       }
 
       .n-progress__fill {
@@ -359,7 +360,7 @@ import type { NProgressIndeterminateMode, NProgressSize, NProgressVariant } from
       .n-progress__segment {
         flex: 1;
         border-radius: var(--n-radius-full);
-        background: rgba(255, 255, 255, 0.08);
+        background: rgb(var(--n-ink) / 0.08);
       }
 
       .n-progress__segment--gemini.n-progress__segment--filled {
@@ -445,6 +446,7 @@ import type { NProgressIndeterminateMode, NProgressSize, NProgressVariant } from
   ],
 })
 export class NProgress {
+  protected readonly t = injectNeuralMessages();
   readonly value = input(0, { transform: numberAttribute });
   readonly max = input(100, { transform: numberAttribute });
   readonly variant = input<NProgressVariant>('primary');
@@ -453,7 +455,7 @@ export class NProgress {
   readonly indeterminateMode = input<NProgressIndeterminateMode>('fill');
   readonly label = input<string | undefined>(undefined);
   /** Accessible name used when there is no visible label. */
-  readonly ariaLabel = input('Progress');
+  readonly ariaLabel = input(this.t.progress);
   readonly showValue = input(false, { transform: booleanAttribute });
   readonly hint = input<string | undefined>(undefined);
   readonly shimmer = input<boolean | undefined>(undefined);

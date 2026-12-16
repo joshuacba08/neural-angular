@@ -5,7 +5,7 @@ import * as PopoverStories from './popover.stories';
 
 # Popover
 
-**NPopover** provides an anchored floating overlay panel supporting both PrimeNG-style declarative `<n-popover #op>` (`op.toggle($event)`) and lightweight `[nPopover]` directive triggers (`click`, `hover`, `focus`).
+**NPopoverComponent** provides an anchored floating overlay panel supporting both PrimeNG-style declarative `<n-popover #op>` (`op.toggle($event)`) and lightweight `[nPopover]` directive triggers (`click`, `hover`, `focus`).
 
 <div className="n-doc-tabs">
   <input className="n-doc-tabs__input" type="radio" name="popover-doc-tabs" id="popover-doc-tab-features" value="features" aria-label="Features" defaultChecked />
@@ -29,7 +29,7 @@ import * as PopoverStories from './popover.stories';
 Project interactive Angular content into `<n-popover #op>` and open or toggle it from any trigger event via `op.toggle($event)`.
 
 ```ts
-import { NPopover, NPopoverDirective } from '@neuralangular/angular-ui';
+import { NPopoverComponent, NPopoverDirective } from '@neuralangular/angular-ui';
 ```
 
 <Canvas of={PopoverStories.Declarative} layout="centered" sourceState="shown" />

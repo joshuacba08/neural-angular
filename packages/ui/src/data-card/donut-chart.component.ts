@@ -25,7 +25,7 @@ import type { NDonutSegment } from './data-card.types.js';
         </defs>
 
         <!-- Underlay / Track -->
-        <circle cx="60" cy="60" r="44" fill="none" stroke="rgba(255, 255, 255, 0.05)" stroke-width="14" />
+        <circle cx="60" cy="60" r="44" fill="none" stroke="rgb(var(--n-ink) / 0.05)" stroke-width="14" />
 
         <!-- Segment circles -->
         @for (seg of computedSegments(); track seg.label) {
@@ -53,7 +53,7 @@ import type { NDonutSegment } from './data-card.types.js';
             font-family="'JetBrains Mono', monospace"
             font-size="14"
             font-weight="700"
-            fill="rgba(255, 255, 255, 0.88)"
+            fill="var(--n-text-1)"
           >
             {{ centerValue() }}
           </text>
@@ -65,7 +65,7 @@ import type { NDonutSegment } from './data-card.types.js';
             text-anchor="middle"
             font-family="'JetBrains Mono', monospace"
             font-size="8"
-            fill="rgba(255, 255, 255, 0.3)"
+            fill="var(--n-text-3)"
           >
             {{ centerLabel() }}
           </text>
@@ -135,8 +135,8 @@ import type { NDonutSegment } from './data-card.types.js';
       }
 
       .n-donut-chart__dot--neutral {
-        background: rgba(255, 255, 255, 0.06);
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgb(var(--n-ink) / 0.06);
+        border: 1px solid rgb(var(--n-ink) / 0.1);
       }
 
       .n-donut-chart__legend-content {
@@ -180,7 +180,7 @@ export class NDonutChart {
 
       accumulatedPercentage += percentage;
 
-      let strokeColor = 'rgba(255,255,255,0.06)';
+      let strokeColor = 'rgb(var(--n-ink) / 0.06)';
       let legendDotClass = 'n-donut-chart__dot--neutral';
       let strokeOpacity = '1.0';
 

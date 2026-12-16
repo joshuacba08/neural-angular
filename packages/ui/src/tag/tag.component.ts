@@ -107,5 +107,3 @@ export class NTag {
     this.severity() === 'warning' ? 'warn' : this.severity(),
   );
 }
-
-export { NTag as NTagComponent };

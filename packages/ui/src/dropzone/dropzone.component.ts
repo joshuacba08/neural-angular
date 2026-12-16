@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NButton } from '../button/button.component.js';
 import { NIcon } from '../icon/icon.component.js';
 import { formatFileSize, matchesAccept } from '../media/media-utils.js';
@@ -153,7 +154,7 @@ let nextDropzoneId = 0;
         padding: var(--n-space-4);
         border: 1px dashed var(--n-dropzone-border);
         border-radius: var(--n-radius-lg);
-        background: rgba(255, 255, 255, 0.015);
+        background: rgb(var(--n-ink) / 0.015);
         color: var(--n-text-1);
         text-align: center;
         cursor: pointer;
@@ -178,12 +179,12 @@ let nextDropzoneId = 0;
         min-height: 80px;
         padding: 12px 16px;
         border-width: 1.5px;
-        border-color: rgba(255, 255, 255, 0.13);
+        border-color: rgb(var(--n-ink) / 0.13);
         border-radius: 10px;
       }
 
       .n-dropzone--pattern:hover {
-        background: rgba(255, 255, 255, 0.02);
+        background: rgb(var(--n-ink) / 0.02);
       }
 
       .n-dropzone--pattern .n-dropzone__icon {
@@ -361,7 +362,7 @@ let nextDropzoneId = 0;
       }
 
       .n-dropzone--filled .n-dropzone__body p {
-        color: rgba(255, 255, 255, 0.5);
+        color: var(--n-text-2);
       }
 
       .n-dropzone--media .n-dropzone__body {
@@ -406,6 +407,7 @@ let nextDropzoneId = 0;
   ],
 })
 export class NDropzone implements ControlValueAccessor {
+  protected readonly t = injectNeuralMessages();
   readonly inputId = `n-dropzone-${++nextDropzoneId}`;
   readonly descriptionId = `${this.inputId}-description`;
 
@@ -416,11 +418,11 @@ export class NDropzone implements ControlValueAccessor {
   readonly maxSize = input<number | undefined>(undefined);
   readonly maxFiles = input<number | undefined>(undefined);
   readonly variant = input<NDropzoneVariant>('default');
-  readonly title = input('Drop files here');
+  readonly title = input(this.t.dropFiles);
   readonly description = input('');
-  readonly accentLabel = input('Browse Files');
-  readonly dragTitle = input('Drop to add video');
-  readonly browseLabel = input('Browse files');
+  readonly accentLabel = input(this.t.browseFilesAccent);
+  readonly dragTitle = input(this.t.dropToAdd);
+  readonly browseLabel = input(this.t.browseFiles);
   readonly icon = input('upload-cloud');
   readonly error = input<string | undefined>(undefined);
   readonly files = model<NDropzoneFile[]>([]);
@@ -473,10 +475,10 @@ export class NDropzone implements ControlValueAccessor {
     const selected = this.selectedFiles();
 
     if (selected.length === 1) {
-      return `${selected[0]?.name ?? 'Selected file'} · ${formatFileSize(selected[0]?.size)}`;
+      return `${selected[0]?.name ?? this.t.selectedFile} · ${formatFileSize(selected[0]?.size)}`;
     }
 
-    return `${selected.length} files selected · ${formatFileSize(selected.reduce((sum, file) => sum + file.size, 0))}`;
+    return `${this.t.filesSelected(selected.length)} · ${formatFileSize(selected.reduce((sum, file) => sum + file.size, 0))}`;
   });
   readonly resolvedTitle = computed(() => {
     if (this.state() === 'filled') {
@@ -494,10 +496,10 @@ export class NDropzone implements ControlValueAccessor {
       return this.description();
     }
 
-    return 'Drop more files or browse again to replace the current selection.';
+    return this.t.dropToReplace;
   });
   readonly resolvedBrowseLabel = computed(() =>
-    this.state() === 'filled' ? 'Replace files' : this.browseLabel(),
+    this.state() === 'filled' ? this.t.replaceFiles : this.browseLabel(),
   );
 
   writeValue(value: unknown): void {
@@ -573,7 +575,7 @@ export class NDropzone implements ControlValueAccessor {
     if (this.isDisabled()) {
       this.filesRejected.emit(
         incoming.map((file) =>
-          this.reject(file, 'disabled', 'Dropzone is disabled.'),
+          this.reject(file, 'disabled', this.t.dropzoneDisabled),
         ),
       );
       return;
@@ -589,7 +591,7 @@ export class NDropzone implements ControlValueAccessor {
           this.reject(
             file,
             'max-files',
-            `A maximum of ${maxFiles} file(s) is allowed.`,
+            this.t.tooManyFiles(maxFiles),
           ),
         ),
       );
@@ -599,14 +601,14 @@ export class NDropzone implements ControlValueAccessor {
 
         if (!matchesAccept(file, this.accept())) {
           rejected.push(
-            this.reject(file, 'invalid-type', 'File type is not accepted.'),
+            this.reject(file, 'invalid-type', this.t.fileTypeRejected),
           );
         } else if (maxSize !== undefined && file.size > maxSize) {
           rejected.push(
             this.reject(
               file,
               'max-size',
-              `File exceeds the ${formatFileSize(maxSize)} limit.`,
+              this.t.fileTooLarge(formatFileSize(maxSize)),
             ),
           );
         } else {

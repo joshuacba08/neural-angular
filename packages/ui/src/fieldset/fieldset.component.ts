@@ -189,5 +189,3 @@ export class NFieldset {
     this.afterToggle.emit(next);
   }
 }
-
-export { NFieldset as NFieldsetComponent };

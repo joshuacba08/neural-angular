@@ -1,5 +1,6 @@
 import { Component, input, output } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type { NBreadcrumbItem } from './breadcrumb.types.js';
 
@@ -8,7 +9,7 @@ import type { NBreadcrumbItem } from './breadcrumb.types.js';
   standalone: true,
   imports: [NIcon],
   template: `
-    <nav aria-label="Breadcrumb">
+    <nav [attr.aria-label]="t.breadcrumb">
       <ol class="n-breadcrumb">
         @for (item of items(); track $index; let isLast = $last) {
           <li class="n-breadcrumb__item">
@@ -178,6 +179,7 @@ import type { NBreadcrumbItem } from './breadcrumb.types.js';
   ],
 })
 export class NBreadcrumb {
+  protected readonly t = injectNeuralMessages();
   readonly items = input.required<NBreadcrumbItem[]>();
   readonly separator = input<'chevron' | 'slash' | 'dot'>('chevron');
   readonly activeGradient = input(false);

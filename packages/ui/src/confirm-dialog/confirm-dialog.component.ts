@@ -20,6 +20,7 @@ import { Overlay, type OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal } from '@angular/cdk/portal';
 import { Subscription } from 'rxjs';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NButton } from '../button/button.component.js';
 import type { NButtonVariant } from '../button/button.types.js';
 import { NIcon } from '../icon/icon.component.js';
@@ -76,7 +77,7 @@ let nextConfirmDialogId = 0;
             <button
               type="button"
               class="n-confirm-dialog__close"
-              aria-label="Close confirmation dialog"
+              [attr.aria-label]="t.closeConfirmation"
               (click)="reject('dismiss')"
             >
               <n-icon name="x" size="sm" />
@@ -234,15 +235,16 @@ let nextConfirmDialogId = 0;
   ],
 })
 export class NConfirmDialog implements OnDestroy {
+  protected readonly t = injectNeuralMessages();
   readonly visible = model(false);
   readonly key = input<string | undefined>(undefined);
-  readonly header = input('Confirm action');
+  readonly header = input(this.t.confirmAction);
   readonly message = input<string | undefined>(undefined);
   readonly icon = input<NIconName | undefined>(undefined);
   readonly severity = input<NConfirmationSeverity>('info');
   readonly position = input<NConfirmDialogPosition>('center');
-  readonly acceptLabel = input('Confirm');
-  readonly rejectLabel = input('Cancel');
+  readonly acceptLabel = input(this.t.confirm);
+  readonly rejectLabel = input(this.t.cancel);
   readonly acceptVisible = input(true, { transform: booleanAttribute });
   readonly rejectVisible = input(true, { transform: booleanAttribute });
   readonly acceptButtonVariant = input<NButtonVariant | undefined>(undefined);
@@ -500,5 +502,3 @@ export class NConfirmDialog implements OnDestroy {
     }
   }
 }
-
-export { NConfirmDialog as NConfirmDialogComponent };

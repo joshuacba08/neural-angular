@@ -16,6 +16,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type {
   NCascadeOption,
@@ -80,7 +81,7 @@ const CASCADE_SELECT_IDS = new InjectionToken('Neural cascade select IDs', {
               class="n-cascade__clear"
               role="button"
               tabindex="-1"
-              aria-label="Clear selection"
+              [attr.aria-label]="t.clearSelection"
               (click)="clear($event)"
             >
               <n-icon name="x" size="xs" aria-hidden="true" />
@@ -100,7 +101,7 @@ const CASCADE_SELECT_IDS = new InjectionToken('Neural cascade select IDs', {
           class="n-cascade__panel"
           [id]="panelId"
           role="tree"
-          [attr.aria-label]="label() || placeholder() || 'Cascading options'"
+          [attr.aria-label]="label() || placeholder() || t.cascadingOptions"
           (keydown)="onPanelKeydown($event)"
         >
           @for (level of levels(); track levelIndex; let levelIndex = $index) {
@@ -395,11 +396,12 @@ const CASCADE_SELECT_IDS = new InjectionToken('Neural cascade select IDs', {
   ],
 })
 export class NCascadeSelect<T = unknown> implements ControlValueAccessor {
+  protected readonly t = injectNeuralMessages();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly options = input<NCascadeOption<T>[]>([]);
   readonly label = input('');
-  readonly placeholder = input('Select an option');
+  readonly placeholder = input(this.t.selectOption);
   readonly size = input<'sm' | 'md' | 'lg'>('md');
   readonly disabled = input(false);
   readonly clearable = input(true);

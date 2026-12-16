@@ -1,5 +1,7 @@
 import { Component, input, numberAttribute } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
+
 const optionalNumberAttribute = (value: unknown): number | undefined => {
   if (value === null || value === undefined || value === '') {
     return undefined;
@@ -14,7 +16,7 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
     <div class="n-job-card">
       <div class="n-job-card__header">
         @if (thumbnail()) {
-          <img [src]="thumbnail()" alt="Thumbnail" class="n-job-card__thumbnail" />
+          <img [src]="thumbnail()" [alt]="t.thumbnail" class="n-job-card__thumbnail" />
         } @else {
           <div class="n-job-card__thumbnail-placeholder"></div>
         }
@@ -87,7 +89,7 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
         border-radius: 6px;
         background: linear-gradient(135deg, #0a082a, #0d1535);
         flex-shrink: 0;
-        border: 1px solid rgba(255, 255, 255, 0.06);
+        border: 1px solid rgb(var(--n-ink) / 0.06);
         object-fit: cover;
       }
 
@@ -146,9 +148,9 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
       }
 
       .n-job-card__badge--neutral {
-        background: rgba(255, 255, 255, 0.08);
+        background: rgb(var(--n-ink) / 0.08);
         color: var(--n-text-2);
-        border-color: rgba(255, 255, 255, 0.12);
+        border-color: rgb(var(--n-ink) / 0.12);
       }
 
       .n-job-card__progress-section {
@@ -174,7 +176,7 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
 
       .n-job-card__progress-track {
         height: 5px;
-        background: rgba(255, 255, 255, 0.06);
+        background: rgb(var(--n-ink) / 0.06);
         border-radius: 99px;
         overflow: hidden;
         position: relative;
@@ -199,7 +201,7 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
         background: linear-gradient(
           90deg,
           transparent 0%,
-          rgba(255, 255, 255, 0.18) 50%,
+          rgb(var(--n-ink) / 0.18) 50%,
           transparent 100%
         );
         animation: n-job-card-shimmer 1.5s ease-in-out infinite;
@@ -210,7 +212,7 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
         padding: 10px 12px;
         border: 1px solid var(--n-border-0);
         border-radius: 10px;
-        background: rgba(255, 255, 255, 0.02);
+        background: rgb(var(--n-ink) / 0.02);
       }
 
       .n-job-card__content:empty {
@@ -229,6 +231,7 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
   ],
 })
 export class NJobCard {
+  protected readonly t = injectNeuralMessages();
   readonly thumbnail = input<string | undefined>(undefined);
   readonly title = input.required<string>();
   readonly subtitle = input<string>('');

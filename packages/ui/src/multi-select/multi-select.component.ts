@@ -17,6 +17,7 @@ import {
   viewChildren,
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { OptionTypeahead } from '../forms/option-typeahead.js';
 
 const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
@@ -57,7 +58,7 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
             <button
               type="button"
               class="nn-msel-chip-close"
-              [attr.aria-label]="'Remove ' + getLabel(item)"
+              [attr.aria-label]="t.removeItem(getLabel(item))"
               [disabled]="formDisabled()"
               (click)="trigger.focus(); removeItem(item)"
             >
@@ -88,7 +89,7 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
         [id]="selectionStatusId"
         role="status"
       >
-        {{ selectedItems().length }} selected
+        {{ t.selectedCount(selectedItems().length) }}
       </span>
 
       @if (popupVisible()) {
@@ -274,7 +275,7 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
       }
 
       .nn-msel-item:hover {
-        background: rgba(255, 255, 255, 0.04);
+        background: rgb(var(--n-ink) / 0.04);
         color: var(--n-text-1);
       }
 
@@ -314,6 +315,7 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
   ],
 })
 export class NMultiSelect implements ControlValueAccessor {
+  protected readonly t = injectNeuralMessages();
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly triggerButton =
@@ -322,7 +324,7 @@ export class NMultiSelect implements ControlValueAccessor {
     viewChildren<ElementRef<HTMLButtonElement>>('optionButton');
 
   readonly label = input('');
-  readonly placeholder = input<string>('+ Add');
+  readonly placeholder = input<string>(this.t.addOption);
   readonly options = input<any[]>([]);
   readonly field = input<string | undefined>(undefined);
 
@@ -342,21 +344,21 @@ export class NMultiSelect implements ControlValueAccessor {
     () => this.isOpen() && this.options().length > 0,
   );
   protected readonly triggerText = computed(() =>
-    this.selectedItems().length ? '+ Add' : this.placeholder(),
+    this.selectedItems().length ? this.t.addOption : this.placeholder(),
   );
   protected readonly listboxName = computed(
     () =>
       this.label() ||
-      (this.placeholder() === '+ Add'
-        ? 'Options'
-        : this.placeholder() || 'Options'),
+      (this.placeholder() === this.t.addOption
+        ? this.t.options
+        : this.placeholder() || this.t.options),
   );
   protected readonly triggerName = computed(() => {
     const name = this.label() || this.placeholder();
     const text = this.triggerText();
     return name && text && name !== text
       ? `${name}, ${text}`
-      : name || text || 'Choose options';
+      : name || text || this.t.chooseOptions;
   });
 
   private readonly typeahead = new OptionTypeahead();

@@ -50,5 +50,3 @@ export class NFocusTrapDirective implements OnDestroy {
     this.trap = undefined;
   }
 }
-
-export { NFocusTrapDirective as NFocusTrap };

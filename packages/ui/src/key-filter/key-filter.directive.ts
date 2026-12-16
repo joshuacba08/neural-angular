@@ -166,5 +166,3 @@ export class NKeyFilterDirective implements Validator {
     return filter;
   }
 }
-
-export { NKeyFilterDirective as NKeyFilter };

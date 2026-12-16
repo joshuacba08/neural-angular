@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type { NPaginatorState } from './paginator.types.js';
 
@@ -31,7 +32,7 @@ import type { NPaginatorState } from './paginator.types.js';
           <button
             type="button"
             class="n-paginator__btn"
-            aria-label="First page"
+            [attr.aria-label]="t.firstPage"
             [disabled]="isFirstPage()"
             (click)="changePage(0)"
           >
@@ -42,7 +43,7 @@ import type { NPaginatorState } from './paginator.types.js';
         <button
           type="button"
           class="n-paginator__btn"
-          aria-label="Previous page"
+          [attr.aria-label]="t.previousPage"
           [disabled]="isFirstPage()"
           (click)="changePage(currentPage() - 1)"
         >
@@ -58,7 +59,7 @@ import type { NPaginatorState } from './paginator.types.js';
               class="n-paginator__btn n-paginator__page"
               [class.n-paginator__page--active]="item === currentPage()"
               [attr.aria-current]="item === currentPage() ? 'page' : null"
-              [attr.aria-label]="'Page ' + (item + 1)"
+              [attr.aria-label]="t.page(item + 1)"
               (click)="changePage(item)"
             >
               {{ item + 1 }}
@@ -69,7 +70,7 @@ import type { NPaginatorState } from './paginator.types.js';
         <button
           type="button"
           class="n-paginator__btn"
-          aria-label="Next page"
+          [attr.aria-label]="t.nextPage"
           [disabled]="isLastPage()"
           (click)="changePage(currentPage() + 1)"
         >
@@ -80,7 +81,7 @@ import type { NPaginatorState } from './paginator.types.js';
           <button
             type="button"
             class="n-paginator__btn"
-            aria-label="Last page"
+            [attr.aria-label]="t.lastPage"
             [disabled]="isLastPage()"
             (click)="changePage(pageCount() - 1)"
           >
@@ -93,11 +94,11 @@ import type { NPaginatorState } from './paginator.types.js';
         <div class="n-paginator__extras">
           @if (rowsPerPageOptions().length > 0) {
             <label class="n-paginator__rpp">
-              <span class="n-paginator__rpp-label">Rows</span>
+              <span class="n-paginator__rpp-label">{{ t.rows }}</span>
               <select
                 class="n-paginator__select"
                 [value]="rows()"
-                aria-label="Rows per page"
+                [attr.aria-label]="t.rowsPerPage"
                 (change)="onRowsChange($event)"
               >
                 @for (opt of rowsPerPageOptions(); track opt) {
@@ -109,7 +110,7 @@ import type { NPaginatorState } from './paginator.types.js';
 
           @if (showJumpToPage()) {
             <label class="n-paginator__jump">
-              <span class="n-paginator__rpp-label">Go to</span>
+              <span class="n-paginator__rpp-label">{{ t.goTo }}</span>
               <input
                 #jumpInput
                 type="number"
@@ -117,7 +118,7 @@ import type { NPaginatorState } from './paginator.types.js';
                 [min]="1"
                 [max]="Math.max(1, pageCount())"
                 [value]="jumpDraft() || currentPage() + 1"
-                aria-label="Jump to page number"
+                [attr.aria-label]="t.jumpToPage"
                 (input)="jumpDraft.set(jumpInput.value)"
                 (keydown.enter)="commitJump(jumpInput.value)"
                 (blur)="commitJump(jumpInput.value)"
@@ -191,7 +192,7 @@ import type { NPaginatorState } from './paginator.types.js';
       }
 
       .n-paginator__btn:hover:not(:disabled) {
-        background: rgba(255, 255, 255, 0.06);
+        background: rgb(var(--n-ink) / 0.06);
         color: var(--n-text-1);
         border-color: var(--n-border-1);
       }
@@ -277,6 +278,7 @@ import type { NPaginatorState } from './paginator.types.js';
   ],
 })
 export class NPaginator {
+  protected readonly t = injectNeuralMessages();
   protected readonly Math = Math;
 
   readonly totalRecords = input(0);
@@ -287,11 +289,11 @@ export class NPaginator {
   readonly showFirstLast = input(true);
   readonly showCurrentPageReport = input(true);
   readonly currentPageReportTemplate = input(
-    '{first}–{last} of {totalRecords}',
+    this.t.pageReport,
   );
   readonly showJumpToPage = input(false);
   readonly compact = input(false);
-  readonly ariaLabel = input('Pagination');
+  readonly ariaLabel = input(this.t.pagination);
 
   readonly pageChange = output<NPaginatorState>();
 

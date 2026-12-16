@@ -14,6 +14,8 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
+
 type NOtpInputLike = {
   value?: string;
   focus?: () => void;
@@ -55,7 +57,7 @@ type NOtpClipboardEventLike = {
           [value]="digits()[i]"
           [disabled]="isDisabled()"
           [placeholder]="placeholder()"
-          [attr.aria-label]="'Digit ' + (i + 1)"
+          [attr.aria-label]="t.digit(i + 1)"
           (input)="onInput(i, $event)"
           (keydown)="onKeydown(i, $event)"
           (paste)="onPaste($event)"
@@ -115,11 +117,12 @@ type NOtpClipboardEventLike = {
   ],
 })
 export class NInputOtp implements ControlValueAccessor {
+  protected readonly t = injectNeuralMessages();
   readonly length = input(6, { transform: numberAttribute });
   readonly value = input('');
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly placeholder = input('·');
-  readonly ariaLabel = input('One-time code');
+  readonly ariaLabel = input(this.t.oneTimeCode);
   readonly valueChange = output<string>();
   readonly completed = output<string>();
 

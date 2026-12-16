@@ -10,6 +10,8 @@ import {
   viewChild,
 } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
+
 @Component({
   selector: 'n-split-view',
   standalone: true,
@@ -125,7 +127,7 @@ import {
 
       .n-split-view__gutter-handle {
         border-radius: 99px;
-        background: rgba(255, 255, 255, 0.12);
+        background: rgb(var(--n-ink) / 0.12);
         pointer-events: none;
       }
 
@@ -142,12 +144,13 @@ import {
   ],
 })
 export class NSplitView implements OnInit {
+  protected readonly t = injectNeuralMessages();
   readonly direction = input<'horizontal' | 'vertical'>('horizontal');
   readonly initialSize = input(50, { transform: numberAttribute });
   readonly minSize = input(15, { transform: numberAttribute });
   readonly maxSize = input(85, { transform: numberAttribute });
 
-  readonly ariaLabel = input('Resize panels');
+  readonly ariaLabel = input(this.t.resizePanels);
 
   readonly splitSize = signal(50);
   protected readonly roundedSize = computed(() => Math.round(this.splitSize()));

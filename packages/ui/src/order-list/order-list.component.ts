@@ -18,6 +18,7 @@ import {
 } from '@angular/cdk/drag-drop';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 
 @Directive({
@@ -45,12 +46,12 @@ export class NOrderListItemTemplate {
       [class.n-order-list--disabled]="isDisabled()"
       [class.n-order-list--controls-right]="controlsPosition() === 'right'"
     >
-      <div class="n-order-list__controls" role="toolbar" aria-label="Reorder controls">
+      <div class="n-order-list__controls" role="toolbar" [attr.aria-label]="t.reorderControls">
         <button
           type="button"
           class="n-order-list__btn"
-          title="Move to top"
-          aria-label="Move selected to top"
+          [title]="t.moveToTop"
+          [attr.aria-label]="t.moveSelectedToTop"
           [disabled]="isDisabled() || !canMoveUp()"
           (click)="moveTop()"
         >
@@ -59,8 +60,8 @@ export class NOrderListItemTemplate {
         <button
           type="button"
           class="n-order-list__btn"
-          title="Move up (Alt+Up)"
-          aria-label="Move selected up"
+          [title]="t.moveUpHint"
+          [attr.aria-label]="t.moveSelectedUp"
           [disabled]="isDisabled() || !canMoveUp()"
           (click)="moveUp()"
         >
@@ -69,8 +70,8 @@ export class NOrderListItemTemplate {
         <button
           type="button"
           class="n-order-list__btn"
-          title="Move down (Alt+Down)"
-          aria-label="Move selected down"
+          [title]="t.moveDownHint"
+          [attr.aria-label]="t.moveSelectedDown"
           [disabled]="isDisabled() || !canMoveDown()"
           (click)="moveDown()"
         >
@@ -79,8 +80,8 @@ export class NOrderListItemTemplate {
         <button
           type="button"
           class="n-order-list__btn"
-          title="Move to bottom"
-          aria-label="Move selected to bottom"
+          [title]="t.moveToBottom"
+          [attr.aria-label]="t.moveSelectedToBottom"
           [disabled]="isDisabled() || !canMoveDown()"
           (click)="moveBottom()"
         >
@@ -90,8 +91,8 @@ export class NOrderListItemTemplate {
           <button
             type="button"
             class="n-order-list__btn n-order-list__btn--undo"
-            title="Undo last reorder"
-            aria-label="Undo last reorder"
+            [title]="t.undoReorder"
+            [attr.aria-label]="t.undoReorder"
             [disabled]="isDisabled()"
             (click)="undoLastMove()"
           >
@@ -118,7 +119,7 @@ export class NOrderListItemTemplate {
                   class="n-order-list__search-input"
                   [value]="filterQuery()"
                   [placeholder]="filterPlaceholder()"
-                  aria-label="Filter items"
+                  [attr.aria-label]="t.filterItems"
                   (input)="filterQuery.set(filterInput.value)"
                 />
               </div>
@@ -129,7 +130,7 @@ export class NOrderListItemTemplate {
         <div
           class="n-order-list__list"
           role="listbox"
-          [attr.aria-label]="header() || 'Orderable list'"
+          [attr.aria-label]="header() || t.orderableList"
           [attr.aria-multiselectable]="multiple() ? 'true' : null"
           cdkDropList
           [cdkDropListDisabled]="isDisabled() || !dragDrop() || filterQuery().length > 0"
@@ -168,7 +169,7 @@ export class NOrderListItemTemplate {
               }
             </div>
           } @empty {
-            <div class="n-order-list__empty">No items match filter</div>
+            <div class="n-order-list__empty">{{ t.noItemsMatchFilter }}</div>
           }
         </div>
       </div>
@@ -404,12 +405,13 @@ export class NOrderListItemTemplate {
   ],
 })
 export class NOrderList<T = any> implements ControlValueAccessor {
+  protected readonly t = injectNeuralMessages();
   readonly header = input('');
   readonly field = input<string>('label');
   readonly dataKey = input<string>('id');
   readonly dragDrop = input(true);
   readonly filter = input(false);
-  readonly filterPlaceholder = input('Filter items...');
+  readonly filterPlaceholder = input(this.t.filterItemsPlaceholder);
   readonly multiple = input(true);
   readonly showRankIndex = input(true);
   readonly showUndo = input(true);
@@ -559,7 +561,11 @@ export class NOrderList<T = any> implements ControlValueAccessor {
     moveItemInArray(next, event.previousIndex, event.currentIndex);
     this.commitOrder(
       next,
-      `Moved ${this.itemLabel(next[event.currentIndex])} to position ${event.currentIndex + 1} of ${next.length}`,
+      this.t.movedToPosition(
+        this.itemLabel(next[event.currentIndex]),
+        event.currentIndex + 1,
+        next.length,
+      ),
     );
   }
 
@@ -578,7 +584,7 @@ export class NOrderList<T = any> implements ControlValueAccessor {
       }
     }
     if (movedItem) {
-      this.commitOrder(items, `Moved ${this.itemLabel(movedItem)} to position ${movedTo} of ${items.length}`);
+      this.commitOrder(items, this.t.movedToPosition(this.itemLabel(movedItem), movedTo, items.length));
     }
   }
 
@@ -597,7 +603,7 @@ export class NOrderList<T = any> implements ControlValueAccessor {
       }
     }
     if (movedItem) {
-      this.commitOrder(items, `Moved ${this.itemLabel(movedItem)} to position ${movedTo} of ${items.length}`);
+      this.commitOrder(items, this.t.movedToPosition(this.itemLabel(movedItem), movedTo, items.length));
     }
   }
 
@@ -607,7 +613,7 @@ export class NOrderList<T = any> implements ControlValueAccessor {
     if (sel.size === 0) return;
     this.previousSnapshot.set([...items]);
     const next = [...items.filter((i) => sel.has(i)), ...items.filter((i) => !sel.has(i))];
-    this.commitOrder(next, `Moved ${sel.size} item(s) to top of list`);
+    this.commitOrder(next, this.t.movedToTop(sel.size));
   }
 
   moveBottom(): void {
@@ -616,14 +622,14 @@ export class NOrderList<T = any> implements ControlValueAccessor {
     if (sel.size === 0) return;
     this.previousSnapshot.set([...items]);
     const next = [...items.filter((i) => !sel.has(i)), ...items.filter((i) => sel.has(i))];
-    this.commitOrder(next, `Moved ${sel.size} item(s) to bottom of list`);
+    this.commitOrder(next, this.t.movedToBottom(sel.size));
   }
 
   undoLastMove(): void {
     const snap = this.previousSnapshot();
     if (!snap) return;
     this.previousSnapshot.set(null);
-    this.commitOrder(snap, 'Reverted last reorder');
+    this.commitOrder(snap, this.t.reorderReverted);
   }
 
   private commitOrder(next: T[], announcement: string): void {

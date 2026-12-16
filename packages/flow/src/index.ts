@@ -28,3 +28,8 @@ export { NFlowBackgroundComponent } from './components/background/background.com
 export { NFlowControlsComponent } from './components/controls/controls.component.js';
 export { NFlowMiniMapComponent } from './components/minimap/minimap.component.js';
 export { NFlowPanelComponent } from './components/panel/panel.component.js';
+export { NFlowNodeResizerComponent } from './components/node-resizer/node-resizer.component.js';
+export {
+  NFlowNodeToolbarComponent,
+  type NFlowToolbarAlign,
+} from './components/node-toolbar/node-toolbar.component.js';

@@ -45,5 +45,3 @@ export class NAutoFocusDirective {
     });
   }
 }
-
-export { NAutoFocusDirective as NAutoFocus };

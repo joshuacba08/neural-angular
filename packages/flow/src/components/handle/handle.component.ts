@@ -39,8 +39,9 @@ import { N_FLOW_NODE_HOST } from '../../tokens.js';
     '[attr.data-handle-id]': 'id() ?? null',
     '[attr.data-handle-type]': 'type()',
     '[attr.data-handle-position]': 'position()',
+    '[attr.data-port-type]': 'portType() ?? null',
     '[attr.aria-label]': 'ariaLabel()',
-    '[attr.title]': 'label() ?? null',
+    '[attr.title]': 'tooltipTitle()',
     'data-nf-nodrag': 'true',
     role: 'button',
     '(pointerdown)': 'onPointerDown($event)',
@@ -65,8 +66,18 @@ export class NFlowHandleComponent {
   readonly type = input.required<NFlowHandleType>();
   readonly position = input<NFlowPosition>('right');
   readonly id = input<string | null>(null);
+  readonly portType = input<string | undefined>(undefined);
   readonly isConnectable = input(true, { transform: booleanAttribute });
   readonly label = input<string | undefined>(undefined);
+
+  protected readonly tooltipTitle = computed(() => {
+    const lbl = this.label();
+    const pt = this.portType();
+    if (lbl && pt) {
+      return `${lbl} (${pt})`;
+    }
+    return lbl ?? (pt ? `port: ${pt}` : null);
+  });
 
   private activePointerId: number | null = null;
   private lastRegistration: {
@@ -127,6 +138,7 @@ export class NFlowHandleComponent {
       this.type();
       this.position();
       this.id();
+      this.portType();
       this.isConnectable();
       this.nodeHost?.layoutVersion();
 
@@ -167,6 +179,7 @@ export class NFlowHandleComponent {
       this.id() ?? null,
       this.type(),
       this.position(),
+      this.portType(),
     );
     const flowPoint = this.store.screenToFlowPosition({
       x: event.clientX,
@@ -255,6 +268,7 @@ export class NFlowHandleComponent {
       nodeId: nextNodeId,
       type: nextType,
       position: this.position(),
+      portType: this.portType(),
       x: (handleRect.left - nodeRect.left) / zoom,
       y: (handleRect.top - nodeRect.top) / zoom,
       width: handleRect.width / zoom,

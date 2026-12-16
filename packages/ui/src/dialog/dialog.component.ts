@@ -20,6 +20,7 @@ import { Overlay, type OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal, type ComponentType } from '@angular/cdk/portal';
 import { Subscription } from 'rxjs';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import {
   disposeOverlayWithAnimation,
@@ -77,7 +78,7 @@ let nextDialogId = 0;
                 <button
                   type="button"
                   class="n-dialog__action"
-                  [attr.aria-label]="maximized() ? 'Restore dialog size' : 'Maximize dialog'"
+                  [attr.aria-label]="maximized() ? t.restoreDialog : t.maximizeDialog"
                   (click)="toggleMaximize()"
                 >
                   <svg
@@ -104,7 +105,7 @@ let nextDialogId = 0;
                 <button
                   type="button"
                   class="n-dialog__close"
-                  aria-label="Close dialog"
+                  [attr.aria-label]="t.closeDialog"
                   (click)="requestClose()"
                 >
                   <n-icon name="x" size="sm" />
@@ -263,6 +264,7 @@ let nextDialogId = 0;
   ],
 })
 export class NDialogComponent implements OnDestroy {
+  protected readonly t = injectNeuralMessages();
   readonly visible = model(false);
   readonly header = input<string | undefined>(undefined);
   readonly title = input<string | undefined>(undefined);
@@ -472,5 +474,3 @@ export class NDialogComponent implements OnDestroy {
     }
   }
 }
-
-export { NDialogComponent as NDialog };

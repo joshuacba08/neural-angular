@@ -104,11 +104,11 @@ let progressRingId = 0;
       }
 
       .n-progress-ring__track {
-        stroke: rgba(255, 255, 255, 0.06);
+        stroke: rgb(var(--n-ink) / 0.06);
       }
 
       .n-progress-ring--orbital .n-progress-ring__track {
-        stroke: rgba(255, 255, 255, 0.05);
+        stroke: rgb(var(--n-ink) / 0.05);
       }
 
       .n-progress-ring__arc--success {
@@ -149,7 +149,7 @@ let progressRingId = 0;
         display: flex;
         align-items: center;
         justify-content: center;
-        color: rgba(255, 255, 255, 0.88);
+        color: rgb(var(--n-ink) / 0.88);
         font-family: var(--n-font-mono);
         font-size: 15px;
         font-weight: 700;

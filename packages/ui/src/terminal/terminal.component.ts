@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { Subscription } from 'rxjs';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NTerminalService } from './terminal.service.js';
 
 export interface NTerminalEntry {
@@ -22,7 +23,7 @@ export interface NTerminalEntry {
   selector: 'n-terminal',
   standalone: true,
   template: `
-    <div class="n-terminal" (click)="focusInput()">
+    <div class="n-terminal" data-n-theme="dark" (click)="focusInput()">
       <div class="n-terminal__bar" aria-hidden="true">
         <span class="n-terminal__dot n-terminal__dot--red"></span>
         <span class="n-terminal__dot n-terminal__dot--amber"></span>
@@ -75,7 +76,7 @@ export interface NTerminalEntry {
         overflow: hidden;
         border: 1px solid var(--n-border-2);
         border-radius: var(--n-radius-lg);
-        background: #070811;
+        background: var(--n-bg-canvas);
         color: var(--n-text-1);
         font-family: var(--n-font-mono);
         font-size: 12.5px;
@@ -173,10 +174,11 @@ export interface NTerminalEntry {
   ],
 })
 export class NTerminal implements OnInit, OnDestroy {
-  readonly welcomeMessage = input<string>('Neural Angular CLI Terminal — type "help" or "verify"');
+  protected readonly t = injectNeuralMessages();
+  readonly welcomeMessage = input<string>(this.t.terminalWelcome);
   readonly prompt = input<string>('neural@edge:~$');
   readonly title = input<string>('neural-cli');
-  readonly ariaLabel = input<string>('Terminal command input');
+  readonly ariaLabel = input<string>(this.t.terminalInput);
   readonly initialEntries = input<readonly NTerminalEntry[]>([]);
 
   readonly command = output<string>();
@@ -268,5 +270,3 @@ export class NTerminal implements OnInit, OnDestroy {
     }
   }
 }
-
-export { NTerminal as NTerminalComponent };

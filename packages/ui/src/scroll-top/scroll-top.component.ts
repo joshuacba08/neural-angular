@@ -12,6 +12,7 @@ import {
   signal,
 } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type { NIconName } from '../icon/icon.types.js';
 
@@ -83,12 +84,13 @@ export type NScrollTopTarget = 'window' | 'parent';
   ],
 })
 export class NScrollTop implements OnDestroy {
+  protected readonly t = injectNeuralMessages();
   readonly threshold = input(240, { transform: numberAttribute });
   readonly target = input<NScrollTopTarget>('window');
   readonly icon = input<NIconName>('arrow-up');
   readonly behavior = input<ScrollBehavior>('smooth');
   readonly alwaysVisible = input(false, { transform: booleanAttribute });
-  readonly ariaLabel = input('Scroll back to top');
+  readonly ariaLabel = input(this.t.scrollToTop);
 
   readonly visible = signal(false);
 
@@ -139,5 +141,3 @@ export class NScrollTop implements OnDestroy {
     this.unlisten?.();
   }
 }
-
-export { NScrollTop as NScrollTopComponent };

@@ -51,6 +51,28 @@
     <div class="flow-demo__actions">
       <n-button
         size="sm"
+        variant="primary"
+        [disabled]="isSimulating()"
+        (click)="simulateRun()"
+      >
+        <n-icon name="play" size="sm" />
+        {{ isSimulating() ? 'Running...' : 'Simulate Run' }}
+      </n-button>
+      <n-button size="sm" variant="secondary" (click)="autoLayout('LR')">
+        Layout LR
+      </n-button>
+      <n-button size="sm" variant="secondary" (click)="autoLayout('TB')">
+        Layout TB
+      </n-button>
+      <n-button
+        size="sm"
+        [variant]="helperLines() ? 'primary' : 'secondary'"
+        (click)="toggleHelperLines()"
+      >
+        Guides
+      </n-button>
+      <n-button
+        size="sm"
         [variant]="snapToGrid() ? 'primary' : 'secondary'"
         (click)="toggleSnapToGrid()"
       >
@@ -60,11 +82,8 @@
         <n-icon name="plus" size="sm" />
         Add Node
       </n-button>
-      <n-button size="sm" variant="ghost" (click)="fitView()">
-        Fit View
-      </n-button>
       <n-button size="sm" variant="ghost" (click)="toggleSnapshot()">
-        {{ showSnapshot() ? 'Ocultar JSON' : 'Ver JSON' }}
+        {{ showSnapshot() ? 'Ocultar JSON' : 'JSON' }}
       </n-button>
       <n-button size="sm" variant="ghost" (click)="resetFlow()">
         Reset
@@ -82,9 +101,12 @@
       [connectionRadius]="42"
       [snapToGrid]="snapToGrid()"
       [snapGrid]="[16, 16]"
+      [helperLines]="helperLines()"
+      [reconnectableEdges]="true"
       [fitViewOnInit]="true"
       [isValidConnection]="validateConnection"
       (connect)="onConnect($event)"
+      (edgeReconnect)="onEdgeReconnect($event)"
     >
       <n-flow-background [variant]="bgVariant()" [gap]="22" [size]="1.4" />
       <n-flow-controls position="bottom-left" />
@@ -94,7 +116,7 @@
       />
       <n-flow-panel position="top-left">
         <div class="flow-demo__hud">
-          <n-badge variant="primary">v0.0.1</n-badge>
+          <n-badge variant="primary">v0.1.0</n-badge>
           <span>{{ nodes().length }} nodos · {{ edges().length }} edges</span>
           @if (selectedCount() > 0) {
             <n-badge variant="secondary">{{ selectedCount() }} seleccionados</n-badge>
@@ -103,7 +125,7 @@
       </n-flow-panel>
       <n-flow-panel position="top-right">
         <div class="flow-demo__hint">
-          <span>Scroll: Zoom · Drag: Pan · Shift+Drag: Selección · Del: Borrar</span>
+          <span>Ctrl+Z/Y: Undo/Redo · Ctrl+C/V/D: Copy/Dup · Shift+Drag: Box · Del: Borrar</span>
         </div>
       </n-flow-panel>
     </n-flow>

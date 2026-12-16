@@ -2,9 +2,59 @@
 [data-n-theme="light"] {
   color-scheme: light;
 
-  /*
-   * Light theme is intentionally minimal for now.
-   * The imported design system is dark-only.
-   * A complete light palette will be designed later.
-   */
+  /* Accents are darker than in the dark theme so they stay readable as text. */
+  --n-color-primary: #1a5fd0;
+  --n-color-primary-bright: #1a56c4;
+  --n-color-primary-light: #174ea6;
+  --n-color-primary-deep: #123f86;
+  --n-color-secondary: #6741d9;
+  --n-color-secondary-bright: #5b3fcc;
+  --n-color-secondary-deep: #4a2fb0;
+  --n-color-tertiary: #a21caf;
+  --n-color-tertiary-bright: #a21caf;
+  --n-color-tertiary-deep: #86198f;
+  --n-color-success: #137333;
+  --n-color-warning: #8a5300;
+  --n-color-danger: #b3201c;
+  --n-color-info: #1a5fd0;
+
+  --n-bg-canvas: #f4f5fa;
+  --n-bg-base: #f8f9fc;
+  --n-surface-1: #ffffff;
+  --n-surface-2: #ffffff;
+  --n-surface-3: #f3f4f9;
+  --n-surface-4: #e9ebf3;
+  --n-overlay: rgba(244, 245, 250, 0.9);
+  --n-overlay-backdrop-bg: rgba(15, 18, 36, 0.42);
+
+  --n-ink: 15 18 36;
+  --n-text-1: rgb(var(--n-ink) / 0.92);
+  --n-text-2: rgb(var(--n-ink) / 0.74);
+  --n-text-3: rgb(var(--n-ink) / 0.64);
+  --n-text-4: rgb(var(--n-ink) / 0.3);
+
+  --n-well-bg: rgb(var(--n-ink) / 0.06);
+
+  --n-border-0: rgb(var(--n-ink) / 0.06);
+  --n-border-1: rgb(var(--n-ink) / 0.11);
+  --n-border-2: rgb(var(--n-ink) / 0.18);
+  --n-border-3: rgb(var(--n-ink) / 0.28);
+
+  /* These surfaces darken slightly in the dark theme; keep them clean here. */
+  --n-overlay-panel-bg: var(--n-surface-2);
+  --n-toast-bg: var(--n-surface-2);
+  --n-tooltip-bg: var(--n-surface-2);
+  --n-popover-bg: var(--n-surface-2);
+  --n-media-preview-bg: var(--n-surface-3);
+  --n-ai-surface-bg: var(--n-surface-2);
+  --n-prompt-bg: var(--n-surface-2);
+  --n-chat-assistant-bg: var(--n-surface-1);
+  --n-chat-system-bg: var(--n-surface-3);
+  --n-pipeline-step-bg: var(--n-surface-2);
+
+  --n-elevation-1: 0 1px 3px rgba(15, 18, 36, 0.12);
+  --n-elevation-2: 0 4px 12px rgba(15, 18, 36, 0.1), 0 1px 3px rgba(15, 18, 36, 0.08);
+  --n-elevation-3: 0 8px 24px rgba(15, 18, 36, 0.12), 0 3px 8px rgba(15, 18, 36, 0.08);
+  --n-elevation-4: 0 16px 40px rgba(15, 18, 36, 0.14), 0 6px 16px rgba(15, 18, 36, 0.08);
+  --n-elevation-5: 0 28px 60px rgba(15, 18, 36, 0.18), 0 12px 28px rgba(15, 18, 36, 0.1);
 }

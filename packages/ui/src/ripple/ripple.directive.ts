@@ -63,5 +63,3 @@ export class NRippleDirective implements OnDestroy {
     this.cleanupSubs.unsubscribe();
   }
 }
-
-export { NRippleDirective as NRipple };

@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NBadge } from '../badge/badge.component.js';
 import { NIcon } from '../icon/icon.component.js';
 import { handleMenuKeydown, menuTabStop } from '../menu/menu-keyboard.js';
@@ -205,7 +206,7 @@ import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
 
       .n-mega-menu__trigger:hover:not(:disabled),
       .n-mega-menu__trigger--open {
-        background: rgba(255, 255, 255, 0.055);
+        background: rgb(var(--n-ink) / 0.055);
         color: var(--n-text-1);
       }
 
@@ -280,17 +281,18 @@ import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
 
       .n-mega-menu__link:hover:not(:disabled),
       .n-mega-menu__link:focus-visible {
-        background: rgba(255, 255, 255, 0.055);
+        background: rgb(var(--n-ink) / 0.055);
         color: var(--n-text-1);
       }
     `,
   ],
 })
 export class NMegaMenu {
+  protected readonly t = injectNeuralMessages();
   readonly model = input<readonly NMegaMenuItem[]>([]);
   readonly orientation = input<NMegaMenuOrientation>('horizontal');
   readonly initialOpenIndex = input<number | null>(null);
-  readonly ariaLabel = input('Mega menu');
+  readonly ariaLabel = input(this.t.megaMenu);
 
   readonly itemSelect = output<NMenuItem>();
 
@@ -344,5 +346,3 @@ export class NMegaMenu {
     this.activeIndex.set(null);
   }
 }
-
-export { NMegaMenu as NMegaMenuComponent };

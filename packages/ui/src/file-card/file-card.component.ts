@@ -1,5 +1,6 @@
 import { booleanAttribute, Component, computed, input, output } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NBadge } from '../badge/badge.component.js';
 import { NButton } from '../button/button.component.js';
 import { NIcon } from '../icon/icon.component.js';
@@ -51,32 +52,32 @@ import type { NFileCardStatus, NFileCardVariant, NFileLike } from './file-card.t
       </div>
 
       @if (hasActions()) {
-        <div class="n-file-card__actions" aria-label="File actions">
+        <div class="n-file-card__actions" [attr.aria-label]="t.fileActions">
           @if (previewable()) {
             <n-button variant="ghost" size="sm" (click)="preview.emit()">
               <n-icon name="eye" size="sm" />
-              Preview
+              {{ t.preview }}
             </n-button>
           }
 
           @if (downloadable()) {
             <n-button variant="ghost" size="sm" (click)="download.emit()">
               <n-icon name="download" size="sm" />
-              Download
+              {{ t.download }}
             </n-button>
           }
 
           @if (resolvedStatus() === 'error') {
             <n-button variant="secondary" size="sm" (click)="retry.emit()">
               <n-icon name="rotate-ccw" size="sm" />
-              Retry
+              {{ t.retry }}
             </n-button>
           }
 
           @if (removable()) {
             <n-button variant="ghost" size="sm" (click)="removed.emit()">
               <n-icon name="trash-2" size="sm" />
-              Remove
+              {{ t.remove }}
             </n-button>
           }
         </div>
@@ -199,6 +200,7 @@ import type { NFileCardStatus, NFileCardVariant, NFileLike } from './file-card.t
   ],
 })
 export class NFileCard {
+  protected readonly t = injectNeuralMessages();
   readonly file = input<NFileLike | undefined>(undefined);
   readonly name = input<string | undefined>(undefined);
   readonly size = input<number | undefined>(undefined);
@@ -217,7 +219,7 @@ export class NFileCard {
   readonly preview = output<void>();
   readonly retry = output<void>();
 
-  readonly resolvedName = computed(() => this.name() ?? this.file()?.name ?? 'Untitled file');
+  readonly resolvedName = computed(() => this.name() ?? this.file()?.name ?? this.t.untitledFile);
   readonly resolvedSize = computed(() => this.size() ?? this.file()?.size);
   readonly resolvedType = computed(() => this.type() ?? this.file()?.type);
   readonly resolvedExtension = computed(
@@ -273,12 +275,12 @@ export class NFileCard {
 
   statusLabel(): string {
     const labels: Record<NFileCardStatus, string> = {
-      idle: 'Idle',
-      uploading: 'Uploading',
-      processing: 'Processing',
-      success: 'Ready',
-      warning: 'Warning',
-      error: 'Error',
+      idle: this.t.statusIdle,
+      uploading: this.t.statusUploading,
+      processing: this.t.statusProcessing,
+      success: this.t.statusReady,
+      warning: this.t.statusWarning,
+      error: this.t.statusError,
     };
 
     return labels[this.resolvedStatus()];
@@ -314,7 +316,7 @@ export class NFileCard {
   }
 
   progressLabel(): string {
-    return this.resolvedStatus() === 'uploading' ? 'Uploading' : 'Processing';
+    return this.resolvedStatus() === 'uploading' ? this.t.statusUploading : this.t.statusProcessing;
   }
 }
 

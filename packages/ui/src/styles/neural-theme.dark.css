@@ -1,16 +1,57 @@
+/*
+ * Restates every token that the light theme changes, so that an element such as
+ * the terminal can stay dark inside a light page. Tokens derived from these
+ * (--n-field-*, --n-*-border, ...) are resolved once, on the page root.
+ */
 .n-theme-dark,
 [data-n-theme="dark"] {
   color-scheme: dark;
 
+  --n-color-primary: #4285f4;
+  --n-color-primary-bright: #669df6;
+  --n-color-primary-light: #8ab4f8;
+  --n-color-primary-deep: #1a56c4;
+  --n-color-secondary: #7b5cf6;
+  --n-color-secondary-bright: #9d7bff;
+  --n-color-secondary-deep: #5b3fcc;
+  --n-color-tertiary: #d946ef;
+  --n-color-tertiary-bright: #e879f9;
+  --n-color-tertiary-deep: #a21caf;
+  --n-color-success: #34a853;
+  --n-color-warning: #fbbc05;
+  --n-color-danger: #ea4335;
+  --n-color-info: #4285f4;
   --n-bg-canvas: #06060e;
   --n-bg-base: #0a0a15;
   --n-surface-1: #0f0f1c;
   --n-surface-2: #141426;
   --n-surface-3: #1a1a2e;
   --n-surface-4: #202038;
-
-  --n-text-1: rgba(255, 255, 255, 0.92);
-  --n-text-2: rgba(255, 255, 255, 0.66);
-  --n-text-3: rgba(255, 255, 255, 0.5);
-  --n-text-4: rgba(255, 255, 255, 0.16);
+  --n-overlay: rgba(6, 6, 14, 0.9);
+  --n-overlay-backdrop-bg: rgba(0, 0, 0, 0.62);
+  --n-ink: 255 255 255;
+  --n-text-1: rgb(var(--n-ink) / 0.92);
+  --n-text-2: rgb(var(--n-ink) / 0.66);
+  --n-text-3: rgb(var(--n-ink) / 0.5);
+  --n-text-4: rgb(var(--n-ink) / 0.16);
+  --n-well-bg: rgba(0, 0, 0, 0.25);
+  --n-border-0: rgb(var(--n-ink) / 0.04);
+  --n-border-1: rgb(var(--n-ink) / 0.07);
+  --n-border-2: rgb(var(--n-ink) / 0.12);
+  --n-border-3: rgb(var(--n-ink) / 0.2);
+  --n-overlay-panel-bg: color-mix(in srgb, var(--n-surface-2) 96%, #000);
+  --n-toast-bg: color-mix(in srgb, var(--n-surface-2) 96%, #000);
+  --n-tooltip-bg: color-mix(in srgb, var(--n-surface-4) 96%, #000);
+  --n-popover-bg: color-mix(in srgb, var(--n-surface-2) 96%, #000);
+  --n-media-preview-bg: color-mix(in srgb, var(--n-surface-1) 92%, #000);
+  --n-ai-surface-bg: color-mix(in srgb, var(--n-surface-2) 94%, #000);
+  --n-prompt-bg: color-mix(in srgb, var(--n-surface-2) 94%, #000);
+  --n-chat-assistant-bg: color-mix(in srgb, var(--n-surface-1) 94%, #000);
+  --n-chat-system-bg: color-mix(in srgb, var(--n-surface-3) 88%, #000);
+  --n-pipeline-step-bg: color-mix(in srgb, var(--n-surface-2) 90%, #000);
+  --n-elevation-1: 0 1px 4px rgba(0, 0, 0, 0.65);
+  --n-elevation-2: 0 4px 12px rgba(0, 0, 0, 0.6), 0 1px 4px rgba(0, 0, 0, 0.4);
+  --n-elevation-3: 0 8px 24px rgba(0, 0, 0, 0.62), 0 3px 8px rgba(0, 0, 0, 0.4);
+  --n-elevation-4: 0 16px 40px rgba(0, 0, 0, 0.66), 0 6px 16px rgba(0, 0, 0, 0.44);
+  --n-elevation-5: 0 28px 60px rgba(0, 0, 0, 0.72), 0 12px 28px rgba(0, 0, 0, 0.5);
 }

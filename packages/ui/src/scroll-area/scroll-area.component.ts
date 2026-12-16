@@ -1,5 +1,6 @@
 import { booleanAttribute, Component, input } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import type {
   NScrollAreaOrientation,
   NScrollAreaScrollbarSize,
@@ -117,6 +118,7 @@ import type {
   ],
 })
 export class NScrollArea {
+  protected readonly t = injectNeuralMessages();
   readonly orientation = input<NScrollAreaOrientation>('vertical');
   readonly height = input<string | undefined>(undefined);
   readonly maxHeight = input<string | undefined>(undefined);
@@ -124,7 +126,5 @@ export class NScrollArea {
   readonly scrollbarSize = input<NScrollAreaScrollbarSize>('thin');
   readonly bordered = input(true, { transform: booleanAttribute });
   readonly padded = input(true, { transform: booleanAttribute });
-  readonly ariaLabel = input('Scrollable content');
+  readonly ariaLabel = input(this.t.scrollableContent);
 }
-
-export { NScrollArea as NScrollAreaComponent };

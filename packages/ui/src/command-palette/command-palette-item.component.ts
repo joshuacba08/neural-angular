@@ -95,7 +95,7 @@ const COMMAND_PALETTE_ITEM_IDS = new InjectionToken(
         font-size: 9.5px;
         padding: 2px 6px;
         border-radius: 5px;
-        background: rgba(255, 255, 255, 0.06);
+        background: rgb(var(--n-ink) / 0.06);
         border: 1px solid var(--n-border-2);
         color: var(--n-text-3);
         white-space: nowrap;

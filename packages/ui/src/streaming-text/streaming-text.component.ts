@@ -1,5 +1,6 @@
 import { booleanAttribute, Component, input } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import type { NStreamingTextState, NStreamingTextSurface } from './streaming-text.types.js';
 
 @Component({
@@ -123,10 +124,11 @@ import type { NStreamingTextState, NStreamingTextSurface } from './streaming-tex
   ],
 })
 export class NStreamingText {
+  protected readonly t = injectNeuralMessages();
   readonly text = input('');
   readonly state = input<NStreamingTextState>('idle');
   readonly surface = input<NStreamingTextSurface>('card');
   readonly cursor = input(true, { transform: booleanAttribute });
-  readonly cursorLabel = input('Streaming');
+  readonly cursorLabel = input(this.t.streaming);
   readonly mono = input(false, { transform: booleanAttribute });
 }

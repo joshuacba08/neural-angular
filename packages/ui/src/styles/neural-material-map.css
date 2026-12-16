@@ -1,4 +1,6 @@
 :root,
+.n-theme-light,
+[data-n-theme="light"],
 .n-theme-dark,
 [data-n-theme="dark"] {
   --mat-app-background-color: var(--n-bg-canvas);

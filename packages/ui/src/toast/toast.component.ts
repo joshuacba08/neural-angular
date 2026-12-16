@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { Subscription, timer } from 'rxjs';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type { NIconName } from '../icon/icon.types.js';
 import { NMessageService } from '../message/message.service.js';
@@ -65,7 +66,7 @@ let nextManagedToastId = 0;
           <button
             type="button"
             class="n-toast__close"
-            aria-label="Dismiss toast"
+            [attr.aria-label]="t.dismissToast"
             (click)="toastRef?.dismiss()"
           >
             <n-icon name="x" size="sm" />
@@ -114,7 +115,7 @@ let nextManagedToastId = 0;
               <button
                 type="button"
                 class="n-toast__close"
-                aria-label="Close toast"
+                [attr.aria-label]="t.closeToast"
                 (click)="dismissItem(item.uid)"
               >
                 <n-icon name="x" size="sm" />
@@ -331,6 +332,7 @@ let nextManagedToastId = 0;
   ],
 })
 export class NToastComponent implements OnDestroy {
+  protected readonly t = injectNeuralMessages();
   readonly key = input<string | undefined>(undefined);
   readonly position = input<NToastPosition>('top-right');
   readonly life = input(3000, { transform: numberAttribute });
@@ -496,5 +498,3 @@ export class NToastComponent implements OnDestroy {
     }
   }
 }
-
-export { NToastComponent as NToast };

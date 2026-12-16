@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import { handleMenuKeydown, menuTabStop } from '../menu/menu-keyboard.js';
 import type { NDockItem, NDockPosition } from './dock.types.js';
@@ -45,7 +46,7 @@ import type { NDockItem, NDockPosition } from './dock.types.js';
               type="button"
               class="n-dock__btn"
               [disabled]="item.disabled"
-              [attr.aria-label]="item.label || 'Dock action'"
+              [attr.aria-label]="item.label || t.dockAction"
               role="menuitem"
               [attr.tabindex]="item === tabStop() ? 0 : -1"
               (focus)="focusedItem.set(item)"
@@ -209,9 +210,10 @@ import type { NDockItem, NDockPosition } from './dock.types.js';
   ],
 })
 export class NDock {
+  protected readonly t = injectNeuralMessages();
   readonly model = input<readonly NDockItem[]>([]);
   readonly position = input<NDockPosition>('bottom');
-  readonly ariaLabel = input('Application dock');
+  readonly ariaLabel = input(this.t.dock);
 
   readonly itemSelect = output<NDockItem>();
 
@@ -243,5 +245,3 @@ export class NDock {
     this.itemSelect.emit(item);
   }
 }
-
-export { NDock as NDockComponent };

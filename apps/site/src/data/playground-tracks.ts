@@ -83,12 +83,12 @@ export const neuralExtraLibs: { filePath: string; content: string }[] = [
   export class NSelect {}
   export class NSwitch {}
   export class NMessage {}
-  export class NToast {}
-  export class NDialog {}
-  export class NDrawer {}
+  export class NToastComponent {}
+  export class NDialogComponent {}
+  export class NDrawerComponent {}
   export class NConfirmDialog {}
   export class NMeterGroup {}
-  export class NAnimateOnScroll {}
+  export class NAnimateOnScrollDirective {}
   export class NBlockUI {}
   export class NTerminal {}
 }`,
@@ -696,7 +696,7 @@ Click **Replay** in the right toolbar or switch the viewport to **Mobile (390px)
           {
             path: 'README.md',
             language: 'markdown',
-            content: `# Track 02 · Step 2: \`NAnimateOnScroll\` & Scoped \`[scrollRoot]\`
+            content: `# Track 02 · Step 2: \`NAnimateOnScrollDirective\` & Scoped \`[scrollRoot]\`
 
 \`[nAnimateOnScroll]\` observes intersections asynchronously off the main thread using \`IntersectionObserver\`.
 
@@ -786,13 +786,13 @@ Scroll down inside the dark telemetry box in **UI Preview** to watch the directi
             language: 'markdown',
             content: `# Track 02 · Step 3: Interactive CDK Overlays
 
-All 7 Neural Angular overlays (\`NDialog\`, \`NConfirmDialog\`, \`NConfirmPopup\`, \`NDrawer\`, \`NDynamicDialog\`, \`NPopover\`, \`NTooltip\`) share unified enter/exit choreography:
+All 7 Neural Angular overlays (\`NDialogComponent\`, \`NConfirmDialog\`, \`NConfirmPopup\`, \`NDrawerComponent\`, \`NDynamicDialog\`, \`NPopoverComponent\`, \`NTooltip\`) share unified enter/exit choreography:
 
 | Overlay | Enter Animation | Exit Animation | Escape Dismissal |
 |---|---|---|---|
-| \`NDialog\` | \`.n-anim-scale-in\` | \`.n-anim-scale-out\` | Yes (\`closeOnEscape\`) |
-| \`NDrawer\` | \`.n-anim-slide-in-right\` | \`.n-anim-slide-out-right\` | Yes (\`closeOnEscape\`) |
-| \`NToast\` | \`.n-anim-pop-in\` | \`.n-anim-fade-out\` | Auto-dismiss \`life\` |
+| \`NDialogComponent\` | \`.n-anim-scale-in\` | \`.n-anim-scale-out\` | Yes (\`closeOnEscape\`) |
+| \`NDrawerComponent\` | \`.n-anim-slide-in-right\` | \`.n-anim-slide-out-right\` | Yes (\`closeOnEscape\`) |
+| \`NToastComponent\` | \`.n-anim-pop-in\` | \`.n-anim-fade-out\` | Auto-dismiss \`life\` |
 
 ## Try it live
 Click the buttons in **UI Preview** to open an interactive modal dialog, slide in a right drawer, or stack floating toast alerts.`,

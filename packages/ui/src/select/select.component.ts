@@ -19,6 +19,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import {
   OptionTypeahead,
   type OptionTypeaheadEvent,
@@ -93,7 +94,7 @@ const SELECT_IDS = new InjectionToken('Neural select IDs', {
           [attr.aria-invalid]="error() ? 'true' : null"
           [attr.aria-labelledby]="label() ? labelId : null"
           [attr.aria-label]="
-            !label() && !displayLabel() ? 'Select an option' : null
+            !label() && !displayLabel() ? t.selectOption : null
           "
           [attr.aria-required]="required() ? 'true' : null"
           [attr.aria-activedescendant]="
@@ -133,7 +134,7 @@ const SELECT_IDS = new InjectionToken('Neural select IDs', {
           [id]="listboxId"
           role="listbox"
           [attr.aria-labelledby]="label() ? labelId : null"
-          [attr.aria-label]="label() ? null : placeholder() || 'Options'"
+          [attr.aria-label]="label() ? null : placeholder() || t.options"
           [style.width.px]="panelWidth()"
         >
           @for (
@@ -320,7 +321,7 @@ const SELECT_IDS = new InjectionToken('Neural select IDs', {
 
       .n-select-field__option:hover:not(:disabled),
       .n-select-field__option--active {
-        background: rgba(255, 255, 255, 0.05);
+        background: rgb(var(--n-ink) / 0.05);
       }
 
       .n-select-field__option--active {
@@ -377,6 +378,7 @@ const SELECT_IDS = new InjectionToken('Neural select IDs', {
   ],
 })
 export class NSelect implements ControlValueAccessor {
+  protected readonly t = injectNeuralMessages();
   readonly selectId = `n-select-${inject(APP_ID)}-${++inject(SELECT_IDS).next}`;
   readonly triggerId = `${this.selectId}-trigger`;
   readonly labelId = `${this.selectId}-label`;

@@ -150,7 +150,7 @@ export const docsSidebarGroups: DocsTreeGroup[] = [
   {
     title: 'Workflow Engine',
     items: [
-      { label: 'Neural Flow Hub', href: '/flow', badge: 'v0.0.1', badgeTone: 'new' },
+      { label: 'Neural Flow Hub', href: '/flow', badge: 'v0.1.0', badgeTone: 'new' },
       { label: 'Quick Start', href: '/flow/learn' },
       { label: 'Custom Angular Nodes', href: '/flow/custom-nodes' },
       { label: 'Paths & Magnetic Handles', href: '/flow/paths-handles' },
@@ -338,7 +338,7 @@ export const searchIndex: SearchItem[] = [
     keywords: 'message n-message inline validation severity outlined simple closable life',
   },
   {
-    title: 'Toast (NToast & NMessageService)',
+    title: 'Toast (NToastComponent & NMessageService)',
     category: 'Guide',
     description: 'Floating notification stack with 7 viewport positions, directional animations, sticky alerts, batch addAll(), and imperative NToastService.',
     href: '/components/toast',

@@ -50,7 +50,7 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
         border-radius: 99px;
         border: none;
         cursor: pointer;
-        background: rgba(255, 255, 255, 0.1);
+        background: rgb(var(--n-ink) / 0.1);
         transition: background var(--n-transition-fast, 200ms);
         padding: 0;
         outline: none;
@@ -58,7 +58,7 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
       }
 
       .n-switch:hover:not(:disabled) {
-        background: rgba(255, 255, 255, 0.15);
+        background: rgb(var(--n-ink) / 0.15);
       }
 
       .n-switch:focus-visible {

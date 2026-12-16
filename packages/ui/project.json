@@ -25,7 +25,11 @@
     "lint": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "node tools/scripts/ssr-audit.mjs"
+        "commands": [
+          "node tools/scripts/ssr-audit.mjs",
+          "node tools/scripts/ui-text-audit.mjs"
+        ],
+        "parallel": false
       },
       "cache": true,
       "outputs": []

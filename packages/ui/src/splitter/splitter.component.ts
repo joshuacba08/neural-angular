@@ -10,6 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import type { NSplitterLayout, NSplitterResizeEvent } from './splitter.types.js';
 
 @Component({
@@ -35,7 +36,7 @@ import type { NSplitterLayout, NSplitterResizeEvent } from './splitter.types.js'
         [style.flex-basis.px]="gutterSize()"
         role="separator"
         tabindex="0"
-        aria-label="Resize split panes"
+        [attr.aria-label]="t.resizePanes"
         [attr.aria-orientation]="layout()"
         [attr.aria-valuemin]="minSize()"
         [attr.aria-valuemax]="maxSize()"
@@ -153,6 +154,7 @@ import type { NSplitterLayout, NSplitterResizeEvent } from './splitter.types.js'
   ],
 })
 export class NSplitter {
+  protected readonly t = injectNeuralMessages();
   protected readonly Math = Math;
 
   readonly layout = input<NSplitterLayout>('horizontal');
@@ -237,5 +239,3 @@ export class NSplitter {
     this.resizeEnd.emit({ sizes: [clamped, Math.round((100 - clamped) * 10) / 10] });
   }
 }
-
-export { NSplitter as NSplitterComponent };

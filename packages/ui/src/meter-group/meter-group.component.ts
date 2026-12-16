@@ -1,5 +1,6 @@
 import { Component, computed, input, numberAttribute } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type {
   NMeterGroupLabelPosition,
@@ -154,10 +155,11 @@ const DEFAULT_COLORS = [
   ],
 })
 export class NMeterGroup {
+  protected readonly t = injectNeuralMessages();
   readonly value = input<readonly NMeterItem[]>([]);
   readonly max = input(100, { transform: numberAttribute });
   readonly orientation = input<NMeterGroupOrientation>('horizontal');
-  readonly ariaLabel = input('Total usage');
+  readonly ariaLabel = input(this.t.totalUsage);
   readonly labelPosition = input<NMeterGroupLabelPosition>('end');
 
   readonly totalValue = computed(() =>
@@ -173,5 +175,3 @@ export class NMeterGroup {
     }));
   });
 }
-
-export { NMeterGroup as NMeterGroupComponent };

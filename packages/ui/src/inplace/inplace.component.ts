@@ -1,5 +1,6 @@
 import { booleanAttribute, Component, input, model, output } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 
 @Component({
@@ -26,7 +27,7 @@ import { NIcon } from '../icon/icon.component.js';
             <button
               type="button"
               class="n-inplace__close"
-              aria-label="Close inline editor"
+              [attr.aria-label]="t.closeEditor"
               (click)="close()"
             >
               <n-icon name="x" size="xs" />
@@ -110,6 +111,7 @@ import { NIcon } from '../icon/icon.component.js';
   ],
 })
 export class NInplace {
+  protected readonly t = injectNeuralMessages();
   readonly active = model(false);
   readonly closable = input(false, { transform: booleanAttribute });
   readonly disabled = input(false, { transform: booleanAttribute });
@@ -133,5 +135,3 @@ export class NInplace {
     this.onDeactivate.emit();
   }
 }
-
-export { NInplace as NInplaceComponent };

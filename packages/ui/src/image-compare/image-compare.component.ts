@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type { NImageCompareBeforeMode, NImageCompareOrientation } from './image-compare.types.js';
 
@@ -37,7 +38,7 @@ import type { NImageCompareBeforeMode, NImageCompareOrientation } from './image-
         [attr.aria-valuemin]="0"
         [attr.aria-valuemax]="100"
         [attr.aria-valuenow]="clampedValue()"
-        [attr.aria-label]="'Image comparison position'"
+        [attr.aria-label]="t.comparisonPosition"
         [attr.aria-orientation]="orientation()"
         (pointerdown)="onPointerDown($event)"
         (pointermove)="onPointerMove($event)"
@@ -231,16 +232,17 @@ import type { NImageCompareBeforeMode, NImageCompareOrientation } from './image-
   ],
 })
 export class NImageCompare implements ControlValueAccessor {
+  protected readonly t = injectNeuralMessages();
   readonly beforeSrc = input('');
   readonly afterSrc = input('');
-  readonly beforeAlt = input('Before image');
-  readonly afterAlt = input('After image');
+  readonly beforeAlt = input(this.t.beforeImage);
+  readonly afterAlt = input(this.t.afterImage);
   readonly beforeMode = input<NImageCompareBeforeMode>('image');
   readonly value = model(50);
   readonly orientation = input<NImageCompareOrientation>('horizontal');
   readonly showLabels = input(true, { transform: booleanAttribute });
-  readonly beforeLabel = input('Before');
-  readonly afterLabel = input('After');
+  readonly beforeLabel = input(this.t.beforeLabel);
+  readonly afterLabel = input(this.t.afterLabel);
   readonly disabled = input(false, { transform: booleanAttribute });
 
   private dragging = false;

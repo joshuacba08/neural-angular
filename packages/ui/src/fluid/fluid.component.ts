@@ -40,5 +40,3 @@ import { booleanAttribute, Component, input } from '@angular/core';
 export class NFluid {
   readonly fluid = input(true, { transform: booleanAttribute });
 }
-
-export { NFluid as NFluidComponent };

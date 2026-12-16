@@ -514,6 +514,210 @@
   font-variant-numeric: tabular-nums;
 }
 
+.nf-controls__divider {
+  width: 1px;
+  height: 18px;
+  margin: 0 3px;
+  background: var(--nf-border-strong);
+}
+
+/* Magnetic Alignment Helper Lines */
+.nf-helper-line {
+  stroke: var(--nf-primary-bright, #669df6);
+  stroke-width: 1.25;
+  stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+/* Draggable Edge Reconnect Anchors */
+.nf-edge__reconnect-handle {
+  fill: var(--nf-handle-bg, #1a1a2e);
+  stroke: var(--nf-primary-bright, #669df6);
+  stroke-width: 2;
+  cursor: grab;
+  pointer-events: all;
+  transition: transform 120ms ease, fill 120ms ease;
+}
+
+.nf-edge__reconnect-handle:hover {
+  fill: var(--nf-primary-bright, #669df6);
+}
+
+/* Node Execution Status Accents */
+.nf-node--status-running {
+  filter: drop-shadow(0 0 12px rgba(66, 133, 244, 0.38));
+}
+
+.nf-node--status-success {
+  filter: drop-shadow(0 0 10px rgba(52, 168, 83, 0.32));
+}
+
+.nf-node--status-error {
+  filter: drop-shadow(0 0 10px rgba(234, 67, 53, 0.38));
+}
+
+/* Typed Port Color Accents */
+.nf-handle[data-port-type="prompt"] .nf-handle__dot {
+  border-color: #669df6;
+}
+.nf-handle[data-port-type="json"] .nf-handle__dot {
+  border-color: #fbbc05;
+}
+.nf-handle[data-port-type="vector"] .nf-handle__dot {
+  border-color: #9d7bff;
+}
+.nf-handle[data-port-type="media"] .nf-handle__dot {
+  border-color: #34a853;
+}
+
+/* Built-in Node Resizer (<n-flow-node-resizer>) */
+.nf-resizer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 14;
+}
+
+.nf-resizer__frame {
+  position: absolute;
+  inset: -1px;
+  border: 1.5px solid var(--nf-primary-bright, #669df6);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.nf-resizer__edge {
+  position: absolute;
+  pointer-events: auto;
+}
+
+.nf-resizer__edge--n {
+  top: -4px;
+  left: 8px;
+  right: 8px;
+  height: 8px;
+  cursor: ns-resize;
+}
+
+.nf-resizer__edge--s {
+  bottom: -4px;
+  left: 8px;
+  right: 8px;
+  height: 8px;
+  cursor: ns-resize;
+}
+
+.nf-resizer__edge--e {
+  top: 8px;
+  bottom: 8px;
+  right: -4px;
+  width: 8px;
+  cursor: ew-resize;
+}
+
+.nf-resizer__edge--w {
+  top: 8px;
+  bottom: 8px;
+  left: -4px;
+  width: 8px;
+  cursor: ew-resize;
+}
+
+.nf-resizer__handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border-radius: 3px;
+  border: 1.5px solid #ffffff;
+  background: var(--nf-primary-bright, #669df6);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  pointer-events: auto;
+  z-index: 15;
+}
+
+.nf-resizer__handle--nw {
+  top: -5px;
+  left: -5px;
+  cursor: nwse-resize;
+}
+
+.nf-resizer__handle--ne {
+  top: -5px;
+  right: -5px;
+  cursor: nesw-resize;
+}
+
+.nf-resizer__handle--se {
+  bottom: -5px;
+  right: -5px;
+  cursor: nwse-resize;
+}
+
+.nf-resizer__handle--sw {
+  bottom: -5px;
+  left: -5px;
+  cursor: nesw-resize;
+}
+
+/* Built-in Node Toolbar (<n-flow-node-toolbar>) */
+.nf-node-toolbar {
+  position: absolute;
+  z-index: 25;
+  pointer-events: none;
+}
+
+.nf-node-toolbar__inner {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 9px;
+  border: 1px solid var(--nf-border-strong);
+  background: color-mix(in srgb, var(--nf-surface) 92%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--nf-shadow);
+  white-space: nowrap;
+}
+
+.nf-node-toolbar--top {
+  bottom: calc(100% + var(--nf-toolbar-offset, 10px));
+}
+
+.nf-node-toolbar--bottom {
+  top: calc(100% + var(--nf-toolbar-offset, 10px));
+}
+
+.nf-node-toolbar--top.nf-node-toolbar--align-center,
+.nf-node-toolbar--bottom.nf-node-toolbar--align-center {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.nf-node-toolbar--top.nf-node-toolbar--align-start,
+.nf-node-toolbar--bottom.nf-node-toolbar--align-start {
+  left: 0;
+}
+
+.nf-node-toolbar--top.nf-node-toolbar--align-end,
+.nf-node-toolbar--bottom.nf-node-toolbar--align-end {
+  right: 0;
+}
+
+.nf-node-toolbar--left {
+  right: calc(100% + var(--nf-toolbar-offset, 10px));
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.nf-node-toolbar--right {
+  left: calc(100% + var(--nf-toolbar-offset, 10px));
+  top: 50%;
+  transform: translateY(-50%);
+}
+
 /* MiniMap */
 .nf-minimap {
   padding: 6px;

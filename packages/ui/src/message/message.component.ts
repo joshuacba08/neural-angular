@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { Subscription, timer } from 'rxjs';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type { NIconName } from '../icon/icon.types.js';
 import type {
@@ -62,7 +63,7 @@ import type {
           <button
             type="button"
             class="n-message__close"
-            aria-label="Close message"
+            [attr.aria-label]="t.closeMessage"
             (click)="dismiss()"
           >
             <n-icon name="x" size="xs" />
@@ -227,6 +228,7 @@ import type {
   ],
 })
 export class NMessage implements OnDestroy {
+  protected readonly t = injectNeuralMessages();
   readonly severity = input<NMessageSeverity>('info');
   readonly variant = input<NMessageVariant>('filled');
   readonly size = input<NMessageSize>('normal');
@@ -332,5 +334,3 @@ export class NMessage implements OnDestroy {
     this.exitSub.unsubscribe();
   }
 }
-
-export { NMessage as NMessageComponent };

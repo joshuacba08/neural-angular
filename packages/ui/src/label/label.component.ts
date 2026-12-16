@@ -1,5 +1,7 @@
 import { Component, input } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
+
 @Component({
   selector: 'n-label',
   standalone: true,
@@ -9,6 +11,7 @@ import { Component, input } from '@angular/core';
       [class.n-label--sm]="size() === 'sm'"
       [class.n-label--lg]="size() === 'lg'"
       [class.n-label--disabled]="disabled()"
+      [attr.aria-disabled]="disabled() || null"
       [class.n-label--invalid]="invalid()"
       [attr.for]="forId() || null"
     >
@@ -18,7 +21,7 @@ import { Component, input } from '@angular/core';
           <span class="n-label__required" aria-hidden="true">*</span>
         }
         @if (optional() && !required()) {
-          <span class="n-label__optional">Optional</span>
+          <span class="n-label__optional">{{ t.optional }}</span>
         }
       </span>
       @if (hint()) {
@@ -94,6 +97,7 @@ import { Component, input } from '@angular/core';
   ],
 })
 export class NLabel {
+  protected readonly t = injectNeuralMessages();
   readonly forId = input<string>('');
   readonly required = input(false);
   readonly optional = input(false);

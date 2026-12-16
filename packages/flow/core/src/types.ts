@@ -41,11 +41,20 @@ export interface NFlowMarkerConfig {
 
 export type NFlowMarkerInput = NFlowMarkerType | NFlowMarkerConfig;
 
+export type NFlowExecutionStatus =
+  | 'idle'
+  | 'queued'
+  | 'running'
+  | 'success'
+  | 'error';
+
 export interface NFlowHandleBounds {
   id: string | null;
   nodeId: string;
   type: NFlowHandleType;
   position: NFlowPosition;
+  /** Optional semantic data contract for typed port compatibility (e.g. 'prompt', 'json', 'media', 'any'). */
+  portType?: string;
   /** Offset from the node's top-left corner in unscaled flow coordinates. */
   x: number;
   /** Offset from the node's top-left corner in unscaled flow coordinates. */
@@ -66,8 +75,10 @@ export interface NFlowNode<TData = Record<string, unknown>> {
   draggable?: boolean;
   selectable?: boolean;
   connectable?: boolean;
+  resizable?: boolean;
   hidden?: boolean;
   zIndex?: number;
+  status?: NFlowExecutionStatus;
   sourcePosition?: NFlowPosition;
   targetPosition?: NFlowPosition;
   className?: string;
@@ -128,6 +139,7 @@ export interface NFlowSnapTarget {
   nodeId: string;
   handleId: string | null;
   handleType: NFlowHandleType;
+  portType?: string;
   position: NFlowPosition;
   point: NFlowPoint;
   distance: number;
@@ -139,10 +151,35 @@ export interface NFlowConnectionState {
   fromNodeId: string;
   fromHandleId: string | null;
   fromHandleType: NFlowHandleType;
+  fromPortType?: string;
   fromPosition: NFlowPosition;
   fromPoint: NFlowPoint;
   toPoint: NFlowPoint;
   snapTarget: NFlowSnapTarget | null;
+  /** Present when reconnecting an existing edge endpoint instead of creating a new edge. */
+  reconnectingEdgeId?: string;
+  reconnectingEnd?: 'source' | 'target';
+}
+
+export interface NFlowHelperLine {
+  orientation: 'horizontal' | 'vertical';
+  /** Coordinate on the perpendicular axis (y for horizontal, x for vertical). */
+  position: number;
+  start: number;
+  end: number;
+  distance?: number;
+}
+
+export type NFlowLayoutDirection = 'LR' | 'RL' | 'TB' | 'BT';
+
+export interface NFlowLayoutOptions {
+  direction?: NFlowLayoutDirection;
+  /** Gap between sibling nodes in the same layer. Default: 64 */
+  nodeSep?: number;
+  /** Gap between consecutive layers. Default: 120 */
+  rankSep?: number;
+  /** Starting coordinate offset for the laid-out graph. Default: { x: 40, y: 40 } */
+  origin?: NFlowPoint;
 }
 
 export type NFlowValidConnectionFn = (

@@ -75,7 +75,7 @@ import type {
 
       .n-badge--neutral {
         border-color: var(--n-border-1);
-        background: rgba(255, 255, 255, 0.06);
+        background: rgb(var(--n-ink) / 0.06);
         color: var(--n-text-2);
       }
 

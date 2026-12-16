@@ -318,9 +318,9 @@ export const motionPresetGroups = [
     items: [
       { cls: 'n-anim-fade-in', physics: 'opacity 0 → 1', use: 'Subtle disclosures & backdrops' },
       { cls: 'n-anim-fade-out', physics: 'opacity 1 → 0', use: 'Scroll exit & overlay dismissal' },
-      { cls: 'n-anim-scale-in', physics: 'translate3d(0,8px,0) scale(0.95) → 1', use: 'NDialog, NConfirmDialog, NInplace' },
+      { cls: 'n-anim-scale-in', physics: 'translate3d(0,8px,0) scale(0.95) → 1', use: 'NDialogComponent, NConfirmDialog, NInplace' },
       { cls: 'n-anim-scale-out', physics: 'scale(1) → translate3d(0,6px,0) scale(0.96)', use: 'Modal exit choreography' },
-      { cls: 'n-anim-pop-in', physics: 'translate3d(0,4px,0) scale(0.96) → 1', use: 'NPopover, NTooltip, NConfirmPopup' },
+      { cls: 'n-anim-pop-in', physics: 'translate3d(0,4px,0) scale(0.96) → 1', use: 'NPopoverComponent, NTooltip, NConfirmPopup' },
       { cls: 'n-anim-pop-out', physics: 'scale(1) → translate3d(0,3px,0) scale(0.96)', use: 'Anchored overlay exit' },
     ],
   },
@@ -340,10 +340,10 @@ export const motionPresetGroups = [
   {
     category: 'Edge Sheet Slides',
     items: [
-      { cls: 'n-anim-slide-in-right', physics: 'translate3d(100%,0,0) → 0', use: 'Right NDrawer enter' },
-      { cls: 'n-anim-slide-out-right', physics: '0 → translate3d(100%,0,0)', use: 'Right NDrawer leave' },
-      { cls: 'n-anim-slide-in-left', physics: 'translate3d(-100%,0,0) → 0', use: 'Left NDrawer enter' },
-      { cls: 'n-anim-slide-out-left', physics: '0 → translate3d(-100%,0,0)', use: 'Left NDrawer leave' },
+      { cls: 'n-anim-slide-in-right', physics: 'translate3d(100%,0,0) → 0', use: 'Right NDrawerComponent enter' },
+      { cls: 'n-anim-slide-out-right', physics: '0 → translate3d(100%,0,0)', use: 'Right NDrawerComponent leave' },
+      { cls: 'n-anim-slide-in-left', physics: 'translate3d(-100%,0,0) → 0', use: 'Left NDrawerComponent enter' },
+      { cls: 'n-anim-slide-out-left', physics: '0 → translate3d(-100%,0,0)', use: 'Left NDrawerComponent leave' },
       { cls: 'n-anim-slide-in-top', physics: 'translate3d(0,-100%,0) → 0', use: 'Top sheet / Command banner' },
       { cls: 'n-anim-slide-in-bottom', physics: 'translate3d(0,100%,0) → 0', use: 'Bottom mobile sheet' },
     ],

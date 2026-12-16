@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import { toCsv } from '../table/to-csv.js';
 import type {
@@ -48,7 +49,7 @@ export class NTreeTableCellTemplate {
               <span class="n-tree-table__title">{{ title() }}</span>
             }
             <span class="n-tree-table__count">
-              {{ visibleRows().length }} visible
+              {{ t.visibleCount(visibleRows().length) }}
             </span>
           </div>
 
@@ -62,7 +63,7 @@ export class NTreeTableCellTemplate {
                   class="n-tree-table__search-input"
                   [value]="filterQuery()"
                   [placeholder]="filterPlaceholder()"
-                  aria-label="Filter tree table rows"
+                  [attr.aria-label]="t.filterTreeTableRows"
                   (input)="filterQuery.set(searchEl.value)"
                 />
               </div>
@@ -70,10 +71,10 @@ export class NTreeTableCellTemplate {
 
             @if (showControls()) {
               <button type="button" class="n-tree-table__tool-btn" (click)="expandAll()">
-                Expand all
+                {{ t.expandAll }}
               </button>
               <button type="button" class="n-tree-table__tool-btn" (click)="collapseAll()">
-                Collapse
+                {{ t.collapseAll }}
               </button>
             }
           </div>
@@ -81,7 +82,7 @@ export class NTreeTableCellTemplate {
       }
 
       <div class="n-tree-table__scroll" [style.max-height]="scrollHeight() || null">
-        <table role="treegrid" [attr.aria-label]="title() || 'Tree table'">
+        <table role="treegrid" [attr.aria-label]="title() || t.treeTable">
           <thead [class.n-tree-table__thead--sticky]="stickyHeader()">
             <tr>
               @if (selectionMode() !== 'none') {
@@ -90,7 +91,7 @@ export class NTreeTableCellTemplate {
                     <input
                       type="checkbox"
                       class="n-tree-table__chk"
-                      aria-label="Select all visible rows"
+                      [attr.aria-label]="t.selectAllVisibleRows"
                       [checked]="allVisibleSelected()"
                       (change)="toggleAllVisible()"
                     />
@@ -152,7 +153,7 @@ export class NTreeTableCellTemplate {
                       type="checkbox"
                       class="n-tree-table__chk"
                       [checked]="selected"
-                      [attr.aria-label]="'Select ' + row.node.key"
+                      [attr.aria-label]="t.selectItem(row.node.key)"
                       (click)="$event.stopPropagation()"
                       (change)="toggleRowSelection(row.node)"
                     />
@@ -177,7 +178,7 @@ export class NTreeTableCellTemplate {
                             type="button"
                             class="n-tree-table__toggle"
                             [class.n-tree-table__toggle--open]="row.expanded"
-                            [attr.aria-label]="(row.expanded ? 'Collapse ' : 'Expand ') + row.node.key"
+                            [attr.aria-label]="row.expanded ? t.collapseItem(row.node.key) : t.expandItem(row.node.key)"
                             (click)="toggleExpand(row.node.key, $event)"
                           >
                             <n-icon name="chevron-right" size="xs" aria-hidden="true" />
@@ -218,7 +219,7 @@ export class NTreeTableCellTemplate {
             } @empty {
               <tr>
                 <td [attr.colspan]="columns().length + (selectionMode() !== 'none' ? 1 : 0)" class="n-tree-table__empty">
-                  No matching rows
+                  {{ t.noMatchingRows }}
                 </td>
               </tr>
             }
@@ -320,7 +321,7 @@ export class NTreeTableCellTemplate {
       }
 
       .n-tree-table__tool-btn:hover {
-        background: rgba(255, 255, 255, 0.06);
+        background: rgb(var(--n-ink) / 0.06);
         color: var(--n-text-1);
       }
 
@@ -456,7 +457,7 @@ export class NTreeTableCellTemplate {
       }
 
       .n-tree-table__toggle:hover {
-        background: rgba(255, 255, 255, 0.08);
+        background: rgb(var(--n-ink) / 0.08);
         color: var(--n-text-1);
       }
 
@@ -488,12 +489,13 @@ export class NTreeTableCellTemplate {
   ],
 })
 export class NTreeTable<T extends Record<string, any> = Record<string, any>> {
+  protected readonly t = injectNeuralMessages();
   readonly value = input<NTreeTableNode<T>[]>([]);
   readonly columns = input<NTreeTableColumn[]>([]);
   readonly title = input('');
   readonly selectionMode = input<'none' | 'single' | 'multiple'>('none');
   readonly filter = input(false);
-  readonly filterPlaceholder = input('Filter hierarchy...');
+  readonly filterPlaceholder = input(this.t.filterHierarchy);
   readonly showControls = input(true);
   readonly stickyHeader = input(true);
   readonly scrollHeight = input<string>('');

@@ -20,6 +20,7 @@ import { Overlay, type OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal } from '@angular/cdk/portal';
 import { Subscription } from 'rxjs';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NBadge } from '../badge/badge.component.js';
 import { NIcon } from '../icon/icon.component.js';
 import {
@@ -222,7 +223,7 @@ import type { NMenuItem } from './menu.types.js';
 
       .n-menu__item:hover:not(:disabled),
       .n-menu__item:focus-visible {
-        background: rgba(255, 255, 255, 0.055);
+        background: rgb(var(--n-ink) / 0.055);
         color: var(--n-text-1);
         outline: none;
       }
@@ -288,10 +289,11 @@ import type { NMenuItem } from './menu.types.js';
   ],
 })
 export class NMenu implements OnDestroy {
+  protected readonly t = injectNeuralMessages();
   readonly model = input<readonly NMenuItem[]>([]);
   readonly popup = input(false, { transform: booleanAttribute });
   readonly position = input<NOverlayPosition>('bottom');
-  readonly ariaLabel = input('Menu');
+  readonly ariaLabel = input(this.t.menu);
   readonly panelClass = input<string | string[] | undefined>(undefined);
 
   readonly itemSelect = output<NMenuItem>();
@@ -459,5 +461,3 @@ export class NMenu implements OnDestroy {
     return null;
   }
 }
-
-export { NMenu as NMenuComponent };

@@ -6,7 +6,7 @@ import * as KeyFilterStories from './key-filter.stories';
 
 # KeyFilter
 
-`NKeyFilterDirective` (`input[nKeyFilter]`, aliased as `NKeyFilter`) blocks disallowed keystrokes and sanitizes clipboard pastes against built-in presets (`pint`, `int`, `pnum`, `num`, `hex`, `email`, `alpha`, `alphanum`, `money`) or any custom `RegExp`, while also registering as an Angular `NG_VALIDATORS` validator.
+`NKeyFilterDirective` (`input[nKeyFilter]`) blocks disallowed keystrokes and sanitizes clipboard pastes against built-in presets (`pint`, `int`, `pnum`, `num`, `hex`, `email`, `alpha`, `alphanum`, `money`) or any custom `RegExp`, while also registering as an Angular `NG_VALIDATORS` validator.
 
 <div className="n-doc-tabs">
   <input className="n-doc-tabs__input" type="radio" name="key-filter-doc-tabs" id="key-filter-doc-tab-features" value="features" aria-label="Features" defaultChecked />
@@ -28,7 +28,7 @@ import * as KeyFilterStories from './key-filter.stories';
 ### Import
 
 ```ts
-import { NKeyFilter } from '@neuralangular/angular-ui';
+import { NKeyFilterDirective } from '@neuralangular/angular-ui';
 ```
 
 ### Presets & Paste Sanitization

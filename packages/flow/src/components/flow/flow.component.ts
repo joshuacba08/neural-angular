@@ -25,6 +25,7 @@ import {
   type NFlowEdgeType,
   type NFlowFitViewOptions,
   type NFlowHandleType,
+  type NFlowLayoutOptions,
   type NFlowNode,
   type NFlowPoint,
   type NFlowSnapshot,
@@ -120,6 +121,12 @@ export class NFlowComponent {
   readonly autoConnect = input(true, { transform: booleanAttribute });
   readonly snapToGrid = input(false, { transform: booleanAttribute });
   readonly snapGrid = input<readonly [number, number]>([16, 16]);
+  readonly helperLines = input(true, { transform: booleanAttribute });
+  readonly helperLineThreshold = input(7, { transform: numberAttribute });
+  readonly reconnectableEdges = input(true, { transform: booleanAttribute });
+  readonly deleteEdgeOnReconnectDrop = input(true, {
+    transform: booleanAttribute,
+  });
   readonly panOnDrag = input(true, { transform: booleanAttribute });
   readonly zoomOnScroll = input(true, { transform: booleanAttribute });
   readonly selectionOnDrag = input(false, { transform: booleanAttribute });
@@ -132,6 +139,10 @@ export class NFlowComponent {
 
   // Events
   readonly connect = output<NFlowConnection>();
+  readonly edgeReconnect = output<{
+    oldEdge: NFlowEdge;
+    newConnection: NFlowConnection;
+  }>();
   readonly connectStart = output<{
     nodeId: string;
     handleId: string | null;
@@ -182,6 +193,7 @@ export class NFlowComponent {
       onViewportCommit: (vp) => this.viewportChange.emit(vp),
       onSelectionCommit: (sel) => this.selectionChange.emit(sel),
       onConnectCommit: (conn) => this.connect.emit(conn),
+      onEdgeReconnectCommit: (evt) => this.edgeReconnect.emit(evt),
       onConnectStartCommit: (origin) => this.connectStart.emit(origin),
       onConnectEndCommit: (conn) => this.connectEnd.emit(conn),
     });
@@ -204,6 +216,10 @@ export class NFlowComponent {
       this.store.autoConnect.set(this.autoConnect());
       this.store.snapToGrid.set(this.snapToGrid());
       this.store.snapGrid.set(this.snapGrid());
+      this.store.enableHelperLines.set(this.helperLines());
+      this.store.helperLineThreshold.set(this.helperLineThreshold());
+      this.store.reconnectableEdges.set(this.reconnectableEdges());
+      this.store.deleteEdgeOnReconnectDrop.set(this.deleteEdgeOnReconnectDrop());
       this.store.defaultEdgeOptions.set(this.defaultEdgeOptions());
       this.store.isValidConnection.set(this.isValidConnection());
     });
@@ -237,6 +253,31 @@ export class NFlowComponent {
 
   deleteSelected(): void {
     this.store.deleteSelected();
+  }
+
+  undo(): boolean {
+    return this.store.undo();
+  }
+
+  redo(): boolean {
+    return this.store.redo();
+  }
+
+  copySelected(): number {
+    return this.store.copySelected();
+  }
+
+  paste(): NFlowNode[] {
+    return this.store.paste();
+  }
+
+  duplicateSelected(): NFlowNode[] {
+    return this.store.duplicateSelected();
+  }
+
+  autoLayout(options?: NFlowLayoutOptions, fitAfter = true): void {
+    this.updateContainerBounds();
+    this.store.autoLayout(options, fitAfter);
   }
 
   toObject<
@@ -379,6 +420,46 @@ export class NFlowComponent {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
       event.preventDefault();
       this.store.selectAll();
+      return;
+    }
+
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
+      event.preventDefault();
+      if (event.shiftKey) {
+        this.store.redo();
+      } else {
+        this.store.undo();
+      }
+      return;
+    }
+
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'y') {
+      event.preventDefault();
+      this.store.redo();
+      return;
+    }
+
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'c') {
+      if (this.store.selectedNodes().length > 0) {
+        event.preventDefault();
+        this.store.copySelected();
+      }
+      return;
+    }
+
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'v') {
+      if (this.store.hasClipboard()) {
+        event.preventDefault();
+        this.store.paste();
+      }
+      return;
+    }
+
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'd') {
+      if (this.store.selectedNodes().length > 0) {
+        event.preventDefault();
+        this.store.duplicateSelected();
+      }
       return;
     }
 

@@ -9,6 +9,10 @@ body {
   background-attachment: fixed !important;
 }
 
+[data-n-theme="light"] body {
+  background: var(--n-bg-canvas) !important;
+}
+
 /* Ensure all MDX and Docs page wrappers are transparent to show the background */
 .sbdocs,
 .sbdocs-wrapper,

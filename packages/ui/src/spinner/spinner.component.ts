@@ -112,11 +112,11 @@ let spinnerId = 0;
       }
 
       .n-spinner__track {
-        stroke: rgba(255, 255, 255, 0.07);
+        stroke: rgb(var(--n-ink) / 0.07);
       }
 
       .n-spinner--neutral .n-spinner__track {
-        stroke: rgba(255, 255, 255, 0.1);
+        stroke: rgb(var(--n-ink) / 0.1);
       }
 
       .n-spinner--success .n-spinner__arc {

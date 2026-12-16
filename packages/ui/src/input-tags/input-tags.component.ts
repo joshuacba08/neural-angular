@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 
 const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
@@ -36,6 +37,7 @@ const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
     <div
       class="n-input-tags"
       [class.n-input-tags--disabled]="isDisabled()"
+      [attr.aria-disabled]="isDisabled() || null"
       [class.n-input-tags--invalid]="!!error()"
       [class.n-input-tags--focused]="focused()"
     >
@@ -49,7 +51,7 @@ const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
       >
         <div class="n-input-tags__list">
           @if (currentTags().length > 0) {
-            <div class="n-input-tags__chips" role="list" [attr.aria-label]="label() || 'Tags'">
+            <div class="n-input-tags__chips" role="list" [attr.aria-label]="label() || t.tags">
               @for (tag of currentTags(); track tag + '-' + $index) {
                 <span class="n-input-tags__chip" role="listitem">
                   <span class="n-input-tags__chip-text">{{ tag }}</span>
@@ -57,7 +59,7 @@ const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
                     <button
                       type="button"
                       class="n-input-tags__chip-remove"
-                      [attr.aria-label]="'Remove ' + tag"
+                      [attr.aria-label]="t.removeItem(tag)"
                       (click)="removeAt($index, $event)"
                     >
                       <n-icon name="x" size="xs" aria-hidden="true" />
@@ -73,10 +75,10 @@ const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
             type="text"
             class="n-input-tags__input"
             [id]="inputId"
-            [attr.aria-label]="label() ? null : 'Add tag'"
+            [attr.aria-label]="label() ? null : t.addTag"
             [value]="draft()"
             [disabled]="isDisabled() || isAtMax()"
-            [placeholder]="currentTags().length === 0 ? placeholder() : (isAtMax() ? 'Limit reached' : 'Add tag...')"
+            [placeholder]="currentTags().length === 0 ? placeholder() : (isAtMax() ? t.tagLimitReached : t.addTagPlaceholder)"
             [attr.aria-invalid]="error() ? 'true' : null"
             [attr.aria-describedby]="hint() || error() ? messageId : null"
             (focus)="focused.set(true)"
@@ -91,7 +93,7 @@ const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
           <button
             type="button"
             class="n-input-tags__clear"
-            aria-label="Clear all tags"
+            [attr.aria-label]="t.clearTags"
             (click)="clearAll($event)"
           >
             <n-icon name="x" size="xs" aria-hidden="true" />
@@ -222,7 +224,7 @@ const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
       }
 
       .n-input-tags__chip-remove:hover {
-        background: rgba(255, 255, 255, 0.12);
+        background: rgb(var(--n-ink) / 0.12);
         color: var(--n-text-1);
       }
 
@@ -289,8 +291,9 @@ const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
   ],
 })
 export class NInputTags implements ControlValueAccessor {
+  protected readonly t = injectNeuralMessages();
   readonly label = input('');
-  readonly placeholder = input('Type and press Enter');
+  readonly placeholder = input(this.t.typeAndEnter);
   readonly separator = input<string>(',');
   readonly maxTags = input<number | null>(null);
   readonly allowDuplicates = input(false);

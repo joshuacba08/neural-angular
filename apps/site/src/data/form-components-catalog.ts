@@ -277,8 +277,8 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
   {
     slug: 'input-color',
     name: 'InputColor',
-    symbol: 'NInputColor',
-    selector: 'n-input-color',
+    symbol: 'NColorPicker',
+    selector: 'n-color-picker',
     category: 'Selection & Forms',
     summary: 'Swatch-and-hex color picker (also exported as NColorPicker) with sanitized 6-digit hex entry, live swatch preview, and CVA support.',
     heroTone: 'rose',
@@ -291,9 +291,9 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
       { label: 'Playground', id: 'forms-inputcolor--playground' },
     ],
     sourceDir: 'packages/ui/src/color-picker',
-    usageCode: `import { NInputColor } from '@neuralangular/angular-ui';
+    usageCode: `import { NColorPicker } from '@neuralangular/angular-ui';
 
-<n-input-color [(value)]="brandAccentHex" />`,
+<n-color-picker [(value)]="brandAccentHex" />`,
     specs: [
       { prop: 'value', type: 'model<string>', defaultVal: "'4285F4'", description: '6-character uppercase or lowercase hex code (without #).' },
       { prop: 'change', type: 'output<string>', defaultVal: '-', description: 'Emits the sanitized hex value on swatch click or hex typing.' },
@@ -307,7 +307,7 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
       { key: 'Tab', action: 'Moves across swatches and the hex text input.' },
       { key: 'Enter / Space', action: 'Selects the focused color swatch.' },
     ],
-    ariaNotes: 'Sanitizes pasted/typed hex characters strictly to [0-9a-fA-F]{0,6} and supports both <n-input-color> and <n-color-picker>.',
+    ariaNotes: 'Sanitizes pasted/typed hex characters strictly to [0-9a-fA-F]{0,6}.',
   },
   {
     slug: 'input-group',
@@ -347,7 +347,7 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
   {
     slug: 'input-mask',
     name: 'InputMask',
-    symbol: 'NInputMask',
+    symbol: 'NInputMaskDirective',
     selector: 'input[nInputMask]',
     category: 'Selection & Forms',
     summary: 'Format-as-you-type input mask directive supporting digit (9), alpha (a), and alphanumeric (*) slots with CVA and caret preservation.',
@@ -361,7 +361,7 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
       { label: 'Playground', id: 'forms-inputmask--playground' },
     ],
     sourceDir: 'packages/ui/src/input-mask',
-    usageCode: `import { NInputMask } from '@neuralangular/angular-ui';
+    usageCode: `import { NInputMaskDirective } from '@neuralangular/angular-ui';
 
 <input
   type="text"
@@ -422,7 +422,7 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
     tokens: ['--n-surface-2', '--n-surface-3', '--n-field-border', '--n-field-border-focus', '--n-font-mono'],
     classes: ['.n-number', '.n-number__wrap', '.n-number__btn', '.n-number__input', '.n-number--invalid'],
     dos: ['Use InputNumber for discrete numeric quotas, worker counts, and retry budgets.'],
-    donts: ['Avoid InputNumber for credit cards or postal codes where leading zeros matter; use NInputMask instead.'],
+    donts: ['Avoid InputNumber for credit cards or postal codes where leading zeros matter; use NInputMaskDirective instead.'],
     a11yUseCases: ['Expose spinbutton boundaries via min/max', 'Support direct typing as well as step buttons'],
     keyboard: [
       { key: 'ArrowUp / ArrowDown', action: 'Increments or decrements by stepValue within min/max bounds.' },
@@ -469,7 +469,7 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
   {
     slug: 'input-password',
     name: 'InputPassword',
-    symbol: 'NInputPassword',
+    symbol: 'NPassword',
     selector: 'n-password',
     category: 'Selection & Forms',
     summary: 'Password field (also exported as NPassword) with visibility toggle, entropy strength meter, and Reactive Forms CVA.',
@@ -484,7 +484,7 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
       { label: 'Playground', id: 'forms-password--playground' },
     ],
     sourceDir: 'packages/ui/src/password',
-    usageCode: `import { NInputPassword } from '@neuralangular/angular-ui';
+    usageCode: `import { NPassword } from '@neuralangular/angular-ui';
 
 <n-password
   label="API Signing Secret"
@@ -572,7 +572,7 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
   {
     slug: 'key-filter',
     name: 'KeyFilter',
-    symbol: 'NKeyFilter',
+    symbol: 'NKeyFilterDirective',
     selector: 'input[nKeyFilter]',
     category: 'Selection & Forms',
     summary: 'Keystroke and clipboard paste filtering directive with 9 built-in regex presets plus NG_VALIDATORS form validation.',
@@ -585,7 +585,7 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
       { label: 'Playground', id: 'forms-keyfilter--playground' },
     ],
     sourceDir: 'packages/ui/src/key-filter',
-    usageCode: `import { NKeyFilter } from '@neuralangular/angular-ui';
+    usageCode: `import { NKeyFilterDirective } from '@neuralangular/angular-ui';
 
 <input
   type="text"

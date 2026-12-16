@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { booleanAttribute, Component, input, output } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NBadge } from '../badge/badge.component.js';
 import { NIcon } from '../icon/icon.component.js';
 import type { NSidebarSize, NSidebarVariant } from './sidebar.types.js';
@@ -40,7 +41,7 @@ import type { NSidebarSize, NSidebarVariant } from './sidebar.types.js';
         min-height: 0;
         padding: var(--n-space-4) 0;
         border-right: 1px solid var(--n-sidebar-border);
-        background: linear-gradient(180deg, #08081c 0%, var(--n-bg-base) 100%);
+        background: linear-gradient(180deg, var(--n-bg-canvas) 0%, var(--n-bg-base) 100%);
         position: relative;
         z-index: 0;
       }
@@ -130,10 +131,11 @@ import type { NSidebarSize, NSidebarVariant } from './sidebar.types.js';
   ],
 })
 export class NSidebar {
+  protected readonly t = injectNeuralMessages();
   readonly variant = input<NSidebarVariant>('default');
   readonly size = input<NSidebarSize>('md');
   readonly collapsed = input(false, { transform: booleanAttribute });
-  readonly ariaLabel = input('Main navigation');
+  readonly ariaLabel = input(this.t.mainNavigation);
 }
 
 @Component({
@@ -262,7 +264,7 @@ export class NSidebarSection {
       }
 
       .n-sidebar-item:hover:not(:disabled) {
-        background: rgba(255, 255, 255, 0.025);
+        background: rgb(var(--n-ink) / 0.025);
         color: var(--n-text-1);
       }
 

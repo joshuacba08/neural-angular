@@ -1,5 +1,6 @@
 import { booleanAttribute, Component, input, output } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type { NChipMode, NChipSize, NChipVariant } from './chip.types.js';
 
@@ -22,6 +23,7 @@ import type { NChipMode, NChipSize, NChipVariant } from './chip.types.js';
       [class.n-chip--md]="size() === 'md'"
       [class.n-chip--selected]="selected()"
       [class.n-chip--disabled]="disabled()"
+      [attr.aria-disabled]="disabled() || null"
     >
       <span class="n-chip__content">
         <ng-content />
@@ -31,7 +33,7 @@ import type { NChipMode, NChipSize, NChipVariant } from './chip.types.js';
         <button
           type="button"
           class="n-chip__remove"
-          aria-label="Remove chip"
+          [attr.aria-label]="t.removeChip"
           [disabled]="disabled()"
           (click)="handleRemove()"
         >
@@ -111,7 +113,7 @@ import type { NChipMode, NChipSize, NChipVariant } from './chip.types.js';
 
       .n-chip--tag.n-chip--default {
         border-color: var(--n-border-2);
-        background: rgba(255, 255, 255, 0.07);
+        background: rgb(var(--n-ink) / 0.07);
         color: var(--n-text-2);
       }
 
@@ -124,7 +126,7 @@ import type { NChipMode, NChipSize, NChipVariant } from './chip.types.js';
       .n-chip--tag.n-chip--secondary {
         border-color: rgba(123, 92, 246, 0.22);
         background: var(--n-color-secondary-alpha-10);
-        color: var(--n-color-secondary);
+        color: var(--n-color-secondary-bright);
       }
 
       .n-chip--tag.n-chip--success {
@@ -203,6 +205,7 @@ import type { NChipMode, NChipSize, NChipVariant } from './chip.types.js';
   ],
 })
 export class NChip {
+  protected readonly t = injectNeuralMessages();
   readonly mode = input<NChipMode>('filter');
   readonly variant = input<NChipVariant>('default');
   readonly size = input<NChipSize>('md');

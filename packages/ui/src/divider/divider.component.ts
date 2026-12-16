@@ -126,5 +126,3 @@ export class NDivider {
   readonly type = input<NDividerType>('solid');
   readonly align = input<NDividerAlign>('center');
 }
-
-export { NDivider as NDividerComponent };

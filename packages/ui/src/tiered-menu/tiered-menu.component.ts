@@ -21,6 +21,7 @@ import { Overlay, type OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal } from '@angular/cdk/portal';
 import { Subscription } from 'rxjs';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NBadge } from '../badge/badge.component.js';
 import { NIcon } from '../icon/icon.component.js';
 import {
@@ -191,7 +192,7 @@ import type { NOverlayPosition } from '../overlay/overlay.types.js';
 
       .n-tiered-menu__item:hover:not(:disabled),
       .n-tiered-menu__item--open {
-        background: rgba(255, 255, 255, 0.06);
+        background: rgb(var(--n-ink) / 0.06);
         color: var(--n-text-1);
       }
 
@@ -211,11 +212,12 @@ import type { NOverlayPosition } from '../overlay/overlay.types.js';
   ],
 })
 export class NTieredMenu implements OnInit, OnDestroy {
+  protected readonly t = injectNeuralMessages();
   readonly model = input<readonly NMenuItem[]>([]);
   readonly popup = input(false, { transform: booleanAttribute });
   readonly position = input<NOverlayPosition>('bottom');
   readonly initialOpenPath = input<string | null>(null);
-  readonly ariaLabel = input('Tiered menu');
+  readonly ariaLabel = input(this.t.tieredMenu);
   readonly panelClass = input<string | string[] | undefined>(undefined);
 
   readonly itemSelect = output<NMenuItem>();
@@ -404,5 +406,3 @@ export class NTieredMenu implements OnInit, OnDestroy {
     return null;
   }
 }
-
-export { NTieredMenu as NTieredMenuComponent };

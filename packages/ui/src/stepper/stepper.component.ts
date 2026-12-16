@@ -113,8 +113,8 @@ import { NStep } from './step.component.js';
         color: var(--n-text-3, #8f8fbf);
       }
 
-      .n-stepper__step--upcoming {
-        opacity: 0.38;
+      .n-stepper__step--upcoming .n-stepper__circle {
+        opacity: 0.6;
       }
 
       .n-stepper__label {
@@ -152,7 +152,7 @@ import { NStep } from './step.component.js';
       }
 
       .n-stepper__connector--upcoming {
-        background: rgba(255, 255, 255, 0.07);
+        background: rgb(var(--n-ink) / 0.07);
       }
 
       .n-stepper__content {

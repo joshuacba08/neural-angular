@@ -27,7 +27,11 @@ import type { NSliderColor } from './slider.types.js';
     },
   ],
   template: `
-    <div class="n-slider" [class.n-slider--disabled]="isDisabled()">
+    <div
+      class="n-slider"
+      [class.n-slider--disabled]="isDisabled()"
+      [attr.aria-disabled]="isDisabled() || null"
+    >
       @if (label() || showValue()) {
         <div class="n-slider__header">
           @if (label()) {
@@ -185,7 +189,7 @@ export class NSlider implements ControlValueAccessor {
       colorStr = 'var(--n-color-tertiary)';
     }
 
-    return `linear-gradient(90deg, ${colorStr} ${pct}%, rgba(255, 255, 255, 0.08) ${pct}%)`;
+    return `linear-gradient(90deg, ${colorStr} ${pct}%, rgb(var(--n-ink) / 0.08) ${pct}%)`;
   });
 
   writeValue(value: unknown): void {

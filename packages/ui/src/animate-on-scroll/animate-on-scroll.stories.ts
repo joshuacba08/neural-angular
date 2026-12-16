@@ -111,7 +111,7 @@ class AosHeroDemo {
         tabindex="0"
         role="region"
         aria-label="Scrollable demo"
-        style="box-sizing:border-box;height:410px;overflow-y:auto;border:1px solid var(--n-border-2);border-radius:18px;background:#070811;padding:24px 22px 64px;scroll-behavior:smooth"
+        style="box-sizing:border-box;height:410px;overflow-y:auto;border:1px solid var(--n-border-2);border-radius:18px;background:var(--n-bg-base);padding:24px 22px 64px;scroll-behavior:smooth"
       >
         <div style="height:390px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px">
           <span style="font-size:14.5px;font-weight:600;color:var(--n-text-1)">Scroll Down</span>
@@ -223,7 +223,7 @@ class AosEnterLeaveDemo {
         tabindex="0"
         role="region"
         aria-label="Scrollable demo"
-        style="box-sizing:border-box;height:400px;overflow-y:auto;border:1px solid var(--n-border-2);border-radius:18px;background:#070811;padding:24px 22px 64px;scroll-behavior:smooth"
+        style="box-sizing:border-box;height:400px;overflow-y:auto;border:1px solid var(--n-border-2);border-radius:18px;background:var(--n-bg-base);padding:24px 22px 64px;scroll-behavior:smooth"
       >
         <div style="height:380px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px">
           <span style="font-size:14.5px;font-weight:600;color:var(--n-text-1)">Scroll for Staggered Zoom-In</span>
@@ -324,7 +324,7 @@ class AosAvatarsDemo {
         tabindex="0"
         role="region"
         aria-label="Scrollable demo"
-        style="box-sizing:border-box;height:400px;overflow-y:auto;border:1px solid var(--n-border-2);border-radius:18px;background:#070811;padding:24px 22px 64px;scroll-behavior:smooth"
+        style="box-sizing:border-box;height:400px;overflow-y:auto;border:1px solid var(--n-border-2);border-radius:18px;background:var(--n-bg-base);padding:24px 22px 64px;scroll-behavior:smooth"
       >
         <div style="height:380px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px">
           <span style="font-size:14.5px;font-weight:600;color:var(--n-text-1)">Scroll for 3D Flip-Up Metric Cards</span>
@@ -430,7 +430,7 @@ class AosMetricsDemo {
         tabindex="0"
         role="region"
         aria-label="Scrollable demo"
-        style="box-sizing:border-box;height:390px;overflow-y:auto;border:1px solid var(--n-border-2);border-radius:18px;background:#070811;padding:22px 20px 64px;scroll-behavior:smooth"
+        style="box-sizing:border-box;height:390px;overflow-y:auto;border:1px solid var(--n-border-2);border-radius:18px;background:var(--n-bg-base);padding:22px 20px 64px;scroll-behavior:smooth"
       >
         <div style="height:365px;display:grid;place-items:center;text-align:center;color:var(--n-text-3);font-family:var(--n-font-mono);font-size:12px">
           <div>
@@ -529,7 +529,7 @@ class AosPhysicsDemo {
         tabindex="0"
         role="region"
         aria-label="Scrollable demo"
-        style="box-sizing:border-box;height:340px;overflow-y:auto;border:1px solid var(--n-border-2);border-radius:16px;background:#070811;padding:24px;scroll-behavior:smooth"
+        style="box-sizing:border-box;height:340px;overflow-y:auto;border:1px solid var(--n-border-2);border-radius:16px;background:var(--n-bg-base);padding:24px;scroll-behavior:smooth"
       >
         <div style="height:320px;display:grid;place-items:center;color:var(--n-text-3);font-size:12.5px">
           Scroll down inside this box to trigger the live configured directive ↓

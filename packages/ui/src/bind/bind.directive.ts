@@ -78,5 +78,3 @@ export class NBindDirective {
     });
   }
 }
-
-export { NBindDirective as NBind };

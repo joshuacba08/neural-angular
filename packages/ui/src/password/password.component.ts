@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NativeTextValueAccessor } from '../forms/native-text-value-accessor.js';
 import { NIcon } from '../icon/icon.component.js';
 import type { NPasswordSize, NPasswordStrength } from './password.types.js';
@@ -38,6 +39,7 @@ let nextPasswordId = 0;
       [class.n-password--lg]="size() === 'lg'"
       [class.n-password--invalid]="!!error()"
       [class.n-password--disabled]="isDisabled()"
+      [attr.aria-disabled]="isDisabled() || null"
     >
       @if (label()) {
         <label class="n-password__label" [for]="inputId">{{ label() }}</label>
@@ -64,7 +66,7 @@ let nextPasswordId = 0;
         <button
           type="button"
           class="n-password__toggle"
-          [attr.aria-label]="visible() ? 'Hide password' : 'Show password'"
+          [attr.aria-label]="visible() ? t.hidePassword : t.showPassword"
           [attr.aria-pressed]="visible()"
           [disabled]="isDisabled()"
           (click)="toggleVisible()"
@@ -265,6 +267,7 @@ let nextPasswordId = 0;
   ],
 })
 export class NPassword implements ControlValueAccessor {
+  protected readonly t = injectNeuralMessages();
   readonly inputId = `n-password-${++nextPasswordId}`;
   readonly messageId = `${this.inputId}-message`;
 
@@ -299,14 +302,14 @@ export class NPassword implements ControlValueAccessor {
     const password = this.displayValue();
 
     if (password.length < 8 || !/[A-Z]/.test(password)) {
-      return { level: 'weak', label: 'Weak' };
+      return { level: 'weak', label: this.t.passwordWeak };
     }
 
     if (password.length < 12 || !/[0-9]/.test(password)) {
-      return { level: 'medium', label: 'Medium' };
+      return { level: 'medium', label: this.t.passwordMedium };
     }
 
-    return { level: 'strong', label: 'Strong' };
+    return { level: 'strong', label: this.t.passwordStrong };
   });
 
   writeValue(value: unknown): void {

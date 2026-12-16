@@ -1,5 +1,6 @@
 import { booleanAttribute, Component, computed, input } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import type {
   NAIMessage,
   NAIMessageRole,
@@ -8,13 +9,6 @@ import type {
 import { NBadge } from '../badge/badge.component.js';
 import type { NBadgeVariant } from '../badge/badge.types.js';
 import { NIcon } from '../icon/icon.component.js';
-
-const roleLabels: Record<NAIMessageRole, string> = {
-  user: 'You',
-  assistant: 'Neural',
-  system: 'System',
-  tool: 'Tool',
-};
 
 const roleIcons: Record<NAIMessageRole, string> = {
   user: 'user',
@@ -227,6 +221,13 @@ const roleIcons: Record<NAIMessageRole, string> = {
   ],
 })
 export class NChatMessage {
+  protected readonly t = injectNeuralMessages();
+  private readonly roleLabels: Record<NAIMessageRole, string> = {
+    user: this.t.roleUser,
+    assistant: this.t.roleAssistant,
+    system: this.t.roleSystem,
+    tool: this.t.roleTool,
+  };
   readonly message = input<NAIMessage | undefined>(undefined);
   readonly role = input<NAIMessageRole>('assistant');
   readonly content = input('');
@@ -243,7 +244,7 @@ export class NChatMessage {
     () => this.message()?.content ?? this.content(),
   );
   readonly resolvedAuthor = computed(
-    () => this.message()?.author ?? this.author() ?? roleLabels[this.resolvedRole()],
+    () => this.message()?.author ?? this.author() ?? this.roleLabels[this.resolvedRole()],
   );
   readonly resolvedAvatar = computed(() => this.message()?.avatar ?? this.avatar());
   readonly resolvedTimestamp = computed(

@@ -65,6 +65,27 @@ import { NFlowStore } from '../../store/flow.store.js';
         </filter>
       </defs>
 
+      <!-- Magnetic Alignment Helper Lines -->
+      @for (line of store.helperLines(); track $index) {
+        @if (line.orientation === 'vertical') {
+          <line
+            class="nf-helper-line"
+            [attr.x1]="line.position"
+            [attr.y1]="line.start"
+            [attr.x2]="line.position"
+            [attr.y2]="line.end"
+          />
+        } @else {
+          <line
+            class="nf-helper-line"
+            [attr.x1]="line.start"
+            [attr.y1]="line.position"
+            [attr.x2]="line.end"
+            [attr.y2]="line.position"
+          />
+        }
+      }
+
       @for (item of store.resolvedEdges(); track item.edge.id) {
         <g
           class="nf-edge"
@@ -132,10 +153,44 @@ import { NFlowStore } from '../../store/flow.store.js';
               />
             </circle>
           }
+
+          <!-- Draggable Edge Reconnect Anchors when selected or hovered -->
+          @if (
+            store.reconnectableEdges() &&
+            store.interactive() &&
+            (item.selected || item.hovered)
+          ) {
+            <circle
+              class="nf-edge__reconnect-handle"
+              [attr.cx]="item.sourceX"
+              [attr.cy]="item.sourceY"
+              r="7"
+              data-nf-nodrag="true"
+              (pointerdown)="onReconnectDown($event, item.edge.id, 'source')"
+              (pointermove)="onReconnectMove($event)"
+              (pointerup)="onReconnectUp($event)"
+              (pointercancel)="onReconnectCancel($event)"
+            >
+              <title>Drag to reconnect edge source</title>
+            </circle>
+            <circle
+              class="nf-edge__reconnect-handle"
+              [attr.cx]="item.targetX"
+              [attr.cy]="item.targetY"
+              r="7"
+              data-nf-nodrag="true"
+              (pointerdown)="onReconnectDown($event, item.edge.id, 'target')"
+              (pointermove)="onReconnectMove($event)"
+              (pointerup)="onReconnectUp($event)"
+              (pointercancel)="onReconnectCancel($event)"
+            >
+              <title>Drag to reconnect edge target</title>
+            </circle>
+          }
         </g>
       }
 
-      <!-- Live magnetic connection preview line -->
+      <!-- Live magnetic connection / reconnection preview line -->
       @if (store.resolvedConnectionLine(); as conn) {
         <g class="nf-connection-line" aria-hidden="true">
           <path
@@ -201,6 +256,9 @@ export class NFlowEdgeLayerComponent {
   protected readonly store = inject(NFlowStore);
   readonly edgeClick = output<{ edge: NFlowEdge; event: PointerEvent }>();
 
+  private reconnectPointerId: number | null = null;
+  private reconnectTargetEl: Element | null = null;
+
   protected onEdgePointerDown(event: PointerEvent, edge: NFlowEdge): void {
     if (event.button !== 0) {
       return;
@@ -214,6 +272,69 @@ export class NFlowEdgeLayerComponent {
   protected onEdgePointerLeave(edgeId: string): void {
     if (this.store.hoveredEdgeId() === edgeId) {
       this.store.hoveredEdgeId.set(null);
+    }
+  }
+
+  protected onReconnectDown(
+    event: PointerEvent,
+    edgeId: string,
+    end: 'source' | 'target',
+  ): void {
+    if (event.button !== 0 || !this.store.interactive()) {
+      return;
+    }
+    event.stopPropagation();
+    event.preventDefault();
+
+    this.reconnectPointerId = event.pointerId;
+    this.reconnectTargetEl = event.currentTarget as Element;
+    (this.reconnectTargetEl as HTMLElement).setPointerCapture?.(event.pointerId);
+
+    this.store.startEdgeReconnect(edgeId, end);
+    const flowPoint = this.store.screenToFlowPosition({
+      x: event.clientX,
+      y: event.clientY,
+    });
+    this.store.updateConnection(flowPoint);
+  }
+
+  protected onReconnectMove(event: PointerEvent): void {
+    if (this.reconnectPointerId !== event.pointerId) {
+      return;
+    }
+    event.stopPropagation();
+    const flowPoint = this.store.screenToFlowPosition({
+      x: event.clientX,
+      y: event.clientY,
+    });
+    this.store.updateConnection(flowPoint);
+  }
+
+  protected onReconnectUp(event: PointerEvent): void {
+    if (this.reconnectPointerId !== event.pointerId) {
+      return;
+    }
+    event.stopPropagation();
+    this.releaseReconnect(event.pointerId);
+    this.store.completeConnection();
+  }
+
+  protected onReconnectCancel(event: PointerEvent): void {
+    if (this.reconnectPointerId !== event.pointerId) {
+      return;
+    }
+    this.releaseReconnect(event.pointerId);
+    this.store.cancelConnection();
+  }
+
+  private releaseReconnect(pointerId: number): void {
+    const el = this.reconnectTargetEl;
+    this.reconnectPointerId = null;
+    this.reconnectTargetEl = null;
+    try {
+      (el as HTMLElement | null)?.releasePointerCapture?.(pointerId);
+    } catch {
+      // Capture may already have been released.
     }
   }
 }

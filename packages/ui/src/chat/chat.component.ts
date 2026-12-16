@@ -1,5 +1,6 @@
 import { booleanAttribute, Component, input } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import type { NAIMessage } from '../ai/ai.types.js';
 import { NEmptyState } from '../empty-state/empty-state.component.js';
 import type { NChatSurface } from './chat.types.js';
@@ -37,7 +38,7 @@ import { NChatMessage } from './chat-message.component.js';
       }
 
       @if (loading()) {
-        <div class="n-chat__typing" aria-label="Assistant is responding">
+        <div class="n-chat__typing" role="status" [attr.aria-label]="t.assistantResponding">
           <span class="n-chat__typing-dot"></span>
           <span class="n-chat__typing-dot"></span>
           <span class="n-chat__typing-dot"></span>
@@ -145,9 +146,10 @@ import { NChatMessage } from './chat-message.component.js';
   ],
 })
 export class NChat {
+  protected readonly t = injectNeuralMessages();
   readonly messages = input<readonly NAIMessage[]>([]);
-  readonly emptyTitle = input('No messages yet');
-  readonly emptyDescription = input('Start a conversation with Neural.');
+  readonly emptyTitle = input(this.t.emptyChat);
+  readonly emptyDescription = input(this.t.emptyChatDescription);
   readonly showAvatars = input(true, { transform: booleanAttribute });
   readonly showTimestamps = input(true, { transform: booleanAttribute });
   readonly compact = input(false, { transform: booleanAttribute });

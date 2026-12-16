@@ -10,6 +10,8 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
+
 @Component({
   selector: 'n-knob',
   standalone: true,
@@ -32,7 +34,7 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
         class="n-knob__svg"
         role="slider"
         [attr.tabindex]="formDisabled() ? -1 : 0"
-        [attr.aria-label]="label() || 'Knob'"
+        [attr.aria-label]="label() || t.knob"
         [attr.aria-valuemin]="min()"
         [attr.aria-valuemax]="max()"
         [attr.aria-valuenow]="currentValue()"
@@ -52,7 +54,7 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
           cy="40"
           r="30"
           fill="none"
-          stroke="rgba(255,255,255,.06)"
+          stroke="rgb(var(--n-ink) / 0.06)"
           stroke-width="7"
         />
         <circle
@@ -72,7 +74,7 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
           {{ displayValue() }}
         </text>
       </svg>
-      <div class="n-knob__hint">drag to adjust</div>
+      <div class="n-knob__hint">{{ t.dragToAdjust }}</div>
     </div>
   `,
   styles: [
@@ -137,6 +139,7 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
   ],
 })
 export class NKnob implements ControlValueAccessor {
+  protected readonly t = injectNeuralMessages();
   readonly label = input<string | undefined>(undefined);
   readonly min = input<number>(0);
   readonly max = input<number>(100);

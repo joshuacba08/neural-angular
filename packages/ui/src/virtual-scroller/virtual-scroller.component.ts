@@ -4,14 +4,18 @@ import {
   Directive,
   ElementRef,
   TemplateRef,
+  LOCALE_ID,
   afterNextRender,
   computed,
+  inject,
   input,
   output,
   signal,
   viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 
 export interface NVirtualLazyLoadEvent {
   first: number;
@@ -35,11 +39,11 @@ export class NVirtualItemTemplate {
       @if (showStats()) {
         <div class="n-vscroll__hud" aria-live="polite">
           <span>
-            DOM Window: <strong>{{ visibleSlice().length }}</strong> /
-            {{ items().length.toLocaleString() }} rows
+            {{ t.renderedRows }} <strong>{{ visibleSlice().length }}</strong> /
+            {{ t.totalRows(itemCount()) }}
           </span>
           <span class="n-vscroll__hud-pill">
-            {{ prunedPercent() }}% DOM pruned
+            {{ t.prunedRows(prunedPercent()) }}
           </span>
         </div>
       }
@@ -117,9 +121,9 @@ export class NVirtualItemTemplate {
       .n-vscroll__hud-pill {
         padding: 2px 8px;
         border-radius: var(--n-radius-full, 999px);
-        background: rgba(88, 214, 141, 0.14);
-        border: 1px solid rgba(88, 214, 141, 0.3);
-        color: #58d68d;
+        background: var(--n-color-success-alpha-10);
+        border: 1px solid color-mix(in srgb, var(--n-color-success) 30%, transparent);
+        color: color-mix(in srgb, var(--n-color-success) 80%, var(--n-text-1));
         font-weight: 600;
       }
 
@@ -184,6 +188,9 @@ export class NVirtualItemTemplate {
   ],
 })
 export class NVirtualScroller<T = any> {
+  protected readonly t = injectNeuralMessages();
+  // Server and browser must format alike, so never rely on their own locale.
+  private readonly numberFormat = new Intl.NumberFormat(inject(LOCALE_ID));
   readonly items = input<ReadonlyArray<T>>([]);
   readonly itemSize = input(44);
   readonly scrollHeight = input(320);
@@ -191,7 +198,7 @@ export class NVirtualScroller<T = any> {
   readonly ssrInitialCount = input(12);
   readonly showStats = input(false);
   readonly loading = input(false);
-  readonly ariaLabel = input('Items');
+  readonly ariaLabel = input(this.t.virtualItems);
 
   readonly lazyLoad = output<NVirtualLazyLoadEvent>();
 
@@ -243,6 +250,9 @@ export class NVirtualScroller<T = any> {
     return out;
   });
 
+  protected readonly itemCount = computed(() =>
+    this.numberFormat.format(this.items().length),
+  );
   protected readonly prunedPercent = computed(() => {
     const total = this.items().length;
     if (total === 0) return '0.0';

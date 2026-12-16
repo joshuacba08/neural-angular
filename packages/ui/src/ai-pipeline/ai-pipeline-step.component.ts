@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import type { NAIPipelineStepStatus } from '../ai/ai.types.js';
 import { NBadge } from '../badge/badge.component.js';
 import type { NBadgeVariant } from '../badge/badge.types.js';
@@ -93,7 +94,7 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
 
           @if (resolvedShowProgress() && progress() !== undefined && isRunning()) {
             <n-progress
-              [ariaLabel]="title() || 'Progress'"
+              [ariaLabel]="title() || t.progress"
               [value]="progress() ?? 0"
               [variant]="progressVariant()"
               size="sm"
@@ -289,8 +290,12 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
         line-height: 1.2;
       }
 
-      .n-ai-pipeline-step--queue.n-ai-pipeline-step--pending {
+      .n-ai-pipeline-step--queue.n-ai-pipeline-step--pending .n-ai-pipeline-step__marker {
         opacity: 0.45;
+      }
+
+      .n-ai-pipeline-step--queue.n-ai-pipeline-step--pending .n-ai-pipeline-step__queue-label {
+        color: var(--n-text-3);
       }
 
       .n-ai-pipeline-step--queue .n-ai-pipeline-step__connector {
@@ -331,6 +336,7 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
   ],
 })
 export class NAIPipelineStep {
+  protected readonly t = injectNeuralMessages();
   private readonly contextOrientation = signal<NAIPipelineOrientation>('vertical');
   private readonly contextDensity = signal<NAIPipelineDensity>('comfortable');
   private readonly contextShowProgress = signal(true);

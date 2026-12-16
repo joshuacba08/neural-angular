@@ -138,7 +138,7 @@ export const dataComponentsCatalog: ComponentEntry[] = [
     symbol: 'NOrgChart',
     selector: 'n-org-chart',
     category: 'Data',
-    summary: 'Hierarchical organization and architecture tree (aliased as NOrganizationChart) with collapsible subtrees, node selection, and zoom controls.',
+    summary: 'Hierarchical organization and architecture tree with collapsible subtrees, node selection, and zoom controls.',
     heroTone: 'cyan',
     storybookPath: sb('/docs/data-display-orgchart--docs'),
     liveHeight: 420,
@@ -147,7 +147,7 @@ export const dataComponentsCatalog: ComponentEntry[] = [
       { label: 'Playground', id: 'data-display-orgchart--playground' },
     ],
     sourceDir: 'packages/ui/src/org-chart',
-    usageCode: `import { NOrganizationChart, type NOrgChartNode } from '@neuralangular/angular-ui';
+    usageCode: `import { NOrgChart, type NOrgChartNode } from '@neuralangular/angular-ui';
 
 <n-org-chart
   [data]="orgTree"
@@ -162,7 +162,6 @@ export const dataComponentsCatalog: ComponentEntry[] = [
       metrics: [
         { label: 'Connector Engine', value: 'Pure CSS', note: 'SSR-deterministic orthogonal lines without JS measurement' },
         { label: 'Differential', value: 'Collapse + Zoom', note: 'Per-branch descendant count pill + 60%–140% zoom toolbar' },
-        { label: 'Selector Alias', value: 'Dual Selector', note: 'Supports <n-org-chart> and <n-organization-chart>' },
       ],
       invariants: [
         {

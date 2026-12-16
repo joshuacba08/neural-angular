@@ -12,8 +12,10 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
+
 @Component({
-  selector: 'n-color-picker, n-input-color',
+  selector: 'n-color-picker',
   standalone: true,
   providers: [
     {
@@ -25,7 +27,7 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
   host: { '(focusout)': 'handleFocusOut($event)' },
   template: `
     <div class="n-color-picker">
-      <div class="n-color-picker__title">Color Picker</div>
+      <div class="n-color-picker__title">{{ t.colorPicker }}</div>
 
       <!-- Grid of Swatches -->
       <div class="n-color-picker__grid">
@@ -51,7 +53,7 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
           #hexInput
           type="text"
           [value]="displayHex()"
-          aria-label="Hex color"
+          [attr.aria-label]="t.hexColor"
           [disabled]="formDisabled()"
           (input)="onHexInput(hexInput.value)"
           (change)="$event.stopPropagation()"
@@ -197,6 +199,7 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
   ],
 })
 export class NColorPicker implements ControlValueAccessor {
+  protected readonly t = injectNeuralMessages();
   readonly value = model<string>('4285F4');
   readonly change = output<string>();
 

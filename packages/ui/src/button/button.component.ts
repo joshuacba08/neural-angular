@@ -234,7 +234,7 @@ import type {
 
       .n-button--secondary:hover:not(:disabled) {
         color: var(--n-text-1);
-        background: rgba(255, 255, 255, 0.05);
+        background: rgb(var(--n-ink) / 0.05);
       }
 
       .n-button:not(:disabled):active {

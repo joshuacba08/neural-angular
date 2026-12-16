@@ -6,7 +6,7 @@ import * as AnimateOnScrollStories from './animate-on-scroll.stories';
 
 # AnimateOnScroll
 
-`NAnimateOnScroll` (`[nAnimateOnScroll]`) is an SSR-safe, off-main-thread viewport observation directive built on `IntersectionObserver` and Angular `afterNextRender`. It composes GPU-accelerated CSS keyframes (`transform` and `opacity`) with deterministic `enterClass` / `leaveClass` transitions, custom `[scrollRoot]` containers, real-time `intersectionRatio` telemetry, and automatic WCAG 2.3.3 `prefers-reduced-motion` protection.
+`NAnimateOnScrollDirective` (`[nAnimateOnScroll]`) is an SSR-safe, off-main-thread viewport observation directive built on `IntersectionObserver` and Angular `afterNextRender`. It composes GPU-accelerated CSS keyframes (`transform` and `opacity`) with deterministic `enterClass` / `leaveClass` transitions, custom `[scrollRoot]` containers, real-time `intersectionRatio` telemetry, and automatic WCAG 2.3.3 `prefers-reduced-motion` protection.
 
 <div className="n-doc-tabs">
   <input
@@ -65,7 +65,7 @@ import * as AnimateOnScrollStories from './animate-on-scroll.stories';
 ### Import
 
 ```ts
-import { NAnimateOnScroll } from '@neuralangular/angular-ui';
+import { NAnimateOnScrollDirective } from '@neuralangular/angular-ui';
 ```
 
 Ensure the Neural Motion stylesheet is loaded (included automatically when importing `@neuralangular/angular-ui/styles`):

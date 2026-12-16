@@ -1,2 +1,1 @@
-export { NSwitch, NSwitch as NToggleSwitch } from './switch.component.js';
-
+export { NSwitch } from './switch.component.js';

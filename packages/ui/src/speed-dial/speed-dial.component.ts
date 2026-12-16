@@ -8,6 +8,7 @@ import {
   numberAttribute,
 } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import { NSpeedDialItem } from './speed-dial-item.component.js';
 
@@ -92,14 +93,14 @@ import { NSpeedDialItem } from './speed-dial-item.component.js';
       }
 
       .n-speed-dial__btn--secondary {
-        background: rgba(255, 255, 255, 0.08);
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgb(var(--n-ink) / 0.08);
+        border: 1px solid rgb(var(--n-ink) / 0.1);
         box-shadow: var(--n-elevation-2);
         color: var(--n-text-1);
       }
 
       .n-speed-dial__btn--secondary:hover {
-        background: rgba(255, 255, 255, 0.12);
+        background: rgb(var(--n-ink) / 0.12);
       }
 
       /* Actions container - Linear layout */
@@ -171,6 +172,7 @@ import { NSpeedDialItem } from './speed-dial-item.component.js';
   ],
 })
 export class NSpeedDial implements AfterContentInit {
+  protected readonly t = injectNeuralMessages();
   readonly icon = input<string>('plus');
   readonly activeIcon = input<string>('x');
   readonly buttonVariant = input<'primary' | 'gemini' | 'secondary'>('primary');
@@ -179,7 +181,7 @@ export class NSpeedDial implements AfterContentInit {
   readonly radius = input(80, { transform: numberAttribute });
   readonly stagger = input(80, { transform: numberAttribute });
 
-  readonly ariaLabel = input('Quick actions');
+  readonly ariaLabel = input(this.t.quickActions);
 
   readonly open = model(false);
 

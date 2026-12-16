@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NativeTextValueAccessor } from '../forms/native-text-value-accessor.js';
 import { NIcon } from '../icon/icon.component.js';
 import type {
@@ -95,7 +96,7 @@ let nextPromptInputId = 0;
                 [disabled]="isDisabled() || loading()"
                 (click)="nativeTextarea.focus(); clear()"
               >
-                Clear
+                {{ t.clear }}
               </button>
             }
           </div>
@@ -381,10 +382,11 @@ let nextPromptInputId = 0;
   ],
 })
 export class NPromptInput implements ControlValueAccessor {
+  protected readonly t = injectNeuralMessages();
   readonly textareaId = `n-prompt-input-${++nextPromptInputId}`;
 
   readonly value = input('');
-  readonly placeholder = input('Ask Neural...');
+  readonly placeholder = input(this.t.promptPlaceholder);
   readonly label = input<string | undefined>(undefined);
   readonly hint = input<string | undefined>(undefined);
   readonly disabled = input(false, { transform: booleanAttribute });
@@ -393,7 +395,7 @@ export class NPromptInput implements ControlValueAccessor {
   readonly variant = input<NPromptInputVariant>('surface');
   readonly minRows = input(3, { transform: numberAttribute });
   readonly maxRows = input(8, { transform: numberAttribute });
-  readonly submitLabel = input('Send');
+  readonly submitLabel = input(this.t.send);
   readonly submitIcon = input('arrow-right');
   readonly clearable = input(true, { transform: booleanAttribute });
   readonly showCounter = input(false, { transform: booleanAttribute });

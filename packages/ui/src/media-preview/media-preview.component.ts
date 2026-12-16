@@ -1,5 +1,6 @@
 import { booleanAttribute, Component, computed, input } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NEmptyState } from '../empty-state/empty-state.component.js';
 import { NIcon } from '../icon/icon.component.js';
 import { getMediaKindFromFile } from '../media/media-utils.js';
@@ -29,7 +30,7 @@ import type { NMediaPreviewFit, NMediaPreviewKind, NMediaPreviewRatio } from './
             class="n-media-preview__asset"
             [class.n-media-preview__asset--cover]="fit() === 'cover'"
             [src]="src()"
-            [alt]="alt() || title() || 'Media preview'"
+            [alt]="alt() || title() || t.mediaPreview"
           />
         } @else if (resolvedKind() === 'video') {
           <video
@@ -54,8 +55,8 @@ import type { NMediaPreviewFit, NMediaPreviewKind, NMediaPreviewRatio } from './
             <span class="n-media-preview__file-icon" aria-hidden="true">
               <n-icon [name]="icon()" size="xl" />
             </span>
-            <strong>{{ title() || 'File preview' }}</strong>
-            <span>{{ description() || 'Preview unavailable for this file type.' }}</span>
+            <strong>{{ title() || t.filePreview }}</strong>
+            <span>{{ description() || t.previewUnavailable }}</span>
           </div>
         }
       </div>
@@ -171,6 +172,7 @@ import type { NMediaPreviewFit, NMediaPreviewKind, NMediaPreviewRatio } from './
   ],
 })
 export class NMediaPreview {
+  protected readonly t = injectNeuralMessages();
   readonly src = input<string | undefined>(undefined);
   readonly kind = input<NMediaPreviewKind>('auto');
   readonly alt = input<string | undefined>(undefined);
@@ -184,8 +186,8 @@ export class NMediaPreview {
   readonly autoplay = input(false, { transform: booleanAttribute });
   readonly loop = input(false, { transform: booleanAttribute });
   readonly icon = input('file-text');
-  readonly emptyTitle = input('No preview available');
-  readonly emptyDescription = input('Select a media file to preview it.');
+  readonly emptyTitle = input(this.t.noPreview);
+  readonly emptyDescription = input(this.t.noPreviewDescription);
 
   readonly resolvedKind = computed<Exclude<NMediaPreviewKind, 'auto'>>(() => {
     if (this.kind() !== 'auto') {

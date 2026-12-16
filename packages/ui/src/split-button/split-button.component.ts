@@ -15,6 +15,7 @@ import {
   type ConnectedPosition,
 } from '@angular/cdk/overlay';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import {
   focusMenuItem,
@@ -170,7 +171,7 @@ export interface NSplitButtonItem {
 
       .nn-split-main {
         border-radius: var(--n-radius-full) 0 0 var(--n-radius-full) !important;
-        border-right: 1px solid rgba(255, 255, 255, 0.18) !important;
+        border-right: 1px solid rgb(var(--n-ink) / 0.18) !important;
       }
 
       .nn-split-caret {
@@ -231,7 +232,7 @@ export interface NSplitButtonItem {
 
       .nn-split-mi:hover,
       .nn-split-mi:focus-visible {
-        background: rgba(255, 255, 255, 0.05);
+        background: rgb(var(--n-ink) / 0.05);
         color: var(--n-text-1);
       }
 
@@ -248,6 +249,7 @@ export interface NSplitButtonItem {
   ],
 })
 export class NSplitButton {
+  protected readonly t = injectNeuralMessages();
   readonly overlayPositions: ConnectedPosition[] = [
     {
       originX: 'start',
@@ -270,7 +272,7 @@ export class NSplitButton {
   readonly model = input<NSplitButtonItem[]>([]);
   readonly variant = input<'primary' | 'neutral'>('neutral');
 
-  readonly menuLabel = input('More actions');
+  readonly menuLabel = input(this.t.moreActions);
 
   readonly click = output<Event>();
   readonly menuClick = output<NSplitButtonItem>();

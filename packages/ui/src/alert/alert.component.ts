@@ -1,5 +1,6 @@
 import { booleanAttribute, Component, computed, input, output } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type { NAlertVariant } from './alert.types.js';
 
@@ -37,7 +38,7 @@ import type { NAlertVariant } from './alert.types.js';
         <button
           type="button"
           class="n-alert__close"
-          aria-label="Close alert"
+          [attr.aria-label]="t.closeAlert"
           (click)="handleClose()"
         >
           <n-icon name="x" size="xs" />
@@ -114,19 +115,19 @@ import type { NAlertVariant } from './alert.types.js';
       }
 
       .n-alert--success .n-alert__description {
-        color: rgba(52, 168, 83, 0.8);
+        color: color-mix(in srgb, var(--n-color-success) 75%, var(--n-text-1));
       }
 
       .n-alert--warning .n-alert__description {
-        color: rgba(251, 188, 5, 0.75);
+        color: color-mix(in srgb, var(--n-color-warning) 75%, var(--n-text-1));
       }
 
       .n-alert--danger .n-alert__description {
-        color: rgba(234, 67, 53, 0.75);
+        color: color-mix(in srgb, var(--n-color-danger) 75%, var(--n-text-1));
       }
 
       .n-alert--info .n-alert__description {
-        color: rgba(102, 157, 246, 0.75);
+        color: color-mix(in srgb, var(--n-color-primary-bright) 75%, var(--n-text-1));
       }
 
       .n-alert__actions {
@@ -175,7 +176,7 @@ import type { NAlertVariant } from './alert.types.js';
       .n-alert--danger .n-alert__actions ::ng-deep button {
         background: rgba(234, 67, 53, 0.14);
         border-color: rgba(234, 67, 53, 0.25);
-        color: var(--n-color-danger);
+        color: color-mix(in srgb, var(--n-color-danger) 80%, var(--n-text-1));
       }
 
       .n-alert--danger .n-alert__actions ::ng-deep button:hover {
@@ -216,6 +217,7 @@ import type { NAlertVariant } from './alert.types.js';
   ],
 })
 export class NAlert {
+  protected readonly t = injectNeuralMessages();
   readonly variant = input<NAlertVariant>('info');
   readonly icon = input<string | undefined>(undefined);
   readonly title = input<string | undefined>(undefined);

@@ -88,5 +88,3 @@ export class NBlockUI {
   readonly showSpinner = input(true, { transform: booleanAttribute });
   readonly label = input<string | undefined>(undefined);
 }
-
-export { NBlockUI as NBlockUIComponent };

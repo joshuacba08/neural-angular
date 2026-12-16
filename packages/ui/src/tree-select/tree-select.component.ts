@@ -16,6 +16,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type {
   NTreeSelectDisplay,
@@ -87,7 +88,7 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
                       class="n-tree-select__chip-x"
                       role="button"
                       tabindex="-1"
-                      [attr.aria-label]="'Remove ' + node.label"
+                      [attr.aria-label]="t.removeItem(node.label)"
                       (click)="deselectNode(node, $event)"
                     >
                       <n-icon name="x" size="xs" aria-hidden="true" />
@@ -107,7 +108,7 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
               class="n-tree-select__clear"
               role="button"
               tabindex="-1"
-              aria-label="Clear selection"
+              [attr.aria-label]="t.clearSelection"
               (click)="clear($event)"
             >
               <n-icon name="x" size="xs" aria-hidden="true" />
@@ -135,7 +136,7 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
                 class="n-tree-select__search-input"
                 [value]="filterQuery()"
                 [placeholder]="filterPlaceholder()"
-                aria-label="Filter tree options"
+                [attr.aria-label]="t.filterTreeOptions"
                 [attr.aria-controls]="panelId"
                 [attr.aria-activedescendant]="activeRowId()"
                 (input)="filterQuery.set(filterInput.value)"
@@ -149,7 +150,7 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
             role="tree"
             [id]="panelId"
             [attr.aria-multiselectable]="selectionMode() === 'multiple' ? 'true' : null"
-            [attr.aria-label]="label() || placeholder() || 'Tree options'"
+            [attr.aria-label]="label() || placeholder() || t.treeOptions"
           >
             @for (row of visibleRows(); track row.node.key) {
               @let selected = isSelected(row.node.key);
@@ -173,7 +174,7 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
                     tabindex="-1"
                     class="n-tree-select__toggle"
                     [class.n-tree-select__toggle--open]="row.expanded"
-                    [attr.aria-label]="(row.expanded ? 'Collapse ' : 'Expand ') + row.node.label"
+                    [attr.aria-label]="row.expanded ? t.collapseItem(row.node.label) : t.expandItem(row.node.label)"
                     (click)="toggleNode(row.node.key, $event)"
                   >
                     <n-icon name="chevron-right" size="xs" aria-hidden="true" />
@@ -481,7 +482,7 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
       }
 
       .n-tree-select__toggle:hover {
-        background: rgba(255, 255, 255, 0.08);
+        background: rgb(var(--n-ink) / 0.08);
         color: var(--n-text-1);
       }
 
@@ -553,16 +554,17 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
   ],
 })
 export class NTreeSelect<T = unknown> implements ControlValueAccessor {
+  protected readonly t = injectNeuralMessages();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly options = input<NTreeSelectNode<T>[]>([]);
   readonly label = input('');
-  readonly placeholder = input('Select node');
+  readonly placeholder = input(this.t.selectNode);
   readonly selectionMode = input<NTreeSelectMode>('single');
   readonly display = input<NTreeSelectDisplay>('comma');
   readonly filter = input(false);
-  readonly filterPlaceholder = input('Filter nodes...');
-  readonly emptyMessage = input('No matching nodes');
+  readonly filterPlaceholder = input(this.t.filterNodes);
+  readonly emptyMessage = input(this.t.noMatchingNodes);
   readonly clearable = input(true);
   readonly disabled = input(false);
   readonly hint = input('');

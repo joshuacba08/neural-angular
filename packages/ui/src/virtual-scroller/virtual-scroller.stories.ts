@@ -57,7 +57,7 @@ export const Playground: Story = {
               <span style="font-family: var(--n-font-mono); color: var(--n-text-3);">#{{ item.id }}</span>
               <span style="color: var(--n-text-1); font-weight: 500;">{{ item.route }}</span>
               <span style="font-family: var(--n-font-mono); color: var(--n-color-primary-bright);">{{ item.region }}</span>
-              <span style="font-family: var(--n-font-mono); color: #58d68d;">{{ item.status }}</span>
+              <span style="font-family: var(--n-font-mono); color: var(--n-color-success);">{{ item.status }}</span>
               <span style="font-family: var(--n-font-mono); text-align: right; color: var(--n-text-2);">{{ item.latency }}</span>
             </div>
           </ng-template>

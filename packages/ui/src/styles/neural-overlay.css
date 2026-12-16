@@ -182,7 +182,7 @@
   min-width: 200px;
   border: 1px solid transparent;
   background:
-    linear-gradient(rgba(20, 20, 38, 0.88), rgba(15, 15, 28, 0.92)) padding-box,
+    linear-gradient(color-mix(in srgb, var(--n-surface-2) 88%, transparent), color-mix(in srgb, var(--n-surface-1) 92%, transparent)) padding-box,
     var(--n-gradient-border-primary) border-box;
   backdrop-filter: blur(16px);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
@@ -211,7 +211,7 @@
 }
 
 .n-ctx-item:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgb(var(--n-ink) / 0.05);
   color: var(--n-text-1);
 }
 
