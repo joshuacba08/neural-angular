@@ -7,7 +7,7 @@ Este roadmap define la evolución progresiva de `@neuralangular/angular-flow` de
 ## Progreso General
 
 ```mermaid
-flowchart LR
+flowchart TD
     V001["v0.0.1\nMVP Fundacional\n(Completado)"]
     V010["v0.1.0\nPro Editing\nEssentials"]
     V020["v0.2.0\nHierarchy &\nAuto-Layout"]
@@ -16,7 +16,10 @@ flowchart LR
     V050["v0.5.0\nCollab, A11y &\nBlueprint UX"]
     V100["v1.0.0\nProduction\nEcosystem"]
 
-    V001 --> V010 --> V020 --> V030 --> V040 --> V050 --> V100
+    V001 --> V010 --> V020 --> V030 --> V040 --> V050
+    V050 --> V060["0.6 Subflujos"] --> V070["0.7 Integraciones"] --> V080["0.8 Código"]
+    V080 --> V090["0.9 Ramas"] --> V0100["0.10 Prompts"] --> V0110["0.11 Agentes"]
+    V0110 --> V0120["0.12 Depuración"] --> V0130["0.13 Revisión"] --> V100
 ```
 
 ---
@@ -90,7 +93,59 @@ Características pensadas para agentes de IA, ETL y plataformas no-code/low-code
 
 ---
 
+La edición avanzada, el auto-layout, la colaboración, la exportación y las herramientas de depuración previstas forman parte de la librería gratuita con licencia MIT. La aplicación anfitriona aporta el entorno de ejecución, las credenciales y los proveedores de modelos. Los servicios externos pueden tener costos propios.
+
+## v0.6.0 — Edición visual y subflujos reutilizables *(Próximo)*
+
+Insertar un nodo sobre una conexión, reconectar al eliminar y redistribuir una rama sin mover los nodos fijados. Convertir una selección en un subflujo con entradas y salidas nombradas.
+
+- [ ] **Criterio de entrega:** Extraer una aprobación, reutilizarla dos veces y deshacer la extracción en un paso.
+
+## v0.7.0 — Disparadores e integraciones *(Planificado)*
+
+Iniciar por horario, webhook o evento. Mapear campos entre APIs HTTP, previsualizar datos de ejemplo y referenciar credenciales por nombre. El entorno de ejecución resuelve secretos, reintentos y deduplicación.
+
+- [ ] **Criterio de entrega:** Recibir dos veces el mismo pedido y crear un único registro en el CRM.
+
+## v0.8.0 — Nodos de código ejecutable *(Planificado)*
+
+Asociar a cada nodo un módulo JavaScript o TypeScript versionado con entradas, salidas y pruebas tipadas. Ejecutarlo con datos de prueba o dentro del flujo. Un ejecutor aislado provisto por la aplicación limita tiempo, memoria y acceso a red.
+
+- [ ] **Criterio de entrega:** Probar un cálculo de precios con pedidos de ejemplo, fijar la versión del módulo y reutilizarlo en otro flujo.
+
+## v0.9.0 — Bifurcaciones, paralelismo y recuperación *(Planificado)*
+
+Encaminar resultados tipados con if/else y switch. Abrir ramas paralelas y reunir todos los resultados o tomar el primer éxito. Limitar iteraciones y definir rutas de recuperación.
+
+- [ ] **Criterio de entrega:** Consultar stock y pago en paralelo, reintentar solo la consulta fallida y despachar cuando ambas aprueben.
+
+## v0.10.0 — Versiones y evaluación de prompts *(Planificado)*
+
+Vincular variables tipadas a plantillas y comparar modelos y prompts con el mismo conjunto de datos. Medir calidad, latencia, tokens y costo por rama. La aplicación elige el proveedor.
+
+- [ ] **Criterio de entrega:** Comparar dos clasificadores y detectar que el prompt más barato omite tickets urgentes.
+
+## v0.11.0 — Agentes, herramientas y aprobación humana *(Planificado)*
+
+Definir roles, herramientas permitidas, memoria y delegación entre agentes. Descubrir herramientas vía MCP, limitar pasos y gasto, y pausar las acciones externas para revisión.
+
+- [ ] **Criterio de entrega:** Un agente propone un reembolso, muestra los argumentos de la herramienta y continúa tras la aprobación humana.
+
+## v0.12.0 — Depuración y ejecuciones reproducibles *(Planificado)*
+
+Agregar puntos de interrupción, inspeccionar entradas con datos sensibles ocultos y repetir una rama desde un punto de control con respuestas grabadas. Comparar código, prompts y resultados entre ejecuciones.
+
+- [ ] **Criterio de entrega:** Reproducir un pedido fallido sin volver a cobrar ni invocar la API real.
+
+## v0.13.0 — Revisión en equipo e historial de versiones *(Planificado)*
+
+Comentar nodos y ejecuciones, comparar cambios de código y conexiones, y resolver conflictos. Guardar una versión del flujo con módulos, prompts y conectores fijados.
+
+- [ ] **Criterio de entrega:** Restaurar una versión anterior y verificarla con eventos grabados antes de promoverla.
+
 ## v1.0.0 — Production Ecosystem Release
+
+- [ ] Formato de grafo estable con pruebas de migración y una receta completa que combine código, bifurcaciones, un agente y aprobación humana.
 
 - [ ] API pública congelada bajo SemVer estricto y matriz de compatibilidad.
 - [ ] Angular Schematics (`ng add @neuralangular/angular-flow` y generadores de nodos custom).

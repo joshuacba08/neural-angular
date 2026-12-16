@@ -11,6 +11,7 @@ import type { NFlowNode, NFlowQuickAddItem } from '@neuralangular/angular-flow/c
 
 import { NFlowStore } from '../../store/flow.store.js';
 
+/** Searches the node catalog and inserts a chosen node at the requested graph position. */
 @Component({
   selector: 'n-flow-quick-add',
   standalone: true,
@@ -88,8 +89,11 @@ import { NFlowStore } from '../../store/flow.store.js';
 export class NFlowQuickAddComponent {
   protected readonly store = inject(NFlowStore);
 
+  /** Catalog of node types available for search and insertion. */
   readonly items = input<readonly NFlowQuickAddItem[]>([]);
+  /** Hint shown in the empty node search field. */
   readonly placeholder = input('Search nodes (Agent, Tool, Router...)');
+  /** Emits the chosen catalog item and the newly created node. */
   readonly nodeSpawned = output<{ item: NFlowQuickAddItem; node: NFlowNode }>();
 
   protected readonly query = signal('');

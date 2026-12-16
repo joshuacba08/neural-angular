@@ -15,3 +15,4 @@ export * from './src/diff.js';
 export * from './src/export.js';
 export * from './src/collab.js';
 export * from './src/a11y.js';
+export * from './src/subflow-library.js';

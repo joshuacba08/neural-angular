@@ -1,6 +1,7 @@
 import { Directive, TemplateRef, inject, input } from '@angular/core';
 import type { NFlowNodeTemplateContext } from '../tokens.js';
 
+/** Registers an Angular template as a renderer for a node type. */
 @Directive({
   selector: 'ng-template[nFlowNodeTemplate]',
   standalone: true,

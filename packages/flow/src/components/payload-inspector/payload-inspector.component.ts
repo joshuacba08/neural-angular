@@ -26,6 +26,7 @@ function prettyJson(value: unknown): string {
   }
 }
 
+/** Displays the execution data of the selected node or edge. */
 @Component({
   selector: 'n-flow-payload-inspector',
   standalone: true,
@@ -146,6 +147,7 @@ export class NFlowPayloadInspectorComponent {
   protected readonly store = inject(NFlowStore);
   private readonly platformId = inject(PLATFORM_ID);
 
+  /** Anchor point for this panel within the viewport. */
   readonly position = input<NFlowPanelPosition>('top-right');
   protected readonly copiedSection = signal<'input' | 'output' | null>(null);
 

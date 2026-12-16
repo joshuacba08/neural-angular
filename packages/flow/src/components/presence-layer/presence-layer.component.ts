@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 
 import { NFlowStore } from '../../store/flow.store.js';
 
+/** Displays remote collaborators’ cursors on the local canvas. */
 @Component({
   selector: 'n-flow-presence-layer',
   standalone: true,

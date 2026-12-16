@@ -6,6 +6,7 @@
       "name": "NFlowBackgroundComponent",
       "kind": "component",
       "selector": "n-flow-background",
+      "description": "Draws a repeating grid that follows canvas pan and zoom.",
       "source": "src/components/background/background.component.ts",
       "inputs": [
         {
@@ -16,24 +17,28 @@
             "lines",
             "cross"
           ],
-          "default": "'dots'"
+          "default": "'dots'",
+          "description": "Pattern used to draw the background grid."
         },
         {
           "name": "gap",
           "type": "number",
           "default": "22",
-          "transform": "numberAttribute"
+          "transform": "numberAttribute",
+          "description": "Distance between adjacent grid marks at unit zoom."
         },
         {
           "name": "size",
           "type": "number",
           "default": "1.4",
-          "transform": "numberAttribute"
+          "transform": "numberAttribute",
+          "description": "Size of a grid mark at unit zoom."
         },
         {
           "name": "color",
           "type": "string",
-          "default": "'var(--nf-grid-color, rgba(255, 255, 255, 0.14))'"
+          "default": "'var(--nf-grid-color, rgba(255, 255, 255, 0.14))'",
+          "description": "CSS color of the grid marks."
         }
       ],
       "outputs": []
@@ -42,6 +47,7 @@
       "name": "NFlowCanvasEdgeLayerComponent",
       "kind": "component",
       "selector": "n-flow-canvas-edge-layer",
+      "description": "Paints edges on a shared canvas to reduce SVG element count in large graphs.",
       "source": "src/components/canvas-edge-layer/canvas-edge-layer.component.ts",
       "inputs": [],
       "outputs": []
@@ -50,76 +56,96 @@
       "name": "NFlowComponent",
       "kind": "component",
       "selector": "n-flow",
+      "description": "Edits a graph of nodes and edges and provides a store scoped to this canvas.",
       "source": "src/components/flow/flow.component.ts",
       "inputs": [
         {
           "name": "nodes",
           "type": "NFlowNode<Record<string, unknown>>[]",
           "default": "[]",
-          "twoWay": true
+          "twoWay": true,
+          "description": "Graph nodes. Bind with [(nodes)] to receive position, selection and data changes."
         },
         {
           "name": "edges",
           "type": "NFlowEdge<Record<string, unknown>>[]",
           "default": "[]",
-          "twoWay": true
+          "twoWay": true,
+          "description": "Connections between nodes. Bind with [(edges)] to keep edits in the parent model."
         },
         {
           "name": "nodeTypes",
           "type": "Readonly<Record<string, Type<unknown>>>",
-          "default": "{}"
+          "default": "{}",
+          "description": "Maps node type names to Angular components that render their data."
         },
         {
           "name": "defaultEdgeOptions",
           "type": "NFlowDefaultEdgeOptions",
-          "default": "{}"
+          "default": "{}",
+          "description": "Options applied when creating edges, such as their path type and animation."
         },
         {
           "name": "minZoom",
           "type": "number",
           "default": "0.1",
-          "transform": "numberAttribute"
+          "transform": "numberAttribute",
+          "description": "Smallest allowed viewport scale. A scale of 1 is actual size."
         },
         {
           "name": "maxZoom",
           "type": "number",
           "default": "3",
-          "transform": "numberAttribute"
+          "transform": "numberAttribute",
+          "description": "Largest allowed viewport scale."
         },
         {
           "name": "onlyRenderVisibleElements",
           "type": "boolean",
           "default": "false",
-          "transform": "booleanAttribute"
+          "transform": "booleanAttribute",
+          "description": "Limits rendering to elements near the viewport to reduce work on large graphs."
         },
         {
           "name": "viewportOverscan",
           "type": "number",
           "default": "240",
-          "transform": "numberAttribute"
+          "transform": "numberAttribute",
+          "description": "Extra margin around the viewport used when testing element visibility."
         },
         {
           "name": "lodEnabled",
           "type": "boolean",
           "default": "false",
-          "transform": "booleanAttribute"
+          "transform": "booleanAttribute",
+          "description": "Reduces node detail when zooming out."
         },
         {
           "name": "lodThresholds",
           "type": "NFlowLodThresholds",
-          "default": "{ ...DEFAULT_LOD_THRESHOLDS, }"
+          "default": "{ ...DEFAULT_LOD_THRESHOLDS, }",
+          "description": "Zoom levels at which node rendering switches between full, simplified and minimal detail."
         },
         {
           "name": "canvasEdgeLayer",
           "type": "boolean",
           "default": "false",
-          "transform": "booleanAttribute"
+          "transform": "booleanAttribute",
+          "description": "Draws edges on a shared canvas for dense graphs."
+        },
+        {
+          "name": "showExecutionTelemetry",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Shows execution status and available timing, token and cost metrics on nodes."
         },
         {
           "name": "connectionRadius",
           "type": "number",
           "default": "38",
-          "transform": "numberAttribute"
+          "transform": "numberAttribute",
+          "description": "Search radius for snapping a dragged connection to a nearby handle."
         },
         {
           "name": "connectionLineType",
@@ -132,7 +158,8 @@
             "simplebezier",
             "smart"
           ],
-          "default": "'bezier'"
+          "default": "'bezier'",
+          "description": "Path style for the temporary line drawn while connecting handles."
         },
         {
           "name": "connectionMode",
@@ -141,177 +168,210 @@
             "strict",
             "loose"
           ],
-          "default": "'strict'"
+          "default": "'strict'",
+          "description": "Strict mode pairs source and target handles. Loose mode relaxes the direction check."
         },
         {
           "name": "allowSelfConnections",
           "type": "boolean",
           "default": "false",
-          "transform": "booleanAttribute"
+          "transform": "booleanAttribute",
+          "description": "Allows an edge to start and end on the same node."
         },
         {
           "name": "autoConnect",
           "type": "boolean",
           "default": "true",
-          "transform": "booleanAttribute"
+          "transform": "booleanAttribute",
+          "description": "Adds accepted connections to the edge model automatically. Disable to handle creation in the connect event."
         },
         {
           "name": "snapToGrid",
           "type": "boolean",
           "default": "false",
-          "transform": "booleanAttribute"
+          "transform": "booleanAttribute",
+          "description": "Snaps dragged nodes to the grid configured by snapGrid."
         },
         {
           "name": "snapGrid",
           "type": "readonly [number, number]",
-          "default": "[16, 16]"
+          "default": "[16, 16]",
+          "description": "Horizontal and vertical grid steps in graph coordinates."
         },
         {
           "name": "helperLines",
           "type": "boolean",
           "default": "true",
-          "transform": "booleanAttribute"
+          "transform": "booleanAttribute",
+          "description": "Shows alignment guides when a dragged node approaches another node’s alignment axes."
         },
         {
           "name": "helperLineThreshold",
           "type": "number",
           "default": "7",
-          "transform": "numberAttribute"
+          "transform": "numberAttribute",
+          "description": "Maximum distance from an alignment axis that activates a guide."
         },
         {
           "name": "reconnectableEdges",
           "type": "boolean",
           "default": "true",
-          "transform": "booleanAttribute"
+          "transform": "booleanAttribute",
+          "description": "Lets users drag an existing edge endpoint to another handle."
         },
         {
           "name": "deleteEdgeOnReconnectDrop",
           "type": "boolean",
           "default": "true",
-          "transform": "booleanAttribute"
+          "transform": "booleanAttribute",
+          "description": "Removes the original edge when a reconnection is dropped without a valid endpoint."
         },
         {
           "name": "editableWaypoints",
           "type": "boolean",
           "default": "true",
-          "transform": "booleanAttribute"
+          "transform": "booleanAttribute",
+          "description": "Allows users to adjust intermediate routing points on edges."
         },
         {
           "name": "proximityConnect",
           "type": "boolean",
           "default": "false",
-          "transform": "booleanAttribute"
+          "transform": "booleanAttribute",
+          "description": "Creates a connection between compatible nearby nodes when a drag finishes."
         },
         {
           "name": "proximityRadius",
           "type": "number",
           "default": "130",
-          "transform": "numberAttribute"
+          "transform": "numberAttribute",
+          "description": "Maximum search distance for proximity connections."
         },
         {
           "name": "panOnDrag",
           "type": "boolean",
           "default": "true",
-          "transform": "booleanAttribute"
+          "transform": "booleanAttribute",
+          "description": "Allows dragging the background to move the viewport."
         },
         {
           "name": "zoomOnScroll",
           "type": "boolean",
           "default": "true",
-          "transform": "booleanAttribute"
+          "transform": "booleanAttribute",
+          "description": "Zooms the viewport with the mouse wheel."
         },
         {
           "name": "selectionOnDrag",
           "type": "boolean",
           "default": "false",
-          "transform": "booleanAttribute"
+          "transform": "booleanAttribute",
+          "description": "Starts a selection rectangle when dragging the background."
         },
         {
           "name": "fitViewOnInit",
           "type": "boolean",
           "default": "false",
-          "transform": "booleanAttribute"
+          "transform": "booleanAttribute",
+          "description": "Fits the graph into the viewport when the canvas initializes."
         },
         {
           "name": "interactive",
           "type": "boolean",
           "default": "true",
-          "transform": "booleanAttribute"
+          "transform": "booleanAttribute",
+          "description": "Enables editing gestures such as dragging nodes and connecting handles."
         },
         {
           "name": "isValidConnection",
           "type": "NFlowValidConnectionFn | undefined",
-          "default": "undefined"
+          "default": "undefined",
+          "description": "Additional application rule that must accept a proposed connection."
         },
         {
           "name": "ariaLabel",
           "type": "string",
-          "default": "'Interactive workflow canvas'"
+          "default": "'Interactive workflow canvas'",
+          "description": "Accessible name announced for the workflow canvas."
         }
       ],
       "outputs": [
         {
           "name": "connect",
-          "type": "NFlowConnection"
+          "type": "NFlowConnection",
+          "description": "Emits the accepted source and target endpoints of a new connection."
         },
         {
           "name": "edgeReconnect",
-          "type": "{ oldEdge: NFlowEdge; newConnection: NFlowConnection; }"
+          "type": "{ oldEdge: NFlowEdge; newConnection: NFlowConnection; }",
+          "description": "Emits the original edge and the replacement connection when an endpoint is moved."
         },
         {
           "name": "connectStart",
-          "type": "{ nodeId: string; handleId: string | null; handleType: NFlowHandleType; }"
+          "type": "{ nodeId: string; handleId: string | null; handleType: NFlowHandleType; }",
+          "description": "Emits the origin node and handle when the user begins drawing a connection."
         },
         {
           "name": "connectEnd",
-          "type": "NFlowConnection | null"
+          "type": "NFlowConnection | null",
+          "description": "Emits the completed connection or null when the gesture ends without one."
         },
         {
           "name": "connectDropOnPane",
-          "type": "NFlowConnectionDropEvent"
+          "type": "NFlowConnectionDropEvent",
+          "description": "Emits the origin and drop position when a wire is released on empty space."
         },
         {
           "name": "nodeClick",
-          "type": "{ node: NFlowNode; event: PointerEvent; }"
+          "type": "{ node: NFlowNode; event: PointerEvent; }",
+          "description": "Emits the clicked node and its pointer event."
         },
         {
           "name": "nodeDragStart",
-          "type": "{ node: NFlowNode; event: PointerEvent; }"
+          "type": "{ node: NFlowNode; event: PointerEvent; }",
+          "description": "Emits the node and pointer event at the start of a drag."
         },
         {
           "name": "nodeDrag",
-          "type": "{ node: NFlowNode; event: PointerEvent; }"
+          "type": "{ node: NFlowNode; event: PointerEvent; }",
+          "description": "Emits the moving node and pointer event during a drag."
         },
         {
           "name": "nodeDragStop",
-          "type": "{ node: NFlowNode; event: PointerEvent; }"
+          "type": "{ node: NFlowNode; event: PointerEvent; }",
+          "description": "Emits the node and pointer event at the end of a drag."
         },
         {
           "name": "edgeClick",
-          "type": "{ edge: NFlowEdge; event: PointerEvent; }"
+          "type": "{ edge: NFlowEdge; event: PointerEvent; }",
+          "description": "Emits the clicked edge and its pointer event."
         },
         {
           "name": "paneClick",
-          "type": "PointerEvent"
+          "type": "PointerEvent",
+          "description": "Emits a pointer event when the empty canvas is clicked."
         },
         {
           "name": "viewportChange",
-          "type": "NFlowViewport"
+          "type": "NFlowViewport",
+          "description": "Emits the updated pan coordinates and zoom scale."
         },
         {
           "name": "selectionChange",
-          "type": "{ nodes: NFlowNode[]; edges: NFlowEdge[]; }"
+          "type": "{ nodes: NFlowNode[]; edges: NFlowEdge[]; }",
+          "description": "Emits the current node and edge selection."
         }
       ],
       "slots": [
         "n-flow-background",
-        "n-flow-controls, n-flow-minimap, n-flow-panel"
+        "n-flow-controls, n-flow-minimap, n-flow-panel, n-flow-execution-bar, n-flow-payload-inspector, n-flow-quick-add"
       ]
     },
     {
       "name": "NFlowControlsComponent",
       "kind": "component",
       "selector": "n-flow-controls",
+      "description": "Displays viewport, layout and editing controls for the enclosing flow.",
       "source": "src/components/controls/controls.component.ts",
       "inputs": [
         {
@@ -325,37 +385,43 @@
             "bottom-center",
             "bottom-right"
           ],
-          "default": "'bottom-left'"
+          "default": "'bottom-left'",
+          "description": "Anchor point for this panel within the viewport."
         },
         {
           "name": "showZoom",
           "type": "boolean",
           "default": "true",
-          "transform": "booleanAttribute"
+          "transform": "booleanAttribute",
+          "description": "Shows the zoom-in and zoom-out buttons."
         },
         {
           "name": "showFitView",
           "type": "boolean",
           "default": "true",
-          "transform": "booleanAttribute"
+          "transform": "booleanAttribute",
+          "description": "Shows the button that fits all nodes into the viewport."
         },
         {
           "name": "showHistory",
           "type": "boolean",
           "default": "true",
-          "transform": "booleanAttribute"
+          "transform": "booleanAttribute",
+          "description": "Shows undo and redo controls."
         },
         {
           "name": "showLayout",
           "type": "boolean",
           "default": "true",
-          "transform": "booleanAttribute"
+          "transform": "booleanAttribute",
+          "description": "Shows the automatic layout control."
         },
         {
           "name": "showInteractive",
           "type": "boolean",
           "default": "true",
-          "transform": "booleanAttribute"
+          "transform": "booleanAttribute",
+          "description": "Shows the control for toggling canvas interaction."
         }
       ],
       "outputs": []
@@ -364,14 +430,46 @@
       "name": "NFlowDefaultNodeComponent",
       "kind": "component",
       "selector": "n-flow-default-node",
+      "description": "Renders the built-in node when no custom renderer matches the node type.",
       "source": "src/components/default-node/default-node.component.ts",
       "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NFlowExecutionBarComponent",
+      "kind": "component",
+      "selector": "n-flow-execution-bar",
+      "description": "Plays back recorded execution events and lets the user step through the trace.",
+      "source": "src/components/execution-bar/execution-bar.component.ts",
+      "inputs": [
+        {
+          "name": "position",
+          "type": "NFlowPanelPosition",
+          "values": [
+            "top-left",
+            "top-center",
+            "top-right",
+            "bottom-left",
+            "bottom-center",
+            "bottom-right"
+          ],
+          "default": "'bottom-center'",
+          "description": "Anchor point for this panel within the viewport."
+        },
+        {
+          "name": "stepIntervalMs",
+          "type": "number",
+          "default": "650",
+          "description": "Milliseconds between consecutive events during automatic playback."
+        }
+      ],
       "outputs": []
     },
     {
       "name": "NFlowGroupNodeComponent",
       "kind": "component",
       "selector": "n-flow-group-node",
+      "description": "Renders a parent node with a control for collapsing or expanding its children.",
       "source": "src/components/group-node/group-node.component.ts",
       "inputs": [],
       "outputs": []
@@ -380,6 +478,7 @@
       "name": "NFlowHandleComponent",
       "kind": "component",
       "selector": "n-flow-handle",
+      "description": "Registers a connection endpoint on the containing node.",
       "source": "src/components/handle/handle.component.ts",
       "inputs": [
         {
@@ -389,7 +488,8 @@
             "source",
             "target"
           ],
-          "required": true
+          "required": true,
+          "description": "Identifies this handle as a connection source or target."
         },
         {
           "name": "position",
@@ -400,28 +500,33 @@
             "bottom",
             "left"
           ],
-          "default": "'right'"
+          "default": "'right'",
+          "description": "Side of the node where the handle is anchored."
         },
         {
           "name": "id",
           "type": "string | null",
-          "default": "null"
+          "default": "null",
+          "description": "Identifier used by edges to distinguish handles on the same node."
         },
         {
           "name": "portType",
           "type": "string | undefined",
-          "default": "undefined"
+          "default": "undefined",
+          "description": "Semantic payload type used to check compatibility with other ports."
         },
         {
           "name": "isConnectable",
           "type": "boolean",
           "default": "true",
-          "transform": "booleanAttribute"
+          "transform": "booleanAttribute",
+          "description": "Allows this endpoint to participate in interactive connections."
         },
         {
           "name": "label",
           "type": "string | undefined",
-          "default": "undefined"
+          "default": "undefined",
+          "description": "Human-readable name for the handle tooltip and accessible label."
         }
       ],
       "outputs": []
@@ -430,6 +535,7 @@
       "name": "NFlowMiniMapComponent",
       "kind": "component",
       "selector": "n-flow-minimap",
+      "description": "Shows an overview of the graph and the current viewport.",
       "source": "src/components/minimap/minimap.component.ts",
       "inputs": [
         {
@@ -443,36 +549,42 @@
             "bottom-center",
             "bottom-right"
           ],
-          "default": "'bottom-right'"
+          "default": "'bottom-right'",
+          "description": "Anchor point for this panel within the viewport."
         },
         {
           "name": "width",
           "type": "number",
           "default": "184",
-          "transform": "numberAttribute"
+          "transform": "numberAttribute",
+          "description": "Width of the minimap in CSS pixels."
         },
         {
           "name": "height",
           "type": "number",
           "default": "116",
-          "transform": "numberAttribute"
+          "transform": "numberAttribute",
+          "description": "Height of the minimap in CSS pixels."
         },
         {
           "name": "nodeBorderRadius",
           "type": "number",
           "default": "8",
-          "transform": "numberAttribute"
+          "transform": "numberAttribute",
+          "description": "Corner radius of node rectangles in the minimap."
         },
         {
           "name": "pannable",
           "type": "boolean",
           "default": "true",
-          "transform": "booleanAttribute"
+          "transform": "booleanAttribute",
+          "description": "Lets users move the main viewport through the minimap."
         },
         {
           "name": "nodeColor",
           "type": "((node: NFlowNode) => string) | undefined",
-          "default": "undefined"
+          "default": "undefined",
+          "description": "Returns the minimap fill color for a given node."
         }
       ],
       "outputs": []
@@ -481,62 +593,73 @@
       "name": "NFlowNodeResizerComponent",
       "kind": "component",
       "selector": "n-flow-node-resizer",
+      "description": "Adds drag handles for changing the dimensions of the surrounding node.",
       "source": "src/components/node-resizer/node-resizer.component.ts",
       "inputs": [
         {
           "name": "isVisible",
           "type": "boolean | undefined",
-          "default": "undefined"
+          "default": "undefined",
+          "description": "Overrides visibility. When omitted, visibility follows node selection."
         },
         {
           "name": "minWidth",
           "type": "number",
           "default": "140",
-          "transform": "numberAttribute"
+          "transform": "numberAttribute",
+          "description": "Minimum node width allowed during resizing."
         },
         {
           "name": "minHeight",
           "type": "number",
           "default": "64",
-          "transform": "numberAttribute"
+          "transform": "numberAttribute",
+          "description": "Minimum node height allowed during resizing."
         },
         {
           "name": "maxWidth",
           "type": "number",
           "default": "960",
-          "transform": "numberAttribute"
+          "transform": "numberAttribute",
+          "description": "Maximum node width allowed during resizing."
         },
         {
           "name": "maxHeight",
           "type": "number",
           "default": "720",
-          "transform": "numberAttribute"
+          "transform": "numberAttribute",
+          "description": "Maximum node height allowed during resizing."
         },
         {
           "name": "keepAspectRatio",
           "type": "boolean",
           "default": "false",
-          "transform": "booleanAttribute"
+          "transform": "booleanAttribute",
+          "description": "Preserves the initial width-to-height ratio during resizing."
         },
         {
           "name": "showEdges",
           "type": "boolean",
           "default": "true",
-          "transform": "booleanAttribute"
+          "transform": "booleanAttribute",
+          "description": "Adds side handles alongside the corner resize handles."
         }
       ],
       "outputs": [
         {
           "name": "resizeStart",
-          "type": "NFlowRect"
+          "type": "NFlowRect",
+          "description": "Emits the initial node bounds when a resize gesture starts."
         },
         {
           "name": "resize",
-          "type": "NFlowRect"
+          "type": "NFlowRect",
+          "description": "Emits updated node bounds while a resize handle moves."
         },
         {
           "name": "resizeEnd",
-          "type": "NFlowRect"
+          "type": "NFlowRect",
+          "description": "Emits the final node bounds when resizing ends."
         }
       ]
     },
@@ -544,6 +667,7 @@
       "name": "NFlowNodeTemplateDirective",
       "kind": "directive",
       "selector": "ng-template[nFlowNodeTemplate]",
+      "description": "Registers an Angular template as a renderer for a node type.",
       "source": "src/directives/node-template.directive.ts",
       "inputs": [
         {
@@ -559,6 +683,7 @@
       "name": "NFlowNodeToolbarComponent",
       "kind": "component",
       "selector": "n-flow-node-toolbar",
+      "description": "Positions projected actions alongside the surrounding node.",
       "source": "src/components/node-toolbar/node-toolbar.component.ts",
       "inputs": [
         {
@@ -570,7 +695,8 @@
             "bottom",
             "left"
           ],
-          "default": "'top'"
+          "default": "'top'",
+          "description": "Side of the node on which to display the toolbar."
         },
         {
           "name": "align",
@@ -580,18 +706,21 @@
             "center",
             "end"
           ],
-          "default": "'center'"
+          "default": "'center'",
+          "description": "Aligns the toolbar along the chosen side of the node."
         },
         {
           "name": "offset",
           "type": "number",
           "default": "10",
-          "transform": "numberAttribute"
+          "transform": "numberAttribute",
+          "description": "Gap between the toolbar and its node in pixels."
         },
         {
           "name": "isVisible",
           "type": "boolean | undefined",
-          "default": "undefined"
+          "default": "undefined",
+          "description": "Overrides visibility. When omitted, visibility follows node selection."
         }
       ],
       "outputs": [],
@@ -603,6 +732,7 @@
       "name": "NFlowPanelComponent",
       "kind": "component",
       "selector": "n-flow-panel",
+      "description": "Anchors projected content to a corner or side of the viewport as the graph moves.",
       "source": "src/components/panel/panel.component.ts",
       "inputs": [
         {
@@ -616,12 +746,74 @@
             "bottom-center",
             "bottom-right"
           ],
-          "default": "'top-left'"
+          "default": "'top-left'",
+          "description": "Anchor point for this panel within the viewport."
         }
       ],
       "outputs": [],
       "slots": [
         "*"
+      ]
+    },
+    {
+      "name": "NFlowPayloadInspectorComponent",
+      "kind": "component",
+      "selector": "n-flow-payload-inspector",
+      "description": "Displays the execution data of the selected node or edge.",
+      "source": "src/components/payload-inspector/payload-inspector.component.ts",
+      "inputs": [
+        {
+          "name": "position",
+          "type": "NFlowPanelPosition",
+          "values": [
+            "top-left",
+            "top-center",
+            "top-right",
+            "bottom-left",
+            "bottom-center",
+            "bottom-right"
+          ],
+          "default": "'top-right'",
+          "description": "Anchor point for this panel within the viewport."
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "name": "NFlowPresenceLayerComponent",
+      "kind": "component",
+      "selector": "n-flow-presence-layer",
+      "description": "Displays remote collaborators’ cursors on the local canvas.",
+      "source": "src/components/presence-layer/presence-layer.component.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NFlowQuickAddComponent",
+      "kind": "component",
+      "selector": "n-flow-quick-add",
+      "description": "Searches the node catalog and inserts a chosen node at the requested graph position.",
+      "source": "src/components/quick-add/quick-add.component.ts",
+      "inputs": [
+        {
+          "name": "items",
+          "type": "readonly NFlowQuickAddItem[]",
+          "default": "[]",
+          "description": "Catalog of node types available for search and insertion."
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "default": "'Search nodes (Agent, Tool, Router...)'",
+          "description": "Hint shown in the empty node search field."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "nodeSpawned",
+          "type": "{ item: NFlowQuickAddItem; node: NFlowNode; }",
+          "description": "Emits the chosen catalog item and the newly created node."
+        }
       ]
     }
   ],
@@ -843,6 +1035,142 @@
           "signature": "(): void"
         },
         {
+          "name": "getNodeExecution",
+          "signature": "(nodeId: string): NFlowNodeExecutionTelemetry | undefined"
+        },
+        {
+          "name": "getEdgeExecution",
+          "signature": "(edgeId: string): NFlowEdgeExecutionTelemetry | undefined"
+        },
+        {
+          "name": "getNodeDiff",
+          "signature": "(nodeId: string): NFlowNodeDiff | undefined"
+        },
+        {
+          "name": "getEdgeDiff",
+          "signature": "(edgeId: string): NFlowEdgeDiff | undefined"
+        },
+        {
+          "name": "startExecutionTrace",
+          "signature": "(runId: string, name?: string): NFlowExecutionTrace"
+        },
+        {
+          "name": "recordExecutionEvent",
+          "signature": "(event: NFlowExecutionEvent): void"
+        },
+        {
+          "name": "setNodeExecution",
+          "signature": "(nodeId: string, patch: Partial<NFlowNodeExecutionTelemetry> & { status: NFlowExecutionStatus; }): void"
+        },
+        {
+          "name": "setEdgeExecution",
+          "signature": "(edgeId: string, patch: Partial<NFlowEdgeExecutionTelemetry> & { status: NFlowExecutionStatus; }): void"
+        },
+        {
+          "name": "loadExecutionTrace",
+          "signature": "(trace: NFlowExecutionTrace, stepIndex?: number): void"
+        },
+        {
+          "name": "seekExecutionStep",
+          "signature": "(stepIndex: number): void"
+        },
+        {
+          "name": "exitReplay",
+          "signature": "(): void"
+        },
+        {
+          "name": "clearExecution",
+          "signature": "(): void"
+        },
+        {
+          "name": "inspectNode",
+          "signature": "(nodeId: string): void"
+        },
+        {
+          "name": "inspectEdge",
+          "signature": "(edgeId: string): void"
+        },
+        {
+          "name": "clearInspection",
+          "signature": "(): void"
+        },
+        {
+          "name": "compareWithSnapshot",
+          "signature": "(base: Pick<NFlowSnapshot, \"nodes\" | \"edges\">, options?: NFlowDiffOptions): NFlowGraphDiff"
+        },
+        {
+          "name": "setGraphDiff",
+          "signature": "(diff: NFlowGraphDiff | null): void"
+        },
+        {
+          "name": "clearGraphDiff",
+          "signature": "(): void"
+        },
+        {
+          "name": "announce",
+          "signature": "(message: string): void"
+        },
+        {
+          "name": "openQuickAdd",
+          "signature": "(flowPosition?: NFlowPoint, screenPosition?: NFlowPoint, dropEvent?: NFlowConnectionDropEvent | null): void"
+        },
+        {
+          "name": "closeQuickAdd",
+          "signature": "(): void"
+        },
+        {
+          "name": "spawnQuickAddItem",
+          "signature": "(item: NFlowQuickAddItem): NFlowNode"
+        },
+        {
+          "name": "focusNextNode",
+          "signature": "(reverse?: boolean): NFlowNode | null"
+        },
+        {
+          "name": "focusDirectionalNode",
+          "signature": "(direction: NFlowDirection): NFlowNode | null"
+        },
+        {
+          "name": "nudgeSelectedNodes",
+          "signature": "(dx: number, dy: number): boolean"
+        },
+        {
+          "name": "connectCollab",
+          "signature": "(adapter: NFlowCollabAdapter, peer: Omit<NFlowRemotePeer, \"lastSeen\">): void"
+        },
+        {
+          "name": "disconnectCollab",
+          "signature": "(): void"
+        },
+        {
+          "name": "broadcastCursor",
+          "signature": "(flowPosition: NFlowPoint): void"
+        },
+        {
+          "name": "upsertRemotePeer",
+          "signature": "(peer: NFlowRemotePeer): void"
+        },
+        {
+          "name": "removeRemotePeer",
+          "signature": "(peerId: string): void"
+        },
+        {
+          "name": "exportMermaid",
+          "signature": "(options?: NFlowMermaidExportOptions): string"
+        },
+        {
+          "name": "importMermaid",
+          "signature": "(source: string): { nodes: NFlowNode[]; edges: NFlowEdge[]; }"
+        },
+        {
+          "name": "exportSvg",
+          "signature": "(options?: NFlowSvgExportOptions): string"
+        },
+        {
+          "name": "exportJsonSchema",
+          "signature": "(): Record<string, unknown>"
+        },
+        {
           "name": "toObject",
           "signature": "<TNodeData = Record<string, unknown>, TEdgeData = Record<string, unknown>>(): NFlowSnapshot<TNodeData, TEdgeData>"
         }
@@ -864,6 +1192,21 @@
       "name": "NFlowClonedSubgraph",
       "source": "core/src/clipboard.ts",
       "definition": "interface NFlowClonedSubgraph<\n  TNodeData = Record<string, unknown>,\n  TEdgeData = Record<string, unknown>,\n> {\n  nodes: NFlowNode<TNodeData>[];\n  edges: NFlowEdge<TEdgeData>[];\n  idMap: ReadonlyMap<string, string>;\n}"
+    },
+    {
+      "name": "NFlowCollabAdapter",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowCollabAdapter {\n  connect(onOperation: (op: NFlowCollabOp) => void): void;\n  send(op: NFlowCollabOp): void;\n  disconnect(): void;\n}"
+    },
+    {
+      "name": "NFlowCollabGraphState",
+      "source": "core/src/collab.ts",
+      "definition": "interface NFlowCollabGraphState {\n  nodes: NFlowNode[];\n  edges: NFlowEdge[];\n  peers: Map<string, NFlowRemotePeer>;\n}"
+    },
+    {
+      "name": "NFlowCollabOp",
+      "source": "core/src/types.ts",
+      "definition": "type NFlowCollabOp =\n  | { type: 'peer-presence'; peer: NFlowRemotePeer; timestamp: number }\n  | { type: 'peer-leave'; peerId: string; timestamp: number }\n  | {\n      type: 'node-move';\n      peerId: string;\n      nodeId: string;\n      position: NFlowPoint;\n      timestamp: number;\n    }\n  | { type: 'node-add'; peerId: string; node: NFlowNode; timestamp: number }\n  | { type: 'node-remove'; peerId: string; nodeId: string; timestamp: number }\n  | {\n      type: 'node-data';\n      peerId: string;\n      nodeId: string;\n      patch: Record<string, unknown>;\n      timestamp: number;\n    }\n  | { type: 'edge-add'; peerId: string; edge: NFlowEdge; timestamp: number }\n  | { type: 'edge-remove'; peerId: string; edgeId: string; timestamp: number }\n  | {\n      type: 'snapshot-sync';\n      peerId: string;\n      nodes: NFlowNode[];\n      edges: NFlowEdge[];\n      timestamp: number;\n    };"
     },
     {
       "name": "NFlowConnection",
@@ -891,9 +1234,24 @@
       "definition": "interface NFlowDefaultNodeData extends Record<string, unknown> {\n  label?: string;\n  subtitle?: string;\n  badge?: string;\n}"
     },
     {
+      "name": "NFlowDiffOptions",
+      "source": "core/src/diff.ts",
+      "definition": "interface NFlowDiffOptions {\n  /** Ignore tiny sub-pixel position changes below this threshold in flow units. Default: 1 */\n  positionTolerance?: number;\n  /** Ignore node position changes completely (compare topology & data only). Default: false */\n  ignorePosition?: boolean;\n}"
+    },
+    {
+      "name": "NFlowDiffStatus",
+      "source": "core/src/types.ts",
+      "definition": "type NFlowDiffStatus = 'added' | 'removed' | 'modified' | 'unchanged';"
+    },
+    {
       "name": "NFlowDimensions",
       "source": "core/src/types.ts",
       "definition": "interface NFlowDimensions {\n  width: number;\n  height: number;\n}"
+    },
+    {
+      "name": "NFlowDirection",
+      "source": "core/src/types.ts",
+      "definition": "type NFlowDirection = 'up' | 'down' | 'left' | 'right';"
     },
     {
       "name": "NFlowEdge",
@@ -911,19 +1269,64 @@
       "definition": "type NFlowEdgeChange<TData = Record<string, unknown>> =\n  | { type: 'select'; id: string; selected: boolean }\n  | { type: 'remove'; id: string }\n  | { type: 'add'; item: NFlowEdge<TData> }\n  | { type: 'replace'; id: string; item: NFlowEdge<TData> };"
     },
     {
+      "name": "NFlowEdgeDiff",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowEdgeDiff {\n  id: string;\n  status: NFlowDiffStatus;\n  changedFields: string[];\n  before?: NFlowEdge;\n  after?: NFlowEdge;\n}"
+    },
+    {
+      "name": "NFlowEdgeExecutionTelemetry",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowEdgeExecutionTelemetry {\n  edgeId: string;\n  status: NFlowExecutionStatus;\n  /** True while a payload pulse is actively traversing this edge. */\n  active?: boolean;\n  payload?: unknown;\n  payloadLabel?: string;\n  tokens?: number;\n  bytes?: number;\n  latencyMs?: number;\n  transferredAt?: number;\n  transferCount?: number;\n}"
+    },
+    {
       "name": "NFlowEdgeType",
       "source": "core/src/types.ts",
       "definition": "type NFlowEdgeType =\n  | 'bezier'\n  | 'smoothstep'\n  | 'step'\n  | 'straight'\n  | 'simplebezier'\n  | 'smart';"
     },
     {
+      "name": "NFlowExecutionEvent",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowExecutionEvent {\n  id: string;\n  timestamp: number;\n  kind: NFlowExecutionEventKind;\n  label?: string;\n  nodeId?: string;\n  edgeId?: string;\n  status?: NFlowExecutionStatus;\n  latencyMs?: number;\n  tokens?: number;\n  promptTokens?: number;\n  completionTokens?: number;\n  costUsd?: number;\n  progress?: number;\n  inputPayload?: unknown;\n  outputPayload?: unknown;\n  payload?: unknown;\n  payloadLabel?: string;\n  model?: string;\n  error?: string;\n}"
+    },
+    {
+      "name": "NFlowExecutionEventKind",
+      "source": "core/src/types.ts",
+      "definition": "type NFlowExecutionEventKind =\n  | 'run-start'\n  | 'node-status'\n  | 'edge-transfer'\n  | 'run-complete'\n  | 'run-error';"
+    },
+    {
+      "name": "NFlowExecutionState",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowExecutionState {\n  runId: string | null;\n  status: NFlowExecutionStatus;\n  nodeTelemetry: Record<string, NFlowNodeExecutionTelemetry>;\n  edgeTelemetry: Record<string, NFlowEdgeExecutionTelemetry>;\n  stepIndex: number;\n  totalSteps: number;\n  activeEvent: NFlowExecutionEvent | null;\n}"
+    },
+    {
       "name": "NFlowExecutionStatus",
       "source": "core/src/types.ts",
-      "definition": "type NFlowExecutionStatus =\n  | 'idle'\n  | 'queued'\n  | 'running'\n  | 'success'\n  | 'error';"
+      "definition": "type NFlowExecutionStatus =\n  | 'idle'\n  | 'queued'\n  | 'running'\n  | 'success'\n  | 'error'\n  | 'skipped';"
+    },
+    {
+      "name": "NFlowExecutionSummary",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowExecutionSummary {\n  totalNodes: number;\n  succeeded: number;\n  running: number;\n  errored: number;\n  queued: number;\n  skipped: number;\n  totalLatencyMs: number;\n  totalTokens: number;\n  totalCostUsd: number;\n  edgeTransfers: number;\n}"
+    },
+    {
+      "name": "NFlowExecutionTrace",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowExecutionTrace {\n  runId: string;\n  name?: string;\n  startedAt: number;\n  finishedAt?: number;\n  status: NFlowExecutionStatus;\n  events: NFlowExecutionEvent[];\n}"
     },
     {
       "name": "NFlowFitViewOptions",
       "source": "core/src/types.ts",
       "definition": "interface NFlowFitViewOptions {\n  padding?: number;\n  minZoom?: number;\n  maxZoom?: number;\n  includeHiddenNodes?: boolean;\n}"
+    },
+    {
+      "name": "NFlowGraphDiff",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowGraphDiff {\n  nodes: Record<string, NFlowNodeDiff>;\n  edges: Record<string, NFlowEdgeDiff>;\n  removedNodeItems: NFlowNode[];\n  removedEdgeItems: NFlowEdge[];\n  summary: NFlowGraphDiffSummary;\n}"
+    },
+    {
+      "name": "NFlowGraphDiffSummary",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowGraphDiffSummary {\n  addedNodes: number;\n  removedNodes: number;\n  modifiedNodes: number;\n  unchangedNodes: number;\n  addedEdges: number;\n  removedEdges: number;\n  modifiedEdges: number;\n  unchangedEdges: number;\n  hasChanges: boolean;\n}"
     },
     {
       "name": "NFlowGroupNodeData",
@@ -949,6 +1352,11 @@
       "name": "NFlowHelperLineResult",
       "source": "core/src/helper-lines.ts",
       "definition": "interface NFlowHelperLineResult {\n  snappedPosition: NFlowPoint;\n  lines: NFlowHelperLine[];\n}"
+    },
+    {
+      "name": "NFlowInMemoryCollabBus",
+      "source": "core/src/collab.ts",
+      "definition": "interface NFlowInMemoryCollabBus {\n  createAdapter(peerId: string): NFlowCollabAdapter;\n  broadcast(op: NFlowCollabOp): void;\n  readonly listenerCount: number;\n}"
     },
     {
       "name": "NFlowLayoutDirection",
@@ -996,6 +1404,11 @@
       "definition": "type NFlowMarkerType = 'arrow' | 'arrowclosed';"
     },
     {
+      "name": "NFlowMermaidExportOptions",
+      "source": "core/src/export.ts",
+      "definition": "interface NFlowMermaidExportOptions {\n  direction?: NFlowLayoutDirection;\n  includeSubgraphs?: boolean;\n}"
+    },
+    {
       "name": "NFlowNode",
       "source": "core/src/types.ts",
       "definition": "interface NFlowNode<TData = Record<string, unknown>> {\n  id: string;\n  type?: string;\n  position: NFlowPoint;\n  data: TData;\n  width?: number;\n  height?: number;\n  /** Optional parent group node ID. When set, `position` is relative to the parent's top-left corner. */\n  parentId?: string;\n  /** Clamps child movement inside its parent container bounds when set to `'parent'`. */\n  extent?: 'parent' | null;\n  /** Automatically expands the parent group when a child moves beyond its inner padding. */\n  expandParent?: boolean;\n  /** Collapses a group node, hiding its descendants and re-anchoring external edges to the group. */\n  collapsed?: boolean;\n  selected?: boolean;\n  draggable?: boolean;\n  selectable?: boolean;\n  connectable?: boolean;\n  resizable?: boolean;\n  hidden?: boolean;\n  zIndex?: number;\n  status?: NFlowExecutionStatus;\n  sourcePosition?: NFlowPosition;\n  targetPosition?: NFlowPosition;\n  className?: string;\n  ariaLabel?: string;\n}"
@@ -1009,6 +1422,16 @@
       "name": "NFlowNodeContext",
       "source": "src/tokens.ts",
       "definition": "interface NFlowNodeContext<TData = Record<string, unknown>> {\n  readonly id: string;\n  readonly node: Signal<NFlowNode<TData>>;\n  readonly data: Signal<TData>;\n  readonly selected: Signal<boolean>;\n  readonly dragging: Signal<boolean>;\n}"
+    },
+    {
+      "name": "NFlowNodeDiff",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowNodeDiff {\n  id: string;\n  status: NFlowDiffStatus;\n  changedFields: string[];\n  before?: NFlowNode;\n  after?: NFlowNode;\n}"
+    },
+    {
+      "name": "NFlowNodeExecutionTelemetry",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowNodeExecutionTelemetry {\n  nodeId: string;\n  status: NFlowExecutionStatus;\n  startedAt?: number;\n  finishedAt?: number;\n  latencyMs?: number;\n  tokens?: number;\n  promptTokens?: number;\n  completionTokens?: number;\n  costUsd?: number;\n  progress?: number;\n  inputPayload?: unknown;\n  outputPayload?: unknown;\n  error?: string;\n  model?: string;\n  metadata?: Record<string, unknown>;\n}"
     },
     {
       "name": "NFlowNodeTemplateContext",
@@ -1066,9 +1489,19 @@
       "definition": "interface NFlowProximitySearchOptions {\n  /** Maximum distance between two compatible handles to suggest proximity auto-connect. Default: 130 */\n  proximityRadius?: number;\n  existingEdges?: readonly NFlowEdge[];\n  isValidConnection?: NFlowValidConnectionFn;\n  absolutePositions?: ReadonlyMap<string, NFlowPoint>;\n  hiddenNodeIds?: ReadonlySet<string>;\n}"
     },
     {
+      "name": "NFlowQuickAddItem",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowQuickAddItem {\n  id: string;\n  type?: string;\n  label: string;\n  subtitle?: string;\n  category?: string;\n  badge?: string;\n  portTypes?: string[];\n  width?: number;\n  height?: number;\n  defaultData: Record<string, unknown>;\n}"
+    },
+    {
       "name": "NFlowRect",
       "source": "core/src/types.ts",
       "definition": "interface NFlowRect extends NFlowPoint, NFlowDimensions {}"
+    },
+    {
+      "name": "NFlowRemotePeer",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowRemotePeer {\n  peerId: string;\n  name: string;\n  color: string;\n  cursor?: NFlowPoint;\n  selectedNodeIds?: string[];\n  lastSeen: number;\n}"
     },
     {
       "name": "NFlowResolvedConnectionLine",
@@ -1078,7 +1511,7 @@
     {
       "name": "NFlowResolvedEdge",
       "source": "src/store/flow.store.ts",
-      "definition": "interface NFlowResolvedEdge {\n  readonly edge: NFlowEdge;\n  readonly path: string;\n  readonly labelX: number;\n  readonly labelY: number;\n  readonly sourceX: number;\n  readonly sourceY: number;\n  readonly targetX: number;\n  readonly targetY: number;\n  readonly waypoints: readonly NFlowPoint[];\n  readonly animation: NFlowEdgeAnimation;\n  readonly pulseColor: string;\n  readonly pulseDuration: number;\n  readonly strokeColor: string;\n  readonly strokeWidth: number;\n  readonly selected: boolean;\n  readonly hovered: boolean;\n  readonly markerStartId: string | null;\n  readonly markerEndId: string | null;\n}"
+      "definition": "interface NFlowResolvedEdge {\n  readonly edge: NFlowEdge;\n  readonly path: string;\n  readonly labelX: number;\n  readonly labelY: number;\n  readonly sourceX: number;\n  readonly sourceY: number;\n  readonly targetX: number;\n  readonly targetY: number;\n  readonly waypoints: readonly NFlowPoint[];\n  readonly animation: NFlowEdgeAnimation;\n  readonly pulseColor: string;\n  readonly pulseDuration: number;\n  readonly strokeColor: string;\n  readonly strokeWidth: number;\n  readonly selected: boolean;\n  readonly hovered: boolean;\n  readonly markerStartId: string | null;\n  readonly markerEndId: string | null;\n  readonly execution?: NFlowEdgeExecutionTelemetry;\n  readonly diffStatus?: NFlowDiffStatus;\n}"
     },
     {
       "name": "NFlowResolvedMarker",
@@ -1109,6 +1542,11 @@
       "name": "NFlowStressGraphOptions",
       "source": "core/src/virtualization.ts",
       "definition": "interface NFlowStressGraphOptions {\n  columns?: number;\n  horizontalSpacing?: number;\n  verticalSpacing?: number;\n  nodeType?: string;\n}"
+    },
+    {
+      "name": "NFlowSvgExportOptions",
+      "source": "core/src/export.ts",
+      "definition": "interface NFlowSvgExportOptions {\n  padding?: number;\n  background?: string;\n  edgeType?: NFlowEdgeType;\n  theme?: 'dark' | 'light';\n}"
     },
     {
       "name": "NFlowToolbarAlign",
@@ -1164,6 +1602,19 @@
       "type": "<TData = Record<string, unknown>>(edgeParams: NFlowConnection | NFlowEdge<TData>, edges: readonly NFlowEdge<TData>[], defaults?: NFlowDefaultEdgeOptions): NFlowEdge<TData>[]",
       "description": "Immutably adds an edge from a connection or edge object, preventing exact duplicates.",
       "source": "core/src/graph.ts"
+    },
+    {
+      "name": "appendExecutionEvent",
+      "kind": "function",
+      "type": "(trace: NFlowExecutionTrace, event: NFlowExecutionEvent): NFlowExecutionTrace",
+      "source": "core/src/execution.ts"
+    },
+    {
+      "name": "applyCollabOperation",
+      "kind": "function",
+      "type": "(state: NFlowCollabGraphState, op: NFlowCollabOp, localPeerId?: string): NFlowCollabGraphState",
+      "description": "Deterministic LWW reducer that applies a remote multiplayer collaboration operation onto the current graph & peer presence state.",
+      "source": "core/src/collab.ts"
     },
     {
       "name": "applyEdgeChanges",
@@ -1245,10 +1696,78 @@
       "source": "core/src/hierarchy.ts"
     },
     {
+      "name": "createBroadcastChannelAdapter",
+      "kind": "function",
+      "type": "(roomId: string): NFlowCollabAdapter",
+      "description": "Zero-dependency browser BroadcastChannel adapter for instant multi-tab multiplayer collaboration (SSR-safe no-op when BroadcastChannel is unavailable).",
+      "source": "core/src/collab.ts"
+    },
+    {
       "name": "createEdgeId",
       "kind": "function",
       "type": "(connection: NFlowConnection): string",
       "source": "core/src/graph.ts"
+    },
+    {
+      "name": "createEmptyExecutionState",
+      "kind": "function",
+      "type": "(): NFlowExecutionState",
+      "source": "core/src/execution.ts"
+    },
+    {
+      "name": "createExecutionTrace",
+      "kind": "function",
+      "type": "(runId: string, name?: string, startedAt?: number): NFlowExecutionTrace",
+      "source": "core/src/execution.ts"
+    },
+    {
+      "name": "createInMemoryCollabBus",
+      "kind": "function",
+      "type": "(): NFlowInMemoryCollabBus",
+      "description": "Deterministic, zero-dependency in-memory pub/sub collaboration bus. Ideal for local multi-peer simulation, demos, Storybook, and unit tests.",
+      "source": "core/src/collab.ts"
+    },
+    {
+      "name": "diffWorkflowGraphs",
+      "kind": "function",
+      "type": "(base: Pick<NFlowSnapshot, \"nodes\" | \"edges\">, target: Pick<NFlowSnapshot, \"nodes\" | \"edges\">, options?: NFlowDiffOptions): NFlowGraphDiff",
+      "description": "Computes a deterministic structural and data diff between two workflow snapshots. Used for Visual Graph Diff overlays, PR reviews, and version comparison.",
+      "source": "core/src/diff.ts"
+    },
+    {
+      "name": "estimatePayloadBytes",
+      "kind": "function",
+      "type": "(payload: unknown): number",
+      "description": "Pure UTF-8 byte-length estimate for JSON payloads (SSR & browser safe, zero dependencies).",
+      "source": "core/src/execution.ts"
+    },
+    {
+      "name": "exportFlowToJsonSchema",
+      "kind": "function",
+      "type": "(nodes: readonly NFlowNode[], edges: readonly NFlowEdge[]): Record<string, unknown>",
+      "description": "Exports a portable workflow blueprint manifest with JSON Schema metadata.",
+      "source": "core/src/export.ts"
+    },
+    {
+      "name": "exportFlowToMermaid",
+      "kind": "function",
+      "type": "(nodes: readonly NFlowNode[], edges: readonly NFlowEdge[], options?: NFlowMermaidExportOptions): string",
+      "description": "Exports a Neural Flow graph to valid Mermaid flowchart syntax, preserving subflow groups as Mermaid `subgraph` blocks.",
+      "source": "core/src/export.ts"
+    },
+    {
+      "name": "exportFlowToSvg",
+      "kind": "function",
+      "type": "(nodes: readonly NFlowNode[], edges: readonly NFlowEdge[], options?: NFlowSvgExportOptions): string",
+      "description": "Generates a crisp, self-contained standalone SVG document from any Neural Flow graph. Zero DOM dependencies — works identically in Node.js SSR, tests, and browsers.",
+      "source": "core/src/export.ts"
+    },
+    {
+      "name": "findDirectionalNeighborNode",
+      "kind": "function",
+      "type": "(currentNodeId: string, direction: NFlowDirection, nodes: readonly NFlowNode[], absolutePositions: ReadonlyMap<string, NFlowPoint>): NFlowNode | null",
+      "description": "Finds the nearest spatial neighbor node in the requested cardinal direction for keyboard arrow navigation across the graph canvas.",
+      "source": "core/src/a11y.ts"
     },
     {
       "name": "findNearestMagneticHandle",
@@ -1285,11 +1804,23 @@
       "source": "core/src/viewport.ts"
     },
     {
+      "name": "formatPayloadPreview",
+      "kind": "function",
+      "type": "(payload: unknown, maxLength?: number): string",
+      "source": "core/src/execution.ts"
+    },
+    {
       "name": "generateStressGraph",
       "kind": "function",
       "type": "(nodeCount: number, options?: NFlowStressGraphOptions): { nodes: NFlowNode[]; edges: NFlowEdge[]; }",
-      "description": "Deterministic, SSR-safe large-graph generator for high-scale benchmarks and stress testing (500 to 10,000+ nodes without Math.random()).",
+      "description": "Deterministic, SSR-safe large-graph generator for high-scale benchmarks and stress testing (500 to 10,000+ nodes without non-deterministic randomness).",
       "source": "core/src/virtualization.ts"
+    },
+    {
+      "name": "getAccessibleNodeLabel",
+      "kind": "function",
+      "type": "(node: NFlowNode): string",
+      "source": "core/src/a11y.ts"
     },
     {
       "name": "getBezierPath",
@@ -1337,6 +1868,13 @@
       "kind": "function",
       "type": "<TNodeData = Record<string, unknown>, TEdgeData = Record<string, unknown>>(nodeId: string, nodes: readonly NFlowNode<TNodeData>[], edges: readonly NFlowEdge<TEdgeData>[]): NFlowNode<TNodeData>[]",
       "source": "core/src/graph.ts"
+    },
+    {
+      "name": "getKeyboardSelectionCycle",
+      "kind": "function",
+      "type": "(nodes: readonly NFlowNode[], absolutePositions: ReadonlyMap<string, NFlowPoint>, currentNodeId: string | null, reverse?: boolean): NFlowNode | null",
+      "description": "Orders visible nodes in natural reading order (top-to-bottom, left-to-right) for predictable WCAG 2.2 AA Tab / Shift+Tab keyboard traversal.",
+      "source": "core/src/a11y.ts"
     },
     {
       "name": "getNodeDepth",
@@ -1420,6 +1958,13 @@
       "source": "core/src/paths.ts"
     },
     {
+      "name": "importMermaidToFlow",
+      "kind": "function",
+      "type": "(mermaidSource: string): { nodes: NFlowNode[]; edges: NFlowEdge[]; direction: NFlowLayoutDirection; }",
+      "description": "Parses Mermaid flowchart syntax (`flowchart LR/TB`, `graph LR/TB`, nodes, edges, subgraphs) back into auto-laid-out Neural Flow nodes and edges.",
+      "source": "core/src/export.ts"
+    },
+    {
       "name": "injectNFlow",
       "kind": "function",
       "type": "(): NFlowStore",
@@ -1464,6 +2009,13 @@
       "type": "(spatialIndex: NFlowQuadtree<NFlowNode>, visibleRect: NFlowRect, pinnedNodeIds?: Iterable<string>): Set<string>",
       "description": "Queries visible node IDs from a Quadtree spatial index, preserving any pinned IDs (such as selected, dragging, or ancestor group nodes).",
       "source": "core/src/virtualization.ts"
+    },
+    {
+      "name": "reconstructExecutionStateAt",
+      "kind": "function",
+      "type": "(trace: NFlowExecutionTrace, stepIndex: number): NFlowExecutionState",
+      "description": "Deterministically reconstructs the full execution overlay state at any step index for Time-Travel Execution Replay.",
+      "source": "core/src/execution.ts"
     },
     {
       "name": "rectsIntersect",
@@ -1511,6 +2063,12 @@
       "type": "<TData = Record<string, unknown>>(nodes: readonly NFlowNode<TData>[]): NFlowNode<TData>[]",
       "description": "Sorts nodes so parents always appear before their children in DOM order.",
       "source": "core/src/hierarchy.ts"
+    },
+    {
+      "name": "summarizeExecutionState",
+      "kind": "function",
+      "type": "(state: NFlowExecutionState): NFlowExecutionSummary",
+      "source": "core/src/execution.ts"
     },
     {
       "name": "zoomAtPoint",

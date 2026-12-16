@@ -12,6 +12,7 @@ import { NFlowStore } from '../../store/flow.store.js';
 
 let backgroundCounter = 0;
 
+/** Draws a repeating grid that follows canvas pan and zoom. */
 @Component({
   selector: 'n-flow-background',
   standalone: true,
@@ -73,9 +74,13 @@ let backgroundCounter = 0;
 export class NFlowBackgroundComponent {
   private readonly store = inject(NFlowStore);
 
+  /** Pattern used to draw the background grid. */
   readonly variant = input<NFlowBackgroundVariant>('dots');
+  /** Distance between adjacent grid marks at unit zoom. */
   readonly gap = input(22, { transform: numberAttribute });
+  /** Size of a grid mark at unit zoom. */
   readonly size = input(1.4, { transform: numberAttribute });
+  /** CSS color of the grid marks. */
   readonly color = input<string>('var(--nf-grid-color, rgba(255, 255, 255, 0.14))');
 
   protected readonly patternId = `nf-bg-pattern-${++backgroundCounter}`;

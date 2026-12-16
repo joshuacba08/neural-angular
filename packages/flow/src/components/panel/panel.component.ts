@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import type { NFlowPanelPosition } from '@neuralangular/angular-flow/core';
 
+/** Anchors projected content to a corner or side of the viewport as the graph moves. */
 @Component({
   selector: 'n-flow-panel',
   standalone: true,
@@ -14,5 +15,6 @@ import type { NFlowPanelPosition } from '@neuralangular/angular-flow/core';
   template: `<ng-content />`,
 })
 export class NFlowPanelComponent {
+  /** Anchor point for this panel within the viewport. */
   readonly position = input<NFlowPanelPosition>('top-left');
 }

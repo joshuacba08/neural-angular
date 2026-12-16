@@ -10,6 +10,7 @@ import type { NFlowPanelPosition } from '@neuralangular/angular-flow/core';
 
 import { NFlowStore } from '../../store/flow.store.js';
 
+/** Displays viewport, layout and editing controls for the enclosing flow. */
 @Component({
   selector: 'n-flow-controls',
   standalone: true,
@@ -205,11 +206,17 @@ import { NFlowStore } from '../../store/flow.store.js';
 export class NFlowControlsComponent {
   protected readonly store = inject(NFlowStore);
 
+  /** Anchor point for this panel within the viewport. */
   readonly position = input<NFlowPanelPosition>('bottom-left');
+  /** Shows the zoom-in and zoom-out buttons. */
   readonly showZoom = input(true, { transform: booleanAttribute });
+  /** Shows the button that fits all nodes into the viewport. */
   readonly showFitView = input(true, { transform: booleanAttribute });
+  /** Shows undo and redo controls. */
   readonly showHistory = input(true, { transform: booleanAttribute });
+  /** Shows the automatic layout control. */
   readonly showLayout = input(true, { transform: booleanAttribute });
+  /** Shows the control for toggling canvas interaction. */
   readonly showInteractive = input(true, { transform: booleanAttribute });
 
   protected readonly zoomPercent = computed(() =>

@@ -55,6 +55,7 @@ import { NFlowEdgeLayerComponent } from '../edge-layer/edge-layer.component.js';
 import { NFlowNodeWrapperComponent } from '../node-wrapper/node-wrapper.component.js';
 import { NFlowPresenceLayerComponent } from '../presence-layer/presence-layer.component.js';
 
+/** Edits a graph of nodes and edges and provides a store scoped to this canvas. */
 @Component({
   selector: 'n-flow',
   standalone: true,
@@ -172,70 +173,116 @@ export class NFlowComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   // Two-way bindable graph state
+  /** Graph nodes. Bind with [(nodes)] to receive position, selection and data changes. */
   readonly nodes = model<NFlowNode[]>([]);
+  /** Connections between nodes. Bind with [(edges)] to keep edits in the parent model. */
   readonly edges = model<NFlowEdge[]>([]);
 
   // Configuration inputs
+  /** Maps node type names to Angular components that render their data. */
   readonly nodeTypes = input<NFlowNodeTypes>({});
+  /** Options applied when creating edges, such as their path type and animation. */
   readonly defaultEdgeOptions = input<NFlowDefaultEdgeOptions>({});
+  /** Smallest allowed viewport scale. A scale of 1 is actual size. */
   readonly minZoom = input(0.1, { transform: numberAttribute });
+  /** Largest allowed viewport scale. */
   readonly maxZoom = input(3, { transform: numberAttribute });
+  /** Limits rendering to elements near the viewport to reduce work on large graphs. */
   readonly onlyRenderVisibleElements = input(false, {
     transform: booleanAttribute,
   });
+  /** Extra margin around the viewport used when testing element visibility. */
   readonly viewportOverscan = input(240, { transform: numberAttribute });
+  /** Reduces node detail when zooming out. */
   readonly lodEnabled = input(false, { transform: booleanAttribute });
+  /** Zoom levels at which node rendering switches between full, simplified and minimal detail. */
   readonly lodThresholds = input<NFlowLodThresholds>({
     ...DEFAULT_LOD_THRESHOLDS,
   });
+  /** Draws edges on a shared canvas for dense graphs. */
   readonly canvasEdgeLayer = input(false, { transform: booleanAttribute });
+  /** Shows execution status and available timing, token and cost metrics on nodes. */
   readonly showExecutionTelemetry = input(true, { transform: booleanAttribute });
+  /** Search radius for snapping a dragged connection to a nearby handle. */
   readonly connectionRadius = input(38, { transform: numberAttribute });
+  /** Path style for the temporary line drawn while connecting handles. */
   readonly connectionLineType = input<NFlowEdgeType>('bezier');
+  /** Strict mode pairs source and target handles. Loose mode relaxes the direction check. */
   readonly connectionMode = input<'strict' | 'loose'>('strict');
+  /** Allows an edge to start and end on the same node. */
   readonly allowSelfConnections = input(false, { transform: booleanAttribute });
+  /** Adds accepted connections to the edge model automatically. Disable to handle creation in the connect event. */
   readonly autoConnect = input(true, { transform: booleanAttribute });
+  /** Snaps dragged nodes to the grid configured by snapGrid. */
   readonly snapToGrid = input(false, { transform: booleanAttribute });
+  /** Horizontal and vertical grid steps in graph coordinates. */
   readonly snapGrid = input<readonly [number, number]>([16, 16]);
+  /** Shows alignment guides when a dragged node approaches another node’s alignment axes. */
   readonly helperLines = input(true, { transform: booleanAttribute });
+  /** Maximum distance from an alignment axis that activates a guide. */
   readonly helperLineThreshold = input(7, { transform: numberAttribute });
+  /** Lets users drag an existing edge endpoint to another handle. */
   readonly reconnectableEdges = input(true, { transform: booleanAttribute });
+  /** Removes the original edge when a reconnection is dropped without a valid endpoint. */
   readonly deleteEdgeOnReconnectDrop = input(true, {
     transform: booleanAttribute,
   });
+  /** Allows users to adjust intermediate routing points on edges. */
   readonly editableWaypoints = input(true, { transform: booleanAttribute });
+  /** Creates a connection between compatible nearby nodes when a drag finishes. */
   readonly proximityConnect = input(false, { transform: booleanAttribute });
+  /** Maximum search distance for proximity connections. */
   readonly proximityRadius = input(130, { transform: numberAttribute });
+  /** Allows dragging the background to move the viewport. */
   readonly panOnDrag = input(true, { transform: booleanAttribute });
+  /** Zooms the viewport with the mouse wheel. */
   readonly zoomOnScroll = input(true, { transform: booleanAttribute });
+  /** Starts a selection rectangle when dragging the background. */
   readonly selectionOnDrag = input(false, { transform: booleanAttribute });
+  /** Fits the graph into the viewport when the canvas initializes. */
   readonly fitViewOnInit = input(false, { transform: booleanAttribute });
+  /** Enables editing gestures such as dragging nodes and connecting handles. */
   readonly interactive = input(true, { transform: booleanAttribute });
+  /** Additional application rule that must accept a proposed connection. */
   readonly isValidConnection = input<NFlowValidConnectionFn | undefined>(
     undefined,
   );
+  /** Accessible name announced for the workflow canvas. */
   readonly ariaLabel = input('Interactive workflow canvas');
 
   // Events
+  /** Emits the accepted source and target endpoints of a new connection. */
   readonly connect = output<NFlowConnection>();
+  /** Emits the original edge and the replacement connection when an endpoint is moved. */
   readonly edgeReconnect = output<{
     oldEdge: NFlowEdge;
     newConnection: NFlowConnection;
   }>();
+  /** Emits the origin node and handle when the user begins drawing a connection. */
   readonly connectStart = output<{
     nodeId: string;
     handleId: string | null;
     handleType: NFlowHandleType;
   }>();
+  /** Emits the completed connection or null when the gesture ends without one. */
   readonly connectEnd = output<NFlowConnection | null>();
+  /** Emits the origin and drop position when a wire is released on empty space. */
   readonly connectDropOnPane = output<NFlowConnectionDropEvent>();
+  /** Emits the clicked node and its pointer event. */
   readonly nodeClick = output<{ node: NFlowNode; event: PointerEvent }>();
+  /** Emits the node and pointer event at the start of a drag. */
   readonly nodeDragStart = output<{ node: NFlowNode; event: PointerEvent }>();
+  /** Emits the moving node and pointer event during a drag. */
   readonly nodeDrag = output<{ node: NFlowNode; event: PointerEvent }>();
+  /** Emits the node and pointer event at the end of a drag. */
   readonly nodeDragStop = output<{ node: NFlowNode; event: PointerEvent }>();
+  /** Emits the clicked edge and its pointer event. */
   readonly edgeClick = output<{ edge: NFlowEdge; event: PointerEvent }>();
+  /** Emits a pointer event when the empty canvas is clicked. */
   readonly paneClick = output<PointerEvent>();
+  /** Emits the updated pan coordinates and zoom scale. */
   readonly viewportChange = output<NFlowViewport>();
+  /** Emits the current node and edge selection. */
   readonly selectionChange = output<{
     nodes: NFlowNode[];
     edges: NFlowEdge[];

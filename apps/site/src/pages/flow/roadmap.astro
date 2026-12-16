@@ -3,16 +3,69 @@ import DocPageLayout, { type TocItem } from '../../components/DocPageLayout.astr
 import { ecosystemMeta } from '../../lib/library-meta';
 
 const toc: TocItem[] = [
-  { id: 'vision', label: 'Why an Angular-Native Engine' },
-  { id: 'milestones', label: 'Release Milestones (v0.0.1 → v1.0.0)' },
-  { id: 'ai-differentiators', label: 'AI-Era Differentiators' },
+  { id: 'vision', label: 'What stays free' },
+  { id: 'upcoming', label: 'Next releases' },
+  { id: 'stable', label: 'v1.0.0 release criteria' },
+  { id: 'milestones', label: 'Implemented through v0.5.0' },
+  { id: 'ai-differentiators', label: 'Available today' },
+];
+
+const upcoming = [
+  {
+    version: 'v0.6.0',
+    title: 'Visual editing and reusable subflows',
+    details: 'Insert a node on a wire, reconnect neighbors after deletion and rearrange a branch while keeping pinned nodes in place. Save a selection as a reusable subflow with named inputs and outputs.',
+    demo: 'Extract an approval branch, reuse it twice and undo the extraction in one step.',
+  },
+  {
+    version: 'v0.7.0',
+    title: 'Triggers and integrations',
+    details: 'Start a run from a schedule, webhook or event. Map fields between HTTP APIs, preview sample payloads and refer to credentials by name. Let the host resolve secrets and enforce retry and deduplication rules.',
+    demo: 'Receive the same order twice and create a single CRM record.',
+  },
+  {
+    version: 'v0.8.0',
+    title: 'Executable code nodes',
+    details: 'Give each node a versioned JavaScript or TypeScript module with typed inputs, outputs and tests. Run it independently against fixtures or as part of a workflow. A host-provided runner isolates execution and limits time, memory and network access.',
+    demo: 'Test a price calculation with sample orders, pin the module version and reuse it in a second flow.',
+  },
+  {
+    version: 'v0.9.0',
+    title: 'Branches, parallel work and recovery',
+    details: 'Route typed results through if/else and switch nodes. Run branches in parallel, join all results or take the first success. Bound loops and route failures to explicit recovery paths.',
+    demo: 'Check inventory and payment in parallel, retry only the failed check and ship once both pass.',
+  },
+  {
+    version: 'v0.10.0',
+    title: 'Prompt versions and evaluations',
+    details: 'Bind typed variables to prompt templates, compare model and prompt versions on the same dataset and track quality, latency, tokens and cost per branch. Keep provider choice in the host application.',
+    demo: 'Compare two classifiers and flag a cheaper prompt that misses urgent tickets.',
+  },
+  {
+    version: 'v0.11.0',
+    title: 'Agents, tools and human approval',
+    details: 'Define agent roles, allowed tools, memory scope and handoff rules. Discover tools through MCP, set step and spending limits, and pause for approval before a tool changes external data.',
+    demo: 'Let an agent draft a refund, show the proposed tool arguments and resume only after a reviewer approves.',
+  },
+  {
+    version: 'v0.12.0',
+    title: 'Debugging and reproducible runs',
+    details: 'Set breakpoints, inspect redacted inputs and replay a branch from a checkpoint with recorded tool responses. Compare the executed code, prompt versions and outputs across runs.',
+    demo: 'Reproduce a failed order without charging the customer or calling a live API again.',
+  },
+  {
+    version: 'v0.13.0',
+    title: 'Team review and release history',
+    details: 'Attach comments to nodes and runs, review changes to code and connections side by side, and resolve conflicting edits. Save a release snapshot with pinned modules, prompts and connector versions.',
+    demo: 'Restore a previous workflow and verify it against recorded events before promotion.',
+  },
 ];
 
 const milestones = [
   {
     version: 'v0.0.1',
     status: 'Shipped',
-    milestone: 'MVP Fundacional',
+    milestone: 'Core editor',
     details:
       'Zero-dep /core math engine, GPU Pan/Zoom/Grid, Custom Angular Nodes (Components + ng-template), Multi-Handles + Magnetic Snapping + Validation, 5 SVG Paths, Markers, HTML Labels, Dash + Pulse Animations, Multi-Select/Marquee, Controls, MiniMap, JSON Snapshot.',
   },
@@ -49,14 +102,7 @@ const milestones = [
     status: 'Shipped',
     milestone: 'Blueprint UX, Collab, Export & A11y',
     details:
-      'Built-in <n-flow-quick-add> Command Palette (Ctrl+K & Drop-to-Add), transport-agnostic multiplayer CRDT/BroadcastChannel/InMemory adapters + <n-flow-presence-layer> remote cursors, WCAG 2.2 AA full keyboard navigation & ARIA live region, and zero-dep bidirectional Mermaid, standalone SVG, and JSON Schema export.',
-  },
-  {
-    version: 'v1.0.0',
-    status: 'Next',
-    milestone: 'Production Ecosystem Release',
-    details:
-      'Frozen SemVer API, ng add schematics, static SSR diagram rendering with progressive hydration via @neuralangular/angular-ssr, full Playwright E2E suite, and published FPS benchmarks.',
+      'Quick Add, remote cursors, in-memory and BroadcastChannel adapters, spatial keyboard navigation, live announcements, Mermaid import and export, SVG and JSON Schema export.',
   },
 ];
 ---
@@ -69,8 +115,8 @@ const milestones = [
   sidebar="flow"
   sectionLabel="Neural Flow"
   eyebrow="Roadmap · v1.0"
-  headline="From v0.0.1 foundation to a full v1.0.0 workflow platform"
-  lede="Every milestone builds on our zero-dependency TypeScript core and Angular 22 Signals store—shipping real value at every minor release without breaking architecture."
+  headline="From a visual editor to executable workflows"
+  lede="Follow the path from v0.5 to v1.0. Build automations that connect APIs, run code, branch on results and hand work to agents or people."
   packageName={ecosystemMeta.flow.name}
   packageVersion={ecosystemMeta.flow.version}
   toc={toc}
@@ -78,17 +124,39 @@ const milestones = [
   next={{ href: '/components', label: 'Explore 61+ UI Components', eyebrow: 'Neural UI' }}
 >
   <section class="doc-section" id="vision">
-    <h2>Why build an Angular-native engine?</h2>
+    <h2>What stays free</h2>
     <p>
-      Angular teams building AI agents, prompt refinement studios, visual ETL builders, and automation tools deserve a
-      first-class, Signals-native graph engine designed directly for Angular’s reactive model. Neural Flow establishes
-      that foundation at <strong>v0.0.1</strong> and scales cleanly toward typed AI execution primitives, high-scale
-      virtualization, and collaborative editing.
+      Advanced editing, automatic layout, collaboration, export and the planned debugging tools belong in
+      the free, MIT-licensed library. Teams can use them in their own Angular applications.
+      The host application supplies the execution environment, credentials and model providers.
+      Infrastructure and provider usage may incur separate costs.
     </p>
   </section>
 
+  <section class="doc-section" id="upcoming">
+    <h2>Next releases</h2>
+    <p>These are planned milestones. Each includes a scenario to test in the playground before release.</p>
+    {upcoming.map((release) => (
+      <article class="release">
+        <h3><code>{release.version}</code> {release.title}</h3>
+        <p>{release.details}</p>
+        <p><strong>Playground demo.</strong> {release.demo}</p>
+      </article>
+    ))}
+  </section>
+
+  <section class="doc-section" id="stable">
+    <h2>v1.0.0 release criteria</h2>
+    <ul class="doc-list">
+      <li>Stabilize the public API and graph format with a compatibility matrix and migration tests.</li>
+      <li>Ship Angular schematics for installation and custom nodes, plus optional SSR rendering and hydration.</li>
+      <li>Publish Playwright coverage, accessibility results and benchmarks for 100, 1,000 and 5,000 nodes.</li>
+      <li>Document an end-to-end automation with code, branching, an agent and an approval step.</li>
+    </ul>
+  </section>
+
   <section class="doc-section" id="milestones">
-    <h2>Release Milestones (<code>v0.0.1 &rarr; v1.0.0</code>)</h2>
+    <h2>Implemented through v0.5.0</h2>
     <div class="doc-table-wrap">
       <table class="doc-table">
         <thead>
@@ -114,7 +182,7 @@ const milestones = [
   </section>
 
   <section class="doc-section" id="ai-differentiators">
-    <h2>AI-Era Differentiators</h2>
+    <h2>Available today</h2>
     <ul class="doc-list">
       <li><strong>Typed Ports &amp; Semantic Snapping</strong>: Ports know whether they carry <code>prompt</code>, <code>json</code>, <code>embedding</code>, <code>stream</code>, or <code>media</code> payloads and validate compatibility before drop.</li>
       <li><strong>Live Execution &amp; Time-Travel Replay</strong>: Inspect token latency, payloads on edges, and replay an agent run step-by-step directly on the canvas.</li>
@@ -123,3 +191,17 @@ const milestones = [
     </ul>
   </section>
 </DocPageLayout>
+
+<style>
+  .release {
+    border-inline-start: 2px solid var(--n-color-primary, currentColor);
+    padding-inline-start: 1rem;
+    margin-block: 2rem;
+  }
+  .release h3 {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+</style>

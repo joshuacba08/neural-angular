@@ -9,6 +9,7 @@ export interface NFlowDefaultNodeData extends Record<string, unknown> {
   badge?: string;
 }
 
+/** Renders the built-in node when no custom renderer matches the node type. */
 @Component({
   selector: 'n-flow-default-node',
   standalone: true,

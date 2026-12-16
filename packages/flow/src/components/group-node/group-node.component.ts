@@ -10,6 +10,7 @@ export interface NFlowGroupNodeData extends Record<string, unknown> {
   color?: string;
 }
 
+/** Renders a parent node with a control for collapsing or expanding its children. */
 @Component({
   selector: 'n-flow-group-node',
   standalone: true,

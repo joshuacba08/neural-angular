@@ -20,6 +20,7 @@ import type {
 import { NFlowStore } from '../../store/flow.store.js';
 import { N_FLOW_NODE_HOST } from '../../tokens.js';
 
+/** Registers a connection endpoint on the containing node. */
 @Component({
   selector: 'n-flow-handle',
   standalone: true,
@@ -63,11 +64,17 @@ export class NFlowHandleComponent {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
 
+  /** Identifies this handle as a connection source or target. */
   readonly type = input.required<NFlowHandleType>();
+  /** Side of the node where the handle is anchored. */
   readonly position = input<NFlowPosition>('right');
+  /** Identifier used by edges to distinguish handles on the same node. */
   readonly id = input<string | null>(null);
+  /** Semantic payload type used to check compatibility with other ports. */
   readonly portType = input<string | undefined>(undefined);
+  /** Allows this endpoint to participate in interactive connections. */
   readonly isConnectable = input(true, { transform: booleanAttribute });
+  /** Human-readable name for the handle tooltip and accessible label. */
   readonly label = input<string | undefined>(undefined);
 
   protected readonly tooltipTitle = computed(() => {

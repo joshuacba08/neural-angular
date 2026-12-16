@@ -21,14 +21,16 @@ const consumer = join(temp, 'consumer');
 
 try {
   mkdirSync(consumer);
-  run('npm', ['pack', '--pack-destination', temp], join(root, 'packages/mcp'));
-  const tarball = readdirSync(temp).find((name) => name.endsWith('.tgz'));
-  assert.ok(tarball, 'npm pack did not write a tarball.');
+  for (const folder of ['mcp', 'flow']) {
+    run('npm', ['pack', '--pack-destination', temp], join(root, 'packages', folder));
+  }
+  const tarballs = readdirSync(temp).filter((name) => name.endsWith('.tgz'));
+  assert.equal(tarballs.length, 2, 'Expected both Flow and MCP tarballs.');
   writeFileSync(
     join(consumer, 'package.json'),
     JSON.stringify({ name: 'consumer', private: true, type: 'module' }),
   );
-  run('npm', ['install', '--no-audit', '--no-fund', `../${tarball}`], consumer);
+  run('npm', ['install', '--no-audit', '--no-fund', ...tarballs.map((file) => `../${file}`)], consumer);
   run('npm', ['exec', '--', 'neural-mcp', '--help'], consumer);
 
   writeFileSync(
@@ -55,6 +57,7 @@ validateFlow({ nodes: [] });
     ['--test', 'tests/server.test.mjs'],
     join(root, 'packages/mcp'),
     {
+      NEURAL_FLOW_CONSUMER: consumer,
       NEURAL_MCP_BIN: join(
         consumer,
         'node_modules/@neuralangular/mcp/dist/bin.js',
@@ -73,6 +76,7 @@ function run(command, args, cwd, env = {}) {
     cwd,
     shell,
     stdio: 'inherit',
+    timeout: 180_000,
     env: { ...process.env, ...env },
   });
   assert.equal(result.status, 0, `${command} ${args.join(' ')} failed.`);

@@ -17,6 +17,7 @@ import {
 
 import { NFlowStore } from '../../store/flow.store.js';
 
+/** Shows an overview of the graph and the current viewport. */
 @Component({
   selector: 'n-flow-minimap',
   standalone: true,
@@ -69,11 +70,17 @@ export class NFlowMiniMapComponent {
   private readonly store = inject(NFlowStore);
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
+  /** Anchor point for this panel within the viewport. */
   readonly position = input<NFlowPanelPosition>('bottom-right');
+  /** Width of the minimap in CSS pixels. */
   readonly width = input(184, { transform: numberAttribute });
+  /** Height of the minimap in CSS pixels. */
   readonly height = input(116, { transform: numberAttribute });
+  /** Corner radius of node rectangles in the minimap. */
   readonly nodeBorderRadius = input(8, { transform: numberAttribute });
+  /** Lets users move the main viewport through the minimap. */
   readonly pannable = input(true, { transform: booleanAttribute });
+  /** Returns the minimap fill color for a given node. */
   readonly nodeColor = input<((node: NFlowNode) => string) | undefined>(
     undefined,
   );

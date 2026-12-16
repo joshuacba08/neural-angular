@@ -13,6 +13,16 @@ Angular-first node-based workflow and graph editor powered by **Angular Signals*
 - **Execution & AI-Native (`v0.4.0`)**: Live node/edge execution telemetry overlays (`idle | queued | running | success | error | skipped`, latency, tokens, cost), data-driven edge pulses & clickable payload chips, `<n-flow-execution-bar>` **Time-Travel Execution Replay**, `<n-flow-payload-inspector>`, and **Visual Graph Diff** (`compareWithSnapshot` / `diffWorkflowGraphs`).
 - **Collab, Export & WCAG 2.2 AA (`v0.5.0`)**: Transport-agnostic multiplayer adapters (`createBroadcastChannelAdapter`, `createInMemoryCollabBus`, `<n-flow-presence-layer>`), bidirectional Mermaid + standalone SVG + JSON Schema export, and full spatial keyboard navigation + ARIA live region.
 
+## Installation
+
+Install `@neuralangular/angular-flow` in your Angular application. Use the main
+entry point for components and `@neuralangular/angular-flow/core` for graph
+operations that run outside Angular.
+
+```sh
+npm install @neuralangular/angular-flow
+```
+
 ## Quick Start
 
 ```ts
@@ -73,4 +83,39 @@ Import the stylesheet in your app's `styles.css`:
 @import '@neuralangular/angular-flow/styles';
 ```
 
-See [docs/flow/architecture.md](../../docs/flow/architecture.md), [docs/flow/getting-started.md](../../docs/flow/getting-started.md), and [docs/flow/roadmap.md](../../docs/flow/roadmap.md) for full documentation and the roadmap toward `v1.0.0`.
+## Adding nodes and inspecting the API
+
+Add `NFlowQuickAddComponent` to the imports of the editor above. Place
+`<n-flow-quick-add [items]="catalog" />` inside `<n-flow>` and define the
+catalog on the editor component.
+
+```ts
+readonly catalog = [
+  { id: 'review', label: 'Review order', defaultData: { label: 'Review order' } },
+];
+```
+
+Open the palette with Ctrl+K and press Enter to add the selected node.
+The `nodeSpawned` output reports both the catalog item and the created node.
+For collaborative editors, the canvas includes `NFlowPresenceLayerComponent`
+to show cursor positions supplied by the collaboration adapter.
+
+## MCP and versioned API metadata
+
+The package exports `@neuralangular/angular-flow/ai/manifest.json`. It describes
+the selectors, bindings, services and types of this version. Start
+`neural-mcp --project . --domains flow` from the consumer project after
+installing `@neuralangular/mcp`. Call `get_project_context` and look for
+`installed in this project`. Then request `get_api` with these arguments.
+
+```json
+{ "names": ["NFlowQuickAddComponent", "NFlowPresenceLayerComponent"] }
+```
+
+When a package lacks a readable manifest, MCP identifies its bundled copy in
+the response. For new public bindings, update the source JSDoc, run
+`pnpm flow:manifest` at the workspace root and commit the generated file.
+
+See the [architecture](https://github.com/joshuacba08/neural-angular/blob/develop/docs/flow/architecture.md),
+[getting started guide](https://github.com/joshuacba08/neural-angular/blob/develop/docs/flow/getting-started.md)
+and [roadmap](https://github.com/joshuacba08/neural-angular/blob/develop/docs/flow/roadmap.md).

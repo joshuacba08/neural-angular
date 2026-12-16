@@ -31,6 +31,7 @@
     "dist/fesm2022",
     "dist/types",
     "src/styles",
+    "ai/manifest.json",
     "README.md"
   ],
   "sideEffects": [
@@ -45,7 +46,8 @@
       "types": "./dist/types/neuralangular-angular-flow-core.d.ts",
       "default": "./dist/fesm2022/neuralangular-angular-flow-core.mjs"
     },
-    "./styles": "./src/styles/neural-flow.css"
+    "./styles": "./src/styles/neural-flow.css",
+    "./ai/manifest.json": "./ai/manifest.json"
   },
   "peerDependencies": {
     "@angular/common": "^21.0.0 || ^22.0.0",

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -152,6 +153,31 @@ test('uses the manifest of the installed package', async () => {
   rmSync(uiFolder, { recursive: true });
 });
 
+if (process.env.NEURAL_FLOW_CONSUMER) {
+  test('reads the packaged Flow API from the external project', async () => {
+    const consumer = process.env.NEURAL_FLOW_CONSUMER;
+    const require = createRequire(join(consumer, 'package.json'));
+    const manifest = require('@neuralangular/angular-flow/ai/manifest.json');
+    assert.equal(manifest.package, '@neuralangular/angular-flow');
+    const flowClient = await connect(consumer, '--domains', 'flow');
+    try {
+      for (const name of ['NFlowQuickAddComponent', 'NFlowPresenceLayerComponent']) {
+        const api = await flowClient.callTool({
+          name: 'get_api',
+          arguments: { names: [name] },
+        });
+        const text = api.content[0].text;
+        assert.ok(!api.isError, text);
+        assert.match(text, /angular-flow .* \(installed in this project\)/);
+        const declaration = manifest.declarations.find((item) => item.name === name);
+        assert.ok(declaration?.description && text.includes(declaration.description), text);
+      }
+    } finally {
+      await flowClient.close();
+    }
+  });
+}
+
 test('reads styles and providers of the project', async () => {
   mkdirSync(join(project, 'src'), { recursive: true });
   writeFileSync(
@@ -169,7 +195,7 @@ test('reads styles and providers of the project', async () => {
 });
 
 test('limits the domains', async () => {
-  const uiOnly = await connect('--domains', 'ui');
+  const uiOnly = await connect(project, '--domains', 'ui');
   try {
     const { tools } = await uiOnly.listTools();
     assert.ok(!tools.some(({ name }) => name === 'validate_flow'));
@@ -198,12 +224,12 @@ test('explains wrong options', () => {
   }
 });
 
-async function connect(...args) {
+async function connect(directory = project, ...args) {
   const connected = new Client({ name: 'neural-mcp-tests', version: '1.0.0' });
   await connected.connect(
     new StdioClientTransport({
       command: process.execPath,
-      args: [bin, '--project', project, ...args],
+      args: [bin, '--project', directory, ...args],
     }),
   );
   return connected;

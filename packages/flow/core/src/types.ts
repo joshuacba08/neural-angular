@@ -212,6 +212,8 @@ export interface NFlowNode<TData = Record<string, unknown>> {
   expandParent?: boolean;
   /** Collapses a group node, hiding its descendants and re-anchoring external edges to the group. */
   collapsed?: boolean;
+  /** Prevents auto-layout and branch rearrangement from moving this node. */
+  pinned?: boolean;
   selected?: boolean;
   draggable?: boolean;
   selectable?: boolean;
@@ -240,6 +242,8 @@ export interface NFlowEdge<TData = Record<string, unknown>> {
   animation?: NFlowEdgeAnimation;
   pulseColor?: string;
   pulseDuration?: number;
+  /** Prevents auto-layout and branch rearrangement from moving this node. */
+  pinned?: boolean;
   selected?: boolean;
   selectable?: boolean;
   hidden?: boolean;
@@ -484,3 +488,35 @@ export interface NFlowCollabAdapter {
 }
 
 export type NFlowDirection = 'up' | 'down' | 'left' | 'right';
+
+export interface NFlowSubflowPort {
+  id: string;
+  name: string;
+  direction: 'input' | 'output';
+  internalNodeId: string;
+  internalHandleId?: string | null;
+  portType?: string;
+}
+
+export interface NFlowSubflowDefinition {
+  id: string;
+  name: string;
+  description?: string;
+  version: string;
+  inputs: NFlowSubflowPort[];
+  outputs: NFlowSubflowPort[];
+  nodes: NFlowNode[];
+  edges: NFlowEdge[];
+  width: number;
+  height: number;
+}
+
+export interface NFlowSubflowInstanceData extends Record<string, unknown> {
+  subflowId: string;
+  name: string;
+  description?: string;
+  inputs: NFlowSubflowPort[];
+  outputs: NFlowSubflowPort[];
+  nodeCount: number;
+  instanceIndex?: number;
+}

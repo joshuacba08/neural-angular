@@ -53,6 +53,9 @@ jobs:
       - name: Verify UI package and npm consumer
         run: pnpm nx run-many -t typecheck,test,test-consumer --projects @neural/angular-ui --parallel=1
 
+      - name: Verify Flow and its public API manifest
+        run: pnpm nx run @neural/angular-flow:test
+
       - name: Verify the MCP server and its npm package
         run: pnpm nx run-many -t typecheck,test,external-check --projects @neural/mcp
 

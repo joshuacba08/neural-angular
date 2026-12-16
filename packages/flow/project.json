@@ -17,7 +17,11 @@
       "executor": "nx:run-commands",
       "dependsOn": ["build"],
       "options": {
-        "command": "node tools/scripts/flow-package-tests.mjs"
+        "commands": [
+          "node tools/scripts/flow-manifest.mjs --check",
+          "node tools/scripts/flow-package-tests.mjs"
+        ],
+        "parallel": false
       },
       "cache": true,
       "outputs": []

@@ -13,6 +13,7 @@ import type { NFlowPanelPosition } from '@neuralangular/angular-flow/core';
 
 import { NFlowStore } from '../../store/flow.store.js';
 
+/** Plays back recorded execution events and lets the user step through the trace. */
 @Component({
   selector: 'n-flow-execution-bar',
   standalone: true,
@@ -131,7 +132,9 @@ export class NFlowExecutionBarComponent {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly Math = Math;
 
+  /** Anchor point for this panel within the viewport. */
   readonly position = input<NFlowPanelPosition>('bottom-center');
+  /** Milliseconds between consecutive events during automatic playback. */
   readonly stepIntervalMs = input(650);
 
   protected readonly isPlaying = signal(false);

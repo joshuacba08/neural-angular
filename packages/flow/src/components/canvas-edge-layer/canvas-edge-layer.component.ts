@@ -13,6 +13,7 @@ import {
 
 import { NFlowStore } from '../../store/flow.store.js';
 
+/** Paints edges on a shared canvas to reduce SVG element count in large graphs. */
 @Component({
   selector: 'n-flow-canvas-edge-layer',
   standalone: true,

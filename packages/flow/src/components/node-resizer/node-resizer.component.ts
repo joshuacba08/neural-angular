@@ -20,6 +20,7 @@ import { N_FLOW_NODE_CONTEXT, N_FLOW_NODE_HOST } from '../../tokens.js';
 
 type ResizeDirection = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
 
+/** Adds drag handles for changing the dimensions of the surrounding node. */
 @Component({
   selector: 'n-flow-node-resizer',
   standalone: true,
@@ -85,16 +86,26 @@ export class NFlowNodeResizerComponent {
   private readonly nodeHost = inject(N_FLOW_NODE_HOST, { optional: true });
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
+  /** Overrides visibility. When omitted, visibility follows node selection. */
   readonly isVisible = input<boolean | undefined>(undefined);
+  /** Minimum node width allowed during resizing. */
   readonly minWidth = input(140, { transform: numberAttribute });
+  /** Minimum node height allowed during resizing. */
   readonly minHeight = input(64, { transform: numberAttribute });
+  /** Maximum node width allowed during resizing. */
   readonly maxWidth = input(960, { transform: numberAttribute });
+  /** Maximum node height allowed during resizing. */
   readonly maxHeight = input(720, { transform: numberAttribute });
+  /** Preserves the initial width-to-height ratio during resizing. */
   readonly keepAspectRatio = input(false, { transform: booleanAttribute });
+  /** Adds side handles alongside the corner resize handles. */
   readonly showEdges = input(true, { transform: booleanAttribute });
 
+  /** Emits the initial node bounds when a resize gesture starts. */
   readonly resizeStart = output<NFlowRect>();
+  /** Emits updated node bounds while a resize handle moves. */
   readonly resize = output<NFlowRect>();
+  /** Emits the final node bounds when resizing ends. */
   readonly resizeEnd = output<NFlowRect>();
 
   protected readonly corners: readonly ResizeDirection[] = [

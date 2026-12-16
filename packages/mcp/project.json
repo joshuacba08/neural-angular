@@ -57,7 +57,7 @@
     },
     "external-check": {
       "executor": "nx:run-commands",
-      "dependsOn": ["build"],
+      "dependsOn": ["build", { "projects": ["@neural/angular-flow"], "target": "build" }],
       "options": {
         "command": "node tools/scripts/mcp-external-consumer-check.mjs"
       },

@@ -6,6 +6,8 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 
 ### Added
 
+- **Angular Flow:** The npm package now includes the documented API at `@neuralangular/angular-flow/ai/manifest.json`. MCP reads the installed version, including Quick Add and the presence layer.
+
 - **Angular UI:** Added layout components `NDivider`, `NFieldset`, `NPanel`, `NScrollArea`, and `NSplitter`.
 - **Angular UI:** Added menus `NMenu`, `NContextMenu`, `NTieredMenu`, `NMenubar`, `NMegaMenu`, and `NDock`. They support arrow keys, Home, End, and Escape, and popup menus return focus to their trigger. These menus are experimental.
 - **Angular UI:** Added form controls `NCascadeSelect`, `NTreeSelect`, and `NInputTags` with Reactive Forms support, plus `NLabel`, `NIftaLabel`, and the `nKeyFilter` directive. `NCascadeSelect` and `NTreeSelect` can be operated with the arrow keys.
