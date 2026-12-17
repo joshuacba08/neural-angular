@@ -1,0 +1,58 @@
+{
+  "name": "@neuralangular/angular-mobile",
+  "version": "0.1.0",
+  "description": "Connects Angular apps that use Neural Angular UI to the phone with Capacitor: back button, system bars, keyboard, and haptics.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Neural Angular Contributors",
+  "homepage": "https://github.com/joshuacba08/neural-angular",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/joshuacba08/neural-angular.git",
+    "directory": "packages/mobile"
+  },
+  "bugs": {
+    "url": "https://github.com/joshuacba08/neural-angular/issues"
+  },
+  "keywords": [
+    "angular",
+    "mobile",
+    "capacitor",
+    "android",
+    "back-button",
+    "haptics",
+    "neural"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "dist/fesm2022",
+    "dist/types",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/types/neuralangular-angular-mobile.d.ts",
+      "default": "./dist/fesm2022/neuralangular-angular-mobile.mjs"
+    }
+  },
+  "peerDependencies": {
+    "@angular/common": "^22.0.0",
+    "@angular/core": "^22.0.0",
+    "@angular/router": "^22.0.0",
+    "@capacitor/app": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/keyboard": "^9.0.0",
+    "@neuralangular/angular-ui": ">=0.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/app": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/keyboard": "^9.0.0",
+    "@neuralangular/angular-ui": "workspace:*"
+  }
+}

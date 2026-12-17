@@ -56,6 +56,11 @@ jobs:
       - name: Verify Flow and its public API manifest
         run: pnpm nx run @neural/angular-flow:test
 
+      - name: Verify the Mobile package, its npm consumer, and the example app
+        run: |
+          pnpm nx run @neural/angular-mobile:test-consumer
+          pnpm nx run mobile-capacitor:typecheck
+
       - name: Verify the MCP server and its npm package
         run: pnpm nx run-many -t typecheck,test,external-check --projects @neural/mcp
 

@@ -212,7 +212,7 @@ export interface NPickListValue<T = any> {
     <ng-template #itemContent let-item>
       @if (item.icon) {
         <span
-          [style]="item.iconStyle || 'color:var(--nn-t3)'"
+          [style]="item.iconStyle || 'color:var(--n-text-3)'"
           style="display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:12px;height:12px"
         >
           <n-icon [name]="item.icon" size="xs" style="width:100%;height:100%">
@@ -239,9 +239,9 @@ export interface NPickListValue<T = any> {
       align-items: center;
     }
     .nn-pl-panel {
-      border-radius: var(--nn-r-md, 12px);
-      border: 1px solid var(--nn-b1, rgba(255,255,255,.08));
-      background: var(--nn-surface-2, #141426);
+      border-radius: var(--n-radius-md, 12px);
+      border: 1px solid var(--n-border-1);
+      background: var(--n-surface-2);
       overflow: hidden;
       min-width: 160px;
     }
@@ -250,13 +250,13 @@ export interface NPickListValue<T = any> {
       align-items: center;
       justify-content: space-between;
       padding: 7px 12px;
-      background: var(--nn-surface-3, #1c1c36);
-      border-bottom: 1px solid var(--nn-b0, rgba(255,255,255,.04));
+      background: var(--n-surface-3);
+      border-bottom: 1px solid var(--n-border-0);
       font-size: 9.5px;
       font-weight: 700;
       letter-spacing: .08em;
       text-transform: uppercase;
-      color: var(--nn-t3, rgba(255,255,255,.38));
+      color: var(--n-text-3);
     }
     .nn-pl-count {
       font-family: var(--n-font-mono);
@@ -268,7 +268,7 @@ export interface NPickListValue<T = any> {
     }
     .nn-pl-filter {
       padding: 6px 8px;
-      border-bottom: 1px solid var(--nn-b0, rgba(255,255,255,.04));
+      border-bottom: 1px solid var(--n-border-0);
     }
     .nn-pl-filter-input {
       width: 100%;
@@ -294,13 +294,13 @@ export interface NPickListValue<T = any> {
       text-align: start;
       padding: 8px 12px;
       font-size: 12.5px;
-      color: var(--nn-t2, rgba(255,255,255,.64));
+      color: var(--n-text-2);
       cursor: pointer;
       transition: background 120ms;
       display: flex;
       align-items: center;
       gap: 8px;
-      border-bottom: 1px solid var(--nn-b0, rgba(255,255,255,.04));
+      border-bottom: 1px solid var(--n-border-0);
       min-height: var(--n-touch-target, auto);
       box-sizing: border-box;
     }
@@ -313,16 +313,16 @@ export interface NPickListValue<T = any> {
       }
     }
     .nn-pl-item.on {
-      background: rgba(66,133,244,.1);
-      color: var(--nn-blue-bright, #669DF6);
+      background: var(--n-color-primary-alpha-10, rgba(66,133,244,.1));
+      color: var(--n-color-primary-bright);
     }
     .nn-pl-btn {
       width: 30px;
       height: 30px;
-      border-radius: var(--nn-r-sm, 8px);
-      background: var(--nn-surface-3, #1c1c36);
-      border: 1px solid var(--nn-b2, rgba(255,255,255,.16));
-      color: var(--nn-t2, rgba(255,255,255,.64));
+      border-radius: var(--n-radius-sm, 8px);
+      background: var(--n-surface-3);
+      border: 1px solid var(--n-border-2);
+      color: var(--n-text-2);
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -334,9 +334,9 @@ export interface NPickListValue<T = any> {
     }
     @media (hover: hover) {
       .nn-pl-btn:hover:not(:disabled) {
-        background: var(--nn-blue-10, rgba(66,133,244,.1));
-        border-color: rgba(66,133,244,.3);
-        color: var(--nn-blue-bright, #669DF6);
+        background: var(--n-color-primary-alpha-10, rgba(66,133,244,.1));
+        border-color: color-mix(in srgb, var(--n-color-primary) 35%, transparent);
+        color: var(--n-color-primary-bright);
       }
     }
     .nn-pl-item:focus-visible,
@@ -352,18 +352,18 @@ export interface NPickListValue<T = any> {
     .cdk-drag-preview {
       box-sizing: border-box;
       border-radius: 6px;
-      box-shadow: var(--nn-elev-3, var(--n-elevation-3));
-      background: var(--nn-surface-3);
+      box-shadow: var(--n-elevation-3);
+      background: var(--n-surface-3);
       padding: 6px 12px;
       display: flex;
       align-items: center;
       gap: 8px;
       font-size: 13px;
-      color: var(--nn-t1);
+      color: var(--n-text-1);
     }
     .cdk-drag-placeholder {
       opacity: 0.3;
-      border: 1px dashed var(--nn-b2);
+      border: 1px dashed var(--n-border-2);
     }
     .cdk-drag-animating {
       transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);

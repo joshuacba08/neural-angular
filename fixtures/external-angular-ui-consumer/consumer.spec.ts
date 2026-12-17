@@ -3112,7 +3112,8 @@ test('keeps NDatePicker limits and blocked days with the mouse and the keyboard'
   await page.keyboard.press('Enter');
   await blocked.click({ force: true });
   await expect(value).toHaveText('(null)');
-  await page.keyboard.press('ArrowRight');
+  await blocked.press('ArrowRight');
+  await expect(day('Wednesday, February 4, 2026')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(value).toHaveText('2026-02-04');
 
@@ -3180,6 +3181,8 @@ test('opens the NDatePicker popup, selects a day and returns the focus', async (
 
   await field.click();
   await expect(calendar).toBeVisible();
+  // The backdrop accepts clicks one frame after it opens.
+  await expect(page.locator('.cdk-overlay-backdrop-showing')).toBeVisible();
   await page.mouse.click(2, 2);
   await expect(calendar).toHaveCount(0);
   await region.getByRole('button', { name: 'Disable delivery day' }).click();
@@ -3214,4 +3217,156 @@ test('closes only the NDatePicker popup with Escape inside a dialog', async ({ p
   await expect(calendar).toHaveCount(0);
   await expect(dialog).toBeVisible();
   await expect(field).toBeFocused();
+});
+
+test('filters, groups and clears NSelect options', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'City select' });
+  const field = region.getByRole('combobox', { name: 'Destination' });
+  const panel = page.getByRole('dialog', { name: 'Destination' });
+  const list = panel.getByRole('listbox', { name: 'Destination' });
+  const search = panel.getByRole('combobox', { name: 'Filter items' });
+  const option = (name: string) => list.getByRole('option', { name, exact: true });
+  const value = region.getByLabel('Destination value');
+  const touched = region.getByLabel('Destination touched');
+  const clear = region.getByRole('button', { name: 'Clear selection' }).first();
+  const active = async (name: string) =>
+    expect(search).toHaveAttribute('aria-activedescendant', (await option(name).getAttribute('id'))!);
+
+  await expect(field).toHaveAttribute('aria-haspopup', 'dialog');
+  await field.click();
+  await expect(search).toBeFocused();
+  await expect(field).toHaveAttribute('aria-controls', (await panel.getAttribute('id'))!);
+  // Options without a group go first, and each group keeps its own order.
+  await expect(list.getByRole('option')).toHaveText([
+    'Choose a city', 'Anywhere', 'Bogotá', 'Medellín', 'Madrid', 'Málaga',
+  ]);
+  await expect(list.getByRole('group', { name: 'Colombia' }).getByRole('option')).toHaveCount(2);
+
+  // Arrows follow the visible order and skip disabled options.
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await active('Bogotá');
+  await page.keyboard.press('ArrowDown');
+  await active('Madrid');
+
+  // The search ignores case and accents, and hides the empty groups.
+  await search.pressSequentially('MALA');
+  await expect(list.getByRole('option')).toHaveText(['Málaga']);
+  await expect(list.getByRole('group', { name: 'Colombia' })).toHaveCount(0);
+  await active('Málaga');
+  await page.keyboard.press('Space');
+  await expect(search).toHaveValue('MALA ');
+  await expect(panel).toBeVisible();
+  await search.fill('zzz');
+  await expect(panel.getByRole('status')).toHaveText('No matching items');
+  await expect(search).not.toHaveAttribute('aria-activedescendant');
+  await page.keyboard.press('Enter');
+  await expect(panel).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await expect(field).toBeFocused();
+  await expect(touched).toHaveText('false');
+
+  // Typing on the closed field starts the search.
+  await page.keyboard.press('m');
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('m');
+  await expect(list.getByRole('option')).toHaveText(['Medellín', 'Madrid', 'Málaga']);
+  await page.keyboard.press('a');
+  await expect(search).toHaveValue('ma');
+  await page.keyboard.press('Enter');
+  await expect(panel).toHaveCount(0);
+  await expect(field).toBeFocused();
+  await expect(field).toHaveText('Madrid');
+  await expect(value).toHaveText('madrid');
+  await expect(touched).toHaveText('false');
+
+  // The search starts empty again, and a heading does not close the list.
+  await field.click();
+  await expect(search).toHaveValue('');
+  await active('Madrid');
+  await list.getByText('Spain', { exact: true }).click();
+  await expect(search).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(panel).toHaveCount(0);
+  await expect(clear).toBeFocused();
+  await expect(touched).toHaveText('false');
+  await page.keyboard.press('Enter');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveText('Choose a city');
+  await expect(value).toHaveText('(empty)');
+  await expect(region.getByLabel('Destination edits')).toHaveText('2');
+
+  await field.click();
+  await option('Bogotá').click();
+  await expect(field).toBeFocused();
+  await expect(value).toHaveText('bogotá');
+  await expect(touched).toHaveText('false');
+  await page.keyboard.press('Shift+Tab');
+  await expect(touched).toHaveText('true');
+});
+
+test('clears an NSelect without placeholder outside a form', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'City select' });
+  const field = region.getByRole('combobox', { name: 'Origin' });
+  await expect(field).toHaveText('Madrid');
+  await region.getByRole('button', { name: 'Clear selection' }).click();
+  await expect(field).toHaveText('');
+  await expect(field).toBeFocused();
+  await expect(region.getByRole('button', { name: 'Clear selection' })).toHaveCount(0);
+});
+
+test('filters, groups and clears NMultiSelect options', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'City multi-select' });
+  const trigger = region.getByRole('button', { name: /^Stops/ });
+  const panel = region.getByRole('dialog', { name: 'Stops' });
+  const list = panel.getByRole('listbox', { name: 'Stops' });
+  const search = panel.getByRole('textbox', { name: 'Filter items' });
+  const option = (name: string) => list.getByRole('option', { name, exact: true });
+  const value = region.getByLabel('Stops value');
+
+  await trigger.click();
+  await expect(search).toBeFocused();
+  await expect(list.getByRole('option')).toHaveText([
+    'Anywhere', 'Bogotá', 'Medellín', 'Madrid', 'Málaga',
+  ]);
+  await expect(list.getByRole('group', { name: 'Spain' }).getByRole('option')).toHaveText(['Madrid', 'Málaga']);
+
+  await search.pressSequentially('me');
+  await expect(list.getByRole('option')).toHaveText(['Medellín']);
+  await page.keyboard.press('ArrowDown');
+  await expect(option('Medellín')).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(value).toHaveText('Medellín');
+  await page.keyboard.press('ArrowUp');
+  await expect(search).toBeFocused();
+
+  // Hidden options stay selected.
+  await search.fill('mad');
+  await option('Madrid').click();
+  await expect(value).toHaveText('Medellín, Madrid');
+  await search.fill('zzz');
+  await expect(panel.getByRole('status')).toHaveText('No matching items');
+  await page.keyboard.press('ArrowDown');
+  await expect(search).toBeFocused();
+
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(option('Málaga')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('');
+  await page.keyboard.press('Shift+Tab');
+  await expect(trigger).toBeFocused();
+  await expect(panel).toHaveCount(0);
+
+  const clear = region.getByRole('button', { name: 'Clear selection' });
+  await clear.click();
+  await expect(value).toHaveText('(empty)');
+  await expect(trigger).toBeFocused();
+  await expect(panel).toHaveCount(0);
+  await expect(clear).toHaveCount(0);
 });

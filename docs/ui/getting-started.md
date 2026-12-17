@@ -63,7 +63,7 @@ export const appConfig = {
 };
 ```
 
-- `provideNeuralTheme()` applies `data-n-theme` in the browser.
+- `provideNeuralTheme()` applies `data-n-theme` (`'dark' | 'light' | 'system'`) in the browser. Both dark and light palettes are built into `@neuralangular/angular-ui/styles` and also work on scoped containers (`<section data-n-theme="light">` / `<section data-n-theme="dark">`).
 - `provideNeuralIcons()` registers the curated Lucide icon pack.
 - `provideNeuralOverlay()` registers Angular CDK Overlay support for dialog, drawer, toast, tooltip, popover, command palette, and speed dial primitives.
 

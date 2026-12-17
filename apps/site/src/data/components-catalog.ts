@@ -326,7 +326,7 @@ export const componentsCatalog: ComponentEntry[] = [
     symbol: 'NSelect',
     selector: 'n-select',
     category: 'Selection & Forms',
-    summary: 'Keyboard-navigable dropdown selection backed by Angular CDK overlays and ControlValueAccessor.',
+    summary: 'Dropdown that selects one option, with an optional search box, groups and clear button. Works with Angular forms.',
     heroTone: 'violet',
     badge: 'CVA',
     cvaSupported: true,
@@ -334,6 +334,7 @@ export const componentsCatalog: ComponentEntry[] = [
     liveHeight: 360,
     liveStories: [
       { label: 'Model Select', id: 'forms-select--model-select' },
+      { label: 'Filter and Groups', id: 'forms-select--filter-and-groups' },
       { label: 'Sizes', id: 'forms-select--sizes' },
       { label: 'States', id: 'forms-select--states' },
     ],
@@ -342,17 +343,19 @@ export const componentsCatalog: ComponentEntry[] = [
 
 <n-select
   label="Cache Preset"
+  filter
+  clearable
   [options]="cachePresets"
   formControlName="cache"
 />`,
     tokens: ['--n-field-bg', '--n-surface-3', '--n-overlay-panel-shadow', '--n-color-primary'],
-    classes: ['.n-select', '.n-select__trigger', '.n-select__panel', '.n-select__option'],
+    classes: ['.n-select-field', '.n-select-field__control', '.n-select-field__panel', '.n-select-field__option'],
     dos: ['Use NSelect for 5–15 mutually exclusive choices; use NRadioGroup for 2–4 visible options.'],
     donts: ['Avoid truncating critical option labels without clear wording.'],
     a11yUseCases: ['Open the listbox, type-ahead to matching options, and select with keyboard only', 'Expose active descendant and expanded state to screen readers'],
     keyboard: [
       { key: 'Enter / Space / ArrowDown', action: 'Opens the option list and highlights the active item.' },
-      { key: 'Home / End / Typeahead', action: 'Jumps to first, last, or typed prefix option.' },
+      { key: 'Home / End / Typeahead', action: 'Jumps to first, last, or typed prefix option. With a search box, typing filters the list.' },
       { key: 'Escape', action: 'Closes overlay and restores focus to trigger.' },
     ],
     ariaNotes: 'Audited in v0.2.0 with full keyboard navigation, typeahead search, and screen-reader listbox roles.',

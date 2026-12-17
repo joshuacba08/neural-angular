@@ -252,18 +252,18 @@ let nextManagedToastId = 0;
       }
 
       .n-toast--contrast {
-        --n-toast-accent: #0b0c12;
-        background: #f4f5f8;
-        border-color: #dde1ec;
-        color: #0b0c12;
+        --n-toast-accent: var(--n-contrast-fg, #0b0c12);
+        background: var(--n-contrast-bg, #f4f5f8);
+        border-color: var(--n-contrast-border, #dde1ec);
+        color: var(--n-contrast-fg, #0b0c12);
       }
 
       .n-toast--contrast .n-toast__body p {
-        color: #3f4556;
+        color: var(--n-contrast-fg-muted, #3f4556);
       }
 
       .n-toast--contrast .n-toast__close {
-        color: #4f566b;
+        color: var(--n-contrast-fg-muted, #4f566b);
       }
 
       .n-toast__icon {

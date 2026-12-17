@@ -198,6 +198,18 @@ importers:
         specifier: workspace:*
         version: link:../ssr
 
+  packages/charts:
+    dependencies:
+      '@angular/common':
+        specifier: ^21.0.0 || ^22.0.0
+        version: 22.0.1(@angular/core@22.0.1(@angular/compiler@22.0.1)(rxjs@7.8.2)(zone.js@0.16.2))(rxjs@7.8.2)
+      '@angular/core':
+        specifier: ^21.0.0 || ^22.0.0
+        version: 22.0.1(@angular/compiler@22.0.1)(rxjs@7.8.2)(zone.js@0.16.2)
+      echarts:
+        specifier: ^6.0.0
+        version: 6.1.0
+
   packages/flow:
     dependencies:
       '@angular/common':
@@ -222,6 +234,34 @@ importers:
       '@modelcontextprotocol/client':
         specifier: ^2.5.0
         version: 2.5.0
+
+  packages/mobile:
+    dependencies:
+      '@angular/common':
+        specifier: ^22.0.0
+        version: 22.0.1(@angular/core@22.0.1(@angular/compiler@22.0.1)(rxjs@7.8.2)(zone.js@0.16.2))(rxjs@7.8.2)
+      '@angular/core':
+        specifier: ^22.0.0
+        version: 22.0.1(@angular/compiler@22.0.1)(rxjs@7.8.2)(zone.js@0.16.2)
+      '@angular/router':
+        specifier: ^22.0.0
+        version: 22.0.1(@angular/common@22.0.1(@angular/core@22.0.1(@angular/compiler@22.0.1)(rxjs@7.8.2)(zone.js@0.16.2))(rxjs@7.8.2))(@angular/core@22.0.1(@angular/compiler@22.0.1)(rxjs@7.8.2)(zone.js@0.16.2))(@angular/platform-browser@22.0.1(@angular/common@22.0.1(@angular/core@22.0.1(@angular/compiler@22.0.1)(rxjs@7.8.2)(zone.js@0.16.2))(rxjs@7.8.2))(@angular/core@22.0.1(@angular/compiler@22.0.1)(rxjs@7.8.2)(zone.js@0.16.2)))(rxjs@7.8.2)
+    devDependencies:
+      '@capacitor/app':
+        specifier: ^9.0.0
+        version: 9.0.2(@capacitor/core@9.2.0)
+      '@capacitor/core':
+        specifier: ^9.0.0
+        version: 9.2.0
+      '@capacitor/haptics':
+        specifier: ^9.0.0
+        version: 9.0.0(@capacitor/core@9.2.0)
+      '@capacitor/keyboard':
+        specifier: ^9.0.0
+        version: 9.0.0(@capacitor/core@9.2.0)
+      '@neuralangular/angular-ui':
+        specifier: workspace:*
+        version: link:../ui
 
   packages/ssr:
     dependencies:
@@ -15935,7 +15975,7 @@ snapshots:
       postcss-modules-scope: 3.2.1(postcss@8.5.15)
       postcss-modules-values: 4.0.0(postcss@8.5.15)
       postcss-value-parser: 4.2.0
-      semver: 7.8.4
+      semver: 7.8.6
     optionalDependencies:
       '@rspack/core': 1.6.8(@swc/helpers@0.5.18)
       webpack: 5.105.2(@swc/core@1.15.8(@swc/helpers@0.5.18))(esbuild@0.27.3)(lightningcss@1.32.0)(postcss@8.5.12)
@@ -17231,7 +17271,7 @@ snapshots:
       '@babel/parser': 7.29.7
       '@istanbuljs/schema': 0.1.6
       istanbul-lib-coverage: 3.2.2
-      semver: 7.8.4
+      semver: 7.8.6
     transitivePeerDependencies:
       - supports-color
 
@@ -18764,7 +18804,7 @@ snapshots:
       cosmiconfig: 9.0.2(typescript@6.0.3)
       jiti: 2.7.0
       postcss: 8.5.12
-      semver: 7.8.4
+      semver: 7.8.6
     optionalDependencies:
       '@rspack/core': 1.6.8(@swc/helpers@0.5.18)
       webpack: 5.105.2(@swc/core@1.15.8(@swc/helpers@0.5.18))(esbuild@0.27.3)(lightningcss@1.32.0)(postcss@8.5.12)

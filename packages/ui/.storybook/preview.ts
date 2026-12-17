@@ -9,17 +9,25 @@ import { neuralTheme } from './theme.js';
 
 const preview: Preview = {
   decorators: [
-    (story, context) =>
-      applicationConfig({
+    (story, context) => {
+      const activeTheme = context.globals['theme'] === 'light' ? 'light' : 'dark';
+      if (typeof document !== 'undefined') {
+        const root = document.documentElement;
+        root.setAttribute('data-n-theme', activeTheme);
+        root.classList.toggle('n-theme-dark', activeTheme === 'dark');
+        root.classList.toggle('n-theme-light', activeTheme === 'light');
+      }
+      return applicationConfig({
         providers: [
           provideNeuralTheme({
-            defaultTheme: context.globals['theme'] === 'light' ? 'light' : 'dark',
+            defaultTheme: activeTheme,
             storage: false,
           }),
           provideNeuralIcons(),
           provideNeuralOverlay(),
         ],
-      })(story, context),
+      })(story, context);
+    },
   ],
   initialGlobals: { theme: 'dark' },
   globalTypes: {

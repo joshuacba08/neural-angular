@@ -3,7 +3,7 @@ import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 /**
- * Rules for the source of the Angular UI package.
+ * Rules for the source of the Angular UI and Mobile packages.
  *
  * `eslint-suppressions.json` holds the known exceptions, counted per file:
  * public output names that cannot change without a breaking release, `any` in
@@ -13,7 +13,7 @@ import tseslint from 'typescript-eslint';
  */
 export default defineConfig(
   {
-    files: ['packages/ui/src/**/*.ts'],
+    files: ['packages/{ui,mobile}/src/**/*.ts'],
     extends: [...tseslint.configs.recommended, ...angular.configs.tsRecommended],
     linterOptions: { reportUnusedDisableDirectives: 'error' },
     rules: {

@@ -646,6 +646,12 @@
   line-height: 1.7;
 }
 
+.doc-link {
+  color: var(--ed-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .doc-section p code,
 .doc-table code,
 .doc-list code {

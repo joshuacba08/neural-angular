@@ -4,13 +4,14 @@ import SiteFooter from '../components/SiteFooter.astro';
 import CodeBlock from '../components/CodeBlock.astro';
 import SsrTopologyVisual from '../components/SsrTopologyVisual.astro';
 import FlowTopologyVisual from '../components/FlowTopologyVisual.astro';
+import PhoneScreens from '../components/PhoneScreens.astro';
 import CanaryMatrixVisual from '../components/CanaryMatrixVisual.astro';
 import { showcaseCaptures, siteConfig } from '../data/site';
 import { ecosystemMeta } from '../lib/library-meta';
 
 // 3-column kinetic mosaic items (duplicated inside each column for seamless vertical loop)
 const col1 = [
-  { kind: 'img', capture: showcaseCaptures[0], ratio: 'ratio-tall' },
+  { kind: 'img', capture: showcaseCaptures[0], ratio: 'ratio-wide', light: false },
   {
     kind: 'sci',
     theme: 'theme-violet',
@@ -19,7 +20,8 @@ const col1 = [
     sub: 'Multi-domain & locale routing.',
     href: '/ssr',
   },
-  { kind: 'img', capture: showcaseCaptures[4], ratio: 'ratio-wide' },
+  { kind: 'img', capture: showcaseCaptures[5], ratio: 'ratio-tall', light: true },
+  { kind: 'img', capture: showcaseCaptures[4], ratio: 'ratio-wide', light: false },
 ];
 
 const col2 = [
@@ -31,7 +33,7 @@ const col2 = [
     sub: 'Zero-dep Signals node graphs.',
     href: '/flow',
   },
-  { kind: 'img', capture: showcaseCaptures[2], ratio: 'ratio-tall' },
+  { kind: 'img', capture: showcaseCaptures[3], ratio: 'ratio-tall', light: false },
   {
     kind: 'sci',
     theme: 'theme-light',
@@ -40,10 +42,11 @@ const col2 = [
     sub: 'Verified server-only secrets.',
     href: '/security',
   },
+  { kind: 'img', capture: showcaseCaptures[7], ratio: 'ratio-wide', light: true },
 ];
 
 const col3 = [
-  { kind: 'img', capture: showcaseCaptures[3], ratio: 'ratio-wide' },
+  { kind: 'img', capture: showcaseCaptures[1], ratio: 'ratio-tall', light: false },
   {
     kind: 'sci',
     theme: 'theme-emerald',
@@ -52,7 +55,8 @@ const col3 = [
     sub: 'Localized CDN cache keys.',
     href: '/vercel',
   },
-  { kind: 'img', capture: showcaseCaptures[1], ratio: 'ratio-tall' },
+  { kind: 'img', capture: showcaseCaptures[6], ratio: 'ratio-wide', light: true },
+  { kind: 'img', capture: showcaseCaptures[2], ratio: 'ratio-wide', light: true },
 ];
 
 const labSecurityCode = `import {
@@ -117,7 +121,7 @@ const invariants = [
       <div class="ed-hero-copy">
         <h1>Neural Angular</h1>
         <p>
-          The Angular ecosystem for the AI-era frontend: magnetic node-based workflows, Gemini-style AI chat &amp; prompt tools, dashboards, canary-verified SSR, and dark-first UI.
+          The Angular ecosystem for the AI-era frontend: magnetic node-based workflows, Gemini-style AI chat &amp; prompt tools, dashboards, canary-verified SSR, and built-in dark &amp; light UI.
         </p>
 
         <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
@@ -151,7 +155,7 @@ const invariants = [
               item.kind === 'img' && item.capture ? (
                 <button
                   type="button"
-                  class={`ed-mosaic-tile ${item.ratio}`}
+                  class={`ed-mosaic-tile ${item.ratio} ${item.light ? 'is-light-shot' : ''}`}
                   data-capture-src={item.capture.src}
                   data-capture-title={item.capture.title}
                   data-capture-tag={item.capture.tag}
@@ -179,7 +183,7 @@ const invariants = [
               item.kind === 'img' && item.capture ? (
                 <button
                   type="button"
-                  class={`ed-mosaic-tile ${item.ratio}`}
+                  class={`ed-mosaic-tile ${item.ratio} ${item.light ? 'is-light-shot' : ''}`}
                   data-capture-src={item.capture.src}
                   data-capture-title={item.capture.title}
                   data-capture-tag={item.capture.tag}
@@ -207,7 +211,7 @@ const invariants = [
               item.kind === 'img' && item.capture ? (
                 <button
                   type="button"
-                  class={`ed-mosaic-tile ${item.ratio}`}
+                  class={`ed-mosaic-tile ${item.ratio} ${item.light ? 'is-light-shot' : ''}`}
                   data-capture-src={item.capture.src}
                   data-capture-title={item.capture.title}
                   data-capture-tag={item.capture.tag}
@@ -289,7 +293,27 @@ const invariants = [
         </div>
       </a>
 
-      <!-- Row 2: Two Bold Modern Gradient Core Posters -->
+      <!-- Row 3: Mobile apps -->
+      <a class="ed-pair-row" href="/mobile">
+        <div class="ed-pair-visual">
+          <PhoneScreens />
+        </div>
+        <div class="ed-pair-copy">
+          <span class="ed-pair-eyebrow">Neural Mobile · part of {ecosystemMeta.ui.name}</span>
+          <h3>Mobile Apps with the Same Components</h3>
+          <p>
+            Build phone screens with top bars, bottom navigation, and sheets, and package them for
+            Android with Capacitor.
+          </p>
+          <div class="ed-pair-metric-strip">
+            <span class="ed-spec-chip">Safe areas</span>
+            <span class="ed-spec-chip">44px touch sizes</span>
+            <span class="ed-spec-chip">Android</span>
+          </div>
+        </div>
+      </a>
+
+      <!-- Row 4: Two Bold Modern Gradient Core Posters -->
       <div class="ed-poster-grid">
         <a class="ed-poster ed-poster-grid-bg" href="/security">
           <span class="ed-poster-kicker">Security Core · T1–T14</span>
@@ -367,16 +391,16 @@ const invariants = [
             data-capture-title={showcaseCaptures[2].title}
             data-capture-tag={showcaseCaptures[2].tag}
             data-capture-caption={showcaseCaptures[2].caption}
-            data-capture-href="/ui#tokens"
-            data-capture-cta="Inspect Tokens"
+            data-capture-href="/foundations/theme"
+            data-capture-cta="Explore Themes"
           >
             <img src={showcaseCaptures[2].src} alt={showcaseCaptures[2].alt} loading="lazy" />
           </button>
           <div class="ed-capture-body">
-            <span class="ed-pair-eyebrow">12 Token Groups</span>
+            <span class="ed-pair-eyebrow">Dark &amp; Light Built-In</span>
             <h3>Public <code>--n-*</code> tokens</h3>
-            <p>Dark, light, and live OS theme sync.</p>
-            <a class="ed-capture-link" href="/ui#tokens">Tokens &rarr;</a>
+            <p>Dark, built-in light, and live OS theme sync.</p>
+            <a class="ed-capture-link" href="/foundations/theme">Theme &amp; Tokens &rarr;</a>
           </div>
         </article>
 
@@ -388,8 +412,8 @@ const invariants = [
             data-capture-title={showcaseCaptures[3].title}
             data-capture-tag={showcaseCaptures[3].tag}
             data-capture-caption={showcaseCaptures[3].caption}
-            data-capture-href={siteConfig.storybookUrl}
-            data-capture-cta="Open Storybook"
+            data-capture-href="/components/ai-pipeline"
+            data-capture-cta="Inspect AI Pipeline"
           >
             <img src={showcaseCaptures[3].src} alt={showcaseCaptures[3].alt} loading="lazy" />
           </button>
@@ -397,13 +421,8 @@ const invariants = [
             <span class="ed-pair-eyebrow">{ecosystemMeta.ui.formControlCount} CVA Controls</span>
             <h3>Reactive Forms &amp; AI</h3>
             <p><code>NCheckbox</code>, <code>NRadioGroup</code> &amp; <code>NAIPipeline</code>.</p>
-            <a
-              class="ed-capture-link"
-              href={siteConfig.storybookUrl}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Storybook &rarr;
+            <a class="ed-capture-link" href="/components">
+              Explore Components &rarr;
             </a>
           </div>
         </article>

@@ -330,7 +330,7 @@ let nextUploadEntryId = 0;
 
       @media (hover: hover) {
         .n-fu__btn:hover:not(:disabled) {
-          background: rgba(255, 255, 255, 0.06);
+          background: rgb(var(--n-ink) / 0.06);
           color: var(--n-text-1);
         }
       }
@@ -581,7 +581,7 @@ let nextUploadEntryId = 0;
 
       @media (hover: hover) {
         .n-fu__icon-btn:hover:not(:disabled) {
-          background: rgba(255, 255, 255, 0.06);
+          background: rgb(var(--n-ink) / 0.06);
           color: var(--n-text-1);
         }
       }

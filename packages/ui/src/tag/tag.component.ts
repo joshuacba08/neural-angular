@@ -91,9 +91,9 @@ import type { NTagSeverity } from './tag.types.js';
       }
 
       .n-tag--contrast {
-        border-color: #e4e7f0;
-        background: #f4f5f8;
-        color: #0b0c12;
+        border-color: var(--n-contrast-border, #e4e7f0);
+        background: var(--n-contrast-bg, #f4f5f8);
+        color: var(--n-contrast-fg, #0b0c12);
       }
     `,
   ],

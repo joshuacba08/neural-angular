@@ -9,6 +9,14 @@ const MODELS = [
   { id: 3, name: 'GFPGAN' },
 ];
 
+const CITIES = [
+  { name: 'Frankfurt', continent: 'Europe' },
+  { name: 'Madrid', continent: 'Europe' },
+  { name: 'São Paulo', continent: 'Americas' },
+  { name: 'Virginia', continent: 'Americas' },
+  { name: 'Tokyo', continent: 'Asia' },
+];
+
 const meta: Meta<NMultiSelect> = {
   title: 'Forms/MultiSelect',
   tags: ['!autodocs'],
@@ -37,6 +45,29 @@ export const ObjectOptions: Story = {
     template: `
       <div style="width:360px;min-height:260px">
         <n-multi-select label="Models" field="name" placeholder="Add model" [options]="options" [(value)]="value" />
+      </div>
+    `,
+  }),
+};
+
+export const FilterAndGroups: Story = {
+  render: () => ({
+    props: {
+      options: CITIES,
+      value: [CITIES[1]],
+    },
+    template: `
+      <div style="width:360px;min-height:340px">
+        <n-multi-select
+          label="Regions"
+          placeholder="Add region"
+          field="name"
+          groupField="continent"
+          filter
+          clearable
+          [options]="options"
+          [(value)]="value"
+        />
       </div>
     `,
   }),

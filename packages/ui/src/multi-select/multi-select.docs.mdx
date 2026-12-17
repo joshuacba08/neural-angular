@@ -80,9 +80,22 @@ For objects, `field` is the property with the text. The value contains the objec
 
 <Canvas of={MultiSelectStories.ObjectOptions} layout="padded" sourceState="hidden" />
 
+### Filter, groups, and clear button
+
+- Set `filter` to show a search box above the options. It ignores case and accents. Selected options stay selected when the search hides them.
+- For objects, `groupField` is the property with the heading to show each option under. Options without a group go first.
+- Set `clearable` to show a button that removes all the selected options. Required fields never show it.
+
+<Canvas of={MultiSelectStories.FilterAndGroups} layout="padded" sourceState="shown" />
+
+### Types
+
+The component takes its type from `options`, so `value`, `select`, `field`, and `groupField` are checked when you build your app.
+
 ### Behavior and accessibility
 
 - The up and down arrows open the list and move between options, Home and End go to the ends, and typing finds an option. Enter and Space select it without closing the list. Escape closes the list and returns focus.
+- With a search box, the list opens with the focus in it. The down arrow goes to the first option, and the up arrow returns to the search box.
 - Each chip has a remove button with the name of its option.
 - It works with Angular forms. Set `label` so the field has a name.
 

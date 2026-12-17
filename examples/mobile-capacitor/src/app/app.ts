@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { NeuralMobileService } from '@neural/angular-mobile';
 import {
   NAppBar,
   NBottomNav,
@@ -14,7 +15,6 @@ import {
   NeuralThemeService,
 } from '@neural/angular-ui';
 import { filter, map } from 'rxjs';
-import { NativeShell } from './native/native-shell';
 
 @Component({
   selector: 'app-root',
@@ -36,7 +36,7 @@ import { NativeShell } from './native/native-shell';
 export class App {
   private readonly router = inject(Router);
   private readonly theme = inject(NeuralThemeService);
-  protected readonly native = inject(NativeShell);
+  protected readonly mobile = inject(NeuralMobileService);
 
   protected readonly tabs = [
     { path: '/', label: 'Home', icon: 'home' },
@@ -61,13 +61,13 @@ export class App {
   );
 
   protected go(path: string): void {
-    this.native.tap();
+    this.mobile.haptic();
     this.menuOpen.set(false);
     void this.router.navigateByUrl(path);
   }
 
   protected setLight(light: boolean): void {
-    this.native.tap();
+    this.mobile.haptic();
     this.theme.setTheme(light ? 'light' : 'dark');
   }
 }

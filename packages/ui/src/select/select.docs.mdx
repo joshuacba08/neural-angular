@@ -51,7 +51,21 @@ Placeholder, hint, error, and disabled states are handled in the trigger and pan
 
 <Canvas of={SelectStories.States} layout="padded" sourceState="hidden" />
 
-  </section>
+### Filter, Groups, and Clear Button
+
+- Set `filter` to show a search box above the options. It ignores case and accents.
+- Give an option a `group` to show it under that heading. Options without a group go first.
+- Set `clearable` to show a button that empties the field. The value becomes an empty string. Required fields never show it.
+
+<Canvas of={SelectStories.FilterAndGroups} layout="centered" sourceState="shown" />
+
+### Keyboard
+
+- The up and down arrows open the list and move between options. Enter selects one, and Escape closes the list.
+- Without a search box, typing finds an option and Home and End go to the ends.
+- With a search box, typing on the closed field opens the list and starts the search.
+
+</section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
 

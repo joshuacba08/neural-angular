@@ -1,0 +1,37 @@
+{
+  "name": "@neural/angular-mobile",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/mobile/src",
+  "projectType": "library",
+  "tags": ["scope:neural", "type:mobile"],
+  "targets": {
+    "build": {
+      "executor": "@nx/angular:package",
+      "dependsOn": ["^build"],
+      "options": {
+        "project": "packages/mobile/ng-package.json",
+        "tsConfig": "packages/mobile/tsconfig.lib.json"
+      },
+      "outputs": ["{projectRoot}/dist"]
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": [
+          "eslint packages/mobile/src",
+          "node tools/scripts/ssr-audit.mjs"
+        ],
+        "parallel": false
+      },
+      "cache": true,
+      "outputs": []
+    },
+    "test-consumer": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "node tools/scripts/mobile-external-consumer-check.mjs"
+      }
+    }
+  }
+}

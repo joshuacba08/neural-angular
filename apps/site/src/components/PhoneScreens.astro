@@ -1,0 +1,43 @@
+---
+/** Captures of examples/mobile-capacitor in a browser, at 390 by 780 pixels. */
+const screens = [
+  {
+    src: '/screenshots/mobile/home.png',
+    alt: 'Home screen with a top bar, two metric cards, a knob, and bottom navigation',
+  },
+  {
+    src: '/screenshots/mobile/settings-sheet.png',
+    alt: 'Bottom sheet with the settings of the app and a switch for the light theme',
+  },
+  {
+    src: '/screenshots/mobile/chat.png',
+    alt: 'Chat screen with a message and a field to write an answer',
+  },
+];
+---
+
+<div class="phone-screens">
+  {screens.map((screen) => (
+    <img src={screen.src} alt={screen.alt} width="390" height="780" loading="lazy" />
+  ))}
+</div>
+
+<style>
+  .phone-screens {
+    display: flex;
+    justify-content: center;
+    gap: clamp(10px, 2.4vw, 26px);
+    width: 100%;
+    padding: clamp(18px, 3vw, 34px) 16px;
+    background: radial-gradient(80% 90% at 50% 100%, rgba(143, 123, 255, 0.22), transparent 70%), #10111a;
+  }
+
+  img {
+    flex: 0 1 190px;
+    min-width: 0;
+    width: 30%;
+    height: auto;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: clamp(10px, 2vw, 20px);
+  }
+</style>

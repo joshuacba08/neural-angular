@@ -1,0 +1,617 @@
+/* ═══════════════════════════════════════════════════════════
+   NEURAL CHARTS — Bento Dashboard Widgets (Molecules & Organisms)
+   Supports independent Dark / Light preview board + site theme sync
+   ═══════════════════════════════════════════════════════════ */
+
+.ncw-wrap {
+  max-width: 1260px;
+  margin: 0 auto;
+  padding: clamp(1.8rem, 3.5vw, 3rem) clamp(1.2rem, 3vw, 2.2rem) 4rem;
+  display: grid;
+  gap: 28px;
+}
+
+.ncw-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.ncw-header-copy {
+  display: grid;
+  gap: 10px;
+  max-width: 720px;
+}
+
+.ncw-header-copy h1 {
+  margin: 0;
+  font-size: clamp(2.1rem, 4.2vw, 3.3rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  padding-bottom: 0.08em;
+  color: var(--ed-ink);
+}
+
+.ncw-header-copy p {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.6;
+  color: var(--ed-ink-2);
+}
+
+.ncw-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ncw-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 11px;
+  border: 1px solid var(--ed-border);
+  background: var(--ed-surface);
+}
+
+.ncw-seg-btn {
+  padding: 6px 13px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ed-ink-2);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.ncw-seg-btn.is-active {
+  background: var(--ed-accent);
+  color: #ffffff;
+}
+
+/* ── Bento Board Container (isolates Dark vs Light preview) ── */
+.ncw-board {
+  --bw-canvas: #07080f;
+  --bw-card: #10121e;
+  --bw-card-2: #161829;
+  --bw-border: rgba(255, 255, 255, 0.08);
+  --bw-text: rgba(255, 255, 255, 0.94);
+  --bw-muted: rgba(255, 255, 255, 0.62);
+  --bw-subtle: rgba(255, 255, 255, 0.42);
+  --bw-track: rgba(255, 255, 255, 0.07);
+  --bw-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+  --bw-accent: #7b5cf6;
+  --bw-blue: #4f8eff;
+  --bw-cyan: #22d3ee;
+  --bw-green: #34d399;
+  --bw-pink: #ec4899;
+  --bw-amber: #fbbf24;
+
+  border-radius: 26px;
+  padding: 20px;
+  background: var(--bw-canvas);
+  border: 1px solid var(--bw-border);
+  transition: background 220ms ease, border-color 220ms ease;
+}
+
+.ncw-board[data-bento-theme='light'] {
+  --bw-canvas: #ebeff7;
+  --bw-card: #ffffff;
+  --bw-card-2: #f4f6fb;
+  --bw-border: rgba(15, 18, 36, 0.08);
+  --bw-text: rgba(15, 18, 36, 0.93);
+  --bw-muted: rgba(15, 18, 36, 0.66);
+  --bw-subtle: rgba(15, 18, 36, 0.46);
+  --bw-track: rgba(15, 18, 36, 0.07);
+  --bw-shadow: 0 8px 24px rgba(15, 18, 36, 0.07), 0 1px 3px rgba(15, 18, 36, 0.05);
+  --bw-accent: #6741d9;
+  --bw-blue: #1a5fd0;
+  --bw-cyan: #0891b2;
+  --bw-green: #137333;
+  --bw-pink: #db2777;
+  --bw-amber: #d97706;
+}
+
+.ncw-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+.ncw-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 18px;
+  background: var(--bw-card);
+  border: 1px solid var(--bw-border);
+  box-shadow: var(--bw-shadow);
+  color: var(--bw-text);
+  min-width: 0;
+  overflow: hidden;
+  transition: transform 180ms ease, border-color 180ms ease, background 220ms ease;
+}
+
+.ncw-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--bw-accent) 42%, var(--bw-border));
+}
+
+.ncw-card--span2 {
+  grid-column: span 2;
+}
+
+.ncw-card--flush-top {
+  padding-top: 0;
+}
+
+.ncw-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ncw-card-head h3 {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--bw-text);
+  line-height: 1.3;
+}
+
+.ncw-card-sub {
+  margin: 2px 0 0;
+  font-size: 0.74rem;
+  color: var(--bw-muted);
+  line-height: 1.4;
+}
+
+.ncw-code-trigger {
+  padding: 3px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--bw-border);
+  background: var(--bw-card-2);
+  color: var(--bw-muted);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.65rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.ncw-code-trigger:hover {
+  color: var(--bw-text);
+  border-color: var(--bw-accent);
+}
+
+.ncw-kpi-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ncw-kpi {
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--bw-text);
+}
+
+.ncw-delta {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--bw-green) 14%, transparent);
+  color: var(--bw-green);
+}
+
+.ncw-chart {
+  width: 100%;
+  min-width: 0;
+}
+
+.ncw-user {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.ncw-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.ncw-avatar--lg {
+  width: 48px;
+  height: 48px;
+  font-size: 0.96rem;
+}
+
+.ncw-user-name {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--bw-text);
+  display: block;
+  line-height: 1.2;
+}
+
+.ncw-user-role {
+  font-size: 0.69rem;
+  color: var(--bw-subtle);
+  display: block;
+}
+
+.ncw-footer {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--bw-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ncw-pill-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--bw-border);
+  background: transparent;
+  color: var(--bw-text);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.66rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ncw-cta {
+  width: 100%;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 0;
+  background: linear-gradient(135deg, var(--bw-accent), var(--bw-blue));
+  color: #ffffff;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+/* ── Ranked Horizontal Bars ── */
+.ncw-rank-list {
+  display: grid;
+  gap: 9px;
+}
+
+.ncw-rank-row {
+  display: grid;
+  gap: 4px;
+}
+
+.ncw-rank-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+}
+
+.ncw-rank-meta span {
+  color: var(--bw-muted);
+}
+
+.ncw-rank-meta strong {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  color: var(--bw-text);
+}
+
+.ncw-rank-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--bw-track);
+  overflow: hidden;
+}
+
+.ncw-rank-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+/* ── Activity Matrix ── */
+.ncw-year-row {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.ncw-year-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--bw-border);
+  background: transparent;
+  color: var(--bw-muted);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ncw-year-pill.is-active {
+  background: var(--bw-blue);
+  border-color: var(--bw-blue);
+  color: #ffffff;
+}
+
+.ncw-matrix {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.ncw-cell {
+  display: block;
+  aspect-ratio: 1 / 1;
+  border-radius: 4px;
+  background: var(--bw-track);
+}
+
+.ncw-cell[data-l='1'] { background: color-mix(in srgb, var(--bw-cyan) 30%, transparent); }
+.ncw-cell[data-l='2'] { background: color-mix(in srgb, var(--bw-blue) 55%, transparent); }
+.ncw-cell[data-l='3'] { background: color-mix(in srgb, var(--bw-accent) 80%, transparent); }
+.ncw-cell[data-l='4'] { background: var(--bw-pink); }
+
+.ncw-matrix-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.65rem;
+  color: var(--bw-subtle);
+}
+
+.ncw-matrix-legend .ncw-cell {
+  width: 9px;
+  height: 9px;
+}
+
+/* ── Diagnostics Center Widget ── */
+.ncw-diag-center {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 6px;
+}
+
+.ncw-diag-big {
+  font-size: 2.1rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: var(--bw-green);
+}
+
+.ncw-eq {
+  width: 100%;
+  height: 54px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 5px;
+  padding-top: 8px;
+}
+
+.ncw-eq span {
+  flex: 1;
+  border-radius: 999px;
+}
+
+/* ── Branded Accent Header Card ── */
+.ncw-accent-banner {
+  margin: 0 -18px;
+  padding: 16px 18px;
+  background: linear-gradient(135deg, #6741d9 0%, #4f46e5 65%, #2563eb 100%);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ncw-accent-banner h3 {
+  color: #ffffff;
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.ncw-accent-banner .ncw-code-trigger {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}
+
+.ncw-chip-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ncw-chip {
+  padding: 3px 9px;
+  border-radius: 7px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  background: var(--bw-card-2);
+  color: var(--bw-muted);
+  border: 1px solid var(--bw-border);
+}
+
+.ncw-chip.is-active {
+  background: color-mix(in srgb, var(--bw-accent) 18%, transparent);
+  border-color: color-mix(in srgb, var(--bw-accent) 45%, transparent);
+  color: var(--bw-accent);
+}
+
+/* ── Ring Quota Layout ── */
+.ncw-ring-wrap {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  align-items: center;
+  gap: 12px;
+}
+
+.ncw-ring-box {
+  position: relative;
+}
+
+.ncw-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.ncw-ring-center strong {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--bw-text);
+}
+
+.ncw-ring-center span {
+  font-size: 0.65rem;
+  color: var(--bw-subtle);
+}
+
+.ncw-ring-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 0.73rem;
+}
+
+.ncw-ring-legend li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ncw-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.ncw-ring-legend span:nth-child(2) {
+  color: var(--bw-muted);
+  flex: 1;
+}
+
+.ncw-ring-legend strong {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  color: var(--bw-text);
+  font-size: 0.72rem;
+}
+
+.ncw-storage-bar {
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  display: flex;
+  gap: 2px;
+  background: var(--bw-track);
+}
+
+/* ── Intensity Meter ── */
+.ncw-meter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.76rem;
+}
+
+.ncw-meter-pills {
+  display: flex;
+  gap: 3px;
+}
+
+.ncw-meter-pills span {
+  width: 9px;
+  height: 14px;
+  border-radius: 999px;
+}
+
+/* ── Code Inspector Drawer Bar ── */
+.ncw-code-drawer {
+  border-radius: 16px;
+  border: 1px solid var(--ed-border);
+  background: var(--ed-surface);
+  overflow: hidden;
+}
+
+.ncw-code-drawer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--ed-border);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.75rem;
+  color: var(--ed-ink-2);
+}
+
+.ncw-code-drawer pre {
+  margin: 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.78rem;
+  line-height: 1.6;
+  color: var(--ed-ink);
+}
+
+@media (max-width: 1120px) {
+  .ncw-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .ncw-grid {
+    grid-template-columns: 1fr;
+  }
+  .ncw-card--span2 {
+    grid-column: span 1;
+  }
+}

@@ -267,7 +267,7 @@ export class NTreeNodeComponent<T = any> {
       align-items: center;
       gap: 6px;
       padding: 5px 8px;
-      border-radius: var(--nn-r-sm, 8px);
+      border-radius: var(--n-radius-sm, 8px);
       cursor: pointer;
       transition: background 120ms;
       min-height: var(--n-touch-target, auto);
@@ -281,8 +281,8 @@ export class NTreeNodeComponent<T = any> {
       outline-offset: -2px;
     }
     .nn-tr-row.on {
-      background: rgba(66,133,244,.1);
-      color: var(--nn-blue-bright, #669DF6);
+      background: var(--n-color-primary-alpha-10, rgba(66,133,244,.1));
+      color: var(--n-color-primary-bright);
     }
 
     .nn-tr-toggle {
@@ -293,11 +293,11 @@ export class NTreeNodeComponent<T = any> {
       justify-content: center;
       flex-shrink: 0;
       transition: transform 200ms;
-      color: var(--nn-t4, rgba(255,255,255,.16));
+      color: var(--n-text-4);
     }
     .nn-tr-toggle.open {
       transform: rotate(90deg);
-      color: var(--nn-t2, rgba(255,255,255,.58));
+      color: var(--n-text-2);
     }
     .nn-tr-toggle.leaf {
       opacity: 0;

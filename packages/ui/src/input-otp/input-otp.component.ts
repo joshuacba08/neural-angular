@@ -100,8 +100,11 @@ type NOtpClipboardEventLike = {
       }
 
       .n-otp__box {
+        box-sizing: border-box;
         width: 44px;
+        min-width: 44px;
         height: 52px;
+        padding: 0;
         border: 1.5px solid var(--n-field-border);
         border-radius: var(--n-radius-md);
         background: var(--n-surface-2);
@@ -115,6 +118,13 @@ type NOtpClipboardEventLike = {
           background var(--n-transition-fast),
           border-color var(--n-transition-fast),
           box-shadow var(--n-transition-fast);
+      }
+
+      @media (hover: hover) {
+        .n-otp__box:hover:not(:disabled) {
+          background: var(--n-surface-3);
+          border-color: var(--n-field-border-hover);
+        }
       }
 
       .n-otp__box--filled {

@@ -48,6 +48,7 @@ export const siteConfig = {
   ssrPackageName: '@neuralangular/angular-ssr',
   adaptersPackageName: '@neuralangular/angular-adapters',
   flowPackageName: '@neuralangular/angular-flow',
+  chartsPackageName: '@neuralangular/angular-charts',
   domain: 'neuralangular.oroyajs.com',
   siteUrl:
     import.meta.env.PUBLIC_SITE_URL ?? 'https://neuralangular.oroyajs.com',
@@ -66,6 +67,9 @@ export const siteConfig = {
   npmFlowUrl:
     import.meta.env.PUBLIC_NPM_FLOW_URL ??
     'https://www.npmjs.com/package/@neuralangular/angular-flow',
+  npmChartsUrl:
+    import.meta.env.PUBLIC_NPM_CHARTS_URL ??
+    'https://www.npmjs.com/package/@neuralangular/angular-charts',
   githubUrl:
     import.meta.env.PUBLIC_GITHUB_URL ??
     'https://github.com/joshuacba08/neural-angular',
@@ -103,6 +107,22 @@ export const siteConfig = {
       icon: 'git-branch',
       summary: 'Angular-native node-based workflow engine for AI agents, automations, prompt chains, and generative media pipelines',
       matchPrefixes: ['/flow'],
+    },
+    {
+      href: '/charts',
+      label: 'Charts',
+      shortLabel: 'Charts',
+      icon: 'bar-chart-3',
+      summary: 'Unified Angular charting system powered by ECharts 6 with dual SVG & Canvas rendering, Signals compound API, and 14 chart families',
+      matchPrefixes: ['/charts'],
+    },
+    {
+      href: '/mobile',
+      label: 'Mobile',
+      shortLabel: 'Mobile',
+      icon: 'smartphone',
+      summary: 'Mobile web and Android apps with Angular: screen components, safe areas, touch sizes, and Capacitor',
+      matchPrefixes: ['/mobile'],
     },
     {
       href: '/playground',
@@ -174,6 +194,16 @@ export const docsSidebarGroups: DocsTreeGroup[] = [
     ],
   },
   {
+    title: 'Mobile Apps',
+    items: [
+      { label: 'Neural Mobile', href: '/mobile', badge: 'New', badgeTone: 'new' },
+      { label: 'Quick Start', href: '/mobile/get-started' },
+      { label: 'Screen Components', href: '/mobile/screens' },
+      { label: 'Safe Areas & Touch', href: '/mobile/safe-areas-touch' },
+      { label: 'Android with Capacitor', href: '/mobile/capacitor' },
+    ],
+  },
+  {
     title: 'UI & Design System',
     items: [
       { label: 'UI System Overview', href: '/ui', badge: 'v0.2', badgeTone: 'updated' },
@@ -213,37 +243,37 @@ export const showcaseCaptures: ShowcaseCapture[] = [
     cta: 'Explore UI System',
   },
   {
-    id: 'sb-ecosystem',
-    src: '/screenshots/sb-ecosystem.png',
-    alt: 'Neural Angular Storybook Ecosystem and SSR overview documentation',
-    title: 'Unified Ecosystem Docs in Storybook',
-    tag: 'Storybook · Ecosystem & SSR',
+    id: 'comp-command-menu',
+    src: '/screenshots/components/command-menu.png',
+    alt: 'NCommandPalette interactive command palette rendered in Angular 22',
+    title: 'Command Palette & Keyboard Navigation',
+    tag: 'Components · NCommandPalette',
     caption:
-      'Component docs connected directly to @neuralangular/angular-ssr and @neuralangular/angular-adapters with strict package boundaries.',
-    href: '/get-started',
-    cta: 'Open Get Started',
+      'Keyboard-first command palette with instant search, grouped actions, shortcut badges, and CDK overlay focus management.',
+    href: '/components/command-menu',
+    cta: 'Inspect Command Menu',
   },
   {
-    id: 'sb-tokens',
-    src: '/screenshots/sb-tokens.png',
-    alt: 'Neural Angular Foundation Tokens reference in Storybook',
-    title: 'Public --n-* Token Contract',
-    tag: 'Foundation · 12 Token Groups',
+    id: 'comp-light-cards',
+    src: '/screenshots/components-light/card.png',
+    alt: 'NCard variants rendered in Neural Angular built-in light theme',
+    title: 'Built-In Light & Dark Token Themes',
+    tag: 'Foundations · Dark & Light',
     caption:
-      'Semantic color, surface ladder, typography, elevation, glow, and motion tokens shared cleanly across dark and light modes.',
-    href: '/ui#tokens',
-    cta: 'Inspect Tokens',
+      'Public --n-* tokens power crisp dark and daylight surfaces out of the box—complete with WCAG-tuned accents, elevations, and scoped theme regions.',
+    href: '/foundations/theme',
+    cta: 'Explore Themes',
   },
   {
-    id: 'sb-ai-pipeline',
-    src: '/screenshots/sb-ai-pipeline.png',
-    alt: 'NAIPipeline vertical inspector documentation in Storybook',
+    id: 'comp-ai-pipeline',
+    src: '/screenshots/components/ai-pipeline.png',
+    alt: 'NAIPipeline vertical step inspector rendered in Angular 22',
     title: 'AI Pipeline & App Patterns',
     tag: 'App Patterns · NAIPipeline',
     caption:
       'Multi-step AI processing timelines, job cards, prompt inputs, streaming text, and voice orbs tailored for real AI apps.',
-    href: '/ui#sandbox',
-    cta: 'Try UI Sandbox',
+    href: '/components/ai-pipeline',
+    cta: 'Inspect AI Pipeline',
   },
   {
     id: 'prod-exports',
@@ -253,19 +283,41 @@ export const showcaseCaptures: ShowcaseCapture[] = [
     tag: 'Data Display · Production Screen',
     caption:
       'Clean tabular hierarchy, inline action controls, and persistent telemetry cards engineered for dashboards and admin panels.',
-    href: '/ui',
-    cta: 'Explore UI System',
+    href: '/components/table',
+    cta: 'Inspect Table',
   },
   {
-    id: 'sb-buttons',
-    src: '/screenshots/sb-buttons.png',
-    alt: 'NButton interactive Storybook documentation with Features, API, Theming, and Playground tabs',
-    title: 'Four-Tab Component Documentation',
-    tag: 'Storybook · Features / API / Theming',
+    id: 'comp-light-datepicker',
+    src: '/screenshots/components-light/datepicker.png',
+    alt: 'NDatePicker range selection rendered in Neural Angular light theme',
+    title: 'Reactive Forms & Date Range Pickers',
+    tag: 'Light Theme · NDatePicker',
     caption:
-      'Every component page pairs live Angular canvases with ArgTypes, CSS classes, public --n-* tokens, and interactive controls.',
-    href: siteConfig.storybookUrl,
-    cta: 'Open Storybook',
+      'Accessible ControlValueAccessor form controls styled cleanly across dark and built-in light palettes.',
+    href: '/components/datepicker',
+    cta: 'Inspect DatePicker',
+  },
+  {
+    id: 'comp-light-dialog',
+    src: '/screenshots/components-light/dialog.png',
+    alt: 'NDialog modal surface rendered in Neural Angular light theme',
+    title: 'CDK-Backed Overlays & Dialogs',
+    tag: 'Light Theme · NDialog',
+    caption:
+      'Accessible modals, drawers, bottom sheets, and popovers with calibrated backdrop blur and smooth transitions.',
+    href: '/components/dialog',
+    cta: 'Inspect Dialog',
+  },
+  {
+    id: 'comp-light-fileupload',
+    src: '/screenshots/components-light/file-upload.png',
+    alt: 'NFileUpload dropzone and transfer progress rendered in Neural Angular light theme',
+    title: 'Media Upload & Progress Pipelines',
+    tag: 'Light Theme · NFileUpload',
+    caption:
+      'Dropzone validation, quota progress tracking, and per-file upload states ready for enterprise workflows.',
+    href: '/components/file-upload',
+    cta: 'Inspect File Upload',
   },
   {
     id: 'prod-inspector',

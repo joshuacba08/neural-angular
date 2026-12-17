@@ -40,12 +40,18 @@ const resolvedDocsUrl = hasLocalStorybook
   : storybookDocsUrl;
 const firstStory = stories[0];
 const initialIframeUrl = firstStory
-  ? `${storybookBase}/iframe.html?id=${encodeURIComponent(firstStory.id)}&viewMode=story`
+  ? `${storybookBase}/iframe.html?id=${encodeURIComponent(firstStory.id)}&viewMode=story&globals=theme:dark`
   : '';
 ---
 
 {firstStory ? (
-  <div class="m3c-live-shell" data-live-embed data-sb-base={storybookBase}>
+  <div
+    class="m3c-live-shell"
+    data-live-embed
+    data-sb-base={storybookBase}
+    data-sb-docs-base={resolvedDocsUrl}
+    data-initial-story-id={firstStory.id}
+  >
     <div class="m3c-live-bar">
       <div class="m3c-live-left">
         <span class="m3c-live-badge">
@@ -69,6 +75,15 @@ const initialIframeUrl = firstStory
       </div>
 
       <div class="m3c-live-actions">
+        <div class="m3c-live-theme-switch" role="group" aria-label={`${componentName} live preview theme`}>
+          <button type="button" class="m3c-live-theme-btn is-active" data-live-theme="dark" aria-pressed="true">
+            Dark
+          </button>
+          <button type="button" class="m3c-live-theme-btn" data-live-theme="light" aria-pressed="false">
+            Light
+          </button>
+        </div>
+
         <a
           class="m3c-live-ext"
           href={resolvedDocsUrl}
@@ -81,7 +96,7 @@ const initialIframeUrl = firstStory
       </div>
     </div>
 
-    <div class="m3c-live-stage" style={`min-height: ${height}px;`}>
+    <div class="m3c-live-stage" style={`min-height: ${height}px;`} data-live-stage data-preview-theme="dark">
       <div class="m3c-live-loader" data-live-loader>
         <span>Booting real <code>{symbol}</code> from Storybook…</span>
       </div>
@@ -118,8 +133,46 @@ const initialIframeUrl = firstStory
       root.setAttribute('data-live-bound', 'true');
 
       const base = root.getAttribute('data-sb-base') || '';
+      const docsBase = root.getAttribute('data-sb-docs-base') || '';
       const iframe = root.querySelector('[data-live-iframe]');
       const loader = root.querySelector('[data-live-loader]');
+      const stage = root.querySelector('[data-live-stage]');
+      const openLink = root.querySelector('[data-live-open-link]');
+      const themeBtns = Array.from(root.querySelectorAll('[data-live-theme]'));
+
+      let activeStoryId = root.getAttribute('data-initial-story-id') || '';
+      let activeTheme =
+        document.documentElement.getAttribute('data-site-theme') === 'light' ? 'light' : 'dark';
+
+      function buildIframeUrl(storyId, theme) {
+        return `${base}/iframe.html?id=${encodeURIComponent(storyId)}&viewMode=story&globals=theme:${theme}`;
+      }
+
+      function buildDocsUrl(theme) {
+        if (!docsBase) return '';
+        const sep = docsBase.includes('?') ? '&' : '?';
+        return `${docsBase}${sep}globals=theme:${theme}`;
+      }
+
+      function syncThemeControls() {
+        if (stage) stage.setAttribute('data-preview-theme', activeTheme);
+        themeBtns.forEach((btn) => {
+          const on = btn.getAttribute('data-live-theme') === activeTheme;
+          btn.classList.toggle('is-active', on);
+          btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        if (openLink && docsBase) {
+          openLink.setAttribute('href', buildDocsUrl(activeTheme));
+        }
+      }
+
+      function loadStory(storyId, theme, forceReload) {
+        if (!iframe || !storyId) return;
+        const nextUrl = buildIframeUrl(storyId, theme);
+        if (!forceReload && iframe.getAttribute('src') === nextUrl) return;
+        if (loader) loader.classList.remove('is-hidden');
+        iframe.setAttribute('src', nextUrl);
+      }
 
       if (iframe && loader) {
         iframe.addEventListener('load', () => {
@@ -127,20 +180,49 @@ const initialIframeUrl = firstStory
         });
       }
 
+      syncThemeControls();
+      if (activeTheme === 'light') {
+        loadStory(activeStoryId, activeTheme, false);
+      }
+
       root.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-story-id]');
-        if (!btn || !iframe) return;
-        const storyId = btn.getAttribute('data-story-id');
-        if (!storyId) return;
+        const storyBtn = e.target.closest('[data-story-id]');
+        if (storyBtn) {
+          const storyId = storyBtn.getAttribute('data-story-id');
+          if (!storyId) return;
+          activeStoryId = storyId;
 
-        root.querySelectorAll('[data-story-id]').forEach((el) => {
-          const on = el === btn;
-          el.classList.toggle('is-active', on);
-          el.setAttribute('aria-selected', on ? 'true' : 'false');
-        });
+          root.querySelectorAll('[data-story-id]').forEach((el) => {
+            const on = el === storyBtn;
+            el.classList.toggle('is-active', on);
+            el.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
 
-        if (loader) loader.classList.remove('is-hidden');
-        iframe.src = `${base}/iframe.html?id=${encodeURIComponent(storyId)}&viewMode=story`;
+          loadStory(activeStoryId, activeTheme, true);
+          return;
+        }
+
+        const themeBtn = e.target.closest('[data-live-theme]');
+        if (themeBtn) {
+          const nextTheme = themeBtn.getAttribute('data-live-theme');
+          if (nextTheme !== 'dark' && nextTheme !== 'light') return;
+          activeTheme = nextTheme;
+          syncThemeControls();
+          loadStory(activeStoryId, activeTheme, false);
+        }
+      });
+
+      new MutationObserver(() => {
+        const siteTheme =
+          document.documentElement.getAttribute('data-site-theme') === 'light' ? 'light' : 'dark';
+        if (siteTheme !== activeTheme) {
+          activeTheme = siteTheme;
+          syncThemeControls();
+          loadStory(activeStoryId, activeTheme, false);
+        }
+      }).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-site-theme'],
       });
     });
   })();

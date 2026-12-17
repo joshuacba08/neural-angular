@@ -3,6 +3,8 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 import DocsSidebar from './DocsSidebar.astro';
 import FoundationsSidebar from './FoundationsSidebar.astro';
 import FlowSidebar from './FlowSidebar.astro';
+import ChartsSidebar from './ChartsSidebar.astro';
+import MobileSidebar from './MobileSidebar.astro';
 import SiteFooter from './SiteFooter.astro';
 import { siteConfig } from '../data/site';
 
@@ -33,7 +35,7 @@ interface Props {
   packageVersion?: string;
   installCommand?: string;
   tip?: string;
-  sidebar?: 'docs' | 'foundations' | 'flow';
+  sidebar?: 'docs' | 'foundations' | 'flow' | 'charts' | 'mobile';
   sectionLabel?: string;
   sourcePath?: string;
   toc: TocItem[];
@@ -80,6 +82,10 @@ const defaultTip =
       <FoundationsSidebar activePath={pathname} />
     ) : sidebar === 'flow' ? (
       <FlowSidebar activePath={pathname} />
+    ) : sidebar === 'charts' ? (
+      <ChartsSidebar activePath={pathname} />
+    ) : sidebar === 'mobile' ? (
+      <MobileSidebar activePath={pathname} />
     ) : (
       <DocsSidebar activePath={pathname} />
     )}

@@ -198,6 +198,6 @@ The file includes legacy aliases:
 
 ## Initial Package Migration
 
-The first token foundation now lives in `packages/ui/src/styles/`. Public tokens use the curated `--n-*` prefix. The package also includes `neural-compat.css`, which maps a small, safe subset of imported `--nn-*` tokens to `--n-*` values for migration support.
+The first token foundation now lives in `packages/ui/src/styles/`. Public tokens use the curated `--n-*` prefix, with built-in dark and light theme sheets (`neural-theme.dark.css` and `neural-theme.light.css`) supporting both root (`<html data-n-theme="light">`) and scoped containers. The package also includes `neural-compat.css`, which maps a small, safe subset of imported `--nn-*` tokens to `--n-*` values for migration support.
 
 Conflict-prone aliases from the original export are not exposed as stable public API. In particular, the redefined blue/violet alias behavior remains documented here as a source issue rather than being preserved as desired package behavior.

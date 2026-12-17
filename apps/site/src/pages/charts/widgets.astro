@@ -1,0 +1,456 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import ChartsSidebar from '../../components/ChartsSidebar.astro';
+import SiteFooter from '../../components/SiteFooter.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+import '../../styles/charts-widgets.css';
+
+const snippets = {
+  kpiSpark: `<n-kpi-chart-card
+  eyebrow="Statement of earnings"
+  value="$9,034.72"
+  delta="+23.45%"
+  deltaTone="positive"
+  color="#ec4899"
+  [data]="[54, 62, 58, 70, 67, 79, 76, 86, 84, 98]"
+/>`,
+  spendCapsule: `<n-capsule-bar-card
+  title="Monthly spend"
+  value="$890.93"
+  [categories]="['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']"
+  [data]="[38, 72, 49, 64, 46, 94, 42, 78, 36, 62, 48, 56]"
+  [highlightIndex]="5"
+  [targetLine]="94"
+/>`,
+  storageRing: `<n-ring-quota-card
+  title="Storage of your cluster"
+  centerValue="77%"
+  centerLabel="137 GB used"
+  [segments]="[
+    { label: 'Models', value: 52, color: '#ec4899' },
+    { label: 'Vectors', value: 38, color: '#7b5cf6' },
+    { label: 'Media', value: 24, color: '#22d3ee' },
+    { label: 'Free', value: 34, color: 'rgba(130,140,165,0.2)' }
+  ]"
+/>`,
+  tealCapsules: `<n-capsule-bar-card
+  title="Vertical bar"
+  value="854"
+  delta="↑ 2.4% upward"
+  color="#34d399"
+  [categories]="['M','T','W','T','F','S','S']"
+  [data]="[52, 74, 46, 82, 61, 90, 68]"
+/>`,
+  rankedBars: `<n-ranked-bar-card
+  title="Top edge regions"
+  subtitle="Average throughput by deployment region"
+  [items]="[
+    { label: 'US East (iad1)', value: 94, formattedValue: '94k/s' },
+    { label: 'Frankfurt (fra1)', value: 82, formattedValue: '82k/s' },
+    { label: 'Tokyo (hnd1)', value: 74, formattedValue: '74k/s' },
+    { label: 'London (lhr1)', value: 61, formattedValue: '61k/s' },
+    { label: 'Singapore (sin1)', value: 53, formattedValue: '53k/s' }
+  ]"
+/>`,
+  activityMatrix: `<n-activity-matrix-card
+  title="Deployments per month"
+  subtitle="360 verified releases in the last year"
+  [columns]="10"
+  [periods]="yearPeriods"
+/>`,
+  radialRings: `<n-chart-card title="Browser share" subtitle="Concentric polar ring telemetry">
+  <n-chart [options]="radialRingsOption()" height="165px" />
+  <div nChartCardFooter>
+    <button n-button variant="primary" [fullWidth]="true">Inspect breakdown</button>
+  </div>
+</n-chart-card>`,
+  splitCard: `<n-chart-card title="Contributions" subtitle="5-year download velocity & area trend" delta="85%" deltaTone="positive">
+  <n-chart [options]="topBarsOption()" height="115px" />
+  <n-chart [options]="bottomAreaOption()" height="72px" />
+</n-chart-card>`,
+  intensityWave: `<n-chart-card title="Signal intensity" subtitle="Symmetric harmonic wave spectrum" delta="80%">
+  <n-chart [options]="intensityWaveOption()" height="150px" />
+</n-chart-card>`,
+  diagnostics: `<n-chart-card title="Personal diagnostics" value="8K" valueLabel="260 contributions">
+  <!-- Compose avatar + KPI + mini equalizer bars inside n-chart-card -->
+</n-chart-card>`,
+  stackedCols: `<n-chart-card title="Stacked column" subtitle="Compute vs. storage allocation">
+  <n-chart [options]="stackedColsOption()" height="145px" />
+  <div nChartCardFooter>Jerome Bell · Infrastructure Lead</div>
+</n-chart-card>`,
+  brandedArea: `<n-chart-card title="Estimated global traffic" [accentHeader]="true">
+  <n-chart [options]="regionAreaOption()" height="145px" />
+  <div nChartCardFooter>Ralph Edwards · Growth Ops</div>
+</n-chart-card>`,
+};
+---
+
+<SiteLayout
+  title="Dashboard Widgets (Bento Organisms) — Neural Charts | Neural Angular"
+  description="12 ready-to-compose Angular 22 analytics widget organisms—KPI sparklines, capsule bars, storage rings, ranked leaderboards, activity matrices, and intensity waves in Dark and Light mode."
+  pathname="/charts/widgets"
+>
+  <div class="ngd-shell">
+    <ChartsSidebar activePath="/charts/widgets" />
+
+    <div class="ngd-content-pane">
+      <main class="ncw-wrap">
+        <header class="ncw-header">
+          <div class="ncw-header-copy">
+            <span class="nc-eyebrow">
+              @neuralangular/angular-charts · v{ecosystemMeta.charts.version} · MOLECULES &amp; ORGANISMS
+            </span>
+            <h1>Dashboard Widgets.</h1>
+            <p>
+              Composable analytics organisms built on <code>&lt;n-chart-card&gt;</code>,
+              <code>&lt;n-kpi-chart-card&gt;</code>, <code>&lt;n-capsule-bar-card&gt;</code>,
+              <code>&lt;n-ring-quota-card&gt;</code>, <code>&lt;n-ranked-bar-card&gt;</code>, and
+              <code>&lt;n-activity-matrix-card&gt;</code>. Toggle the entire Bento board between
+              Dark and Light or SVG and Canvas below, and click <strong>Code</strong> on any card to
+              inspect its Angular 22 template.
+            </p>
+          </div>
+
+          <div class="ncw-controls">
+            <div class="ncw-seg" role="group" aria-label="Bento board theme">
+              <button type="button" class="ncw-seg-btn is-active" data-ncw-theme="dark" aria-pressed="true">
+                Dark Bento
+              </button>
+              <button type="button" class="ncw-seg-btn" data-ncw-theme="light" aria-pressed="false">
+                Light Bento
+              </button>
+            </div>
+
+            <div class="ncw-seg" role="group" aria-label="Bento chart renderer">
+              <button type="button" class="ncw-seg-btn is-active" data-ncw-renderer="svg" aria-pressed="true">
+                SVG
+              </button>
+              <button type="button" class="ncw-seg-btn" data-ncw-renderer="canvas" aria-pressed="false">
+                CANVAS
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <!-- Interactive 12-Widget Bento Board -->
+        <section class="ncw-board" id="ncw-board" data-bento-theme="dark" aria-label="12 interactive chart widgets">
+          <div class="ncw-grid">
+            <!-- 1. KPI Sparkline Card -->
+            <article class="ncw-card">
+              <div class="ncw-card-head">
+                <div class="ncw-user">
+                  <span class="ncw-avatar" style="background:linear-gradient(135deg,#ec4899,#7b5cf6);">AR</span>
+                  <div>
+                    <span class="ncw-user-name">Arthur</span>
+                    <span class="ncw-user-role">Statement of earnings</span>
+                  </div>
+                </div>
+                <button type="button" class="ncw-code-trigger" data-ncw-title="NKpiChartCard" data-ncw-code={snippets.kpiSpark}>
+                  Code
+                </button>
+              </div>
+              <div class="ncw-kpi-row">
+                <strong class="ncw-kpi">$9,034.72</strong>
+                <span class="ncw-delta">+23.45%</span>
+              </div>
+              <div class="ncw-chart" data-ncw-chart="w-kpi-spark" style="height:105px;"></div>
+            </article>
+
+            <!-- 2. Wide Highlighted Capsule Bar Card (span 2) -->
+            <article class="ncw-card ncw-card--span2">
+              <div class="ncw-card-head">
+                <div>
+                  <h3>Monthly compute spend</h3>
+                  <p class="ncw-card-sub">Peak highlighted in June with dashed MAX guardrail</p>
+                </div>
+                <button type="button" class="ncw-code-trigger" data-ncw-title="NCapsuleBarCard" data-ncw-code={snippets.spendCapsule}>
+                  Code
+                </button>
+              </div>
+              <div class="ncw-kpi-row">
+                <strong class="ncw-kpi">$890.93</strong>
+                <span class="ncw-delta">Jun peak</span>
+              </div>
+              <div class="ncw-chart" data-ncw-chart="w-spend-capsule" style="height:148px;"></div>
+            </article>
+
+            <!-- 3. Storage Ring Quota Card -->
+            <article class="ncw-card">
+              <div class="ncw-card-head">
+                <div>
+                  <h3>Storage of your cluster</h3>
+                  <p class="ncw-card-sub">Used storage across buckets</p>
+                </div>
+                <button type="button" class="ncw-code-trigger" data-ncw-title="NRingQuotaCard" data-ncw-code={snippets.storageRing}>
+                  Code
+                </button>
+              </div>
+              <div class="ncw-ring-wrap">
+                <div class="ncw-ring-box">
+                  <div class="ncw-chart" data-ncw-chart="w-storage-ring" style="height:112px;"></div>
+                  <div class="ncw-ring-center">
+                    <strong>77%</strong>
+                    <span>used</span>
+                  </div>
+                </div>
+                <ul class="ncw-ring-legend">
+                  <li><span class="ncw-dot" style="background:#ec4899;"></span><span>Models</span><strong>52 GB</strong></li>
+                  <li><span class="ncw-dot" style="background:#7b5cf6;"></span><span>Vectors</span><strong>38 GB</strong></li>
+                  <li><span class="ncw-dot" style="background:#22d3ee;"></span><span>Media</span><strong>24 GB</strong></li>
+                </ul>
+              </div>
+              <div class="ncw-storage-bar" aria-hidden="true">
+                <span style="width:40%;background:#ec4899;"></span>
+                <span style="width:24%;background:#7b5cf6;"></span>
+                <span style="width:13%;background:#22d3ee;"></span>
+              </div>
+              <div class="ncw-footer">
+                <strong style="font-family:var(--font-mono,monospace);font-size:0.82rem;">137 GB / 180 GB</strong>
+                <button type="button" class="ncw-pill-btn">MANAGE</button>
+              </div>
+            </article>
+
+            <!-- 4. Vertical Teal Capsules -->
+            <article class="ncw-card">
+              <div class="ncw-card-head">
+                <div>
+                  <div class="ncw-kpi-row">
+                    <strong class="ncw-kpi" style="font-size:1.35rem;">854</strong>
+                    <span class="ncw-delta">↑ 2.4%</span>
+                  </div>
+                  <h3 style="margin-top:4px;">Daily edge jobs</h3>
+                </div>
+                <button type="button" class="ncw-code-trigger" data-ncw-title="NCapsuleBarCard" data-ncw-code={snippets.tealCapsules}>
+                  Code
+                </button>
+              </div>
+              <div class="ncw-chart" data-ncw-chart="w-teal-capsules" style="height:142px;"></div>
+            </article>
+
+            <!-- 5. Ranked Horizontal Bars -->
+            <article class="ncw-card">
+              <div class="ncw-card-head">
+                <div>
+                  <h3>Top edge regions</h3>
+                  <p class="ncw-card-sub">Throughput rank by PoP</p>
+                </div>
+                <button type="button" class="ncw-code-trigger" data-ncw-title="NRankedBarCard" data-ncw-code={snippets.rankedBars}>
+                  Code
+                </button>
+              </div>
+              <div class="ncw-rank-list">
+                <div class="ncw-rank-row">
+                  <div class="ncw-rank-meta"><span>US East (iad1)</span><strong>94k/s</strong></div>
+                  <div class="ncw-rank-track"><div class="ncw-rank-fill" style="width:94%;background:#ec4899;"></div></div>
+                </div>
+                <div class="ncw-rank-row">
+                  <div class="ncw-rank-meta"><span>Frankfurt (fra1)</span><strong>82k/s</strong></div>
+                  <div class="ncw-rank-track"><div class="ncw-rank-fill" style="width:82%;background:#d946ef;"></div></div>
+                </div>
+                <div class="ncw-rank-row">
+                  <div class="ncw-rank-meta"><span>Tokyo (hnd1)</span><strong>74k/s</strong></div>
+                  <div class="ncw-rank-track"><div class="ncw-rank-fill" style="width:74%;background:#7b5cf6;"></div></div>
+                </div>
+                <div class="ncw-rank-row">
+                  <div class="ncw-rank-meta"><span>London (lhr1)</span><strong>61k/s</strong></div>
+                  <div class="ncw-rank-track"><div class="ncw-rank-fill" style="width:61%;background:#4f8eff;"></div></div>
+                </div>
+                <div class="ncw-rank-row">
+                  <div class="ncw-rank-meta"><span>Singapore (sin1)</span><strong>53k/s</strong></div>
+                  <div class="ncw-rank-track"><div class="ncw-rank-fill" style="width:53%;background:#22d3ee;"></div></div>
+                </div>
+              </div>
+            </article>
+
+            <!-- 6. Contribution Activity Matrix -->
+            <article class="ncw-card">
+              <div class="ncw-card-head">
+                <div>
+                  <h3>Deployments matrix</h3>
+                  <p class="ncw-card-sub">Click a year to switch activity grid</p>
+                </div>
+                <button type="button" class="ncw-code-trigger" data-ncw-title="NActivityMatrixCard" data-ncw-code={snippets.activityMatrix}>
+                  Code
+                </button>
+              </div>
+              <div class="ncw-year-row" role="tablist" aria-label="Activity year">
+                <button type="button" role="tab" class="ncw-year-pill" data-ncw-year="2024" aria-selected="false">2024</button>
+                <button type="button" role="tab" class="ncw-year-pill" data-ncw-year="2025" aria-selected="false">2025</button>
+                <button type="button" role="tab" class="ncw-year-pill is-active" data-ncw-year="2026" aria-selected="true">2026</button>
+              </div>
+              <div class="ncw-matrix" id="ncw-matrix-grid"></div>
+              <div class="ncw-matrix-legend" aria-hidden="true">
+                <span>Less</span>
+                <span class="ncw-cell" data-l="0"></span>
+                <span class="ncw-cell" data-l="1"></span>
+                <span class="ncw-cell" data-l="2"></span>
+                <span class="ncw-cell" data-l="3"></span>
+                <span class="ncw-cell" data-l="4"></span>
+                <span>More</span>
+              </div>
+            </article>
+
+            <!-- 7. Concentric Multi-Ring Radial -->
+            <article class="ncw-card">
+              <div class="ncw-card-head">
+                <div>
+                  <h3>Browser market share</h3>
+                  <p class="ncw-card-sub">Concentric polar breakdown</p>
+                </div>
+                <button type="button" class="ncw-code-trigger" data-ncw-title="Concentric Radial Card" data-ncw-code={snippets.radialRings}>
+                  Code
+                </button>
+              </div>
+              <div class="ncw-ring-box">
+                <div class="ncw-chart" data-ncw-chart="w-radial-rings" style="height:152px;"></div>
+                <div class="ncw-ring-center">
+                  <strong>98%</strong>
+                  <span>Modern</span>
+                </div>
+              </div>
+              <button type="button" class="ncw-cta">Inspect telemetry</button>
+            </article>
+
+            <!-- 8. Split Bar + Linked Trend Card -->
+            <article class="ncw-card">
+              <div class="ncw-card-head">
+                <div>
+                  <h3>Contributions</h3>
+                  <p class="ncw-card-sub">5-year releases &amp; growth curve</p>
+                </div>
+                <button type="button" class="ncw-code-trigger" data-ncw-title="Split Metric Card" data-ncw-code={snippets.splitCard}>
+                  Code
+                </button>
+              </div>
+              <div class="ncw-chart" data-ncw-chart="w-split-bars" style="height:105px;"></div>
+              <div class="ncw-kpi-row" style="margin-top:-4px;">
+                <span class="ncw-card-sub">Retention velocity</span>
+                <strong style="font-family:var(--font-mono,monospace);font-size:0.86rem;color:var(--bw-green);">85%</strong>
+              </div>
+              <div class="ncw-chart" data-ncw-chart="w-split-area" style="height:62px;"></div>
+            </article>
+
+            <!-- 9. Mirrored Intensity Wave Spectrum -->
+            <article class="ncw-card">
+              <div class="ncw-card-head">
+                <div>
+                  <h3>Signal intensity</h3>
+                  <p class="ncw-card-sub">Symmetric harmonic wave spectrum</p>
+                </div>
+                <button type="button" class="ncw-code-trigger" data-ncw-title="Intensity Wave Card" data-ncw-code={snippets.intensityWave}>
+                  Code
+                </button>
+              </div>
+              <div class="ncw-chart" data-ncw-chart="w-intensity-wave" style="height:136px;"></div>
+              <div class="ncw-meter-row">
+                <div class="ncw-meter-pills" aria-hidden="true">
+                  <span style="background:#7b5cf6;"></span>
+                  <span style="background:#8b5cf6;"></span>
+                  <span style="background:#a855f7;"></span>
+                  <span style="background:#d946ef;"></span>
+                  <span style="background:#ec4899;"></span>
+                  <span style="background:var(--bw-track);"></span>
+                </div>
+                <strong>80%</strong>
+              </div>
+            </article>
+
+            <!-- 10. Personal Diagnostics Equalizer -->
+            <article class="ncw-card">
+              <div class="ncw-card-head">
+                <h3>Personal diagnostics</h3>
+                <button type="button" class="ncw-code-trigger" data-ncw-title="Diagnostics Card" data-ncw-code={snippets.diagnostics}>
+                  Code
+                </button>
+              </div>
+              <div class="ncw-diag-center">
+                <span class="ncw-avatar ncw-avatar--lg" style="background:linear-gradient(135deg,#22d3ee,#4f8eff);">MM</span>
+                <span class="ncw-user-name">Marvin McKinney</span>
+                <span class="ncw-user-role">Principal Model Ops</span>
+                <strong class="ncw-diag-big">8K</strong>
+                <span class="ncw-card-sub">260 contributions in the last year</span>
+              </div>
+              <div class="ncw-eq" aria-hidden="true">
+                <span style="height:42%;background:#7b5cf6;"></span>
+                <span style="height:68%;background:#ec4899;"></span>
+                <span style="height:54%;background:#4f8eff;"></span>
+                <span style="height:88%;background:#22d3ee;"></span>
+                <span style="height:62%;background:#34d399;"></span>
+                <span style="height:95%;background:#fbbf24;"></span>
+                <span style="height:74%;background:#7b5cf6;"></span>
+                <span style="height:48%;background:#ec4899;"></span>
+                <span style="height:82%;background:#4f8eff;"></span>
+                <span style="height:60%;background:#34d399;"></span>
+              </div>
+            </article>
+
+            <!-- 11. Stacked Column + Owner Footer -->
+            <article class="ncw-card">
+              <div class="ncw-card-head">
+                <div>
+                  <h3>Stacked column</h3>
+                  <p class="ncw-card-sub">Compute vs. storage allocation</p>
+                </div>
+                <button type="button" class="ncw-code-trigger" data-ncw-title="Stacked Column Card" data-ncw-code={snippets.stackedCols}>
+                  Code
+                </button>
+              </div>
+              <div class="ncw-chart" data-ncw-chart="w-stacked-cols" style="height:132px;"></div>
+              <div class="ncw-footer">
+                <div class="ncw-user">
+                  <span class="ncw-avatar" style="background:linear-gradient(135deg,#fbbf24,#f97316);">JB</span>
+                  <div>
+                    <span class="ncw-user-name">Jerome Bell</span>
+                    <span class="ncw-user-role">Infra Lead</span>
+                  </div>
+                </div>
+                <button type="button" class="ncw-pill-btn">PROFILE</button>
+              </div>
+            </article>
+
+            <!-- 12. Branded Accent Header Card (full row or slot 12) -->
+            <article class="ncw-card ncw-card--flush-top">
+              <div class="ncw-accent-banner">
+                <h3>Estimated global traffic</h3>
+                <button type="button" class="ncw-code-trigger" data-ncw-title="Branded Accent Card" data-ncw-code={snippets.brandedArea}>
+                  Code
+                </button>
+              </div>
+              <div class="ncw-chip-row">
+                <span class="ncw-chip is-active">Americas</span>
+                <span class="ncw-chip">Europe</span>
+                <span class="ncw-chip">APAC</span>
+              </div>
+              <div class="ncw-chart" data-ncw-chart="w-branded-area" style="height:112px;"></div>
+              <div class="ncw-footer">
+                <div class="ncw-user">
+                  <span class="ncw-avatar" style="background:linear-gradient(135deg,#34d399,#059669);">RE</span>
+                  <div>
+                    <span class="ncw-user-name">Ralph Edwards</span>
+                    <span class="ncw-user-role">Growth Ops</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- Inspect Angular Code Drawer -->
+        <section class="ncw-code-drawer" id="ncw-code-drawer" hidden aria-live="polite">
+          <div class="ncw-code-drawer-bar">
+            <span id="ncw-code-title">Angular 22 Widget Template</span>
+            <button type="button" class="ngd-install-copy" id="ncw-copy-btn">Copy snippet</button>
+          </div>
+          <pre><code id="ncw-code-body"></code></pre>
+        </section>
+      </main>
+
+      <SiteFooter />
+    </div>
+  </div>
+
+  <script>
+    import { mountWidgetsShowcase } from '../../lib/charts-widgets-showcase';
+    mountWidgetsShowcase();
+  </script>
+</SiteLayout>

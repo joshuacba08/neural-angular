@@ -1,11 +1,20 @@
 ---
 import { searchIndex, type SearchItem } from '../data/site';
 import { foundationsFlatItems } from '../data/foundations';
+import { mobileFlatItems } from '../data/mobile';
 import { componentsCatalog } from '../data/components-catalog';
 
 const foundationSearchItems: SearchItem[] = foundationsFlatItems.map((item) => ({
   title: item.label,
   category: 'Foundations',
+  description: item.description,
+  href: item.href,
+  keywords: item.keywords,
+}));
+
+const mobileSearchItems: SearchItem[] = mobileFlatItems.map((item) => ({
+  title: item.href === '/mobile' ? item.label : `Neural Mobile — ${item.label}`,
+  category: 'Guide',
   description: item.description,
   href: item.href,
   keywords: item.keywords,
@@ -22,6 +31,7 @@ const componentSearchItems: SearchItem[] = componentsCatalog.map((comp) => ({
 const existingHrefs = new Set(searchIndex.map((s) => s.href));
 const unifiedSearchIndex: SearchItem[] = [
   ...searchIndex,
+  ...mobileSearchItems,
   ...foundationSearchItems.filter((i) => !existingHrefs.has(i.href)),
   ...componentSearchItems.filter((i) => !existingHrefs.has(i.href)),
 ];
@@ -49,7 +59,7 @@ const unifiedSearchIndex: SearchItem[] = [
     </div>
 
     <div class="m3-search-meta" id="m3-search-title">
-      Quick navigation across SSR, Security, Vercel, Foundations &amp; {componentsCatalog.length} UI Components
+      Quick navigation across SSR, Security, Vercel, Foundations, Mobile &amp; {componentsCatalog.length} UI Components
     </div>
 
     <div class="m3-search-results" id="m3-search-results" role="listbox">

@@ -34,6 +34,8 @@ const meta: Meta<NSelect> = {
     error: '',
     disabled: false,
     required: false,
+    filter: false,
+    clearable: false,
   },
 };
 
@@ -63,6 +65,8 @@ export const Playground: Story = {
           [error]="error"
           [disabled]="disabled"
           [required]="required"
+          [filter]="filter"
+          [clearable]="clearable"
           [options]="options"
           [value]="selected"
           (valueChange)="onChange($event)"
@@ -131,6 +135,35 @@ export const States: Story = {
           error="Debes elegir un modelo"
         />
         <n-select label="Disabled" [options]="options" value="pro-2" [disabled]="true" />
+      </div>
+    `,
+  }),
+};
+
+export const FilterAndGroups: Story = {
+  render: () => ({
+    props: {
+      options: [
+        { label: 'Automatic', value: 'auto' },
+        { label: 'Frankfurt', value: 'fra', group: 'Europe' },
+        { label: 'Madrid', value: 'mad', group: 'Europe' },
+        { label: 'São Paulo', value: 'gru', group: 'Americas' },
+        { label: 'Virginia', value: 'iad', group: 'Americas' },
+        { label: 'Tokyo', value: 'hnd', group: 'Asia' },
+      ] satisfies NSelectOption[],
+      selected: 'mad',
+    },
+    template: `
+      <div style="width: min(360px, calc(100vw - 48px)); min-height: 380px;">
+        <n-select
+          label="Region"
+          placeholder="Choose a region"
+          filter
+          clearable
+          [options]="options"
+          [value]="selected"
+          (valueChange)="selected = $event"
+        />
       </div>
     `,
   }),

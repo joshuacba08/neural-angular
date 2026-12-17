@@ -1,4 +1,8 @@
-:root {
+:root,
+.n-theme-light,
+[data-n-theme="light"],
+.n-theme-dark,
+[data-n-theme="dark"] {
   /*
    * Compatibility-only mappings for imported Claude Design references.
    * Public Neural Angular UI tokens use the --n-* prefix.

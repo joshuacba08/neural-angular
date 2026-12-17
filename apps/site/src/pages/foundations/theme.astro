@@ -4,31 +4,46 @@ import CodeBlock from '../../components/CodeBlock.astro';
 import { ecosystemMeta } from '../../lib/library-meta';
 
 const toc = [
-  { id: 'dark-first', label: 'Dark-first architecture' },
+  { id: 'dark-first', label: 'Dark & light architecture' },
   { id: 'live-workbench', label: 'Interactive theme workbench' },
   { id: 'provide-neural-theme', label: 'provideNeuralTheme & service' },
-  { id: 'light-overrides', label: 'Custom light & brand themes' },
+  { id: 'built-in-light', label: 'Built-in light theme' },
+  { id: 'component-gallery', label: 'Real components (Dark vs Light)' },
+  { id: 'scoped-themes', label: 'Scoped mixed themes' },
+  { id: 'light-overrides', label: 'Custom brand overrides' },
+];
+
+const themeShowcaseItems = [
+  { slug: 'button', name: 'Button', note: 'Filled gradients, soft light glows, and currentColor loading states' },
+  { slug: 'card', name: 'Card', note: 'Crisp white surface-1 cards over daylight #f4f5fa canvas' },
+  { slug: 'input', name: 'Input', note: 'Accessible field borders, placeholders, and WCAG error contrast' },
+  { slug: 'table', name: 'Table', note: 'Readable headers, subtle row dividers, and status pills' },
+  { slug: 'dialog', name: 'Dialog', note: 'Elevated modal surfaces with calibrated light backdrop blur' },
+  { slug: 'message', name: 'Message', note: 'Semantic tints plus inverted --n-contrast-* callouts' },
+  { slug: 'datepicker', name: 'DatePicker', note: 'Date range selection and action footer in both palettes' },
+  { slug: 'file-upload', name: 'File Upload', note: 'Dropzone, progress bars, and action buttons on light surfaces' },
+  { slug: 'terminal', name: 'Terminal (Scoped Dark)', note: 'Uses data-n-theme="dark" to stay dark inside a light page' },
 ];
 ---
 
 <DocPageLayout
   title="Theme & Dark/Light — Foundations | Neural Angular"
-  description="Configure dark, light, and system themes using provideNeuralTheme(), NeuralThemeService, data-n-theme, and scoped --n-* custom property overrides."
+  description="Configure built-in dark, light, and system themes using provideNeuralTheme(), NeuralThemeService, data-n-theme, scoped containers, and custom --n-* token overrides."
   pathname="/foundations/theme"
   sidebar="foundations"
   sectionLabel="Foundations"
   eyebrow="Theme"
   headline="Theme & Dark/Light System"
-  lede="SSR-safe runtime theme orchestration powered by provideNeuralTheme() and NeuralThemeService, setting data-n-theme and .n-theme-{dark|light} on documentElement."
+  lede="SSR-safe runtime theme orchestration with built-in dark and light palettes powered by provideNeuralTheme() and NeuralThemeService, setting data-n-theme and .n-theme-{dark|light} on documentElement."
   packageName="@neuralangular/angular-ui"
   packageVersion={ecosystemMeta.ui.version}
-  tip="Neural Angular ships a dark-first token set in neural-tokens.css. neural-theme.light.css intentionally provides the minimal color-scheme: light hook so teams can define tailored light brand overrides cleanly."
+  tip="Neural Angular ships both a dark-first default palette (neural-tokens.css + neural-theme.dark.css) and a complete built-in light palette (neural-theme.light.css) with WCAG-tuned accents, inverted --n-contrast-* surfaces, calibrated shadows, and full scoped-container support."
   toc={toc}
   prev={{ href: '/foundations/styling-modes', label: 'Styling Modes & Tailwind', eyebrow: 'Previous' }}
   next={{ href: '/foundations/colors', label: 'Color Palette', eyebrow: 'Next foundation' }}
 >
   <section class="doc-section" id="dark-first">
-    <h2>Dark-first architecture</h2>
+    <h2>Dark &amp; light architecture</h2>
     <p>
       <code>NeuralThemeService</code> updates three synchronized hooks on
       <code>document.documentElement</code> strictly inside browser execution
@@ -57,16 +72,16 @@ const toc = [
       <div class="fnd-lab-controls">
         <div class="fnd-ctrl-group" id="fnd-theme-mode">
           <span class="fnd-ctrl-label">Scheme</span>
-          <button type="button" class="fnd-seg-btn is-active" data-mode="dark">dark (canonical)</button>
-          <button type="button" class="fnd-seg-btn" data-mode="light">light override</button>
+          <button type="button" class="fnd-seg-btn is-active" data-mode="dark">dark (default)</button>
+          <button type="button" class="fnd-seg-btn" data-mode="light">light (built-in)</button>
         </div>
 
         <div class="fnd-ctrl-group" id="fnd-theme-accent">
           <span class="fnd-ctrl-label">Accent</span>
-          <button type="button" class="fnd-seg-btn is-active" data-accent="#4285f4" data-bright="#669df6">Neural Blue</button>
-          <button type="button" class="fnd-seg-btn" data-accent="#7b5cf6" data-bright="#9d7bff">AI Violet</button>
-          <button type="button" class="fnd-seg-btn" data-accent="#10b981" data-bright="#34d399">Bio Emerald</button>
-          <button type="button" class="fnd-seg-btn" data-accent="#f43f5e" data-bright="#fb7185">Signal Rose</button>
+          <button type="button" class="fnd-seg-btn is-active" data-accent="#4285f4" data-bright="#669df6" data-light-accent="#1a5fd0" data-light-bright="#1a56c4">Neural Blue</button>
+          <button type="button" class="fnd-seg-btn" data-accent="#7b5cf6" data-bright="#9d7bff" data-light-accent="#6741d9" data-light-bright="#5b3fcc">AI Violet</button>
+          <button type="button" class="fnd-seg-btn" data-accent="#10b981" data-bright="#34d399" data-light-accent="#137333" data-light-bright="#0f5c29">Bio Emerald</button>
+          <button type="button" class="fnd-seg-btn" data-accent="#f43f5e" data-bright="#fb7185" data-light-accent="#b3201c" data-light-bright="#991b1b">Signal Rose</button>
         </div>
       </div>
 
@@ -159,29 +174,152 @@ export const appConfig: ApplicationConfig = {
     </div>
   </section>
 
-  <section class="doc-section" id="light-overrides">
-    <h2>Custom light &amp; brand themes</h2>
+  <section class="doc-section" id="built-in-light">
+    <h2>Built-in light theme</h2>
     <p>
-      Because <code>neural-theme.light.css</code> currently ships only
-      <code>color-scheme: light;</code>, supply a clean semantic override block targeting
-      <code>[data-n-theme="light"]</code> when your application needs full daylight surfaces:
+      <code>@neuralangular/angular-ui/styles</code> includes
+      <code>neural-theme.light.css</code> out of the box—no manual token sheet is required. Switch
+      the whole app to light mode via <code>provideNeuralTheme()</code>,
+      <code>NeuralThemeService.setTheme('light')</code>, <code>'system'</code>, or directly in HTML:
     </p>
 
     <CodeBlock
-      title="styles.css — complete light-mode override recipe"
+      title="Enable light or system theme"
+      lang="typescript"
+      code={`// Option 1: Start in light mode or follow the OS preference
+provideNeuralTheme({
+  defaultTheme: 'light', // 'dark' | 'light' | 'system'
+  storage: true,
+});
+
+// Option 2: Toggle at runtime from any component
+private readonly theme = inject(NeuralThemeService);
+
+toggleTheme(): void {
+  this.theme.setTheme(this.theme.resolvedTheme() === 'dark' ? 'light' : 'dark');
+}`}
+    />
+
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Token group</th>
+            <th>Dark default</th>
+            <th>Built-in light (<code>[data-n-theme="light"]</code>)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Canvas &amp; surfaces</strong></td>
+            <td><code>#06060e</code> → <code>#0f0f1c</code> / <code>#141426</code> / <code>#1a1a2e</code></td>
+            <td><code>#f4f5fa</code> → <code>#ffffff</code> / <code>#f9fafe</code> / <code>#f1f3f9</code></td>
+          </tr>
+          <tr>
+            <td><strong>Ink &amp; text</strong></td>
+            <td><code>--n-ink: 255 255 255</code> (<code>--n-text-1..4</code>)</td>
+            <td><code>--n-ink: 15 18 36</code> (<code>rgb(15 18 36 / 0.92..0.3)</code>)</td>
+          </tr>
+          <tr>
+            <td><strong>Brand accents</strong></td>
+            <td><code>#4285f4</code> / <code>#7b5cf6</code> / <code>#d946ef</code></td>
+            <td>WCAG-darkened <code>#1a5fd0</code> / <code>#6741d9</code> / <code>#a21caf</code></td>
+          </tr>
+          <tr>
+            <td><strong>Contrast surfaces</strong></td>
+            <td><code>--n-contrast-bg: #f4f5f8</code>, <code>--n-contrast-fg: #0b0c12</code></td>
+            <td>Inverted <code>--n-contrast-bg: #121528</code>, <code>--n-contrast-fg: #f8f9fc</code></td>
+          </tr>
+          <tr>
+            <td><strong>Elevation &amp; glows</strong></td>
+            <td>Deep black shadows &amp; vivid neon glows</td>
+            <td>Soft slate shadows (<code>rgba(15, 18, 36, 0.1..0.18)</code>) &amp; subtle glows</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="component-gallery">
+    <h2>Real Angular 22 components (Dark vs. Light)</h2>
+    <p>
+      Every component capture below is rendered directly from the live Storybook build using
+      <code>globals=theme:dark</code> and <code>globals=theme:light</code>. You can also flip any
+      individual component page between Dark and Light using the preview switch on
+      <a href="/components">Components</a>.
+    </p>
+
+    <div class="fnd-theme-gallery">
+      {themeShowcaseItems.map((item) => (
+        <a class="fnd-theme-pair" href={`/components/${item.slug}`}>
+          <div class="fnd-theme-pair-head">
+            <strong>{item.name}</strong>
+            <span>{item.note}</span>
+          </div>
+          <div class="fnd-theme-pair-imgs">
+            <figure class="fnd-theme-shot fnd-theme-shot--dark">
+              <img
+                src={`/screenshots/components/${item.slug}.png`}
+                alt={`${item.name} in dark theme`}
+                loading="lazy"
+              />
+              <figcaption>Dark</figcaption>
+            </figure>
+            <figure class="fnd-theme-shot fnd-theme-shot--light">
+              <img
+                src={`/screenshots/components-light/${item.slug}.png`}
+                alt={`${item.name} in light theme`}
+                loading="lazy"
+              />
+              <figcaption>Light</figcaption>
+            </figure>
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section class="doc-section" id="scoped-themes">
+    <h2>Scoped mixed themes (dark inside light &amp; vice versa)</h2>
+    <p>
+      Both <code>neural-theme.light.css</code> and <code>neural-theme.dark.css</code> restate their
+      base and derived tokens (<code>--n-field-*</code>, <code>--n-*-bg</code>,
+      <code>--n-*-border</code>, <code>--n-progress-bg</code>, <code>--n-contrast-*</code>). That
+      means you can nest a dark console or preview inside a light page—just like
+      <code>&lt;n-terminal&gt;</code> does—or mount a light card inside a dark dashboard without
+      leaking inherited tokens:
+    </p>
+
+    <CodeBlock
+      title="Mix light and dark regions on the same page"
+      lang="html"
+      code={`<!-- On a light page, keep an embedded code preview or console dark -->
+<section data-n-theme="dark" style="background: var(--n-bg-base); color: var(--n-text-1); padding: 20px; border-radius: var(--n-radius-lg);">
+  <n-card variant="elevated">
+    <n-card-title>Dark Console Widget</n-card-title>
+    <n-card-content>All tokens inside this subtree resolve to the dark palette.</n-card-content>
+  </n-card>
+</section>`}
+    />
+  </section>
+
+  <section class="doc-section" id="light-overrides">
+    <h2>Custom brand overrides</h2>
+    <p>
+      Because light surfaces, ink channels, borders, and shadows are already provided by
+      <code>neural-theme.light.css</code>, customizing the light theme for your brand only requires
+      overriding the specific tokens you want to change:
+    </p>
+
+    <CodeBlock
+      title="styles.css — customize brand accents on top of the built-in light theme"
       lang="css"
-      code={`[data-n-theme="light"] {
-  --n-bg-canvas: #f8fafc;
-  --n-bg-base: #ffffff;
-  --n-surface-1: #f8fafc;
-  --n-surface-2: #f1f5f9;
-  --n-surface-3: #e2e8f0;
-  --n-surface-4: #cbd5e1;
-  --n-text-1: rgba(15, 23, 42, 0.94);
-  --n-text-2: rgba(15, 23, 42, 0.68);
-  --n-text-3: rgba(15, 23, 42, 0.48);
-  --n-border-1: rgba(15, 23, 42, 0.1);
-  --n-border-2: rgba(15, 23, 42, 0.18);
+      code={`/* Override only what your brand needs — surfaces, text, borders & shadows are built in */
+[data-n-theme="light"] {
+  --n-color-primary: #0f766e;
+  --n-color-primary-bright: #0d9488;
+  --n-bg-canvas: #f7faf9;
+  --n-radius-lg: 12px;
 }`}
     />
   </section>
@@ -203,25 +341,29 @@ export const appConfig: ApplicationConfig = {
       let mode = 'dark';
       let accent = '#4285f4';
       let bright = '#669df6';
+      let lightAccent = '#1a5fd0';
+      let lightBright = '#1a56c4';
 
       function update() {
         const isLight = mode === 'light';
-        stage.style.background = isLight ? '#eef2f7' : '#06060e';
+        const activeAccent = isLight ? lightAccent : accent;
+        const activeBright = isLight ? lightBright : bright;
+        stage.style.background = isLight ? '#f4f5fa' : '#06060e';
         card.style.background = isLight ? '#ffffff' : '#0f0f1c';
-        card.style.borderColor = isLight ? 'rgba(15,23,42,0.14)' : 'rgba(255,255,255,0.12)';
-        card.style.color = isLight ? '#0f172a' : 'rgba(255,255,255,0.92)';
-        copy.style.color = isLight ? 'rgba(15,23,42,0.68)' : 'rgba(255,255,255,0.62)';
-        ghost.style.borderColor = isLight ? 'rgba(15,23,42,0.18)' : 'rgba(255,255,255,0.14)';
-        ghost.style.color = isLight ? '#0f172a' : 'rgba(255,255,255,0.82)';
-        cta.style.background = accent;
+        card.style.borderColor = isLight ? 'rgba(15,18,36,0.11)' : 'rgba(255,255,255,0.12)';
+        card.style.color = isLight ? 'rgba(15,18,36,0.92)' : 'rgba(255,255,255,0.92)';
+        copy.style.color = isLight ? 'rgba(15,18,36,0.74)' : 'rgba(255,255,255,0.66)';
+        ghost.style.borderColor = isLight ? 'rgba(15,18,36,0.18)' : 'rgba(255,255,255,0.14)';
+        ghost.style.color = isLight ? 'rgba(15,18,36,0.92)' : 'rgba(255,255,255,0.82)';
+        cta.style.background = activeAccent;
         badge.textContent = `data-n-theme="${mode}"`;
-        badge.style.color = isLight ? accent : bright;
-        badge.style.borderColor = accent;
-        badge.style.background = isLight ? 'rgba(15,23,42,0.04)' : 'rgba(255,255,255,0.05)';
+        badge.style.color = isLight ? activeAccent : activeBright;
+        badge.style.borderColor = activeAccent;
+        badge.style.background = isLight ? 'rgba(15,18,36,0.04)' : 'rgba(255,255,255,0.05)';
 
         cssOut.textContent = isLight
-          ? `[data-n-theme="light"] {\n  --n-bg-base: #ffffff;\n  --n-surface-1: #f8fafc;\n  --n-text-1: rgba(15, 23, 42, 0.94);\n  --n-color-primary: ${accent};\n  --n-color-primary-bright: ${bright};\n}`
-          : `[data-n-theme="dark"] {\n  --n-color-primary: ${accent};\n  --n-color-primary-bright: ${bright};\n}`;
+          ? `/* Light palette is built in — set data-n-theme="light" or defaultTheme: 'light' */\n[data-n-theme="light"] {\n  --n-color-primary: ${activeAccent};\n  --n-color-primary-bright: ${activeBright};\n}`
+          : `[data-n-theme="dark"] {\n  --n-color-primary: ${activeAccent};\n  --n-color-primary-bright: ${activeBright};\n}`;
       }
 
       modeWrap.addEventListener('click', (e) => {
@@ -240,6 +382,8 @@ export const appConfig: ApplicationConfig = {
         b.classList.add('is-active');
         accent = b.getAttribute('data-accent') || '#4285f4';
         bright = b.getAttribute('data-bright') || '#669df6';
+        lightAccent = b.getAttribute('data-light-accent') || accent;
+        lightBright = b.getAttribute('data-light-bright') || bright;
         update();
       });
 

@@ -213,6 +213,7 @@ a {
 }
 
 code {
+  overflow-wrap: break-word;
   font-family: var(--font-mono);
 }
 

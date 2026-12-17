@@ -429,6 +429,7 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
       }
 
       .n-datepicker__label {
+        display: block;
         margin-bottom: var(--n-space-2);
         color: var(--n-text-1);
         font-size: var(--n-font-size-14);
@@ -902,7 +903,8 @@ export class NDatePicker implements ControlValueAccessor {
     const target = event.relatedTarget as Node | null;
     if (
       this.host.nativeElement.contains(target) ||
-      this.panel()?.nativeElement.contains(target)
+      // The focus trap adds its anchors next to the panel.
+      this.panel()?.nativeElement.parentElement?.contains(target)
     ) {
       return;
     }

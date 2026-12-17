@@ -166,9 +166,6 @@
     },
     "@angular-eslint/template/interactive-supports-focus": {
       "count": 3
-    },
-    "@typescript-eslint/no-explicit-any": {
-      "count": 15
     }
   },
   "packages/ui/src/order-list/order-list.component.ts": {

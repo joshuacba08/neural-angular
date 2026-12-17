@@ -89,9 +89,7 @@ const COMMAND_PALETTE_IDS = new InjectionToken('Neural command palette IDs', {
         background:
           linear-gradient(var(--n-surface-2), var(--n-surface-2)) padding-box,
           var(--n-gradient-border) border-box;
-        box-shadow:
-          0 24px 64px rgba(0, 0, 0, 0.72),
-          0 0 40px rgba(66, 133, 244, 0.1);
+        box-shadow: var(--n-elevation-5);
         display: flex;
         flex-direction: column;
         box-sizing: border-box;
@@ -112,13 +110,25 @@ const COMMAND_PALETTE_IDS = new InjectionToken('Neural command palette IDs', {
 
       .n-command-palette__input {
         flex: 1;
+        min-width: 0;
+        height: auto;
+        padding: 0;
         background: transparent;
         border: none;
+        border-radius: 0;
+        box-shadow: none;
         outline: none;
         font-family: var(--n-font-body);
         font-size: 14px;
         color: var(--n-text-1);
         caret-color: var(--n-color-primary);
+      }
+
+      .n-command-palette__input:hover:not(:disabled),
+      .n-command-palette__input:focus-visible {
+        background: transparent;
+        border: none;
+        box-shadow: none;
       }
 
       .n-command-palette__kb {

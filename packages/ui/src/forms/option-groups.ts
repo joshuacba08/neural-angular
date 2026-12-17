@@ -1,0 +1,49 @@
+export interface OptionGroup<T> {
+  /** Heading of the group, empty for options without a group. */
+  readonly label: string;
+  /** Options with their position in the whole list. */
+  readonly options: readonly { readonly option: T; readonly index: number }[];
+}
+
+/**
+ * Groups options in order of appearance. Options without a group go first, so
+ * they never look like part of the group above them. Groups keep their order when
+ * `isVisible` hides some of their options.
+ */
+export function groupOptions<T>(
+  options: readonly T[],
+  getGroup: (option: T) => string | undefined,
+  isVisible: (option: T) => boolean = () => true,
+): OptionGroup<T>[] {
+  const groups = new Map<string, T[]>([['', []]]);
+  for (const option of options) {
+    const label = getGroup(option) ?? '';
+    const group = groups.get(label);
+    if (group) {
+      group.push(option);
+    } else {
+      groups.set(label, [option]);
+    }
+  }
+  let index = 0;
+  return [...groups]
+    .map(([label, items]) => [label, items.filter(isVisible)] as const)
+    .filter(([, items]) => items.length > 0)
+    .map(([label, items]) => ({
+      label,
+      options: items.map((option) => ({ option, index: index++ })),
+    }));
+}
+
+function searchText(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLocaleLowerCase()
+    .trim();
+}
+
+/** Whether a text contains a query, ignoring case and accents. */
+export function matchesQuery(text: string, query: string): boolean {
+  return searchText(text).includes(searchText(query));
+}

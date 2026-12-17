@@ -1,8 +1,7 @@
 # Mobile example with Capacitor
 
-An Angular app that uses `@neural/angular-ui` and runs on Android inside a
-[Capacitor](https://capacitorjs.com) WebView. It is a proof of concept: it shows
-what the components already do on a phone and what they still lack.
+An Angular app that uses `@neural/angular-ui` and `@neural/angular-mobile`, and
+runs on Android inside a [Capacitor](https://capacitorjs.com) WebView.
 
 ## Requirements
 
@@ -28,10 +27,8 @@ Run them from the workspace root.
 
 - The build is a static SPA with hash routes. There is no server in the app.
 - Fonts come from `@fontsource`, so the app starts without a network.
-- `src/app/native/native-shell.ts` holds every native call: system bars, back
-  button, keyboard and haptics. In a browser it does nothing.
-- The back button sends Escape to the open overlay, then goes back in history,
-  then leaves the app.
+- `provideNeuralMobile()`, from `packages/mobile`, connects the back button, the
+  system bars, the keyboard and haptics. In a browser it does nothing.
 - `--n-safe-*`, from the UI package, gives the space the system bars need.
 - `n-app-bar` and `n-bottom-nav` frame the screens, and `n-bottom-sheet` shows
   the settings.

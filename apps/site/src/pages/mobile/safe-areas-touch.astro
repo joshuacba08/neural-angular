@@ -1,0 +1,124 @@
+---
+import DocPageLayout, { type TocItem } from '../../components/DocPageLayout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'safe-areas', label: 'Safe areas' },
+  { id: 'own-layout', label: 'In your own layout' },
+  { id: 'touch-density', label: 'Touch sizes' },
+  { id: 'tokens', label: 'Tokens' },
+];
+
+const viewportCode = `<meta
+  name="viewport"
+  content="width=device-width, initial-scale=1, viewport-fit=cover"
+/>`;
+
+const layoutCode = `.composer {
+  padding: var(--n-space-3);
+  padding-bottom: calc(var(--n-space-3) + var(--n-safe-bottom));
+}`;
+
+const densityCode = `<html lang="en" class="n-density-touch">`;
+
+const coarseCode = `@media (pointer: coarse) {
+  :root {
+    --n-touch-target: 44px;
+  }
+}`;
+
+const tokens = [
+  ['--n-safe-top', '0px without a notch or status bar', 'Space to leave at the top of the screen.'],
+  ['--n-safe-right', '0px in portrait', 'Space to leave at the right, for example in landscape.'],
+  ['--n-safe-bottom', '0px without a system bar', 'Space to leave at the bottom of the screen.'],
+  ['--n-safe-left', '0px in portrait', 'Space to leave at the left, for example in landscape.'],
+  ['--n-touch-target', 'Not set', 'Minimum size of small controls.'],
+  ['--n-app-bar-height', '56px', 'Height of the NAppBar row, without the safe area.'],
+  ['--n-bottom-nav-height', '56px', 'Height of NBottomNav, without the safe area.'],
+  ['--n-bottom-sheet-max-width', '640px', 'Width limit of NBottomSheet on wide screens.'],
+];
+---
+
+<DocPageLayout
+  title="Safe Areas & Touch — Neural Mobile | Neural Angular"
+  description="Keep an Angular app clear of notches and system bars, and make its controls large enough for fingers."
+  pathname="/mobile/safe-areas-touch"
+  sourcePath="mobile/safe-areas-touch.astro"
+  sidebar="mobile"
+  sectionLabel="Neural Mobile"
+  eyebrow="Learn · Safe Areas & Touch"
+  headline="Fit the screen and the finger"
+  lede="Phones cover part of the screen with notches and system bars, and fingers are less precise than a mouse. Both need one line of setup."
+  packageName={ecosystemMeta.ui.name}
+  packageVersion={ecosystemMeta.ui.version}
+  tip="The safe area tokens are 0 pixels on a desktop browser, so you can use them in a layout that you share between web and mobile."
+  toc={toc}
+  prev={{ href: '/mobile/screens', label: 'Screen Components', eyebrow: 'Previous guide' }}
+  next={{ href: '/mobile/capacitor', label: 'Android with Capacitor', eyebrow: 'Next guide' }}
+>
+  <section class="doc-section" id="safe-areas">
+    <h2>Safe areas</h2>
+    <p>
+      The browser reports the covered areas only when the page asks for the whole screen:
+    </p>
+    <CodeBlock title="src/index.html" lang="html" code={viewportCode} />
+    <p>
+      After that, these components stay clear of notches and system bars without more work: app bars,
+      bottom navigation, bottom sheets, dialogs, drawers, toasts, the gallery lightbox, and the
+      scroll-to-top button.
+    </p>
+  </section>
+
+  <section class="doc-section" id="own-layout">
+    <h2>In your own layout</h2>
+    <p>
+      Add the tokens to the elements that touch an edge of the screen. For example, a message field at
+      the bottom of a chat without bottom navigation:
+    </p>
+    <CodeBlock title="chat.css" lang="css" code={layoutCode} />
+    <p>
+      Add each area once. An element above <code>n-bottom-nav</code> does not need{' '}
+      <code>--n-safe-bottom</code>, because the bar already includes it.
+    </p>
+  </section>
+
+  <section class="doc-section" id="touch-density">
+    <h2>Touch sizes</h2>
+    <p>
+      Many controls are between 20 and 40 pixels high. The class <code>n-density-touch</code> raises
+      them to 44 pixels. Put it on <code>html</code>, because dialogs and menus are rendered outside
+      your app element.
+    </p>
+    <CodeBlock title="src/index.html" lang="html" code={densityCode} />
+    <p>
+      If the same app also runs on desktop, set the token only for touch screens instead of adding
+      the class:
+    </p>
+    <CodeBlock title="src/styles.css" lang="css" code={coarseCode} />
+    <p>
+      Switches and password toggles keep their size and react in a larger area. The buttons that
+      remove a chip, the carousel dots, and the checkboxes inside tables stay small.
+    </p>
+  </section>
+
+  <section class="doc-section" id="tokens">
+    <h2>Tokens</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr><th scope="col">Token</th><th scope="col">Default</th><th scope="col">Use</th></tr>
+        </thead>
+        <tbody>
+          {tokens.map(([token, value, use]) => (
+            <tr>
+              <td><code>{token}</code></td>
+              <td>{value}</td>
+              <td>{use}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</DocPageLayout>

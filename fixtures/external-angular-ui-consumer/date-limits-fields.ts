@@ -1,10 +1,14 @@
 import { Component, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { NButton, NDatePicker, NDialog } from '@neuralangular/angular-ui';
+import {
+  NButton,
+  NDatePicker,
+  NDialogComponent,
+} from '@neuralangular/angular-ui';
 
 @Component({
   selector: 'app-date-limits-fields',
-  imports: [NButton, NDatePicker, NDialog, ReactiveFormsModule],
+  imports: [NButton, NDatePicker, NDialogComponent, ReactiveFormsModule],
   template: `
     <section aria-label="Date limits">
       <n-datepicker

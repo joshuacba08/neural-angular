@@ -293,8 +293,8 @@ import type {
         position: absolute;
         width: 13px;
         height: 13px;
-        border: 2px solid rgba(255, 255, 255, 0.25);
-        border-top-color: #fff;
+        border: 2px solid color-mix(in srgb, currentColor 28%, transparent);
+        border-top-color: currentColor;
         border-radius: var(--n-radius-full);
         animation: n-button-spin 0.65s linear infinite;
       }

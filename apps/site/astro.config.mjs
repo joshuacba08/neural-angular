@@ -74,6 +74,8 @@ function serveLocalStorybook() {
 // https://astro.build/config
 export default defineConfig({
   output: 'static',
+  // The default, 'jsx', drops the space between a word and a tag on the next line.
+  compressHTML: true,
   site: process.env.SITE_URL ?? 'https://neuralangular.oroyajs.com',
   vite: {
     plugins: [serveLocalStorybook()],

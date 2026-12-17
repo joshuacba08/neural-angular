@@ -1,0 +1,58 @@
+---
+import { chartsNavGroups } from '../data/charts';
+import { ecosystemMeta } from '../lib/library-meta';
+
+interface Props {
+  activePath: string;
+}
+
+const { activePath } = Astro.props;
+const norm = (p: string) => p.replace(/\/$/, '') || '/';
+const current = norm(activePath);
+---
+
+<aside class="ngd-sidebar fnd-sidebar" id="ngd-sidebar" aria-label="Neural Charts navigation">
+  <div class="ngd-sidebar-inner fnd-sidebar-inner">
+    <div class="fnd-sidebar-head">
+      <div class="fnd-sidebar-kicker">
+        <span>Neural Charts</span>
+        <span class="ngd-badge tone-new">v{ecosystemMeta.charts.version}</span>
+      </div>
+      <p class="fnd-sidebar-sub">Unified SVG &amp; Canvas Angular charts on ECharts 6</p>
+    </div>
+
+    {chartsNavGroups.map((group) => (
+      <div class="fnd-sidebar-group">
+        <div class="fnd-sidebar-group-title">{group.title}</div>
+        <ul class="fnd-sidebar-list">
+          {group.items.map((item) => {
+            const active = !item.scenarioId && norm(item.href) === current;
+            return (
+              <li>
+                <a
+                  class={`ngd-tree-link fnd-sidebar-link ${active ? 'is-active' : ''}`}
+                  href={item.href}
+                  data-chart-nav-scenario={item.scenarioId}
+                  aria-current={active ? 'page' : undefined}
+                >
+                  <span class="fnd-sidebar-icon">
+                    <i data-lucide={item.icon} style="width:14px;height:14px;"></i>
+                  </span>
+                  <span class="ngd-tree-label">{item.label}</span>
+                  {item.badge && (
+                    <span
+                      class={`ngd-badge ${item.badgeTone === 'new' ? 'tone-new' : 'tone-updated'}`}
+                      style="margin-left:auto;"
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    ))}
+  </div>
+</aside>

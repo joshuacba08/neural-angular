@@ -1,0 +1,209 @@
+---
+import DocPageLayout, { type TocItem } from '../../components/DocPageLayout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'install', label: 'Install the UI package' },
+  { id: 'viewport', label: 'Prepare the page' },
+  { id: 'providers', label: 'Add the providers' },
+  { id: 'first-screen', label: 'Build the first screen' },
+  { id: 'try-it', label: 'Try it on a phone' },
+];
+
+const installCommand = `pnpm add ${ecosystemMeta.ui.name} @angular/cdk @lucide/angular`;
+
+const indexCode = `<!doctype html>
+<html lang="en" class="n-density-touch">
+  <head>
+    <meta charset="utf-8" />
+    <title>My app</title>
+    <base href="/" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+  </head>
+  <body>
+    <app-root></app-root>
+  </body>
+</html>`;
+
+const stylesCode = `@import '@neuralangular/angular-ui/styles';
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}`;
+
+const configCode = `import { ApplicationConfig } from '@angular/core';
+import { provideRouter } from '@angular/router';
+import {
+  provideNeuralIcons,
+  provideNeuralOverlay,
+  provideNeuralTheme,
+} from '@neuralangular/angular-ui';
+import { routes } from './app.routes';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideRouter(routes),
+    provideNeuralTheme({ defaultTheme: 'system', storage: true }),
+    provideNeuralIcons(),
+    provideNeuralOverlay(),
+  ],
+};`;
+
+const componentCode = `import { Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { NAppBar, NBottomNav, NBottomNavItem } from '@neuralangular/angular-ui';
+import { filter, map } from 'rxjs';
+
+@Component({
+  selector: 'app-root',
+  imports: [NAppBar, NBottomNav, NBottomNavItem, RouterOutlet],
+  templateUrl: './app.html',
+  styleUrl: './app.css',
+})
+export class App {
+  private readonly router = inject(Router);
+
+  protected readonly tabs = [
+    { path: '/', label: 'Home', icon: 'home' },
+    { path: '/chat', label: 'Chat', icon: 'message-square' },
+    { path: '/profile', label: 'Profile', icon: 'user' },
+  ];
+
+  protected readonly url = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map((event) => event.urlAfterRedirects),
+    ),
+    { initialValue: '/' },
+  );
+
+  protected readonly title = computed(
+    () => this.tabs.find((tab) => tab.path === this.url())?.label ?? '',
+  );
+
+  protected go(path: string): void {
+    void this.router.navigateByUrl(path);
+  }
+}`;
+
+const templateCode = `<n-app-bar [title]="title()" />
+
+<main>
+  <router-outlet />
+</main>
+
+<n-bottom-nav>
+  @for (tab of tabs; track tab.path) {
+    <n-bottom-nav-item
+      [icon]="tab.icon"
+      [label]="tab.label"
+      [active]="url() === tab.path"
+      (itemClick)="go(tab.path)"
+    />
+  }
+</n-bottom-nav>`;
+
+const layoutCode = `:host {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: var(--n-bg-canvas);
+  color: var(--n-text-1);
+}
+
+main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: var(--n-safe-right);
+  padding-left: var(--n-safe-left);
+}`;
+---
+
+<DocPageLayout
+  title="Quick Start — Neural Mobile | Neural Angular"
+  description="Build a first mobile screen in Angular with a top bar, bottom navigation, safe areas, and touch sizes."
+  pathname="/mobile/get-started"
+  sourcePath="mobile/get-started.astro"
+  sidebar="mobile"
+  sectionLabel="Neural Mobile"
+  eyebrow="Learn · Quick Start"
+  headline="Build your first mobile screen"
+  lede="Start with an Angular 22 app that uses the router. At the end you have a screen with a top bar, content that scrolls, and bottom navigation."
+  packageName={ecosystemMeta.ui.name}
+  packageVersion={ecosystemMeta.ui.version}
+  installCommand={installCommand}
+  tip="If you plan to publish an Android app, create the Angular project without server rendering. The app on the phone only contains static files."
+  toc={toc}
+  prev={{ href: '/mobile', label: 'Neural Mobile', eyebrow: 'Overview' }}
+  next={{ href: '/mobile/screens', label: 'Screen Components', eyebrow: 'Next guide' }}
+>
+  <section class="doc-section" id="install">
+    <h2>Install the UI package</h2>
+    <p>
+      The mobile components are part of <code>{ecosystemMeta.ui.name}</code>. Angular CDK and Lucide
+      are its peer dependencies.
+    </p>
+    <CodeBlock title="Terminal" lang="bash" code={installCommand} />
+  </section>
+
+  <section class="doc-section" id="viewport">
+    <h2>Prepare the page</h2>
+    <p>Change two things in <code>index.html</code>:</p>
+    <ul class="doc-list">
+      <li><code>viewport-fit=cover</code> lets the app use the whole screen. Without it the browser reports no safe areas.</li>
+      <li>The class <code>n-density-touch</code> raises small controls to 44 pixels. It must be on <code>html</code>, because dialogs and menus are rendered outside your app element.</li>
+    </ul>
+    <CodeBlock title="src/index.html" lang="html" code={indexCode} />
+    <p>
+      Import the styles and stop the page itself from scrolling. Only the content between the bars
+      scrolls.
+    </p>
+    <CodeBlock title="src/styles.css" lang="css" code={stylesCode} />
+  </section>
+
+  <section class="doc-section" id="providers">
+    <h2>Add the providers</h2>
+    <p>
+      With <code>defaultTheme: 'system'</code> the app follows the light or dark mode of the phone.
+    </p>
+    <CodeBlock title="src/app/app.config.ts" lang="typescript" code={configCode} />
+  </section>
+
+  <section class="doc-section" id="first-screen">
+    <h2>Build the first screen</h2>
+    <p>
+      The root component holds both bars, and the router changes what is between them. Use the paths
+      of your own routes in <code>tabs</code>.
+    </p>
+    <CodeBlock title="src/app/app.ts" lang="typescript" code={componentCode} />
+    <CodeBlock title="src/app/app.html" lang="html" code={templateCode} />
+    <CodeBlock title="src/app/app.css" lang="css" code={layoutCode} />
+    <p>
+      The height is <code>100dvh</code> and not <code>100vh</code>, so the bottom bar stays visible
+      when the browser shows its address bar.
+    </p>
+  </section>
+
+  <section class="doc-section" id="try-it">
+    <h2>Try it on a phone</h2>
+    <p>
+      Connect the phone to the same network as your computer, start the server with the command
+      below, and open the network address that it prints.
+    </p>
+    <CodeBlock title="Terminal" lang="bash" code="pnpm ng serve --host 0.0.0.0" />
+    <div class="doc-callout warn">
+      This makes the development server visible to every device on the network. Use it only on a
+      network you trust.
+    </div>
+  </section>
+</DocPageLayout>

@@ -4,7 +4,8 @@ import path from 'node:path';
 import { chromium } from '@playwright/test';
 
 const sbDist = path.resolve('dist/storybook/@neural/angular-ui');
-const outDir = path.resolve('apps/site/public/screenshots/components');
+const darkOutDir = path.resolve('apps/site/public/screenshots/components');
+const lightOutDir = path.resolve('apps/site/public/screenshots/components-light');
 
 if (!fs.existsSync(sbDist)) {
   console.error(
@@ -13,7 +14,17 @@ if (!fs.existsSync(sbDist)) {
   process.exit(1);
 }
 
-fs.mkdirSync(outDir, { recursive: true });
+const themeArg = process.argv.find((a) => a.startsWith('--theme='));
+const requestedTheme = themeArg ? themeArg.slice('--theme='.length).trim() : 'both';
+const themesToCapture =
+  requestedTheme === 'dark'
+    ? ['dark']
+    : requestedTheme === 'light'
+      ? ['light']
+      : ['dark', 'light'];
+
+if (themesToCapture.includes('dark')) fs.mkdirSync(darkOutDir, { recursive: true });
+if (themesToCapture.includes('light')) fs.mkdirSync(lightOutDir, { recursive: true });
 
 const targets = [
   { slug: 'button', id: 'components-button--gradient-filled', width: 760, height: 420 },
@@ -148,11 +159,6 @@ await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const baseUrl = `http://127.0.0.1:${server.address().port}`;
 
 const browser = await chromium.launch();
-const context = await browser.newContext({
-  deviceScaleFactor: 2,
-  colorScheme: 'dark',
-});
-const page = await context.newPage();
 
 const onlyArg = process.argv.find((a) => a.startsWith('--only='));
 const onlySet = onlyArg
@@ -160,17 +166,33 @@ const onlySet = onlyArg
   : null;
 const selectedTargets = onlySet ? targets.filter((t) => onlySet.has(t.slug)) : targets;
 
-for (const item of selectedTargets) {
-  await page.setViewportSize({ width: item.width, height: item.height });
-  const url = `${baseUrl}/iframe.html?id=${encodeURIComponent(item.id)}&viewMode=story`;
-  await page.goto(url, { waitUntil: 'networkidle' });
-  await page.locator('#storybook-root > *').first().waitFor({ timeout: 15000 });
-  await page.evaluate(() => document.fonts?.ready);
-  await page.waitForTimeout(450);
+for (const theme of themesToCapture) {
+  const outDir = theme === 'light' ? lightOutDir : darkOutDir;
+  const context = await browser.newContext({
+    deviceScaleFactor: 2,
+    colorScheme: theme,
+  });
+  const page = await context.newPage();
 
-  const outFile = path.join(outDir, `${item.slug}.png`);
-  await page.screenshot({ path: outFile, type: 'png' });
-  console.log(`Captured ${item.slug}.png (${item.width}x${item.height} @2x)`);
+  for (const item of selectedTargets) {
+    await page.setViewportSize({ width: item.width, height: item.height });
+    const url = `${baseUrl}/iframe.html?id=${encodeURIComponent(item.id)}&viewMode=story&globals=theme:${theme}`;
+    await page.goto(url, { waitUntil: 'networkidle' });
+    await page.locator('#storybook-root > *').first().waitFor({ timeout: 15000 });
+    await page.evaluate((t) => {
+      document.documentElement.setAttribute('data-n-theme', t);
+      document.documentElement.classList.toggle('n-theme-dark', t === 'dark');
+      document.documentElement.classList.toggle('n-theme-light', t === 'light');
+      return document.fonts?.ready;
+    }, theme);
+    await page.waitForTimeout(450);
+
+    const outFile = path.join(outDir, `${item.slug}.png`);
+    await page.screenshot({ path: outFile, type: 'png' });
+    console.log(`Captured [${theme}] ${item.slug}.png (${item.width}x${item.height} @2x)`);
+  }
+
+  await context.close();
 }
 
 await browser.close();

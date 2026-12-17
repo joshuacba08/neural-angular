@@ -88,7 +88,7 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
         width: 68px;
         height: 42px;
         border-radius: 6px;
-        background: linear-gradient(135deg, #0a082a, #0d1535);
+        background: linear-gradient(135deg, var(--n-surface-2), var(--n-surface-4));
         flex-shrink: 0;
         border: 1px solid rgb(var(--n-ink) / 0.06);
         object-fit: cover;

@@ -1,0 +1,197 @@
+---
+import DocPageLayout, { type TocItem } from '../../components/DocPageLayout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'app-bar', label: 'App bar' },
+  { id: 'bottom-nav', label: 'Bottom navigation' },
+  { id: 'bottom-sheet', label: 'Bottom sheet' },
+  { id: 'sheet-service', label: 'Open a sheet from code' },
+  { id: 'choose-overlay', label: 'Choose an overlay' },
+];
+
+const appBarCode = `<n-app-bar title="Deployment" showBack (back)="goBack()">
+  <div nAppBarEnd>
+    <n-button variant="ghost" iconOnly ariaLabel="Open in browser" (click)="open()">
+      <n-icon name="external-link" />
+    </n-button>
+  </div>
+</n-app-bar>`;
+
+const bottomNavCode = `<n-bottom-nav>
+  <n-bottom-nav-item icon="home" label="Home" active />
+  <n-bottom-nav-item icon="message-square" label="Chat" [badge]="unread()" />
+  <n-bottom-nav-item
+    icon="user"
+    label="Profile"
+    href="/profile"
+    (itemClick)="go($event, '/profile')"
+  />
+</n-bottom-nav>`;
+
+const routerCode = `go(event: MouseEvent, path: string): void {
+  event.preventDefault();
+  void this.router.navigateByUrl(path);
+}`;
+
+const sheetCode = `<n-button (click)="filtersOpen.set(true)">Filters</n-button>
+
+<n-bottom-sheet [(visible)]="filtersOpen" header="Filters">
+  <n-switch label="Only failed deployments" />
+  <div nBottomSheetFooter>
+    <n-button (click)="filtersOpen.set(false)">Apply</n-button>
+  </div>
+</n-bottom-sheet>`;
+
+const sheetContentCode = `import { Component, inject } from '@angular/core';
+import {
+  N_BOTTOM_SHEET_DATA,
+  NBottomSheetRef,
+  NButton,
+} from '@neuralangular/angular-ui';
+
+@Component({
+  selector: 'app-region-list',
+  imports: [NButton],
+  template: \`
+    @for (region of regions; track region) {
+      <n-button variant="ghost" (click)="sheet.close(region)">
+        {{ region }}
+      </n-button>
+    }
+  \`,
+})
+export class RegionList {
+  protected readonly regions = inject(N_BOTTOM_SHEET_DATA) as string[];
+  protected readonly sheet = inject<NBottomSheetRef<string>>(NBottomSheetRef);
+}`;
+
+const sheetServiceCode = `private readonly sheets = inject(NBottomSheetService);
+
+chooseRegion(): void {
+  this.sheets
+    .open<string[], string>(RegionList, {
+      header: 'Choose a region',
+      data: ['Frankfurt', 'Madrid', 'Virginia'],
+    })
+    .afterClosed()
+    .subscribe((region) => {
+      if (region) this.region.set(region);
+    });
+}`;
+---
+
+<DocPageLayout
+  title="Screen Components — Neural Mobile | Neural Angular"
+  description="Use NAppBar, NBottomNav, and NBottomSheet to build the screens of a mobile Angular app."
+  pathname="/mobile/screens"
+  sourcePath="mobile/screens.astro"
+  sidebar="mobile"
+  sectionLabel="Neural Mobile"
+  eyebrow="Learn · Screen Components"
+  headline="Bars and sheets for phone screens"
+  lede="Three components make the frame of a mobile app. They already leave room for the notch and the system bars, and they work with screen readers and the keyboard."
+  packageName={ecosystemMeta.ui.name}
+  packageVersion={ecosystemMeta.ui.version}
+  tip="These three components are experimental: their API can still change between minor versions."
+  toc={toc}
+  prev={{ href: '/mobile/get-started', label: 'Quick Start', eyebrow: 'Previous guide' }}
+  next={{ href: '/mobile/safe-areas-touch', label: 'Safe Areas & Touch', eyebrow: 'Next guide' }}
+>
+  <section class="doc-section" id="app-bar">
+    <h2>App bar</h2>
+    <p>
+      <code>NAppBar</code> is the bar at the top of a screen: a title, an optional back button, and a
+      few actions. Set <code>showBack</code> on screens that people open from another one, and
+      handle <code>back</code> to return.
+    </p>
+    <CodeBlock title="deployment.html" lang="html" code={appBarCode} />
+    <ul class="doc-list">
+      <li>Put controls before the title in <code>nAppBarStart</code> and after it in <code>nAppBarEnd</code>.</li>
+      <li>Content without a slot, such as tabs or a search field, goes below the row.</li>
+      <li>The title is a level 1 heading. Change <code>headingLevel</code> if the page already has one.</li>
+      <li>Add <code>sticky</code> if the bar is inside the container that scrolls.</li>
+    </ul>
+    <p><a class="doc-link" href="/components/app-bar">See every input of NAppBar</a></p>
+  </section>
+
+  <section class="doc-section" id="bottom-nav">
+    <h2>Bottom navigation</h2>
+    <p>
+      <code>NBottomNav</code> moves between the three to five main screens of the app. An item is a
+      button, or a link when it has an <code>href</code>.
+    </p>
+    <CodeBlock title="app.html" lang="html" code={bottomNavCode} />
+    <p>
+      A link loads the page again by default. To navigate with the Angular router, stop that in{' '}
+      <code>itemClick</code>:
+    </p>
+    <CodeBlock title="app.ts" lang="typescript" code={routerCode} />
+    <p>
+      If the whole page scrolls, add <code>fixed</code> to keep the bar at the bottom of the screen.
+      It does not cover the end of the content.
+    </p>
+    <p><a class="doc-link" href="/components/bottom-nav">See every input of NBottomNav</a></p>
+  </section>
+
+  <section class="doc-section" id="bottom-sheet">
+    <h2>Bottom sheet</h2>
+    <p>
+      <code>NBottomSheet</code> shows a short task over the current screen, close to the thumb. It is
+      as tall as its content, and longer content scrolls inside it.
+    </p>
+    <CodeBlock title="deployments.html" lang="html" code={sheetCode} />
+    <ul class="doc-list">
+      <li>People can close it with the close button, the backdrop, Escape, or by dragging the handle or the header down.</li>
+      <li>Keep the close button, or add your own: not everyone can drag.</li>
+      <li>Set <code>ariaLabel</code> when the sheet has no <code>header</code>.</li>
+      <li>Going back in the browser history also closes it, like every other overlay.</li>
+    </ul>
+    <p><a class="doc-link" href="/components/bottom-sheet">See every input of NBottomSheet</a></p>
+  </section>
+
+  <section class="doc-section" id="sheet-service">
+    <h2>Open a sheet from code</h2>
+    <p>
+      <code>NBottomSheetService</code> opens a component or a template and returns the result. The
+      component reads its data from <code>N_BOTTOM_SHEET_DATA</code>.
+    </p>
+    <CodeBlock title="region-list.ts" lang="typescript" code={sheetContentCode} />
+    <CodeBlock title="deployments.ts" lang="typescript" code={sheetServiceCode} />
+    <p>The result is <code>undefined</code> when the person closes the sheet without choosing.</p>
+  </section>
+
+  <section class="doc-section" id="choose-overlay">
+    <h2>Choose an overlay</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr><th scope="col">Use</th><th scope="col">For</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>NBottomSheet</code></td>
+            <td>Filters, a list of actions, or a short form.</td>
+          </tr>
+          <tr>
+            <td><code>NDrawerComponent</code></td>
+            <td>Secondary navigation that does not fit in the bottom bar.</td>
+          </tr>
+          <tr>
+            <td><code>NDialogComponent</code></td>
+            <td>A task that needs full attention.</td>
+          </tr>
+          <tr>
+            <td><code>NConfirmDialog</code></td>
+            <td>A question before an action that cannot be undone.</td>
+          </tr>
+          <tr>
+            <td><code>NToastComponent</code></td>
+            <td>A short message that needs no answer.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</DocPageLayout>

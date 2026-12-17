@@ -5,6 +5,7 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
+import { NeuralMobileService } from '@neural/angular-mobile';
 import {
   NButton,
   NInput,
@@ -14,7 +15,6 @@ import {
   NToastService,
   type NSelectOption,
 } from '@neural/angular-ui';
-import { NativeShell } from '../native/native-shell';
 
 @Component({
   selector: 'app-form-page',
@@ -60,7 +60,7 @@ import { NativeShell } from '../native/native-shell';
   `,
 })
 export class FormPage {
-  private readonly native = inject(NativeShell);
+  private readonly mobile = inject(NeuralMobileService);
   private readonly toast = inject(NToastService);
 
   protected readonly roles: readonly NSelectOption[] = [
@@ -84,7 +84,7 @@ export class FormPage {
   });
 
   protected save(): void {
-    this.native.tap();
+    this.mobile.haptic('success');
     this.toast.success(`Saved ${this.form.getRawValue().name}`, {
       position: 'top-center',
     });

@@ -125,11 +125,13 @@ export const appConfig = {
 };
 ```
 
-`provideNeuralTheme()` applies `data-n-theme` in the browser. You can also control the theme manually:
+`provideNeuralTheme()` ships with complete built-in **dark** and **light** palettes (`neural-theme.dark.css` and `neural-theme.light.css`, both included in `@neuralangular/angular-ui/styles`), plus `'system'` mode via `prefers-color-scheme`. It sets `data-n-theme` and `.n-theme-dark` / `.n-theme-light` on `documentElement` in the browser. You can also control the theme statically or scope a mixed region on any container:
 
 ```html
-<html data-n-theme="dark">
+<html data-n-theme="light">
   ...
+  <!-- Scoped dark container inside a light page -->
+  <section data-n-theme="dark">...</section>
 </html>
 ```
 

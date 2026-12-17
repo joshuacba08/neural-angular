@@ -4,6 +4,9 @@
     "paths": {
       "@neural/angular-ui": [
         "packages/ui/dist/types/neuralangular-angular-ui.d.ts"
+      ],
+      "@neural/angular-mobile": [
+        "packages/mobile/dist/types/neuralangular-angular-mobile.d.ts"
       ]
     }
   }

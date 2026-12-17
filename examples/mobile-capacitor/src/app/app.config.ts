@@ -3,12 +3,12 @@ import {
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
 import { provideRouter, withHashLocation } from '@angular/router';
+import { provideNeuralMobile } from '@neural/angular-mobile';
 import {
   provideNeuralIcons,
   provideNeuralOverlay,
   provideNeuralTheme,
 } from '@neural/angular-ui';
-import { provideNativeShell } from './native/native-shell';
 import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
@@ -19,6 +19,6 @@ export const appConfig: ApplicationConfig = {
     provideNeuralTheme({ defaultTheme: 'system', storage: true }),
     provideNeuralIcons(),
     provideNeuralOverlay(),
-    provideNativeShell(),
+    provideNeuralMobile(),
   ],
 };

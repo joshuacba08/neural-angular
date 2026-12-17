@@ -10,7 +10,14 @@ body {
 }
 
 [data-n-theme="light"] body {
-  background: var(--n-bg-canvas) !important;
+  background-color: var(--n-bg-canvas) !important;
+  background-image:
+    radial-gradient(120% 120% at 50% 0%, #ffffff 0%, #f4f5fa 58%, #eceff7 100%),
+    linear-gradient(rgba(15, 18, 36, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 18, 36, 0.03) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 32px 32px, 32px 32px !important;
+  background-position: center top, center top, center top !important;
+  background-attachment: fixed !important;
 }
 
 /* Ensure all MDX and Docs page wrappers are transparent to show the background */
@@ -541,7 +548,7 @@ body {
 .n-token-geometry-card {
   border: 1px solid var(--n-border-1);
   border-radius: var(--n-radius-xl);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.015));
+  background: linear-gradient(180deg, var(--n-surface-1), var(--n-surface-2));
   box-shadow: var(--n-elevation-2);
 }
 

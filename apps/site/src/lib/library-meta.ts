@@ -20,6 +20,8 @@ const uiPkg = readWorkspacePackage('../../packages/ui/package.json');
 const ssrPkg = readWorkspacePackage('../../packages/ssr/package.json');
 const adaptersPkg = readWorkspacePackage('../../packages/adapters/package.json');
 const flowPkg = readWorkspacePackage('../../packages/flow/package.json');
+const chartsPkg = readWorkspacePackage('../../packages/charts/package.json');
+const mobilePkg = readWorkspacePackage('../../packages/mobile/package.json');
 const mcpPkg = readWorkspacePackage('../../packages/mcp/package.json');
 
 const uiIndexContent = readFileSync(
@@ -45,6 +47,10 @@ const adaptersEntryPoints = Object.keys(adaptersPkg.exports ?? {}).filter(
 const adaptersBinCommands = Object.keys(adaptersPkg.bin ?? {});
 
 const flowEntryPoints = Object.keys(flowPkg.exports ?? {}).filter(
+  (entry) => entry !== './package.json',
+);
+
+const chartsEntryPoints = Object.keys(chartsPkg.exports ?? {}).filter(
   (entry) => entry !== './package.json',
 );
 
@@ -95,6 +101,21 @@ export const ecosystemMeta = {
     nodeRange: flowPkg.engines?.node ?? '>=20',
     entryPoints: flowEntryPoints,
     entryPointCount: flowEntryPoints.length,
+  },
+  charts: {
+    name: chartsPkg.name,
+    version: chartsPkg.version,
+    description:
+      chartsPkg.description ??
+      'Unified Angular charting system powered by Apache ECharts 6 with dual SVG/Canvas rendering.',
+    angularRange: chartsPkg.peerDependencies?.['@angular/core'] ?? '^21.0.0 || ^22.0.0',
+    nodeRange: chartsPkg.engines?.node ?? '>=20',
+    entryPoints: chartsEntryPoints,
+    entryPointCount: chartsEntryPoints.length,
+  },
+  mobile: {
+    name: mobilePkg.name,
+    version: mobilePkg.version,
   },
   mcp: {
     name: mcpPkg.name,

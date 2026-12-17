@@ -4,14 +4,17 @@ import {
   type ConnectedPosition,
 } from '@angular/cdk/overlay';
 import {
+  afterNextRender,
   afterRenderEffect,
   APP_ID,
   booleanAttribute,
   Component,
   computed,
+  ElementRef,
   forwardRef,
   inject,
   InjectionToken,
+  Injector,
   input,
   output,
   signal,
@@ -25,6 +28,7 @@ import {
   OptionTypeahead,
   type OptionTypeaheadEvent,
 } from '../forms/option-typeahead.js';
+import { groupOptions, matchesQuery } from '../forms/option-groups.js';
 import { NIcon } from '../icon/icon.component.js';
 import type { NSelectOption, NSelectSize } from './select.types.js';
 
@@ -70,6 +74,7 @@ const SELECT_IDS = new InjectionToken('Neural select IDs', {
       [class.n-select-field--open]="open()"
       [class.n-select-field--invalid]="!!error()"
       [class.n-select-field--disabled]="isDisabled()"
+      [class.n-select-field--clearable]="canClear()"
     >
       @if (label()) {
         <label class="n-select-field__label" [id]="labelId" [for]="triggerId"
@@ -92,10 +97,12 @@ const SELECT_IDS = new InjectionToken('Neural select IDs', {
           [id]="triggerId"
           role="combobox"
           [disabled]="isDisabled()"
-          [attr.aria-controls]="open() ? listboxId : null"
+          [attr.aria-controls]="
+            open() ? (filter() ? panelId : listboxId) : null
+          "
           [attr.aria-describedby]="descriptionId()"
           [attr.aria-expanded]="open()"
-          [attr.aria-haspopup]="'listbox'"
+          [attr.aria-haspopup]="filter() ? 'dialog' : 'listbox'"
           [attr.aria-invalid]="error() ? 'true' : null"
           [attr.aria-labelledby]="label() ? labelId : null"
           [attr.aria-label]="
@@ -103,11 +110,13 @@ const SELECT_IDS = new InjectionToken('Neural select IDs', {
           "
           [attr.aria-required]="required() ? 'true' : null"
           [attr.aria-activedescendant]="
-            open() && activeIndex() >= 0 ? optionId(activeIndex()) : null
+            open() && !filter() && activeIndex() >= 0
+              ? optionId(activeIndex())
+              : null
           "
           (click)="toggleOpen(trigger)"
           (keydown)="handleTriggerKeydown($event, trigger)"
-          (blur)="handleBlur()"
+          (blur)="handleBlur($event)"
         >
           <span
             class="n-select-field__value"
@@ -122,6 +131,17 @@ const SELECT_IDS = new InjectionToken('Neural select IDs', {
             aria-hidden="true"
           />
         </button>
+        @if (canClear()) {
+          <button
+            type="button"
+            class="n-select-field__clear"
+            [attr.aria-label]="t.clearSelection"
+            (click)="clear()"
+            (blur)="handleBlur($event)"
+          >
+            <n-icon name="x" size="xs" aria-hidden="true" />
+          </button>
+        }
       </div>
 
       <ng-template
@@ -135,38 +155,102 @@ const SELECT_IDS = new InjectionToken('Neural select IDs', {
         (detach)="close()"
       >
         <div
+          #panel
           class="n-select-field__panel"
-          [id]="listboxId"
-          role="listbox"
-          [attr.aria-labelledby]="label() ? labelId : null"
-          [attr.aria-label]="label() ? null : placeholder() || t.options"
+          [class.n-select-field__panel--filter]="filter()"
+          [id]="panelId"
+          [attr.role]="filter() ? 'dialog' : null"
+          [attr.aria-label]="
+            filter() ? label() || placeholder() || t.options : null
+          "
           [style.width.px]="panelWidth()"
+          (mousedown)="keepFocus($event)"
         >
-          @for (
-            option of resolvedOptions();
-            track option.value;
-            let index = $index
-          ) {
-            <button
-              type="button"
-              tabindex="-1"
-              class="n-select-field__option"
-              [id]="optionId(index)"
-              role="option"
-              [disabled]="option.disabled"
-              [class.n-select-field__option--active]="activeIndex() === index"
-              [class.n-select-field__option--selected]="isSelected(option)"
-              [class.n-select-field__option--placeholder]="option.placeholder"
-              [attr.aria-selected]="isSelected(option)"
-              (mousedown)="$event.preventDefault()"
-              (click)="selectOption(option)"
-              (pointermove)="setActiveIndex(index)"
-            >
-              <span>{{ option.label }}</span>
-              @if (isSelected(option) && !option.placeholder) {
-                <n-icon name="check" size="xs" aria-hidden="true" />
+          @if (filter()) {
+            <div class="n-select-field__search">
+              <n-icon
+                class="n-select-field__search-icon"
+                name="search"
+                size="xs"
+                aria-hidden="true"
+              />
+              <input
+                #filterInput
+                type="text"
+                role="combobox"
+                class="n-select-field__search-input"
+                autocomplete="off"
+                aria-autocomplete="list"
+                aria-expanded="true"
+                [value]="query()"
+                [placeholder]="filterPlaceholder()"
+                [attr.aria-label]="t.filterItems"
+                [attr.aria-controls]="listboxId"
+                [attr.aria-activedescendant]="
+                  activeIndex() >= 0 ? optionId(activeIndex()) : null
+                "
+                (input)="setQuery(filterInput.value)"
+                (keydown)="handleFilterKeydown($event, trigger)"
+                (blur)="handleBlur($event)"
+              />
+            </div>
+          }
+          <div
+            class="n-select-field__list"
+            [id]="listboxId"
+            role="listbox"
+            [attr.aria-labelledby]="label() ? labelId : null"
+            [attr.aria-label]="label() ? null : placeholder() || t.options"
+          >
+            @for (group of visibleGroups(); track group.label) {
+              @let headingId = listboxId + '-group-' + $index;
+              <div
+                class="n-select-field__group"
+                [attr.role]="group.label ? 'group' : 'presentation'"
+                [attr.aria-labelledby]="group.label ? headingId : null"
+              >
+                @if (group.label) {
+                  <div class="n-select-field__group-label" [id]="headingId">
+                    {{ group.label }}
+                  </div>
+                }
+                @for (item of group.options; track item.option.value) {
+                  @let option = item.option;
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="n-select-field__option"
+                    [id]="optionId(item.index)"
+                    role="option"
+                    [disabled]="option.disabled"
+                    [class.n-select-field__option--active]="
+                      activeIndex() === item.index
+                    "
+                    [class.n-select-field__option--selected]="
+                      isSelected(option)
+                    "
+                    [class.n-select-field__option--placeholder]="
+                      option.placeholder
+                    "
+                    [attr.aria-selected]="isSelected(option)"
+                    (click)="selectOption(option)"
+                    (pointermove)="setActiveIndex(item.index)"
+                  >
+                    <span>{{ option.label }}</span>
+                    @if (isSelected(option) && !option.placeholder) {
+                      <n-icon name="check" size="xs" aria-hidden="true" />
+                    }
+                  </button>
+                }
+              </div>
+            }
+          </div>
+          @if (filter()) {
+            <div class="n-select-field__status" role="status">
+              @if (!visibleOptions().length) {
+                <p class="n-select-field__empty">{{ t.noMatchingItems }}</p>
               }
-            </button>
+            </div>
           }
         </div>
       </ng-template>
@@ -285,12 +369,36 @@ const SELECT_IDS = new InjectionToken('Neural select IDs', {
         transform: rotate(180deg);
       }
 
-      .n-select-field__panel {
+      .n-select-field--clearable .n-select-field__value {
+        padding-inline-end: max(28px, var(--n-touch-target, 0px));
+      }
+
+      .n-select-field__clear {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: 40px;
         display: grid;
-        gap: 4px;
+        place-items: center;
+        width: max(28px, var(--n-touch-target, 0px));
+        padding: 0;
+        border: 0;
+        border-radius: var(--n-radius-sm);
+        background: transparent;
+        color: var(--n-text-2);
+        cursor: pointer;
+      }
+
+      .n-select-field__clear:focus-visible {
+        outline: 2px solid var(--n-color-primary);
+        outline-offset: -2px;
+      }
+
+      .n-select-field__panel {
+        display: flex;
+        flex-direction: column;
+        box-sizing: border-box;
         max-height: min(280px, 40dvh);
-        overflow: auto;
-        padding: 6px;
+        overflow: hidden;
         border: 1px solid transparent;
         border-radius: var(--n-radius-lg);
         background:
@@ -298,6 +406,77 @@ const SELECT_IDS = new InjectionToken('Neural select IDs', {
           var(--n-gradient-border-subtle) border-box;
         box-shadow: var(--n-elevation-4), var(--n-glow-primary-xs);
         backdrop-filter: blur(18px);
+      }
+
+      .n-select-field__panel--filter {
+        max-height: min(340px, 50dvh);
+      }
+
+      .n-select-field__search {
+        position: relative;
+        flex: none;
+        padding: 8px;
+        border-bottom: 1px solid var(--n-border-0);
+      }
+
+      .n-select-field__search-icon {
+        position: absolute;
+        inset-inline-start: 18px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--n-text-2);
+        pointer-events: none;
+      }
+
+      .n-select-field__search-input {
+        box-sizing: border-box;
+        width: 100%;
+        min-height: max(34px, var(--n-touch-target, 0px));
+        padding: 0 10px;
+        padding-inline-start: 30px;
+        border: 1px solid var(--n-field-border);
+        border-radius: var(--n-radius-sm);
+        background: var(--n-field-bg);
+        color: var(--n-text-1);
+        font: inherit;
+        font-size: var(--n-font-size-13);
+        outline: none;
+      }
+
+      .n-select-field__search-input::placeholder {
+        color: var(--n-text-2);
+      }
+
+      .n-select-field__search-input:focus {
+        border-color: var(--n-field-border-focus);
+      }
+
+      .n-select-field__list {
+        display: grid;
+        gap: 4px;
+        min-height: 0;
+        overflow: auto;
+        padding: 6px;
+      }
+
+      .n-select-field__group {
+        display: grid;
+        gap: 4px;
+      }
+
+      .n-select-field__group-label {
+        padding: 8px 10px 2px;
+        color: var(--n-text-2);
+        font-size: var(--n-font-size-12);
+        font-weight: var(--n-font-weight-semibold);
+      }
+
+      .n-select-field__empty {
+        margin: 0;
+        padding: 6px 16px 18px;
+        color: var(--n-text-2);
+        font-size: var(--n-font-size-13);
+        text-align: center;
       }
 
       .n-select-field__option {
@@ -395,6 +574,7 @@ export class NSelect implements ControlValueAccessor {
   readonly triggerId = `${this.selectId}-trigger`;
   readonly labelId = `${this.selectId}-label`;
   readonly listboxId = `${this.selectId}-listbox`;
+  protected readonly panelId = `${this.selectId}-panel`;
   readonly messageId = `${this.selectId}-message`;
   readonly overlayPositions: ConnectedPosition[] = [
     {
@@ -423,7 +603,7 @@ export class NSelect implements ControlValueAccessor {
   readonly placeholder = input<string | undefined>(undefined);
   /** Value of the selected option. */
   readonly value = input('');
-  /** Selectable label/value entries. */
+  /** Selectable label/value entries. `group` puts them under a heading. */
   readonly options = input<readonly NSelectOption[]>([]);
   /** Height of the field. */
   readonly size = input<NSelectSize>('md');
@@ -431,10 +611,24 @@ export class NSelect implements ControlValueAccessor {
   readonly disabled = input(false, { transform: booleanAttribute });
   /** Marks the field as required. */
   readonly required = input(false, { transform: booleanAttribute });
+  /** Shows a search box above the options. */
+  readonly filter = input(false, { transform: booleanAttribute });
+  /** Placeholder text of the search box. */
+  readonly filterPlaceholder = input(this.t.filterItemsPlaceholder);
+  /** Shows a button that empties the field. Never shown in required fields. */
+  readonly clearable = input(false, { transform: booleanAttribute });
   /** Emitted with the new value when the user changes it. */
   readonly valueChange = output<string>();
 
   private readonly overlay = viewChild(CdkConnectedOverlay);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly trigger =
+    viewChild<ElementRef<HTMLButtonElement>>('trigger');
+  private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
+  private readonly filterInput =
+    viewChild<ElementRef<HTMLInputElement>>('filterInput');
+  protected readonly query = signal('');
   private readonly typeahead = new OptionTypeahead();
   private readonly activeOptionState = signal<
     NResolvedSelectOption | undefined
@@ -463,7 +657,7 @@ export class NSelect implements ControlValueAccessor {
   readonly activeIndex = computed(() => {
     const active = this.activeOptionState();
     const index = active
-      ? this.resolvedOptions().findIndex(
+      ? this.visibleOptions().findIndex(
           (option) =>
             !option.disabled &&
             option.value === active.value &&
@@ -488,6 +682,28 @@ export class NSelect implements ControlValueAccessor {
 
     return items;
   });
+  protected readonly visibleGroups = computed(() => {
+    const query = this.filter() ? this.query().trim() : '';
+    return groupOptions(
+      this.resolvedOptions(),
+      (option) => option.group,
+      (option) =>
+        !query || (!option.placeholder && matchesQuery(option.label, query)),
+    );
+  });
+  /** Options in the order in which the list shows them. */
+  protected readonly visibleOptions = computed(() =>
+    this.visibleGroups().flatMap((group) =>
+      group.options.map(({ option }) => option),
+    ),
+  );
+  protected readonly canClear = computed(
+    () =>
+      this.clearable() &&
+      !this.required() &&
+      !this.isDisabled() &&
+      !!this.currentValue(),
+  );
   readonly selectedIndex = computed(() =>
     this.resolvedOptions().findIndex((option) => this.isSelected(option)),
   );
@@ -507,7 +723,8 @@ export class NSelect implements ControlValueAccessor {
       return this.placeholder()!;
     }
 
-    return this.formValue() === undefined
+    // The first option would look selected after clearing the field.
+    return this.formValue() === undefined && !this.clearable()
       ? (this.options()[0]?.label ?? '')
       : '';
   });
@@ -553,7 +770,7 @@ export class NSelect implements ControlValueAccessor {
   }
 
   setActiveIndex(index: number): void {
-    const option = this.resolvedOptions()[index];
+    const option = this.visibleOptions()[index];
     if (option && !option.disabled) {
       this.activeOptionState.set(option);
     }
@@ -574,14 +791,46 @@ export class NSelect implements ControlValueAccessor {
   }
 
   close(): void {
+    const filterInput = this.filterInput()?.nativeElement;
+    if (
+      filterInput &&
+      filterInput === filterInput.ownerDocument.activeElement
+    ) {
+      // Before the panel goes away, so the focus never leaves the field.
+      this.trigger()?.nativeElement.focus({ preventScroll: true });
+    }
     this.openState.set(false);
+    this.query.set('');
     this.activeOptionState.set(undefined);
     this.typeahead.reset();
   }
 
-  protected handleBlur(): void {
+  protected handleBlur(event: FocusEvent): void {
+    const target = event.relatedTarget as Node | null;
+    if (target && this.panel()?.nativeElement.contains(target)) {
+      return;
+    }
     this.close();
-    this.onTouched();
+    if (!target || !this.host.nativeElement.contains(target)) {
+      this.onTouched();
+    }
+  }
+
+  /** Keeps the focus in the field while the user clicks in the panel. */
+  protected keepFocus(event: MouseEvent): void {
+    if (event.target !== this.filterInput()?.nativeElement) {
+      event.preventDefault();
+    }
+  }
+
+  protected setQuery(query: string): void {
+    this.query.set(query);
+    this.activeOptionState.set(undefined);
+  }
+
+  protected clear(): void {
+    this.trigger()?.nativeElement.focus();
+    this.commit('');
   }
 
   selectOption(option: NResolvedSelectOption): void {
@@ -589,12 +838,28 @@ export class NSelect implements ControlValueAccessor {
       return;
     }
 
-    if (this.formValue() !== undefined) {
-      this.formValue.set(option.value);
-      this.onChange(option.value);
-    }
-    this.valueChange.emit(option.value);
+    this.commit(option.value);
     this.close();
+  }
+
+  private commit(value: string): void {
+    if (this.formValue() !== undefined) {
+      this.formValue.set(value);
+      this.onChange(value);
+    }
+    this.valueChange.emit(value);
+  }
+
+  protected handleFilterKeydown(
+    event: KeyboardEvent,
+    trigger: NSelectTriggerLike,
+  ): void {
+    // The other keys edit the text of the search box.
+    if (
+      ['ArrowDown', 'ArrowUp', 'Enter', 'Escape', 'Tab'].includes(event.key)
+    ) {
+      this.handleTriggerKeydown(event, trigger);
+    }
   }
 
   handleTriggerKeydown(
@@ -667,14 +932,22 @@ export class NSelect implements ControlValueAccessor {
     }
     this.syncPanelWidth(trigger);
     this.activeOptionState.set(
-      this.resolvedOptions()[preferredIndex ?? this.initialActiveIndex()],
+      this.visibleOptions()[preferredIndex ?? this.initialActiveIndex()],
     );
     this.openState.set(true);
+    if (this.filter()) {
+      afterNextRender(
+        () => this.filterInput()?.nativeElement.focus({ preventScroll: true }),
+        { injector: this.injector },
+      );
+    }
   }
 
   private initialActiveIndex(): number {
-    const index = this.selectedIndex();
-    const selected = this.resolvedOptions()[index];
+    const index = this.query().trim()
+      ? -1
+      : this.visibleOptions().findIndex((option) => this.isSelected(option));
+    const selected = this.visibleOptions()[index];
     return selected && !selected.disabled ? index : this.firstEnabledIndex();
   }
 
@@ -682,9 +955,13 @@ export class NSelect implements ControlValueAccessor {
     event: NSelectKeyboardEventLike,
     trigger: NSelectTriggerLike,
   ): void {
+    if (this.filter()) {
+      this.startFilter(event, trigger);
+      return;
+    }
     const index = this.typeahead.find(
       event,
-      this.resolvedOptions(),
+      this.visibleOptions(),
       this.open() ? this.activeIndex() : -1,
       (option) => option.label,
       (option) => !!option.disabled,
@@ -700,13 +977,35 @@ export class NSelect implements ControlValueAccessor {
     }
   }
 
+  /** Moves what the user types on the field to the search box. */
+  private startFilter(
+    event: NSelectKeyboardEventLike,
+    trigger: NSelectTriggerLike,
+  ): void {
+    if (
+      event.key?.length !== 1 ||
+      event.ctrlKey ||
+      event.altKey ||
+      event.metaKey
+    ) {
+      return;
+    }
+    event.preventDefault?.();
+    // Keys typed before the search box gets the focus also arrive here.
+    const query = this.query() + event.key;
+    if (!this.open()) {
+      this.openMenu(trigger);
+    }
+    this.setQuery(query);
+  }
+
   private selectActiveOption(): void {
     const index = this.activeIndex();
     if (index < 0) {
       return;
     }
 
-    const option = this.resolvedOptions()[index];
+    const option = this.visibleOptions()[index];
     if (!option || option.disabled) {
       return;
     }
@@ -715,7 +1014,7 @@ export class NSelect implements ControlValueAccessor {
   }
 
   private moveActive(step: 1 | -1): void {
-    const options = this.resolvedOptions();
+    const options = this.visibleOptions();
     if (!options.length) {
       return;
     }
@@ -736,11 +1035,11 @@ export class NSelect implements ControlValueAccessor {
   }
 
   private firstEnabledIndex(): number {
-    return this.resolvedOptions().findIndex((option) => !option.disabled);
+    return this.visibleOptions().findIndex((option) => !option.disabled);
   }
 
   private lastEnabledIndex(): number {
-    const options = this.resolvedOptions();
+    const options = this.visibleOptions();
 
     for (let index = options.length - 1; index >= 0; index -= 1) {
       if (!options[index]?.disabled) {
@@ -766,13 +1065,18 @@ export class NSelect implements ControlValueAccessor {
     const index = this.activeIndex();
     const panel =
       this.overlay()?.overlayRef?.overlayElement.querySelector<HTMLElement>(
-        '.n-select-field__panel',
+        '.n-select-field__list',
       );
-    const option = panel?.children.item(index);
+    const option = panel?.querySelector(`[id="${this.optionId(index)}"]`);
     if (!panel || !option) {
       return;
     }
 
+    if (index === 0) {
+      // Also shows the heading of the first group.
+      panel.scrollTop = 0;
+      return;
+    }
     const panelTop = panel.getBoundingClientRect().top + panel.clientTop;
     const panelBottom = panelTop + panel.clientHeight;
     const bounds = option.getBoundingClientRect();

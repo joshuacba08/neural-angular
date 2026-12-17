@@ -1,0 +1,113 @@
+---
+import DocPageLayout, { type TocItem } from '../../components/DocPageLayout.astro';
+import PhoneScreens from '../../components/PhoneScreens.astro';
+import { mobileFlatItems } from '../../data/mobile';
+import { siteConfig } from '../../data/site';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'how-it-works', label: 'How it works' },
+  { id: 'guides', label: 'Guides' },
+  { id: 'status', label: 'What is ready' },
+  { id: 'example', label: 'Example app' },
+];
+
+const exampleUrl = `${siteConfig.githubUrl}/tree/develop/examples/mobile-capacitor`;
+---
+
+<DocPageLayout
+  title="Neural Mobile — Mobile Apps with Angular | Neural Angular"
+  description="Build mobile web and Android apps with Angular, the Neural Angular UI package, and Capacitor."
+  pathname="/mobile"
+  sourcePath="mobile/index.astro"
+  sidebar="mobile"
+  sectionLabel="Neural Mobile"
+  eyebrow="Overview"
+  headline="Build mobile apps with the Angular you know"
+  lede="Use the same components on the web and on a phone. Neural Angular adds the bars, sheets, safe areas, and touch sizes that a mobile app needs, and Capacitor packages it for Android."
+  packageName={ecosystemMeta.ui.name}
+  packageVersion={ecosystemMeta.ui.version}
+  installCommand={`pnpm add ${ecosystemMeta.ui.name}`}
+  tip="The screens only need @neuralangular/angular-ui. Add @neuralangular/angular-mobile when you turn the app into an Android app."
+  toc={toc}
+  next={{ href: '/mobile/get-started', label: 'Quick Start', eyebrow: 'Next guide' }}
+>
+  <div slot="hero-visual">
+    <PhoneScreens />
+  </div>
+
+  <section class="doc-section" id="how-it-works">
+    <h2>How it works</h2>
+    <p>
+      You write one Angular app. In a browser it is a mobile website. Inside Capacitor it is an app
+      that people install, and it can call the features of the device.
+    </p>
+    <ul class="doc-list">
+      <li><strong>Mobile web</strong>: you only need the UI package. Start here, also when you plan to publish an app.</li>
+      <li><strong>Android app</strong>: Capacitor shows the same build in a WebView, and <code>{ecosystemMeta.mobile.name}</code> connects it to the back button, system bars, keyboard, and haptics.</li>
+    </ul>
+    <p>
+      The screens are HTML and CSS in both cases. Neural Angular does not draw native Android or iOS
+      controls.
+    </p>
+  </section>
+
+  <section class="doc-section" id="guides">
+    <h2>Guides</h2>
+    <div class="fnd-grid">
+      {mobileFlatItems.slice(1).map((item) => (
+        <a class="fnd-card" href={item.href}>
+          <div class="fnd-card-head">
+            <span class="fnd-card-icon">
+              <i data-lucide={item.icon} style="width:17px;height:17px;"></i>
+            </span>
+          </div>
+          <h3>{item.label}</h3>
+          <p>{item.description}</p>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section class="doc-section" id="status">
+    <h2>What is ready</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr><th scope="col">Part</th><th scope="col">Status</th><th scope="col">Details</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Safe areas and touch sizes</td>
+            <td>Ready</td>
+            <td>Work in every app that uses the UI styles.</td>
+          </tr>
+          <tr>
+            <td><code>NAppBar</code>, <code>NBottomNav</code>, <code>NBottomSheet</code></td>
+            <td>Experimental</td>
+            <td>Their API can still change between minor versions.</td>
+          </tr>
+          <tr>
+            <td>Android with Capacitor 9</td>
+            <td>Experimental</td>
+            <td>Tested on an emulator with Android 16. Not yet tested on a physical phone.</td>
+          </tr>
+          <tr>
+            <td>iOS with Capacitor</td>
+            <td>Not tested</td>
+            <td>The components use standard web features, but we have not built an iOS app with them.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="example">
+    <h2>Example app</h2>
+    <p>
+      The screens above come from an app in the repository, with a dashboard, a chat, and a form. It
+      runs in a browser and on Android. Read{' '}
+      <a class="doc-link" href={exampleUrl} target="_blank" rel="noreferrer">its source on GitHub</a>.
+    </p>
+  </section>
+</DocPageLayout>

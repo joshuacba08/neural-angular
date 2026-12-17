@@ -95,6 +95,9 @@
       "@neural/angular-flow": ["packages/flow/src/index.ts"],
       "@neural/angular-flow/core": ["packages/flow/core/index.ts"],
       "@neuralangular/angular-flow/core": ["packages/flow/core/index.ts"],
+      "@neural/angular-mobile": ["packages/mobile/src/index.ts"],
+      "@neural/angular-charts": ["packages/charts/src/index.ts"],
+      "@neuralangular/angular-charts": ["packages/charts/src/index.ts"],
       "@neural/angular-ui/command-palette": [
         "packages/ui/src/command-palette/index.ts"
       ],

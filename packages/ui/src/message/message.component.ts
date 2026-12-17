@@ -135,9 +135,9 @@ import type {
       }
 
       .n-message--contrast {
-        --n-msg-fg: #0b0c12;
-        --n-msg-bg: #f4f5f8;
-        --n-msg-border: #e2e5ef;
+        --n-msg-fg: var(--n-contrast-fg, #0b0c12);
+        --n-msg-bg: var(--n-contrast-bg, #f4f5f8);
+        --n-msg-border: var(--n-contrast-border, #e2e5ef);
       }
 
       /* Variants */

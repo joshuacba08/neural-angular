@@ -7,8 +7,8 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { NeuralMobileService } from '@neural/angular-mobile';
 import { type NAIMessage, NChat, NPromptInput } from '@neural/angular-ui';
-import { NativeShell } from '../native/native-shell';
 
 @Component({
   selector: 'app-chat-page',
@@ -53,7 +53,7 @@ import { NativeShell } from '../native/native-shell';
   `,
 })
 export class ChatPage {
-  private readonly native = inject(NativeShell);
+  private readonly mobile = inject(NeuralMobileService);
   private readonly log = viewChild.required<ElementRef<HTMLElement>>('log');
   private replyTimer?: ReturnType<typeof setTimeout>;
   private nextId = 1;
@@ -75,14 +75,14 @@ export class ChatPage {
       this.messages();
       this.loading();
       // The log shrinks when the keyboard opens: keep the last message visible.
-      this.native.keyboardOpen();
+      this.mobile.keyboardOpen();
       const element = this.log().nativeElement;
       element.scrollTop = element.scrollHeight;
     });
   }
 
   protected send(content: string): void {
-    this.native.tap();
+    this.mobile.haptic();
     this.append({ role: 'user', content });
     this.draft.set('');
     this.loading.set(true);

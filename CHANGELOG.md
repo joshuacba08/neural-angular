@@ -26,6 +26,7 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - **Angular UI:** `NTable` supports virtual scrolling with `virtualScroll`, `scrollHeight`, and `virtualRowHeight`, and has an `ariaLabel` input. Rows need a fixed height, and expandable tables are not supported.
 - **Angular UI:** `NTable`, `NTableColumn`, and `NTemplate` accept the row type, so formatters and cell templates can be type-checked.
 - **Angular UI:** Added `firstDayOfWeek` to `NDatePicker`.
+- **Angular UI:** `NSelect` and `NMultiSelect` have an optional search box (`filter`), option groups, and a clear button (`clearable`). Groups come from the `group` of each `NSelectOption`, or from the `groupField` of `NMultiSelect`.
 - **Angular UI:** `NDatePicker` can be a field that opens the calendar, with `display="popup"`, `placeholder`, and `clearable`. `min`, `max`, and `disabledDates` limit the days that the user can select.
 - **Angular UI:** Form controls share the same `label`, `hint`, `error`, `required`, and `disabled` inputs. 14 controls gained `error` and `hint`, and `NAutoComplete`, `NColorPicker`, `NDatePicker`, `NKnob`, `NListbox`, `NMultiSelect`, `NSelectButton`, and `NToggleButton` gained `disabled`. `NSlider` and `NKnob` have no `required` input, and `NToggleButton` only has `disabled`.
 - **Angular UI:** Added a visible `label` to `NSwitch`, `NRating`, `NInputOtp`, `NSelectButton`, `NFileUpload`, and `NColorPicker`.
@@ -33,6 +34,7 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - **Angular UI:** Added safe area support for phones with a notch or system bars. Dialogs, drawers, toasts, the gallery lightbox, and `NScrollTop` stay clear of them, and `--n-safe-top`, `--n-safe-right`, `--n-safe-bottom`, and `--n-safe-left` are available for app layouts.
 - **Angular UI:** Added an optional touch density. The class `n-density-touch` on `html`, or the `--n-touch-target` token, raises small controls to 44 pixels. Without it, controls keep their size.
 - **Angular UI:** Added `NAppBar`, `NBottomNav`, and `NBottomSheet` for mobile screens. They leave room for notches and system bars. `NBottomSheet` can be dragged down to close it, and `NBottomSheetService` opens one from code. These three components are experimental.
+- **Angular Mobile 0.1.0** adds `@neuralangular/angular-mobile`, which connects an app to the phone with Capacitor. The Android back button closes open overlays and lists before it leaves the screen, the system bars follow the theme, and `NeuralMobileService` provides keyboard state and haptics. In a browser it does nothing.
 - **MCP:** Added `@neuralangular/mcp`, a server that gives AI agents the API of the Neural Angular packages installed in a project. It can search components, describe their API, give complete recipes, and check templates and Flow graphs.
 
 ### Improved
@@ -68,6 +70,7 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 
 ### Changed
 
+- **Angular UI:** `NMultiSelect` takes its type from `options` instead of using `any`. `field` must be a property of the options, and a build can report type errors that were hidden before.
 - **Angular UI:** `NRating` exposes its stars as a group of toggle buttons instead of a slider that could not receive focus. Tests that look for the `slider` role need the `group` role.
 - **Angular UI:** `NVoiceOrb` shows its states in English by default, like the other components. They were in Spanish.
 - **Angular UI:** `NPopoverComponent` moves focus into its content when it opens and returns it to the trigger when it closes.

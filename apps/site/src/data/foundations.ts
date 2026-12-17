@@ -59,7 +59,7 @@ export const foundationsNavGroups: FoundationNavGroup[] = [
         label: 'Theme & Dark/Light',
         href: '/foundations/theme',
         icon: 'contrast',
-        description: 'NeuralThemeService, provideNeuralTheme(), data-n-theme attribute, and custom light/brand overrides.',
+        description: 'Built-in dark and light palettes, NeuralThemeService, provideNeuralTheme(), system mode, and scoped theme containers.',
         keywords: 'theme dark light system provideNeuralTheme NeuralThemeService data-n-theme override',
       },
     ],

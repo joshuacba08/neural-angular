@@ -70,6 +70,12 @@
   --n-text-3: rgb(var(--n-ink) / 0.5);
   --n-text-4: rgb(var(--n-ink) / 0.16);
 
+  /* High-contrast inverted surfaces (light on dark theme, dark on light theme) */
+  --n-contrast-bg: #f4f5f8;
+  --n-contrast-fg: #0b0c12;
+  --n-contrast-fg-muted: #3f4556;
+  --n-contrast-border: #e2e5ef;
+
   /* Border */
   --n-border-0: rgb(var(--n-ink) / 0.04);
   --n-border-1: rgb(var(--n-ink) / 0.07);

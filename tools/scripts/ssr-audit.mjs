@@ -7,6 +7,7 @@ const auditRoots = [
   'packages/ssr/src',
   'packages/flow/src',
   'packages/flow/core',
+  'packages/mobile/src',
   'examples/angular-ssr/src',
 ];
 const browserPatterns = [

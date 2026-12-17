@@ -7,6 +7,7 @@ The current focus is the UI system and the first SSR helper layer:
 - `@neuralangular/angular-ui`: standalone Angular components, design tokens, themes, layout primitives, overlays, data display, media helpers, and AI-oriented UI primitives.
 - `@neuralangular/angular-ssr`: typed helpers for Angular server rendering, hydration, route rules, cache headers, request context, and SSR testing.
 - `@neuralangular/angular-adapters`: provider-specific production output; the first `/vercel` entry emits Build Output API v3 for Node.js 22 Functions.
+- `@neuralangular/angular-mobile`: connects an app to the phone with Capacitor: back button, system bars, keyboard, and haptics.
 - `@neuralangular/mcp`: MCP server that gives AI agents the exact API of the packages installed in a project.
 - `apps/playground`: local Angular playground for validating UI components.
 - `apps/site`: Astro marketing and documentation site.
@@ -36,6 +37,7 @@ neural-angular/
 │  ├─ ui/                # @neuralangular/angular-ui
 │  ├─ ssr/               # @neuralangular/angular-ssr
 │  ├─ adapters/          # @neuralangular/angular-adapters
+│  ├─ mobile/            # @neuralangular/angular-mobile
 │  └─ mcp/               # @neuralangular/mcp
 ├─ docs/
 │  ├─ architecture/      # RFCs, public API notes, compatibility docs
@@ -56,6 +58,7 @@ The workspace project names use internal aliases such as `@neural/angular-ui` an
 The package graph is intentionally conservative:
 
 - `packages/ui` must not depend on `packages/ssr` or future meta-framework packages.
+- `packages/mobile` may depend on UI and Capacitor. UI must not depend on them.
 - `packages/ssr` may depend on Angular SSR primitives, but not on UI or future meta-framework packages.
 - Future CLI, schematics, adapters, and meta packages may orchestrate UI and SSR, but they should not be required by either package.
 
@@ -198,6 +201,7 @@ Useful entry points:
 - [docs/ui/README.md](docs/ui/README.md): UI documentation workflow.
 - [packages/ui/README.md](packages/ui/README.md): UI package usage.
 - [packages/ssr/README.md](packages/ssr/README.md): SSR package usage.
+- [packages/mobile/README.md](packages/mobile/README.md): Mobile package usage.
 
 ## Roadmap
 

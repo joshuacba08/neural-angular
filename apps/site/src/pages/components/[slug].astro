@@ -185,7 +185,8 @@ const tocByTabPayload = JSON.stringify({
               <h2>Live Angular preview</h2>
               <p>
                 Interactive <code>{comp.symbol}</code> rendered directly from the live Angular 22
-                Storybook build. Switch variants below to test real states and interactions.
+                Storybook build. Switch variants or toggle Dark / Light theme below to test real
+                states and interactions.
               </p>
               <LiveStoryEmbed
                 componentName={comp.name}
@@ -818,6 +819,7 @@ const tocByTabPayload = JSON.stringify({
     /* ── Structured Use-Case Scenario Cards ── */
     .m3c-uc-stack {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: 16px;
       margin-top: 8px;
     }
@@ -828,6 +830,7 @@ const tocByTabPayload = JSON.stringify({
       border: 1px solid var(--ed-border);
       background: var(--ed-surface-1);
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: 12px;
     }
 

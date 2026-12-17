@@ -88,7 +88,8 @@ Per-component package subpath imports are not part of the published export map i
 | Split view        | `NSplitView`                                  | MVP         | Horizontal and multi-pane layout primitive.                                   |
 | Accordion         | `NAccordion`, `NAccordionTab`                 | MVP         | Collapsible content sections.                                                 |
 | Stepper           | `NStepper`, `NStep`                           | MVP         | Sequential workflow display.                                                  |
-| Bottom navigation | none                                          | Not shipped | Candidate for mobile or PWA shells.                                           |
+| App bar           | `NAppBar`                                     | MVP         | Top bar of a mobile screen.                                                   |
+| Bottom navigation | `NBottomNav`, `NBottomNavItem`                | MVP         | Main navigation of a mobile app.                                              |
 | Inspector panel   | none                                          | Not shipped | Candidate for creative-tool layouts.                                          |
 
 ## Feedback And Overlays
@@ -102,6 +103,7 @@ Per-component package subpath imports are not part of the published export map i
 | Toast           | `NToastService`, `NToastComponent`, `NToastRef`                  | Shipped | CDK overlay toast service with semantic variants. |
 | Dialog          | `NDialogService`, `NDialogComponent`, `NDialogRef`               | Shipped | CDK overlay dialog with portal content support.   |
 | Drawer          | `NDrawerService`, `NDrawerComponent`, `NDrawerRef`               | Shipped | CDK side sheet.                                   |
+| Bottom sheet    | `NBottomSheetService`, `NBottomSheet`, `NBottomSheetRef`         | MVP     | Sheet for phone screens that people can drag.     |
 | Tooltip         | `NTooltipDirective`, `NTooltipComponent`                         | Shipped | Positioned text tooltip for hover/focus.          |
 | Popover         | `NPopoverDirective`, `NPopoverComponent`                         | Shipped | Positioned string/template popover.               |
 | Command palette | `NCommandPalette`, `NCommandPaletteGroup`, `NCommandPaletteItem` | Shipped | Searchable command surface.                       |

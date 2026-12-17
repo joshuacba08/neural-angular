@@ -110,9 +110,10 @@ const toc = [
     <CodeBlock
       title="src/styles.css — Minimal non-invasive layers"
       lang="css"
-      code={`/* Only variables, CDK overlay surfaces, and GPU keyframes — zero global resets */
+      code={`/* Only variables, themes, CDK overlay surfaces, and GPU keyframes — zero global resets */
 @import '@neuralangular/angular-ui/styles/tokens';
 @import '@neuralangular/angular-ui/styles/dark';
+@import '@neuralangular/angular-ui/styles/light';
 @import '@neuralangular/angular-ui/styles/overlay';
 @import '@neuralangular/angular-ui/styles/motion';`}
     />
@@ -209,6 +210,7 @@ const toc = [
 /* 2. Load only non-invasive Neural global styles inside 'neural' (skip styles/base) */
 @import '@neuralangular/angular-ui/styles/tokens' layer(neural);
 @import '@neuralangular/angular-ui/styles/dark' layer(neural);
+@import '@neuralangular/angular-ui/styles/light' layer(neural);
 @import '@neuralangular/angular-ui/styles/overlay' layer(neural);
 @import '@neuralangular/angular-ui/styles/motion' layer(neural);
 
@@ -298,9 +300,9 @@ const toc = [
             <td>Theme these components via <code>--n-*</code> custom properties instead of overriding internal classes with Tailwind utilities.</td>
           </tr>
           <tr>
-            <td><strong>Light theme tokens</strong></td>
-            <td><code>styles/light</code> currently ships only <code>color-scheme: light</code>; <code>@theme inline</code> inherits the dark-first defaults</td>
-            <td>Define custom light <code>--n-*</code> overrides under <code>[data-n-theme="light"]</code> when supporting a light mode.</td>
+            <td><strong>Dark &amp; light theme tokens</strong></td>
+            <td>Both <code>styles/dark</code> and <code>styles/light</code> ship full palettes; <code>@theme inline</code> updates automatically when <code>data-n-theme</code> changes</td>
+            <td>Import both <code>styles/dark</code> and <code>styles/light</code> inside <code>layer(neural)</code> when supporting runtime theme switching.</td>
           </tr>
         </tbody>
       </table>

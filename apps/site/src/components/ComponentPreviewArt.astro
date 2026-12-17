@@ -13,17 +13,41 @@ const captureDiskPath = resolve(
   process.cwd(),
   `public/screenshots/components/${slug}.png`,
 );
+const lightCaptureDiskPath = resolve(
+  process.cwd(),
+  `public/screenshots/components-light/${slug}.png`,
+);
 const hasRealCapture = existsSync(captureDiskPath);
+const hasLightCapture = existsSync(lightCaptureDiskPath);
 const captureSrc = `/screenshots/components/${slug}.png`;
+const lightCaptureSrc = `/screenshots/components-light/${slug}.png`;
 ---
 
 {hasRealCapture ? (
-  <div class={`m3c-real-capture m3c-real-capture--${size}`}>
+  <div
+    class={`m3c-real-capture m3c-real-capture--${size} ${hasLightCapture ? 'has-light-capture' : ''}`}
+    data-hero-capture={size === 'hero' && hasLightCapture ? 'true' : undefined}
+  >
     <img
+      class="m3c-cap-img m3c-cap-img--dark"
       src={captureSrc}
-      alt={`Real Angular 22 ${name} component render`}
+      alt={`Real Angular 22 ${name} component render (dark theme)`}
       loading={size === 'hero' ? 'eager' : 'lazy'}
     />
+    {hasLightCapture && (
+      <img
+        class="m3c-cap-img m3c-cap-img--light"
+        src={lightCaptureSrc}
+        alt={`Real Angular 22 ${name} component render (light theme)`}
+        loading={size === 'hero' ? 'eager' : 'lazy'}
+      />
+    )}
+    {size === 'hero' && hasLightCapture && (
+      <div class="m3c-hero-theme-switch" role="group" aria-label={`Preview ${name} theme`}>
+        <button type="button" class="m3c-hero-theme-btn" data-hero-theme-set="dark">Dark</button>
+        <button type="button" class="m3c-hero-theme-btn" data-hero-theme-set="light">Light</button>
+      </div>
+    )}
   </div>
 ) : (
 <div class={`m3c-art m3c-art--${size}`} data-art-slug={slug}>
@@ -207,3 +231,55 @@ const captureSrc = `/screenshots/components/${slug}.png`;
   )}
 </div>
 )}
+
+<script is:inline>
+  (() => {
+    document.querySelectorAll('[data-hero-capture="true"]').forEach((wrap) => {
+      if (wrap.getAttribute('data-hero-bound') === 'true') return;
+      wrap.setAttribute('data-hero-bound', 'true');
+
+      const btns = Array.from(wrap.querySelectorAll('[data-hero-theme-set]'));
+      let manualTheme = null;
+
+      function getEffectiveTheme() {
+        if (manualTheme) return manualTheme;
+        return document.documentElement.getAttribute('data-site-theme') === 'light'
+          ? 'light'
+          : 'dark';
+      }
+
+      function sync() {
+        const current = getEffectiveTheme();
+        if (manualTheme) {
+          wrap.setAttribute('data-hero-theme', manualTheme);
+        } else {
+          wrap.removeAttribute('data-hero-theme');
+        }
+        btns.forEach((btn) => {
+          const active = btn.getAttribute('data-hero-theme-set') === current;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+      }
+
+      btns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const chosen = btn.getAttribute('data-hero-theme-set');
+          if (chosen !== 'dark' && chosen !== 'light') return;
+          manualTheme = chosen;
+          sync();
+        });
+      });
+
+      new MutationObserver(() => {
+        manualTheme = null;
+        sync();
+      }).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-site-theme'],
+      });
+
+      sync();
+    });
+  })();
+</script>

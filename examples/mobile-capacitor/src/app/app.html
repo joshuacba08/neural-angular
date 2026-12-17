@@ -25,7 +25,7 @@
   <router-outlet />
 </main>
 
-@if (!native.keyboardOpen()) {
+@if (!mobile.keyboardOpen()) {
 <n-bottom-nav>
   @for (tab of tabs; track tab.path) {
   <n-bottom-nav-item
@@ -59,7 +59,7 @@
 <n-bottom-sheet
   [(visible)]="settingsOpen"
   header="Settings"
-  [description]="'Running on ' + native.platform"
+  [description]="'Running on ' + mobile.platform"
 >
   <div class="app-setting">
     <span id="light-theme-label">Light theme</span>

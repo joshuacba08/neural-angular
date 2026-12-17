@@ -4,13 +4,22 @@
     "outDir": "../../dist/out-tsc",
     "rootDir": "../..",
     "disableSourceOfProjectReferenceRedirect": true,
-    "types": []
+    "types": [],
+    // Both names must load the same source, so that there is one theme service.
+    "paths": {
+      "@neural/angular-ui": ["packages/ui/src/index.ts"],
+      "@neuralangular/angular-ui": ["packages/ui/src/index.ts"],
+      "@neural/angular-mobile": ["packages/mobile/src/index.ts"]
+    }
   },
   "include": ["src/**/*.ts"],
   "exclude": ["src/**/*.spec.ts", "src/**/*.test.ts"],
   "references": [
     {
       "path": "../../packages/ui"
+    },
+    {
+      "path": "../../packages/mobile"
     }
   ]
 }

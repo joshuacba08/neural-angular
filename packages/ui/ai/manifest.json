@@ -2845,6 +2845,7 @@
         "--n-border-1",
         "--n-border-2",
         "--n-color-primary",
+        "--n-elevation-5",
         "--n-font-body",
         "--n-font-mono",
         "--n-gradient-border",
@@ -4831,6 +4832,7 @@
         "--n-color-success",
         "--n-font-mono",
         "--n-gradient-primary-secondary",
+        "--n-ink",
         "--n-radius-lg",
         "--n-radius-md",
         "--n-radius-sm",
@@ -5791,6 +5793,7 @@
         "--n-color-primary",
         "--n-color-primary-alpha-10",
         "--n-field-border",
+        "--n-field-border-hover",
         "--n-font-mono",
         "--n-font-size-20",
         "--n-font-weight-semibold",
@@ -6002,6 +6005,8 @@
         "--n-ink",
         "--n-radius-lg",
         "--n-surface-1",
+        "--n-surface-2",
+        "--n-surface-4",
         "--n-text-1",
         "--n-text-2",
         "--n-text-3"
@@ -6761,6 +6766,9 @@
         "--n-color-primary-bright",
         "--n-color-success",
         "--n-color-warning",
+        "--n-contrast-bg",
+        "--n-contrast-border",
+        "--n-contrast-fg",
         "--n-ease-decelerate",
         "--n-ease-standard",
         "--n-font-body",
@@ -6985,15 +6993,41 @@
         },
         {
           "name": "options",
-          "type": "any[]",
+          "type": "readonly T[]",
           "default": "[]",
           "description": "Options to choose from: strings or objects."
         },
         {
           "name": "field",
-          "type": "string | undefined",
+          "type": "(keyof T & string) | undefined",
           "default": "undefined",
           "description": "Property with the text of each option when options are objects."
+        },
+        {
+          "name": "groupField",
+          "type": "(keyof T & string) | undefined",
+          "default": "undefined",
+          "description": "Property with the heading to show each option under."
+        },
+        {
+          "name": "filter",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Shows a search box above the options."
+        },
+        {
+          "name": "filterPlaceholder",
+          "type": "string",
+          "default": "'Filter items...'",
+          "description": "Placeholder text of the search box."
+        },
+        {
+          "name": "clearable",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Shows a button that empties the field. Never shown in required fields."
         },
         {
           "name": "disabled",
@@ -7011,7 +7045,7 @@
         },
         {
           "name": "value",
-          "type": "any[]",
+          "type": "T[]",
           "default": "[]",
           "twoWay": true,
           "description": "Selected options."
@@ -7020,11 +7054,12 @@
       "outputs": [
         {
           "name": "select",
-          "type": "any[]",
+          "type": "T[]",
           "description": "Emitted with all selected options when the selection changes."
         }
       ],
       "tokens": [
+        "--n-border-0",
         "--n-border-2",
         "--n-color-danger",
         "--n-color-danger-alpha-10",
@@ -7035,7 +7070,10 @@
         "--n-field-bg",
         "--n-field-bg-hover",
         "--n-field-border",
+        "--n-field-border-focus",
         "--n-field-border-hover",
+        "--n-font-size-12",
+        "--n-font-size-13",
         "--n-font-size-14",
         "--n-font-weight-semibold",
         "--n-gradient-border",
@@ -7043,6 +7081,7 @@
         "--n-gradient-primary-secondary",
         "--n-ink",
         "--n-radius-md",
+        "--n-radius-sm",
         "--n-space-2",
         "--n-surface-3",
         "--n-text-1",
@@ -7780,14 +7819,24 @@
         }
       ],
       "tokens": [
+        "--n-border-0",
+        "--n-border-1",
+        "--n-border-2",
         "--n-color-primary",
+        "--n-color-primary-alpha-10",
+        "--n-color-primary-bright",
         "--n-elevation-3",
         "--n-field-bg",
         "--n-field-border",
         "--n-font-mono",
         "--n-ink",
+        "--n-radius-md",
+        "--n-radius-sm",
+        "--n-surface-2",
+        "--n-surface-3",
         "--n-text-1",
         "--n-text-2",
+        "--n-text-3",
         "--n-touch-target"
       ]
     },
@@ -8709,7 +8758,7 @@
           "name": "options",
           "type": "readonly NSelectOption[]",
           "default": "[]",
-          "description": "Selectable label/value entries."
+          "description": "Selectable label/value entries. `group` puts them under a heading."
         },
         {
           "name": "size",
@@ -8735,6 +8784,26 @@
           "default": "false",
           "transform": "booleanAttribute",
           "description": "Marks the field as required."
+        },
+        {
+          "name": "filter",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Shows a search box above the options."
+        },
+        {
+          "name": "filterPlaceholder",
+          "type": "string",
+          "default": "'Filter items...'",
+          "description": "Placeholder text of the search box."
+        },
+        {
+          "name": "clearable",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Shows a button that empties the field. Never shown in required fields."
         }
       ],
       "outputs": [
@@ -8745,13 +8814,16 @@
         }
       ],
       "tokens": [
+        "--n-border-0",
         "--n-color-danger",
         "--n-color-danger-alpha-10",
         "--n-color-primary",
         "--n-color-primary-light",
         "--n-elevation-4",
+        "--n-field-bg",
         "--n-field-bg-hover",
         "--n-field-border",
+        "--n-field-border-focus",
         "--n-field-border-hover",
         "--n-focus-ring",
         "--n-font-size-12",
@@ -10675,6 +10747,9 @@
         "--n-color-primary-light",
         "--n-color-success",
         "--n-color-warning",
+        "--n-contrast-bg",
+        "--n-contrast-border",
+        "--n-contrast-fg",
         "--n-font-body",
         "--n-font-weight-semibold",
         "--n-radius-full",
@@ -11267,6 +11342,10 @@
         "--n-color-primary-bright",
         "--n-color-success",
         "--n-color-warning",
+        "--n-contrast-bg",
+        "--n-contrast-border",
+        "--n-contrast-fg",
+        "--n-contrast-fg-muted",
         "--n-ease-decelerate",
         "--n-ease-standard",
         "--n-font-size-13",
@@ -11527,6 +11606,7 @@
       ],
       "tokens": [
         "--n-border-1",
+        "--n-color-primary-alpha-10",
         "--n-color-primary-bright",
         "--n-field-bg",
         "--n-field-border",
@@ -11536,6 +11616,7 @@
         "--n-text-1",
         "--n-text-2",
         "--n-text-3",
+        "--n-text-4",
         "--n-touch-target"
       ]
     },
@@ -11592,6 +11673,7 @@
       ],
       "tokens": [
         "--n-border-1",
+        "--n-color-primary-alpha-10",
         "--n-color-primary-bright",
         "--n-field-bg",
         "--n-field-border",
@@ -11601,6 +11683,7 @@
         "--n-text-1",
         "--n-text-2",
         "--n-text-3",
+        "--n-text-4",
         "--n-touch-target"
       ]
     },
@@ -13006,7 +13089,7 @@
     {
       "name": "NSelectOption",
       "source": "src/select/select.types.ts",
-      "definition": "interface NSelectOption {\n  label: string;\n  value: string;\n  disabled?: boolean;\n}"
+      "definition": "interface NSelectOption {\n  label: string;\n  value: string;\n  disabled?: boolean;\n  /** Heading to show the option under. */\n  group?: string;\n}"
     },
     {
       "name": "NSelectSize",

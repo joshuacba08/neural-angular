@@ -21,7 +21,9 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 import { NFieldMessage, NRequiredMark } from '../forms/field-parts.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
+import { groupOptions, matchesQuery } from '../forms/option-groups.js';
 import { OptionTypeahead } from '../forms/option-typeahead.js';
+import { NIcon } from '../icon/icon.component.js';
 
 const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
   providedIn: 'root',
@@ -35,7 +37,7 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
 @Component({
   selector: 'n-multi-select',
   standalone: true,
-  imports: [NFieldMessage, NRequiredMark],
+  imports: [NFieldMessage, NIcon, NRequiredMark],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -86,10 +88,12 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
           class="nn-msel-trigger"
           [class.nn-msel-placeholder]="!selectedItems().length"
           [class.nn-msel-add]="selectedItems().length > 0"
-          aria-haspopup="listbox"
+          [attr.aria-haspopup]="filter() ? 'dialog' : 'listbox'"
           [attr.aria-label]="triggerName()"
           [attr.aria-expanded]="popupVisible()"
-          [attr.aria-controls]="popupVisible() ? listboxId : null"
+          [attr.aria-controls]="
+            popupVisible() ? (filter() ? panelId : listboxId) : null
+          "
           [attr.aria-describedby]="
             selectionStatusId + (descriptionId() ? ' ' + messageId : '')
           "
@@ -98,6 +102,16 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
         >
           {{ triggerText() }}
         </button>
+        @if (canClear()) {
+          <button
+            type="button"
+            class="nn-msel-clear"
+            [attr.aria-label]="t.clearSelection"
+            (click)="$event.stopPropagation(); clear()"
+          >
+            <n-icon name="x" size="xs" aria-hidden="true" />
+          </button>
+        }
       </div>
 
       <span
@@ -111,33 +125,83 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
       @if (popupVisible()) {
         <div
           class="nn-msel-drop"
-          [id]="listboxId"
-          role="listbox"
-          aria-multiselectable="true"
-          [attr.aria-label]="listboxName()"
-          (keydown)="handleOptionsKeydown($event)"
+          [id]="panelId"
+          [attr.role]="filter() ? 'dialog' : null"
+          [attr.aria-label]="filter() ? listboxName() : null"
         >
-          @for (option of options(); track $index) {
-            @let isSel = isSelected(option);
-            <button
-              #optionButton
-              type="button"
-              role="option"
-              class="nn-msel-item"
-              [class.on]="isSel"
-              [attr.aria-selected]="isSel"
-              [tabIndex]="activeOptionIndex() === $index ? 0 : -1"
-              [disabled]="isDisabled()"
-              (focus)="activeIndex.set($index)"
-              (click)="toggleItem(option)"
-            >
-              <span class="nn-msel-check" aria-hidden="true">
-                @if (isSel) {
-                  <span class="nn-msel-check-mark">✓</span>
+          @if (filter()) {
+            <div class="nn-msel-search">
+              <n-icon
+                class="nn-msel-search-icon"
+                name="search"
+                size="xs"
+                aria-hidden="true"
+              />
+              <input
+                #filterInput
+                type="text"
+                class="nn-msel-search-input"
+                autocomplete="off"
+                [value]="query()"
+                [placeholder]="filterPlaceholder()"
+                [attr.aria-label]="t.filterItems"
+                [attr.aria-controls]="listboxId"
+                (input)="setQuery(filterInput.value)"
+                (keydown)="handleFilterKeydown($event)"
+              />
+            </div>
+          }
+          <div
+            class="nn-msel-list"
+            [id]="listboxId"
+            role="listbox"
+            aria-multiselectable="true"
+            [attr.aria-label]="listboxName()"
+            (keydown)="handleOptionsKeydown($event)"
+          >
+            @for (group of visibleGroups(); track group.label) {
+              @let headingId = listboxId + '-group-' + $index;
+              <div
+                class="nn-msel-group"
+                [attr.role]="group.label ? 'group' : 'presentation'"
+                [attr.aria-labelledby]="group.label ? headingId : null"
+              >
+                @if (group.label) {
+                  <div class="nn-msel-group-label" [id]="headingId">
+                    {{ group.label }}
+                  </div>
                 }
-              </span>
-              <span>{{ getLabel(option) }}</span>
-            </button>
+                @for (item of group.options; track $index) {
+                  @let isSel = isSelected(item.option);
+                  <button
+                    #optionButton
+                    type="button"
+                    role="option"
+                    class="nn-msel-item"
+                    [class.on]="isSel"
+                    [attr.aria-selected]="isSel"
+                    [tabIndex]="activeOptionIndex() === item.index ? 0 : -1"
+                    [disabled]="isDisabled()"
+                    (focus)="activeIndex.set(item.index)"
+                    (click)="toggleItem(item.option)"
+                  >
+                    <span class="nn-msel-check" aria-hidden="true">
+                      @if (isSel) {
+                        <span class="nn-msel-check-mark">✓</span>
+                      }
+                    </span>
+                    <span>{{ getLabel(item.option) }}</span>
+                  </button>
+                }
+              </div>
+            }
+          </div>
+          @if (filter()) {
+            <div role="status">
+              @if (!visibleOptions().length) {
+                <p class="nn-msel-empty">{{ t.noMatchingItems }}</p>
+              }
+            </div>
           }
         </div>
       }
@@ -268,12 +332,90 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
         border: 1px solid transparent;
         border-radius: var(--n-radius-md);
         margin-top: 4px;
-        overflow-y: auto;
+        overflow: hidden;
         max-height: 250px;
         box-shadow: var(--n-elevation-3, 0 8px 24px rgba(0, 0, 0, 0.62));
         z-index: 10;
         display: flex;
         flex-direction: column;
+      }
+
+      .nn-msel-clear {
+        display: grid;
+        place-items: center;
+        min-width: max(24px, var(--n-touch-target, 0px));
+        min-height: max(24px, var(--n-touch-target, 0px));
+        margin-inline-start: auto;
+        padding: 0;
+        border: 0;
+        border-radius: var(--n-radius-sm);
+        background: transparent;
+        color: var(--n-text-2);
+        cursor: pointer;
+      }
+
+      .nn-msel-search {
+        position: relative;
+        flex: none;
+        padding: 8px;
+        border-bottom: 1px solid var(--n-border-0);
+      }
+
+      .nn-msel-search-icon {
+        position: absolute;
+        inset-inline-start: 18px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--n-text-2);
+        pointer-events: none;
+      }
+
+      .nn-msel-search-input {
+        box-sizing: border-box;
+        width: 100%;
+        min-height: max(34px, var(--n-touch-target, 0px));
+        padding: 0 10px;
+        padding-inline-start: 30px;
+        border: 1px solid var(--n-field-border);
+        border-radius: var(--n-radius-sm);
+        background: var(--n-field-bg);
+        color: var(--n-text-1);
+        font: inherit;
+        font-size: var(--n-font-size-13);
+        outline: none;
+      }
+
+      .nn-msel-search-input::placeholder {
+        color: var(--n-text-2);
+      }
+
+      .nn-msel-search-input:focus {
+        border-color: var(--n-field-border-focus);
+      }
+
+      .nn-msel-list {
+        min-height: 0;
+        overflow-y: auto;
+      }
+
+      .nn-msel-group {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .nn-msel-group-label {
+        padding: 10px 14px 4px;
+        color: var(--n-text-2);
+        font-size: var(--n-font-size-12);
+        font-weight: var(--n-font-weight-semibold);
+      }
+
+      .nn-msel-empty {
+        margin: 0;
+        padding: 16px;
+        color: var(--n-text-2);
+        font-size: var(--n-font-size-13);
+        text-align: center;
       }
 
       .nn-msel-item {
@@ -346,7 +488,7 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
     `,
   ],
 })
-export class NMultiSelect implements ControlValueAccessor {
+export class NMultiSelect<T = unknown> implements ControlValueAccessor {
   protected readonly t = injectNeuralMessages();
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
@@ -364,27 +506,61 @@ export class NMultiSelect implements ControlValueAccessor {
   /** Text of the button that opens the options. */
   readonly placeholder = input<string>(this.t.addOption);
   /** Options to choose from: strings or objects. */
-  readonly options = input<any[]>([]);
+  readonly options = input<readonly T[]>([]);
   /** Property with the text of each option when options are objects. */
-  readonly field = input<string | undefined>(undefined);
+  readonly field = input<(keyof T & string) | undefined>(undefined);
+  /** Property with the heading to show each option under. */
+  readonly groupField = input<(keyof T & string) | undefined>(undefined);
+  /** Shows a search box above the options. */
+  readonly filter = input(false, { transform: booleanAttribute });
+  /** Placeholder text of the search box. */
+  readonly filterPlaceholder = input(this.t.filterItemsPlaceholder);
+  /** Shows a button that empties the field. Never shown in required fields. */
+  readonly clearable = input(false, { transform: booleanAttribute });
   /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
   /** Marks the field as required. Validation stays in your form. */
   readonly required = input(false, { transform: booleanAttribute });
 
   /** Selected options. */
-  readonly value = model<any[]>([]);
+  readonly value = model<T[]>([]);
   /** Emitted with all selected options when the selection changes. */
-  readonly select = output<any[]>();
+  readonly select = output<T[]>();
 
   readonly isOpen = signal(false);
 
+  private readonly filterInput =
+    viewChild<ElementRef<HTMLInputElement>>('filterInput');
+  protected readonly query = signal('');
+  protected readonly visibleGroups = computed(() => {
+    const query = this.filter() ? this.query().trim() : '';
+    const groupField = this.groupField();
+    return groupOptions(
+      this.options(),
+      (option) => (groupField ? String(option[groupField] ?? '') : undefined),
+      (option) => !query || matchesQuery(this.getLabel(option), query),
+    );
+  });
+  /** Options in the order in which the list shows them. */
+  protected readonly visibleOptions = computed(() =>
+    this.visibleGroups().flatMap((group) =>
+      group.options.map(({ option }) => option),
+    ),
+  );
+  protected readonly canClear = computed(
+    () =>
+      this.clearable() &&
+      !this.required() &&
+      !this.isDisabled() &&
+      this.selectedItems().length > 0,
+  );
   protected readonly activeIndex = signal(0);
   protected readonly activeOptionIndex = computed(() =>
-    Math.min(this.activeIndex(), Math.max(0, this.options().length - 1)),
+    Math.min(this.activeIndex(), Math.max(0, this.visibleOptions().length - 1)),
   );
   private readonly controlId = `n-multi-select-${inject(APP_ID)}-${++inject(MULTI_SELECT_IDS).next}`;
   protected readonly listboxId = `${this.controlId}-options`;
+  protected readonly panelId = `${this.controlId}-panel`;
   protected readonly selectionStatusId = `${this.controlId}-selection`;
   protected readonly messageId = `${this.controlId}-message`;
   protected readonly descriptionId = computed(() =>
@@ -414,19 +590,19 @@ export class NMultiSelect implements ControlValueAccessor {
   });
 
   private readonly typeahead = new OptionTypeahead();
-  private readonly formValue = signal<any[] | undefined>(undefined);
+  private readonly formValue = signal<T[] | undefined>(undefined);
   private readonly formDisabled = signal(false);
   protected readonly isDisabled = computed(
     () => this.disabled() || this.formDisabled(),
   );
-  private onChange: (value: any[]) => void = () => {};
+  private onChange: (value: T[]) => void = () => {};
   private onTouched: () => void = () => {};
 
   writeValue(value: unknown): void {
     this.formValue.set(Array.isArray(value) ? [...value] : []);
   }
 
-  registerOnChange(onChange: (value: any[]) => void): void {
+  registerOnChange(onChange: (value: T[]) => void): void {
     this.onChange = onChange;
   }
 
@@ -458,7 +634,7 @@ export class NMultiSelect implements ControlValueAccessor {
     }
   }
 
-  selectedItems(): any[] {
+  selectedItems(): T[] {
     return this.formValue() ?? this.value() ?? [];
   }
 
@@ -482,14 +658,50 @@ export class NMultiSelect implements ControlValueAccessor {
       this.focusOption(this.activeOptionIndex());
     } else {
       this.openDropdown(
-        event.key === 'ArrowUp' ? this.options().length - 1 : undefined,
+        event.key === 'ArrowUp' ? this.visibleOptions().length - 1 : undefined,
       );
     }
   }
 
+  protected handleFilterKeydown(event: KeyboardEvent): void {
+    if (event.isComposing) {
+      return;
+    }
+    switch (event.key) {
+      case 'ArrowDown':
+        event.preventDefault();
+        this.focusOption(0);
+        break;
+      case 'ArrowUp':
+        event.preventDefault();
+        this.focusOption(this.visibleOptions().length - 1);
+        break;
+      case 'Enter':
+        // Otherwise it would submit the form.
+        event.preventDefault();
+        break;
+      case 'Tab':
+        if (event.shiftKey) {
+          event.preventDefault();
+          this.closeAndFocusTrigger();
+        }
+        break;
+    }
+  }
+
+  protected setQuery(query: string): void {
+    this.query.set(query);
+    this.activeIndex.set(0);
+  }
+
+  protected clear(): void {
+    this.triggerButton()?.nativeElement.focus();
+    this.commit([]);
+  }
+
   protected handleOptionsKeydown(event: KeyboardEvent): void {
     const index = this.activeOptionIndex();
-    const last = this.options().length - 1;
+    const last = this.visibleOptions().length - 1;
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault();
@@ -497,7 +709,11 @@ export class NMultiSelect implements ControlValueAccessor {
         break;
       case 'ArrowUp':
         event.preventDefault();
-        this.focusOption(Math.max(index - 1, 0));
+        if (index === 0 && this.filter()) {
+          this.filterInput()?.nativeElement.focus();
+        } else {
+          this.focusOption(Math.max(index - 1, 0));
+        }
         break;
       case 'Home':
         event.preventDefault();
@@ -508,7 +724,8 @@ export class NMultiSelect implements ControlValueAccessor {
         this.focusOption(last);
         break;
       case 'Tab':
-        if (event.shiftKey) {
+        // With a search box, the browser moves the focus to it.
+        if (event.shiftKey && !this.filter()) {
           event.preventDefault();
           this.closeAndFocusTrigger();
         }
@@ -534,13 +751,18 @@ export class NMultiSelect implements ControlValueAccessor {
       index ??
         Math.max(
           0,
-          this.options().findIndex((option) => this.isSelected(option)),
+          this.visibleOptions().findIndex((option) => this.isSelected(option)),
         ),
     );
     this.isOpen.set(true);
     afterNextRender(
       () => {
-        if (this.popupVisible()) {
+        if (!this.popupVisible()) {
+          return;
+        }
+        if (this.filter() && index === undefined) {
+          this.filterInput()?.nativeElement.focus();
+        } else {
           this.focusOption(this.activeOptionIndex());
         }
       },
@@ -550,6 +772,7 @@ export class NMultiSelect implements ControlValueAccessor {
 
   private closeDropdown(): void {
     this.isOpen.set(false);
+    this.query.set('');
     this.typeahead.reset();
   }
 
@@ -565,7 +788,7 @@ export class NMultiSelect implements ControlValueAccessor {
   private searchOptions(event: KeyboardEvent): void {
     const index = this.typeahead.find(
       event,
-      this.options(),
+      this.visibleOptions(),
       this.activeOptionIndex(),
       (option) => this.getLabel(option),
     );
@@ -574,7 +797,7 @@ export class NMultiSelect implements ControlValueAccessor {
     }
   }
 
-  toggleItem(option: any): void {
+  toggleItem(option: T): void {
     if (this.isDisabled()) {
       return;
     }
@@ -590,7 +813,7 @@ export class NMultiSelect implements ControlValueAccessor {
     this.commit(current);
   }
 
-  removeItem(item: any): void {
+  removeItem(item: T): void {
     if (this.isDisabled()) {
       return;
     }
@@ -602,28 +825,29 @@ export class NMultiSelect implements ControlValueAccessor {
     }
   }
 
-  isSelected(option: any): boolean {
+  isSelected(option: T): boolean {
     return this.selectedItems().some((item) => this.isEqual(item, option));
   }
 
-  getLabel(item: any): string {
+  getLabel(item: T): string {
     if (item && typeof item === 'object') {
-      const f = this.field();
-      return f ? item[f] : JSON.stringify(item);
+      const field = this.field();
+      return field ? String(item[field] ?? '') : JSON.stringify(item);
     }
     return String(item ?? '');
   }
 
-  private isEqual(a: any, b: any): boolean {
+  private isEqual(a: T, b: T): boolean {
     if (a && typeof a === 'object' && b && typeof b === 'object') {
-      const f = this.field();
-      if (f) return a[f] === b[f];
-      return JSON.stringify(a) === JSON.stringify(b);
+      const field = this.field();
+      return field
+        ? a[field] === b[field]
+        : JSON.stringify(a) === JSON.stringify(b);
     }
     return a === b;
   }
 
-  private commit(value: any[]): void {
+  private commit(value: T[]): void {
     if (this.formValue() !== undefined) {
       this.formValue.set(value);
       this.onChange(value);
@@ -633,8 +857,8 @@ export class NMultiSelect implements ControlValueAccessor {
   }
 
   @HostListener('document:click', ['$event'])
-  onClickOutside(event: any): void {
-    if (!this.elementRef.nativeElement.contains(event.target)) {
+  onClickOutside(event: MouseEvent): void {
+    if (!this.elementRef.nativeElement.contains(event.target as Node | null)) {
       this.closeDropdown();
     }
   }

@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "cli": { "analytics": false, "packageManager": "npm" },
+  "projects": {
+    "consumer": {
+      "projectType": "application",
+      "root": "",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "outputPath": "dist",
+            "index": "index.html",
+            "browser": "main.ts",
+            "server": "main.server.ts",
+            "prerender": {
+              "discoverRoutes": false,
+              "routesFile": "routes.txt"
+            },
+            "tsConfig": "tsconfig.json",
+            "styles": ["styles.css"],
+            "optimization": false
+          }
+        }
+      }
+    }
+  }
+}

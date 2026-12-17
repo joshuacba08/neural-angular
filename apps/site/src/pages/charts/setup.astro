@@ -1,0 +1,178 @@
+---
+import DocPageLayout from '../../components/DocPageLayout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc = [
+  { id: 'installation', label: 'Installation & provider' },
+  { id: 'compound-api', label: 'Compound Angular API' },
+  { id: 'dual-renderer', label: 'Dual SVG & Canvas' },
+  { id: 'synced-charts', label: 'Synced multi-chart groups' },
+  { id: 'theming-ssr', label: 'Dynamic --n-* theming & SSR' },
+];
+---
+
+<DocPageLayout
+  title="Setup & Compound API — Neural Charts | Neural Angular"
+  description="Install @neuralangular/angular-charts, configure provideNeuralCharts(), compose declarative series/bands/annotations, and coordinate synced multi-chart views."
+  pathname="/charts/setup"
+  sourcePath="charts/setup.astro"
+  sidebar="charts"
+  sectionLabel="Neural Charts"
+  eyebrow="Setup & API"
+  headline="Setup & Compound API"
+  lede="Install @neuralangular/angular-charts alongside Apache ECharts 6 to render SSR-safe SVG and Canvas charts using Angular 22 Signals and your --n-* design tokens."
+  packageName="@neuralangular/angular-charts"
+  packageVersion={ecosystemMeta.charts.version}
+  installCommand="pnpm add @neuralangular/angular-charts echarts"
+  tip="Neural Charts imports modular echarts/core lazily inside afterNextRender() so server-rendered Angular routes stay fast and 100% browser-global safe."
+  toc={toc}
+  prev={{ href: '/charts', label: 'Charts Showcase', eyebrow: 'Back to showcase' }}
+>
+  <section class="doc-section" id="installation">
+    <h2>Installation &amp; global provider</h2>
+    <p>
+      Install the charts package with its peer dependency <code>echarts</code>, then register
+      <code>provideNeuralCharts()</code> once in <code>app.config.ts</code> to set your default
+      renderer and theme mode:
+    </p>
+
+    <CodeBlock
+      title="app.config.ts"
+      lang="typescript"
+      code={`import { ApplicationConfig } from '@angular/core';
+import { provideNeuralCharts } from '@neuralangular/angular-charts';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideNeuralCharts({
+      renderer: 'svg',   // 'svg' | 'canvas'
+      theme: 'auto',     // 'auto' | 'dark' | 'light'
+      animations: true,  // automatically honors prefers-reduced-motion
+    }),
+  ],
+};`}
+    />
+  </section>
+
+  <section class="doc-section" id="compound-api">
+    <h2>Compound Angular API</h2>
+    <p>
+      Compose multi-series charts declaratively using standalone directives inside
+      <code>&lt;n-chart&gt;</code>, or pass any raw ECharts option object via
+      <code>[options]</code> plus <code>[optionOverrides]</code> for full escape-hatch control:
+    </p>
+
+    <CodeBlock
+      title="release-health.component.ts"
+      lang="typescript"
+      code={`import { Component, signal } from '@angular/core';
+import {
+  NChart,
+  NChartAnnotation,
+  NChartBand,
+  NChartReferenceLine,
+  NChartSeries,
+  type NChartRenderer,
+} from '@neuralangular/angular-charts';
+
+@Component({
+  selector: 'app-release-health',
+  standalone: true,
+  imports: [NChart, NChartSeries, NChartBand, NChartAnnotation, NChartReferenceLine],
+  template: \`
+    <n-chart
+      title="Release-room health index"
+      subtitle="Indexed to 100 across rollout windows"
+      [categories]="months"
+      [renderer]="renderer()"
+      height="400px"
+    >
+      <n-chart-series name="Expansion ARR" type="line" [data]="arr" color="#7b5cf6" [area]="true" />
+      <n-chart-series name="Activation rate" type="line" [data]="activation" color="#4285f4" />
+      <n-chart-series name="Week 8 retention" type="line" [data]="retention" color="#34a853" lineStyle="dashed" />
+      <n-chart-band label="Public beta" from="May 24" to="Aug 24" color="#06b6d4" />
+      <n-chart-band label="Enterprise rollout" from="Feb 25" to="May 25" color="#4285f4" />
+      <n-chart-annotation label="Pricing lift" sublabel="+105 pts" [coord]="['Nov 24', 205]" seriesName="Expansion ARR" />
+      <n-chart-reference-line label="Indexed baseline" [value]="100" />
+    </n-chart>
+  \`,
+})
+export class ReleaseHealthComponent {
+  readonly renderer = signal<NChartRenderer>('svg');
+  readonly months = ['Jan 24', 'May 24', 'Aug 24', 'Nov 24', 'Feb 25', 'May 25'];
+  readonly arr = [100, 134, 152, 205, 267, 314];
+  readonly activation = [100, 120, 140, 163, 196, 224];
+  readonly retention = [100, 99, 102, 118, 131, 145];
+}`}
+    />
+  </section>
+
+  <section class="doc-section" id="dual-renderer">
+    <h2>Dual SVG &amp; Canvas rendering</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Renderer</th>
+            <th>Best suited for</th>
+            <th>Export format</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>renderer="svg"</code></td>
+            <td>Crisp vector dashboards, reports, print/PDF, smaller memory footprint on mobile, CSS inspectability</td>
+            <td><code>chart.exportDataUrl('svg')</code></td>
+          </tr>
+          <tr>
+            <td><code>renderer="canvas"</code></td>
+            <td>High-density telemetry (&gt;2,000 points), LTTB decimation (<code>sampling="lttb"</code>), heatmaps, live 60fps streams</td>
+            <td><code>chart.exportDataUrl('png')</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="synced-charts">
+    <h2>Synced multi-chart groups</h2>
+    <p>
+      Wrap two or more <code>&lt;n-chart&gt;</code> surfaces inside
+      <code>&lt;n-synced-charts&gt;</code> to synchronize hover crosshairs, tooltips, and zoom
+      ranges automatically via <code>echarts.connect()</code>:
+    </p>
+
+    <CodeBlock
+      title="Synced telemetry pair"
+      lang="html"
+      code={`<n-synced-charts group="edge-telemetry">
+  <n-chart title="Edge P95 Latency (ms)" [options]="latencyOption()" [renderer]="renderer()" height="210px" />
+  <n-chart title="Requests / sec" [options]="rpsOption()" [renderer]="renderer()" height="210px" />
+</n-synced-charts>`}
+    />
+  </section>
+
+  <section class="doc-section" id="theming-ssr">
+    <h2>Dynamic <code>--n-*</code> theming &amp; SSR safety</h2>
+    <ul class="doc-list">
+      <li>
+        <strong>Live token resolution:</strong> <code>resolveNeuralChartPalette()</code> reads
+        <code>--n-bg-canvas</code>, <code>--n-surface-1</code>, <code>--n-text-1..3</code>,
+        <code>--n-border-1</code>, <code>--n-color-*</code>, and <code>--n-font-*</code> via
+        <code>getComputedStyle()</code>, with full standalone dark &amp; light fallbacks when
+        <code>@neuralangular/angular-ui</code> is not installed.
+      </li>
+      <li>
+        <strong>Automatic Dark / Light reactivity:</strong> a scoped <code>MutationObserver</code>
+        tracks <code>data-n-theme</code>, <code>data-site-theme</code>, and theme classes so charts
+        repaint immediately when the user toggles Dark/Light mode.
+      </li>
+      <li>
+        <strong>SSR-safe hydration:</strong> ECharts modules are dynamically imported strictly inside
+        <code>afterNextRender()</code>. Server renders emit clean accessible containers with zero
+        <code>window</code> / <code>ResizeObserver</code> errors.
+      </li>
+    </ul>
+  </section>
+</DocPageLayout>

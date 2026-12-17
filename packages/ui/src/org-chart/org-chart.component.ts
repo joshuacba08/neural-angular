@@ -208,7 +208,7 @@ export class NOrgChartNodeComponent implements OnInit {
         border: 1px solid transparent;
         background:
           linear-gradient(var(--n-surface-2, #141426), var(--n-surface-2, #141426)) padding-box,
-          var(--n-gradient-border-primary, var(--nn-border-grad-b)) border-box;
+          var(--n-gradient-border-primary) border-box;
         text-align: center;
         min-width: 116px;
       }
