@@ -35,6 +35,12 @@ import { NCarousel, NCarouselItemTemplate } from '@neuralangular/angular-ui';
 
 <Canvas of={CarouselStories.Basic} layout="centered" sourceState="shown" />
 
+### Slides per Window Width
+
+`responsiveOptions` changes the number of slides in narrower windows. The smallest `breakpoint` that fits the window is used, and `numVisible` applies above all of them. The server does not know the window size, so it renders `numVisible` slides.
+
+<Canvas of={CarouselStories.Responsive} layout="centered" sourceState="shown" />
+
   </section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">

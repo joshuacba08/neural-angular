@@ -14,6 +14,7 @@ import { Subscription } from 'rxjs';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NTerminalService } from './terminal.service.js';
 
+/** Command of an `n-terminal` and its response. */
 export interface NTerminalEntry {
   command: string;
   response: string;
@@ -22,8 +23,6 @@ export interface NTerminalEntry {
 /**
  * Console that sends commands and shows responses. Connect it with
  * `NTerminalService`.
- *
- * @experimental Its API can change in a minor release.
  */
 @Component({
   selector: 'n-terminal',
@@ -189,16 +188,17 @@ export class NTerminal implements OnInit, OnDestroy {
   readonly title = input<string>('neural-cli');
   /** Accessible name for screen readers. */
   readonly ariaLabel = input<string>(this.t.terminalInput);
-  /** Optional pre-populated command/response history. */
+  /** Commands and responses to show at the start. Read once. */
   readonly initialEntries = input<readonly NTerminalEntry[]>([]);
 
   /** Emitted directly whenever the user submits a command. */
   readonly command = output<string>();
 
-  readonly entries = signal<NTerminalEntry[]>([]);
-  readonly draft = signal('');
+  protected readonly entries = signal<NTerminalEntry[]>([]);
+  protected readonly draft = signal('');
 
-  private readonly cmdInput = viewChild<ElementRef<HTMLInputElement>>('cmdInput');
+  private readonly cmdInput =
+    viewChild<ElementRef<HTMLInputElement>>('cmdInput');
   private readonly outputBox = viewChild<ElementRef<HTMLElement>>('outputBox');
   private readonly terminalService = inject(NTerminalService);
   private readonly subs = new Subscription();
@@ -224,11 +224,15 @@ export class NTerminal implements OnInit, OnDestroy {
     );
   }
 
+  /** Moves the focus to the command field. */
   focusInput(): void {
     this.cmdInput()?.nativeElement.focus();
   }
 
-  onKeyDown(event: KeyboardEvent): void {
+  protected onKeyDown(event: KeyboardEvent): void {
+    if (event.isComposing) {
+      return;
+    }
     if (event.key === 'Enter') {
       event.preventDefault();
       const cmd = this.draft().trim();
@@ -255,7 +259,9 @@ export class NTerminal implements OnInit, OnDestroy {
       if (list.length === 0) return;
       event.preventDefault();
       this.historyIndex =
-        this.historyIndex < 0 ? list.length - 1 : Math.max(0, this.historyIndex - 1);
+        this.historyIndex < 0
+          ? list.length - 1
+          : Math.max(0, this.historyIndex - 1);
       this.draft.set(list[this.historyIndex]?.command ?? '');
     } else if (event.key === 'ArrowDown') {
       const list = this.entries();

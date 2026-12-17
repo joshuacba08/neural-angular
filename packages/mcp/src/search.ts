@@ -42,6 +42,10 @@ const SYNONYMS: Record<string, string[]> = {
   graph: ['flow', 'chart'],
   canvas: ['flow'],
   workflow: ['flow'],
+  sparkline: ['trend'],
+  donut: ['ring'],
+  vibration: ['haptic'],
+  vibrate: ['haptic'],
 };
 const STOP_WORDS = new Set(
   (
@@ -142,7 +146,9 @@ function candidates(
         fields: [
           service.name,
           service.description ?? '',
-          (service.methods ?? []).map((method) => method.name).join(' '),
+          [...(service.properties ?? []), ...(service.methods ?? [])]
+            .map((member) => `${member.name} ${member.description ?? ''}`)
+            .join(' '),
         ],
       })),
       ...manifest.types.map((type) => ({

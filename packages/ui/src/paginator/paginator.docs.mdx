@@ -39,7 +39,14 @@ import { NPaginator } from '@neuralangular/angular-ui';
 
 <Canvas of={PaginatorStories.Compact} layout="centered" sourceState="hidden" />
 
-  </section>
+### Behavior and accessibility
+
+- Bind `first` and `rows` to keep the position in your app, or listen to `pageChange` to load each page. `pageChange` is only emitted when the page or the page size changes.
+- Pages and positions start at 0, and the buttons show them from 1.
+- Changing the page size returns to the first page.
+- The buttons for the previous and next pages keep the focus at the ends of the list.
+
+</section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
 

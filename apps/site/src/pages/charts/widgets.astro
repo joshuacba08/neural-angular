@@ -82,12 +82,22 @@ const snippets = {
   <n-chart [options]="regionAreaOption()" height="145px" />
   <div nChartCardFooter>Ralph Edwards · Growth Ops</div>
 </n-chart-card>`,
+  fxRate: `<n-chart-card title="USD → EUR exchange" subtitle="Spot rate vs. 30-day moving average" delta="0.95">
+  <n-chart [options]="fxRateOption()" height="135px" />
+</n-chart-card>`,
+  importStatus: `<n-ring-quota-card
+  title="Status of imports"
+  subtitle="Pipeline verification batch"
+  centerValue="73%"
+  centerLabel="complete"
+  [segments]="importSegments"
+/>`,
 };
 ---
 
 <SiteLayout
   title="Dashboard Widgets (Bento Organisms) — Neural Charts | Neural Angular"
-  description="12 ready-to-compose Angular 22 analytics widget organisms—KPI sparklines, capsule bars, storage rings, ranked leaderboards, activity matrices, and intensity waves in Dark and Light mode."
+  description="14 ready-to-compose Angular 22 analytics widget organisms—KPI sparklines, capsule bars, storage rings, ranked leaderboards, activity matrices, and intensity waves in Dark and Light mode."
   pathname="/charts/widgets"
 >
   <div class="ngd-shell">
@@ -112,6 +122,18 @@ const snippets = {
           </div>
 
           <div class="ncw-controls">
+            <div class="ncw-seg" role="group" aria-label="Bento color palette">
+              <button type="button" class="ncw-seg-btn is-active" data-ncw-palette="neural" aria-pressed="true">
+                <span class="ncw-swatch-dot" style="background:#7b5cf6;"></span>Neural
+              </button>
+              <button type="button" class="ncw-seg-btn" data-ncw-palette="ocean" aria-pressed="false">
+                <span class="ncw-swatch-dot" style="background:#0068b8;"></span>Ocean Blue
+              </button>
+              <button type="button" class="ncw-seg-btn" data-ncw-palette="emerald" aria-pressed="false">
+                <span class="ncw-swatch-dot" style="background:#10b981;"></span>Emerald
+              </button>
+            </div>
+
             <div class="ncw-seg" role="group" aria-label="Bento board theme">
               <button type="button" class="ncw-seg-btn is-active" data-ncw-theme="dark" aria-pressed="true">
                 Dark Bento
@@ -132,14 +154,14 @@ const snippets = {
           </div>
         </header>
 
-        <!-- Interactive 12-Widget Bento Board -->
-        <section class="ncw-board" id="ncw-board" data-bento-theme="dark" aria-label="12 interactive chart widgets">
+        <!-- Interactive 14-Widget Bento Board -->
+        <section class="ncw-board" id="ncw-board" data-bento-theme="dark" data-bento-palette="neural" aria-label="14 interactive chart widgets">
           <div class="ncw-grid">
             <!-- 1. KPI Sparkline Card -->
             <article class="ncw-card">
               <div class="ncw-card-head">
                 <div class="ncw-user">
-                  <span class="ncw-avatar" style="background:linear-gradient(135deg,#ec4899,#7b5cf6);">AR</span>
+                  <span class="ncw-avatar" style="background:linear-gradient(135deg,var(--bw-s1),var(--bw-s2));">AR</span>
                   <div>
                     <span class="ncw-user-name">Arthur</span>
                     <span class="ncw-user-role">Statement of earnings</span>
@@ -187,22 +209,22 @@ const snippets = {
               </div>
               <div class="ncw-ring-wrap">
                 <div class="ncw-ring-box">
-                  <div class="ncw-chart" data-ncw-chart="w-storage-ring" style="height:112px;"></div>
+                  <div class="ncw-chart" data-ncw-chart="w-storage-ring" style="height:82px;"></div>
                   <div class="ncw-ring-center">
                     <strong>77%</strong>
                     <span>used</span>
                   </div>
                 </div>
                 <ul class="ncw-ring-legend">
-                  <li><span class="ncw-dot" style="background:#ec4899;"></span><span>Models</span><strong>52 GB</strong></li>
-                  <li><span class="ncw-dot" style="background:#7b5cf6;"></span><span>Vectors</span><strong>38 GB</strong></li>
-                  <li><span class="ncw-dot" style="background:#22d3ee;"></span><span>Media</span><strong>24 GB</strong></li>
+                  <li><span class="ncw-dot" style="background:var(--bw-s1);"></span><span>Models</span><strong>52 GB</strong></li>
+                  <li><span class="ncw-dot" style="background:var(--bw-s2);"></span><span>Vectors</span><strong>38 GB</strong></li>
+                  <li><span class="ncw-dot" style="background:var(--bw-s3);"></span><span>Media</span><strong>24 GB</strong></li>
                 </ul>
               </div>
               <div class="ncw-storage-bar" aria-hidden="true">
-                <span style="width:40%;background:#ec4899;"></span>
-                <span style="width:24%;background:#7b5cf6;"></span>
-                <span style="width:13%;background:#22d3ee;"></span>
+                <span style="width:40%;background:var(--bw-s1);"></span>
+                <span style="width:24%;background:var(--bw-s2);"></span>
+                <span style="width:13%;background:var(--bw-s3);"></span>
               </div>
               <div class="ncw-footer">
                 <strong style="font-family:var(--font-mono,monospace);font-size:0.82rem;">137 GB / 180 GB</strong>
@@ -241,23 +263,23 @@ const snippets = {
               <div class="ncw-rank-list">
                 <div class="ncw-rank-row">
                   <div class="ncw-rank-meta"><span>US East (iad1)</span><strong>94k/s</strong></div>
-                  <div class="ncw-rank-track"><div class="ncw-rank-fill" style="width:94%;background:#ec4899;"></div></div>
+                  <div class="ncw-rank-track"><div class="ncw-rank-fill" style="width:94%;background:var(--bw-s1);"></div></div>
                 </div>
                 <div class="ncw-rank-row">
                   <div class="ncw-rank-meta"><span>Frankfurt (fra1)</span><strong>82k/s</strong></div>
-                  <div class="ncw-rank-track"><div class="ncw-rank-fill" style="width:82%;background:#d946ef;"></div></div>
+                  <div class="ncw-rank-track"><div class="ncw-rank-fill" style="width:82%;background:var(--bw-s2);"></div></div>
                 </div>
                 <div class="ncw-rank-row">
                   <div class="ncw-rank-meta"><span>Tokyo (hnd1)</span><strong>74k/s</strong></div>
-                  <div class="ncw-rank-track"><div class="ncw-rank-fill" style="width:74%;background:#7b5cf6;"></div></div>
+                  <div class="ncw-rank-track"><div class="ncw-rank-fill" style="width:74%;background:var(--bw-s5);"></div></div>
                 </div>
                 <div class="ncw-rank-row">
                   <div class="ncw-rank-meta"><span>London (lhr1)</span><strong>61k/s</strong></div>
-                  <div class="ncw-rank-track"><div class="ncw-rank-fill" style="width:61%;background:#4f8eff;"></div></div>
+                  <div class="ncw-rank-track"><div class="ncw-rank-fill" style="width:61%;background:var(--bw-s3);"></div></div>
                 </div>
                 <div class="ncw-rank-row">
                   <div class="ncw-rank-meta"><span>Singapore (sin1)</span><strong>53k/s</strong></div>
-                  <div class="ncw-rank-track"><div class="ncw-rank-fill" style="width:53%;background:#22d3ee;"></div></div>
+                  <div class="ncw-rank-track"><div class="ncw-rank-fill" style="width:53%;background:var(--bw-s4);"></div></div>
                 </div>
               </div>
             </article>
@@ -344,11 +366,11 @@ const snippets = {
               <div class="ncw-chart" data-ncw-chart="w-intensity-wave" style="height:136px;"></div>
               <div class="ncw-meter-row">
                 <div class="ncw-meter-pills" aria-hidden="true">
-                  <span style="background:#7b5cf6;"></span>
-                  <span style="background:#8b5cf6;"></span>
-                  <span style="background:#a855f7;"></span>
-                  <span style="background:#d946ef;"></span>
-                  <span style="background:#ec4899;"></span>
+                  <span style="background:var(--bw-s2);"></span>
+                  <span style="background:var(--bw-s4);"></span>
+                  <span style="background:var(--bw-s3);"></span>
+                  <span style="background:var(--bw-s5);"></span>
+                  <span style="background:var(--bw-s1);"></span>
                   <span style="background:var(--bw-track);"></span>
                 </div>
                 <strong>80%</strong>
@@ -364,23 +386,23 @@ const snippets = {
                 </button>
               </div>
               <div class="ncw-diag-center">
-                <span class="ncw-avatar ncw-avatar--lg" style="background:linear-gradient(135deg,#22d3ee,#4f8eff);">MM</span>
+                <span class="ncw-avatar ncw-avatar--lg" style="background:linear-gradient(135deg,var(--bw-s3),var(--bw-s4));">MM</span>
                 <span class="ncw-user-name">Marvin McKinney</span>
                 <span class="ncw-user-role">Principal Model Ops</span>
                 <strong class="ncw-diag-big">8K</strong>
                 <span class="ncw-card-sub">260 contributions in the last year</span>
               </div>
               <div class="ncw-eq" aria-hidden="true">
-                <span style="height:42%;background:#7b5cf6;"></span>
-                <span style="height:68%;background:#ec4899;"></span>
-                <span style="height:54%;background:#4f8eff;"></span>
-                <span style="height:88%;background:#22d3ee;"></span>
-                <span style="height:62%;background:#34d399;"></span>
-                <span style="height:95%;background:#fbbf24;"></span>
-                <span style="height:74%;background:#7b5cf6;"></span>
-                <span style="height:48%;background:#ec4899;"></span>
-                <span style="height:82%;background:#4f8eff;"></span>
-                <span style="height:60%;background:#34d399;"></span>
+                <span style="height:42%;background:var(--bw-s2);"></span>
+                <span style="height:68%;background:var(--bw-s1);"></span>
+                <span style="height:54%;background:var(--bw-s4);"></span>
+                <span style="height:88%;background:var(--bw-s3);"></span>
+                <span style="height:62%;background:var(--bw-s5);"></span>
+                <span style="height:95%;background:var(--bw-s6);"></span>
+                <span style="height:74%;background:var(--bw-s2);"></span>
+                <span style="height:48%;background:var(--bw-s1);"></span>
+                <span style="height:82%;background:var(--bw-s4);"></span>
+                <span style="height:60%;background:var(--bw-s3);"></span>
               </div>
             </article>
 
@@ -398,7 +420,7 @@ const snippets = {
               <div class="ncw-chart" data-ncw-chart="w-stacked-cols" style="height:132px;"></div>
               <div class="ncw-footer">
                 <div class="ncw-user">
-                  <span class="ncw-avatar" style="background:linear-gradient(135deg,#fbbf24,#f97316);">JB</span>
+                  <span class="ncw-avatar" style="background:linear-gradient(135deg,var(--bw-s2),var(--bw-s6));">JB</span>
                   <div>
                     <span class="ncw-user-name">Jerome Bell</span>
                     <span class="ncw-user-role">Infra Lead</span>
@@ -408,8 +430,8 @@ const snippets = {
               </div>
             </article>
 
-            <!-- 12. Branded Accent Header Card (full row or slot 12) -->
-            <article class="ncw-card ncw-card--flush-top">
+            <!-- 12. Branded Accent Header Card (span 2) -->
+            <article class="ncw-card ncw-card--span2 ncw-card--flush-top">
               <div class="ncw-accent-banner">
                 <h3>Estimated global traffic</h3>
                 <button type="button" class="ncw-code-trigger" data-ncw-title="Branded Accent Card" data-ncw-code={snippets.brandedArea}>
@@ -418,18 +440,65 @@ const snippets = {
               </div>
               <div class="ncw-chip-row">
                 <span class="ncw-chip is-active">Americas</span>
-                <span class="ncw-chip">Europe</span>
+                <span class="ncw-chip">EMEA</span>
                 <span class="ncw-chip">APAC</span>
               </div>
-              <div class="ncw-chart" data-ncw-chart="w-branded-area" style="height:112px;"></div>
+              <div class="ncw-chart" data-ncw-chart="w-branded-area" style="height:126px;"></div>
               <div class="ncw-footer">
                 <div class="ncw-user">
-                  <span class="ncw-avatar" style="background:linear-gradient(135deg,#34d399,#059669);">RE</span>
+                  <span class="ncw-avatar" style="background:linear-gradient(135deg,var(--bw-s5),var(--bw-s3));">RE</span>
                   <div>
                     <span class="ncw-user-name">Ralph Edwards</span>
-                    <span class="ncw-user-role">Growth Ops</span>
+                    <span class="ncw-user-role">Growth Ops · Global traffic forecast</span>
                   </div>
                 </div>
+                <span class="ncw-delta">+18.4% YoY</span>
+              </div>
+            </article>
+
+            <!-- 13. Dual-Line Exchange Rate Card -->
+            <article class="ncw-card">
+              <div class="ncw-card-head">
+                <div>
+                  <h3>USD → EUR rate</h3>
+                  <p class="ncw-card-sub">Spot vs. 30-day baseline</p>
+                </div>
+                <button type="button" class="ncw-code-trigger" data-ncw-title="Dual-Line Telemetry Card" data-ncw-code={snippets.fxRate}>
+                  Code
+                </button>
+              </div>
+              <div class="ncw-kpi-row">
+                <strong class="ncw-kpi">0.951</strong>
+                <span class="ncw-delta">+0.014</span>
+              </div>
+              <div class="ncw-chart" data-ncw-chart="w-fx-rate" style="height:126px;"></div>
+              <div class="ncw-footer">
+                <span class="ncw-card-sub">Spot · 30d Avg</span>
+                <button type="button" class="ncw-pill-btn">HISTORY</button>
+              </div>
+            </article>
+
+            <!-- 14. Status of Imports Donut Card -->
+            <article class="ncw-card">
+              <div class="ncw-card-head">
+                <div>
+                  <h3>Status of imports</h3>
+                  <p class="ncw-card-sub">Pipeline batch verification</p>
+                </div>
+                <button type="button" class="ncw-code-trigger" data-ncw-title="NRingQuotaCard (Imports)" data-ncw-code={snippets.importStatus}>
+                  Code
+                </button>
+              </div>
+              <div class="ncw-ring-box">
+                <div class="ncw-chart" data-ncw-chart="w-import-ring" style="height:136px;"></div>
+                <div class="ncw-ring-center">
+                  <strong>73%</strong>
+                  <span>verified</span>
+                </div>
+              </div>
+              <div class="ncw-footer">
+                <span class="ncw-card-sub">1,460 / 2,000 rows</span>
+                <button type="button" class="ncw-pill-btn">LOGS</button>
               </div>
             </article>
           </div>

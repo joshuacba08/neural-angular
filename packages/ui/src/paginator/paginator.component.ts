@@ -1,4 +1,5 @@
 import {
+  booleanAttribute,
   Component,
   computed,
   input,
@@ -13,8 +14,6 @@ import type { NPaginatorState } from './paginator.types.js';
 
 /**
  * Buttons to move between the pages of a list.
- *
- * @experimental Its API can change in a minor release.
  */
 @Component({
   selector: 'n-paginator',
@@ -38,8 +37,8 @@ import type { NPaginatorState } from './paginator.types.js';
             type="button"
             class="n-paginator__btn"
             [attr.aria-label]="t.firstPage"
-            [disabled]="isFirstPage()"
-            (click)="changePage(0)"
+            [attr.aria-disabled]="isFirstPage() ? 'true' : null"
+            (click)="!isFirstPage() && changePage(0)"
           >
             <n-icon name="chevrons-left" size="xs" aria-hidden="true" />
           </button>
@@ -49,8 +48,8 @@ import type { NPaginatorState } from './paginator.types.js';
           type="button"
           class="n-paginator__btn"
           [attr.aria-label]="t.previousPage"
-          [disabled]="isFirstPage()"
-          (click)="changePage(currentPage() - 1)"
+          [attr.aria-disabled]="isFirstPage() ? 'true' : null"
+          (click)="step(-1)"
         >
           <n-icon name="chevron-left" size="xs" aria-hidden="true" />
         </button>
@@ -76,8 +75,8 @@ import type { NPaginatorState } from './paginator.types.js';
           type="button"
           class="n-paginator__btn"
           [attr.aria-label]="t.nextPage"
-          [disabled]="isLastPage()"
-          (click)="changePage(currentPage() + 1)"
+          [attr.aria-disabled]="isLastPage() ? 'true' : null"
+          (click)="step(1)"
         >
           <n-icon name="chevron-right" size="xs" aria-hidden="true" />
         </button>
@@ -87,8 +86,8 @@ import type { NPaginatorState } from './paginator.types.js';
             type="button"
             class="n-paginator__btn"
             [attr.aria-label]="t.lastPage"
-            [disabled]="isLastPage()"
-            (click)="changePage(pageCount() - 1)"
+            [attr.aria-disabled]="isLastPage() ? 'true' : null"
+            (click)="!isLastPage() && changePage(pageCount() - 1)"
           >
             <n-icon name="chevrons-right" size="xs" aria-hidden="true" />
           </button>
@@ -106,8 +105,10 @@ import type { NPaginatorState } from './paginator.types.js';
                 [attr.aria-label]="t.rowsPerPage"
                 (change)="onRowsChange($event)"
               >
-                @for (opt of rowsPerPageOptions(); track opt) {
-                  <option [value]="opt" [selected]="opt === rows()">{{ opt }}</option>
+                @for (opt of rowsOptions(); track opt) {
+                  <option [value]="opt" [selected]="opt === rows()">
+                    {{ opt }}
+                  </option>
                 }
               </select>
             </label>
@@ -125,8 +126,8 @@ import type { NPaginatorState } from './paginator.types.js';
                 [value]="jumpDraft() || currentPage() + 1"
                 [attr.aria-label]="t.jumpToPage"
                 (input)="jumpDraft.set(jumpInput.value)"
-                (keydown.enter)="commitJump(jumpInput.value)"
-                (blur)="commitJump(jumpInput.value)"
+                (keydown.enter)="commitJump(jumpInput)"
+                (blur)="commitJump(jumpInput)"
               />
             </label>
           }
@@ -188,7 +189,10 @@ import type { NPaginatorState } from './paginator.types.js';
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+        transition:
+          background 140ms ease,
+          color 140ms ease,
+          border-color 140ms ease;
         min-height: var(--n-touch-target, auto);
       }
 
@@ -199,7 +203,7 @@ import type { NPaginatorState } from './paginator.types.js';
       }
 
       @media (hover: hover) {
-        .n-paginator__btn:hover:not(:disabled) {
+        .n-paginator__btn:hover:not([aria-disabled='true']) {
           background: rgb(var(--n-ink) / 0.06);
           color: var(--n-text-1);
           border-color: var(--n-border-1);
@@ -211,7 +215,7 @@ import type { NPaginatorState } from './paginator.types.js';
         outline-offset: 1px;
       }
 
-      .n-paginator__btn:disabled {
+      .n-paginator__btn[aria-disabled='true'] {
         opacity: 0.35;
         cursor: not-allowed;
       }
@@ -227,7 +231,7 @@ import type { NPaginatorState } from './paginator.types.js';
       }
 
       @media (hover: hover) {
-        .n-paginator__page--active:hover:not(:disabled) {
+        .n-paginator__page--active:hover {
           color: #fff;
           filter: brightness(1.08);
         }
@@ -302,22 +306,20 @@ export class NPaginator {
   /** Maximum number of page buttons, at least 3. */
   readonly pageLinkSize = input(5);
   /** Optional page-size dropdown choices. */
-  readonly rowsPerPageOptions = input<number[]>([]);
+  readonly rowsPerPageOptions = input<readonly number[]>([]);
   /** Shows the buttons that jump to the first and last pages. */
-  readonly showFirstLast = input(true);
+  readonly showFirstLast = input(true, { transform: booleanAttribute });
   /** Shows the range of visible records. */
-  readonly showCurrentPageReport = input(true);
+  readonly showCurrentPageReport = input(true, { transform: booleanAttribute });
   /**
    * Text of the report. Supports `{first}`, `{last}`, `{totalRecords}`,
    * `{currentPage}` and `{totalPages}`.
    */
-  readonly currentPageReportTemplate = input(
-    this.t.pageReport,
-  );
+  readonly currentPageReportTemplate = input(this.t.pageReport);
   /** Adds direct Go-to-page numeric input. */
-  readonly showJumpToPage = input(false);
+  readonly showJumpToPage = input(false, { transform: booleanAttribute });
   /** Reduced padding for embedded panels. */
-  readonly compact = input(false);
+  readonly compact = input(false, { transform: booleanAttribute });
   /** Accessible name for screen readers. */
   readonly ariaLabel = input(this.t.pagination);
 
@@ -325,6 +327,14 @@ export class NPaginator {
   readonly pageChange = output<NPaginatorState>();
 
   protected readonly jumpDraft = signal('');
+
+  /** Page sizes to offer. Always includes the current one. */
+  protected readonly rowsOptions = computed(() => {
+    const options = this.rowsPerPageOptions();
+    return !options.length || options.includes(this.rows())
+      ? options
+      : [...options, this.rows()].sort((a, b) => a - b);
+  });
 
   readonly pageCount = computed(() => {
     const r = Math.max(1, this.rows());
@@ -344,8 +354,11 @@ export class NPaginator {
 
   protected readonly formattedReport = computed(() => {
     const total = this.totalRecords();
-    const firstRecord = total === 0 ? 0 : this.first() + 1;
-    const lastRecord = Math.min(total, this.first() + this.rows());
+    // The list can get shorter than the position of the current page.
+    const first =
+      this.first() < total ? this.first() : this.currentPage() * this.rows();
+    const firstRecord = total === 0 ? 0 : first + 1;
+    const lastRecord = Math.min(total, first + this.rows());
     return this.currentPageReportTemplate()
       .replace('{first}', String(firstRecord))
       .replace('{last}', String(lastRecord))
@@ -382,17 +395,28 @@ export class NPaginator {
     return tokens;
   });
 
+  /** Goes to a page, starting at 0. Does nothing on the current page. */
   changePage(targetPage: number): void {
     const clamped = Math.max(0, Math.min(this.pageCount() - 1, targetPage));
     const nextFirst = clamped * Math.max(1, this.rows());
-    this.first.set(nextFirst);
     this.jumpDraft.set('');
+    if (nextFirst === this.first()) {
+      return;
+    }
+    this.first.set(nextFirst);
     this.pageChange.emit({
       page: clamped,
       first: nextFirst,
       rows: this.rows(),
       pageCount: this.pageCount(),
     });
+  }
+
+  protected step(offset: 1 | -1): void {
+    const page = this.currentPage() + offset;
+    if (page >= 0 && page < this.pageCount()) {
+      this.changePage(page);
+    }
   }
 
   protected onRowsChange(event: Event): void {
@@ -408,10 +432,13 @@ export class NPaginator {
     });
   }
 
-  protected commitJump(raw: string): void {
-    const parsed = Number.parseInt(raw, 10);
-    if (!Number.isNaN(parsed)) {
-      this.changePage(parsed - 1);
+  protected commitJump(field: HTMLInputElement): void {
+    const page = Number.parseInt(field.value, 10) - 1;
+    this.jumpDraft.set('');
+    if (!Number.isNaN(page) && page !== this.currentPage()) {
+      this.changePage(page);
     }
+    // Replaces what was typed when it is not a page.
+    field.value = String(this.currentPage() + 1);
   }
 }

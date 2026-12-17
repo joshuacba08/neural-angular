@@ -18,6 +18,7 @@ import { TemplatePortal } from '@angular/cdk/portal';
 import { Subscription } from 'rxjs';
 
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
+import { NBadge } from '../badge/badge.component.js';
 import { NIcon } from '../icon/icon.component.js';
 import {
   focusMenuItem,
@@ -33,13 +34,11 @@ import {
 
 /**
  * Menu that opens at the pointer on right click.
- *
- * @experimental Its API can change in a minor release.
  */
 @Component({
   selector: 'n-context-menu',
   standalone: true,
-  imports: [NgTemplateOutlet, NIcon],
+  imports: [NgTemplateOutlet, NBadge, NIcon],
   template: `
     <ng-template #contextPortal>
       <div class="n-context-menu">
@@ -56,31 +55,15 @@ import {
               <li
                 class="n-context-menu__entry"
                 role="none"
-                (mouseenter)="activeSubmenu.set(item.items?.length ? idx : null)"
+                (mouseenter)="
+                  activeSubmenu.set(item.items?.length ? idx : null)
+                "
                 (mouseleave)="activeSubmenu.set(null)"
               >
-                <button
-                  type="button"
-                  class="n-context-menu__item"
-                  [class.n-context-menu__item--danger]="item.danger"
-                  [disabled]="item.disabled"
-                  role="menuitem"
-                  tabindex="-1"
-                  [attr.aria-haspopup]="item.items?.length ? 'menu' : null"
-                  [attr.aria-expanded]="item.items?.length ? activeSubmenu() === idx : null"
-                  (click)="activate($event, item, idx)"
-                >
-                  @if (item.icon) {
-                    <n-icon [name]="item.icon" size="xs" />
-                  }
-                  <span class="n-context-menu__label">{{ item.label }}</span>
-                  @if (item.shortcut) {
-                    <kbd class="n-context-menu__shortcut">{{ item.shortcut }}</kbd>
-                  }
-                  @if (item.items?.length) {
-                    <n-icon name="chevron-right" size="xs" />
-                  }
-                </button>
+                <ng-container
+                  [ngTemplateOutlet]="itemTpl"
+                  [ngTemplateOutletContext]="{ $implicit: item, idx }"
+                />
 
                 @if (item.items?.length && activeSubmenu() === idx) {
                   <ul
@@ -93,23 +76,13 @@ import {
                         <li class="n-context-menu__sep" role="separator"></li>
                       } @else {
                         <li role="none">
-                          <button
-                            type="button"
-                            class="n-context-menu__item"
-                            [class.n-context-menu__item--danger]="sub.danger"
-                            [disabled]="sub.disabled"
-                            role="menuitem"
-                            tabindex="-1"
-                            (click)="activate($event, sub, -1)"
-                          >
-                            @if (sub.icon) {
-                              <n-icon [name]="sub.icon" size="xs" />
-                            }
-                            <span class="n-context-menu__label">{{ sub.label }}</span>
-                            @if (sub.shortcut) {
-                              <kbd class="n-context-menu__shortcut">{{ sub.shortcut }}</kbd>
-                            }
-                          </button>
+                          <ng-container
+                            [ngTemplateOutlet]="itemTpl"
+                            [ngTemplateOutletContext]="{
+                              $implicit: sub,
+                              idx: -1,
+                            }"
+                          />
                         </li>
                       }
                     }
@@ -120,6 +93,61 @@ import {
           }
         </ul>
       </div>
+    </ng-template>
+
+    <ng-template #itemTpl let-item let-idx="idx">
+      @let parent = idx >= 0 && !!item.items?.length;
+      @if (item.url && !item.disabled && !parent) {
+        <a
+          class="n-context-menu__item"
+          [class.n-context-menu__item--active]="item.active"
+          [class.n-context-menu__item--danger]="item.danger"
+          [href]="item.url"
+          [attr.target]="item.target || null"
+          role="menuitem"
+          tabindex="-1"
+          (click)="activate($event, item, idx)"
+        >
+          <ng-container
+            [ngTemplateOutlet]="contentTpl"
+            [ngTemplateOutletContext]="{ $implicit: item }"
+          />
+        </a>
+      } @else {
+        <button
+          type="button"
+          class="n-context-menu__item"
+          [class.n-context-menu__item--active]="item.active"
+          [class.n-context-menu__item--danger]="item.danger"
+          [disabled]="item.disabled"
+          role="menuitem"
+          tabindex="-1"
+          [attr.aria-haspopup]="parent ? 'menu' : null"
+          [attr.aria-expanded]="parent ? activeSubmenu() === idx : null"
+          (click)="activate($event, item, idx)"
+        >
+          <ng-container
+            [ngTemplateOutlet]="contentTpl"
+            [ngTemplateOutletContext]="{ $implicit: item }"
+          />
+          @if (parent) {
+            <n-icon name="chevron-right" size="xs" />
+          }
+        </button>
+      }
+    </ng-template>
+
+    <ng-template #contentTpl let-item>
+      @if (item.icon) {
+        <n-icon [name]="item.icon" size="xs" />
+      }
+      <span class="n-context-menu__label">{{ item.label }}</span>
+      @if (item.badge) {
+        <n-badge variant="primary" size="sm">{{ item.badge }}</n-badge>
+      }
+      @if (item.shortcut) {
+        <kbd class="n-context-menu__shortcut">{{ item.shortcut }}</kbd>
+      }
     </ng-template>
   `,
   styles: [
@@ -191,8 +219,11 @@ import {
           background-color var(--n-transition-fast),
           color var(--n-transition-fast);
         min-height: var(--n-touch-target, auto);
+        box-sizing: border-box;
+        text-decoration: none;
       }
 
+      .n-context-menu__item--active,
       .n-context-menu__item:focus-visible {
         background: rgb(var(--n-ink) / 0.06);
         color: var(--n-text-1);
@@ -254,14 +285,17 @@ export class NContextMenu implements OnDestroy {
   /** Emitted when a leaf menu item is activated. */
   readonly itemSelect = output<NMenuItem>();
   /** Emitted when the menu opens. */
-  readonly onShow = output<void>();
+  readonly opened = output<void>();
   /** Emitted when the menu closes. */
-  readonly onHide = output<void>();
+  readonly closed = output<void>();
 
-  readonly visible = signal(false);
-  readonly activeSubmenu = signal<number | null>(null);
+  private readonly visibleState = signal(false);
+  /** Whether the popup is open. */
+  readonly visible = this.visibleState.asReadonly();
+  protected readonly activeSubmenu = signal<number | null>(null);
 
-  private readonly contextPortal = viewChild<TemplateRef<unknown>>('contextPortal');
+  private readonly contextPortal =
+    viewChild<TemplateRef<unknown>>('contextPortal');
   private readonly overlay = inject(Overlay);
   private readonly viewContainerRef = inject(ViewContainerRef);
   private readonly platformId = inject(PLATFORM_ID);
@@ -291,19 +325,37 @@ export class NContextMenu implements OnDestroy {
     }
 
     this.flushExiting();
-    this.hide(false, false);
+    this.close(false, false);
 
     this.overlayRef = this.overlay.create({
       hasBackdrop: true,
       backdropClass: 'n-overlay-transparent-backdrop',
-      panelClass: normalizePanelClass('n-popover-overlay-panel', this.panelClass()),
+      panelClass: normalizePanelClass(
+        'n-popover-overlay-panel',
+        this.panelClass(),
+      ),
       positionStrategy: this.overlay
         .position()
         .flexibleConnectedTo({ x, y })
         .withPositions([
-          { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'top' },
-          { originX: 'start', originY: 'top', overlayX: 'end', overlayY: 'top' },
-          { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom' },
+          {
+            originX: 'start',
+            originY: 'top',
+            overlayX: 'start',
+            overlayY: 'top',
+          },
+          {
+            originX: 'start',
+            originY: 'top',
+            overlayX: 'end',
+            overlayY: 'top',
+          },
+          {
+            originX: 'start',
+            originY: 'top',
+            overlayX: 'start',
+            overlayY: 'bottom',
+          },
         ])
         .withPush(true),
       scrollStrategy: this.overlay.scrollStrategies.close(),
@@ -313,17 +365,19 @@ export class NContextMenu implements OnDestroy {
     const overlayRef = this.overlayRef;
     this.trigger = this.document.activeElement as HTMLElement | null;
     overlayRef.attach(new TemplatePortal(tpl, this.viewContainerRef));
-    this.visible.set(true);
+    this.visibleState.set(true);
     afterNextRender(() => focusMenuItem(overlayRef.overlayElement), {
       injector: this.injector,
     });
-    this.onShow.emit();
+    this.opened.emit();
 
     // Scrolling and the browser history can also remove the overlay.
     this.overlaySubs.add(
       this.overlayRef.detachments().subscribe(() => this.hide()),
     );
-    this.overlaySubs.add(this.overlayRef.backdropClick().subscribe(() => this.hide()));
+    this.overlaySubs.add(
+      this.overlayRef.backdropClick().subscribe(() => this.hide()),
+    );
     this.overlaySubs.add(
       this.overlayRef.keydownEvents().subscribe((keyEvent) => {
         if (keyEvent.key === 'Escape' || keyEvent.key === 'Tab') {
@@ -334,14 +388,18 @@ export class NContextMenu implements OnDestroy {
   }
 
   /** Closes the menu. */
-  hide(emitEvent = true, animate = true): void {
+  hide(): void {
+    this.close();
+  }
+
+  private close(emitEvent = true, animate = true): void {
     const wasVisible = this.visible();
     const activeRef = this.overlayRef;
     this.overlayRef = undefined;
     this.overlaySubs.unsubscribe();
     this.overlaySubs = new Subscription();
     this.activeSubmenu.set(null);
-    this.visible.set(false);
+    this.visibleState.set(false);
 
     if (activeRef) {
       if (activeRef.hasAttached()) {
@@ -366,7 +424,7 @@ export class NContextMenu implements OnDestroy {
     }
 
     if (wasVisible && emitEvent) {
-      this.onHide.emit();
+      this.closed.emit();
     }
   }
 
@@ -374,12 +432,12 @@ export class NContextMenu implements OnDestroy {
     handleMenuKeydown(event, this.injector);
   }
 
-  activate(event: Event, item: NMenuItem, idx: number): void {
+  protected activate(event: Event, item: NMenuItem, idx: number): void {
     if (item.disabled) {
       return;
     }
 
-    if (item.items?.length) {
+    if (idx >= 0 && item.items?.length) {
       this.activeSubmenu.set(this.activeSubmenu() === idx ? null : idx);
       return;
     }
@@ -391,7 +449,7 @@ export class NContextMenu implements OnDestroy {
 
   ngOnDestroy(): void {
     this.flushExiting();
-    this.hide(false, false);
+    this.close(false, false);
   }
 
   private flushExiting(): void {

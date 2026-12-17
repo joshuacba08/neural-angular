@@ -17,7 +17,11 @@
       "executor": "nx:run-commands",
       "dependsOn": ["build"],
       "options": {
-        "command": "node tools/scripts/charts-package-tests.mjs"
+        "commands": [
+          "node tools/scripts/charts-manifest.mjs --check",
+          "node tools/scripts/charts-package-tests.mjs"
+        ],
+        "parallel": false
       },
       "cache": true,
       "outputs": []

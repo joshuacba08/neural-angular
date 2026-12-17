@@ -23,6 +23,7 @@ echarts.use([
 
 type BentoTheme = 'dark' | 'light';
 type BentoRenderer = 'svg' | 'canvas';
+type BentoPalettePreset = 'neural' | 'ocean' | 'emerald';
 
 interface BentoPalette {
   text: string;
@@ -38,45 +39,114 @@ interface BentoPalette {
   green: string;
   pink: string;
   amber: string;
+  areaTop: string;
+  areaGreenTop: string;
 }
 
-function getBentoPalette(theme: BentoTheme): BentoPalette {
-  if (theme === 'light') {
-    return {
-      text: 'rgba(15, 18, 36, 0.92)',
-      muted: 'rgba(15, 18, 36, 0.65)',
-      subtle: 'rgba(15, 18, 36, 0.45)',
-      track: 'rgba(15, 18, 36, 0.08)',
-      grid: 'rgba(15, 18, 36, 0.07)',
-      tooltipBg: 'rgba(255, 255, 255, 0.98)',
-      tooltipBorder: 'rgba(15, 18, 36, 0.14)',
-      accent: '#6741d9',
-      blue: '#2563eb',
-      cyan: '#0891b2',
-      green: '#16a34a',
-      pink: '#db2777',
-      amber: '#eab308',
-    };
+function getBentoPalette(theme: BentoTheme, preset: BentoPalettePreset): BentoPalette {
+  const base =
+    theme === 'light'
+      ? {
+          text: 'rgba(15, 18, 36, 0.92)',
+          muted: 'rgba(15, 18, 36, 0.65)',
+          subtle: 'rgba(15, 18, 36, 0.45)',
+          track: 'rgba(15, 18, 36, 0.08)',
+          grid: 'rgba(15, 18, 36, 0.07)',
+          tooltipBg: 'rgba(255, 255, 255, 0.98)',
+          tooltipBorder: 'rgba(15, 18, 36, 0.14)',
+        }
+      : {
+          text: 'rgba(255, 255, 255, 0.92)',
+          muted: 'rgba(255, 255, 255, 0.62)',
+          subtle: 'rgba(255, 255, 255, 0.42)',
+          track: 'rgba(255, 255, 255, 0.08)',
+          grid: 'rgba(255, 255, 255, 0.06)',
+          tooltipBg: 'rgba(14, 15, 26, 0.96)',
+          tooltipBorder: 'rgba(255, 255, 255, 0.14)',
+        };
+
+  if (preset === 'ocean') {
+    return theme === 'light'
+      ? {
+          ...base,
+          accent: '#0068b8',
+          blue: '#0068b8',
+          cyan: '#0095d9',
+          green: '#0077b6',
+          pink: '#0b3b8c',
+          amber: '#38bdf8',
+          areaTop: 'rgba(0, 149, 217, 0.24)',
+          areaGreenTop: 'rgba(0, 119, 182, 0.22)',
+        }
+      : {
+          ...base,
+          accent: '#0ea5e9',
+          blue: '#38bdf8',
+          cyan: '#22d3ee',
+          green: '#38bdf8',
+          pink: '#60a5fa',
+          amber: '#7dd3fc',
+          areaTop: 'rgba(56, 189, 248, 0.28)',
+          areaGreenTop: 'rgba(34, 211, 238, 0.24)',
+        };
   }
-  return {
-    text: 'rgba(255, 255, 255, 0.92)',
-    muted: 'rgba(255, 255, 255, 0.62)',
-    subtle: 'rgba(255, 255, 255, 0.42)',
-    track: 'rgba(255, 255, 255, 0.08)',
-    grid: 'rgba(255, 255, 255, 0.06)',
-    tooltipBg: 'rgba(14, 15, 26, 0.96)',
-    tooltipBorder: 'rgba(255, 255, 255, 0.14)',
-    accent: '#8b5cf6',
-    blue: '#4f8eff',
-    cyan: '#22d3ee',
-    green: '#34d399',
-    pink: '#f43f5e',
-    amber: '#fbbf24',
-  };
+
+  if (preset === 'emerald') {
+    return theme === 'light'
+      ? {
+          ...base,
+          accent: '#047857',
+          blue: '#0d9488',
+          cyan: '#14b8a6',
+          green: '#047857',
+          pink: '#065f46',
+          amber: '#34d399',
+          areaTop: 'rgba(4, 120, 87, 0.22)',
+          areaGreenTop: 'rgba(13, 148, 136, 0.22)',
+        }
+      : {
+          ...base,
+          accent: '#10b981',
+          blue: '#14b8a6',
+          cyan: '#22d3ee',
+          green: '#34d399',
+          pink: '#059669',
+          amber: '#6ee7b7',
+          areaTop: 'rgba(52, 211, 153, 0.26)',
+          areaGreenTop: 'rgba(20, 184, 166, 0.24)',
+        };
+  }
+
+  return theme === 'light'
+    ? {
+        ...base,
+        accent: '#6741d9',
+        blue: '#2563eb',
+        cyan: '#0891b2',
+        green: '#16a34a',
+        pink: '#db2777',
+        amber: '#eab308',
+        areaTop: 'rgba(219, 39, 119, 0.22)',
+        areaGreenTop: 'rgba(22, 163, 74, 0.24)',
+      }
+    : {
+        ...base,
+        accent: '#8b5cf6',
+        blue: '#4f8eff',
+        cyan: '#22d3ee',
+        green: '#34d399',
+        pink: '#f43f5e',
+        amber: '#fbbf24',
+        areaTop: 'rgba(244, 63, 94, 0.26)',
+        areaGreenTop: 'rgba(52, 211, 153, 0.28)',
+      };
 }
 
-function buildWidgetOptions(theme: BentoTheme): Record<string, EChartsCoreOption> {
-  const p = getBentoPalette(theme);
+function buildWidgetOptions(
+  theme: BentoTheme,
+  preset: BentoPalettePreset,
+): Record<string, EChartsCoreOption> {
+  const p = getBentoPalette(theme, preset);
   const tip = {
     trigger: 'axis' as const,
     confine: true,
@@ -103,8 +173,8 @@ function buildWidgetOptions(theme: BentoTheme): Record<string, EChartsCoreOption
           itemStyle: { color: p.pink },
           areaStyle: {
             color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: theme === 'light' ? 'rgba(219,39,119,0.22)' : 'rgba(244,63,94,0.26)' },
-              { offset: 1, color: 'rgba(244,63,94,0.0)' },
+              { offset: 0, color: p.areaTop },
+              { offset: 1, color: 'rgba(0,0,0,0)' },
             ]),
           },
         },
@@ -255,8 +325,8 @@ function buildWidgetOptions(theme: BentoTheme): Record<string, EChartsCoreOption
           lineStyle: { width: 2.2, color: p.green },
           areaStyle: {
             color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: theme === 'light' ? 'rgba(22,163,74,0.24)' : 'rgba(52,211,153,0.28)' },
-              { offset: 1, color: 'rgba(52,211,153,0.0)' },
+              { offset: 0, color: p.areaGreenTop },
+              { offset: 1, color: 'rgba(0,0,0,0)' },
             ]),
           },
         },
@@ -364,6 +434,81 @@ function buildWidgetOptions(theme: BentoTheme): Record<string, EChartsCoreOption
           areaStyle: { color: p.green, opacity: 0.22 },
           data: [28, 44, 52, 48, 66, 74],
         },
+        {
+          name: 'APAC',
+          type: 'line',
+          smooth: 0.35,
+          showSymbol: false,
+          lineStyle: { width: 2, color: p.cyan },
+          areaStyle: { color: p.cyan, opacity: 0.16 },
+          data: [19, 31, 36, 42, 54, 65],
+        },
+      ],
+    },
+
+    'w-fx-rate': {
+      backgroundColor: 'transparent',
+      tooltip: tip,
+      grid: { top: 10, left: 6, right: 6, bottom: 20 },
+      xAxis: {
+        type: 'category',
+        boundaryGap: false,
+        data: ['Q1', 'Q2', 'Q3', 'Q4', 'Q1', 'Q2', 'Q3', 'Q4'],
+        axisLine: { show: false },
+        axisTick: { show: false },
+        axisLabel: { color: p.subtle, fontSize: 10 },
+      },
+      yAxis: {
+        type: 'value',
+        show: false,
+        min: 0.84,
+        max: 1.0,
+      },
+      series: [
+        {
+          name: 'Spot',
+          type: 'line',
+          smooth: 0.4,
+          showSymbol: false,
+          lineStyle: { width: 2.2, color: p.pink },
+          data: [0.91, 0.94, 0.92, 0.96, 0.93, 0.90, 0.92, 0.95],
+        },
+        {
+          name: '30d Avg',
+          type: 'line',
+          smooth: 0.4,
+          showSymbol: false,
+          lineStyle: { width: 2, color: p.blue, type: 'dashed' },
+          data: [0.89, 0.91, 0.93, 0.94, 0.95, 0.92, 0.91, 0.93],
+        },
+      ],
+    },
+
+    'w-import-ring': {
+      backgroundColor: 'transparent',
+      tooltip: {
+        trigger: 'item',
+        confine: true,
+        backgroundColor: p.tooltipBg,
+        borderColor: p.tooltipBorder,
+        textStyle: { color: p.text, fontSize: 11.5 },
+      },
+      series: [
+        {
+          type: 'pie',
+          radius: ['68%', '88%'],
+          center: ['50%', '50%'],
+          startAngle: 210,
+          padAngle: 3,
+          itemStyle: { borderRadius: 6 },
+          label: { show: false },
+          data: [
+            { value: 44, name: 'Synced', itemStyle: { color: p.accent } },
+            { value: 29, name: 'Validated', itemStyle: { color: p.pink } },
+            { value: 14, name: 'Queued', itemStyle: { color: p.amber } },
+            { value: 13, name: 'Pending', itemStyle: { color: p.track } },
+          ],
+        },
       ],
     },
   };
@@ -402,6 +547,7 @@ export function mountWidgetsShowcase(): void {
   board.setAttribute('data-mounted', 'true');
 
   const themeBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-ncw-theme]'));
+  const paletteBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-ncw-palette]'));
   const rendererBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-ncw-renderer]'));
   const chartEls = Array.from(board.querySelectorAll<HTMLDivElement>('[data-ncw-chart]'));
   const codeTriggers = Array.from(board.querySelectorAll<HTMLButtonElement>('[data-ncw-code]'));
@@ -414,13 +560,20 @@ export function mountWidgetsShowcase(): void {
 
   let activeTheme: BentoTheme =
     document.documentElement.getAttribute('data-site-theme') === 'light' ? 'light' : 'dark';
+  let activePalette: BentoPalettePreset = 'neural';
   let activeRenderer: BentoRenderer = 'svg';
   const instances = new Map<string, EChartsType>();
 
   function syncControls(): void {
     board!.setAttribute('data-bento-theme', activeTheme);
+    board!.setAttribute('data-bento-palette', activePalette);
     themeBtns.forEach((b) => {
       const on = b.getAttribute('data-ncw-theme') === activeTheme;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    paletteBtns.forEach((b) => {
+      const on = b.getAttribute('data-ncw-palette') === activePalette;
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
@@ -433,7 +586,7 @@ export function mountWidgetsShowcase(): void {
 
   function renderAll(reinit = false): void {
     syncControls();
-    const opts = buildWidgetOptions(activeTheme);
+    const opts = buildWidgetOptions(activeTheme, activePalette);
     for (const el of chartEls) {
       const key = el.getAttribute('data-ncw-chart') || '';
       const option = opts[key];
@@ -468,6 +621,15 @@ export function mountWidgetsShowcase(): void {
       const next = b.getAttribute('data-ncw-theme');
       if (next !== 'dark' && next !== 'light') return;
       activeTheme = next;
+      renderAll(false);
+    });
+  });
+
+  paletteBtns.forEach((b) => {
+    b.addEventListener('click', () => {
+      const next = b.getAttribute('data-ncw-palette');
+      if (next !== 'neural' && next !== 'ocean' && next !== 'emerald') return;
+      activePalette = next;
       renderAll(false);
     });
   });

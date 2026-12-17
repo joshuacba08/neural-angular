@@ -3,7 +3,12 @@ import {
   PACKAGE_OF,
   type DomainKnowledge,
 } from './knowledge.ts';
-import type { ApiDeclaration, ApiMethod, ApiType } from './manifest.ts';
+import type {
+  ApiDeclaration,
+  ApiMethod,
+  ApiProperty,
+  ApiType,
+} from './manifest.ts';
 
 const MAX_RELATED_TYPES = 8;
 
@@ -55,14 +60,18 @@ function describeIn(
     (candidate) => candidate.name === wanted,
   );
   if (service) {
-    const methods = service.methods ?? [];
+    const { methods = [], properties = [] } = service;
     return [
       `# ${service.name} (service)`,
       importLine(service.name),
       ...notes(service),
+      ...propertyLines(properties),
       ...methodLines(methods),
       ...relatedTypes(
-        methods.map(({ signature }) => signature),
+        [
+          ...properties.map(({ type }) => type),
+          ...methods.map(({ signature }) => signature),
+        ],
         manifest.types,
       ),
       origin,
@@ -122,6 +131,17 @@ function declarationLines(declaration: ApiDeclaration): string[] {
       slot === '*' ? '- Any content.' : `- Content that matches ${slot}.`,
     ),
     ...(tokens ? ['', `CSS tokens: ${tokens.join(', ')}`] : []),
+  ];
+}
+
+function propertyLines(properties: readonly ApiProperty[]): string[] {
+  if (properties.length === 0) return [];
+  return [
+    '',
+    '## Properties',
+    ...properties.map(
+      ({ name, type, description }) => `- ${name}: ${type}. ${description}`,
+    ),
   ];
 }
 

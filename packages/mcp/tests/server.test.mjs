@@ -56,6 +56,10 @@ test('finds components by what they do', async () => {
     (await firstNames('flow minimap')).includes('NFlowMiniMapComponent'),
   );
   assert.equal((await firstNames('NTable'))[0], 'NTable');
+  assert.ok((await firstNames('kpi sparkline')).includes('NKpiChartCard'));
+  assert.ok(
+    (await firstNames('vibration')).includes('NeuralMobileService'),
+  );
   assert.match(await call('search', { query: 'zzzz' }), /Nothing matches/);
 });
 
@@ -77,6 +81,9 @@ test('describes components, services, types and functions', async () => {
     await call('get_api', { names: ['provideNeuralTheme'] }),
     /provideNeuralTheme\(/,
   );
+  const mobile = await call('get_api', { names: ['NeuralMobileService'] });
+  assert.match(mobile, /- keyboardOpen: Signal<boolean>/);
+  assert.match(mobile, /- haptic\(/);
   const unknown = await client.callTool({
     name: 'get_api',
     arguments: { names: ['NFilesCard'] },
@@ -87,7 +94,7 @@ test('describes components, services, types and functions', async () => {
 
 test('gives recipes that pass its own checks', async () => {
   const ids = [...(await call('get_recipe', {})).matchAll(/^- ([\w-]+):/gm)];
-  assert.equal(ids.length, 4);
+  assert.equal(ids.length, 5);
   for (const [, id] of ids) {
     const recipe = await call('get_recipe', { id });
     const code = /```ts\n([\s\S]*?)\n```/.exec(recipe)?.[1];
@@ -192,6 +199,7 @@ test('reads styles and providers of the project', async () => {
   assert.match(context, /Styles: loaded in src\/styles\.css/);
   assert.match(context, /provideNeuralTheme\(\): in src\/app\.config\.ts/);
   assert.match(context, /provideNeuralIcons\(\): not found/);
+  assert.match(context, /install @neuralangular\/angular-charts echarts with/);
 });
 
 test('limits the domains', async () => {

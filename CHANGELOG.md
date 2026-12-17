@@ -11,11 +11,11 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - **Angular Flow:** The npm package now includes the documented API at `@neuralangular/angular-flow/ai/manifest.json`. MCP reads the installed version, including Quick Add and the presence layer.
 
 - **Angular UI:** Added layout components `NDivider`, `NFieldset`, `NPanel`, `NScrollArea`, and `NSplitter`.
-- **Angular UI:** Added menus `NMenu`, `NContextMenu`, `NTieredMenu`, `NMenubar`, `NMegaMenu`, and `NDock`. They support arrow keys, Home, End, and Escape, and popup menus return focus to their trigger. These menus are experimental.
+- **Angular UI:** Added menus `NMenu`, `NContextMenu`, `NTieredMenu`, `NMenubar`, `NMegaMenu`, and `NDock`. They support arrow keys, Home, End, and Escape, and popup menus return focus to their trigger. Items can be links, and share the same properties in all the menus.
 - **Angular UI:** Added form controls `NCascadeSelect`, `NTreeSelect`, and `NInputTags` with Reactive Forms support, plus `NLabel`, `NIftaLabel`, and the `nKeyFilter` directive. `NCascadeSelect` and `NTreeSelect` can be operated with the arrow keys.
 - **Angular UI:** Added `NConfirmDialog`, `NConfirmPopup`, and `NMessage` with the `NConfirmationService` and `NMessageService` services, and `NDynamicDialogService` as a typed wrapper over `NDialogService`.
-- **Angular UI:** Added `NBlockUI`, `NFluid`, `NInplace`, `NMeterGroup`, `NScrollTop`, `NTag`, and `NTerminal`. `NTerminal` is experimental.
-- **Angular UI:** Added data components `NPaginator`, `NTreeTable`, `NVirtualScroller`, and `NOrderList`. `NOrderList` supports Reactive Forms, drag and drop, and reordering with Alt+Up and Alt+Down. `NTreeTable` exports visible rows as CSV. `NVirtualScroller` requires a fixed row height. These four components are experimental.
+- **Angular UI:** Added `NBlockUI`, `NFluid`, `NInplace`, `NMeterGroup`, `NScrollTop`, `NTag`, and `NTerminal`.
+- **Angular UI:** Added data components `NPaginator`, `NTreeTable`, `NVirtualScroller`, and `NOrderList`. `NOrderList` supports Reactive Forms, drag and drop, and reordering with Alt+Up and Alt+Down. `NTreeTable` exports visible rows as CSV. `NVirtualScroller` requires a fixed row height. `NOrderList` and `NTreeTable` have a two-way `selection`.
 - **Angular UI:** Added the directives `nAnimateOnScroll`, `nAutoFocus`, `nBind`, `nClassNames`, `nFocusTrap`, `nRipple`, and `nStyleClass`.
 - **Angular UI:** Added declarative `n-dialog`, `n-drawer`, `n-popover`, and `n-toast` usage alongside the existing services and directives.
 - **Angular UI:** Added `NTabPanel` to show content for the active tab.
@@ -26,6 +26,7 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - **Angular UI:** `NTable` supports virtual scrolling with `virtualScroll`, `scrollHeight`, and `virtualRowHeight`, and has an `ariaLabel` input. Rows need a fixed height, and expandable tables are not supported.
 - **Angular UI:** `NTable`, `NTableColumn`, and `NTemplate` accept the row type, so formatters and cell templates can be type-checked.
 - **Angular UI:** Added `firstDayOfWeek` to `NDatePicker`.
+- **Angular UI:** `responsiveOptions` of `NCarousel` changes the number of slides with the window width. It had no effect before.
 - **Angular UI:** `NSelect` and `NMultiSelect` have an optional search box (`filter`), option groups, and a clear button (`clearable`). Groups come from the `group` of each `NSelectOption`, or from the `groupField` of `NMultiSelect`.
 - **Angular UI:** `NDatePicker` can be a field that opens the calendar, with `display="popup"`, `placeholder`, and `clearable`. `min`, `max`, and `disabledDates` limit the days that the user can select.
 - **Angular UI:** Form controls share the same `label`, `hint`, `error`, `required`, and `disabled` inputs. 14 controls gained `error` and `hint`, and `NAutoComplete`, `NColorPicker`, `NDatePicker`, `NKnob`, `NListbox`, `NMultiSelect`, `NSelectButton`, and `NToggleButton` gained `disabled`. `NSlider` and `NKnob` have no `required` input, and `NToggleButton` only has `disabled`.
@@ -35,7 +36,7 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - **Angular UI:** Added an optional touch density. The class `n-density-touch` on `html`, or the `--n-touch-target` token, raises small controls to 44 pixels. Without it, controls keep their size.
 - **Angular UI:** Added `NAppBar`, `NBottomNav`, and `NBottomSheet` for mobile screens. They leave room for notches and system bars. `NBottomSheet` can be dragged down to close it, and `NBottomSheetService` opens one from code. These three components are experimental.
 - **Angular Mobile 0.1.0** adds `@neuralangular/angular-mobile`, which connects an app to the phone with Capacitor. The Android back button closes open overlays and lists before it leaves the screen, the system bars follow the theme, and `NeuralMobileService` provides keyboard state and haptics. In a browser it does nothing.
-- **MCP:** Added `@neuralangular/mcp`, a server that gives AI agents the API of the Neural Angular packages installed in a project. It can search components, describe their API, give complete recipes, and check templates and Flow graphs.
+- **MCP:** Added `@neuralangular/mcp`, a server that gives AI agents the API of the Neural Angular packages installed in a project. It covers UI, Flow, Charts, and Mobile. It can search components, describe their API, give complete recipes, and check templates and Flow graphs.
 
 ### Improved
 

@@ -45,5 +45,17 @@
       "When @neuralangular/angular-ui is also installed, import its styles first so that the canvas uses its theme.",
       "Check generated graphs with validate_flow."
     ]
+  },
+  {
+    "id": "analytics-dashboard",
+    "title": "Dashboard with charts",
+    "description": "Cards with a total and its trend, a ranking by region, and a bar chart with a limit line.",
+    "domains": ["charts"],
+    "file": "analytics-dashboard.ts",
+    "setup": [
+      "Install echarts together with @neuralangular/angular-charts.",
+      "Optional, in the app config: provideNeuralCharts() sets the default renderer, theme and palette.",
+      "When @neuralangular/angular-ui is also installed, the charts use the colors of its theme."
+    ]
   }
 ]

@@ -6,6 +6,8 @@ export type NChartThemeMode = 'auto' | 'dark' | 'light';
 
 export type NChartResolvedTheme = 'dark' | 'light';
 
+export type NChartPalettePreset = 'neural' | 'ocean' | 'emerald';
+
 export type NChartKind =
   | 'line'
   | 'range-area'
@@ -101,6 +103,8 @@ export interface NeuralChartsConfig {
   renderer: NChartRenderer;
   /** Default theme behavior ('auto' tracks data-n-theme / data-site-theme / OS). */
   theme: NChartThemeMode;
+  /** Default series color palette preset ('neural', 'ocean', or 'emerald'). */
+  palette: NChartPalettePreset;
   /** Enables smooth enter and update transitions (automatically respects reduced motion). */
   animations: boolean;
 }

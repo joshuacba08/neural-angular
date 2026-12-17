@@ -1,9 +1,6 @@
 import { moduleMetadata, type Meta, type StoryObj } from '@storybook/angular';
 
-import {
-  NCarousel,
-  NCarouselItemTemplate,
-} from './carousel.component.js';
+import { NCarousel, NCarouselItemTemplate } from './carousel.component.js';
 
 const SHOWCASE_SLIDES = [
   {
@@ -104,4 +101,26 @@ export const Playground: Story = {
 
 export const Basic: Story = {
   render: Playground.render,
+};
+
+export const Responsive: Story = {
+  render: () => ({
+    props: {
+      items: ['One', 'Two', 'Three', 'Four', 'Five', 'Six'],
+      options: [
+        { breakpoint: '600px', numVisible: 1 },
+        { breakpoint: '900px', numVisible: 2 },
+      ],
+    },
+    template: `
+      <div style="width: 780px; max-width: 100%;">
+        <n-carousel
+          [value]="items"
+          [numVisible]="3"
+          [responsiveOptions]="options"
+          showProgress
+        />
+      </div>
+    `,
+  }),
 };

@@ -35,18 +35,31 @@ import { NChartCard } from './chart-card.component.js';
   `,
 })
 export class NKpiChartCard {
+  /** Small text above the title. */
   readonly eyebrow = input<string | undefined>(undefined);
+  /** Title of the card. */
   readonly title = input<string | undefined>(undefined);
+  /** Secondary text below the title. */
   readonly subtitle = input<string | undefined>(undefined);
+  /** Main figure, already formatted. */
   readonly value = input.required<string>();
+  /** Text next to the main figure. */
   readonly valueLabel = input<string | undefined>(undefined);
+  /** Change shown as a pill in the header, such as `'+12%'`. */
   readonly delta = input<string | undefined>(undefined);
+  /** Color of the change pill. */
   readonly deltaTone = input<'neutral' | 'positive' | 'negative'>('positive');
+  /** Values of the trend line. */
   readonly data = input.required<readonly number[]>();
+  /** Labels of the values in the tooltip. By default, their position. */
   readonly labels = input<readonly string[] | undefined>(undefined);
+  /** Color of the trend line. */
   readonly color = input<string>('#7b5cf6');
+  /** CSS height of the chart. */
   readonly chartHeight = input<string>('110px');
+  /** Rendering backend: `'svg'` or `'canvas'`. */
   readonly renderer = input<NChartRenderer>('svg');
+  /** Theme of the chart. `'auto'` follows the page. */
   readonly theme = input<NChartThemeMode>('auto');
 
   readonly sparkOption = computed<NChartOption>(() => {

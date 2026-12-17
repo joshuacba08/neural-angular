@@ -8,7 +8,8 @@ import { NTerminalService } from './terminal.service.js';
 const INITIAL_ENTRIES: NTerminalEntry[] = [
   {
     command: 'status',
-    response: 'Cluster healthy · 14/14 routes hydrated · P95 edge latency 19 ms',
+    response:
+      'Cluster healthy · 14/14 routes hydrated · P95 edge latency 19 ms',
   },
 ];
 
@@ -41,9 +42,11 @@ class TerminalDemo implements OnInit, OnDestroy {
       if (normalized === 'help') {
         response = 'Commands: help, status, verify, date, clear';
       } else if (normalized === 'status') {
-        response = 'Cluster healthy · 14/14 routes hydrated · P95 edge latency 19 ms';
+        response =
+          'Cluster healthy · 14/14 routes hydrated · P95 edge latency 19 ms';
       } else if (normalized === 'verify') {
-        response = 'PASS · SSR smoke, CSP headers, and token contrast checks verified (0 errors)';
+        response =
+          'PASS · SSR smoke, CSP headers, and token contrast checks verified (0 errors)';
       } else if (normalized === 'date') {
         response = new Date().toISOString();
       }

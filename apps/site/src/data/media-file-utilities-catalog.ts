@@ -45,7 +45,7 @@ export const mediaFileUtilitiesCatalog: ComponentEntry[] = [
         {
           title: 'Zero-overflow offset clamping',
           formula: 'offsetItems = min(value.length - effectiveVisible, page * numScroll)',
-          detail: 'Guarantees the final carousel page never exposes blank trailing slots.',
+          detail: 'Guarantees the final carousel page never exposes blank trailing slots, also when responsiveOptions changes the number of slides.',
         },
       ],
     },

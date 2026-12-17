@@ -26,6 +26,7 @@ import { loadNeuralECharts } from '../registry.js';
 import { detectHostChartTheme, resolveNeuralChartPalette } from '../theme-adapter.js';
 import type {
   NChartOption,
+  NChartPalettePreset,
   NChartPointEvent,
   NChartReadyEvent,
   NChartRenderer,
@@ -141,6 +142,8 @@ export class NChart {
   readonly renderer = input<NChartRenderer>(this.globalConfig.renderer);
   /** Theme mode: `'auto'` tracks `data-n-theme` / `data-site-theme`. */
   readonly theme = input<NChartThemeMode>(this.globalConfig.theme);
+  /** Built-in series palette preset (`'neural'`, `'ocean'`, or `'emerald'`). */
+  readonly palette = input<NChartPalettePreset>(this.globalConfig.palette);
   /** CSS height of the chart viewport. */
   readonly height = input<string>('360px');
   /** Raw ECharts option object (used when not composing `<n-chart-series>` children). */
@@ -148,15 +151,23 @@ export class NChart {
   /** Deep-merged overrides applied on top of either compound or raw `options`. */
   readonly optionOverrides = input<Record<string, unknown> | null>(null);
 
-  /** Compound API metadata */
+  /** Title of the chart. */
   readonly title = input<string | undefined>(undefined);
+  /** Text below the title. */
   readonly subtitle = input<string | undefined>(undefined);
+  /** Labels of the x axis, one per data point. */
   readonly categories = input<readonly string[] | undefined>(undefined);
+  /** Name of the y axis. */
   readonly yAxisName = input<string | undefined>(undefined);
+  /** Lowest value of the y axis. By default it depends on the data. */
   readonly yAxisMin = input<number | undefined>(undefined);
+  /** Highest value of the y axis. By default it depends on the data. */
   readonly yAxisMax = input<number | undefined>(undefined);
+  /** Shows the legend. By default it depends on the number of series. */
   readonly showLegend = input<boolean | undefined>(undefined);
+  /** Lets the user zoom in on a range of the x axis. */
   readonly showDataZoom = input(false, { transform: booleanAttribute });
+  /** Animates changes, unless the user prefers reduced motion. */
   readonly animations = input<boolean>(this.globalConfig.animations);
 
   /** Optional sync group id (inherits from ancestor `<n-synced-charts>` when omitted). */
@@ -208,6 +219,7 @@ export class NChart {
     const palette = resolveNeuralChartPalette(
       theme,
       isBrowser ? this.hostRef.nativeElement : null,
+      this.palette(),
     );
     const reducedMotion =
       isBrowser &&

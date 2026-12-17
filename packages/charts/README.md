@@ -25,6 +25,7 @@ export const appConfig: ApplicationConfig = {
     provideNeuralCharts({
       renderer: 'svg', // or 'canvas'
       theme: 'auto',   // tracks data-n-theme / data-site-theme automatically
+      palette: 'neural', // 'neural' | 'ocean' (enterprise blue) | 'emerald'
     }),
   ],
 };
@@ -74,3 +75,14 @@ export const appConfig: ApplicationConfig = {
 - Candlestick & OHLC
 - Combo (dual-axis Line + Bar + Area)
 - Synced Charts (`<n-synced-charts>`)
+
+## Dashboard Widget Organisms
+
+Ready-to-compose Bento dashboard cards with automatic Dark & Light `--n-*` token support:
+
+- `NChartCard` (`<n-chart-card>`) — Composable card shell with header, optional gradient accent header, KPI + delta pill, actions, and footer slots.
+- `NKpiChartCard` (`<n-kpi-chart-card>`) — Executive KPI metric card with trend badge and smooth area sparkline.
+- `NCapsuleBarCard` (`<n-capsule-bar-card>`) — Rounded capsule bar chart with full-height background tracks, highlighted peak column, and dashed target/MAX guardrail line.
+- `NRingQuotaCard` (`<n-ring-quota-card>`) — Donut ring quota widget with centered metric readout and interactive segment legend.
+- `NRankedBarCard` (`<n-ranked-bar-card>`) — Ranked horizontal capsule bars for regional throughput, leaderboards, and top breakdowns.
+- `NActivityMatrixCard` (`<n-activity-matrix-card>`) — Contribution / deployment heat matrix with interactive period tabs and intensity legend.

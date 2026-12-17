@@ -146,13 +146,21 @@ export interface NActivityMatrixPeriod {
   ],
 })
 export class NActivityMatrixCard {
+  /** Small text above the title. */
   readonly eyebrow = input<string | undefined>(undefined);
+  /** Title of the card. */
   readonly title = input<string | undefined>(undefined);
+  /** Text below the title when the selected period has no `summary`. */
   readonly subtitle = input<string | undefined>(undefined);
+  /** Change shown as a pill in the header, such as `'+12%'`. */
   readonly delta = input<string | undefined>(undefined);
+  /** Color of the change pill. */
   readonly deltaTone = input<'neutral' | 'positive' | 'negative'>('neutral');
+  /** Number of columns of the matrix. */
   readonly columns = input<number>(10);
+  /** Periods that the user can choose, with their levels. */
   readonly periods = input.required<readonly NActivityMatrixPeriod[]>();
+  /** Index of the selected period. */
   readonly selectedPeriod = model<number>(0);
 
   readonly activePeriod = computed(() => {

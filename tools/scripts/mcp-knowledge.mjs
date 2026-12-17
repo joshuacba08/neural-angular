@@ -17,7 +17,7 @@ const readJson = (path) => JSON.parse(readFileSync(join(root, path), 'utf8'));
 
 rmSync(output, { recursive: true, force: true });
 mkdirSync(output, { recursive: true });
-for (const domain of ['ui', 'flow']) {
+for (const domain of ['ui', 'flow', 'charts', 'mobile']) {
   const { version } = readJson(`packages/${domain}/package.json`);
   const manifest = readJson(`packages/${domain}/ai/manifest.json`);
   writeFileSync(

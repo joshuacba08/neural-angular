@@ -41,13 +41,15 @@ import type { NOverlayPosition } from '../overlay/overlay.types.js';
 
 /**
  * Menu whose items open nested submenus.
- *
- * @experimental Its API can change in a minor release.
  */
 @Component({
   selector: 'n-tiered-menu',
   standalone: true,
   imports: [NgTemplateOutlet, NIcon, NBadge],
+  host: {
+    '(document:pointerdown)': 'closeOutside($event)',
+    '(focusout)': 'onFocusOut($event)',
+  },
   template: `
     @if (popup()) {
       <ng-template #popupPortal>
@@ -65,13 +67,21 @@ import type { NOverlayPosition } from '../overlay/overlay.types.js';
       >
         <ng-container
           [ngTemplateOutlet]="levelTpl"
-          [ngTemplateOutletContext]="{ $implicit: model(), path: '', label: ariaLabel() }"
+          [ngTemplateOutletContext]="{
+            $implicit: model(),
+            path: '',
+            label: ariaLabel(),
+          }"
         />
       </div>
     </ng-template>
 
     <ng-template #levelTpl let-items let-path="path" let-label="label">
-      <ul class="n-tiered-menu__list" role="menu" [attr.aria-label]="label || null">
+      <ul
+        class="n-tiered-menu__list"
+        role="menu"
+        [attr.aria-label]="label || null"
+      >
         @for (item of items; track $index; let idx = $index) {
           @if (item.separator) {
             <li class="n-tiered-menu__sep" role="separator"></li>
@@ -81,36 +91,65 @@ import type { NOverlayPosition } from '../overlay/overlay.types.js';
               role="none"
               (mouseenter)="onHover(path + idx, !!item.items?.length)"
             >
-              <button
-                type="button"
-                class="n-tiered-menu__item"
-                [class.n-tiered-menu__item--open]="isOpenPath(path + idx)"
-                [class.n-tiered-menu__item--danger]="item.danger"
-                [disabled]="item.disabled"
-                role="menuitem"
-                [attr.tabindex]="item === tabStop() ? 0 : -1"
-                (focus)="onItemFocus(item, path)"
-                [attr.aria-haspopup]="item.items?.length ? 'menu' : null"
-                [attr.aria-expanded]="item.items?.length ? isOpenPath(path + idx) : null"
-                (click)="activate($event, item, path + idx)"
-              >
-                @if (item.icon) {
-                  <n-icon [name]="item.icon" size="xs" />
-                }
-                <span class="n-tiered-menu__label">{{ item.label }}</span>
-                @if (item.badge) {
-                  <n-badge variant="primary" size="sm">{{ item.badge }}</n-badge>
-                }
-                @if (item.items?.length) {
-                  <n-icon name="chevron-right" size="xs" class="n-tiered-menu__chevron" />
-                }
-              </button>
+              @if (item.url && !item.disabled && !item.items?.length) {
+                <a
+                  class="n-tiered-menu__item"
+                  [class.n-tiered-menu__item--active]="item.active"
+                  [class.n-tiered-menu__item--danger]="item.danger"
+                  [href]="item.url"
+                  [attr.target]="item.target || null"
+                  role="menuitem"
+                  [attr.tabindex]="item === tabStop() ? 0 : -1"
+                  (focus)="onItemFocus(item, path)"
+                  (click)="activate($event, item, path + idx)"
+                >
+                  <ng-container
+                    [ngTemplateOutlet]="contentTpl"
+                    [ngTemplateOutletContext]="{ $implicit: item }"
+                  />
+                </a>
+              } @else {
+                <button
+                  type="button"
+                  class="n-tiered-menu__item"
+                  [class.n-tiered-menu__item--active]="item.active"
+                  [class.n-tiered-menu__item--open]="
+                    item.items?.length && isOpenPath(path + idx)
+                  "
+                  [class.n-tiered-menu__item--danger]="item.danger"
+                  [disabled]="item.disabled"
+                  role="menuitem"
+                  [attr.tabindex]="item === tabStop() ? 0 : -1"
+                  (focus)="onItemFocus(item, path)"
+                  [attr.aria-haspopup]="item.items?.length ? 'menu' : null"
+                  [attr.aria-expanded]="
+                    item.items?.length ? isOpenPath(path + idx) : null
+                  "
+                  (click)="activate($event, item, path + idx)"
+                >
+                  <ng-container
+                    [ngTemplateOutlet]="contentTpl"
+                    [ngTemplateOutletContext]="{ $implicit: item }"
+                  />
+                  @if (item.items?.length) {
+                    <n-icon
+                      name="chevron-right"
+                      size="xs"
+                      class="n-tiered-menu__chevron"
+                    />
+                  }
+                </button>
+              }
 
               @if (item.items?.length && isOpenPath(path + idx)) {
                 <div class="n-tiered-menu__flyout">
                   <ng-container
                     [ngTemplateOutlet]="levelTpl"
-                    [ngTemplateOutletContext]="{ $implicit: item.items, path: path + idx + '.', label: item.label }"
+                    [ngTemplateOutletContext]="{
+                      $implicit: item.items,
+                      path: path + idx + '.',
+                      label: item.label,
+                    }"
                   />
                 </div>
               }
@@ -118,6 +157,19 @@ import type { NOverlayPosition } from '../overlay/overlay.types.js';
           }
         }
       </ul>
+    </ng-template>
+
+    <ng-template #contentTpl let-item>
+      @if (item.icon) {
+        <n-icon [name]="item.icon" size="xs" />
+      }
+      <span class="n-tiered-menu__label">{{ item.label }}</span>
+      @if (item.badge) {
+        <n-badge variant="primary" size="sm">{{ item.badge }}</n-badge>
+      }
+      @if (item.shortcut) {
+        <kbd class="n-tiered-menu__shortcut">{{ item.shortcut }}</kbd>
+      }
     </ng-template>
   `,
   styles: [
@@ -194,8 +246,21 @@ import type { NOverlayPosition } from '../overlay/overlay.types.js';
           background-color var(--n-transition-fast),
           color var(--n-transition-fast);
         min-height: var(--n-touch-target, auto);
+        box-sizing: border-box;
+        text-decoration: none;
       }
 
+      .n-tiered-menu__shortcut {
+        padding: 1px 5px;
+        border: 1px solid var(--n-border-1);
+        border-radius: 4px;
+        background: var(--n-surface-2);
+        color: var(--n-text-3);
+        font-family: var(--n-font-mono);
+        font-size: 10px;
+      }
+
+      .n-tiered-menu__item--active,
       .n-tiered-menu__item--open {
         background: rgb(var(--n-ink) / 0.06);
         color: var(--n-text-1);
@@ -240,15 +305,22 @@ export class NTieredMenu implements OnInit, OnDestroy {
 
   /** Emitted with the item that the user activates. */
   readonly itemSelect = output<NMenuItem>();
+  /** Emitted when the popup opens. */
+  readonly opened = output<void>();
+  /** Emitted when the popup closes. */
+  readonly closed = output<void>();
 
-  readonly visible = signal(false);
-  readonly activePath = signal<string>('');
+  private readonly visibleState = signal(false);
+  /** Whether the popup is open. */
+  readonly visible = this.visibleState.asReadonly();
+  protected readonly activePath = signal<string>('');
 
   private readonly focusedItem = signal<NMenuItem | null>(null);
   protected readonly tabStop = computed(() =>
     menuTabStop(this.model(), this.focusedItem()),
   );
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly popupPortal = viewChild<TemplateRef<unknown>>('popupPortal');
   private readonly overlay = inject(Overlay);
   private readonly viewContainerRef = inject(ViewContainerRef);
@@ -268,14 +340,33 @@ export class NTieredMenu implements OnInit, OnDestroy {
     }
   }
 
-  isOpenPath(candidate: string): boolean {
+  protected isOpenPath(candidate: string): boolean {
     const current = this.activePath();
     return current === candidate || current.startsWith(`${candidate}.`);
   }
 
-  onHover(path: string, hasChildren: boolean): void {
-    if (hasChildren) {
-      this.activePath.set(path);
+  protected onHover(path: string, hasChildren: boolean): void {
+    // An entry without children closes the submenu of its neighbor.
+    this.activePath.set(hasChildren ? path : this.parentPath(path));
+  }
+
+  private parentPath(path: string): string {
+    return path.slice(0, Math.max(0, path.lastIndexOf('.')));
+  }
+
+  protected closeOutside(event: Event): void {
+    if (
+      !this.popup() &&
+      !this.host.nativeElement.contains(event.target as Node | null)
+    ) {
+      this.activePath.set('');
+    }
+  }
+
+  protected onFocusOut(event: FocusEvent): void {
+    const next = event.relatedTarget as Node | null;
+    if (!this.popup() && next && !this.host.nativeElement.contains(next)) {
+      this.activePath.set('');
     }
   }
 
@@ -289,14 +380,13 @@ export class NTieredMenu implements OnInit, OnDestroy {
     handleMenuKeydown(event, this.injector);
   }
 
-  activate(event: Event, item: NMenuItem, path: string): void {
+  protected activate(event: Event, item: NMenuItem, path: string): void {
     if (item.disabled) {
       return;
     }
 
     if (item.items?.length) {
-      const parentPath = path.slice(0, Math.max(0, path.lastIndexOf('.')));
-      this.activePath.set(this.isOpenPath(path) ? parentPath : path);
+      this.activePath.set(this.isOpenPath(path) ? this.parentPath(path) : path);
       return;
     }
 
@@ -336,12 +426,15 @@ export class NTieredMenu implements OnInit, OnDestroy {
     }
 
     this.flushExiting();
-    this.hide(false);
+    this.close(false, false);
 
     this.overlayRef = this.overlay.create({
       hasBackdrop: true,
       backdropClass: 'n-overlay-transparent-backdrop',
-      panelClass: normalizePanelClass('n-popover-overlay-panel', this.panelClass()),
+      panelClass: normalizePanelClass(
+        'n-popover-overlay-panel',
+        this.panelClass(),
+      ),
       positionStrategy: this.overlay
         .position()
         .flexibleConnectedTo(resolved)
@@ -354,16 +447,19 @@ export class NTieredMenu implements OnInit, OnDestroy {
     const overlayRef = this.overlayRef;
     this.trigger = this.document.activeElement as HTMLElement | null;
     overlayRef.attach(new TemplatePortal(tpl, this.viewContainerRef));
-    this.visible.set(true);
+    this.visibleState.set(true);
     afterNextRender(() => focusMenuItem(overlayRef.overlayElement), {
       injector: this.injector,
     });
+    this.opened.emit();
 
     // The browser history can also remove the overlay.
     this.overlaySubs.add(
       this.overlayRef.detachments().subscribe(() => this.hide()),
     );
-    this.overlaySubs.add(this.overlayRef.backdropClick().subscribe(() => this.hide()));
+    this.overlaySubs.add(
+      this.overlayRef.backdropClick().subscribe(() => this.hide()),
+    );
     this.overlaySubs.add(
       this.overlayRef.keydownEvents().subscribe((keyEvent) => {
         if (keyEvent.key === 'Escape' || keyEvent.key === 'Tab') {
@@ -374,13 +470,18 @@ export class NTieredMenu implements OnInit, OnDestroy {
   }
 
   /** Closes the popup. */
-  hide(animate = true): void {
+  hide(): void {
+    this.close();
+  }
+
+  private close(emitEvent = true, animate = true): void {
+    const wasVisible = this.visible();
     const activeRef = this.overlayRef;
     this.overlayRef = undefined;
     this.overlaySubs.unsubscribe();
     this.overlaySubs = new Subscription();
     this.activePath.set('');
-    this.visible.set(false);
+    this.visibleState.set(false);
 
     if (activeRef) {
       if (activeRef.hasAttached()) {
@@ -403,11 +504,15 @@ export class NTieredMenu implements OnInit, OnDestroy {
         activeRef.dispose();
       }
     }
+
+    if (wasVisible && emitEvent) {
+      this.closed.emit();
+    }
   }
 
   ngOnDestroy(): void {
     this.flushExiting();
-    this.hide(false);
+    this.close(false, false);
   }
 
   private flushExiting(): void {
@@ -418,11 +523,21 @@ export class NTieredMenu implements OnInit, OnDestroy {
   }
 
   private resolveTarget(
-    target: Event | EventTarget | ElementRef<HTMLElement> | HTMLElement | null | undefined,
+    target:
+      | Event
+      | EventTarget
+      | ElementRef<HTMLElement>
+      | HTMLElement
+      | null
+      | undefined,
   ): ElementRef<HTMLElement> | HTMLElement | null {
     if (!target) return null;
     if (target instanceof ElementRef) return target;
-    if (typeof target === 'object' && 'currentTarget' in target && target.currentTarget) {
+    if (
+      typeof target === 'object' &&
+      'currentTarget' in target &&
+      target.currentTarget
+    ) {
       return target.currentTarget as HTMLElement;
     }
     if (typeof target === 'object' && 'target' in target && target.target) {

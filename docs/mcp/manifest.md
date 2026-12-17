@@ -1,11 +1,14 @@
 # The API manifests
 
-`packages/ui/ai/manifest.json` and `packages/flow/ai/manifest.json` describe the
-public API of each package. They are generated: do not edit them by hand.
+The `ai/manifest.json` of `packages/ui`, `packages/flow`, `packages/charts` and
+`packages/mobile` describes the public API of each package. They are generated:
+do not edit them by hand.
 
 ```bash
 pnpm ui:manifest
 pnpm flow:manifest
+pnpm charts:manifest
+pnpm mobile:manifest
 ```
 
 Commit the result with the change that caused it.
@@ -15,7 +18,7 @@ Commit the result with the change that caused it.
 | Key | Contents |
 | --- | --- |
 | `declarations` | Components and directives: selector, inputs, outputs, documented methods, content slots and `--n-*` tokens |
-| `services` | Injectable services and their methods |
+| `services` | Injectable services, with their methods and documented properties |
 | `types` | Exported interfaces and type aliases |
 | `symbols` | Other exports: functions, constants and classes |
 
@@ -50,7 +53,8 @@ export class NSplitButton {
 
 CI runs these:
 
-- `@neural/angular-ui:lint` and `@neural/angular-flow:test` fail when a
+- `@neural/angular-ui:lint`, `@neural/angular-mobile:lint`,
+  `@neural/angular-flow:test` and `@neural/angular-charts:test` fail when a
   description is missing or the manifest is out of date.
 - `site:lint` fails when an example in the component catalog uses a component,
   input, output or value that does not exist, or does not import what it uses.

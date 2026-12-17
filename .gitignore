@@ -60,3 +60,12 @@ Thumbs.db
 !.env.example
 .vercel
 release-artifacts
+
+# test, Storybook and package output
+coverage
+storybook-static
+test-results
+playwright-report
+*.log
+*.tgz
+*.tsbuildinfo

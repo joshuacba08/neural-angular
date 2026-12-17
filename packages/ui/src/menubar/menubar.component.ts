@@ -1,6 +1,8 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   computed,
+  ElementRef,
   inject,
   Injector,
   input,
@@ -17,14 +19,13 @@ import type { NMenuItem } from '../menu/menu.types.js';
 
 /**
  * Horizontal app menu with submenus.
- *
- * @experimental Its API can change in a minor release.
  */
 @Component({
   selector: 'n-menubar',
   standalone: true,
-  imports: [NIcon, NBadge],
+  imports: [NgTemplateOutlet, NIcon, NBadge],
   host: {
+    '(document:pointerdown)': 'closeOutside($event)',
     '(keydown)': 'onKeydown($event)',
     '(focusout)': 'onFocusOut($event)',
   },
@@ -36,84 +37,128 @@ import type { NMenuItem } from '../menu/menu.types.js';
 
       <ul class="n-menubar__root" role="menubar">
         @for (item of model(); track $index; let idx = $index) {
-          <li class="n-menubar__item" role="none">
-            @if (item.url && !item.items?.length && !item.disabled) {
-              <a
-                class="n-menubar__trigger"
-                [class.n-menubar__trigger--active]="item.active"
-                [href]="item.url"
-                role="menuitem"
-                [attr.tabindex]="item === tabStop() ? 0 : -1"
-                (focus)="focusedItem.set(item)"
-                (click)="activate($event, item, idx)"
-              >
-                @if (item.icon) {
-                  <n-icon [name]="item.icon" size="xs" />
-                }
-                <span>{{ item.label }}</span>
-                @if (item.badge) {
-                  <n-badge variant="primary" size="sm">{{ item.badge }}</n-badge>
-                }
-              </a>
-            } @else {
-              <button
-                type="button"
-                class="n-menubar__trigger"
-                [class.n-menubar__trigger--active]="item.active || openIndex() === idx"
-                [disabled]="item.disabled"
-                role="menuitem"
-                [attr.tabindex]="item === tabStop() ? 0 : -1"
-                (focus)="focusedItem.set(item)"
-                [attr.aria-haspopup]="item.items?.length ? 'menu' : null"
-                [attr.aria-expanded]="item.items?.length ? openIndex() === idx : null"
-                (click)="activate($event, item, idx)"
-              >
-                @if (item.icon) {
-                  <n-icon [name]="item.icon" size="xs" />
-                }
-                <span>{{ item.label }}</span>
-                @if (item.badge) {
-                  <n-badge variant="primary" size="sm">{{ item.badge }}</n-badge>
-                }
-                @if (item.items?.length) {
-                  <n-icon name="chevron-down" size="xs" class="n-menubar__caret" />
-                }
-              </button>
-            }
-
-            @if (item.items?.length && openIndex() === idx) {
-              <ul class="n-menubar__dropdown" role="menu" [attr.aria-label]="item.label || null">
-                @for (sub of item.items; track $index) {
-                  @if (sub.separator) {
-                    <li class="n-menubar__sep" role="separator"></li>
-                  } @else {
-                    <li role="none">
-                      <button
-                        type="button"
-                        class="n-menubar__subitem"
-                        [class.n-menubar__subitem--danger]="sub.danger"
-                        [disabled]="sub.disabled"
-                        role="menuitem"
-                        tabindex="-1"
-                        (click)="activateChild($event, sub)"
-                      >
-                        @if (sub.icon) {
-                          <n-icon [name]="sub.icon" size="xs" />
-                        }
-                        <span class="n-menubar__sublabel">{{ sub.label }}</span>
-                        @if (sub.badge) {
-                          <n-badge variant="primary" size="sm">{{ sub.badge }}</n-badge>
-                        }
-                        @if (sub.shortcut) {
-                          <kbd class="n-menubar__shortcut">{{ sub.shortcut }}</kbd>
-                        }
-                      </button>
-                    </li>
+          @if (item.separator) {
+            <li
+              class="n-menubar__root-sep"
+              role="separator"
+              aria-orientation="vertical"
+            ></li>
+          } @else {
+            <li class="n-menubar__item" role="none">
+              @if (item.url && !item.items?.length && !item.disabled) {
+                <a
+                  class="n-menubar__trigger"
+                  [class.n-menubar__trigger--active]="item.active"
+                  [href]="item.url"
+                  [attr.target]="item.target || null"
+                  role="menuitem"
+                  [attr.tabindex]="item === tabStop() ? 0 : -1"
+                  (focus)="focusedItem.set(item)"
+                  (click)="activate($event, item, idx)"
+                >
+                  @if (item.icon) {
+                    <n-icon [name]="item.icon" size="xs" />
                   }
-                }
-              </ul>
-            }
-          </li>
+                  <span>{{ item.label }}</span>
+                  @if (item.badge) {
+                    <n-badge variant="primary" size="sm">{{
+                      item.badge
+                    }}</n-badge>
+                  }
+                  @if (item.shortcut) {
+                    <kbd class="n-menubar__shortcut">{{ item.shortcut }}</kbd>
+                  }
+                </a>
+              } @else {
+                <button
+                  type="button"
+                  class="n-menubar__trigger"
+                  [class.n-menubar__trigger--active]="
+                    item.active || openIndex() === idx
+                  "
+                  [disabled]="item.disabled"
+                  role="menuitem"
+                  [attr.tabindex]="item === tabStop() ? 0 : -1"
+                  (focus)="focusedItem.set(item)"
+                  [attr.aria-haspopup]="item.items?.length ? 'menu' : null"
+                  [attr.aria-expanded]="
+                    item.items?.length ? openIndex() === idx : null
+                  "
+                  (click)="activate($event, item, idx)"
+                >
+                  @if (item.icon) {
+                    <n-icon [name]="item.icon" size="xs" />
+                  }
+                  <span>{{ item.label }}</span>
+                  @if (item.badge) {
+                    <n-badge variant="primary" size="sm">{{
+                      item.badge
+                    }}</n-badge>
+                  }
+                  @if (item.shortcut) {
+                    <kbd class="n-menubar__shortcut">{{ item.shortcut }}</kbd>
+                  }
+                  @if (item.items?.length) {
+                    <n-icon
+                      name="chevron-down"
+                      size="xs"
+                      class="n-menubar__caret"
+                    />
+                  }
+                </button>
+              }
+
+              @if (item.items?.length && openIndex() === idx) {
+                <ul
+                  class="n-menubar__dropdown"
+                  role="menu"
+                  [attr.aria-label]="item.label || null"
+                >
+                  @for (sub of item.items; track $index) {
+                    @if (sub.separator) {
+                      <li class="n-menubar__sep" role="separator"></li>
+                    } @else {
+                      <li role="none">
+                        @if (sub.url && !sub.disabled) {
+                          <a
+                            class="n-menubar__subitem"
+                            [class.n-menubar__subitem--active]="sub.active"
+                            [class.n-menubar__subitem--danger]="sub.danger"
+                            [href]="sub.url"
+                            [attr.target]="sub.target || null"
+                            role="menuitem"
+                            tabindex="-1"
+                            (click)="activateChild($event, sub)"
+                          >
+                            <ng-container
+                              [ngTemplateOutlet]="subTpl"
+                              [ngTemplateOutletContext]="{ $implicit: sub }"
+                            />
+                          </a>
+                        } @else {
+                          <button
+                            type="button"
+                            class="n-menubar__subitem"
+                            [class.n-menubar__subitem--active]="sub.active"
+                            [class.n-menubar__subitem--danger]="sub.danger"
+                            [disabled]="sub.disabled"
+                            role="menuitem"
+                            tabindex="-1"
+                            (click)="activateChild($event, sub)"
+                          >
+                            <ng-container
+                              [ngTemplateOutlet]="subTpl"
+                              [ngTemplateOutletContext]="{ $implicit: sub }"
+                            />
+                          </button>
+                        }
+                      </li>
+                    }
+                  }
+                </ul>
+              }
+            </li>
+          }
         }
       </ul>
 
@@ -121,6 +166,19 @@ import type { NMenuItem } from '../menu/menu.types.js';
         <ng-content select="[nMenubarEnd]" />
       </div>
     </nav>
+
+    <ng-template #subTpl let-sub>
+      @if (sub.icon) {
+        <n-icon [name]="sub.icon" size="xs" />
+      }
+      <span class="n-menubar__sublabel">{{ sub.label }}</span>
+      @if (sub.badge) {
+        <n-badge variant="primary" size="sm">{{ sub.badge }}</n-badge>
+      }
+      @if (sub.shortcut) {
+        <kbd class="n-menubar__shortcut">{{ sub.shortcut }}</kbd>
+      }
+    </ng-template>
   `,
   styles: [
     `
@@ -249,8 +307,18 @@ import type { NMenuItem } from '../menu/menu.types.js';
           background-color var(--n-transition-fast),
           color var(--n-transition-fast);
         min-height: var(--n-touch-target, auto);
+        box-sizing: border-box;
+        text-decoration: none;
       }
 
+      .n-menubar__root-sep {
+        align-self: stretch;
+        width: 1px;
+        margin: 6px 4px;
+        background: var(--n-border-1);
+      }
+
+      .n-menubar__subitem--active,
       .n-menubar__subitem:focus-visible {
         background: rgb(var(--n-ink) / 0.06);
         color: var(--n-text-1);
@@ -296,8 +364,9 @@ export class NMenubar implements OnInit {
   /** Emitted when any item or submenu command is activated. */
   readonly itemSelect = output<NMenuItem>();
 
-  readonly openIndex = signal<number | null>(null);
+  protected readonly openIndex = signal<number | null>(null);
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   protected readonly focusedItem = signal<NMenuItem | null>(null);
   protected readonly tabStop = computed(() =>
@@ -315,6 +384,12 @@ export class NMenubar implements OnInit {
     handleMenuKeydown(event, this.injector);
   }
 
+  protected closeOutside(event: Event): void {
+    if (!this.host.nativeElement.contains(event.target as Node | null)) {
+      this.openIndex.set(null);
+    }
+  }
+
   protected onFocusOut(event: FocusEvent): void {
     const next = event.relatedTarget as Node | null;
     if (next && !(event.currentTarget as HTMLElement).contains(next)) {
@@ -322,7 +397,7 @@ export class NMenubar implements OnInit {
     }
   }
 
-  activate(event: Event, item: NMenuItem, idx: number): void {
+  protected activate(event: Event, item: NMenuItem, idx: number): void {
     if (item.disabled) {
       event.preventDefault();
       return;
@@ -338,8 +413,9 @@ export class NMenubar implements OnInit {
     this.openIndex.set(null);
   }
 
-  activateChild(event: Event, sub: NMenuItem): void {
+  protected activateChild(event: Event, sub: NMenuItem): void {
     if (sub.disabled) {
+      event.preventDefault();
       return;
     }
     sub.command?.({ originalEvent: event, item: sub });

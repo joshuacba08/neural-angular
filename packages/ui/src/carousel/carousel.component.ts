@@ -1,17 +1,19 @@
 import {
+  afterNextRender,
+  afterRenderEffect,
+  booleanAttribute,
   Component,
+  computed,
   ContentChild,
   DestroyRef,
   Directive,
-  PLATFORM_ID,
-  TemplateRef,
-  afterNextRender,
-  computed,
   inject,
   input,
   model,
   output,
+  PLATFORM_ID,
   signal,
+  TemplateRef,
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 
@@ -63,11 +65,13 @@ export class NCarouselItemTemplate {
             type="button"
             class="n-carousel__nav n-carousel__nav--prev"
             [attr.aria-label]="t.previousSlide"
-            [disabled]="!circular() && page() <= 0"
+            [disabled]="!circular() && currentPage() <= 0"
             (click)="prev()"
           >
             <n-icon
-              [name]="orientation() === 'vertical' ? 'chevron-up' : 'chevron-left'"
+              [name]="
+                orientation() === 'vertical' ? 'chevron-up' : 'chevron-left'
+              "
               size="sm"
               aria-hidden="true"
             />
@@ -93,7 +97,10 @@ export class NCarouselItemTemplate {
               >
                 @if (itemTemplate) {
                   <ng-container
-                    *ngTemplateOutlet="itemTemplate.templateRef; context: { $implicit: item, index: $index }"
+                    *ngTemplateOutlet="
+                      itemTemplate.templateRef;
+                      context: { $implicit: item, index: $index }
+                    "
                   />
                 } @else {
                   <div class="n-carousel__default-card">{{ item }}</div>
@@ -108,11 +115,13 @@ export class NCarouselItemTemplate {
             type="button"
             class="n-carousel__nav n-carousel__nav--next"
             [attr.aria-label]="t.nextSlide"
-            [disabled]="!circular() && page() >= pageCount() - 1"
+            [disabled]="!circular() && currentPage() >= pageCount() - 1"
             (click)="next()"
           >
             <n-icon
-              [name]="orientation() === 'vertical' ? 'chevron-down' : 'chevron-right'"
+              [name]="
+                orientation() === 'vertical' ? 'chevron-down' : 'chevron-right'
+              "
               size="sm"
               aria-hidden="true"
             />
@@ -122,14 +131,18 @@ export class NCarouselItemTemplate {
 
       @if (showIndicators() && pageCount() > 1) {
         <div class="n-carousel__footer">
-          <div class="n-carousel__indicators" role="tablist" [attr.aria-label]="t.chooseSlide">
+          <div
+            class="n-carousel__indicators"
+            role="tablist"
+            [attr.aria-label]="t.chooseSlide"
+          >
             @for (idx of indicatorIndices(); track idx) {
               <button
                 type="button"
                 role="tab"
                 class="n-carousel__dot"
-                [class.n-carousel__dot--active]="idx === page()"
-                [attr.aria-selected]="idx === page()"
+                [class.n-carousel__dot--active]="idx === currentPage()"
+                [attr.aria-selected]="idx === currentPage()"
                 [attr.aria-label]="t.goToPage(idx + 1)"
                 (click)="goToPage(idx)"
               ></button>
@@ -138,7 +151,7 @@ export class NCarouselItemTemplate {
 
           @if (showProgress() || autoplayInterval() > 0) {
             <span class="n-carousel__counter">
-              {{ page() + 1 }} / {{ pageCount() }}
+              {{ currentPage() + 1 }} / {{ pageCount() }}
               @if (autoplayInterval() > 0 && paused()) {
                 · {{ t.paused }}
               }
@@ -233,7 +246,10 @@ export class NCarouselItemTemplate {
         justify-content: center;
         cursor: pointer;
         flex-shrink: 0;
-        transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+        transition:
+          background 140ms ease,
+          color 140ms ease,
+          border-color 140ms ease;
         min-width: var(--n-touch-target, auto);
         min-height: var(--n-touch-target, auto);
       }
@@ -272,7 +288,9 @@ export class NCarouselItemTemplate {
         border-radius: 999px;
         background: var(--n-border-2);
         cursor: pointer;
-        transition: width 180ms ease, background 180ms ease;
+        transition:
+          width 180ms ease,
+          background 180ms ease;
       }
 
       .n-carousel__dot--active {
@@ -309,7 +327,7 @@ export class NCarousel<T = any> {
   /** Number of slides to move per page. */
   readonly numScroll = input(1);
   /** Continues from the last page to the first, and the other way round. */
-  readonly circular = input(false);
+  readonly circular = input(false, { transform: booleanAttribute });
   /** Direction in which the slides move. */
   readonly orientation = input<'horizontal' | 'vertical'>('horizontal');
   /**
@@ -318,13 +336,17 @@ export class NCarousel<T = any> {
    */
   readonly autoplayInterval = input(0);
   /** Shows the previous and next buttons. */
-  readonly showNavigators = input(true);
+  readonly showNavigators = input(true, { transform: booleanAttribute });
   /** Shows a button for each page. */
-  readonly showIndicators = input(true);
+  readonly showIndicators = input(true, { transform: booleanAttribute });
   /** Shows the current page number next to the indicators. */
-  readonly showProgress = input(false);
-  /** Reserved for settings per breakpoint. It has no effect yet. */
-  readonly responsiveOptions = input<NCarouselResponsiveOption[]>([]);
+  readonly showProgress = input(false, { transform: booleanAttribute });
+  /**
+   * Number of slides for narrower windows. The smallest `breakpoint` that fits
+   * the window replaces `numVisible` and `numScroll`. The server does not know
+   * the window size, so it renders `numVisible` slides.
+   */
+  readonly responsiveOptions = input<readonly NCarouselResponsiveOption[]>([]);
   /** Accessible name of the carousel. */
   readonly ariaLabel = input(this.t.carousel);
 
@@ -338,14 +360,35 @@ export class NCarousel<T = any> {
   protected readonly paused = signal(false);
   private pointerStartX = 0;
 
+  private readonly matchingOption = signal<
+    NCarouselResponsiveOption | undefined
+  >(undefined);
+  private readonly step = computed(() => {
+    const option = this.matchingOption();
+    return Math.max(
+      1,
+      option ? (option.numScroll ?? option.numVisible) : this.numScroll(),
+    );
+  });
+
   protected readonly effectiveVisible = computed(() =>
-    Math.max(1, Math.min(this.numVisible(), Math.max(1, this.value().length))),
+    Math.max(
+      1,
+      Math.min(
+        this.matchingOption()?.numVisible ?? this.numVisible(),
+        Math.max(1, this.value().length),
+      ),
+    ),
+  );
+  /** The current page, also when there are now fewer pages. */
+  protected readonly currentPage = computed(() =>
+    Math.max(0, Math.min(this.page(), this.pageCount() - 1)),
   );
 
   protected readonly pageCount = computed(() => {
     const total = this.value().length;
     const vis = this.effectiveVisible();
-    const step = Math.max(1, this.numScroll());
+    const step = this.step();
     if (total <= vis) return 1;
     return Math.ceil((total - vis) / step) + 1;
   });
@@ -355,10 +398,10 @@ export class NCarousel<T = any> {
   );
 
   protected readonly trackTransform = computed(() => {
-    const step = Math.max(1, this.numScroll());
+    const step = this.step();
     const vis = this.effectiveVisible();
     const maxOffset = Math.max(0, this.value().length - vis);
-    const offsetItems = Math.min(maxOffset, this.page() * step);
+    const offsetItems = Math.min(maxOffset, this.currentPage() * step);
     const pct = (offsetItems * 100) / vis;
     return this.orientation() === 'vertical'
       ? `translate3d(0, -${pct}%, 0)`
@@ -366,6 +409,25 @@ export class NCarousel<T = any> {
   });
 
   constructor() {
+    afterRenderEffect((onCleanup) => {
+      const options = [...this.responsiveOptions()]
+        .sort((a, b) => parseFloat(a.breakpoint) - parseFloat(b.breakpoint))
+        .map((option) => ({
+          option,
+          query: window.matchMedia(`(max-width: ${option.breakpoint})`),
+        }));
+      const update = () =>
+        this.matchingOption.set(
+          options.find(({ query }) => query.matches)?.option,
+        );
+      update();
+      options.forEach(({ query }) => query.addEventListener('change', update));
+      onCleanup(() =>
+        options.forEach(({ query }) =>
+          query.removeEventListener('change', update),
+        ),
+      );
+    });
     afterNextRender(() => {
       if (!isPlatformBrowser(this.platformId)) return;
       const ms = this.autoplayInterval();
@@ -385,7 +447,7 @@ export class NCarousel<T = any> {
   }
 
   prev(): void {
-    const curr = this.page();
+    const curr = this.currentPage();
     if (curr > 0) {
       this.goToPage(curr - 1);
     } else if (this.circular()) {
@@ -394,7 +456,7 @@ export class NCarousel<T = any> {
   }
 
   next(fromAutoplay = false): void {
-    const curr = this.page();
+    const curr = this.currentPage();
     const last = this.pageCount() - 1;
     if (curr < last) {
       this.goToPage(curr + 1);

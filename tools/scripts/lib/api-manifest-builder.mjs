@@ -25,6 +25,12 @@ export const buildUiManifest = (root) =>
 export const buildFlowManifest = (root) =>
   buildManifest(root, 'packages/flow', '@neuralangular/angular-flow');
 
+export const buildChartsManifest = (root) =>
+  buildManifest(root, 'packages/charts', '@neuralangular/angular-charts');
+
+export const buildMobileManifest = (root) =>
+  buildManifest(root, 'packages/mobile', '@neuralangular/angular-mobile');
+
 /** Reads the public API of a package from its TypeScript sources. */
 function buildManifest(root, folder, packageName) {
   const packageRoot = join(root, folder);
@@ -62,6 +68,7 @@ function buildManifest(root, folder, packageName) {
           name: exported.name,
           ...docsOf(node),
           source: sourceOf(node, context),
+          ...prune({ properties: describeProperties(node, context) }),
           methods: describeMethods(node, context, { onlyDocumented: false }),
         });
       } else {
@@ -153,7 +160,7 @@ function describeDeclaration(name, node, decorator, context) {
     inputs,
     outputs,
     methods: describeMethods(node, context, { onlyDocumented: true }),
-    slots: contentSlots(template),
+    slots: contentSlots(template, metadata),
     tokens: [
       ...new Set(source.getText().match(/(?<=var\(\s*)--n-[a-z0-9-]+/g) ?? []),
     ].sort(),
@@ -300,6 +307,28 @@ function printType(type, node, { checker }) {
   ).replace(/import\("[^"]+"\)\./g, '');
 }
 
+/** Public properties of a service that have a description. */
+function describeProperties(node, context) {
+  return node.members
+    .filter(
+      (member) =>
+        (ts.isPropertyDeclaration(member) || ts.isGetAccessor(member)) &&
+        !isHidden(member) &&
+        docsOf(member).description,
+    )
+    .map((member) =>
+      prune({
+        name: member.name.getText(),
+        type: printType(
+          context.checker.getTypeAtLocation(member),
+          member,
+          context,
+        ),
+        ...docsOf(member),
+      }),
+    );
+}
+
 function describeMethods(node, context, { onlyDocumented }) {
   const methods = [];
   for (const member of node.members) {
@@ -353,10 +382,16 @@ function englishMessages(program) {
   return messages;
 }
 
-function contentSlots(template) {
+/** What a component projects, and the attributes that it styles in its content. */
+function contentSlots(template, metadata) {
   const slots = [];
   for (const match of template.matchAll(/<ng-content\b([^>]*)>/g)) {
     slots.push(/select="([^"]+)"/.exec(match[1])?.[1] ?? '*');
+  }
+  for (const [, attribute] of (metadata?.getText() ?? '').matchAll(
+    /::ng-deep\s+(\[n[A-Z]\w*\])/g,
+  )) {
+    slots.push(attribute);
   }
   return [...new Set(slots)];
 }

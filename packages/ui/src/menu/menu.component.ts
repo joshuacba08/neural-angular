@@ -40,8 +40,6 @@ import type { NMenuItem } from './menu.types.js';
 
 /**
  * Vertical list of actions or links, inline or as a popup.
- *
- * @experimental Its API can change in a minor release.
  */
 @Component({
   selector: 'n-menu',
@@ -76,7 +74,11 @@ import type { NMenuItem } from './menu.types.js';
                 @if (entry.label) {
                   <div class="n-menu__group-label">{{ entry.label }}</div>
                 }
-                <ul class="n-menu__sublist" role="group" [attr.aria-label]="entry.label || null">
+                <ul
+                  class="n-menu__sublist"
+                  role="group"
+                  [attr.aria-label]="entry.label || null"
+                >
                   @for (child of entry.items; track $index) {
                     @if (child.separator) {
                       <li class="n-menu__separator" role="separator"></li>
@@ -324,16 +326,20 @@ export class NMenu implements OnDestroy {
   /** Emitted with the item that the user activates. */
   readonly itemSelect = output<NMenuItem>();
   /** Emitted when the popup opens. */
-  readonly onShow = output<void>();
+  readonly opened = output<void>();
   /** Emitted when the popup closes. */
-  readonly onHide = output<void>();
+  readonly closed = output<void>();
 
-  readonly visible = signal(false);
+  private readonly visibleState = signal(false);
+  /** Whether the popup is open. */
+  readonly visible = this.visibleState.asReadonly();
 
   protected readonly focusedItem = signal<NMenuItem | null>(null);
   protected readonly tabStop = computed(() =>
     menuTabStop(
-      this.model().flatMap((item) => (item.items?.length ? item.items : [item])),
+      this.model().flatMap((item) =>
+        item.items?.length ? item.items : [item],
+      ),
       this.focusedItem(),
     ),
   );
@@ -378,12 +384,15 @@ export class NMenu implements OnDestroy {
     }
 
     this.flushExiting();
-    this.hide(false, false);
+    this.close(false, false);
 
     this.overlayRef = this.overlay.create({
       hasBackdrop: true,
       backdropClass: 'n-overlay-transparent-backdrop',
-      panelClass: normalizePanelClass('n-popover-overlay-panel', this.panelClass()),
+      panelClass: normalizePanelClass(
+        'n-popover-overlay-panel',
+        this.panelClass(),
+      ),
       positionStrategy: this.overlay
         .position()
         .flexibleConnectedTo(resolved)
@@ -396,17 +405,19 @@ export class NMenu implements OnDestroy {
     const overlayRef = this.overlayRef;
     this.trigger = this.document.activeElement as HTMLElement | null;
     overlayRef.attach(new TemplatePortal(tpl, this.viewContainerRef));
-    this.visible.set(true);
+    this.visibleState.set(true);
     afterNextRender(() => focusMenuItem(overlayRef.overlayElement), {
       injector: this.injector,
     });
-    this.onShow.emit();
+    this.opened.emit();
 
     // The browser history can also remove the overlay.
     this.overlaySubs.add(
       this.overlayRef.detachments().subscribe(() => this.hide()),
     );
-    this.overlaySubs.add(this.overlayRef.backdropClick().subscribe(() => this.hide()));
+    this.overlaySubs.add(
+      this.overlayRef.backdropClick().subscribe(() => this.hide()),
+    );
     this.overlaySubs.add(
       this.overlayRef.keydownEvents().subscribe((keyEvent) => {
         if (keyEvent.key === 'Escape' || keyEvent.key === 'Tab') {
@@ -417,13 +428,17 @@ export class NMenu implements OnDestroy {
   }
 
   /** Closes the popup. */
-  hide(emitEvent = true, animate = true): void {
+  hide(): void {
+    this.close();
+  }
+
+  private close(emitEvent = true, animate = true): void {
     const wasVisible = this.visible();
     const activeRef = this.overlayRef;
     this.overlayRef = undefined;
     this.overlaySubs.unsubscribe();
     this.overlaySubs = new Subscription();
-    this.visible.set(false);
+    this.visibleState.set(false);
 
     if (activeRef) {
       if (activeRef.hasAttached()) {
@@ -448,7 +463,7 @@ export class NMenu implements OnDestroy {
     }
 
     if (wasVisible && emitEvent) {
-      this.onHide.emit();
+      this.closed.emit();
     }
   }
 
@@ -456,7 +471,7 @@ export class NMenu implements OnDestroy {
     handleMenuKeydown(event, this.injector);
   }
 
-  onItemActivate(event: Event, item: NMenuItem): void {
+  protected onItemActivate(event: Event, item: NMenuItem): void {
     if (item.disabled) {
       event.preventDefault();
       return;
@@ -471,7 +486,7 @@ export class NMenu implements OnDestroy {
 
   ngOnDestroy(): void {
     this.flushExiting();
-    this.hide(false, false);
+    this.close(false, false);
   }
 
   private flushExiting(): void {
@@ -482,11 +497,21 @@ export class NMenu implements OnDestroy {
   }
 
   private resolveTarget(
-    target: Event | EventTarget | ElementRef<HTMLElement> | HTMLElement | null | undefined,
+    target:
+      | Event
+      | EventTarget
+      | ElementRef<HTMLElement>
+      | HTMLElement
+      | null
+      | undefined,
   ): ElementRef<HTMLElement> | HTMLElement | null {
     if (!target) return null;
     if (target instanceof ElementRef) return target;
-    if (typeof target === 'object' && 'currentTarget' in target && target.currentTarget) {
+    if (
+      typeof target === 'object' &&
+      'currentTarget' in target &&
+      target.currentTarget
+    ) {
       return target.currentTarget as HTMLElement;
     }
     if (typeof target === 'object' && 'target' in target && target.target) {

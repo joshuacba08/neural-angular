@@ -47,8 +47,13 @@ export interface ApiDeclaration extends Documented {
   tokens?: string[];
 }
 
+export interface ApiProperty extends Documented {
+  type: string;
+}
+
 export interface ApiService extends Documented {
   source: string;
+  properties?: ApiProperty[];
   methods?: ApiMethod[];
 }
 

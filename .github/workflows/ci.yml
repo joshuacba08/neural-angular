@@ -56,6 +56,9 @@ jobs:
       - name: Verify Flow and its public API manifest
         run: pnpm nx run @neural/angular-flow:test
 
+      - name: Verify Charts and its public API manifest
+        run: pnpm nx run @neural/angular-charts:test
+
       - name: Verify the Mobile package, its npm consumer, and the example app
         run: |
           pnpm nx run @neural/angular-mobile:test-consumer

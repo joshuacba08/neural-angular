@@ -94,6 +94,14 @@
   --bw-green: #34d399;
   --bw-pink: #ec4899;
   --bw-amber: #fbbf24;
+  --bw-s1: #ec4899;
+  --bw-s2: #7b5cf6;
+  --bw-s3: #22d3ee;
+  --bw-s4: #4f8eff;
+  --bw-s5: #34d399;
+  --bw-s6: #fbbf24;
+  --bw-banner: linear-gradient(135deg, #6741d9 0%, #4f46e5 65%, #2563eb 100%);
+  --bw-cta: linear-gradient(135deg, var(--bw-accent), var(--bw-blue));
 
   border-radius: 26px;
   padding: 20px;
@@ -118,6 +126,93 @@
   --bw-green: #137333;
   --bw-pink: #db2777;
   --bw-amber: #d97706;
+  --bw-s1: #db2777;
+  --bw-s2: #6741d9;
+  --bw-s3: #0891b2;
+  --bw-s4: #2563eb;
+  --bw-s5: #16a34a;
+  --bw-s6: #eab308;
+}
+
+/* ── Enterprise Ocean Blue Palette (Monochrome Corporate Blue) ── */
+.ncw-board[data-bento-palette='ocean'] {
+  --bw-accent: #0ea5e9;
+  --bw-blue: #38bdf8;
+  --bw-cyan: #22d3ee;
+  --bw-green: #38bdf8;
+  --bw-pink: #60a5fa;
+  --bw-amber: #7dd3fc;
+  --bw-s1: #38bdf8;
+  --bw-s2: #0ea5e9;
+  --bw-s3: #22d3ee;
+  --bw-s4: #2563eb;
+  --bw-s5: #60a5fa;
+  --bw-s6: #93c5fd;
+  --bw-banner: linear-gradient(135deg, #0b3b8c 0%, #0369a1 60%, #0ea5e9 100%);
+  --bw-cta: linear-gradient(135deg, #0369a1, #0ea5e9);
+}
+
+.ncw-board[data-bento-theme='light'][data-bento-palette='ocean'] {
+  --bw-canvas: #e8eef6;
+  --bw-accent: #0068b8;
+  --bw-blue: #0068b8;
+  --bw-cyan: #0095d9;
+  --bw-green: #0077b6;
+  --bw-pink: #0b3b8c;
+  --bw-amber: #38bdf8;
+  --bw-s1: #0b3b8c;
+  --bw-s2: #0068b8;
+  --bw-s3: #0095d9;
+  --bw-s4: #29b6f6;
+  --bw-s5: #0284c7;
+  --bw-s6: #7dd3fc;
+  --bw-banner: linear-gradient(135deg, #0b3b8c 0%, #0068b8 65%, #0095d9 100%);
+  --bw-cta: linear-gradient(135deg, #0b3b8c, #0077c8);
+}
+
+/* ── Emerald FinOps Palette ── */
+.ncw-board[data-bento-palette='emerald'] {
+  --bw-accent: #10b981;
+  --bw-blue: #14b8a6;
+  --bw-cyan: #22d3ee;
+  --bw-green: #34d399;
+  --bw-pink: #059669;
+  --bw-amber: #6ee7b7;
+  --bw-s1: #34d399;
+  --bw-s2: #10b981;
+  --bw-s3: #14b8a6;
+  --bw-s4: #22d3ee;
+  --bw-s5: #059669;
+  --bw-s6: #6ee7b7;
+  --bw-banner: linear-gradient(135deg, #065f46 0%, #047857 60%, #0d9488 100%);
+  --bw-cta: linear-gradient(135deg, #047857, #10b981);
+}
+
+.ncw-board[data-bento-theme='light'][data-bento-palette='emerald'] {
+  --bw-canvas: #eaf3f0;
+  --bw-accent: #047857;
+  --bw-blue: #0d9488;
+  --bw-cyan: #0891b2;
+  --bw-green: #047857;
+  --bw-pink: #065f46;
+  --bw-amber: #34d399;
+  --bw-s1: #065f46;
+  --bw-s2: #047857;
+  --bw-s3: #0d9488;
+  --bw-s4: #10b981;
+  --bw-s5: #0f766e;
+  --bw-s6: #34d399;
+  --bw-banner: linear-gradient(135deg, #065f46 0%, #047857 60%, #0d9488 100%);
+  --bw-cta: linear-gradient(135deg, #065f46, #0d9488);
+}
+
+.ncw-swatch-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  margin-right: 5px;
+  vertical-align: middle;
 }
 
 .ncw-grid {
@@ -293,7 +388,7 @@
   padding: 9px 14px;
   border-radius: 10px;
   border: 0;
-  background: linear-gradient(135deg, var(--bw-accent), var(--bw-blue));
+  background: var(--bw-cta);
   color: #ffffff;
   font-size: 0.76rem;
   font-weight: 700;
@@ -433,7 +528,7 @@
 .ncw-accent-banner {
   margin: 0 -18px;
   padding: 16px 18px;
-  background: linear-gradient(135deg, #6741d9 0%, #4f46e5 65%, #2563eb 100%);
+  background: var(--bw-banner);
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -478,9 +573,9 @@
 /* ── Ring Quota Layout ── */
 .ncw-ring-wrap {
   display: grid;
-  grid-template-columns: 112px 1fr;
+  grid-template-columns: 82px minmax(0, 1fr);
   align-items: center;
-  gap: 12px;
+  gap: 8px;
 }
 
 .ncw-ring-box {
@@ -498,13 +593,14 @@
 }
 
 .ncw-ring-center strong {
-  font-size: 1.25rem;
+  font-size: 1.05rem;
   font-weight: 700;
   color: var(--bw-text);
+  line-height: 1.1;
 }
 
 .ncw-ring-center span {
-  font-size: 0.65rem;
+  font-size: 0.62rem;
   color: var(--bw-subtle);
 }
 
@@ -514,18 +610,19 @@
   padding: 0;
   display: grid;
   gap: 6px;
-  font-size: 0.73rem;
+  font-size: 0.68rem;
 }
 
 .ncw-ring-legend li {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 5px;
+  min-width: 0;
 }
 
 .ncw-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 999px;
   flex-shrink: 0;
 }
@@ -533,12 +630,18 @@
 .ncw-ring-legend span:nth-child(2) {
   color: var(--bw-muted);
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ncw-ring-legend strong {
   font-family: var(--font-mono, ui-monospace, monospace);
   color: var(--bw-text);
-  font-size: 0.72rem;
+  font-size: 0.67rem;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .ncw-storage-bar {

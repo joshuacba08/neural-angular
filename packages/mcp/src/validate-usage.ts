@@ -19,9 +19,11 @@ export function validateUsage(
   const exportsOf = new Map(
     manifests.map((manifest) => [manifest.package, exportedNames(manifest)]),
   );
+  // Names can also come from a path alias or a file that re-exports them.
   const imported = new Set<string>();
 
-  for (const { names, from } of neuralImports(code)) {
+  for (const { names, from } of namedImports(code)) {
+    for (const name of names) imported.add(name);
     const entry = entryPoint(from, manifests);
     if (!entry) continue;
     if (!entry.exists) {
@@ -30,7 +32,6 @@ export function validateUsage(
       );
     }
     for (const name of names) {
-      imported.add(name);
       if (exportsOf.get(entry.package)?.has(name)) continue;
       const owner = [...exportsOf].find(([, exported]) => exported.has(name));
       problems.push(
@@ -41,34 +42,45 @@ export function validateUsage(
     }
   }
 
-  const templates = templatesOf(code);
-  const isComponent = /@Component\s*\(/.test(code);
-  const metadataImports = componentImports(code);
-  for (const template of templates) {
-    problems.push(...validateTemplate(template, manifests));
-    if (!isComponent && imported.size === 0) continue;
-    for (const { name, package: owner } of declarationsUsedBy(
-      template,
-      manifests,
-    )) {
-      if (!imported.has(name)) {
-        problems.push(
-          `${name} is used but not imported. Add it to the import from "${owner}".`,
-        );
-      } else if (metadataImports && !metadataImports.has(name)) {
-        problems.push(
-          `${name} is used but is not in the "imports" of the component.`,
-        );
+  let checked = 0;
+  for (const part of componentsOf(code)) {
+    const templates = templatesOf(part);
+    const isComponent = part.startsWith('@Component');
+    const metadataImports = componentImports(part);
+    checked += templates.length;
+    for (const template of templates) {
+      problems.push(...validateTemplate(template, manifests));
+      if (!isComponent && imported.size === 0) continue;
+      for (const { name, package: owner } of declarationsUsedBy(
+        template,
+        manifests,
+      )) {
+        if (!imported.has(name)) {
+          problems.push(
+            `${name} is used but not imported. Add it to the import from "${owner}".`,
+          );
+        } else if (metadataImports && !metadataImports.has(name)) {
+          problems.push(
+            `${name} is used but is not in the "imports" of the component.`,
+          );
+        }
       }
     }
   }
-  return { problems: [...new Set(problems)], templates: templates.length };
+  return { problems: [...new Set(problems)], templates: checked };
 }
 
-/** Named imports from any @neuralangular package. */
-function neuralImports(code: string): { names: string[]; from: string }[] {
+/** The code of each component, or all of it when there is none. */
+function componentsOf(code: string): string[] {
+  const parts = code
+    .split(/(?=@Component\s*\()/)
+    .filter((part) => part.startsWith('@Component'));
+  return parts.length > 0 ? parts : [code];
+}
+
+function namedImports(code: string): { names: string[]; from: string }[] {
   const pattern =
-    /import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+['"](@neuralangular\/[^'"]+)['"]/g;
+    /import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+['"]([^'"]+)['"]/g;
   return [...code.matchAll(pattern)].map(([, names, from]) => ({
     from,
     names: names

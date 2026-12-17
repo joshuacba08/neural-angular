@@ -1,12 +1,14 @@
 import {
+  booleanAttribute,
   Component,
   computed,
   ContentChildren,
   Directive,
   inject,
   input,
+  linkedSignal,
+  LOCALE_ID,
   model,
-  OnInit,
   output,
   QueryList,
   signal,
@@ -16,11 +18,9 @@ import { CommonModule } from '@angular/common';
 
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
+import { compareValues } from '../table/compare-values.js';
 import { toCsv } from '../table/to-csv.js';
-import type {
-  NTreeTableColumn,
-  NTreeTableNode,
-} from './tree-table.types.js';
+import type { NTreeTableColumn, NTreeTableNode } from './tree-table.types.js';
 
 interface FlatTreeRow<T> {
   node: NTreeTableNode<T>;
@@ -43,15 +43,16 @@ export class NTreeTableCellTemplate {
 
 /**
  * Table whose rows form a tree that expands and collapses.
- *
- * @experimental Its API can change in a minor release.
  */
 @Component({
   selector: 'n-tree-table',
   standalone: true,
   imports: [CommonModule, NIcon],
   template: `
-    <div class="n-tree-table" [class.n-tree-table--compact]="density() === 'compact'">
+    <div
+      class="n-tree-table"
+      [class.n-tree-table--compact]="density() === 'compact'"
+    >
       @if (filter() || showControls() || title()) {
         <div class="n-tree-table__toolbar">
           <div class="n-tree-table__toolbar-left">
@@ -66,7 +67,12 @@ export class NTreeTableCellTemplate {
           <div class="n-tree-table__toolbar-right">
             @if (filter()) {
               <div class="n-tree-table__search">
-                <n-icon name="search" size="xs" class="n-tree-table__search-ico" aria-hidden="true" />
+                <n-icon
+                  name="search"
+                  size="xs"
+                  class="n-tree-table__search-ico"
+                  aria-hidden="true"
+                />
                 <input
                   #searchEl
                   type="text"
@@ -80,10 +86,18 @@ export class NTreeTableCellTemplate {
             }
 
             @if (showControls()) {
-              <button type="button" class="n-tree-table__tool-btn" (click)="expandAll()">
+              <button
+                type="button"
+                class="n-tree-table__tool-btn"
+                (click)="expandAll()"
+              >
                 {{ t.expandAll }}
               </button>
-              <button type="button" class="n-tree-table__tool-btn" (click)="collapseAll()">
+              <button
+                type="button"
+                class="n-tree-table__tool-btn"
+                (click)="collapseAll()"
+              >
                 {{ t.collapseAll }}
               </button>
             }
@@ -91,7 +105,10 @@ export class NTreeTableCellTemplate {
         </div>
       }
 
-      <div class="n-tree-table__scroll" [style.max-height]="scrollHeight() || null">
+      <div
+        class="n-tree-table__scroll"
+        [style.max-height]="scrollHeight() || null"
+      >
         <table role="treegrid" [attr.aria-label]="title() || t.treeTable">
           <thead [class.n-tree-table__thead--sticky]="stickyHeader()">
             <tr>
@@ -118,7 +135,9 @@ export class NTreeTableCellTemplate {
                   [class.n-tree-table__th--sortable]="!!col.sortable"
                   [attr.aria-sort]="
                     sortField() === col.field
-                      ? (sortOrder() === 'asc' ? 'ascending' : 'descending')
+                      ? sortOrder() === 'asc'
+                        ? 'ascending'
+                        : 'descending'
                       : null
                   "
                   (click)="onSort(col)"
@@ -126,19 +145,28 @@ export class NTreeTableCellTemplate {
                   <span class="n-tree-table__th-inner">
                     @if (col.sortable && col.header) {
                       <!-- The click reaches the header cell, which sorts the column. -->
-                      <button type="button" class="n-tree-table__sort-btn">{{ col.header }}</button>
+                      <button type="button" class="n-tree-table__sort-btn">
+                        {{ col.header }}
+                      </button>
                     } @else {
                       <span>{{ col.header }}</span>
                     }
                     @if (col.sortable) {
                       @if (sortField() === col.field) {
                         <n-icon
-                          [name]="sortOrder() === 'asc' ? 'arrow-up' : 'arrow-down'"
+                          [name]="
+                            sortOrder() === 'asc' ? 'arrow-up' : 'arrow-down'
+                          "
                           size="xs"
                           aria-hidden="true"
                         />
                       } @else {
-                        <n-icon name="arrow-up-down" size="xs" class="n-tt-sort-muted" aria-hidden="true" />
+                        <n-icon
+                          name="arrow-up-down"
+                          size="xs"
+                          class="n-tt-sort-muted"
+                          aria-hidden="true"
+                        />
                       }
                     }
                   </span>
@@ -154,7 +182,9 @@ export class NTreeTableCellTemplate {
                 [class.n-tree-table__row--selected]="selected"
                 [attr.aria-level]="row.depth + 1"
                 [attr.aria-expanded]="row.hasChildren ? row.expanded : null"
-                [attr.aria-selected]="selectionMode() !== 'none' ? selected : null"
+                [attr.aria-selected]="
+                  selectionMode() !== 'none' ? selected : null
+                "
                 (click)="onRowClick(row.node)"
               >
                 @if (selectionMode() !== 'none') {
@@ -163,7 +193,8 @@ export class NTreeTableCellTemplate {
                       type="checkbox"
                       class="n-tree-table__chk"
                       [checked]="selected"
-                      [attr.aria-label]="t.selectItem(row.node.key)"
+                      [disabled]="row.node.selectable === false"
+                      [attr.aria-label]="t.selectItem(rowName(row.node))"
                       (click)="$event.stopPropagation()"
                       (change)="toggleRowSelection(row.node)"
                     />
@@ -181,20 +212,34 @@ export class NTreeTableCellTemplate {
                         [style.padding-left.px]="row.depth * 20"
                       >
                         @if (row.depth > 0) {
-                          <span class="n-tree-table__guide" aria-hidden="true"></span>
+                          <span
+                            class="n-tree-table__guide"
+                            aria-hidden="true"
+                          ></span>
                         }
                         @if (row.hasChildren) {
                           <button
                             type="button"
                             class="n-tree-table__toggle"
                             [class.n-tree-table__toggle--open]="row.expanded"
-                            [attr.aria-label]="row.expanded ? t.collapseItem(row.node.key) : t.expandItem(row.node.key)"
+                            [attr.aria-label]="
+                              row.expanded
+                                ? t.collapseItem(rowName(row.node))
+                                : t.expandItem(rowName(row.node))
+                            "
                             (click)="toggleExpand(row.node.key, $event)"
                           >
-                            <n-icon name="chevron-right" size="xs" aria-hidden="true" />
+                            <n-icon
+                              name="chevron-right"
+                              size="xs"
+                              aria-hidden="true"
+                            />
                           </button>
                         } @else {
-                          <span class="n-tree-table__spacer" aria-hidden="true"></span>
+                          <span
+                            class="n-tree-table__spacer"
+                            aria-hidden="true"
+                          ></span>
                         }
 
                         @if (row.node.icon) {
@@ -208,16 +253,32 @@ export class NTreeTableCellTemplate {
 
                         @if (getCellTemplate(col.field); as tpl) {
                           <ng-container
-                            *ngTemplateOutlet="tpl; context: { $implicit: row.node.data[col.field], node: row.node, row: row.node.data }"
+                            *ngTemplateOutlet="
+                              tpl;
+                              context: {
+                                $implicit: row.node.data[col.field],
+                                node: row.node,
+                                row: row.node.data,
+                              }
+                            "
                           />
                         } @else {
-                          <span class="n-tree-table__primary-val">{{ row.node.data[col.field] }}</span>
+                          <span class="n-tree-table__primary-val">{{
+                            row.node.data[col.field]
+                          }}</span>
                         }
                       </div>
                     } @else {
                       @if (getCellTemplate(col.field); as tpl) {
                         <ng-container
-                          *ngTemplateOutlet="tpl; context: { $implicit: row.node.data[col.field], node: row.node, row: row.node.data }"
+                          *ngTemplateOutlet="
+                            tpl;
+                            context: {
+                              $implicit: row.node.data[col.field],
+                              node: row.node,
+                              row: row.node.data,
+                            }
+                          "
                         />
                       } @else {
                         {{ row.node.data[col.field] }}
@@ -228,7 +289,12 @@ export class NTreeTableCellTemplate {
               </tr>
             } @empty {
               <tr>
-                <td [attr.colspan]="columns().length + (selectionMode() !== 'none' ? 1 : 0)" class="n-tree-table__empty">
+                <td
+                  [attr.colspan]="
+                    columns().length + (selectionMode() !== 'none' ? 1 : 0)
+                  "
+                  class="n-tree-table__empty"
+                >
                   {{ t.noMatchingRows }}
                 </td>
               </tr>
@@ -327,7 +393,9 @@ export class NTreeTableCellTemplate {
         color: var(--n-text-2);
         font-size: 12px;
         cursor: pointer;
-        transition: background 120ms ease, color 120ms ease;
+        transition:
+          background 120ms ease,
+          color 120ms ease;
         min-height: var(--n-touch-target, auto);
       }
 
@@ -471,7 +539,9 @@ export class NTreeTableCellTemplate {
         justify-content: center;
         cursor: pointer;
         flex-shrink: 0;
-        transition: transform 140ms ease, background 120ms ease;
+        transition:
+          transform 140ms ease,
+          background 120ms ease;
         min-width: var(--n-touch-target, auto);
         min-height: var(--n-touch-target, auto);
       }
@@ -510,24 +580,24 @@ export class NTreeTableCellTemplate {
     `,
   ],
 })
-export class NTreeTable<T extends Record<string, any> = Record<string, any>> implements OnInit {
+export class NTreeTable<T extends Record<string, any> = Record<string, any>> {
   protected readonly t = injectNeuralMessages();
   /** Nested row nodes with unique keys. */
-  readonly value = input<NTreeTableNode<T>[]>([]);
+  readonly value = input<readonly NTreeTableNode<T>[]>([]);
   /** Column definitions with sortable and align options. */
-  readonly columns = input<NTreeTableColumn[]>([]);
+  readonly columns = input<readonly NTreeTableColumn[]>([]);
   /** Title shown in the toolbar. */
   readonly title = input('');
   /** Checkbox row selection mode. */
   readonly selectionMode = input<'none' | 'single' | 'multiple'>('none');
   /** Shows a field that filters the rows. */
-  readonly filter = input(false);
+  readonly filter = input(false, { transform: booleanAttribute });
   /** Text shown in the empty filter field. */
   readonly filterPlaceholder = input(this.t.filterHierarchy);
   /** Shows the buttons that expand and collapse all rows. */
-  readonly showControls = input(true);
+  readonly showControls = input(true, { transform: booleanAttribute });
   /** Keeps the header visible while the rows scroll. */
-  readonly stickyHeader = input(true);
+  readonly stickyHeader = input(true, { transform: booleanAttribute });
   /** CSS maximum height of the rows, after which they scroll. */
   readonly scrollHeight = input<string>('');
   /** Height of the rows. */
@@ -546,27 +616,38 @@ export class NTreeTable<T extends Record<string, any> = Record<string, any>> imp
   protected readonly filterQuery = signal('');
   protected readonly sortField = signal<string | null>(null);
   protected readonly sortOrder = signal<'asc' | 'desc'>('asc');
-  private readonly expandedKeys = signal<Set<string>>(new Set());
-  private initialized = false;
-
-  ngOnInit(): void {
-    if (!this.initialized) {
-      this.initialized = true;
-      const initial = new Set<string>();
-      const walk = (nodes: NTreeTableNode<T>[]) => {
+  private readonly collator = new Intl.Collator(inject(LOCALE_ID), {
+    numeric: true,
+  });
+  /**
+   * Keys of the expanded rows. Rows that arrive later open if they are marked as
+   * `expanded`, and the other rows stay as the user left them.
+   */
+  private readonly expandedKeys = linkedSignal<
+    Map<string, boolean>,
+    Set<string>
+  >({
+    source: () => {
+      const keys = new Map<string, boolean>();
+      const walk = (nodes: readonly NTreeTableNode<T>[]) => {
         for (const node of nodes) {
-          if (node.expanded) {
-            initial.add(node.key);
-          }
-          if (node.children) {
-            walk(node.children);
-          }
+          keys.set(node.key, !!node.expanded);
+          walk(node.children ?? []);
         }
       };
       walk(this.value());
-      this.expandedKeys.set(initial);
-    }
-  }
+      return keys;
+    },
+    computation: (keys, previous) => {
+      const expanded = new Set(previous?.value);
+      for (const [key, open] of keys) {
+        if (open && !previous?.source.has(key)) {
+          expanded.add(key);
+        }
+      }
+      return expanded;
+    },
+  });
 
   protected readonly visibleRows = computed<FlatTreeRow<T>[]>(() => {
     const query = this.filterQuery().trim().toLowerCase();
@@ -586,22 +667,22 @@ export class NTreeTable<T extends Record<string, any> = Record<string, any>> imp
       return (node.children ?? []).some((child) => matchesNode(child));
     };
 
-    const sortNodes = (nodes: NTreeTableNode<T>[]): NTreeTableNode<T>[] => {
+    const sortNodes = (
+      nodes: readonly NTreeTableNode<T>[],
+    ): readonly NTreeTableNode<T>[] => {
       if (!sField) return nodes;
       return [...nodes].sort((a, b) => {
-        const av = a.data?.[sField];
-        const bv = b.data?.[sField];
-        if (av === bv) return 0;
-        const cmp =
-          typeof av === 'number' && typeof bv === 'number'
-            ? av - bv
-            : String(av ?? '').localeCompare(String(bv ?? ''));
-        return sOrder === 'asc' ? cmp : -cmp;
+        return compareValues(
+          a.data?.[sField],
+          b.data?.[sField],
+          sOrder,
+          this.collator,
+        );
       });
     };
 
     const rows: FlatTreeRow<T>[] = [];
-    const flatten = (nodes: NTreeTableNode<T>[], depth: number) => {
+    const flatten = (nodes: readonly NTreeTableNode<T>[], depth: number) => {
       for (const node of sortNodes(nodes)) {
         if (!matchesNode(node)) continue;
         const hasChildren = !!node.children && node.children.length > 0;
@@ -618,17 +699,20 @@ export class NTreeTable<T extends Record<string, any> = Record<string, any>> imp
     return rows;
   });
 
+  private readonly selectableKeys = computed(() =>
+    this.visibleRows()
+      .filter(({ node }) => node.selectable !== false)
+      .map(({ node }) => node.key),
+  );
   protected readonly allVisibleSelected = computed(() => {
-    const rows = this.visibleRows();
-    if (rows.length === 0) return false;
-    const sel = new Set(this.selection());
-    return rows.every((r) => sel.has(r.node.key));
+    const keys = this.selectableKeys();
+    return keys.length > 0 && keys.every((key) => this.isSelected(key));
   });
 
   /** Expands every row. */
   expandAll(): void {
     const all = new Set<string>();
-    const walk = (nodes: NTreeTableNode<T>[]) => {
+    const walk = (nodes: readonly NTreeTableNode<T>[]) => {
       for (const n of nodes) {
         if (n.children?.length) {
           all.add(n.key);
@@ -708,11 +792,18 @@ export class NTreeTable<T extends Record<string, any> = Record<string, any>> imp
   }
 
   protected toggleAllVisible(): void {
-    if (this.allVisibleSelected()) {
-      this.selection.set([]);
-    } else {
-      this.selection.set(this.visibleRows().map((r) => r.node.key));
-    }
+    const visible = this.selectableKeys();
+    // Selected rows that the filter or a collapsed parent hides stay selected.
+    const others = this.selection().filter((key) => !visible.includes(key));
+    this.selection.set(
+      this.allVisibleSelected() ? others : [...others, ...visible],
+    );
+  }
+
+  /** Text that names a row: its first column, or its key. */
+  protected rowName(node: NTreeTableNode<T>): string {
+    const field = this.columns()[0]?.field;
+    return String((field && node.data?.[field]) || node.key);
   }
 
   protected getCellTemplate(field: string): TemplateRef<any> | null {

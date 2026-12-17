@@ -13,7 +13,10 @@ export interface NMegaMenuItem {
   icon?: NIconName;
   badge?: string;
   disabled?: boolean;
+  /** Address to open. Entries with `columns` ignore it. */
   url?: string;
+  /** Where to open the `url`, such as `_blank`. */
+  target?: string;
   /** Columns of grouped links displayed in the mega dropdown panel. */
   columns?: NMegaMenuColumn[];
   command?: (event: { originalEvent: Event; item: NMegaMenuItem }) => void;

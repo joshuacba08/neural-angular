@@ -22,17 +22,29 @@ import type {
   standalone: true,
 })
 export class NChartSeries {
+  /** Name shown in the legend and the tooltip. */
   readonly name = input.required<string>();
+  /** How the series is drawn. */
   readonly type = input<NChartSeriesType>('line');
+  /** Values in the order of `categories`. Use `null` for a gap. */
   readonly data = input.required<NChartSeriesConfig['data']>();
+  /** Color of the series. By default it comes from the palette. */
   readonly color = input<string | undefined>(undefined);
+  /** Draws lines as curves. */
   readonly smooth = input(true, { transform: booleanAttribute });
+  /** Fills the area below the line. */
   readonly area = input(false, { transform: booleanAttribute });
+  /** Series with the same stack name are added on top of each other. */
   readonly stack = input<string | undefined>(undefined);
+  /** Stroke of the line. */
   readonly lineStyle = input<NChartLineStyle>('solid');
+  /** Index of the y axis that the series uses. */
   readonly yAxisIndex = input(0, { transform: numberAttribute });
+  /** Maximum width of each bar, in pixels. */
   readonly barMaxWidth = input<number | undefined>(undefined);
+  /** Shows a mark on every data point of a line. */
   readonly showSymbol = input(false, { transform: booleanAttribute });
+  /** How to reduce the points of a long line. */
   readonly sampling = input<NChartSeriesConfig['sampling']>(undefined);
 
   toConfig(): NChartSeriesConfig {
@@ -66,10 +78,15 @@ export class NChartSeries {
   standalone: true,
 })
 export class NChartBand {
+  /** Text shown on the band. */
   readonly label = input.required<string>();
+  /** Category or x value where the band starts. */
   readonly from = input.required<string | number>();
+  /** Category or x value where the band ends. */
   readonly to = input.required<string | number>();
+  /** Color of the band. */
   readonly color = input<string | undefined>(undefined);
+  /** Opacity of the band, from 0 to 1. */
   readonly opacity = input(0.09, { transform: numberAttribute });
 
   toConfig(): NChartBandConfig {
@@ -91,10 +108,15 @@ export class NChartBand {
   standalone: true,
 })
 export class NChartAnnotation {
+  /** Main text of the callout. */
   readonly label = input.required<string>();
+  /** Second line of the callout. */
   readonly sublabel = input<string | undefined>(undefined);
+  /** Position as `[category or x value, y value]`. */
   readonly coord = input.required<[string | number, number]>();
+  /** Name of the series that the callout belongs to. */
   readonly seriesName = input<string | undefined>(undefined);
+  /** Color of the callout. */
   readonly color = input<string | undefined>(undefined);
 
   toConfig(): NChartAnnotationConfig {
@@ -116,9 +138,13 @@ export class NChartAnnotation {
   standalone: true,
 })
 export class NChartReferenceLine {
+  /** Text shown on the line. */
   readonly label = input.required<string>();
+  /** Value of the y axis where the line is drawn. */
   readonly value = input.required<number, string | number>({ transform: numberAttribute });
+  /** Color of the line. */
   readonly color = input<string | undefined>(undefined);
+  /** Stroke of the line. */
   readonly lineStyle = input<NChartLineStyle>('dotted');
 
   toConfig(): NChartReferenceLineConfig {

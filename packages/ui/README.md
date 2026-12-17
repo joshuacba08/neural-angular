@@ -317,7 +317,7 @@ Useful implementation files:
 
 - `NTable` virtual scrolling needs a fixed row height and does not apply to expandable tables.
 - Component texts are read when a component is created. Changing the language at run time needs a reload.
-- `NMenu`, `NContextMenu`, `NTieredMenu`, `NMenubar`, `NMegaMenu`, `NDock`, `NTreeTable`, `NVirtualScroller`, `NOrderList`, `NPaginator`, and `NTerminal` are experimental: their inputs and outputs can change in a minor release.
+- `NMenu`, `NContextMenu`, `NMenubar`, and `NMegaMenu` show one level of submenus. `NTieredMenu` shows any number.
 - Per-component published subpath exports are not exposed in `0.2.0`.
 - Router-aware navigation remains intentionally light.
 - `NTable` has no column resizing, reordering, pinning, grouping, or inline editing.

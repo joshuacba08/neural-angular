@@ -3370,3 +3370,168 @@ test('filters, groups and clears NMultiSelect options', async ({ page }) => {
   await expect(panel).toHaveCount(0);
   await expect(clear).toHaveCount(0);
 });
+
+test('opens links from every menu', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Menu links' });
+  const log = region.getByLabel('Menu log');
+
+  const bar = region.locator('n-menubar');
+  await expect(bar.getByRole('separator')).toHaveCount(1);
+  await expect(bar.getByRole('menuitem')).toHaveCount(2);
+  await bar.getByRole('menuitem', { name: 'More' }).click();
+  const guide = bar.getByRole('menuitem', { name: 'Guide New' });
+  await expect(guide).toHaveAttribute('href', '#guide');
+  await expect(guide).toHaveAttribute('target', '_blank');
+  await expect(bar.getByRole('menuitem', { name: 'Closed' })).toBeDisabled();
+  // A click on an empty part of the page closes the submenu.
+  await region.getByText('Empty space').click();
+  await expect(guide).toHaveCount(0);
+  await bar.getByRole('menuitem', { name: 'More' }).press('ArrowDown');
+  await expect(guide).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#local$/);
+  await expect(log).toHaveText('Local');
+
+  const mega = region.locator('n-mega-menu');
+  await mega.getByRole('menuitem', { name: 'Products' }).click();
+  await expect(mega.getByRole('menuitem', { name: 'Hosting' })).toHaveAttribute('target', '_blank');
+  await expect(mega.getByRole('separator')).toHaveCount(1);
+  await region.getByText('Empty space').click();
+  await expect(mega.getByRole('menuitem', { name: 'Hosting' })).toHaveCount(0);
+  await mega.getByRole('menuitem', { name: 'Pricing' }).click();
+  await expect(page).toHaveURL(/#pricing$/);
+  await mega.getByRole('menuitem', { name: 'Contact' }).click();
+  await expect(log).toHaveText('Local | Pricing | Contact');
+
+  const dock = region.locator('n-dock');
+  await expect(dock.getByRole('menuitem')).toHaveCount(2);
+  await dock.getByRole('menuitem', { name: 'Mail, 3' }).click();
+  await expect(page).toHaveURL(/#mail$/);
+
+  await region.getByRole('button', { name: 'Open link menu' }).click();
+  const context = page.getByRole('menu', { name: 'Link menu' });
+  await expect(context.getByRole('menuitem', { name: 'Home' })).toHaveAttribute('href', '#home');
+  await expect(context.getByRole('menuitem', { name: 'More' })).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(context.getByRole('menuitem', { name: 'Guide New' })).toBeFocused();
+  await expect(context.getByRole('menuitem', { name: 'Guide New' })).toHaveAttribute('href', '#guide');
+  await page.keyboard.press('Escape');
+  await expect(context.getByRole('menuitem', { name: 'More' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(context).toHaveCount(0);
+});
+
+test('reports when the NTieredMenu popup opens and closes', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Menu links' });
+  const log = region.getByLabel('Menu log');
+  const menu = page.getByRole('menu', { name: 'Tiered links' });
+  await region.getByRole('button', { name: 'Open tiered links' }).click();
+  await expect(log).toHaveText('opened');
+  await menu.getByRole('menuitem', { name: 'More' }).hover();
+  const guide = page.getByRole('menuitem', { name: 'Guide New' });
+  await expect(guide).toHaveAttribute('href', '#guide');
+  // An entry without submenu closes the one of its neighbor.
+  await menu.getByRole('menuitem', { name: 'Home' }).hover();
+  await expect(guide).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(log).toHaveText('opened | closed');
+});
+
+test('only emits NPaginator changes when the page changes', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Paged results' });
+  const pages = region.getByRole('navigation', { name: 'Short list' });
+  const changes = region.getByLabel('Page changes');
+  const jump = pages.getByLabel('Jump to page number');
+
+  // The current page size is always an option.
+  await expect(pages.getByRole('option')).toHaveText(['10', '15', '20']);
+  await expect(pages.getByRole('combobox')).toHaveValue('15');
+
+  await jump.focus();
+  await jump.press('Tab');
+  await pages.getByRole('button', { name: 'Page 1', exact: true }).click();
+  await pages.getByRole('button', { name: 'Previous page' }).click({ force: true });
+  await expect(changes).toHaveText('0');
+
+  await jump.fill('6');
+  await jump.press('Enter');
+  await jump.press('Tab');
+  await expect(changes).toHaveText('1');
+  await jump.fill('99');
+  await jump.press('Enter');
+  await expect(jump).toHaveValue('7');
+  await jump.fill('');
+  await jump.press('Enter');
+  await expect(jump).toHaveValue('7');
+  await expect(changes).toHaveText('2');
+
+  // The button keeps the focus when it reaches the first page.
+  const first = pages.getByRole('button', { name: 'First page' });
+  await first.click();
+  await expect(first).toBeFocused();
+  await expect(first).toBeDisabled();
+
+  await pages.getByRole('button', { name: 'Last page' }).click();
+  await expect(pages.getByText('91–100 of 100')).toBeVisible();
+  await region.getByRole('button', { name: 'Shorten list' }).click();
+  await expect(pages.getByText('16–20 of 20')).toBeVisible();
+});
+
+test('expands, sorts and selects NTreeTable rows that arrive later', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Late rows' });
+  const selected = region.getByLabel('Selected rows');
+  const names = region.locator('.n-tree-table__primary-val');
+  const load = region.getByRole('button', { name: 'Load rows' });
+  await load.click();
+  await expect(names).toHaveText(['Docs', 'Intro', 'Media', 'System']);
+
+  await region.getByRole('button', { name: 'Date' }).click();
+  await expect(names).toHaveText(['System', 'Media', 'Docs', 'Intro']);
+
+  // New data keeps what the user collapsed.
+  await region.getByRole('button', { name: 'Collapse Docs' }).click();
+  await load.click();
+  await expect(region.getByRole('button', { name: 'Expand Docs' })).toBeVisible();
+  await region.getByRole('button', { name: 'Expand Docs' }).click();
+
+  await region.getByRole('checkbox', { name: 'Select Intro' }).check();
+  await expect(region.getByRole('checkbox', { name: 'Select System' })).toBeDisabled();
+  await region.getByRole('textbox').fill('media');
+  const all = region.getByRole('checkbox', { name: 'Select all visible rows' });
+  await all.check();
+  await expect(selected).toHaveText('r2,r3');
+  await all.uncheck();
+  await expect(selected).toHaveText('r2');
+});
+
+test('binds the selection of NOrderList', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Order selection' });
+  const option = (name: string) => region.getByRole('option', { name });
+  await expect(option('Build')).toHaveAttribute('aria-selected', 'true');
+  await option('Plan').click();
+  await expect(region.getByLabel('Selected steps')).toHaveText('Plan');
+});
+
+test('changes the NCarousel slides with the window width', async ({ page }) => {
+  const carousel = page
+    .getByRole('region', { name: 'Responsive media' })
+    .getByRole('region', { name: 'Responsive slides' });
+  const counter = carousel.locator('.n-carousel__counter');
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await expect(counter).toHaveText('1 / 4');
+  await page.setViewportSize({ width: 800, height: 800 });
+  await expect(counter).toHaveText('1 / 5');
+  await page.setViewportSize({ width: 500, height: 800 });
+  await expect(counter).toHaveText('1 / 6');
+  await carousel.press('ArrowLeft');
+  for (let slide = 2; slide <= 6; slide++) {
+    await carousel.press('ArrowRight');
+    await expect(counter).toHaveText(`${slide} / 6`);
+  }
+  // With more slides at once there are fewer pages.
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await expect(counter).toHaveText('4 / 4');
+  await carousel.press('ArrowLeft');
+  await expect(counter).toHaveText('3 / 4');
+});

@@ -1,0 +1,1192 @@
+{
+  "schemaVersion": 1,
+  "package": "@neuralangular/angular-charts",
+  "declarations": [
+    {
+      "name": "NActivityMatrixCard",
+      "kind": "component",
+      "selector": "n-activity-matrix-card",
+      "description": "Contribution / telemetry activity matrix card with interactive period selector pills, 5-level intensity squares, and a Less..More legend.",
+      "source": "src/widgets/activity-matrix-card.component.ts",
+      "inputs": [
+        {
+          "name": "eyebrow",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Small text above the title."
+        },
+        {
+          "name": "title",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Title of the card."
+        },
+        {
+          "name": "subtitle",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Text below the title when the selected period has no `summary`."
+        },
+        {
+          "name": "delta",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Change shown as a pill in the header, such as `'+12%'`."
+        },
+        {
+          "name": "deltaTone",
+          "type": "'neutral' | 'positive' | 'negative'",
+          "values": [
+            "neutral",
+            "positive",
+            "negative"
+          ],
+          "default": "'neutral'",
+          "description": "Color of the change pill."
+        },
+        {
+          "name": "columns",
+          "type": "number",
+          "default": "10",
+          "description": "Number of columns of the matrix."
+        },
+        {
+          "name": "periods",
+          "type": "readonly NActivityMatrixPeriod[]",
+          "required": true,
+          "description": "Periods that the user can choose, with their levels."
+        },
+        {
+          "name": "selectedPeriod",
+          "type": "number",
+          "default": "0",
+          "twoWay": true,
+          "description": "Index of the selected period."
+        }
+      ],
+      "outputs": [],
+      "slots": [
+        "[nChartCardFooter]"
+      ],
+      "tokens": [
+        "--n-border-1",
+        "--n-color-primary",
+        "--n-color-secondary",
+        "--n-color-tertiary",
+        "--n-font-mono",
+        "--n-progress-bg",
+        "--n-text-2",
+        "--n-text-3"
+      ]
+    },
+    {
+      "name": "NCapsuleBarCard",
+      "kind": "component",
+      "selector": "n-capsule-bar-card",
+      "description": "Vertical rounded capsule bar widget with full-height background tracks, active-column highlight, and optional dashed target/average line.",
+      "source": "src/widgets/capsule-bar-card.component.ts",
+      "inputs": [
+        {
+          "name": "eyebrow",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Small text above the title."
+        },
+        {
+          "name": "title",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Title of the card."
+        },
+        {
+          "name": "subtitle",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Secondary text below the title."
+        },
+        {
+          "name": "value",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Main figure, already formatted."
+        },
+        {
+          "name": "valueLabel",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Text next to the main figure."
+        },
+        {
+          "name": "delta",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Change shown as a pill in the header, such as `'+12%'`."
+        },
+        {
+          "name": "deltaTone",
+          "type": "'neutral' | 'positive' | 'negative'",
+          "values": [
+            "neutral",
+            "positive",
+            "negative"
+          ],
+          "default": "'positive'",
+          "description": "Color of the change pill."
+        },
+        {
+          "name": "categories",
+          "type": "readonly string[]",
+          "required": true,
+          "description": "Labels of the bars."
+        },
+        {
+          "name": "data",
+          "type": "readonly number[]",
+          "required": true,
+          "description": "Values of the bars, in the order of `categories`."
+        },
+        {
+          "name": "highlightIndex",
+          "type": "number | undefined",
+          "default": "undefined",
+          "description": "Optional index of a highlighted peak column."
+        },
+        {
+          "name": "color",
+          "type": "string",
+          "default": "'#7b5cf6'",
+          "description": "Color of the bars when none is highlighted."
+        },
+        {
+          "name": "highlightColor",
+          "type": "string",
+          "default": "'#4285f4'",
+          "description": "Color of the highlighted bar and of the target line."
+        },
+        {
+          "name": "targetLine",
+          "type": "number | undefined",
+          "default": "undefined",
+          "description": "Value where a dashed target line is drawn."
+        },
+        {
+          "name": "chartHeight",
+          "type": "string",
+          "default": "'170px'",
+          "description": "CSS height of the chart."
+        },
+        {
+          "name": "renderer",
+          "type": "NChartRenderer",
+          "values": [
+            "svg",
+            "canvas"
+          ],
+          "default": "'svg'",
+          "description": "Rendering backend: `'svg'` or `'canvas'`."
+        },
+        {
+          "name": "theme",
+          "type": "NChartThemeMode",
+          "values": [
+            "auto",
+            "dark",
+            "light"
+          ],
+          "default": "'auto'",
+          "description": "Theme of the chart. `'auto'` follows the page."
+        }
+      ],
+      "outputs": [],
+      "slots": [
+        "[nChartCardFooter]"
+      ]
+    },
+    {
+      "name": "NChart",
+      "kind": "component",
+      "selector": "n-chart",
+      "description": "Unified Neural Angular chart surface powered by Apache ECharts 6. Supports dual SVG and Canvas rendering from the same Angular Signals API, automatic `--n-*` Dark/Light theme resolution, SSR-safe browser hydration, compound declarative children (`<n-chart-series>`, `<n-chart-band>`, `<n-chart-annotation>`, `<n-chart-reference-line>`), and synced chart groups.",
+      "source": "src/components/chart.component.ts",
+      "inputs": [
+        {
+          "name": "renderer",
+          "type": "NChartRenderer",
+          "values": [
+            "svg",
+            "canvas"
+          ],
+          "default": "this.globalConfig.renderer",
+          "description": "Rendering backend (`'svg'` or `'canvas'`). Switchable at runtime."
+        },
+        {
+          "name": "theme",
+          "type": "NChartThemeMode",
+          "values": [
+            "auto",
+            "dark",
+            "light"
+          ],
+          "default": "this.globalConfig.theme",
+          "description": "Theme mode: `'auto'` tracks `data-n-theme` / `data-site-theme`."
+        },
+        {
+          "name": "palette",
+          "type": "NChartPalettePreset",
+          "values": [
+            "neural",
+            "ocean",
+            "emerald"
+          ],
+          "default": "this.globalConfig.palette",
+          "description": "Built-in series palette preset (`'neural'`, `'ocean'`, or `'emerald'`)."
+        },
+        {
+          "name": "height",
+          "type": "string",
+          "default": "'360px'",
+          "description": "CSS height of the chart viewport."
+        },
+        {
+          "name": "options",
+          "type": "EChartsCore.EChartsCoreOption | null",
+          "default": "null",
+          "description": "Raw ECharts option object (used when not composing `<n-chart-series>` children)."
+        },
+        {
+          "name": "optionOverrides",
+          "type": "Record<string, unknown> | null",
+          "default": "null",
+          "description": "Deep-merged overrides applied on top of either compound or raw `options`."
+        },
+        {
+          "name": "title",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Title of the chart."
+        },
+        {
+          "name": "subtitle",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Text below the title."
+        },
+        {
+          "name": "categories",
+          "type": "readonly string[] | undefined",
+          "default": "undefined",
+          "description": "Labels of the x axis, one per data point."
+        },
+        {
+          "name": "yAxisName",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Name of the y axis."
+        },
+        {
+          "name": "yAxisMin",
+          "type": "number | undefined",
+          "default": "undefined",
+          "description": "Lowest value of the y axis. By default it depends on the data."
+        },
+        {
+          "name": "yAxisMax",
+          "type": "number | undefined",
+          "default": "undefined",
+          "description": "Highest value of the y axis. By default it depends on the data."
+        },
+        {
+          "name": "showLegend",
+          "type": "boolean | undefined",
+          "default": "undefined",
+          "description": "Shows the legend. By default it depends on the number of series."
+        },
+        {
+          "name": "showDataZoom",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Lets the user zoom in on a range of the x axis."
+        },
+        {
+          "name": "animations",
+          "type": "boolean",
+          "default": "this.globalConfig.animations",
+          "description": "Animates changes, unless the user prefers reduced motion."
+        },
+        {
+          "name": "syncGroup",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Optional sync group id (inherits from ancestor `<n-synced-charts>` when omitted)."
+        },
+        {
+          "name": "loading",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Displays a subtle loading overlay."
+        },
+        {
+          "name": "empty",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Displays an empty state overlay."
+        },
+        {
+          "name": "emptyText",
+          "type": "string",
+          "default": "'No data available'",
+          "description": "Message displayed when `empty` is true."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Accessible label for screen readers."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "chartReady",
+          "type": "NChartReadyEvent",
+          "description": "Emits whenever the underlying ECharts instance initializes or switches renderer."
+        },
+        {
+          "name": "pointClick",
+          "type": "NChartPointEvent",
+          "description": "Emits when the user clicks a plotted data point or bar."
+        },
+        {
+          "name": "themeResolved",
+          "type": "NChartResolvedTheme",
+          "description": "Emits the effective resolved theme (`'dark' | 'light'`)."
+        }
+      ],
+      "methods": [
+        {
+          "name": "resize",
+          "signature": "(): void",
+          "description": "Forces an immediate layout recalculation."
+        },
+        {
+          "name": "getInstance",
+          "signature": "(): EChartsType | null",
+          "description": "Returns the active ECharts instance (browser only)."
+        },
+        {
+          "name": "exportDataUrl",
+          "signature": "(type?: \"png\" | \"svg\"): string | null",
+          "description": "Exports the currently rendered chart as a data URL (PNG for Canvas, SVG for SVG)."
+        }
+      ],
+      "slots": [
+        "*"
+      ],
+      "tokens": [
+        "--n-color-primary",
+        "--n-font-body",
+        "--n-font-size-13",
+        "--n-radius-md",
+        "--n-surface-1",
+        "--n-text-2"
+      ]
+    },
+    {
+      "name": "NChartAnnotation",
+      "kind": "directive",
+      "selector": "n-chart-annotation",
+      "description": "Callout annotation marker (`markPoint`) pinned to a coordinate inside `<n-chart>`.",
+      "source": "src/components/chart-directives.ts",
+      "inputs": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Main text of the callout."
+        },
+        {
+          "name": "sublabel",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Second line of the callout."
+        },
+        {
+          "name": "coord",
+          "type": "[string | number, number]",
+          "required": true,
+          "description": "Position as `[category or x value, y value]`."
+        },
+        {
+          "name": "seriesName",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Name of the series that the callout belongs to."
+        },
+        {
+          "name": "color",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Color of the callout."
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "name": "NChartBand",
+      "kind": "directive",
+      "selector": "n-chart-band",
+      "description": "Shaded vertical phase window (`markArea`) inside `<n-chart>`.",
+      "source": "src/components/chart-directives.ts",
+      "inputs": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Text shown on the band."
+        },
+        {
+          "name": "from",
+          "type": "string | number",
+          "required": true,
+          "description": "Category or x value where the band starts."
+        },
+        {
+          "name": "to",
+          "type": "string | number",
+          "required": true,
+          "description": "Category or x value where the band ends."
+        },
+        {
+          "name": "color",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Color of the band."
+        },
+        {
+          "name": "opacity",
+          "type": "number",
+          "default": "0.09",
+          "transform": "numberAttribute",
+          "description": "Opacity of the band, from 0 to 1."
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "name": "NChartCard",
+      "kind": "component",
+      "selector": "n-chart-card",
+      "description": "Composable organism card shell for analytics widgets. Provides consistent header (eyebrow, title, subtitle, delta pill, trailing action), optional headline KPI readout, chart body slot, and footer slot (owner/legend/CTA).",
+      "source": "src/widgets/chart-card.component.ts",
+      "inputs": [
+        {
+          "name": "eyebrow",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Small text above the title."
+        },
+        {
+          "name": "title",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Title of the card."
+        },
+        {
+          "name": "subtitle",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Secondary text below the title."
+        },
+        {
+          "name": "value",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Main figure, already formatted."
+        },
+        {
+          "name": "valueLabel",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Text next to the main figure."
+        },
+        {
+          "name": "delta",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Change shown as a pill in the header, such as `'+12%'`."
+        },
+        {
+          "name": "deltaTone",
+          "type": "'neutral' | 'positive' | 'negative'",
+          "values": [
+            "neutral",
+            "positive",
+            "negative"
+          ],
+          "default": "'neutral'",
+          "description": "Color of the change pill."
+        },
+        {
+          "name": "accentHeader",
+          "type": "boolean",
+          "default": "false",
+          "description": "Draws an accent line along the top of the card."
+        }
+      ],
+      "outputs": [],
+      "slots": [
+        "[nChartCardAction]",
+        "*",
+        "[nChartCardFooter]"
+      ],
+      "tokens": [
+        "--n-border-0",
+        "--n-border-1",
+        "--n-color-danger",
+        "--n-color-danger-alpha-10",
+        "--n-color-secondary",
+        "--n-color-success",
+        "--n-color-success-alpha-10",
+        "--n-elevation-1",
+        "--n-font-display",
+        "--n-font-mono",
+        "--n-radius-lg",
+        "--n-surface-1",
+        "--n-surface-3",
+        "--n-text-1",
+        "--n-text-2",
+        "--n-text-3"
+      ]
+    },
+    {
+      "name": "NChartReferenceLine",
+      "kind": "directive",
+      "selector": "n-chart-reference-line",
+      "description": "Horizontal baseline or threshold (`markLine`) inside `<n-chart>`.",
+      "source": "src/components/chart-directives.ts",
+      "inputs": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Text shown on the line."
+        },
+        {
+          "name": "value",
+          "type": "number",
+          "required": true,
+          "transform": "numberAttribute",
+          "description": "Value of the y axis where the line is drawn."
+        },
+        {
+          "name": "color",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Color of the line."
+        },
+        {
+          "name": "lineStyle",
+          "type": "NChartLineStyle",
+          "values": [
+            "solid",
+            "dashed",
+            "dotted"
+          ],
+          "default": "'dotted'",
+          "description": "Stroke of the line."
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "name": "NChartSeries",
+      "kind": "directive",
+      "selector": "n-chart-series",
+      "description": "Declarative series child for `<n-chart>`.",
+      "source": "src/components/chart-directives.ts",
+      "inputs": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "description": "Name shown in the legend and the tooltip."
+        },
+        {
+          "name": "type",
+          "type": "NChartSeriesType",
+          "values": [
+            "line",
+            "bar",
+            "scatter",
+            "area"
+          ],
+          "default": "'line'",
+          "description": "How the series is drawn."
+        },
+        {
+          "name": "data",
+          "type": "readonly (number | Record<string, unknown> | [string | number, number] | null)[]",
+          "required": true,
+          "description": "Values in the order of `categories`. Use `null` for a gap."
+        },
+        {
+          "name": "color",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Color of the series. By default it comes from the palette."
+        },
+        {
+          "name": "smooth",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Draws lines as curves."
+        },
+        {
+          "name": "area",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Fills the area below the line."
+        },
+        {
+          "name": "stack",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Series with the same stack name are added on top of each other."
+        },
+        {
+          "name": "lineStyle",
+          "type": "NChartLineStyle",
+          "values": [
+            "solid",
+            "dashed",
+            "dotted"
+          ],
+          "default": "'solid'",
+          "description": "Stroke of the line."
+        },
+        {
+          "name": "yAxisIndex",
+          "type": "number",
+          "default": "0",
+          "transform": "numberAttribute",
+          "description": "Index of the y axis that the series uses."
+        },
+        {
+          "name": "barMaxWidth",
+          "type": "number | undefined",
+          "default": "undefined",
+          "description": "Maximum width of each bar, in pixels."
+        },
+        {
+          "name": "showSymbol",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Shows a mark on every data point of a line."
+        },
+        {
+          "name": "sampling",
+          "type": "'average' | 'lttb' | 'max' | 'min' | 'sum' | undefined",
+          "values": [
+            "average",
+            "lttb",
+            "max",
+            "min",
+            "sum"
+          ],
+          "default": "undefined",
+          "description": "How to reduce the points of a long line."
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "name": "NKpiChartCard",
+      "kind": "component",
+      "selector": "n-kpi-chart-card",
+      "description": "KPI sparkline organism card: pairs a bold metric readout, trend delta badge, optional owner/caption metadata, and a smooth area sparkline.",
+      "source": "src/widgets/kpi-chart-card.component.ts",
+      "inputs": [
+        {
+          "name": "eyebrow",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Small text above the title."
+        },
+        {
+          "name": "title",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Title of the card."
+        },
+        {
+          "name": "subtitle",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Secondary text below the title."
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "required": true,
+          "description": "Main figure, already formatted."
+        },
+        {
+          "name": "valueLabel",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Text next to the main figure."
+        },
+        {
+          "name": "delta",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Change shown as a pill in the header, such as `'+12%'`."
+        },
+        {
+          "name": "deltaTone",
+          "type": "'neutral' | 'positive' | 'negative'",
+          "values": [
+            "neutral",
+            "positive",
+            "negative"
+          ],
+          "default": "'positive'",
+          "description": "Color of the change pill."
+        },
+        {
+          "name": "data",
+          "type": "readonly number[]",
+          "required": true,
+          "description": "Values of the trend line."
+        },
+        {
+          "name": "labels",
+          "type": "readonly string[] | undefined",
+          "default": "undefined",
+          "description": "Labels of the values in the tooltip. By default, their position."
+        },
+        {
+          "name": "color",
+          "type": "string",
+          "default": "'#7b5cf6'",
+          "description": "Color of the trend line."
+        },
+        {
+          "name": "chartHeight",
+          "type": "string",
+          "default": "'110px'",
+          "description": "CSS height of the chart."
+        },
+        {
+          "name": "renderer",
+          "type": "NChartRenderer",
+          "values": [
+            "svg",
+            "canvas"
+          ],
+          "default": "'svg'",
+          "description": "Rendering backend: `'svg'` or `'canvas'`."
+        },
+        {
+          "name": "theme",
+          "type": "NChartThemeMode",
+          "values": [
+            "auto",
+            "dark",
+            "light"
+          ],
+          "default": "'auto'",
+          "description": "Theme of the chart. `'auto'` follows the page."
+        }
+      ],
+      "outputs": [],
+      "slots": [
+        "[nChartCardFooter]"
+      ]
+    },
+    {
+      "name": "NRankedBarCard",
+      "kind": "component",
+      "selector": "n-ranked-bar-card",
+      "description": "Horizontal ranked bar leaderboard card with smooth rounded fills, automatic color ramp, and full-width background tracks.",
+      "source": "src/widgets/ranked-bar-card.component.ts",
+      "inputs": [
+        {
+          "name": "eyebrow",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Small text above the title."
+        },
+        {
+          "name": "title",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Title of the card."
+        },
+        {
+          "name": "subtitle",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Secondary text below the title."
+        },
+        {
+          "name": "value",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Main figure, already formatted."
+        },
+        {
+          "name": "delta",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Change shown as a pill in the header, such as `'+12%'`."
+        },
+        {
+          "name": "deltaTone",
+          "type": "'neutral' | 'positive' | 'negative'",
+          "values": [
+            "neutral",
+            "positive",
+            "negative"
+          ],
+          "default": "'neutral'",
+          "description": "Color of the change pill."
+        },
+        {
+          "name": "items",
+          "type": "readonly NRankedBarItem[]",
+          "required": true,
+          "description": "Rows, in the order in which they are shown."
+        },
+        {
+          "name": "palette",
+          "type": "readonly string[]",
+          "default": "[ '#ec4899', '#d946ef', '#a855f7', '#7b5cf6', '#4f8eff', '#06b6d4', ]",
+          "description": "Colors for the rows that have no `color`."
+        }
+      ],
+      "outputs": [],
+      "slots": [
+        "[nChartCardFooter]"
+      ],
+      "tokens": [
+        "--n-font-mono",
+        "--n-progress-bg",
+        "--n-text-1",
+        "--n-text-2"
+      ]
+    },
+    {
+      "name": "NRingQuotaCard",
+      "kind": "component",
+      "selector": "n-ring-quota-card",
+      "description": "Storage / quota donut organism card with center percentage readout, segmented breakdown legend, and optional footer CTA.",
+      "source": "src/widgets/ring-quota-card.component.ts",
+      "inputs": [
+        {
+          "name": "eyebrow",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Small text above the title."
+        },
+        {
+          "name": "title",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Title of the card."
+        },
+        {
+          "name": "subtitle",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Secondary text below the title."
+        },
+        {
+          "name": "delta",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Change shown as a pill in the header, such as `'+12%'`."
+        },
+        {
+          "name": "deltaTone",
+          "type": "'neutral' | 'positive' | 'negative'",
+          "values": [
+            "neutral",
+            "positive",
+            "negative"
+          ],
+          "default": "'neutral'",
+          "description": "Color of the change pill."
+        },
+        {
+          "name": "centerValue",
+          "type": "string",
+          "required": true,
+          "description": "Main text in the center of the ring."
+        },
+        {
+          "name": "centerLabel",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Text below the center value."
+        },
+        {
+          "name": "segments",
+          "type": "readonly NRingQuotaSegment[]",
+          "required": true,
+          "description": "Parts of the ring, with their color."
+        },
+        {
+          "name": "chartHeight",
+          "type": "string",
+          "default": "'136px'",
+          "description": "CSS height of the chart."
+        },
+        {
+          "name": "renderer",
+          "type": "NChartRenderer",
+          "values": [
+            "svg",
+            "canvas"
+          ],
+          "default": "'svg'",
+          "description": "Rendering backend: `'svg'` or `'canvas'`."
+        },
+        {
+          "name": "theme",
+          "type": "NChartThemeMode",
+          "values": [
+            "auto",
+            "dark",
+            "light"
+          ],
+          "default": "'auto'",
+          "description": "Theme of the chart. `'auto'` follows the page."
+        }
+      ],
+      "outputs": [],
+      "slots": [
+        "[nChartCardFooter]"
+      ],
+      "tokens": [
+        "--n-font-display",
+        "--n-font-mono",
+        "--n-text-1",
+        "--n-text-2",
+        "--n-text-3"
+      ]
+    },
+    {
+      "name": "NSyncedCharts",
+      "kind": "component",
+      "selector": "n-synced-charts",
+      "description": "Coordinates tooltips, crosshairs, and dataZoom across all descendant `<n-chart>` instances using ECharts `connect(group)`.",
+      "source": "src/components/synced-charts.component.ts",
+      "inputs": [
+        {
+          "name": "group",
+          "type": "string",
+          "default": "`n-chart-sync-${++nextSyncGroupId}`",
+          "description": "Explicit sync group identifier. Defaults to an auto-generated unique group ID."
+        }
+      ],
+      "outputs": [],
+      "slots": [
+        "*"
+      ],
+      "tokens": [
+        "--n-space-4"
+      ]
+    }
+  ],
+  "services": [],
+  "types": [
+    {
+      "name": "NActivityMatrixPeriod",
+      "source": "src/widgets/activity-matrix-card.component.ts",
+      "definition": "interface NActivityMatrixPeriod {\n  label: string;\n  /** Intensity levels 0..4 (flattened row-major grid). */\n  levels: readonly number[];\n  summary?: string;\n}"
+    },
+    {
+      "name": "NChartAnnotationConfig",
+      "source": "src/types.ts",
+      "definition": "interface NChartAnnotationConfig {\n  label: string;\n  sublabel?: string;\n  coord: [string | number, number];\n  seriesName?: string;\n  color?: string;\n}"
+    },
+    {
+      "name": "NChartBandConfig",
+      "source": "src/types.ts",
+      "definition": "interface NChartBandConfig {\n  label: string;\n  from: string | number;\n  to: string | number;\n  color?: string;\n  opacity?: number;\n}"
+    },
+    {
+      "name": "NChartKind",
+      "source": "src/types.ts",
+      "definition": "type NChartKind =\n  | 'line'\n  | 'range-area'\n  | 'bar'\n  | 'waterfall'\n  | 'pie'\n  | 'gauge'\n  | 'scatter'\n  | 'radar'\n  | 'polar'\n  | 'heatmap'\n  | 'treemap'\n  | 'candlestick'\n  | 'combo'\n  | 'synced';"
+    },
+    {
+      "name": "NChartLineStyle",
+      "source": "src/types.ts",
+      "definition": "type NChartLineStyle = 'solid' | 'dashed' | 'dotted';"
+    },
+    {
+      "name": "NChartOption",
+      "source": "src/types.ts",
+      "definition": "type NChartOption = EChartsCoreOption;"
+    },
+    {
+      "name": "NChartPalette",
+      "source": "src/types.ts",
+      "definition": "interface NChartPalette {\n  canvas: string;\n  surface: string;\n  surfaceAlt: string;\n  text: string;\n  textMuted: string;\n  textSubtle: string;\n  border: string;\n  gridLine: string;\n  tooltipBg: string;\n  tooltipBorder: string;\n  tooltipText: string;\n  fontBody: string;\n  fontMono: string;\n  series: readonly string[];\n}"
+    },
+    {
+      "name": "NChartPalettePreset",
+      "source": "src/types.ts",
+      "definition": "type NChartPalettePreset = 'neural' | 'ocean' | 'emerald';"
+    },
+    {
+      "name": "NChartPointEvent",
+      "source": "src/types.ts",
+      "definition": "interface NChartPointEvent {\n  seriesName: string;\n  name: string;\n  dataIndex: number;\n  seriesIndex: number;\n  value: unknown;\n  rawEvent: unknown;\n}"
+    },
+    {
+      "name": "NChartReadyEvent",
+      "source": "src/types.ts",
+      "definition": "interface NChartReadyEvent {\n  instance: EChartsType;\n  renderer: NChartRenderer;\n  theme: NChartResolvedTheme;\n}"
+    },
+    {
+      "name": "NChartReferenceLineConfig",
+      "source": "src/types.ts",
+      "definition": "interface NChartReferenceLineConfig {\n  label: string;\n  value: number;\n  color?: string;\n  lineStyle?: NChartLineStyle;\n}"
+    },
+    {
+      "name": "NChartRenderer",
+      "source": "src/types.ts",
+      "definition": "type NChartRenderer = 'svg' | 'canvas';"
+    },
+    {
+      "name": "NChartResolvedTheme",
+      "source": "src/types.ts",
+      "definition": "type NChartResolvedTheme = 'dark' | 'light';"
+    },
+    {
+      "name": "NChartSeriesConfig",
+      "source": "src/types.ts",
+      "definition": "interface NChartSeriesConfig {\n  name: string;\n  type?: NChartSeriesType;\n  data: ReadonlyArray<number | null | [number | string, number] | Record<string, unknown>>;\n  color?: string;\n  smooth?: boolean;\n  area?: boolean;\n  stack?: string;\n  lineStyle?: NChartLineStyle;\n  yAxisIndex?: number;\n  barMaxWidth?: number;\n  showSymbol?: boolean;\n  sampling?: 'lttb' | 'average' | 'min' | 'max' | 'sum';\n}"
+    },
+    {
+      "name": "NChartSeriesType",
+      "source": "src/types.ts",
+      "definition": "type NChartSeriesType = 'line' | 'bar' | 'scatter' | 'area';"
+    },
+    {
+      "name": "NChartThemeMode",
+      "source": "src/types.ts",
+      "definition": "type NChartThemeMode = 'auto' | 'dark' | 'light';"
+    },
+    {
+      "name": "NCompoundChartInput",
+      "source": "src/option-builders.ts",
+      "definition": "interface NCompoundChartInput {\n  title?: string;\n  subtitle?: string;\n  categories?: readonly string[];\n  yAxisName?: string;\n  yAxisMin?: number;\n  yAxisMax?: number;\n  showLegend?: boolean;\n  showDataZoom?: boolean;\n  animations?: boolean;\n  series: readonly NChartSeriesConfig[];\n  bands?: readonly NChartBandConfig[];\n  annotations?: readonly NChartAnnotationConfig[];\n  referenceLines?: readonly NChartReferenceLineConfig[];\n}"
+    },
+    {
+      "name": "NRankedBarItem",
+      "source": "src/widgets/ranked-bar-card.component.ts",
+      "definition": "interface NRankedBarItem {\n  label: string;\n  value: number;\n  formattedValue?: string;\n  color?: string;\n}"
+    },
+    {
+      "name": "NRingQuotaSegment",
+      "source": "src/widgets/ring-quota-card.component.ts",
+      "definition": "interface NRingQuotaSegment {\n  label: string;\n  value: number;\n  color: string;\n}"
+    },
+    {
+      "name": "NeuralChartsConfig",
+      "source": "src/types.ts",
+      "definition": "interface NeuralChartsConfig {\n  /** Default rendering engine. Both SVG and Canvas share the exact same API. */\n  renderer: NChartRenderer;\n  /** Default theme behavior ('auto' tracks data-n-theme / data-site-theme / OS). */\n  theme: NChartThemeMode;\n  /** Default series color palette preset ('neural', 'ocean', or 'emerald'). */\n  palette: NChartPalettePreset;\n  /** Enables smooth enter and update transitions (automatically respects reduced motion). */\n  animations: boolean;\n}"
+    }
+  ],
+  "symbols": [
+    {
+      "name": "NEURAL_CHARTS_CONFIG",
+      "kind": "constant",
+      "source": "src/provide-charts.ts"
+    },
+    {
+      "name": "NEURAL_CHARTS_DEFAULT_CONFIG",
+      "kind": "constant",
+      "source": "src/provide-charts.ts"
+    },
+    {
+      "name": "NEURAL_CHART_DARK_PALETTE",
+      "kind": "constant",
+      "source": "src/theme-adapter.ts"
+    },
+    {
+      "name": "NEURAL_CHART_LIGHT_PALETTE",
+      "kind": "constant",
+      "source": "src/theme-adapter.ts"
+    },
+    {
+      "name": "NEURAL_CHART_PRESET_SERIES",
+      "kind": "constant",
+      "source": "src/theme-adapter.ts"
+    },
+    {
+      "name": "NEURAL_CHART_SYNC_GROUP",
+      "kind": "constant",
+      "description": "Internal token provided by `<n-synced-charts>` so descendant `<n-chart>` components automatically share an ECharts sync group.",
+      "source": "src/components/synced-charts.component.ts"
+    },
+    {
+      "name": "buildBaseChartChrome",
+      "kind": "function",
+      "type": "(palette: NChartPalette, options?: { title?: string; subtitle?: string; showLegend?: boolean; animations?: boolean; }): Record<string, unknown>",
+      "description": "Builds common Neural-themed chrome (typography, legend, tooltip, axis styles) shared by compound and preset builders.",
+      "source": "src/option-builders.ts"
+    },
+    {
+      "name": "buildCompoundChartOption",
+      "kind": "function",
+      "type": "(input: NCompoundChartInput, palette: NChartPalette): NChartOption",
+      "description": "Compiles the declarative `<n-chart>` compound API (`<n-chart-series>`, `<n-chart-band>`, `<n-chart-annotation>`, `<n-chart-reference-line>`) into a complete, themed ECharts option.",
+      "source": "src/option-builders.ts"
+    },
+    {
+      "name": "detectHostChartTheme",
+      "kind": "function",
+      "type": "(doc: Document | null | undefined, host?: HTMLElement | null): NChartResolvedTheme",
+      "description": "Detects whether the nearest ancestor theme scope or document root is in dark or light mode.",
+      "source": "src/theme-adapter.ts"
+    },
+    {
+      "name": "loadNeuralECharts",
+      "kind": "function",
+      "type": "(): Promise<typeof EChartsCore>",
+      "description": "Lazily loads `echarts/core` with tree-shakeable chart modules and both SVG + Canvas renderers. Safe to import on the server; only executes in the browser.",
+      "source": "src/registry.ts"
+    },
+    {
+      "name": "mergeChartOptions",
+      "kind": "function",
+      "type": "(base: Record<string, unknown>, overrides?: Record<string, unknown> | null): NChartOption",
+      "description": "Deeply merges user option overrides onto a base Neural chart option without mutating either object.",
+      "source": "src/option-builders.ts"
+    },
+    {
+      "name": "provideNeuralCharts",
+      "kind": "function",
+      "type": "(config?: Partial<NeuralChartsConfig>): EnvironmentProviders",
+      "description": "Configures global defaults for all `<n-chart>` instances in an Angular application.",
+      "source": "src/provide-charts.ts"
+    },
+    {
+      "name": "resolveNeuralChartPalette",
+      "kind": "function",
+      "type": "(theme: NChartResolvedTheme, host?: HTMLElement | null, preset?: NChartPalettePreset): NChartPalette",
+      "description": "Resolves the active Neural Angular chart palette from live `--n-*` CSS custom properties when running in the browser, with calibrated SSR/standalone fallbacks. Supports built-in `'neural'`, `'ocean'` (enterprise monochrome blue), and `'emerald'` presets.",
+      "source": "src/theme-adapter.ts"
+    }
+  ]
+}

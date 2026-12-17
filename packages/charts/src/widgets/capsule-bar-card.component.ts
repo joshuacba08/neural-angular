@@ -35,22 +35,37 @@ import { NChartCard } from './chart-card.component.js';
   `,
 })
 export class NCapsuleBarCard {
+  /** Small text above the title. */
   readonly eyebrow = input<string | undefined>(undefined);
+  /** Title of the card. */
   readonly title = input<string | undefined>(undefined);
+  /** Secondary text below the title. */
   readonly subtitle = input<string | undefined>(undefined);
+  /** Main figure, already formatted. */
   readonly value = input<string | undefined>(undefined);
+  /** Text next to the main figure. */
   readonly valueLabel = input<string | undefined>(undefined);
+  /** Change shown as a pill in the header, such as `'+12%'`. */
   readonly delta = input<string | undefined>(undefined);
+  /** Color of the change pill. */
   readonly deltaTone = input<'neutral' | 'positive' | 'negative'>('positive');
+  /** Labels of the bars. */
   readonly categories = input.required<readonly string[]>();
+  /** Values of the bars, in the order of `categories`. */
   readonly data = input.required<readonly number[]>();
   /** Optional index of a highlighted peak column. */
   readonly highlightIndex = input<number | undefined>(undefined);
+  /** Color of the bars when none is highlighted. */
   readonly color = input<string>('#7b5cf6');
+  /** Color of the highlighted bar and of the target line. */
   readonly highlightColor = input<string>('#4285f4');
+  /** Value where a dashed target line is drawn. */
   readonly targetLine = input<number | undefined>(undefined);
+  /** CSS height of the chart. */
   readonly chartHeight = input<string>('170px');
+  /** Rendering backend: `'svg'` or `'canvas'`. */
   readonly renderer = input<NChartRenderer>('svg');
+  /** Theme of the chart. `'auto'` follows the page. */
   readonly theme = input<NChartThemeMode>('auto');
 
   readonly barOption = computed<NChartOption>(() => {

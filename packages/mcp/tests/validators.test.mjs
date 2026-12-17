@@ -12,6 +12,7 @@ const manifestOf = (domain) =>
   ).manifest;
 const ui = manifestOf('ui');
 const flow = manifestOf('flow');
+const charts = manifestOf('charts');
 const problemsOf = (code) => validateUsage(code, [ui, flow]).problems;
 const node = (id, rest = {}) => ({
   id,
@@ -74,6 +75,27 @@ test('finds missing and wrong imports', () => {
   );
 });
 
+test('checks each component of a file on its own', () => {
+  const code = `
+import { NButton, NCard, NBadge } from '@neuralangular/angular-ui';
+@Component({ selector: 'app-a', imports: [NButton], template: '<n-button>A</n-button>' })
+export class A {}
+@Component({ selector: 'app-b', imports: [NCard], template: '<n-card><n-badge>B</n-badge></n-card>' })
+export class B {}`;
+  assert.deepEqual(validateUsage(code, [ui]), {
+    problems: ['NBadge is used but is not in the "imports" of the component.'],
+    templates: 2,
+  });
+});
+
+test('accepts components imported through an alias or an index file', () => {
+  const code = component('NButton', '<n-button>Go</n-button>');
+  assert.deepEqual(
+    problemsOf(code.replace('@neuralangular/angular-ui', './ui')),
+    [],
+  );
+});
+
 test('says when there is no template to check', () => {
   assert.equal(validateUsage('export class X {}', [ui]).templates, 0);
 });
@@ -107,7 +129,7 @@ test('knows the nodes that the installed version includes', () => {
     ],
     edges: [
       edge('1', 'start', 'call', { sourceHandle: 'out', targetHandle: 'in' }),
-      edge('2', 'call', 'step', { sourceHandle: 'out', targetHandle: 'west' }),
+      edge('2', 'call', 'step', { sourceHandle: 'out', targetHandle: 'in' }),
     ],
   };
   assert.deepEqual(validateFlow(graph, flow), { errors: [], warnings: [] });
@@ -116,12 +138,80 @@ test('knows the nodes that the installed version includes', () => {
       { ...graph, edges: [edge('1', 'call', 'start')] },
       flow,
     ).warnings.join(),
-    /type "trigger", which has no target handle/,
+    /of type "trigger", has no target handle/,
   );
   const older = { ...flow, declarations: [] };
   assert.match(
     validateFlow(graph, older).warnings.join(),
     /type "trigger"\. Register it/,
+  );
+});
+
+test('knows the ports that the nodes define', () => {
+  const graph = {
+    nodes: [
+      node('code', {
+        type: 'code',
+        data: { inputs: [{ name: 'text' }], outputs: [{ name: 'total' }] },
+      }),
+      node('review', {
+        type: 'shape',
+        appearance: { shape: 'diamond' },
+        shapePorts: [
+          { id: 'order', type: 'target' },
+          { id: 'approve', type: 'source' },
+          { id: 'reject', type: 'source' },
+        ],
+      }),
+      node('refund', {
+        type: 'subflow',
+        data: { inputs: [{ id: 'amount' }], outputs: [] },
+      }),
+    ],
+    edges: [
+      edge('1', 'code', 'review', {
+        sourceHandle: 'total',
+        targetHandle: 'order',
+      }),
+      edge('2', 'review', 'refund', {
+        sourceHandle: 'reject',
+        targetHandle: 'amount',
+      }),
+    ],
+  };
+  assert.deepEqual(validateFlow(graph, flow), { errors: [], warnings: [] });
+
+  const { errors, warnings } = validateFlow(
+    {
+      nodes: [...graph.nodes, node('x', { appearance: { shape: 'star' } })],
+      edges: [
+        edge('1', 'code', 'review', { sourceHandle: 'sum' }),
+        edge('2', 'review', 'refund', { targetHandle: 'price' }),
+        edge('3', 'refund', 'code'),
+      ],
+    },
+    flow,
+  );
+  assert.match(errors.join(), /appearance\.shape "star"\. Use one of: rectangle/);
+  assert.equal(warnings.length, 4);
+  assert.match(warnings[0], /no source handle "sum"\. Use one of: total/);
+  assert.match(warnings[1], /Set "sourceHandle" to one of: approve, reject/);
+  assert.match(warnings[2], /no target handle "price"\. Use one of: amount/);
+  assert.match(warnings[3], /"refund", of type "subflow", has no source handle/);
+});
+
+test('checks charts', () => {
+  const check = (template) =>
+    validateUsage(template, [ui, flow, charts]).problems;
+  assert.deepEqual(
+    check(
+      '<n-chart title="Sales"><n-chart-series name="2026" type="bar" [data]="sales" /></n-chart>',
+    ),
+    [],
+  );
+  assert.match(
+    check('<n-chart><n-chart-series name="2026" type="pie" /></n-chart>').join(),
+    /does not accept type="pie".*needs the required input "data"/,
   );
 });
 
@@ -175,7 +265,7 @@ test('warns about graphs that draw something unexpected', () => {
     flow,
   ).warnings.join('\n');
   for (const expected of [
-    /type "output", which has no source handle/,
+    /of type "output", has no source handle/,
     /no source handle "missing"/,
     /type "agent"\. Register it/,
     /repeats the connection of edge "3"/,

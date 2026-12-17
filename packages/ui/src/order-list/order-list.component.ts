@@ -1,4 +1,5 @@
 import {
+  booleanAttribute,
   Component,
   computed,
   ContentChild,
@@ -38,8 +39,6 @@ export class NOrderListItemTemplate {
 /**
  * List that users reorder by dragging, with buttons or with the keyboard. Works
  * with Angular forms.
- *
- * @experimental Its API can change in a minor release.
  */
 @Component({
   selector: 'n-order-list',
@@ -58,7 +57,11 @@ export class NOrderListItemTemplate {
       [class.n-order-list--disabled]="isDisabled()"
       [class.n-order-list--controls-right]="controlsPosition() === 'right'"
     >
-      <div class="n-order-list__controls" role="toolbar" [attr.aria-label]="t.reorderControls">
+      <div
+        class="n-order-list__controls"
+        role="toolbar"
+        [attr.aria-label]="t.reorderControls"
+      >
         <button
           type="button"
           class="n-order-list__btn"
@@ -67,7 +70,12 @@ export class NOrderListItemTemplate {
           [disabled]="isDisabled() || !canMoveUp()"
           (click)="moveTop()"
         >
-          <n-icon name="chevrons-left" size="xs" class="n-ol-rot90" aria-hidden="true" />
+          <n-icon
+            name="chevrons-left"
+            size="xs"
+            class="n-ol-rot90"
+            aria-hidden="true"
+          />
         </button>
         <button
           type="button"
@@ -97,7 +105,12 @@ export class NOrderListItemTemplate {
           [disabled]="isDisabled() || !canMoveDown()"
           (click)="moveBottom()"
         >
-          <n-icon name="chevrons-right" size="xs" class="n-ol-rot90" aria-hidden="true" />
+          <n-icon
+            name="chevrons-right"
+            size="xs"
+            class="n-ol-rot90"
+            aria-hidden="true"
+          />
         </button>
         @if (showUndo() && previousSnapshot()) {
           <button
@@ -119,12 +132,19 @@ export class NOrderListItemTemplate {
             @if (header()) {
               <div class="n-order-list__header-row">
                 <span class="n-order-list__title">{{ header() }}</span>
-                <span class="n-order-list__badge">{{ currentItems().length }}</span>
+                <span class="n-order-list__badge">{{
+                  currentItems().length
+                }}</span>
               </div>
             }
             @if (filter()) {
               <div class="n-order-list__search">
-                <n-icon name="search" size="xs" class="n-order-list__search-ico" aria-hidden="true" />
+                <n-icon
+                  name="search"
+                  size="xs"
+                  class="n-order-list__search-ico"
+                  aria-hidden="true"
+                />
                 <input
                   #filterInput
                   type="text"
@@ -145,7 +165,9 @@ export class NOrderListItemTemplate {
           [attr.aria-label]="header() || t.orderableList"
           [attr.aria-multiselectable]="multiple() ? 'true' : null"
           cdkDropList
-          [cdkDropListDisabled]="isDisabled() || !dragDrop() || filterQuery().length > 0"
+          [cdkDropListDisabled]="
+            isDisabled() || !dragDrop() || filterQuery().length > 0
+          "
           (cdkDropListDropped)="onDrop($event)"
         >
           @for (item of visibleItems(); track trackItem(item, $index)) {
@@ -158,21 +180,34 @@ export class NOrderListItemTemplate {
               [class.n-order-list__item--selected]="selected"
               [attr.aria-selected]="selected"
               cdkDrag
-              [cdkDragDisabled]="isDisabled() || !dragDrop() || filterQuery().length > 0"
+              [cdkDragDisabled]="
+                isDisabled() || !dragDrop() || filterQuery().length > 0
+              "
               (click)="toggleSelect(item, $event)"
               (keydown)="onItemKeydown($event, item)"
             >
               @if (showRankIndex()) {
-                <span class="n-order-list__rank">{{ formatRank(fullIdx) }}</span>
+                <span class="n-order-list__rank">{{
+                  formatRank(fullIdx)
+                }}</span>
               }
 
               <div class="n-order-list__item-body">
                 @if (itemTemplate) {
                   <ng-container
-                    *ngTemplateOutlet="itemTemplate.templateRef; context: { $implicit: item, index: fullIdx, selected: selected }"
+                    *ngTemplateOutlet="
+                      itemTemplate.templateRef;
+                      context: {
+                        $implicit: item,
+                        index: fullIdx,
+                        selected: selected,
+                      }
+                    "
                   />
                 } @else {
-                  <span class="n-order-list__item-label">{{ itemLabel(item) }}</span>
+                  <span class="n-order-list__item-label">{{
+                    itemLabel(item)
+                  }}</span>
                 }
               </div>
 
@@ -233,7 +268,10 @@ export class NOrderListItemTemplate {
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+        transition:
+          background 140ms ease,
+          color 140ms ease,
+          border-color 140ms ease;
         min-width: var(--n-touch-target, auto);
         min-height: var(--n-touch-target, auto);
       }
@@ -356,7 +394,10 @@ export class NOrderListItemTemplate {
         font-size: 13px;
         cursor: pointer;
         user-select: none;
-        transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+        transition:
+          background 120ms ease,
+          border-color 120ms ease,
+          color 120ms ease;
         min-height: var(--n-touch-target, auto);
         box-sizing: border-box;
       }
@@ -433,35 +474,34 @@ export class NOrderList<T = any> implements ControlValueAccessor {
   /** Property that identifies each item when items are objects. */
   readonly dataKey = input<string>('id');
   /** Enables CDK Drag & Drop reordering. */
-  readonly dragDrop = input(true);
+  readonly dragDrop = input(true, { transform: booleanAttribute });
   /** Shows live search input inside header. */
-  readonly filter = input(false);
+  readonly filter = input(false, { transform: booleanAttribute });
   /** Text shown in the empty filter field. */
   readonly filterPlaceholder = input(this.t.filterItemsPlaceholder);
   /** Allows selecting several items, with Ctrl or Cmd. */
-  readonly multiple = input(true);
+  readonly multiple = input(true, { transform: booleanAttribute });
   /** Displays zero-padded 01..N execution order indices. */
-  readonly showRankIndex = input(true);
+  readonly showRankIndex = input(true, { transform: booleanAttribute });
   /** Reveals one-click undo button after any move. */
-  readonly showUndo = input(true);
+  readonly showUndo = input(true, { transform: booleanAttribute });
   /** Side of the list where the move buttons appear. */
   readonly controlsPosition = input<'left' | 'right'>('left');
   /** Prevents interaction. */
-  readonly disabled = input(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
 
   /** Ordered array of items (also CVA-bound). */
   readonly value = model<T[]>([]);
   /** Emitted with the items in their new order. */
   readonly reorder = output<T[]>();
-  /** Emitted with the selected items. */
-  readonly selectionChange = output<T[]>();
+  /** Selected items. */
+  readonly selection = model<T[]>([]);
 
   @ContentChild(NOrderListItemTemplate) itemTemplate?: NOrderListItemTemplate;
 
   private readonly formValue = signal<T[] | undefined>(undefined);
   private readonly formDisabled = signal(false);
   protected readonly filterQuery = signal('');
-  protected readonly selectedItems = signal<T[]>([]);
   protected readonly previousSnapshot = signal<T[] | null>(null);
   protected readonly liveAnnouncement = signal('');
 
@@ -482,23 +522,28 @@ export class NOrderList<T = any> implements ControlValueAccessor {
     if (!q) {
       return list;
     }
-    return list.filter((item) => this.itemLabel(item).toLowerCase().includes(q));
+    return list.filter((item) =>
+      this.itemLabel(item).toLowerCase().includes(q),
+    );
   });
 
   protected readonly canMoveUp = computed(() => {
-    const sel = this.selectedItems();
+    const sel = this.selection();
     const items = this.currentItems();
     return sel.length > 0 && sel.some((item) => items.indexOf(item) > 0);
   });
 
   protected readonly canMoveDown = computed(() => {
-    const sel = this.selectedItems();
+    const sel = this.selection();
     const items = this.currentItems();
     const last = items.length - 1;
-    return sel.length > 0 && sel.some((item) => {
-      const idx = items.indexOf(item);
-      return idx >= 0 && idx < last;
-    });
+    return (
+      sel.length > 0 &&
+      sel.some((item) => {
+        const idx = items.indexOf(item);
+        return idx >= 0 && idx < last;
+      })
+    );
   });
 
   writeValue(value: T[] | null): void {
@@ -543,24 +588,25 @@ export class NOrderList<T = any> implements ControlValueAccessor {
   }
 
   protected isSelected(item: T): boolean {
-    return this.selectedItems().includes(item);
+    return this.selection().includes(item);
   }
 
   protected toggleSelect(item: T, event?: MouseEvent): void {
     if (this.isDisabled()) {
       return;
     }
-    const multi = this.multiple() && (event?.ctrlKey || event?.metaKey || this.selectedItems().includes(item));
+    const multi =
+      this.multiple() &&
+      (event?.ctrlKey || event?.metaKey || this.selection().includes(item));
     let next: T[];
     if (multi) {
       next = this.isSelected(item)
-        ? this.selectedItems().filter((i) => i !== item)
-        : [...this.selectedItems(), item];
+        ? this.selection().filter((i) => i !== item)
+        : [...this.selection(), item];
     } else {
       next = [item];
     }
-    this.selectedItems.set(next);
-    this.selectionChange.emit(next);
+    this.selection.set(next);
     this.onTouched();
   }
 
@@ -571,13 +617,13 @@ export class NOrderList<T = any> implements ControlValueAccessor {
     if (event.altKey && event.key === 'ArrowUp') {
       event.preventDefault();
       if (!this.isSelected(item)) {
-        this.selectedItems.set([item]);
+        this.selection.set([item]);
       }
       this.moveUp();
     } else if (event.altKey && event.key === 'ArrowDown') {
       event.preventDefault();
       if (!this.isSelected(item)) {
-        this.selectedItems.set([item]);
+        this.selection.set([item]);
       }
       this.moveDown();
     } else if (event.key === ' ' || event.key === 'Enter') {
@@ -591,7 +637,6 @@ export class NOrderList<T = any> implements ControlValueAccessor {
       return;
     }
     const next = [...this.currentItems()];
-    this.previousSnapshot.set([...next]);
     moveItemInArray(next, event.previousIndex, event.currentIndex);
     this.commitOrder(
       next,
@@ -603,11 +648,11 @@ export class NOrderList<T = any> implements ControlValueAccessor {
     );
   }
 
+  /** Moves the selected items one position up. */
   moveUp(): void {
     const items = [...this.currentItems()];
-    const sel = new Set(this.selectedItems());
+    const sel = new Set(this.selection());
     if (sel.size === 0) return;
-    this.previousSnapshot.set([...items]);
     let movedItem: T | null = null;
     let movedTo = -1;
     for (let i = 1; i < items.length; i++) {
@@ -618,15 +663,22 @@ export class NOrderList<T = any> implements ControlValueAccessor {
       }
     }
     if (movedItem) {
-      this.commitOrder(items, this.t.movedToPosition(this.itemLabel(movedItem), movedTo, items.length));
+      this.commitOrder(
+        items,
+        this.t.movedToPosition(
+          this.itemLabel(movedItem),
+          movedTo,
+          items.length,
+        ),
+      );
     }
   }
 
+  /** Moves the selected items one position down. */
   moveDown(): void {
     const items = [...this.currentItems()];
-    const sel = new Set(this.selectedItems());
+    const sel = new Set(this.selection());
     if (sel.size === 0) return;
-    this.previousSnapshot.set([...items]);
     let movedItem: T | null = null;
     let movedTo = -1;
     for (let i = items.length - 2; i >= 0; i--) {
@@ -637,36 +689,51 @@ export class NOrderList<T = any> implements ControlValueAccessor {
       }
     }
     if (movedItem) {
-      this.commitOrder(items, this.t.movedToPosition(this.itemLabel(movedItem), movedTo, items.length));
+      this.commitOrder(
+        items,
+        this.t.movedToPosition(
+          this.itemLabel(movedItem),
+          movedTo,
+          items.length,
+        ),
+      );
     }
   }
 
+  /** Moves the selected items to the top. */
   moveTop(): void {
     const items = [...this.currentItems()];
-    const sel = new Set(this.selectedItems());
+    const sel = new Set(this.selection());
     if (sel.size === 0) return;
-    this.previousSnapshot.set([...items]);
-    const next = [...items.filter((i) => sel.has(i)), ...items.filter((i) => !sel.has(i))];
+    const next = [
+      ...items.filter((i) => sel.has(i)),
+      ...items.filter((i) => !sel.has(i)),
+    ];
     this.commitOrder(next, this.t.movedToTop(sel.size));
   }
 
+  /** Moves the selected items to the bottom. */
   moveBottom(): void {
     const items = [...this.currentItems()];
-    const sel = new Set(this.selectedItems());
+    const sel = new Set(this.selection());
     if (sel.size === 0) return;
-    this.previousSnapshot.set([...items]);
-    const next = [...items.filter((i) => !sel.has(i)), ...items.filter((i) => sel.has(i))];
+    const next = [
+      ...items.filter((i) => !sel.has(i)),
+      ...items.filter((i) => sel.has(i)),
+    ];
     this.commitOrder(next, this.t.movedToBottom(sel.size));
   }
 
+  /** Reverts the last move. */
   undoLastMove(): void {
     const snap = this.previousSnapshot();
     if (!snap) return;
-    this.previousSnapshot.set(null);
     this.commitOrder(snap, this.t.reorderReverted);
+    this.previousSnapshot.set(null);
   }
 
   private commitOrder(next: T[], announcement: string): void {
+    this.previousSnapshot.set([...this.currentItems()]);
     if (this.formValue() !== undefined) {
       this.formValue.set(next);
       this.onChange(next);

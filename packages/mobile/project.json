@@ -19,7 +19,8 @@
       "options": {
         "commands": [
           "eslint packages/mobile/src",
-          "node tools/scripts/ssr-audit.mjs"
+          "node tools/scripts/ssr-audit.mjs",
+          "node tools/scripts/mobile-manifest.mjs --check"
         ],
         "parallel": false
       },

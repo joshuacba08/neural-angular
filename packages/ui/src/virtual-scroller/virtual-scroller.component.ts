@@ -1,24 +1,28 @@
 import {
+  afterNextRender,
+  booleanAttribute,
   Component,
+  computed,
   ContentChild,
   Directive,
   ElementRef,
-  LOCALE_ID,
-  TemplateRef,
-  afterNextRender,
-  computed,
   inject,
   input,
+  LOCALE_ID,
   output,
   signal,
+  TemplateRef,
   viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 
+/** Range of items that `n-virtual-scroller` shows. */
 export interface NVirtualLazyLoadEvent {
+  /** Index of the first item. */
   first: number;
+  /** Index after the last item. */
   last: number;
 }
 
@@ -34,8 +38,6 @@ export class NVirtualItemTemplate {
 
 /**
  * Renders only the visible items of a long list with a fixed row height.
- *
- * @experimental Its API can change in a minor release.
  */
 @Component({
   selector: 'n-virtual-scroller',
@@ -79,7 +81,15 @@ export class NVirtualItemTemplate {
                   <div class="n-vscroll__skeleton"></div>
                 } @else if (itemTemplate) {
                   <ng-container
-                    *ngTemplateOutlet="itemTemplate.templateRef; context: { $implicit: entry.item, index: entry.index, first: entry.index === 0, last: entry.index === items().length - 1 }"
+                    *ngTemplateOutlet="
+                      itemTemplate.templateRef;
+                      context: {
+                        $implicit: entry.item,
+                        index: entry.index,
+                        first: entry.index === 0,
+                        last: entry.index === items().length - 1,
+                      }
+                    "
                   />
                 } @else {
                   <div class="n-vscroll__default-row">
@@ -129,7 +139,8 @@ export class NVirtualItemTemplate {
         padding: 2px 8px;
         border-radius: var(--n-radius-full, 999px);
         background: var(--n-color-success-alpha-10);
-        border: 1px solid color-mix(in srgb, var(--n-color-success) 30%, transparent);
+        border: 1px solid
+          color-mix(in srgb, var(--n-color-success) 30%, transparent);
         color: color-mix(in srgb, var(--n-color-success) 80%, var(--n-text-1));
         font-weight: 600;
       }
@@ -209,9 +220,9 @@ export class NVirtualScroller<T = any> {
   /** Exact row count rendered during SSR before hydration. */
   readonly ssrInitialCount = input(12);
   /** Displays live DOM window & pruned % telemetry HUD. */
-  readonly showStats = input(false);
+  readonly showStats = input(false, { transform: booleanAttribute });
   /** Shows placeholders instead of the items. */
-  readonly loading = input(false);
+  readonly loading = input(false, { transform: booleanAttribute });
   /** Accessible name for screen readers. */
   readonly ariaLabel = input(this.t.virtualItems);
 
@@ -219,8 +230,7 @@ export class NVirtualScroller<T = any> {
   readonly lazyLoad = output<NVirtualLazyLoadEvent>();
 
   @ContentChild(NVirtualItemTemplate) itemTemplate?: NVirtualItemTemplate;
-  private readonly viewport =
-    viewChild<ElementRef<HTMLElement>>('viewport');
+  private readonly viewport = viewChild<ElementRef<HTMLElement>>('viewport');
 
   private readonly scrollTop = signal(0);
   private readonly hydrated = signal(false);
@@ -242,7 +252,10 @@ export class NVirtualScroller<T = any> {
       return { start: 0, end: 0 };
     }
     if (!this.hydrated()) {
-      return { start: 0, end: Math.min(total, Math.max(1, this.ssrInitialCount())) };
+      return {
+        start: 0,
+        end: Math.min(total, Math.max(1, this.ssrInitialCount())),
+      };
     }
     const size = Math.max(1, this.itemSize());
     const visibleCount = Math.ceil(this.scrollHeight() / size);

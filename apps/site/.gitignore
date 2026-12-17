@@ -22,3 +22,11 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# Debug captures that no page uses
+public/screenshots/*-ov-components.png
+public/screenshots/inspector-*.png
+public/screenshots/pipeline-check.png
+public/screenshots/pipeline-fix.png
+public/screenshots/pipeline-scrolled.png
+public/screenshots/sb-*.png

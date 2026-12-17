@@ -191,12 +191,20 @@ import { Component, input } from '@angular/core';
   ],
 })
 export class NChartCard {
+  /** Small text above the title. */
   readonly eyebrow = input<string | undefined>(undefined);
+  /** Title of the card. */
   readonly title = input<string | undefined>(undefined);
+  /** Secondary text below the title. */
   readonly subtitle = input<string | undefined>(undefined);
+  /** Main figure, already formatted. */
   readonly value = input<string | undefined>(undefined);
+  /** Text next to the main figure. */
   readonly valueLabel = input<string | undefined>(undefined);
+  /** Change shown as a pill in the header, such as `'+12%'`. */
   readonly delta = input<string | undefined>(undefined);
+  /** Color of the change pill. */
   readonly deltaTone = input<'neutral' | 'positive' | 'negative'>('neutral');
+  /** Draws an accent line along the top of the card. */
   readonly accentHeader = input<boolean>(false);
 }

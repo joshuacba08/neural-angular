@@ -3,12 +3,14 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SUPPORTED_SCHEMA, type ApiManifest } from './manifest.ts';
 
-export const DOMAINS = ['ui', 'flow'] as const;
+export const DOMAINS = ['ui', 'flow', 'charts', 'mobile'] as const;
 export type Domain = (typeof DOMAINS)[number];
 
 export const PACKAGE_OF: Record<Domain, string> = {
   ui: '@neuralangular/angular-ui',
   flow: '@neuralangular/angular-flow',
+  charts: '@neuralangular/angular-charts',
+  mobile: '@neuralangular/angular-mobile',
 };
 
 export interface DomainKnowledge {

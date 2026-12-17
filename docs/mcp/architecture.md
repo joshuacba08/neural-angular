@@ -1,12 +1,12 @@
 # Neural Angular MCP: architecture
 
-Status: phases 1 and 2 are implemented for UI and Flow. The SSR and deploy
-domains are proposed.
+Status: phases 1 and 2 are implemented for UI, Flow, Charts and Mobile. The SSR
+and deploy domains are proposed.
 
 ## Decision
 
 One server, `@neuralangular/mcp`, with one internal domain per package: `ui`,
-`flow` and, in phase 3, `ssr` and `deploy`. Common tasks cross packages, such as a chat with a
+`flow`, `charts`, `mobile` and, in phase 3, `ssr` and `deploy`. Common tasks cross packages, such as a chat with a
 history table, server rendering and a Vercel deployment. One server needs one
 installation and gives agents one set of tools. `--domains ui,flow` limits it.
 
@@ -53,6 +53,18 @@ title, description, domains and setup of each. To add one, write the component
 and its entry. `@neural/mcp:typecheck` compiles every recipe with strict
 templates, and `@neural/mcp:test` runs `validate_usage` on it.
 
+## Adding a package
+
+`validate_usage` reports every unknown `n-` element as an error, so a new
+package with components needs its own domain:
+
+1. Generate its manifest. See [manifest.md](./manifest.md).
+2. Add the domain to `DOMAINS`, `PACKAGE_OF` and `SETUP` in `packages/mcp/src`,
+   and to `tools/scripts/mcp-knowledge.mjs` and `packages/mcp/project.json`.
+
+New built-in node types of Flow also need an entry in
+`packages/mcp/src/validate-flow.ts`.
+
 ## Checks
 
 | Target | What it proves |
@@ -66,7 +78,7 @@ and the dev server. This server does not repeat those tools.
 
 ## Phases
 
-1. Manifests. Done for UI and Flow; SSR and adapters are part of phase 3.
-2. Server over stdio with the UI and Flow domains, and the `/mcp` page. Done.
+1. Manifests. Done for UI, Flow, Charts and Mobile; SSR and adapters are part of phase 3.
+2. Server over stdio with the UI, Flow, Charts and Mobile domains, and the `/mcp` page. Done.
 3. SSR and deploy domains, with `run_verify`.
 4. Read-only HTTP server and MCP Apps.

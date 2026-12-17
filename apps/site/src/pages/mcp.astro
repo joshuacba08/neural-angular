@@ -93,7 +93,8 @@ npx -y ${ecosystemMeta.mcp.name} --domains ui`;
     <h2>Connect your agent</h2>
     <p>
       The server runs on your computer with Node.js <code>{ecosystemMeta.mcp.nodeRange}</code>.
-      Start it from the folder of your Angular project.
+      Start it from the folder of your Angular project. It covers the UI, Flow, Charts and Mobile
+      packages.
     </p>
     <CodeBlock title="Claude Code" lang="bash" code={claudeCode} />
     <CodeBlock title="Cursor: .cursor/mcp.json" lang="json" code={cursorConfig} />
@@ -163,7 +164,7 @@ npx -y ${ecosystemMeta.mcp.name} --domains ui`;
     <h2>Options</h2>
     <ul class="doc-list">
       <li><code>--project</code>: folder of the Angular project. By default, the current folder.</li>
-      <li><code>--domains</code>: <code>ui</code>, <code>flow</code> or both, separated by a comma. By default, both.</li>
+      <li><code>--domains</code>: <code>ui</code>, <code>flow</code>, <code>charts</code> and <code>mobile</code>, separated by commas. By default, all.</li>
     </ul>
     <CodeBlock title="Examples" lang="bash" code={optionsCode} />
   </section>

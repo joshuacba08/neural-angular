@@ -7,7 +7,12 @@ import {
 
 const TELEMETRY_EVENTS = Array.from({ length: 10000 }, (_, i) => ({
   id: i + 1,
-  route: i % 3 === 0 ? '/products/neural-gpu' : i % 3 === 1 ? '/api/v2/inference' : '/blog/angular-ssr',
+  route:
+    i % 3 === 0
+      ? '/products/neural-gpu'
+      : i % 3 === 1
+        ? '/api/v2/inference'
+        : '/blog/angular-ssr',
   region: ['iad1', 'fra1', 'hnd1', 'sfo1'][i % 4],
   status: i % 17 === 0 ? '304' : '200',
   latency: `${(6 + (i % 19) * 1.4).toFixed(1)} ms`,

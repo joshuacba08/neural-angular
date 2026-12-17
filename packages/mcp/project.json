@@ -4,12 +4,17 @@
   "sourceRoot": "packages/mcp/src",
   "projectType": "library",
   "tags": ["scope:neural", "type:tool", "npm:public"],
-  "implicitDependencies": ["@neural/angular-ui", "@neural/angular-flow"],
+  "implicitDependencies": [
+    "@neural/angular-ui",
+    "@neural/angular-flow",
+    "@neural/angular-charts",
+    "@neural/angular-mobile"
+  ],
   "// targets": "to see all targets run: nx show project @neural/mcp --web",
   "namedInputs": {
     "knowledge": [
-      "{workspaceRoot}/packages/{ui,flow}/ai/manifest.json",
-      "{workspaceRoot}/packages/{ui,flow}/package.json",
+      "{workspaceRoot}/packages/{ui,flow,charts,mobile}/ai/manifest.json",
+      "{workspaceRoot}/packages/{ui,flow,charts,mobile}/package.json",
       "{workspaceRoot}/tools/scripts/mcp-knowledge.mjs"
     ]
   },

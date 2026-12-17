@@ -10,3 +10,9 @@ import * as DockStories from './dock.stories';
 <Canvas of={DockStories.Basic} layout="centered" sourceState="shown" />
 <ArgTypes of={DockStories.Playground} sort="requiredFirst" />
 <Controls of={DockStories.Playground} />
+
+### Items and behavior
+
+- Set `url` to make an item a link, and `target` to choose where it opens. An item with `command` runs your code, and `itemSelect` emits the item in both cases.
+- `icon`, `badge`, `shortcut`, `danger`, `active`, `disabled`, and `separator` work the same in all the menus. `shortcut` only shows the keys: your app has to listen to them.
+- It has no submenus, so it ignores `items`.

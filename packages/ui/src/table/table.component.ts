@@ -24,6 +24,7 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NEmptyState } from '../empty-state/empty-state.component.js';
 import { NIcon } from '../icon/icon.component.js';
+import { compareValues } from './compare-values.js';
 import { toCsv } from './to-csv.js';
 import type { NTableColumn, NTableDensity, NTableVariant, NTableSortEvent } from './table.types.js';
 
@@ -840,21 +841,14 @@ export class NTable<T extends object = any> implements ControlValueAccessor {
     const field = this.sortField();
     const order = this.sortOrder();
     if (field && order) {
-      list.sort((a, b) => {
-        const valA = this.fieldValue(a, field);
-        const valB = this.fieldValue(b, field);
-        if (valA === valB) {
-          return 0;
-        }
-        if (valA === null || valA === undefined) {
-          return 1;
-        }
-        if (valB === null || valB === undefined) {
-          return -1;
-        }
-        const comparison = this.compare(valA, valB);
-        return order === 'asc' ? comparison : -comparison;
-      });
+      list.sort((a, b) =>
+        compareValues(
+          this.fieldValue(a, field),
+          this.fieldValue(b, field),
+          order,
+          this.collator,
+        ),
+      );
     }
 
     // 2. Client-side pagination
@@ -967,14 +961,6 @@ export class NTable<T extends object = any> implements ControlValueAccessor {
 
   protected rowLabel(row: T): string {
     return String(this.rowKey(row));
-  }
-
-  private compare(a: unknown, b: unknown): number {
-    const numeric = (value: unknown) =>
-      typeof value === 'number' || value instanceof Date;
-    return numeric(a) && numeric(b)
-      ? Number(a) - Number(b)
-      : this.collator.compare(String(a), String(b));
   }
 
   // Cell formatting helper

@@ -55,9 +55,6 @@
     }
   },
   "packages/ui/src/context-menu/context-menu.component.ts": {
-    "@angular-eslint/no-output-on-prefix": {
-      "count": 2
-    },
     "@angular-eslint/template/interactive-supports-focus": {
       "count": 1
     }
@@ -145,9 +142,6 @@
     }
   },
   "packages/ui/src/menu/menu.component.ts": {
-    "@angular-eslint/no-output-on-prefix": {
-      "count": 2
-    },
     "@angular-eslint/template/interactive-supports-focus": {
       "count": 1
     }

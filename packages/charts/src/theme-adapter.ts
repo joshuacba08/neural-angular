@@ -1,4 +1,22 @@
-import type { NChartPalette, NChartResolvedTheme } from './types.js';
+import type { NChartPalette, NChartPalettePreset, NChartResolvedTheme } from './types.js';
+
+export const NEURAL_CHART_PRESET_SERIES: Record<
+  NChartPalettePreset,
+  Record<NChartResolvedTheme, readonly string[]>
+> = {
+  neural: {
+    dark: ['#7b5cf6', '#4285f4', '#34a853', '#ea4335', '#d946ef', '#06b6d4', '#fbbc05'],
+    light: ['#6741d9', '#1a5fd0', '#137333', '#b3201c', '#a21caf', '#0e7490', '#8a5300'],
+  },
+  ocean: {
+    dark: ['#38bdf8', '#0ea5e9', '#2563eb', '#60a5fa', '#22d3ee', '#1d4ed8', '#93c5fd'],
+    light: ['#0b3b8c', '#0068b8', '#0095d9', '#29b6f6', '#0369a1', '#0284c7', '#7dd3fc'],
+  },
+  emerald: {
+    dark: ['#34d399', '#10b981', '#14b8a6', '#22d3ee', '#059669', '#6ee7b7', '#2dd4bf'],
+    light: ['#065f46', '#047857', '#0d9488', '#10b981', '#0f766e', '#14b8a6', '#34d399'],
+  },
+};
 
 export const NEURAL_CHART_DARK_PALETTE: NChartPalette = {
   canvas: '#06060e',
@@ -59,14 +77,21 @@ function readCssVar(style: CSSStyleDeclaration | null, name: string, fallback: s
 /**
  * Resolves the active Neural Angular chart palette from live `--n-*` CSS custom
  * properties when running in the browser, with calibrated SSR/standalone fallbacks.
+ * Supports built-in `'neural'`, `'ocean'` (enterprise monochrome blue), and `'emerald'` presets.
  */
 export function resolveNeuralChartPalette(
   theme: NChartResolvedTheme,
   host?: HTMLElement | null,
+  preset: NChartPalettePreset = 'neural',
 ): NChartPalette {
   const base = theme === 'light' ? NEURAL_CHART_LIGHT_PALETTE : NEURAL_CHART_DARK_PALETTE;
+  const presetSeries = NEURAL_CHART_PRESET_SERIES[preset]?.[theme] ?? base.series;
+
   if (typeof globalThis.getComputedStyle !== 'function' || !host) {
-    return base;
+    return {
+      ...base,
+      series: presetSeries,
+    };
   }
 
   const style = globalThis.getComputedStyle(host);
@@ -91,7 +116,10 @@ export function resolveNeuralChartPalette(
     tooltipText: readCssVar(style, '--n-text-1', base.tooltipText),
     fontBody: readCssVar(style, '--n-font-body', base.fontBody),
     fontMono: readCssVar(style, '--n-font-mono', base.fontMono),
-    series: [secondary, primary, success, danger, tertiary, base.series[5], warning],
+    series:
+      preset === 'neural'
+        ? [secondary, primary, success, danger, tertiary, base.series[5], warning]
+        : presetSeries,
   };
 }
 

@@ -53,26 +53,52 @@ const BUILT_IN: Record<string, FlowNodeHandles> = {
   group: { sources: [], targets: [] },
 };
 
-/** Node types added after 0.2, with the component that shows them. */
+/**
+ * Node types added after 0.2: the component that shows them, and the handles
+ * that it draws for a node.
+ */
 const ADDED_LATER: Record<
   string,
-  { component: string; handles: Partial<FlowNodeHandles> }
+  {
+    component: string;
+    handles: (node: FlowNodeInput) => Partial<FlowNodeHandles>;
+  }
 > = {
   trigger: {
     component: 'NFlowTriggerNodeComponent',
-    handles: { sources: ['out'], targets: [] },
+    handles: () => ({ sources: ['out'], targets: [] }),
   },
   http: {
     component: 'NFlowHttpNodeComponent',
-    handles: { sources: ['out'], targets: ['in'] },
+    handles: () => ({ sources: ['out'], targets: ['in'] }),
   },
   integration: {
     component: 'NFlowHttpNodeComponent',
-    handles: { sources: ['out'], targets: ['in'] },
+    handles: () => ({ sources: ['out'], targets: ['in'] }),
   },
-  // The data of these nodes defines their handles.
-  subflow: { component: 'NFlowSubflowNodeComponent', handles: {} },
-  shape: { component: 'NFlowShapeNodeComponent', handles: {} },
+  subflow: {
+    component: 'NFlowSubflowNodeComponent',
+    handles: (node) => portsInData(node, 'id'),
+  },
+  code: {
+    component: 'NFlowCodeNodeComponent',
+    handles: (node) => portsInData(node, 'name'),
+  },
+  shape: {
+    component: 'NFlowShapeNodeComponent',
+    handles: ({ shapePorts }) => {
+      if (shapePorts === undefined || shapePorts === null) {
+        return { sources: ['out'], targets: ['in'] };
+      }
+      if (!Array.isArray(shapePorts)) return {};
+      const idsOf = (type: string) =>
+        textsOf(
+          shapePorts.filter((port) => port?.type === type),
+          'id',
+        );
+      return { sources: idsOf('source'), targets: idsOf('target') };
+    },
+  },
 };
 
 /** Checks a graph for `n-flow` before it is rendered. */
@@ -100,10 +126,16 @@ export function validateFlow(
       errors.push(`${where} needs a "data" object. It can be empty.`);
     }
     checkValue(where, 'status', node.status, allowed('NFlowExecutionStatus'));
+    checkValue(
+      where,
+      'appearance.shape',
+      (node.appearance as { shape?: unknown } | undefined | null)?.shape,
+      allowed('NFlowNodeShape'),
+    );
     const type = node.type ?? 'default';
     if (typeof type !== 'string') {
       errors.push(`${where} has a "type" that is not text.`);
-    } else if (!handlesOf(type, graph, manifest)) {
+    } else if (!handlesOf(node, graph, manifest)) {
       warnings.push(
         `${where} has the type "${type}". Register it in [nodeTypes] or with an nFlowNodeTemplate.`,
       );
@@ -191,12 +223,12 @@ export function validateFlow(
     node: FlowNodeInput,
   ): void {
     const type = typeof node.type === 'string' ? node.type : 'default';
-    const handles = handlesOf(type, graph, manifest)?.[`${end}s`];
+    const handles = handlesOf(node, graph, manifest)?.[`${end}s`];
     if (!handles) return;
     const wanted = edge[`${end}Handle`] ?? null;
     if (handles.length === 0) {
       warnings.push(
-        `${where}: "${node.id}" has the type "${type}", which has no ${end} handle.`,
+        `${where}: "${node.id}", of type "${type}", has no ${end} handle.`,
       );
     } else if (wanted !== null && !handles.includes(wanted as string)) {
       const known = handles.filter((handle) => handle !== null);
@@ -233,10 +265,11 @@ export function validateFlow(
 }
 
 function handlesOf(
-  type: string,
+  node: FlowNodeInput,
   graph: FlowGraphInput,
   manifest: ApiManifest,
 ): Partial<FlowNodeHandles> | undefined {
+  const type = typeof node.type === 'string' ? node.type : 'default';
   const added = own(ADDED_LATER, type);
   const isAvailable = manifest.declarations.some(
     ({ name }) => name === added?.component,
@@ -245,8 +278,26 @@ function handlesOf(
     own(graph.nodeTypes, type) ??
     own(graph.nodeTypes, '*') ??
     own(BUILT_IN, type) ??
-    (isAvailable ? added?.handles : undefined)
+    (isAvailable ? added?.handles(node) : undefined)
   );
+}
+
+/** Handles of the nodes that list their `inputs` and `outputs` in `data`. */
+function portsInData(
+  { data }: FlowNodeInput,
+  key: 'id' | 'name',
+): Partial<FlowNodeHandles> {
+  const { inputs, outputs } = (data ?? {}) as Record<string, unknown>;
+  return {
+    ...(Array.isArray(outputs) ? { sources: textsOf(outputs, key) } : {}),
+    ...(Array.isArray(inputs) ? { targets: textsOf(inputs, key) } : {}),
+  };
+}
+
+function textsOf(items: readonly unknown[], key: string): string[] {
+  return items
+    .map((item) => (item as Record<string, unknown> | null)?.[key])
+    .filter((value) => typeof value === 'string');
 }
 
 function own<T>(record: Record<string, T> | undefined, key: string) {

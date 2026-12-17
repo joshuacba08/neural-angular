@@ -35,6 +35,7 @@ import { AutocompleteAndListboxFields } from './autocomplete-and-listbox-fields'
 import { CheckboxAndRadioFields } from './checkbox-and-radio-fields';
 import { ColorAndKnobFields } from './color-and-knob-fields';
 import { DataRegressionFields } from './data-regression-fields';
+import { StableApiFields } from './stable-api-fields';
 import { SelectOptionsFields } from './select-options-fields';
 import { DateLimitsFields } from './date-limits-fields';
 import { DirectiveFields } from './directive-fields';
@@ -61,6 +62,7 @@ import { ToggleAndSelectButtons } from './toggle-and-select-buttons';
     DataRegressionFields,
     DateLimitsFields,
     SelectOptionsFields,
+    StableApiFields,
     DirectiveFields,
     DisplayFields,
     DropzoneAndPickListFields,
@@ -221,6 +223,7 @@ import { ToggleAndSelectButtons } from './toggle-and-select-buttons';
     <app-form-states-fields />
     <app-date-limits-fields />
     <app-select-options-fields />
+    <app-stable-api-fields />
     <app-image-compare-and-table-fields />
     <app-tabs-and-accordion-fields />
     <app-checkbox-and-radio-fields />

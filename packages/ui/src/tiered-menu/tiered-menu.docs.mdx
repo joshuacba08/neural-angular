@@ -9,3 +9,11 @@ import * as TieredMenuStories from './tiered-menu.stories';
 
 <Canvas of={TieredMenuStories.Basic} layout="centered" sourceState="shown" />
 <Canvas of={TieredMenuStories.Popup} layout="centered" sourceState="hidden" />
+
+### Items and behavior
+
+- Set `url` to make an item a link, and `target` to choose where it opens. An item with `command` runs your code, and `itemSelect` emits the item in both cases.
+- `icon`, `badge`, `shortcut`, `danger`, `active`, `disabled`, and `separator` work the same in all the menus. `shortcut` only shows the keys: your app has to listen to them.
+- It shows any number of submenu levels.
+- `opened` and `closed` are emitted when the popup opens and closes.
+- Without `popup`, a click outside or moving the focus away closes the open submenu.

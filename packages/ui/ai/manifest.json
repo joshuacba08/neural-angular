@@ -2071,6 +2071,7 @@
           "name": "circular",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Continues from the last page to the first, and the other way round."
         },
         {
@@ -2093,25 +2094,28 @@
           "name": "showNavigators",
           "type": "boolean",
           "default": "true",
+          "transform": "booleanAttribute",
           "description": "Shows the previous and next buttons."
         },
         {
           "name": "showIndicators",
           "type": "boolean",
           "default": "true",
+          "transform": "booleanAttribute",
           "description": "Shows a button for each page."
         },
         {
           "name": "showProgress",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Shows the current page number next to the indicators."
         },
         {
           "name": "responsiveOptions",
-          "type": "NCarouselResponsiveOption[]",
+          "type": "readonly NCarouselResponsiveOption[]",
           "default": "[]",
-          "description": "Reserved for settings per breakpoint. It has no effect yet."
+          "description": "Number of slides for narrower windows. The smallest `breakpoint` that fits the window replaces `numVisible` and `numScroll`. The server does not know the window size, so it renders `numVisible` slides."
         },
         {
           "name": "ariaLabel",
@@ -2801,7 +2805,8 @@
       ],
       "outputs": [],
       "slots": [
-        "*"
+        "*",
+        "[nCommandGroup]"
       ],
       "tokens": [
         "--n-border-1",
@@ -3322,7 +3327,6 @@
       "kind": "component",
       "selector": "n-context-menu",
       "description": "Menu that opens at the pointer on right click.",
-      "experimental": true,
       "source": "src/context-menu/context-menu.component.ts",
       "inputs": [
         {
@@ -3351,12 +3355,12 @@
           "description": "Emitted when a leaf menu item is activated."
         },
         {
-          "name": "onShow",
+          "name": "opened",
           "type": "void",
           "description": "Emitted when the menu opens."
         },
         {
-          "name": "onHide",
+          "name": "closed",
           "type": "void",
           "description": "Emitted when the menu closes."
         }
@@ -3374,7 +3378,7 @@
         },
         {
           "name": "hide",
-          "signature": "(emitEvent?: boolean, animate?: boolean): void",
+          "signature": "(): void",
           "description": "Closes the menu."
         }
       ],
@@ -3984,7 +3988,6 @@
       "kind": "component",
       "selector": "n-dock",
       "description": "Bar of app launchers whose icons grow on hover.",
-      "experimental": true,
       "source": "src/dock/dock.component.ts",
       "inputs": [
         {
@@ -5163,7 +5166,8 @@
       "inputs": [],
       "outputs": [],
       "slots": [
-        "*"
+        "*",
+        "[nInputIcon]"
       ],
       "tokens": [
         "--n-field-bg",
@@ -6428,7 +6432,6 @@
       "kind": "component",
       "selector": "n-mega-menu",
       "description": "Navigation bar whose entries open panels with several columns of links.",
-      "experimental": true,
       "source": "src/mega-menu/mega-menu.component.ts",
       "inputs": [
         {
@@ -6463,8 +6466,8 @@
       "outputs": [
         {
           "name": "itemSelect",
-          "type": "NMenuItem",
-          "description": "Emitted when a child column link is selected."
+          "type": "NMenuItem | NMegaMenuItem",
+          "description": "Emitted with the link, or the entry without columns, that is activated."
         }
       ],
       "slots": [
@@ -6473,7 +6476,9 @@
       ],
       "tokens": [
         "--n-border-1",
+        "--n-color-danger",
         "--n-ease-decelerate",
+        "--n-font-mono",
         "--n-font-size-13",
         "--n-font-weight-bold",
         "--n-font-weight-semibold",
@@ -6486,6 +6491,7 @@
         "--n-radius-xl",
         "--n-space-3",
         "--n-surface-1",
+        "--n-surface-2",
         "--n-text-1",
         "--n-text-2",
         "--n-text-3",
@@ -6499,7 +6505,6 @@
       "kind": "component",
       "selector": "n-menu",
       "description": "Vertical list of actions or links, inline or as a popup.",
-      "experimental": true,
       "source": "src/menu/menu.component.ts",
       "inputs": [
         {
@@ -6547,12 +6552,12 @@
           "description": "Emitted with the item that the user activates."
         },
         {
-          "name": "onShow",
+          "name": "opened",
           "type": "void",
           "description": "Emitted when the popup opens."
         },
         {
-          "name": "onHide",
+          "name": "closed",
           "type": "void",
           "description": "Emitted when the popup closes."
         }
@@ -6570,7 +6575,7 @@
         },
         {
           "name": "hide",
-          "signature": "(emitEvent?: boolean, animate?: boolean): void",
+          "signature": "(): void",
           "description": "Closes the popup."
         }
       ],
@@ -6609,7 +6614,6 @@
       "kind": "component",
       "selector": "n-menubar",
       "description": "Horizontal app menu with submenus.",
-      "experimental": true,
       "source": "src/menubar/menubar.component.ts",
       "inputs": [
         {
@@ -7096,7 +7100,6 @@
       "kind": "component",
       "selector": "n-order-list",
       "description": "List that users reorder by dragging, with buttons or with the keyboard. Works with Angular forms.",
-      "experimental": true,
       "source": "src/order-list/order-list.component.ts",
       "forms": true,
       "inputs": [
@@ -7122,12 +7125,14 @@
           "name": "dragDrop",
           "type": "boolean",
           "default": "true",
+          "transform": "booleanAttribute",
           "description": "Enables CDK Drag & Drop reordering."
         },
         {
           "name": "filter",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Shows live search input inside header."
         },
         {
@@ -7140,18 +7145,21 @@
           "name": "multiple",
           "type": "boolean",
           "default": "true",
+          "transform": "booleanAttribute",
           "description": "Allows selecting several items, with Ctrl or Cmd."
         },
         {
           "name": "showRankIndex",
           "type": "boolean",
           "default": "true",
+          "transform": "booleanAttribute",
           "description": "Displays zero-padded 01..N execution order indices."
         },
         {
           "name": "showUndo",
           "type": "boolean",
           "default": "true",
+          "transform": "booleanAttribute",
           "description": "Reveals one-click undo button after any move."
         },
         {
@@ -7168,6 +7176,7 @@
           "name": "disabled",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Prevents interaction."
         },
         {
@@ -7176,6 +7185,13 @@
           "default": "[]",
           "twoWay": true,
           "description": "Ordered array of items (also CVA-bound)."
+        },
+        {
+          "name": "selection",
+          "type": "T[]",
+          "default": "[]",
+          "twoWay": true,
+          "description": "Selected items."
         }
       ],
       "outputs": [
@@ -7183,11 +7199,33 @@
           "name": "reorder",
           "type": "T[]",
           "description": "Emitted with the items in their new order."
+        }
+      ],
+      "methods": [
+        {
+          "name": "moveUp",
+          "signature": "(): void",
+          "description": "Moves the selected items one position up."
         },
         {
-          "name": "selectionChange",
-          "type": "T[]",
-          "description": "Emitted with the selected items."
+          "name": "moveDown",
+          "signature": "(): void",
+          "description": "Moves the selected items one position down."
+        },
+        {
+          "name": "moveTop",
+          "signature": "(): void",
+          "description": "Moves the selected items to the top."
+        },
+        {
+          "name": "moveBottom",
+          "signature": "(): void",
+          "description": "Moves the selected items to the bottom."
+        },
+        {
+          "name": "undoLastMove",
+          "signature": "(): void",
+          "description": "Reverts the last move."
         }
       ],
       "tokens": [
@@ -7451,7 +7489,6 @@
       "kind": "component",
       "selector": "n-paginator",
       "description": "Buttons to move between the pages of a list.",
-      "experimental": true,
       "source": "src/paginator/paginator.component.ts",
       "inputs": [
         {
@@ -7482,7 +7519,7 @@
         },
         {
           "name": "rowsPerPageOptions",
-          "type": "number[]",
+          "type": "readonly number[]",
           "default": "[]",
           "description": "Optional page-size dropdown choices."
         },
@@ -7490,12 +7527,14 @@
           "name": "showFirstLast",
           "type": "boolean",
           "default": "true",
+          "transform": "booleanAttribute",
           "description": "Shows the buttons that jump to the first and last pages."
         },
         {
           "name": "showCurrentPageReport",
           "type": "boolean",
           "default": "true",
+          "transform": "booleanAttribute",
           "description": "Shows the range of visible records."
         },
         {
@@ -7508,12 +7547,14 @@
           "name": "showJumpToPage",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Adds direct Go-to-page numeric input."
         },
         {
           "name": "compact",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Reduced padding for embedded panels."
         },
         {
@@ -7528,6 +7569,13 @@
           "name": "pageChange",
           "type": "NPaginatorState",
           "description": "Emitted with the new page state when the page or page size changes."
+        }
+      ],
+      "methods": [
+        {
+          "name": "changePage",
+          "signature": "(targetPage: number): void",
+          "description": "Goes to a page, starting at 0. Does nothing on the current page."
         }
       ],
       "tokens": [
@@ -8972,7 +9020,8 @@
       ],
       "outputs": [],
       "slots": [
-        "*"
+        "*",
+        "[nShellContent]"
       ],
       "tokens": [
         "--n-border-1",
@@ -10816,7 +10865,6 @@
       "kind": "component",
       "selector": "n-terminal",
       "description": "Console that sends commands and shows responses. Connect it with `NTerminalService`.",
-      "experimental": true,
       "source": "src/terminal/terminal.component.ts",
       "inputs": [
         {
@@ -10847,7 +10895,7 @@
           "name": "initialEntries",
           "type": "readonly NTerminalEntry[]",
           "default": "[]",
-          "description": "Optional pre-populated command/response history."
+          "description": "Commands and responses to show at the start. Read once."
         }
       ],
       "outputs": [
@@ -10855,6 +10903,13 @@
           "name": "command",
           "type": "string",
           "description": "Emitted directly whenever the user submits a command."
+        }
+      ],
+      "methods": [
+        {
+          "name": "focusInput",
+          "signature": "(): void",
+          "description": "Moves the focus to the command field."
         }
       ],
       "tokens": [
@@ -10998,7 +11053,6 @@
       "kind": "component",
       "selector": "n-tiered-menu",
       "description": "Menu whose items open nested submenus.",
-      "experimental": true,
       "source": "src/tiered-menu/tiered-menu.component.ts",
       "inputs": [
         {
@@ -11050,6 +11104,16 @@
           "name": "itemSelect",
           "type": "NMenuItem",
           "description": "Emitted with the item that the user activates."
+        },
+        {
+          "name": "opened",
+          "type": "void",
+          "description": "Emitted when the popup opens."
+        },
+        {
+          "name": "closed",
+          "type": "void",
+          "description": "Emitted when the popup closes."
         }
       ],
       "methods": [
@@ -11065,7 +11129,7 @@
         },
         {
           "name": "hide",
-          "signature": "(animate?: boolean): void",
+          "signature": "(): void",
           "description": "Closes the popup."
         }
       ],
@@ -11073,6 +11137,7 @@
         "--n-border-1",
         "--n-color-danger",
         "--n-ease-decelerate",
+        "--n-font-mono",
         "--n-font-size-13",
         "--n-font-weight-medium",
         "--n-ink",
@@ -11082,8 +11147,10 @@
         "--n-radius-lg",
         "--n-radius-sm",
         "--n-surface-1",
+        "--n-surface-2",
         "--n-text-1",
         "--n-text-2",
+        "--n-text-3",
         "--n-touch-target",
         "--n-transition-fast",
         "--n-z-overlay"
@@ -11848,18 +11915,17 @@
       "kind": "component",
       "selector": "n-tree-table",
       "description": "Table whose rows form a tree that expands and collapses.",
-      "experimental": true,
       "source": "src/tree-table/tree-table.component.ts",
       "inputs": [
         {
           "name": "value",
-          "type": "NTreeTableNode<T>[]",
+          "type": "readonly NTreeTableNode<T>[]",
           "default": "[]",
           "description": "Nested row nodes with unique keys."
         },
         {
           "name": "columns",
-          "type": "NTreeTableColumn[]",
+          "type": "readonly NTreeTableColumn[]",
           "default": "[]",
           "description": "Column definitions with sortable and align options."
         },
@@ -11884,6 +11950,7 @@
           "name": "filter",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Shows a field that filters the rows."
         },
         {
@@ -11896,12 +11963,14 @@
           "name": "showControls",
           "type": "boolean",
           "default": "true",
+          "transform": "booleanAttribute",
           "description": "Shows the buttons that expand and collapse all rows."
         },
         {
           "name": "stickyHeader",
           "type": "boolean",
           "default": "true",
+          "transform": "booleanAttribute",
           "description": "Keeps the header visible while the rows scroll."
         },
         {
@@ -12046,7 +12115,6 @@
       "kind": "component",
       "selector": "n-virtual-scroller",
       "description": "Renders only the visible items of a long list with a fixed row height.",
-      "experimental": true,
       "source": "src/virtual-scroller/virtual-scroller.component.ts",
       "inputs": [
         {
@@ -12083,12 +12151,14 @@
           "name": "showStats",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Displays live DOM window & pruned % telemetry HUD."
         },
         {
           "name": "loading",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Shows placeholders instead of the items."
         },
         {
@@ -12313,15 +12383,30 @@
     },
     {
       "name": "NTerminalService",
+      "description": "Connects `n-terminal` with the code that runs its commands. All the terminals share it. To separate them, add it to the `providers` of the component that contains each one.",
       "source": "src/terminal/terminal.service.ts",
+      "properties": [
+        {
+          "name": "commandHandler",
+          "type": "Observable<string>",
+          "description": "Commands that users send."
+        },
+        {
+          "name": "responseHandler",
+          "type": "Observable<string>",
+          "description": "Responses that terminals show."
+        }
+      ],
       "methods": [
         {
           "name": "sendCommand",
-          "signature": "(command: string): void"
+          "signature": "(command: string): void",
+          "description": "Sends a command, as if a user had typed it."
         },
         {
           "name": "sendResponse",
-          "signature": "(response: string): void"
+          "signature": "(response: string): void",
+          "description": "Shows the response to the last command."
         }
       ]
     },
@@ -12511,8 +12596,9 @@
     },
     {
       "name": "NCarouselResponsiveOption",
+      "description": "Slides of an `n-carousel` in windows up to a width.",
       "source": "src/carousel/carousel.types.ts",
-      "definition": "interface NCarouselResponsiveOption {\n  breakpoint: string;\n  numVisible: number;\n  numScroll: number;\n}"
+      "definition": "interface NCarouselResponsiveOption {\n  /** Maximum width of the window, such as `768px`. Use the same unit in all. */\n  breakpoint: string;\n  /** Number of slides visible at once. */\n  numVisible: number;\n  /** Number of slides to move per page. By default, all the visible ones. */\n  numScroll?: number;\n}"
     },
     {
       "name": "NCascadeOption",
@@ -12879,7 +12965,7 @@
     {
       "name": "NMegaMenuItem",
       "source": "src/mega-menu/mega-menu.types.ts",
-      "definition": "interface NMegaMenuItem {\n  label: string;\n  icon?: NIconName;\n  badge?: string;\n  disabled?: boolean;\n  url?: string;\n  /** Columns of grouped links displayed in the mega dropdown panel. */\n  columns?: NMegaMenuColumn[];\n  command?: (event: { originalEvent: Event; item: NMegaMenuItem }) => void;\n}"
+      "definition": "interface NMegaMenuItem {\n  label: string;\n  icon?: NIconName;\n  badge?: string;\n  disabled?: boolean;\n  /** Address to open. Entries with `columns` ignore it. */\n  url?: string;\n  /** Where to open the `url`, such as `_blank`. */\n  target?: string;\n  /** Columns of grouped links displayed in the mega dropdown panel. */\n  columns?: NMegaMenuColumn[];\n  command?: (event: { originalEvent: Event; item: NMegaMenuItem }) => void;\n}"
     },
     {
       "name": "NMegaMenuOrientation",
@@ -12888,13 +12974,15 @@
     },
     {
       "name": "NMenuCommandEvent",
+      "description": "What the `command` of a menu item receives.",
       "source": "src/menu/menu.types.ts",
       "definition": "interface NMenuCommandEvent {\n  originalEvent: Event;\n  item: NMenuItem;\n}"
     },
     {
       "name": "NMenuItem",
+      "description": "Entry of a menu. All the menus support the same properties.",
       "source": "src/menu/menu.types.ts",
-      "definition": "interface NMenuItem {\n  id?: string;\n  label?: string;\n  icon?: NIconName;\n  badge?: string;\n  shortcut?: string;\n  url?: string;\n  target?: string;\n  disabled?: boolean;\n  separator?: boolean;\n  danger?: boolean;\n  active?: boolean;\n  items?: NMenuItem[];\n  command?: (event: NMenuCommandEvent) => void;\n}"
+      "definition": "interface NMenuItem {\n  id?: string;\n  label?: string;\n  icon?: NIconName;\n  badge?: string;\n  /** Keys to show next to the label. The menu does not listen to them. */\n  shortcut?: string;\n  /** Address to open. Entries with `items` ignore it. */\n  url?: string;\n  /** Where to open the `url`, such as `_blank`. */\n  target?: string;\n  disabled?: boolean;\n  /** Shows a line instead of an entry. */\n  separator?: boolean;\n  /** Highlights an action that destroys something. */\n  danger?: boolean;\n  /** Highlights the current entry. */\n  active?: boolean;\n  /**\n   * Entries of the submenu. `NTieredMenu` shows any number of levels, and the\n   * other menus show one. `NDock` has no submenus.\n   */\n  items?: NMenuItem[];\n  /** Runs when the user activates the entry. */\n  command?: (event: NMenuCommandEvent) => void;\n}"
     },
     {
       "name": "NMessageSeverity",
@@ -12964,7 +13052,7 @@
     {
       "name": "NPaginatorState",
       "source": "src/paginator/paginator.types.ts",
-      "definition": "interface NPaginatorState {\n  page: number;\n  first: number;\n  rows: number;\n  pageCount: number;\n}"
+      "definition": "interface NPaginatorState {\n  /** Page number, starting at 0. */\n  page: number;\n  /** Position of the first record of the page, starting at 0. */\n  first: number;\n  /** Records per page. */\n  rows: number;\n  pageCount: number;\n}"
     },
     {
       "name": "NPanelVariant",
@@ -13249,6 +13337,7 @@
     },
     {
       "name": "NTerminalEntry",
+      "description": "Command of an `n-terminal` and its response.",
       "source": "src/terminal/terminal.component.ts",
       "definition": "interface NTerminalEntry {\n  command: string;\n  response: string;\n}"
     },
@@ -13369,8 +13458,9 @@
     },
     {
       "name": "NVirtualLazyLoadEvent",
+      "description": "Range of items that `n-virtual-scroller` shows.",
       "source": "src/virtual-scroller/virtual-scroller.component.ts",
-      "definition": "interface NVirtualLazyLoadEvent {\n  first: number;\n  last: number;\n}"
+      "definition": "interface NVirtualLazyLoadEvent {\n  /** Index of the first item. */\n  first: number;\n  /** Index after the last item. */\n  last: number;\n}"
     },
     {
       "name": "NVoiceOrbSize",

@@ -3,6 +3,9 @@
 MCP server that gives AI agents the exact API of the Neural Angular packages
 installed in a project, and checks the code they write against it.
 
+It covers `@neuralangular/angular-ui`, `angular-flow`, `angular-charts` and
+`angular-mobile`.
+
 ## Connect
 
 Start it from the folder of your Angular project. It needs Node.js 22.12 or
@@ -50,7 +53,7 @@ errors.
 ## Options
 
 - `--project <folder>`: Angular project to read. By default, the current folder.
-- `--domains <list>`: `ui`, `flow` or both, separated by a comma. By default, both.
+- `--domains <list>`: `ui`, `flow`, `charts` and `mobile`, separated by commas. By default, all.
 
 ## Safety
 
@@ -63,9 +66,8 @@ network. What it reads goes to the agent that you connected.
 import { validateFlow, validateUsage } from '@neuralangular/mcp';
 ```
 
-Both functions take the manifests as an argument, from
-`@neuralangular/angular-ui/ai/manifest.json` and
-`@neuralangular/angular-flow/ai/manifest.json`.
+Both functions take manifests as an argument. Each package has its own, such as
+`@neuralangular/angular-ui/ai/manifest.json`.
 
 ## License
 

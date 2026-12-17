@@ -5,6 +5,7 @@ import {
   findPackage,
   PACKAGE_OF,
   readJson,
+  type Domain,
   type DomainKnowledge,
 } from './knowledge.ts';
 
@@ -14,11 +15,45 @@ const OTHER_PACKAGES = [
   '@neuralangular/angular-ssr',
   '@neuralangular/angular-adapters',
 ];
-const UI_PROVIDERS = [
-  ['provideNeuralTheme', 'the theme'],
-  ['provideNeuralIcons', 'icons'],
-  ['provideNeuralOverlay', 'dialogs, menus, tooltips and other overlays'],
-];
+interface Setup {
+  /** What the package is for. */
+  use: string;
+  /** Packages that the app must install with it. */
+  peers?: string[];
+  /** Whether the components need the global stylesheet. */
+  styles?: boolean;
+  /** Functions for the app config, and what each one is for. */
+  providers?: [name: string, use: string][];
+}
+
+const SETUP: Record<Domain, Setup> = {
+  ui: {
+    use: 'components, forms and layouts',
+    styles: true,
+    providers: [
+      ['provideNeuralTheme', 'the theme'],
+      ['provideNeuralIcons', 'icons'],
+      ['provideNeuralOverlay', 'dialogs, menus, tooltips and other overlays'],
+    ],
+  },
+  flow: { use: 'node and workflow editors', styles: true },
+  charts: {
+    use: 'charts and dashboard cards',
+    peers: ['echarts'],
+  },
+  mobile: {
+    use: 'Android and iOS apps with Capacitor',
+    peers: [
+      '@capacitor/core',
+      '@capacitor/app',
+      '@capacitor/keyboard',
+      '@capacitor/haptics',
+    ],
+    providers: [
+      ['provideNeuralMobile', 'the back button, system bars and keyboard'],
+    ],
+  },
+};
 const SKIPPED_FOLDERS = new Set([
   'node_modules',
   'dist',
@@ -51,26 +86,30 @@ export function describeProject(
 
   for (const entry of knowledge) {
     const name = PACKAGE_OF[entry.domain];
+    const { use, peers = [], styles, providers = [] } = SETUP[entry.domain];
     lines.push('', `## ${name}`, `API: ${describeOrigin(entry)}`);
     if (!entry.installedVersion) {
-      lines.push(`Install ${name} with the package manager of the project.`);
-    }
-    const styles = [
-      ...filesWith(`${name}/styles`),
-      ...filesWith(`${name}/src/styles`),
-    ];
-    lines.push(
-      styles.length > 0
-        ? `Styles: loaded in ${styles.join(', ')}`
-        : `Styles: not found. Add this to the global stylesheet: @import '${name}/styles';`,
-    );
-    if (entry.domain !== 'ui') continue;
-    for (const [provider, use] of UI_PROVIDERS) {
-      const found = filesWith(provider);
       lines.push(
-        found.length > 0
-          ? `${provider}(): in ${found.join(', ')}`
-          : `${provider}(): not found. Add it to the app config for ${use}.`,
+        `If you need ${use}, install ${[name, ...peers].join(' ')} with the package manager of the project.`,
+      );
+    }
+    if (styles) {
+      const files = [
+        ...filesWith(`${name}/styles`),
+        ...filesWith(`${name}/src/styles`),
+      ];
+      lines.push(
+        files.length > 0
+          ? `Styles: loaded in ${files.join(', ')}`
+          : `Styles: not found. If you use this package, add this to the global stylesheet: @import '${name}/styles';`,
+      );
+    }
+    for (const [provider, purpose] of providers) {
+      const files = filesWith(provider);
+      lines.push(
+        files.length > 0
+          ? `${provider}(): in ${files.join(', ')}`
+          : `${provider}(): not found. If you use this package, add it to the app config for ${purpose}.`,
       );
     }
   }

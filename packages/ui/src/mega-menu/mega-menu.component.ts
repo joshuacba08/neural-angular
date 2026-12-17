@@ -1,6 +1,8 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   computed,
+  ElementRef,
   inject,
   Injector,
   input,
@@ -18,14 +20,13 @@ import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
 
 /**
  * Navigation bar whose entries open panels with several columns of links.
- *
- * @experimental Its API can change in a minor release.
  */
 @Component({
   selector: 'n-mega-menu',
   standalone: true,
-  imports: [NIcon, NBadge],
+  imports: [NgTemplateOutlet, NIcon, NBadge],
   host: {
+    '(document:pointerdown)': 'closeOutside($event)',
     '(keydown)': 'onKeydown($event)',
     '(focusout)': 'onFocusOut($event)',
   },
@@ -45,84 +46,126 @@ import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
         [attr.aria-orientation]="orientation()"
       >
         @for (root of model(); track $index; let idx = $index) {
-          <li
-            class="n-mega-menu__root-item"
-            role="none"
-          >
-            <button
-              type="button"
-              class="n-mega-menu__trigger"
-              [class.n-mega-menu__trigger--open]="activeIndex() === idx"
-              [disabled]="root.disabled"
-              role="menuitem"
-              [attr.tabindex]="root === tabStop() ? 0 : -1"
-              (focus)="focusedItem.set(root)"
-              [attr.aria-haspopup]="root.columns?.length ? 'menu' : null"
-              [attr.aria-expanded]="root.columns?.length ? activeIndex() === idx : null"
-              (click)="toggleRoot($event, root, idx)"
-            >
-              @if (root.icon) {
-                <n-icon [name]="root.icon" size="xs" />
-              }
-              <span>{{ root.label }}</span>
-              @if (root.badge) {
-                <n-badge variant="primary" size="sm">{{ root.badge }}</n-badge>
-              }
-              @if (root.columns?.length) {
-                <n-icon
-                  [name]="orientation() === 'vertical' ? 'chevron-right' : 'chevron-down'"
-                  size="xs"
-                  class="n-mega-menu__caret"
+          <li class="n-mega-menu__root-item" role="none">
+            @if (root.url && !root.disabled && !root.columns?.length) {
+              <a
+                class="n-mega-menu__trigger"
+                [href]="root.url"
+                [attr.target]="root.target || null"
+                role="menuitem"
+                [attr.tabindex]="root === tabStop() ? 0 : -1"
+                (focus)="focusedItem.set(root)"
+                (click)="toggleRoot($event, root, idx)"
+              >
+                <ng-container
+                  [ngTemplateOutlet]="rootTpl"
+                  [ngTemplateOutletContext]="{ $implicit: root }"
                 />
-              }
-            </button>
+              </a>
+            } @else {
+              <button
+                type="button"
+                class="n-mega-menu__trigger"
+                [class.n-mega-menu__trigger--open]="activeIndex() === idx"
+                [disabled]="root.disabled"
+                role="menuitem"
+                [attr.tabindex]="root === tabStop() ? 0 : -1"
+                (focus)="focusedItem.set(root)"
+                [attr.aria-haspopup]="root.columns?.length ? 'menu' : null"
+                [attr.aria-expanded]="
+                  root.columns?.length ? activeIndex() === idx : null
+                "
+                (click)="toggleRoot($event, root, idx)"
+              >
+                <ng-container
+                  [ngTemplateOutlet]="rootTpl"
+                  [ngTemplateOutletContext]="{ $implicit: root }"
+                />
+                @if (root.columns?.length) {
+                  <n-icon
+                    [name]="
+                      orientation() === 'vertical'
+                        ? 'chevron-right'
+                        : 'chevron-down'
+                    "
+                    size="xs"
+                    class="n-mega-menu__caret"
+                  />
+                }
+              </button>
+            }
 
             @if (root.columns?.length && activeIndex() === idx) {
-              <div class="n-mega-menu__panel" role="menu" [attr.aria-label]="root.label">
+              <div
+                class="n-mega-menu__panel"
+                role="menu"
+                [attr.aria-label]="root.label"
+              >
                 <div class="n-mega-menu__grid">
                   @for (col of root.columns; track $index) {
                     <div class="n-mega-menu__col">
                       @if (col.label) {
-                        <div class="n-mega-menu__col-title">{{ col.label }}</div>
+                        <div class="n-mega-menu__col-title">
+                          {{ col.label }}
+                        </div>
                       }
-                      <ul class="n-mega-menu__col-list" role="group" [attr.aria-label]="col.label || null">
+                      <ul
+                        class="n-mega-menu__col-list"
+                        role="group"
+                        [attr.aria-label]="col.label || null"
+                      >
                         @for (child of col.items; track $index) {
-                          <li role="none">
-                            @if (child.url && !child.disabled) {
-                              <a
-                                class="n-mega-menu__link"
-                                [href]="child.url"
-                                role="menuitem"
-                                tabindex="-1"
-                                (click)="activateChild($event, child)"
-                              >
-                                @if (child.icon) {
-                                  <n-icon [name]="child.icon" size="xs" />
-                                }
-                                <span>{{ child.label }}</span>
-                                @if (child.badge) {
-                                  <n-badge variant="primary" size="sm">{{ child.badge }}</n-badge>
-                                }
-                              </a>
-                            } @else {
-                              <button
-                                type="button"
-                                class="n-mega-menu__link"
-                                [disabled]="child.disabled"
-                                role="menuitem"
-                                tabindex="-1"
-                                (click)="activateChild($event, child)"
-                              >
-                                @if (child.icon) {
-                                  <n-icon [name]="child.icon" size="xs" />
-                                }
-                                <span>{{ child.label }}</span>
-                                @if (child.badge) {
-                                  <n-badge variant="primary" size="sm">{{ child.badge }}</n-badge>
-                                }
-                              </button>
-                            }
-                          </li>
+                          @if (child.separator) {
+                            <li class="n-mega-menu__sep" role="separator"></li>
+                          } @else {
+                            <li role="none">
+                              @if (child.url && !child.disabled) {
+                                <a
+                                  class="n-mega-menu__link"
+                                  [href]="child.url"
+                                  [attr.target]="child.target || null"
+                                  [class.n-mega-menu__link--active]="
+                                    child.active
+                                  "
+                                  [class.n-mega-menu__link--danger]="
+                                    child.danger
+                                  "
+                                  role="menuitem"
+                                  tabindex="-1"
+                                  (click)="activateChild($event, child)"
+                                >
+                                  <ng-container
+                                    [ngTemplateOutlet]="childTpl"
+                                    [ngTemplateOutletContext]="{
+                                      $implicit: child,
+                                    }"
+                                  />
+                                </a>
+                              } @else {
+                                <button
+                                  type="button"
+                                  class="n-mega-menu__link"
+                                  [disabled]="child.disabled"
+                                  [class.n-mega-menu__link--active]="
+                                    child.active
+                                  "
+                                  [class.n-mega-menu__link--danger]="
+                                    child.danger
+                                  "
+                                  role="menuitem"
+                                  tabindex="-1"
+                                  (click)="activateChild($event, child)"
+                                >
+                                  <ng-container
+                                    [ngTemplateOutlet]="childTpl"
+                                    [ngTemplateOutletContext]="{
+                                      $implicit: child,
+                                    }"
+                                  />
+                                </button>
+                              }
+                            </li>
+                          }
                         }
                       </ul>
                     </div>
@@ -138,6 +181,29 @@ import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
         <ng-content select="[nMegaMenuEnd]" />
       </div>
     </nav>
+
+    <ng-template #rootTpl let-root>
+      @if (root.icon) {
+        <n-icon [name]="root.icon" size="xs" />
+      }
+      <span>{{ root.label }}</span>
+      @if (root.badge) {
+        <n-badge variant="primary" size="sm">{{ root.badge }}</n-badge>
+      }
+    </ng-template>
+
+    <ng-template #childTpl let-child>
+      @if (child.icon) {
+        <n-icon [name]="child.icon" size="xs" />
+      }
+      <span>{{ child.label }}</span>
+      @if (child.badge) {
+        <n-badge variant="primary" size="sm">{{ child.badge }}</n-badge>
+      }
+      @if (child.shortcut) {
+        <kbd class="n-mega-menu__shortcut">{{ child.shortcut }}</kbd>
+      }
+    </ng-template>
   `,
   styles: [
     `
@@ -209,6 +275,8 @@ import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
           background-color var(--n-transition-fast),
           color var(--n-transition-fast);
         min-height: var(--n-touch-target, auto);
+        box-sizing: border-box;
+        text-decoration: none;
       }
 
       .n-mega-menu__trigger--open {
@@ -291,8 +359,31 @@ import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
           background-color var(--n-transition-fast),
           color var(--n-transition-fast);
         min-height: var(--n-touch-target, auto);
+        box-sizing: border-box;
       }
 
+      .n-mega-menu__link--danger {
+        color: var(--n-color-danger);
+      }
+
+      .n-mega-menu__sep {
+        height: 1px;
+        margin: 4px 6px;
+        background: var(--n-border-1);
+      }
+
+      .n-mega-menu__shortcut {
+        margin-inline-start: auto;
+        padding: 1px 5px;
+        border: 1px solid var(--n-border-1);
+        border-radius: 4px;
+        background: var(--n-surface-2);
+        color: var(--n-text-3);
+        font-family: var(--n-font-mono);
+        font-size: 10px;
+      }
+
+      .n-mega-menu__link--active,
       .n-mega-menu__link:focus-visible {
         background: rgb(var(--n-ink) / 0.055);
         color: var(--n-text-1);
@@ -318,11 +409,12 @@ export class NMegaMenu implements OnInit {
   /** Accessible name for screen readers. */
   readonly ariaLabel = input(this.t.megaMenu);
 
-  /** Emitted when a child column link is selected. */
-  readonly itemSelect = output<NMenuItem>();
+  /** Emitted with the link, or the entry without columns, that is activated. */
+  readonly itemSelect = output<NMenuItem | NMegaMenuItem>();
 
-  readonly activeIndex = signal<number | null>(null);
+  protected readonly activeIndex = signal<number | null>(null);
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   protected readonly focusedItem = signal<NMegaMenuItem | null>(null);
   protected readonly tabStop = computed(() =>
@@ -340,6 +432,12 @@ export class NMegaMenu implements OnInit {
     handleMenuKeydown(event, this.injector);
   }
 
+  protected closeOutside(event: Event): void {
+    if (!this.host.nativeElement.contains(event.target as Node | null)) {
+      this.activeIndex.set(null);
+    }
+  }
+
   protected onFocusOut(event: FocusEvent): void {
     const next = event.relatedTarget as Node | null;
     if (next && !(event.currentTarget as HTMLElement).contains(next)) {
@@ -347,7 +445,7 @@ export class NMegaMenu implements OnInit {
     }
   }
 
-  toggleRoot(event: Event, item: NMegaMenuItem, idx: number): void {
+  protected toggleRoot(event: Event, item: NMegaMenuItem, idx: number): void {
     if (item.disabled) {
       return;
     }
@@ -358,10 +456,11 @@ export class NMegaMenu implements OnInit {
     }
 
     item.command?.({ originalEvent: event, item });
+    this.itemSelect.emit(item);
     this.activeIndex.set(null);
   }
 
-  activateChild(event: Event, child: NMenuItem): void {
+  protected activateChild(event: Event, child: NMenuItem): void {
     if (child.disabled) {
       event.preventDefault();
       return;

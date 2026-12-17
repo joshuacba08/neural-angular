@@ -5,6 +5,7 @@ import type { NeuralChartsConfig } from './types.js';
 export const NEURAL_CHARTS_DEFAULT_CONFIG: NeuralChartsConfig = {
   renderer: 'svg',
   theme: 'auto',
+  palette: 'neural',
   animations: true,
 };
 

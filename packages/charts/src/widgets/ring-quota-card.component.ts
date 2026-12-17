@@ -130,16 +130,27 @@ export interface NRingQuotaSegment {
   ],
 })
 export class NRingQuotaCard {
+  /** Small text above the title. */
   readonly eyebrow = input<string | undefined>(undefined);
+  /** Title of the card. */
   readonly title = input<string | undefined>(undefined);
+  /** Secondary text below the title. */
   readonly subtitle = input<string | undefined>(undefined);
+  /** Change shown as a pill in the header, such as `'+12%'`. */
   readonly delta = input<string | undefined>(undefined);
+  /** Color of the change pill. */
   readonly deltaTone = input<'neutral' | 'positive' | 'negative'>('neutral');
+  /** Main text in the center of the ring. */
   readonly centerValue = input.required<string>();
+  /** Text below the center value. */
   readonly centerLabel = input<string | undefined>(undefined);
+  /** Parts of the ring, with their color. */
   readonly segments = input.required<readonly NRingQuotaSegment[]>();
+  /** CSS height of the chart. */
   readonly chartHeight = input<string>('136px');
+  /** Rendering backend: `'svg'` or `'canvas'`. */
   readonly renderer = input<NChartRenderer>('svg');
+  /** Theme of the chart. `'auto'` follows the page. */
   readonly theme = input<NChartThemeMode>('auto');
 
   readonly ringOption = computed<NChartOption>(() => ({

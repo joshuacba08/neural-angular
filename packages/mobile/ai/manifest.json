@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "package": "@neuralangular/angular-mobile",
+  "declarations": [],
+  "services": [
+    {
+      "name": "NeuralMobileService",
+      "description": "Connects the app to the phone: Android back button, system bars, keyboard, and haptics. In a browser every native call is skipped. Add `provideNeuralMobile()` to the app so that it starts with it.",
+      "source": "src/mobile.service.ts",
+      "properties": [
+        {
+          "name": "isNative",
+          "type": "boolean",
+          "description": "`true` in an Android or iOS app, `false` in a browser or on a server."
+        },
+        {
+          "name": "platform",
+          "type": "string",
+          "description": "Where the app runs: `'android'`, `'ios'`, or `'web'`."
+        },
+        {
+          "name": "keyboardOpen",
+          "type": "Signal<boolean>",
+          "description": "`true` while the on-screen keyboard is open. Always `false` in a browser."
+        }
+      ],
+      "methods": [
+        {
+          "name": "haptic",
+          "signature": "(type?: NeuralHaptic): void",
+          "description": "Makes the phone vibrate. In a browser it does nothing."
+        },
+        {
+          "name": "onBack",
+          "signature": "(handler: NeuralBackHandler): () => void",
+          "description": "Adds a step to the Android back button, for example to go to the previous step of a form. It runs after the open overlays are closed and before the app goes back in its history. The last handler added runs first. Returns a function that removes it."
+        }
+      ]
+    }
+  ],
+  "types": [
+    {
+      "name": "NeuralBackHandler",
+      "description": "Return `true` if the handler used the back button.",
+      "source": "src/mobile.service.ts",
+      "definition": "type NeuralBackHandler = () => boolean;"
+    },
+    {
+      "name": "NeuralHaptic",
+      "description": "Vibration for a touch (`light` to `heavy`) or for the result of an action.",
+      "source": "src/mobile.service.ts",
+      "definition": "type NeuralHaptic =\n  | 'light'\n  | 'medium'\n  | 'heavy'\n  | 'success'\n  | 'warning'\n  | 'error';"
+    },
+    {
+      "name": "NeuralMobileConfig",
+      "description": "Options for `provideNeuralMobile()`.",
+      "source": "src/mobile-config.ts",
+      "definition": "interface NeuralMobileConfig {\n  /**\n   * URL of the first screen. From there, the back button sends the app to the\n   * background. Default: `'/'`.\n   */\n  homeUrl?: string;\n}"
+    }
+  ],
+  "symbols": [
+    {
+      "name": "NEURAL_MOBILE_CONFIG",
+      "kind": "constant",
+      "description": "Options of the app. Set them with `provideNeuralMobile()`.",
+      "source": "src/mobile-config.ts"
+    },
+    {
+      "name": "provideNeuralMobile",
+      "kind": "function",
+      "type": "(config?: NeuralMobileConfig): EnvironmentProviders",
+      "description": "Connects the app to the phone when it starts. In a browser or on a server it does nothing, so the same configuration works everywhere.",
+      "source": "src/provide-neural-mobile.ts"
+    }
+  ]
+}

@@ -29,6 +29,7 @@
   "files": [
     "dist/fesm2022",
     "dist/types",
+    "ai/manifest.json",
     "README.md"
   ],
   "sideEffects": false,
@@ -36,7 +37,8 @@
     ".": {
       "types": "./dist/types/neuralangular-angular-mobile.d.ts",
       "default": "./dist/fesm2022/neuralangular-angular-mobile.mjs"
-    }
+    },
+    "./ai/manifest.json": "./ai/manifest.json"
   },
   "peerDependencies": {
     "@angular/common": "^22.0.0",

@@ -31,12 +31,17 @@ for (const sym of [
   assert.equal(typeof sym, 'function');
 }
 
-// 1. SSR-safe palette resolution (no DOM)
+// 1. SSR-safe palette resolution (no DOM) + preset palettes
 const dark = resolveNeuralChartPalette('dark', null);
 const light = resolveNeuralChartPalette('light', null);
+const oceanLight = resolveNeuralChartPalette('light', null, 'ocean');
+const emeraldDark = resolveNeuralChartPalette('dark', null, 'emerald');
 assert.equal(dark.canvas, NEURAL_CHART_DARK_PALETTE.canvas);
 assert.equal(light.canvas, NEURAL_CHART_LIGHT_PALETTE.canvas);
 assert.notEqual(dark.surface, light.surface);
+assert.equal(oceanLight.series[0], '#0b3b8c');
+assert.equal(emeraldDark.series[0], '#34d399');
+assert.notEqual(oceanLight.series[0], light.series[0]);
 
 // 2. Compound option compilation with bands, annotations, and reference lines
 const compiled = buildCompoundChartOption(

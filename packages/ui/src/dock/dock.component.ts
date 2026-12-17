@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   computed,
@@ -9,19 +10,18 @@ import {
 } from '@angular/core';
 
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
+import { NBadge } from '../badge/badge.component.js';
 import { NIcon } from '../icon/icon.component.js';
 import { handleMenuKeydown, menuTabStop } from '../menu/menu-keyboard.js';
 import type { NDockItem, NDockPosition } from './dock.types.js';
 
 /**
  * Bar of app launchers whose icons grow on hover.
- *
- * @experimental Its API can change in a minor release.
  */
 @Component({
   selector: 'n-dock',
   standalone: true,
-  imports: [NIcon],
+  imports: [NgTemplateOutlet, NBadge, NIcon],
   template: `
     <nav
       class="n-dock"
@@ -39,38 +39,76 @@ import type { NDockItem, NDockPosition } from './dock.types.js';
         (mouseleave)="hoveredIndex.set(null)"
       >
         @for (item of model(); track $index; let idx = $index) {
-          <li
-            class="n-dock__item"
-            [class.n-dock__item--active]="item.active"
-            [class.n-dock__item--hovered]="hoveredIndex() === idx"
-            [class.n-dock__item--neighbor]="isNeighbor(idx)"
-            role="none"
-            (mouseenter)="hoveredIndex.set(idx)"
-          >
-            <button
-              type="button"
-              class="n-dock__btn"
-              [disabled]="item.disabled"
-              [attr.aria-label]="item.label || t.dockAction"
-              role="menuitem"
-              [attr.tabindex]="item === tabStop() ? 0 : -1"
-              (focus)="focusedItem.set(item)"
-              (click)="selectItem($event, item)"
+          @if (item.separator) {
+            <li
+              class="n-dock__sep"
+              role="separator"
+              [attr.aria-orientation]="vertical() ? 'horizontal' : 'vertical'"
+            ></li>
+          } @else {
+            <li
+              class="n-dock__item"
+              [class.n-dock__item--active]="item.active"
+              [class.n-dock__item--hovered]="hoveredIndex() === idx"
+              [class.n-dock__item--neighbor]="isNeighbor(idx)"
+              role="none"
+              (mouseenter)="hoveredIndex.set(idx)"
             >
-              @if (item.icon) {
-                <n-icon [name]="item.icon" size="md" />
+              @if (item.url && !item.disabled) {
+                <a
+                  class="n-dock__btn"
+                  [href]="item.url"
+                  [attr.target]="item.target || null"
+                  [attr.aria-label]="itemName(item)"
+                  role="menuitem"
+                  [attr.tabindex]="item === tabStop() ? 0 : -1"
+                  (focus)="focusedItem.set(item)"
+                  (click)="selectItem($event, item)"
+                >
+                  <ng-container
+                    [ngTemplateOutlet]="contentTpl"
+                    [ngTemplateOutletContext]="{ $implicit: item }"
+                  />
+                </a>
+              } @else {
+                <button
+                  type="button"
+                  class="n-dock__btn"
+                  [disabled]="item.disabled"
+                  [attr.aria-label]="itemName(item)"
+                  role="menuitem"
+                  [attr.tabindex]="item === tabStop() ? 0 : -1"
+                  (focus)="focusedItem.set(item)"
+                  (click)="selectItem($event, item)"
+                >
+                  <ng-container
+                    [ngTemplateOutlet]="contentTpl"
+                    [ngTemplateOutletContext]="{ $implicit: item }"
+                  />
+                </button>
               }
-              @if (item.label) {
-                <span class="n-dock__tooltip" aria-hidden="true">{{ item.label }}</span>
+              @if (item.active) {
+                <span class="n-dock__dot" aria-hidden="true"></span>
               }
-            </button>
-            @if (item.active) {
-              <span class="n-dock__dot" aria-hidden="true"></span>
-            }
-          </li>
+            </li>
+          }
         }
       </ul>
     </nav>
+
+    <ng-template #contentTpl let-item>
+      @if (item.icon) {
+        <n-icon [name]="item.icon" size="md" />
+      }
+      @if (item.badge) {
+        <n-badge class="n-dock__badge" variant="primary" size="sm">{{
+          item.badge
+        }}</n-badge>
+      }
+      @if (item.label) {
+        <span class="n-dock__tooltip" aria-hidden="true">{{ item.label }}</span>
+      }
+    </ng-template>
   `,
   styles: [
     `
@@ -131,7 +169,24 @@ import type { NDockItem, NDockPosition } from './dock.types.js';
         transform: scale(1.28) translateX(-5px);
       }
 
+      .n-dock__sep {
+        align-self: stretch;
+        flex: none;
+        min-width: 1px;
+        min-height: 1px;
+        margin: 4px;
+        background: var(--n-border-1);
+      }
+
+      .n-dock__badge {
+        position: absolute;
+        top: -6px;
+        inset-inline-end: -6px;
+      }
+
       .n-dock__btn {
+        box-sizing: border-box;
+        text-decoration: none;
         position: relative;
         display: inline-flex;
         align-items: center;
@@ -151,7 +206,11 @@ import type { NDockItem, NDockPosition } from './dock.types.js';
 
       .n-dock__btn:focus-visible {
         border-color: var(--n-color-primary-bright);
-        background: color-mix(in srgb, var(--n-color-primary) 18%, var(--n-surface-3));
+        background: color-mix(
+          in srgb,
+          var(--n-color-primary) 18%,
+          var(--n-surface-3)
+        );
         box-shadow: var(--n-glow-primary-xs);
         outline: none;
       }
@@ -159,7 +218,11 @@ import type { NDockItem, NDockPosition } from './dock.types.js';
       @media (hover: hover) {
         .n-dock__btn:hover:not(:disabled) {
           border-color: var(--n-color-primary-bright);
-          background: color-mix(in srgb, var(--n-color-primary) 18%, var(--n-surface-3));
+          background: color-mix(
+            in srgb,
+            var(--n-color-primary) 18%,
+            var(--n-surface-3)
+          );
           box-shadow: var(--n-glow-primary-xs);
           outline: none;
         }
@@ -242,7 +305,7 @@ export class NDock {
   /** Emitted when a dock launcher button is clicked. */
   readonly itemSelect = output<NDockItem>();
 
-  readonly hoveredIndex = signal<number | null>(null);
+  protected readonly hoveredIndex = signal<number | null>(null);
 
   private readonly injector = inject(Injector);
   protected readonly vertical = computed(
@@ -253,7 +316,12 @@ export class NDock {
     menuTabStop(this.model(), this.focusedItem()),
   );
 
-  isNeighbor(index: number): boolean {
+  protected itemName(item: NDockItem): string {
+    const name = item.label || this.t.dockAction;
+    return item.badge ? `${name}, ${item.badge}` : name;
+  }
+
+  protected isNeighbor(index: number): boolean {
     const hovered = this.hoveredIndex();
     return hovered !== null && Math.abs(hovered - index) === 1;
   }
@@ -262,7 +330,7 @@ export class NDock {
     handleMenuKeydown(event, this.injector);
   }
 
-  selectItem(event: Event, item: NDockItem): void {
+  protected selectItem(event: Event, item: NDockItem): void {
     if (item.disabled) {
       return;
     }

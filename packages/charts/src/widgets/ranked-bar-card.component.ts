@@ -94,13 +94,21 @@ export interface NRankedBarItem {
   ],
 })
 export class NRankedBarCard {
+  /** Small text above the title. */
   readonly eyebrow = input<string | undefined>(undefined);
+  /** Title of the card. */
   readonly title = input<string | undefined>(undefined);
+  /** Secondary text below the title. */
   readonly subtitle = input<string | undefined>(undefined);
+  /** Main figure, already formatted. */
   readonly value = input<string | undefined>(undefined);
+  /** Change shown as a pill in the header, such as `'+12%'`. */
   readonly delta = input<string | undefined>(undefined);
+  /** Color of the change pill. */
   readonly deltaTone = input<'neutral' | 'positive' | 'negative'>('neutral');
+  /** Rows, in the order in which they are shown. */
   readonly items = input.required<readonly NRankedBarItem[]>();
+  /** Colors for the rows that have no `color`. */
   readonly palette = input<readonly string[]>([
     '#ec4899',
     '#d946ef',
