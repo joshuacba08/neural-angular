@@ -1,15 +1,8 @@
 // Installs the packed Mobile and UI packages in a temporary app, builds it, and
 // tests it in Chromium with a copy of the bridge that Capacitor adds on Android.
-import { execFileSync } from 'node:child_process';
-import {
-  cpSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  rmSync,
-  symlinkSync,
-} from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+import { packPackage, run } from './lib/npm.mjs';
 
 const root = process.cwd();
 const temporaryParent = resolve('tmp');
@@ -52,36 +45,10 @@ try {
 
 /** Packs a package like npm publish does, and unpacks it in the app. */
 function install(folder, name) {
-  const packageRoot = resolve(folder);
-  const tarballs = join(consumer, 'tarballs', folder);
-  mkdirSync(tarballs, { recursive: true });
-  const destination = relative(packageRoot, tarballs);
-  const npmArgs = [
-    'pack',
-    '--offline',
-    '--ignore-scripts',
-    '--cache',
-    join(destination, 'npm-cache'),
-    '--pack-destination',
-    destination,
-  ];
-  if (process.platform === 'win32') {
-    run('cmd.exe', ['/d', '/c', 'npm.cmd', ...npmArgs], packageRoot, 30_000);
-  } else {
-    run('npm', npmArgs, packageRoot, 30_000);
-  }
-
-  const tarball = readdirSync(tarballs).find((file) => file.endsWith('.tgz'));
+  const tarball = packPackage(folder, join(consumer, 'tarballs', folder));
   const target = join(consumer, 'node_modules', name);
   mkdirSync(target, { recursive: true });
   // Relative paths: GNU tar reads "C:" as the name of a remote host.
-  const archive = relative(target, join(tarballs, tarball)).replaceAll(
-    '\\',
-    '/',
-  );
+  const archive = relative(target, tarball).replaceAll('\\', '/');
   run('tar', ['-xf', archive, '--strip-components=1'], target, 30_000);
-}
-
-function run(command, args, cwd, timeout) {
-  execFileSync(command, args, { cwd, timeout, stdio: 'inherit' });
 }

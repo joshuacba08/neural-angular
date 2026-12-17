@@ -110,6 +110,7 @@ export function findDirectionalNeighborNode(
   return best;
 }
 
+/** Returns the name of a node for assistive technology. */
 export function getAccessibleNodeLabel(node: NFlowNode): string {
   if (node.ariaLabel) {
     return node.ariaLabel;

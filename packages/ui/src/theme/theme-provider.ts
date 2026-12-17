@@ -12,6 +12,7 @@ import {
 import { NeuralThemeService } from './theme.service.js';
 import type { NeuralThemeConfig } from './theme.types.js';
 
+/** Sets the initial theme, dark, light or the one of the system, and whether the choice is stored. */
 export function provideNeuralTheme(
   config: NeuralThemeConfig = {},
 ): EnvironmentProviders {

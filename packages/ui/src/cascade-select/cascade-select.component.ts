@@ -419,7 +419,7 @@ export class NCascadeSelect<T = unknown> implements OnInit, ControlValueAccessor
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /** Nested tree of cascade options. */
-  readonly options = input<NCascadeOption<T>[]>([]);
+  readonly options = input<readonly NCascadeOption<T>[]>([]);
   /** Field label. */
   readonly label = input('');
   /** Placeholder when no leaf is selected. */
@@ -431,9 +431,9 @@ export class NCascadeSelect<T = unknown> implements OnInit, ControlValueAccessor
   /** Marks the field as required. Validation stays in your form. */
   readonly required = input(false, { transform: booleanAttribute });
   /** Shows inline clear action when a value is selected. */
-  readonly clearable = input(true);
+  readonly clearable = input(true, { transform: booleanAttribute });
   /** Displays full ancestor breadcrumb path in trigger. */
-  readonly showPath = input(true);
+  readonly showPath = input(true, { transform: booleanAttribute });
   /** Text between the levels of the displayed path. */
   readonly pathSeparator = input(' / ');
   /** Help text below the field. */
@@ -441,7 +441,7 @@ export class NCascadeSelect<T = unknown> implements OnInit, ControlValueAccessor
   /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
   /** Opens the panel on first render. */
-  readonly defaultOpen = input(false);
+  readonly defaultOpen = input(false, { transform: booleanAttribute });
 
   /** Value of the selected leaf option. */
   readonly value = model<T | null>(null);
@@ -456,7 +456,7 @@ export class NCascadeSelect<T = unknown> implements OnInit, ControlValueAccessor
   private readonly formDisabled = signal(false);
   private readonly formValue = signal<T | null | undefined>(undefined);
   readonly isOpen = signal(false);
-  readonly expandedPath = signal<NCascadeOption<T>[]>([]);
+  readonly expandedPath = signal<readonly NCascadeOption<T>[]>([]);
 
   private onChange: (value: T | null) => void = () => {};
   private onTouched: () => void = () => {};
@@ -475,7 +475,7 @@ export class NCascadeSelect<T = unknown> implements OnInit, ControlValueAccessor
     () => this.currentValue() !== null && this.currentValue() !== undefined,
   );
 
-  protected readonly selectedPath = computed<NCascadeOption<T>[]>(() => {
+  protected readonly selectedPath = computed<readonly NCascadeOption<T>[]>(() => {
     const val = this.currentValue();
     if (val === null || val === undefined) {
       return [];
@@ -493,8 +493,8 @@ export class NCascadeSelect<T = unknown> implements OnInit, ControlValueAccessor
       : path[path.length - 1].label;
   });
 
-  protected readonly levels = computed<NCascadeOption<T>[][]>(() => {
-    const cols: NCascadeOption<T>[][] = [this.options()];
+  protected readonly levels = computed<(readonly NCascadeOption<T>[])[]>(() => {
+    const cols: (readonly NCascadeOption<T>[])[] = [this.options()];
     for (const node of this.expandedPath()) {
       if (node.children && node.children.length > 0) {
         cols.push(node.children);
@@ -745,9 +745,9 @@ export class NCascadeSelect<T = unknown> implements OnInit, ControlValueAccessor
   }
 
   private findPathByValue(
-    nodes: NCascadeOption<T>[],
+    nodes: readonly NCascadeOption<T>[],
     target: T,
-  ): NCascadeOption<T>[] | null {
+  ): readonly NCascadeOption<T>[] | null {
     for (const node of nodes) {
       if (!this.hasChildren(node) && this.optionValue(node) === target) {
         return [node];

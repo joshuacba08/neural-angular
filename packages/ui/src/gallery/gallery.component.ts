@@ -1,7 +1,8 @@
 import {
+  booleanAttribute,
   Component,
-  HostListener,
   computed,
+  HostListener,
   input,
   model,
   signal,
@@ -240,6 +241,7 @@ import type {
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        line-height: normal;
         cursor: pointer;
         transition: border-color 140ms ease, background 140ms ease;
         min-height: var(--n-touch-target, auto);
@@ -414,17 +416,17 @@ export class NGallery {
   /** Side of the image where the thumbnails appear. */
   readonly thumbnailsPosition = input<NGalleryThumbnailPosition>('bottom');
   /** Shows the thumbnails when there is more than one image. */
-  readonly showThumbnails = input(true);
+  readonly showThumbnails = input(true, { transform: booleanAttribute });
   /** Shows the previous and next buttons when there is more than one image. */
-  readonly showItemNavigators = input(true);
+  readonly showItemNavigators = input(true, { transform: booleanAttribute });
   /** Shows the title and description of the image. */
-  readonly showCaption = input(true);
+  readonly showCaption = input(true, { transform: booleanAttribute });
   /** Continues from the last image to the first, and the other way round. */
-  readonly circular = input(true);
+  readonly circular = input(true, { transform: booleanAttribute });
   /** Shows the zoom button. */
-  readonly zoomable = input(true);
+  readonly zoomable = input(true, { transform: booleanAttribute });
   /** Shows the button that opens the image over the page. */
-  readonly fullscreenCapable = input(true);
+  readonly fullscreenCapable = input(true, { transform: booleanAttribute });
 
   /** Index of the image shown. */
   readonly activeIndex = model(0);

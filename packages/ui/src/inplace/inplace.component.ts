@@ -149,9 +149,9 @@ export class NInplace {
   readonly disabled = input(false, { transform: booleanAttribute });
 
   /** Emitted when the editor opens. */
-  readonly onActivate = output<void>();
+  readonly opened = output<void>();
   /** Emitted when the editor closes. */
-  readonly onDeactivate = output<void>();
+  readonly closed = output<void>();
 
   private readonly injector = inject(Injector);
   private readonly checker = inject(InteractivityChecker);
@@ -163,7 +163,7 @@ export class NInplace {
       return;
     }
     this.active.set(true);
-    this.onActivate.emit();
+    this.opened.emit();
     this.focusNext();
   }
 
@@ -173,7 +173,7 @@ export class NInplace {
       return;
     }
     this.active.set(false);
-    this.onDeactivate.emit();
+    this.closed.emit();
     this.focusNext();
   }
 

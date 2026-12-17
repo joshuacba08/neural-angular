@@ -23,6 +23,23 @@
           }
         }
       }
+    },
+    "consumer-tailwind": {
+      "projectType": "application",
+      "root": "tailwind",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "outputPath": "dist-tailwind",
+            "index": "index.html",
+            "browser": "main.ts",
+            "tsConfig": "tsconfig.json",
+            "styles": ["tailwind/styles.css"],
+            "optimization": false
+          }
+        }
+      }
     }
   }
 }

@@ -1,0 +1,32 @@
+body {
+  margin: 0;
+  font-family: var(--n-font-body);
+  color: var(--n-text-1);
+  background: var(--n-bg-canvas);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  padding: clamp(12px, 3vw, 36px);
+}
+demo-block-preview {
+  display: block;
+}
+demo-block-preview > n-message {
+  display: block;
+  margin: 16px auto 0;
+  max-width: 850px;
+}
+[actions] {
+  margin-top: 22px;
+  color: var(--n-text-2);
+  text-align: center;
+}
+a {
+  color: var(--n-color-primary);
+  font-weight: 600;
+}

@@ -1,4 +1,4 @@
-import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import { ArgTypes, Canvas, Meta } from '@storybook/addon-docs/blocks';
 import * as SidebarStories from './sidebar.stories';
 
 <Meta of={SidebarStories} />
@@ -8,3 +8,7 @@ import * as SidebarStories from './sidebar.stories';
 **NSidebar** (`<n-sidebar>`, `<n-sidebar-section>`, `<n-sidebar-item>`) provides a vertical application navigation rail with brand/footer slots, section headings, active gradient accent bars, badges, and compact/floating variants.
 
 <Canvas of={SidebarStories.Basic} layout="centered" sourceState="shown" />
+
+### API
+
+<ArgTypes of={SidebarStories} sort="requiredFirst" />

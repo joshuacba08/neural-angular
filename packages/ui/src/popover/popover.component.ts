@@ -153,9 +153,9 @@ export class NPopoverComponent implements OnDestroy {
   readonly panelClass = input<string | string[] | undefined>(undefined);
 
   /** Emitted when the panel opens. */
-  readonly onShow = output<void>();
+  readonly opened = output<void>();
   /** Emitted when the panel closes. */
-  readonly onHide = output<void>();
+  readonly closed = output<void>();
 
   readonly data = inject(N_POPOVER_DATA, { optional: true });
   readonly isDirectiveMode = Boolean(this.data);
@@ -225,7 +225,7 @@ export class NPopoverComponent implements OnDestroy {
 
     this.overlayRef.attach(new TemplatePortal(tpl, this.viewContainerRef));
     this.visible.set(true);
-    this.onShow.emit();
+    this.opened.emit();
     this.focusTrap = this.focusTrapFactory.create(
       this.overlayRef.overlayElement,
     );
@@ -293,7 +293,7 @@ export class NPopoverComponent implements OnDestroy {
     }
 
     if (wasVisible && emitEvent) {
-      this.onHide.emit();
+      this.closed.emit();
     }
   }
 

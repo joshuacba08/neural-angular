@@ -1,0 +1,42 @@
+:host {
+  display: grid;
+  min-width: 0;
+}
+aside {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: end;
+  min-height: 420px;
+  padding: clamp(16px, 3vw, 56px);
+  color: var(--n-text-1);
+  background:
+    linear-gradient(to top, var(--n-bg-canvas), transparent 40%),
+    linear-gradient(to bottom, transparent, rgb(8 8 36 / 50%)),
+    var(--panel-art, var(--n-gradient-surface-strong)) center / cover,
+    #10112a;
+}
+h2,
+h3 {
+  color: white;
+  text-shadow: 0 1px 10px #080824;
+  margin: 0 0 20px;
+}
+h2 {
+  font-size: clamp(24px, 3vw, 32px);
+  letter-spacing: -0.04em;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+  gap: 12px;
+}
+blockquote {
+  margin: 0;
+  font-size: clamp(16px, 1.6vw, 20px);
+  line-height: 1.6;
+}
+n-card-footer {
+  font-size: 14px;
+  margin-top: 28px;
+}

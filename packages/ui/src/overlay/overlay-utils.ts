@@ -8,10 +8,12 @@ export const N_OVERLAY_EXIT_FAST_MS = 145;
 export const N_OVERLAY_EXIT_BASE_MS = 185;
 export const N_OVERLAY_EXIT_DRAWER_MS = 215;
 
+/** Provides the Angular CDK overlays. */
 export function provideNeuralOverlay(): EnvironmentProviders {
   return importProvidersFrom(OverlayModule);
 }
 
+/** Joins the base class of an overlay panel with the custom ones. */
 export function normalizePanelClass(
   baseClass: string,
   panelClass?: NOverlayPanelClass,
@@ -49,6 +51,7 @@ export function disposeOverlayWithAnimation(
   });
 }
 
+/** Returns the CDK positions of an overlay, with fallbacks for when it does not fit. */
 export function connectedPositions(position: NOverlayPosition): ConnectedPosition[] {
   const positions: Record<NOverlayPosition, ConnectedPosition[]> = {
     top: [

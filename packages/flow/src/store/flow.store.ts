@@ -242,6 +242,7 @@ function cloneGraphState(
 
 let storeInstanceCounter = 0;
 
+/** State and actions of an `n-flow`: nodes, edges, selection, viewport, history and execution. Inject it in a child of the flow. */
 @Injectable()
 export class NFlowStore {
   readonly instanceId = `nf-${++storeInstanceCounter}`;
@@ -3341,6 +3342,7 @@ export class NFlowStore {
   }
 }
 
+/** Returns the store of the closest `n-flow`, in an injection context. */
 export function injectNFlow(): NFlowStore {
   return inject(NFlowStore);
 }

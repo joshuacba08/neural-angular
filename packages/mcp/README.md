@@ -3,8 +3,8 @@
 MCP server that gives AI agents the exact API of the Neural Angular packages
 installed in a project, and checks the code they write against it.
 
-It covers `@neuralangular/angular-ui`, `angular-flow`, `angular-charts` and
-`angular-mobile`.
+It covers `@neuralangular/angular-ui`, `angular-flow`, `angular-charts`,
+`angular-editor` and `angular-mobile`.
 
 ## Connect
 
@@ -53,7 +53,7 @@ errors.
 ## Options
 
 - `--project <folder>`: Angular project to read. By default, the current folder.
-- `--domains <list>`: `ui`, `flow`, `charts` and `mobile`, separated by commas. By default, all.
+- `--domains <list>`: `ui`, `flow`, `charts`, `editor` and `mobile`, separated by commas. By default, all.
 
 ## Safety
 

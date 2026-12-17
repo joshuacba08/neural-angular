@@ -1,0 +1,85 @@
+@let state = access.state();
+<section class="split">
+  <div class="form-panel">
+    <div class="surface">
+      <div class="content">
+        @if (state === 'authenticated' || state === 'sent') {
+          <h1 role="status">
+            {{ state === 'sent' ? 'Check your inbox' : 'Signed in' }}
+          </h1>
+          @if (state === 'sent') {
+            <p>If your address is registered, you’ll receive a reset link.</p>
+          }
+          <n-button fullWidth (click)="access.open(false)"
+            >Return to sign in</n-button
+          >
+        } @else {
+          @let recovery = state === 'recovery';
+          <h1>{{ recovery ? 'Reset your password' : 'Welcome back' }}</h1>
+          <p>
+            {{
+              recovery
+                ? 'Enter your email to request a reset link.'
+                : 'Sign in to your workspace.'
+            }}
+          </p>
+          <form [formGroup]="access.form" (ngSubmit)="submit()">
+            <n-input
+              label="Email address"
+              type="email"
+              formControlName="email"
+              placeholder="you@example.com"
+              [error]="
+                fields.email.touched && fields.email.invalid
+                  ? 'Enter a valid email address.'
+                  : undefined
+              "
+            />
+            @if (!recovery) {
+              <n-password
+                label="Password"
+                placeholder="Enter your password"
+                formControlName="password"
+                [showStrength]="false"
+                [error]="
+                  fields.password.touched && fields.password.invalid
+                    ? 'Enter your password.'
+                    : undefined
+                "
+              />
+              <div class="row">
+                <n-checkbox label="Remember me" formControlName="remember" />
+                <n-button
+                  variant="ghost"
+                  size="sm"
+                  [disabled]="access.pending()"
+                  (click)="access.open(true)"
+                >
+                  Forgot password?
+                </n-button>
+              </div>
+            }
+            @if (access.error()) {
+              <n-message severity="error" [text]="access.error()" />
+            }
+            <n-button fullWidth type="submit" [loading]="access.pending()">{{
+              recovery ? 'Send reset link' : 'Sign in'
+            }}</n-button>
+            @if (recovery) {
+              <n-button
+                variant="ghost"
+                fullWidth
+                [disabled]="access.pending()"
+                (click)="access.open(false)"
+              >
+                Back to sign in
+              </n-button>
+            }
+          </form>
+          <ng-content select="[actions]" />
+        }
+      </div>
+    </div>
+  </div>
+  <ng-content select="[feature]" />
+</section>

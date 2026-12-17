@@ -270,9 +270,11 @@ export interface NPickListValue<T = any> {
       padding: 6px 8px;
       border-bottom: 1px solid var(--n-border-0);
     }
-    .nn-pl-filter-input {
+    /* Two classes, so that the global input styles do not win. */
+    .nn-pl-filter .nn-pl-filter-input {
       width: 100%;
       height: 28px;
+      min-height: var(--n-touch-target, auto);
       padding: 0 8px;
       border-radius: 6px;
       border: 1px solid var(--n-field-border);

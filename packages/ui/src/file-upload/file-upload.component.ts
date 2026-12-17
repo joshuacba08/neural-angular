@@ -610,7 +610,7 @@ export class NFileUpload implements ControlValueAccessor {
   /** Full queue with a drop area, or a single button. */
   readonly mode = input<NFileUploadMode>('advanced');
   /** Allows more than one file. */
-  readonly multiple = input(true);
+  readonly multiple = input(true, { transform: booleanAttribute });
   /** Accepted file types, in the format of the HTML `accept` attribute. */
   readonly accept = input('');
   /** Maximum size of each file in bytes. `0` means no limit. */
@@ -623,9 +623,9 @@ export class NFileUpload implements ControlValueAccessor {
   /** Maximum number of files. `0` means no limit. */
   readonly maxFiles = input(0);
   /** Emits `upload` as soon as files are added, without an upload button. */
-  readonly auto = input(false);
+  readonly auto = input(false, { transform: booleanAttribute });
   /** Rejects a file with the same name and size as one in the queue. */
-  readonly deduplicate = input(true);
+  readonly deduplicate = input(true, { transform: booleanAttribute });
   /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
   /** Marks the field as required. Needs `label`. */

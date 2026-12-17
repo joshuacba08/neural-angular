@@ -1,0 +1,27 @@
+/* The fonts are part of the app, so it looks the same without a network. */
+@import '@fontsource/plus-jakarta-sans/latin-400.css';
+@import '@fontsource/plus-jakarta-sans/latin-500.css';
+@import '@fontsource/plus-jakarta-sans/latin-600.css';
+@import '@fontsource/plus-jakarta-sans/latin-700.css';
+@import '@fontsource/jetbrains-mono/latin-400.css';
+@import '@neuralangular/angular-ui/styles';
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Only the content between the bars scrolls. */
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.page {
+  display: grid;
+  gap: var(--n-space-4);
+  padding: var(--n-space-4);
+}

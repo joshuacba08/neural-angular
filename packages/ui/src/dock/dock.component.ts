@@ -169,6 +169,10 @@ import type { NDockItem, NDockPosition } from './dock.types.js';
         transform: scale(1.28) translateX(-5px);
       }
 
+      button.n-dock__btn {
+        line-height: normal;
+      }
+
       .n-dock__sep {
         align-self: stretch;
         flex: none;

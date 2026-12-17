@@ -13,6 +13,7 @@ import type {
   NeuralThemeName,
 } from './theme.types.js';
 
+/** Reads and changes the theme: dark mode, light mode or the one of the system. */
 @Injectable({ providedIn: 'root' })
 export class NeuralThemeService {
   private readonly config = inject(NEURAL_THEME_CONFIG);

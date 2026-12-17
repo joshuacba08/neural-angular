@@ -1,0 +1,63 @@
+{
+  "name": "@neuralangular/angular-editor",
+  "version": "0.4.0",
+  "description": "Complete Typora-fluid + Notion-modular AI-native rich text & Markdown editor for Angular 22 powered by Tiptap v3 (ProseMirror) and Signals — with /ai streaming, live <n-chart>/<n-flow> blocks, real-time collaboration & presence, inline comments, MD/HTML/PDF export, and SSR safety.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Neural Angular Contributors",
+  "homepage": "https://github.com/joshuacba08/neural-angular",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/joshuacba08/neural-angular.git",
+    "directory": "packages/editor"
+  },
+  "bugs": {
+    "url": "https://github.com/joshuacba08/neural-angular/issues"
+  },
+  "keywords": [
+    "angular",
+    "editor",
+    "rich-text",
+    "markdown",
+    "tiptap",
+    "prosemirror",
+    "notion",
+    "typora",
+    "signals",
+    "neural"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "dist/fesm2022",
+    "dist/types",
+    "src/styles",
+    "ai/manifest.json",
+    "README.md"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/types/neuralangular-angular-editor.d.ts",
+      "default": "./dist/fesm2022/neuralangular-angular-editor.mjs"
+    },
+    "./styles": "./src/styles/neural-editor.css",
+    "./ai/manifest.json": "./ai/manifest.json"
+  },
+  "peerDependencies": {
+    "@angular/common": "^21.0.0 || ^22.0.0",
+    "@angular/core": "^21.0.0 || ^22.0.0",
+    "@tiptap/core": "^3.0.0",
+    "@tiptap/extension-highlight": "^3.0.0",
+    "@tiptap/extension-image": "^3.0.0",
+    "@tiptap/extension-list": "^3.0.0",
+    "@tiptap/extension-table": "^3.0.0",
+    "@tiptap/extension-typography": "^3.0.0",
+    "@tiptap/extensions": "^3.0.0",
+    "@tiptap/pm": "^3.0.0",
+    "@tiptap/starter-kit": "^3.0.0"
+  }
+}

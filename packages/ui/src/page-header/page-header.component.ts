@@ -80,6 +80,7 @@ import { NIcon } from '../icon/icon.component.js';
         color: var(--n-text-1);
         font-family: var(--n-font-display);
         font-size: var(--n-font-size-32);
+        font-weight: var(--n-font-weight-bold);
         line-height: 1.1;
       }
 

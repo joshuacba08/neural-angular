@@ -41,6 +41,21 @@ const SETUP: Record<Domain, Setup> = {
     use: 'charts and dashboard cards',
     peers: ['echarts'],
   },
+  editor: {
+    use: 'rich text and Markdown editing',
+    peers: [
+      '@tiptap/core',
+      '@tiptap/pm',
+      '@tiptap/starter-kit',
+      '@tiptap/extensions',
+      '@tiptap/extension-table',
+      '@tiptap/extension-list',
+      '@tiptap/extension-highlight',
+      '@tiptap/extension-image',
+      '@tiptap/extension-typography',
+    ],
+    styles: true,
+  },
   mobile: {
     use: 'Android and iOS apps with Capacitor',
     peers: [

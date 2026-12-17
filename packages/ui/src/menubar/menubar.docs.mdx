@@ -1,4 +1,4 @@
-import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import { ArgTypes, Canvas, Meta } from '@storybook/addon-docs/blocks';
 import * as MenubarStories from './menubar.stories';
 
 <Meta of={MenubarStories} />
@@ -15,3 +15,7 @@ import * as MenubarStories from './menubar.stories';
 - `icon`, `badge`, `shortcut`, `danger`, `active`, `disabled`, and `separator` work the same in all the menus. `shortcut` only shows the keys: your app has to listen to them.
 - It shows one level of submenus.
 - A click outside or moving the focus away closes the open submenu.
+
+### API
+
+<ArgTypes of={MenubarStories} sort="requiredFirst" />

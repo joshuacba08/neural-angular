@@ -52,11 +52,13 @@ const DOM_EVENTS = new Set(
 /**
  * Checks an Angular template against the manifests: unknown components,
  * inputs and outputs, values outside a union, and missing required inputs.
+ * `ownTags` are components of the project that also start with `n-`.
  * Returns a list of messages, empty when the template is valid.
  */
 export function validateTemplate(
   template: string,
   manifests: readonly ApiManifest[],
+  ownTags: ReadonlySet<string> = new Set(),
 ): string[] {
   const index = indexManifests(manifests);
   const problems: string[] = [];
@@ -67,7 +69,7 @@ export function validateTemplate(
     problems.push(`The template does not parse: ${error.msg}`);
   }
   for (const element of elementsOf(parsed.nodes)) {
-    problems.push(...validateElement(element, index));
+    problems.push(...validateElement(element, index, ownTags));
   }
   return [...new Set(problems)];
 }
@@ -170,6 +172,7 @@ function matching(
 function validateElement(
   element: TemplateElement,
   index: ManifestIndex,
+  ownTags: ReadonlySet<string>,
 ): string[] {
   const tag = element.name ?? 'ng-template';
   const matches = matching(element, index).map(
@@ -178,7 +181,9 @@ function validateElement(
   const isNeural = tag.startsWith('n-');
   const where = `<${tag}>`;
   if (isNeural && !matches.some(({ selector }) => selector.includes(tag))) {
-    return index.tags.has(tag) ? [] : [`${where} does not exist.`];
+    return index.tags.has(tag) || ownTags.has(tag)
+      ? []
+      : [`${where} does not exist.`];
   }
 
   const problems: string[] = [];

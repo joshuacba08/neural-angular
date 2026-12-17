@@ -1,0 +1,96 @@
+:host {
+  display: block;
+  max-width: 850px;
+  margin: auto;
+  container-type: inline-size;
+  color: var(--n-text-1);
+  font-family: var(--n-font-body);
+}
+header,
+footer,
+.line,
+.actions,
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+header,
+footer,
+.line {
+  justify-content: space-between;
+}
+header {
+  margin-bottom: 24px;
+}
+footer {
+  margin-top: 20px;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(22px, 4cqi, 30px);
+  letter-spacing: -0.045em;
+  line-height: 1.25;
+}
+h2 {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+p,
+small,
+footer {
+  color: var(--n-text-2);
+  font-size: 13px;
+  line-height: 1.6;
+}
+header p {
+  margin-top: 5px;
+}
+.actions {
+  gap: 6px;
+}
+.line {
+  padding: 15px 0;
+  border-bottom: 1px solid var(--n-border-1);
+}
+.identity {
+  flex: 1;
+  min-width: min(100%, 195px);
+  flex-wrap: nowrap;
+}
+.identity div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+strong {
+  font-size: 14px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 14px;
+}
+n-input {
+  display: block;
+  margin-bottom: 6px;
+}
+n-empty-state {
+  display: block;
+  margin: 24px 0;
+}
+@container (max-width:470px) {
+  .line {
+    align-items: flex-start;
+  }
+  .identity {
+    flex-basis: 100%;
+  }
+  footer {
+    gap: 10px;
+  }
+}

@@ -16,17 +16,19 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - **Angular UI:** Added `NConfirmDialog`, `NConfirmPopup`, and `NMessage` with the `NConfirmationService` and `NMessageService` services, and `NDynamicDialogService` as a typed wrapper over `NDialogService`.
 - **Angular UI:** Added `NBlockUI`, `NFluid`, `NInplace`, `NMeterGroup`, `NScrollTop`, `NTag`, and `NTerminal`.
 - **Angular UI:** Added data components `NPaginator`, `NTreeTable`, `NVirtualScroller`, and `NOrderList`. `NOrderList` supports Reactive Forms, drag and drop, and reordering with Alt+Up and Alt+Down. `NTreeTable` exports visible rows as CSV. `NVirtualScroller` requires a fixed row height. `NOrderList` and `NTreeTable` have a two-way `selection`.
+- **Angular UI:** Added `NCarousel`, `NGallery`, and `NFileUpload`. `NCarousel` can change the number of slides with the window width through `responsiveOptions`.
+- **Angular UI:** Added `NFilterService` to filter lists in your own code.
 - **Angular UI:** Added the directives `nAnimateOnScroll`, `nAutoFocus`, `nBind`, `nClassNames`, `nFocusTrap`, `nRipple`, and `nStyleClass`.
 - **Angular UI:** Added declarative `n-dialog`, `n-drawer`, `n-popover`, and `n-toast` usage alongside the existing services and directives.
 - **Angular UI:** Added `NTabPanel` to show content for the active tab.
 - **Angular UI:** Added motion utilities, also available from `@neuralangular/angular-ui/styles/motion`.
 - **Angular UI:** Added the `@neuralangular/angular-ui/styles/overlay` and `@neuralangular/angular-ui/styles/utilities` entry points for apps that import styles separately. The full stylesheet already includes both.
+- **Angular UI:** Added `@neuralangular/angular-ui/styles/tailwind` for apps that use Tailwind CSS v4. It places the Neural styles between Preflight and the utilities, offers the tokens as utilities such as `bg-n-surface-1`, and makes `dark:` follow the Neural theme.
 - **Angular UI:** Added a palette for the light theme. Before, `n-theme-light` kept the dark colors.
 - **Angular UI:** Component texts can be translated with `provideNeuralMessages()`, and `NEURAL_MESSAGES_ES` provides them in Spanish. Dates and numbers follow Angular's `LOCALE_ID`.
 - **Angular UI:** `NTable` supports virtual scrolling with `virtualScroll`, `scrollHeight`, and `virtualRowHeight`, and has an `ariaLabel` input. Rows need a fixed height, and expandable tables are not supported.
 - **Angular UI:** `NTable`, `NTableColumn`, and `NTemplate` accept the row type, so formatters and cell templates can be type-checked.
 - **Angular UI:** Added `firstDayOfWeek` to `NDatePicker`.
-- **Angular UI:** `responsiveOptions` of `NCarousel` changes the number of slides with the window width. It had no effect before.
 - **Angular UI:** `NSelect` and `NMultiSelect` have an optional search box (`filter`), option groups, and a clear button (`clearable`). Groups come from the `group` of each `NSelectOption`, or from the `groupField` of `NMultiSelect`.
 - **Angular UI:** `NDatePicker` can be a field that opens the calendar, with `display="popup"`, `placeholder`, and `clearable`. `min`, `max`, and `disabledDates` limit the days that the user can select.
 - **Angular UI:** Form controls share the same `label`, `hint`, `error`, `required`, and `disabled` inputs. 14 controls gained `error` and `hint`, and `NAutoComplete`, `NColorPicker`, `NDatePicker`, `NKnob`, `NListbox`, `NMultiSelect`, `NSelectButton`, and `NToggleButton` gained `disabled`. `NSlider` and `NKnob` have no `required` input, and `NToggleButton` only has `disabled`.
@@ -36,7 +38,8 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - **Angular UI:** Added an optional touch density. The class `n-density-touch` on `html`, or the `--n-touch-target` token, raises small controls to 44 pixels. Without it, controls keep their size.
 - **Angular UI:** Added `NAppBar`, `NBottomNav`, and `NBottomSheet` for mobile screens. They leave room for notches and system bars. `NBottomSheet` can be dragged down to close it, and `NBottomSheetService` opens one from code. These three components are experimental.
 - **Angular Mobile 0.1.0** adds `@neuralangular/angular-mobile`, which connects an app to the phone with Capacitor. The Android back button closes open overlays and lists before it leaves the screen, the system bars follow the theme, and `NeuralMobileService` provides keyboard state and haptics. In a browser it does nothing.
-- **MCP:** Added `@neuralangular/mcp`, a server that gives AI agents the API of the Neural Angular packages installed in a project. It covers UI, Flow, Charts, and Mobile. It can search components, describe their API, give complete recipes, and check templates and Flow graphs.
+- **Mobile starter:** `templates/mobile-starter` is an Angular app with tabs, a list, a detail screen, a form, theme settings, and Capacitor for Android. The site has new guides to use it and to release an app on Android.
+- **MCP:** Added `@neuralangular/mcp`, a server that gives AI agents the API of the Neural Angular packages installed in a project. It covers UI, Flow, Charts, Editor, and Mobile. It can search components, describe their API, give complete recipes, and check templates and Flow graphs.
 
 ### Improved
 
@@ -53,7 +56,7 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - **Angular UI:** `NOrgChart` supports collapsible branches, node selection, and zoom controls.
 
 - **Angular UI:** `NTree`, `NSplitButton`, `NSplitView`, and column sorting in `NTable` can be operated with the keyboard. `NTable` also reports the sorted column to screen readers.
-- **Angular UI:** Added accessible name inputs to `NProgress`, `NSwitch`, `NSpeedDial`, `NSplitButton`, `NSplitView`, `NMeterGroup`, `NTree`, and `NVirtualScroller`, and an `ariaLabel` field for breadcrumb items.
+- **Angular UI:** Added accessible name inputs to `NProgress`, `NSwitch`, `NSpeedDial`, `NSplitButton`, `NSplitView`, and `NTree`, and an `ariaLabel` field for breadcrumb items.
 - **Angular UI:** `NCommandPalette` announces its options and the active option to screen readers.
 - **Angular UI:** Secondary and muted text, badges, and the danger button have more contrast. The `--n-text-2` and `--n-text-3` tokens are lighter, so apps that use them will look slightly different.
 - **Angular UI:** CI and the release workflow check every Storybook story against WCAG 2.1 A and AA with axe, in the dark and light themes. The release workflow also runs the package and browser tests before publishing.
@@ -65,8 +68,7 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - **Angular UI:** Required fields show an asterisk next to their label. If your labels already end in one, remove it.
 - **Angular UI:** `NRadioGroup` uses the `radiogroup` role instead of `group`, so screen readers can announce it as required or invalid. Tests that look for the `group` role need the new one.
 - **Angular UI:** `NSlider` shows a focus ring when it is used with the keyboard.
-- **Angular UI:** `NFileUpload` is marked as touched when the user leaves it, also without choosing a file.
-- **Angular UI:** `NPaginator` wraps its buttons on narrow screens instead of overflowing.
+- **Angular UI:** Boolean inputs can be written as attributes in every component, such as `<n-table paginator>`. Before, some of them needed `[paginator]="true"`.
 - A manual run of the UI, SSR, or Adapters release workflow no longer publishes by default. Set `dry_run` to `false` to publish. Release tags still publish.
 
 ### Changed
@@ -84,18 +86,20 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - **Angular UI:** `NDatePicker` shows the month of its `value` when it is used without Angular forms. It always started in the current month.
 - **Angular UI:** `NAlert` with the `warning` variant no longer throws because of an unregistered icon. It uses the same icon as `NMessage` and `NToast`.
 - **Angular UI:** `NTable` sorts numbers and dates by value. Negative numbers and `Date` values were sorted as text.
+- **Angular UI:** The page size selector of `NTable` always includes the current `rows`. It showed another size when `rows` was not in `rowsPerPageOptions`.
 - **Angular UI:** `NTable` headers follow the `align` value of their column.
 - **Angular UI:** Selecting all rows of a large `NTable` no longer slows down with the square of the number of rows.
-- **Angular UI:** Content of a collapsed `NPanel` or `NFieldset` and the actions of a closed `NSpeedDial` can no longer receive focus.
-- **Angular UI:** `NOrgChart` nodes can be selected with the keyboard, and `NInplace` keeps focus when it opens and closes.
+- **Angular UI:** The actions of a closed `NSpeedDial` can no longer receive focus.
+- **Angular UI:** `NOrgChart` nodes can be selected with the keyboard.
 - **Angular UI:** `NSplitButton` emits `click` once when the main action is pressed. Before, the handler ran twice.
 - **Angular UI:** `nTooltip` describes its trigger for screen readers again, also on an `n-button`, and keeps the `aria-describedby` that the app sets.
 - **Angular UI:** The content of a closed `NAccordion` section can no longer receive focus, and sections taller than 400px are no longer cut off.
 - **Angular UI:** `NInput`, `NPassword`, and `NTextarea` no longer show “undefined” when they have no placeholder.
-- **Angular UI:** `NMeterGroup` shows the percentage of `max` that each part represents. Before, it showed the value followed by a percent sign.
 - **Angular UI:** `NChatMessage` shows `Date` timestamps as a time in the format of `LOCALE_ID` instead of an ISO string.
 - **Angular UI:** Dialogs, drawers, popovers, and popup menus open again after the browser history closed them, and emit their close event. A confirmation closed this way is rejected with the reason `dismiss`.
 - **Angular UI:** The default texts of `NPickList` and `NTree` follow `provideNeuralMessages()`.
+- **Angular UI:** The search fields of `NTree` and `NPickList` use their compact size, and the text of the `NTree` one no longer starts under its icon. The global input styles made them 44 pixels high.
+- **Angular UI:** Component titles keep their weight, and tables, status dots, menus, and other components keep their size, when the app uses a CSS reset such as Tailwind Preflight.
 - Added the MIT license file to the repository and to the UI, SSR, and Adapters packages.
 - Updated the UI, SSR, and Adapters release workflows to authenticate to npm with GitHub OIDC through Trusted Publishing.
 

@@ -299,8 +299,8 @@ export class NTemplate<T = any> {
               (change)="onRowsPerPageChange($event)"
               [attr.aria-label]="t.rowsPerPage"
             >
-              @for (opt of rowsPerPageOptions(); track opt) {
-                <option [value]="opt">{{ t.rowsPerPageOption(opt) }}</option>
+              @for (opt of rowsOptions(); track opt) {
+                <option [value]="opt" [selected]="opt === rows()">{{ t.rowsPerPageOption(opt) }}</option>
               }
             </select>
           </div>
@@ -351,6 +351,7 @@ export class NTemplate<T = any> {
 
       th,
       td {
+        box-sizing: content-box;
         padding: var(--n-space-4, 16px);
         border-bottom: 1px solid var(--n-table-border, var(--n-border-1, #1e1e38));
         color: var(--n-text-2, #8f8fbf);
@@ -439,6 +440,7 @@ export class NTemplate<T = any> {
         cursor: pointer;
         width: 15px;
         height: 15px;
+        margin: 3px 3px 3px 4px;
       }
 
       .n-table__header--sortable {
@@ -668,7 +670,7 @@ export class NTable<T extends object = any> implements ControlValueAccessor {
 
   // Sorting
   /** Enables sorting indicators on columns by default. */
-  readonly sortable = input(false);
+  readonly sortable = input(false, { transform: booleanAttribute });
   /** Key of the sorted column. */
   readonly sortField = model<string | null>(null);
   /** Direction of the sort. */
@@ -697,7 +699,7 @@ export class NTable<T extends object = any> implements ControlValueAccessor {
 
   // Paginator & Enhanced Features
   /** Splits the rows into pages. */
-  readonly paginator = input(false);
+  readonly paginator = input(false, { transform: booleanAttribute });
   /** Rows per page. */
   readonly rows = model<number>(10);
   /** Index of the first row on the current page. */
@@ -705,19 +707,19 @@ export class NTable<T extends object = any> implements ControlValueAccessor {
   /** Total number of rows when `data` holds only part of them. */
   readonly totalRecords = input<number | null>(null);
   /** Page sizes that the user can choose. */
-  readonly rowsPerPageOptions = input<number[]>([10, 25, 50]);
+  readonly rowsPerPageOptions = input<readonly number[]>([10, 25, 50]);
   /** Word for the records in the pagination text, such as "jobs". */
   readonly paginatorLabel = input(this.t.items);
   /** Shows a field that filters the rows by any column. */
-  readonly globalFilter = input(false);
+  readonly globalFilter = input(false, { transform: booleanAttribute });
   /** Text shown in the empty filter field. */
   readonly filterPlaceholder = input(this.t.searchRows);
   /** Keeps the header visible while the rows scroll. */
-  readonly stickyHeader = input(false);
+  readonly stickyHeader = input(false, { transform: booleanAttribute });
   /** CSS maximum height of the rows, after which they scroll. */
   readonly scrollHeight = input<string>('');
   /** Lets each row expand to show the `expansion` template. */
-  readonly expandable = input(false);
+  readonly expandable = input(false, { transform: booleanAttribute });
 
   /**
    * Renders only the rows in view. Needs `scrollHeight`, and every row is
@@ -790,6 +792,14 @@ export class NTable<T extends object = any> implements ControlValueAccessor {
 
   // Computed properties
   readonly totalCount = computed(() => this.totalRecords() ?? this.filteredData().length);
+  /** Page sizes to offer. Always includes the current one. */
+  protected readonly rowsOptions = computed(() => {
+    const options = this.rowsPerPageOptions();
+    return options.includes(this.rows())
+      ? options
+      : [...options, this.rows()].sort((a, b) => a - b);
+  });
+
   readonly pageCount = computed(() => Math.ceil(this.totalCount() / this.rows()));
   readonly currentPage = computed(() => Math.floor(this.first() / this.rows()) + 1);
 

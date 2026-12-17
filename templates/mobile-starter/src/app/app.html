@@ -1,0 +1,24 @@
+@let parentUrl = parent();
+
+<n-app-bar
+  [title]="title()"
+  [showBack]="!!parentUrl"
+  (back)="back(parentUrl ?? '/')"
+/>
+
+<main>
+  <router-outlet />
+</main>
+
+@if (!mobile.keyboardOpen()) {
+<n-bottom-nav>
+  @for (tab of tabs; track tab.path) {
+  <n-bottom-nav-item
+    [icon]="tab.icon"
+    [label]="tab.label"
+    [active]="tab === activeTab()"
+    (itemClick)="go(tab.path)"
+  />
+  }
+</n-bottom-nav>
+}

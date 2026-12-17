@@ -1,13 +1,14 @@
 # The API manifests
 
-The `ai/manifest.json` of `packages/ui`, `packages/flow`, `packages/charts` and
-`packages/mobile` describes the public API of each package. They are generated:
-do not edit them by hand.
+The `ai/manifest.json` of `packages/ui`, `packages/flow`, `packages/charts`,
+`packages/editor` and `packages/mobile` describes the public API of each package.
+They are generated: do not edit them by hand.
 
 ```bash
 pnpm ui:manifest
 pnpm flow:manifest
 pnpm charts:manifest
+pnpm editor:manifest
 pnpm mobile:manifest
 ```
 
@@ -42,7 +43,8 @@ export class NSplitButton {
 }
 ```
 
-- Every component, directive, input and output needs a description.
+- Every component, directive, input, output, service and exported function needs
+  a description.
 - A public method appears in the manifest only if it has JSDoc. Leave it out
   when the method exists for the component's own template.
 - `@experimental` marks an API that can change in a minor release.
@@ -54,8 +56,9 @@ export class NSplitButton {
 CI runs these:
 
 - `@neural/angular-ui:lint`, `@neural/angular-mobile:lint`,
-  `@neural/angular-flow:test` and `@neural/angular-charts:test` fail when a
-  description is missing or the manifest is out of date.
+  `@neural/angular-flow:test`, `@neural/angular-charts:test` and
+  `@neural/angular-editor:test` fail when a description is missing or the
+  manifest is out of date.
 - `site:lint` fails when an example in the component catalog uses a component,
   input, output or value that does not exist, or does not import what it uses.
 

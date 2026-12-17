@@ -40,6 +40,37 @@ Granular CSS entry points are available when you need manual layering:
 @import '@neuralangular/angular-ui/styles/utilities';
 ```
 
+### Tailwind CSS v4
+
+The package does not need Tailwind. To use both, install Tailwind as its Angular guide describes:
+
+```bash
+pnpm add -D tailwindcss @tailwindcss/postcss postcss
+```
+
+Create `.postcssrc.json` in the root of the project:
+
+```json
+{ "plugins": { "@tailwindcss/postcss": {} } }
+```
+
+Then import `styles/tailwind` instead of `styles` in your global `.css` file. Tailwind v4 does not support Sass or Less files.
+
+```css
+@import 'tailwindcss';
+@import '@neuralangular/angular-ui/styles/tailwind';
+```
+
+The entry point includes the full stylesheet and does three things:
+
+- It puts the Neural global styles above Preflight and below the utilities, so `p-2` on an input works without `!`.
+- It offers the tokens as utilities, such as `bg-n-surface-1`, `text-n-text-2`, `border-n-border`, `rounded-n-lg`, `shadow-n-2`, and `ease-n-standard`. They follow the theme and your own token values.
+- It makes `dark:` follow `data-n-theme` instead of the system preference. Set `data-n-theme="dark"` on `html` if the page renders before `provideNeuralTheme()` runs, for example with SSR.
+
+If you use `styles/fonts`, import it first.
+
+Component styles have no cascade layer. To change a property that a component already sets on its own tag, use its inputs or the important modifier, such as `hidden!`.
+
 ## Providers
 
 Register the providers your app uses:

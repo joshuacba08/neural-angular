@@ -1,8 +1,9 @@
 import {
+  booleanAttribute,
   Directive,
   ElementRef,
-  HostListener,
   forwardRef,
+  HostListener,
   inject,
   input,
   output,
@@ -88,7 +89,7 @@ export class NKeyFilterDirective implements Validator {
   /**
    * Allows all keystrokes and enforces the rule solely via Angular Validators.
    */
-  readonly validateOnly = input(false);
+  readonly validateOnly = input(false, { transform: booleanAttribute });
   /** Emits rejected character or rejected pasted string. */
   readonly blockedKey = output<string>();
 

@@ -118,6 +118,7 @@ import type { NMetricCardVariant } from './metric-card.types.js';
         color: var(--n-text-1);
         font-family: var(--n-font-display);
         font-size: var(--n-font-size-18);
+        font-weight: var(--n-font-weight-bold);
         line-height: 1.25;
       }
 

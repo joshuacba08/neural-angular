@@ -1,20 +1,15 @@
 import { expect, type Page, test } from '@playwright/test';
 import { extname, join } from 'node:path';
+import {
+  addAndroidBridge,
+  back,
+  callsTo,
+  emit,
+  PLUGINS,
+} from './android-bridge';
 
 const origin = 'http://mobile-consumer.test';
 const browserFiles = join(__dirname, 'dist/browser');
-const PLUGINS = ['App', 'Haptics', 'Keyboard', 'SystemBars'];
-
-interface NativeCall {
-  plugin: string;
-  method: string;
-  options: Record<string, unknown>;
-}
-
-interface NativeWindow {
-  nativeCalls: NativeCall[];
-  emitNative(event: string, data?: unknown): void;
-}
 
 let problems: string[];
 
@@ -159,72 +154,13 @@ test.describe('on Android with an old WebView', () => {
   });
 });
 
-/** Adds the same globals that Capacitor adds to the WebView on Android. */
+/** Opens the app with the bridge, and waits for the page that Angular renders. */
 async function openOnAndroid(
   page: Page,
   { path = '/', plugins = PLUGINS } = {},
 ): Promise<void> {
-  await page.addInitScript((names: string[]) => {
-    const calls: NativeCall[] = [];
-    const listeners = new Map<string, (data: unknown) => void>();
-    const method = (name: string, rtype: string) => ({ name, rtype });
-    Object.assign(globalThis, {
-      nativeCalls: calls,
-      emitNative: (event: string, data: unknown) =>
-        listeners.get(event)?.(data),
-      androidBridge: {},
-      Capacitor: {
-        PluginHeaders: names.map((name) => ({
-          name,
-          methods: [
-            method('addListener', 'callback'),
-            method('removeListener', 'callback'),
-            method('impact', 'promise'),
-            method('minimizeApp', 'promise'),
-            method('notification', 'promise'),
-            method('setStyle', 'promise'),
-          ],
-        })),
-        nativePromise: async (
-          plugin: string,
-          name: string,
-          options: Record<string, unknown>,
-        ) => {
-          calls.push({ plugin, method: name, options });
-        },
-        nativeCallback: async (
-          _plugin: string,
-          _name: string,
-          options: { eventName: string },
-          callback: (data: unknown) => void,
-        ) => {
-          listeners.set(options.eventName, callback);
-          return options.eventName;
-        },
-      },
-    });
-  }, plugins);
+  await addAndroidBridge(page, plugins);
   await page.goto(origin + path);
   // Angular replaces the page that was rendered on the server.
   await expect(page.getByLabel('Platform')).toHaveText('android');
-}
-
-async function emit(page: Page, event: string, data?: unknown): Promise<void> {
-  await page.evaluate(
-    ([name, value]) =>
-      (globalThis as unknown as NativeWindow).emitNative(name as string, value),
-    [event, data],
-  );
-}
-
-const back = (page: Page, canGoBack = true) =>
-  emit(page, 'backButton', { canGoBack });
-
-async function callsTo(page: Page, name: string): Promise<unknown[]> {
-  const calls = await page.evaluate(
-    () => (globalThis as unknown as NativeWindow).nativeCalls,
-  );
-  return calls
-    .filter((call) => `${call.plugin}.${call.method}` === name)
-    .map((call) => call.options);
 }

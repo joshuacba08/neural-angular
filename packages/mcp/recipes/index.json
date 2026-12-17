@@ -24,6 +24,18 @@
     ]
   },
   {
+    "id": "sign-in-form",
+    "title": "Sign in form",
+    "description": "Login with email and password as a reactive form, with validation, a pending state and server errors.",
+    "domains": ["ui"],
+    "file": "sign-in-form.ts",
+    "setup": [
+      "Global stylesheet: @import '@neuralangular/angular-ui/styles';",
+      "App config providers: provideNeuralTheme() and provideNeuralIcons().",
+      "Server: a POST /api/sign-in route that checks the credentials, limits the attempts and sets an HttpOnly session cookie."
+    ]
+  },
+  {
     "id": "data-table",
     "title": "Data table with custom cells",
     "description": "Typed table with sorting, text filter, pages, selection of several rows and a status badge in a cell.",
@@ -44,6 +56,19 @@
       "Global stylesheet: @import '@neuralangular/angular-flow/styles';",
       "When @neuralangular/angular-ui is also installed, import its styles first so that the canvas uses its theme.",
       "Check generated graphs with validate_flow."
+    ]
+  },
+  {
+    "id": "document-editor",
+    "title": "Markdown document editor",
+    "description": "Rich text editor with Markdown content, AI writing actions, image upload and a save button.",
+    "domains": ["editor"],
+    "file": "document-editor.ts",
+    "setup": [
+      "Install the Tiptap packages that @neuralangular/angular-editor needs. get_project_context lists them.",
+      "Global stylesheet: @import '@neuralangular/angular-editor/styles';",
+      "Server: a POST /api/ai/editor route that calls the model and streams plain text or Server-Sent Events. Keep the model key on the server.",
+      "Server: a POST /api/images route that checks and stores the file, and returns { url }."
     ]
   },
   {

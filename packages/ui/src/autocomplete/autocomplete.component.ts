@@ -267,7 +267,7 @@ export class NAutoComplete implements ControlValueAccessor {
   /** Input placeholder text. */
   readonly placeholder = input<string>('');
   /** Filtered array of strings or objects. */
-  readonly suggestions = input<any[]>([]);
+  readonly suggestions = input<readonly any[]>([]);
   /** Object property name used for label extraction. */
   readonly field = input<string | undefined>(undefined);
   /** Prevents interaction. */

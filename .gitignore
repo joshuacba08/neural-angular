@@ -69,3 +69,18 @@ playwright-report
 *.log
 *.tgz
 *.tsbuildinfo
+
+# Nx skills and commands for AI agents. Create them with: npx nx configure-ai-agents
+/.agents/skills/
+/.cursor/skills/
+/.cursor/agents/ci-monitor-subagent.md
+/.cursor/commands/monitor-ci.md
+/.gemini/skills/
+/.gemini/commands/monitor-ci.toml
+/.github/skills/
+/.github/agents/ci-monitor-subagent.agent.md
+/.github/prompts/monitor-ci.prompt.md
+/.opencode/skills/
+/.opencode/agents/ci-monitor-subagent.md
+/.opencode/commands/monitor-ci.md
+/apps/site/public/_block-preview/

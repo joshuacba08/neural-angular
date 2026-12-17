@@ -1,6 +1,6 @@
 # Component Inventory
 
-This inventory tracks the public UI surface for `@neuralangular/angular-ui@0.1.2`.
+This inventory tracks the public UI surface of `@neuralangular/angular-ui` on the `develop` branch.
 
 The package currently exposes a single TypeScript entry point:
 
@@ -8,7 +8,7 @@ The package currently exposes a single TypeScript entry point:
 import { NButton, NCard, provideNeuralTheme } from '@neuralangular/angular-ui';
 ```
 
-Per-component package subpath imports are not part of the published export map in `0.1.2`.
+Per-component package subpath imports are not part of the export map.
 
 ## Status Labels
 
@@ -53,44 +53,51 @@ Per-component package subpath imports are not part of the published export map i
 
 ## Forms
 
-| Component         | Public symbols                                                                                      | Status          | Notes                                                                                                                           |
-| ----------------- | --------------------------------------------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Text input        | `NInput`                                                                                            | Shipped         | Label, hint, error, sizes, variants, disabled, readonly, and required states.                                                   |
-| Textarea          | `NTextarea`                                                                                         | Shipped         | Multi-line field with resize control.                                                                                           |
-| Password          | `NPassword`                                                                                         | Shipped         | Password field with strength metadata support.                                                                                  |
-| Number input      | `NInputNumber`                                                                                      | Shipped         | Numeric field with min/max/step-style behavior.                                                                                 |
-| OTP input         | `NInputOtp`                                                                                         | MVP             | One-time-code input surface.                                                                                                    |
-| Select            | `NSelect`                                                                                           | Shipped         | CDK-style select pattern with placeholder and option support.                                                                   |
-| Autocomplete      | `NAutoComplete`                                                                                     | MVP             | Suggestion-driven text input.                                                                                                   |
-| Multi-select      | `NMultiSelect`                                                                                      | MVP             | Multi-value selection surface.                                                                                                  |
-| Listbox           | `NListbox`                                                                                          | MVP             | Option list primitive.                                                                                                          |
-| Date picker       | `NDatePicker`                                                                                       | MVP             | Basic date selection surface.                                                                                                   |
-| Color picker      | `NColorPicker`                                                                                      | MVP             | Color input primitive.                                                                                                          |
-| Knob              | `NKnob`                                                                                             | MVP             | Circular numeric input.                                                                                                         |
-| Slider            | `NSlider`                                                                                           | MVP             | Range input primitive.                                                                                                          |
-| Switch            | `NSwitch`                                                                                           | MVP             | Binary control.                                                                                                                 |
-| Rating            | `NRating`                                                                                           | Shipped         | Star-style rating input.                                                                                                        |
-| Input composition | `NInputGroup`, `NInputGroupAddon`, `NIconField`, `NInputIcon`, `NFloatLabel`, `NInputMaskDirective` | Internal helper | Field composition helpers exported from the root entry.                                                                         |
-| Checkbox          | `NCheckbox`                                                                                         | Shipped         | Native binary checkbox with Reactive Forms support.                                                                             |
-| Radio group       | `NRadioGroup`, `NRadioOption`, `NRadioValue`                                                         | Shipped         | Native single selection with typed options and Reactive Forms support.                                                          |
+| Component         | Public symbols                                                                                      | Status          | Notes                                                                         |
+| ----------------- | --------------------------------------------------------------------------------------------------- | --------------- | ----------------------------------------------------------------------------- |
+| Text input        | `NInput`                                                                                            | Shipped         | Label, hint, error, sizes, variants, disabled, readonly, and required states. |
+| Textarea          | `NTextarea`                                                                                         | Shipped         | Multi-line field with resize control.                                         |
+| Password          | `NPassword`                                                                                         | Shipped         | Password field with strength metadata support.                                |
+| Number input      | `NInputNumber`                                                                                      | Shipped         | Numeric field with min/max/step-style behavior.                               |
+| OTP input         | `NInputOtp`                                                                                         | MVP             | One-time-code input surface.                                                  |
+| Select            | `NSelect`                                                                                           | Shipped         | Single selection with search, groups, and a clear button.                     |
+| Autocomplete      | `NAutoComplete`                                                                                     | MVP             | Suggestion-driven text input.                                                 |
+| Multi-select      | `NMultiSelect`                                                                                      | Shipped         | Multiple selection with search, groups, and a clear button.                   |
+| Listbox           | `NListbox`                                                                                          | MVP             | Option list primitive.                                                        |
+| Date picker       | `NDatePicker`                                                                                       | Shipped         | Inline or popup calendar for dates and ranges, with limits and disabled days. |
+| Color picker      | `NColorPicker`                                                                                      | MVP             | Color input primitive.                                                        |
+| Knob              | `NKnob`                                                                                             | MVP             | Circular numeric input.                                                       |
+| Slider            | `NSlider`                                                                                           | MVP             | Range input primitive.                                                        |
+| Switch            | `NSwitch`                                                                                           | MVP             | Binary control.                                                               |
+| Rating            | `NRating`                                                                                           | Shipped         | Star-style rating input.                                                      |
+| Input composition | `NInputGroup`, `NInputGroupAddon`, `NIconField`, `NInputIcon`, `NFloatLabel`, `NInputMaskDirective` | Internal helper | Field composition helpers exported from the root entry.                       |
+| Checkbox          | `NCheckbox`                                                                                         | Shipped         | Native binary checkbox with Reactive Forms support.                           |
+| Radio group       | `NRadioGroup`, `NRadioOption`, `NRadioValue`                                                        | Shipped         | Native single selection with typed options and Reactive Forms support.        |
+| Cascade select    | `NCascadeSelect`                                                                                    | Shipped         | Selection through nested levels.                                              |
+| Tree select       | `NTreeSelect`                                                                                       | Shipped         | Selection of tree nodes in a popup.                                           |
+| Tags input        | `NInputTags`                                                                                        | Shipped         | List of free text values.                                                     |
+| Inplace           | `NInplace`                                                                                          | Shipped         | Text that becomes an editor.                                                  |
+| Labels            | `NLabel`, `NIftaLabel`, `NFluid`, `NKeyFilterDirective`                                             | Internal helper | Field composition helpers.                                                    |
 
 ## Layout And Navigation
 
-| Component         | Public symbols                                | Status      | Notes                                                                         |
-| ----------------- | --------------------------------------------- | ----------- | ----------------------------------------------------------------------------- |
-| Shell             | `NShell`                                      | Shipped     | App frame primitive with sidebar/content layout support.                      |
-| Sidebar           | `NSidebar`, `NSidebarSection`, `NSidebarItem` | Shipped     | Brand, sections, items, and footer-style composition without router coupling. |
-| Toolbar           | `NToolbar`                                    | Shipped     | Top-level projected actions and title layout.                                 |
-| Tabs              | `NTabs`, `NTabItem`                           | Shipped     | Local-state tabs with badge and active-state support.                         |
-| Page header       | `NPageHeader`                                 | Shipped     | Eyebrow, title, description, icon, and actions.                               |
-| Command bar       | `NCommandBar`                                 | Shipped     | Horizontal quick action and filter strip.                                     |
-| Breadcrumb        | `NBreadcrumb`                                 | Shipped     | Path and hierarchy navigation helper.                                         |
-| Split view        | `NSplitView`                                  | MVP         | Horizontal and multi-pane layout primitive.                                   |
-| Accordion         | `NAccordion`, `NAccordionTab`                 | MVP         | Collapsible content sections.                                                 |
-| Stepper           | `NStepper`, `NStep`                           | MVP         | Sequential workflow display.                                                  |
-| App bar           | `NAppBar`                                     | MVP         | Top bar of a mobile screen.                                                   |
-| Bottom navigation | `NBottomNav`, `NBottomNavItem`                | MVP         | Main navigation of a mobile app.                                              |
-| Inspector panel   | none                                          | Not shipped | Candidate for creative-tool layouts.                                          |
+| Component         | Public symbols                                                              | Status      | Notes                                                                         |
+| ----------------- | --------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------- |
+| Shell             | `NShell`                                                                    | Shipped     | App frame primitive with sidebar/content layout support.                      |
+| Sidebar           | `NSidebar`, `NSidebarSection`, `NSidebarItem`                               | Shipped     | Brand, sections, items, and footer-style composition without router coupling. |
+| Toolbar           | `NToolbar`                                                                  | Shipped     | Top-level projected actions and title layout.                                 |
+| Tabs              | `NTabs`, `NTabItem`                                                         | Shipped     | Local-state tabs with badge and active-state support.                         |
+| Menus             | `NMenu`, `NContextMenu`, `NTieredMenu`, `NMenubar`, `NMegaMenu`, `NDock`    | Shipped     | Menus with links, badges, shortcuts, and keyboard support.                    |
+| Containers        | `NPanel`, `NFieldset`, `NDivider`, `NScrollArea`, `NSplitter`, `NScrollTop` | Shipped     | Layout containers and separators.                                             |
+| Page header       | `NPageHeader`                                                               | Shipped     | Eyebrow, title, description, icon, and actions.                               |
+| Command bar       | `NCommandBar`                                                               | Shipped     | Horizontal quick action and filter strip.                                     |
+| Breadcrumb        | `NBreadcrumb`                                                               | Shipped     | Path and hierarchy navigation helper.                                         |
+| Split view        | `NSplitView`                                                                | MVP         | Horizontal and multi-pane layout primitive.                                   |
+| Accordion         | `NAccordion`, `NAccordionTab`                                               | MVP         | Collapsible content sections.                                                 |
+| Stepper           | `NStepper`, `NStep`                                                         | MVP         | Sequential workflow display.                                                  |
+| App bar           | `NAppBar`                                                                   | MVP         | Top bar of a mobile screen.                                                   |
+| Bottom navigation | `NBottomNav`, `NBottomNavItem`                                              | MVP         | Main navigation of a mobile app.                                              |
+| Inspector panel   | none                                                                        | Not shipped | Candidate for creative-tool layouts.                                          |
 
 ## Feedback And Overlays
 
@@ -106,23 +113,31 @@ Per-component package subpath imports are not part of the published export map i
 | Bottom sheet    | `NBottomSheetService`, `NBottomSheet`, `NBottomSheetRef`         | MVP     | Sheet for phone screens that people can drag.     |
 | Tooltip         | `NTooltipDirective`, `NTooltipComponent`                         | Shipped | Positioned text tooltip for hover/focus.          |
 | Popover         | `NPopoverDirective`, `NPopoverComponent`                         | Shipped | Positioned string/template popover.               |
+| Confirmation    | `NConfirmDialog`, `NConfirmPopup`, `NConfirmationService`        | Shipped | Confirmation in a dialog or next to its trigger.  |
+| Message         | `NMessage`, `NMessageService`                                    | Shipped | Inline messages.                                  |
+| Block UI        | `NBlockUI`                                                       | Shipped | Blocks a region while it loads.                   |
+| Meter group     | `NMeterGroup`                                                    | Shipped | Parts of a total.                                 |
 | Command palette | `NCommandPalette`, `NCommandPaletteGroup`, `NCommandPaletteItem` | Shipped | Searchable command surface.                       |
 
 ## Data Display
 
-| Component          | Public symbols                        | Status      | Notes                                                                                   |
-| ------------------ | ------------------------------------- | ----------- | --------------------------------------------------------------------------------------- |
-| Stat card          | `NStatCard`                           | Shipped     | KPI values and trend indicators.                                                        |
-| Metric card        | `NMetricCard`                         | Shipped     | Dashboard metric pattern with optional progress.                                        |
-| Data card          | `NDataCard`                           | Shipped     | Entity metadata card with label/value rows.                                             |
-| Table              | `NTable`                              | MVP         | Semantic table with basic sorting, selection, and paging stories; not a full data grid. |
-| Data view          | `NDataView`, `NGridItem`, `NListItem` | MVP         | Grid/list display surface.                                                              |
-| Timeline           | `NTimeline`, `NTimelineItem`          | Shipped     | Activity feed and process history pattern.                                              |
-| Tree               | `NTree`, `NTreeNodeComponent`         | MVP         | Hierarchical data display.                                                              |
-| Organization chart | `NOrgChart`, `NOrgChartNodeComponent` | MVP         | Hierarchical people/team display.                                                       |
-| Pick list          | `NPickList`                           | MVP         | Dual-list selection workflow.                                                           |
-| Job card           | `NJobCard`                            | MVP         | Job/process summary card.                                                               |
-| Calendar           | none                                  | Not shipped | Earlier design references mention this as a future data component.                      |
+| Component          | Public symbols                        | Status      | Notes                                                                                                                          |
+| ------------------ | ------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Stat card          | `NStatCard`                           | Shipped     | KPI values and trend indicators.                                                                                               |
+| Metric card        | `NMetricCard`                         | Shipped     | Dashboard metric pattern with optional progress.                                                                               |
+| Data card          | `NDataCard`                           | Shipped     | Entity metadata card with label/value rows.                                                                                    |
+| Table              | `NTable`                              | MVP         | Sorting, selection, paging, filtering, expandable rows, and virtual scrolling. No column resizing, pinning, or inline editing. |
+| Data view          | `NDataView`, `NGridItem`, `NListItem` | MVP         | Grid/list display surface.                                                                                                     |
+| Timeline           | `NTimeline`, `NTimelineItem`          | Shipped     | Activity feed and process history pattern.                                                                                     |
+| Tree               | `NTree`, `NTreeNodeComponent`         | MVP         | Hierarchical data display.                                                                                                     |
+| Organization chart | `NOrgChart`, `NOrgChartNodeComponent` | MVP         | Hierarchical people/team display.                                                                                              |
+| Pick list          | `NPickList`                           | MVP         | Dual-list selection workflow.                                                                                                  |
+| Order list         | `NOrderList`                          | Shipped     | List that people can reorder.                                                                                                  |
+| Paginator          | `NPaginator`                          | Shipped     | Page navigation for any list.                                                                                                  |
+| Tree table         | `NTreeTable`                          | Shipped     | Table with nested rows.                                                                                                        |
+| Virtual scroller   | `NVirtualScroller`                    | Shipped     | Long lists with a fixed row height.                                                                                            |
+| Job card           | `NJobCard`                            | MVP         | Job/process summary card.                                                                                                      |
+| Calendar           | none                                  | Not shipped | Earlier design references mention this as a future data component.                                                             |
 
 ## Charts
 
@@ -136,14 +151,16 @@ Per-component package subpath imports are not part of the published export map i
 
 ## Media And Upload
 
-| Component          | Public symbols                                                                                        | Status          | Notes                                                             |
-| ------------------ | ----------------------------------------------------------------------------------------------------- | --------------- | ----------------------------------------------------------------- |
-| Dropzone           | `NDropzone`                                                                                           | Shipped         | Native file input and drag/drop selection without upload backend. |
-| File card          | `NFileCard`                                                                                           | Shipped         | File metadata, status, progress, and emitted actions.             |
-| Media preview      | `NMediaPreview`                                                                                       | Shipped         | URL-based image/video/audio/file preview fallback.                |
-| Image compare      | `NImageCompare`                                                                                       | Shipped         | Native range-based before/after comparison.                       |
-| Media helpers      | `formatFileSize`, `getFileExtension`, `getMediaKindFromMime`, `getMediaKindFromFile`, `matchesAccept` | Internal helper | Shared media utility functions.                                   |
-| Carousel / gallery | none                                                                                                  | Not shipped     | Future candidate.                                                 |
+| Component     | Public symbols                                                                                        | Status          | Notes                                                                  |
+| ------------- | ----------------------------------------------------------------------------------------------------- | --------------- | ---------------------------------------------------------------------- |
+| Dropzone      | `NDropzone`                                                                                           | Shipped         | Native file input and drag/drop selection without upload backend.      |
+| File card     | `NFileCard`                                                                                           | Shipped         | File metadata, status, progress, and emitted actions.                  |
+| Media preview | `NMediaPreview`                                                                                       | Shipped         | URL-based image/video/audio/file preview fallback.                     |
+| Image compare | `NImageCompare`                                                                                       | Shipped         | Native range-based before/after comparison.                            |
+| Media helpers | `formatFileSize`, `getFileExtension`, `getMediaKindFromMime`, `getMediaKindFromFile`, `matchesAccept` | Internal helper | Shared media utility functions.                                        |
+| Carousel      | `NCarousel`, `NCarouselItemTemplate`                                                                  | Shipped         | Slides with autoplay, swipe, and a number of slides per window width.  |
+| Gallery       | `NGallery`                                                                                            | Shipped         | Image gallery with thumbnails and a lightbox.                          |
+| File upload   | `NFileUpload`                                                                                         | Shipped         | File selection with validation and a queue. The app uploads the files. |
 
 ## AI UI
 
@@ -154,6 +171,7 @@ Per-component package subpath imports are not part of the published export map i
 | Streaming text | `NStreamingText`                            | Shipped     | Consumer-driven streaming surface with cursor styling.      |
 | Voice orb      | `NVoiceOrb`                                 | Shipped     | CSS-driven orb states without microphone or audio APIs.     |
 | AI pipeline    | `NAIPipeline`, `NAIPipelineStep`            | Shipped     | Vertical/horizontal pipeline with status and progress.      |
+| Terminal       | `NTerminal`, `NTerminalService`             | Shipped     | Command screen. The app runs the commands.                  |
 | AI types       | `NAIMessage`, `NAIMessageRole`, `NAIStatus` | Shipped     | Shared message/status contracts.                            |
 | Waveform       | none                                        | Not shipped | Audio stream and Canvas concerns remain out of scope.       |
 | Neural canvas  | none                                        | Not shipped | Browser-only Canvas visualization remains out of scope.     |

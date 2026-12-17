@@ -1,4 +1,4 @@
-import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import { ArgTypes, Canvas, Meta } from '@storybook/addon-docs/blocks';
 import * as TieredMenuStories from './tiered-menu.stories';
 
 <Meta of={TieredMenuStories} />
@@ -17,3 +17,7 @@ import * as TieredMenuStories from './tiered-menu.stories';
 - It shows any number of submenu levels.
 - `opened` and `closed` are emitted when the popup opens and closes.
 - Without `popup`, a click outside or moving the focus away closes the open submenu.
+
+### API
+
+<ArgTypes of={TieredMenuStories} sort="requiredFirst" />

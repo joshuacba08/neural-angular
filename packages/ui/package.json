@@ -53,7 +53,8 @@
     "./styles/compat": "./src/styles/neural-compat.css",
     "./styles/motion": "./src/styles/neural-motion.css",
     "./styles/overlay": "./src/styles/neural-overlay.css",
-    "./styles/utilities": "./src/styles/neural-utilities.css"
+    "./styles/utilities": "./src/styles/neural-utilities.css",
+    "./styles/tailwind": "./src/styles/neural-tailwind.css"
   },
   "peerDependencies": {
     "@angular/cdk": "^22.0.0",

@@ -1,0 +1,908 @@
+{
+  "schemaVersion": 1,
+  "package": "@neuralangular/angular-editor",
+  "declarations": [
+    {
+      "name": "NEditor",
+      "kind": "component",
+      "selector": "n-editor",
+      "description": "Batteries-included drop-in Neural Editor (`<n-editor>`) uniting Typora's distraction-free Markdown flow with Notion's slash/bubble/drag block modularity. For full layout customization, compose `<n-editor-root>` and its parts directly.",
+      "source": "src/components/editor.component.ts",
+      "inputs": [
+        {
+          "name": "markdown",
+          "type": "string",
+          "default": "''",
+          "twoWay": true,
+          "description": "Content of the document, as Markdown."
+        },
+        {
+          "name": "mode",
+          "type": "NEditorMode",
+          "values": [
+            "notion",
+            "typora",
+            "classic"
+          ],
+          "default": "'typora'",
+          "twoWay": true,
+          "description": "Layout and interaction preset."
+        },
+        {
+          "name": "sourceMode",
+          "type": "boolean",
+          "default": "false",
+          "twoWay": true,
+          "description": "Shows the Markdown source instead of the formatted document."
+        },
+        {
+          "name": "focusMode",
+          "type": "boolean",
+          "default": "false",
+          "twoWay": true,
+          "description": "Dims every block except the active one."
+        },
+        {
+          "name": "showOutline",
+          "type": "boolean",
+          "default": "true",
+          "twoWay": true,
+          "description": "Shows the table of contents."
+        },
+        {
+          "name": "comments",
+          "type": "NEditorCommentThread[]",
+          "default": "[]",
+          "twoWay": true,
+          "description": "Comment threads of the document."
+        },
+        {
+          "name": "showComments",
+          "type": "boolean",
+          "default": "false",
+          "twoWay": true,
+          "description": "Shows the comments sidebar."
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "default": "'Type \"/ai\" for AI, \"/\" for blocks, \"@\" to mention…'",
+          "description": "Text of an empty paragraph."
+        },
+        {
+          "name": "readOnly",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Prevents editing."
+        },
+        {
+          "name": "showToolbar",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Shows the formatting toolbar. The `classic` mode always shows it."
+        },
+        {
+          "name": "showPresenceBar",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Shows the bar with collaborators, comments and export actions."
+        },
+        {
+          "name": "showStatusBar",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Shows the word count, the reading time and the view switches."
+        },
+        {
+          "name": "showBlockHandle",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Shows the handle to add, drag and change blocks."
+        },
+        {
+          "name": "mentions",
+          "type": "readonly NEditorMentionItem[]",
+          "default": "DEFAULT_NEURAL_MENTIONS",
+          "description": "People or things offered after `@`."
+        },
+        {
+          "name": "uploadImage",
+          "type": "NEditorImageUploadHandler | undefined",
+          "default": "undefined",
+          "description": "Uploads a pasted or dropped image and returns its URL. By default the image is embedded in the document."
+        },
+        {
+          "name": "aiProvider",
+          "type": "NEditorAiProvider | undefined",
+          "default": "undefined",
+          "description": "Connects the AI actions to a model. Without it they return sample text."
+        },
+        {
+          "name": "collabAdapter",
+          "type": "NEditorCollabAdapter | undefined",
+          "default": "undefined",
+          "description": "Synchronizes the document with other people."
+        },
+        {
+          "name": "extensions",
+          "type": "readonly AnyExtension[]",
+          "default": "[]",
+          "description": "More Tiptap extensions."
+        },
+        {
+          "name": "slashCommands",
+          "type": "readonly NEditorSlashCommand[]",
+          "default": "[]",
+          "description": "More commands for the `/` menu."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "jsonChange",
+          "type": "JSONContent",
+          "description": "Emits the document as ProseMirror JSON when it changes."
+        },
+        {
+          "name": "htmlChange",
+          "type": "string",
+          "description": "Emits the document as HTML when it changes."
+        },
+        {
+          "name": "editorReady",
+          "type": "Editor",
+          "description": "Emits the Tiptap editor once it exists in the browser."
+        }
+      ]
+    },
+    {
+      "name": "NEditorAiPanel",
+      "kind": "component",
+      "selector": "n-editor-ai-panel",
+      "description": "Floating AI-native command & streaming preview panel triggered via `/ai` or the Bubble Menu's `✦ Ask AI`. Works with any `NEditorAiProvider` (`AsyncIterable<string>`), including Gemini, OpenAI, or custom SSE routes.",
+      "source": "src/components/editor-ai-panel.component.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NEditorBlockHandle",
+      "kind": "component",
+      "selector": "n-editor-block-handle",
+      "description": "Notion-style left block handle (`+` and `⋮⋮`) that follows the hovered top-level block. Supports drag-and-drop block reordering, 1-click `+` Slash insert below, and an accessible block actions popover (Move Up, Move Down, Duplicate, Delete).",
+      "source": "src/components/editor-block-handle.component.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NEditorBubbleMenu",
+      "kind": "component",
+      "selector": "n-editor-bubble-menu",
+      "description": "Notion-style floating contextual formatting bar shown when the user selects text.",
+      "source": "src/components/editor-bubble-menu.component.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NEditorCommentsPanel",
+      "kind": "component",
+      "selector": "n-editor-comments-panel",
+      "description": "Collapsible right-hand inline Comments & Threads sidebar (`<n-editor-comments-panel>`). Supports adding comments on selected passages, threaded replies, resolving/reopening, and clicking any thread to jump to the annotated quote.",
+      "source": "src/components/editor-comments-panel.component.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NEditorContent",
+      "kind": "component",
+      "selector": "n-editor-content",
+      "description": "Editable document surface for `<n-editor-root>`. Renders static HTML during SSR, hydrates Tiptap (ProseMirror) in the browser, and swaps instantaneously to a monospace Markdown Source editor in `sourceMode`.",
+      "source": "src/components/editor-content.component.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NEditorMentionMenu",
+      "kind": "component",
+      "selector": "n-editor-mention-menu",
+      "description": "Interactive `@mention` autocomplete popover triggered by typing `@` in a paragraph.",
+      "source": "src/components/editor-mention-menu.component.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NEditorOutline",
+      "kind": "component",
+      "selector": "n-editor-outline",
+      "description": "Typora-style collapsible Table of Contents sidebar reacting live to document headings.",
+      "source": "src/components/editor-outline.component.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NEditorPresenceBar",
+      "kind": "component",
+      "selector": "n-editor-presence-bar",
+      "description": "Compact collaboration, presence, comments, and export bar (`<n-editor-presence-bar>`). Displays live connected peers from `NEditorCollabAdapter` (BroadcastChannel or Yjs), open inline comment count, and 1-click `.md` / `.html` / PDF export actions.",
+      "source": "src/components/editor-presence-bar.component.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NEditorRoot",
+      "kind": "component",
+      "selector": "n-editor-root",
+      "description": "Stateful Signal root for composing Neural Editor parts (`<n-editor-toolbar>`, `<n-editor-outline>`, `<n-editor-content>`, `<n-editor-block-handle>`, `<n-editor-bubble-menu>`, `<n-editor-slash-menu>`, `<n-editor-mention-menu>`, and `<n-editor-status-bar>`). Powered by Tiptap v3 (ProseMirror), SSR-safe via `afterNextRender`, and styled via `--n-*` tokens.",
+      "source": "src/components/editor-root.component.ts",
+      "inputs": [
+        {
+          "name": "markdown",
+          "type": "string",
+          "default": "''",
+          "twoWay": true,
+          "description": "Two-way bound Markdown source (Typora-first single source of truth)."
+        },
+        {
+          "name": "mode",
+          "type": "NEditorMode",
+          "values": [
+            "notion",
+            "typora",
+            "classic"
+          ],
+          "default": "this.globalConfig.mode",
+          "twoWay": true,
+          "description": "Visual & interaction preset (`'notion'`, `'typora'`, or `'classic'`)."
+        },
+        {
+          "name": "sourceMode",
+          "type": "boolean",
+          "default": "false",
+          "twoWay": true,
+          "description": "Toggles between live WYSIWYG and raw Markdown source editing."
+        },
+        {
+          "name": "focusMode",
+          "type": "boolean",
+          "default": "this.globalConfig.focusMode",
+          "twoWay": true,
+          "description": "Typora-style Focus Mode: softens inactive blocks around the active paragraph."
+        },
+        {
+          "name": "showOutline",
+          "type": "boolean",
+          "default": "this.globalConfig.showOutline",
+          "twoWay": true,
+          "description": "Controls visibility of the collapsible Typora Outline panel."
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "default": "this.globalConfig.placeholder",
+          "description": "Placeholder shown when the active block is empty."
+        },
+        {
+          "name": "readOnly",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Disables editing when true."
+        },
+        {
+          "name": "showBlockHandle",
+          "type": "boolean",
+          "default": "this.globalConfig.showBlockHandle",
+          "description": "Enables Notion-style left block drag/action handles (`+ ⋮⋮`)."
+        },
+        {
+          "name": "mentions",
+          "type": "readonly NEditorMentionItem[]",
+          "default": "this.globalConfig.mentions",
+          "description": "Mentionable directory for `@` inline autocomplete."
+        },
+        {
+          "name": "uploadImage",
+          "type": "NEditorImageUploadHandler | undefined",
+          "default": "this.globalConfig.uploadImage",
+          "description": "Optional custom async upload hook for pasted/dropped images."
+        },
+        {
+          "name": "aiProvider",
+          "type": "NEditorAiProvider | undefined",
+          "default": "this.globalConfig.aiProvider",
+          "description": "Provider-agnostic streaming AI generator for `/ai` and Bubble Menu actions."
+        },
+        {
+          "name": "collabAdapter",
+          "type": "NEditorCollabAdapter | undefined",
+          "default": "this.globalConfig.collabAdapter",
+          "description": "Optional real-time collaboration adapter (BroadcastChannel, Yjs, or WebSocket)."
+        },
+        {
+          "name": "comments",
+          "type": "NEditorCommentThread[]",
+          "default": "[]",
+          "twoWay": true,
+          "description": "Two-way bound inline comment threads."
+        },
+        {
+          "name": "showComments",
+          "type": "boolean",
+          "default": "false",
+          "twoWay": true,
+          "description": "Controls visibility of the inline Comments sidebar."
+        },
+        {
+          "name": "extensions",
+          "type": "readonly AnyExtension[]",
+          "default": "[]",
+          "description": "Extra Tiptap/ProseMirror extensions merged after the built-in kit."
+        },
+        {
+          "name": "slashCommands",
+          "type": "readonly NEditorSlashCommand[]",
+          "default": "[]",
+          "description": "Custom slash commands merged with the built-in Notion command catalog."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "jsonChange",
+          "type": "JSONContent",
+          "description": "Emits the serialized ProseMirror JSON document on every content update."
+        },
+        {
+          "name": "htmlChange",
+          "type": "string",
+          "description": "Emits sanitized HTML output on every content update."
+        },
+        {
+          "name": "editorReady",
+          "type": "Editor",
+          "description": "Emits when the underlying Tiptap `Editor` instance is ready in the browser."
+        }
+      ],
+      "methods": [
+        {
+          "name": "toggleSourceMode",
+          "signature": "(next?: boolean): void",
+          "description": "Switches between WYSIWYG and raw Markdown Source while keeping both in sync."
+        },
+        {
+          "name": "updateSourceMarkdown",
+          "signature": "(value: string): void",
+          "description": "Updates Markdown from the raw Source textarea."
+        },
+        {
+          "name": "runSlashCommand",
+          "signature": "(cmd: NEditorSlashCommand): void",
+          "description": "Executes a slash command, removing the typed `/query` trigger first."
+        },
+        {
+          "name": "openAiPanel",
+          "signature": "(): void",
+          "description": "Opens the inline AI streaming assistant anchored to the current selection or cursor."
+        },
+        {
+          "name": "runAiAction",
+          "signature": "(action: NEditorAiAction, customPrompt?: string): Promise<void>",
+          "description": "Streams tokens from the configured `NEditorAiProvider` (or demo simulator) into the AI preview panel."
+        },
+        {
+          "name": "commitAiOutput",
+          "signature": "(strategy: \"insert\" | \"replace\"): void",
+          "description": "Commits the streamed Markdown draft into the ProseMirror document as an undo-safe transaction."
+        },
+        {
+          "name": "openCommentComposer",
+          "signature": "(): void",
+          "description": "Opens the inline comment composer for the currently selected text passage."
+        },
+        {
+          "name": "exportMarkdown",
+          "signature": "(filename?: string): void",
+          "description": "Exports the document as clean Markdown (`.md`)."
+        },
+        {
+          "name": "exportHtml",
+          "signature": "(filename?: string): void",
+          "description": "Exports the document as a self-contained styled HTML file (`.html`)."
+        },
+        {
+          "name": "printPdf",
+          "signature": "(): void",
+          "description": "Opens a clean print-ready view for 1-click PDF export."
+        },
+        {
+          "name": "runMentionInsert",
+          "signature": "(item: NEditorMentionItem): void",
+          "description": "Inserts a selected `@mention` chip, removing the typed `@query` trigger first."
+        },
+        {
+          "name": "jumpToHeading",
+          "signature": "(heading: NEditorHeadingItem): void",
+          "description": "Smoothly scrolls and moves the cursor to a heading from `<n-editor-outline>`."
+        },
+        {
+          "name": "isActive",
+          "signature": "(name: string, attrs?: Record<string, unknown>): boolean",
+          "description": "Checks whether a Tiptap mark or node is active (reactive via `txTick`)."
+        }
+      ],
+      "slots": [
+        "*"
+      ]
+    },
+    {
+      "name": "NEditorSlashMenu",
+      "kind": "component",
+      "selector": "n-editor-slash-menu",
+      "description": "Notion-style `/` command palette triggered by typing `/` in a paragraph. Supports keyboard navigation (`ArrowUp`, `ArrowDown`, `Enter`, `Escape`) and mouse click.",
+      "source": "src/components/editor-slash-menu.component.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NEditorStatusBar",
+      "kind": "component",
+      "selector": "n-editor-status-bar",
+      "description": "Typora-style bottom status bar showing live word count, reading time, Focus Mode toggle, Outline toggle, and instant WYSIWYG ↔ Markdown Source switch.",
+      "source": "src/components/editor-status-bar.component.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NEditorToolbar",
+      "kind": "component",
+      "selector": "n-editor-toolbar",
+      "description": "Classic top formatting toolbar (active in `mode=\"classic\"` or usable standalone inside `<n-editor-root>`).",
+      "source": "src/components/editor-toolbar.component.ts",
+      "inputs": [],
+      "outputs": []
+    }
+  ],
+  "services": [],
+  "types": [
+    {
+      "name": "CreateNeuralExtensionsOptions",
+      "source": "src/extensions/index.ts",
+      "definition": "interface CreateNeuralExtensionsOptions {\n  placeholder?: string;\n  extraExtensions?: readonly AnyExtension[];\n}"
+    },
+    {
+      "name": "NEditorAiAction",
+      "description": "Built-in AI writing actions supported by `<n-editor-ai-panel>` and Bubble Menu.",
+      "source": "src/types.ts",
+      "definition": "type NEditorAiAction =\n  | 'continue'\n  | 'improve'\n  | 'summarize'\n  | 'translate'\n  | 'explain'\n  | 'custom';"
+    },
+    {
+      "name": "NEditorAiPanelState",
+      "description": "Live reactive state for the inline `/ai` & Bubble Menu streaming panel.",
+      "source": "src/types.ts",
+      "definition": "interface NEditorAiPanelState {\n  open: boolean;\n  top: number;\n  left: number;\n  selectionText: string;\n  selectionFrom: number;\n  selectionTo: number;\n  prompt: string;\n  streaming: boolean;\n  output: string;\n  error: string | null;\n}"
+    },
+    {
+      "name": "NEditorAiProvider",
+      "description": "Provider-agnostic streaming AI generator (connect Gemini, OpenAI, Claude, or custom SSE).",
+      "source": "src/types.ts",
+      "definition": "type NEditorAiProvider = (request: NEditorAiRequest) => AsyncIterable<string>;"
+    },
+    {
+      "name": "NEditorAiRequest",
+      "description": "Request payload passed to a consumer's `NEditorAiProvider`.",
+      "source": "src/types.ts",
+      "definition": "interface NEditorAiRequest {\n  action: NEditorAiAction;\n  prompt: string;\n  selectionText?: string;\n  documentContext: string;\n  signal?: AbortSignal;\n}"
+    },
+    {
+      "name": "NEditorBlockHandleState",
+      "description": "Active Notion-style left block drag/action handle (`+ ⋮⋮`) state.",
+      "source": "src/types.ts",
+      "definition": "interface NEditorBlockHandleState {\n  visible: boolean;\n  menuOpen: boolean;\n  blockIndex: number;\n  blockPos: number;\n  blockSize: number;\n  top: number;\n  left: number;\n  canMoveUp: boolean;\n  canMoveDown: boolean;\n}"
+    },
+    {
+      "name": "NEditorBubbleState",
+      "description": "Active floating Bubble Menu state managed by `<n-editor-root>`.",
+      "source": "src/types.ts",
+      "definition": "interface NEditorBubbleState {\n  open: boolean;\n  top: number;\n  left: number;\n}"
+    },
+    {
+      "name": "NEditorCalloutTone",
+      "description": "Semantic visual tone for `<n-editor>` Callout blocks (`:::info`, `:::tip`, etc.).",
+      "source": "src/types.ts",
+      "definition": "type NEditorCalloutTone = 'info' | 'tip' | 'warning' | 'danger';"
+    },
+    {
+      "name": "NEditorChartBlockSpec",
+      "description": "Structured payload for embedded `<n-chart>` blocks (`:::chart ... :::`).",
+      "source": "src/types.ts",
+      "definition": "interface NEditorChartBlockSpec {\n  title: string;\n  chartType: 'line' | 'bar' | 'area' | 'donut';\n  labels: string[];\n  values: number[];\n  unit?: string;\n}"
+    },
+    {
+      "name": "NEditorCollabAdapter",
+      "description": "Provider-agnostic real-time collaboration adapter (BroadcastChannel, Yjs/Hocuspocus, Liveblocks).",
+      "source": "src/types.ts",
+      "definition": "interface NEditorCollabAdapter {\n  readonly roomId: string;\n  readonly user: NEditorCollabUser;\n  connect: (callbacks: {\n    onRemoteMarkdown: (markdown: string, sender: NEditorCollabUser) => void;\n    onPeersChange: (peers: NEditorPeerPresence[]) => void;\n    onStatusChange: (status: NEditorCollabStatus) => void;\n  }) => void;\n  broadcastMarkdown: (markdown: string) => void;\n  broadcastCursor?: (cursorLabel: string) => void;\n  disconnect: () => void;\n}"
+    },
+    {
+      "name": "NEditorCollabStatus",
+      "source": "src/types.ts",
+      "definition": "type NEditorCollabStatus = 'offline' | 'connecting' | 'synced';"
+    },
+    {
+      "name": "NEditorCollabUser",
+      "description": "Collaborator identity & presence metadata for real-time multiplayer rooms.",
+      "source": "src/types.ts",
+      "definition": "interface NEditorCollabUser {\n  id: string;\n  name: string;\n  avatar: string;\n  color: string;\n}"
+    },
+    {
+      "name": "NEditorCommentReply",
+      "description": "Single reply inside an inline comment thread.",
+      "source": "src/types.ts",
+      "definition": "interface NEditorCommentReply {\n  id: string;\n  author: string;\n  avatar: string;\n  text: string;\n  createdAt: string;\n}"
+    },
+    {
+      "name": "NEditorCommentThread",
+      "description": "Inline comment thread anchored to a ProseMirror `comment` mark (`commentId`).",
+      "source": "src/types.ts",
+      "definition": "interface NEditorCommentThread {\n  id: string;\n  quote: string;\n  author: string;\n  avatar: string;\n  text: string;\n  createdAt: string;\n  resolved: boolean;\n  replies: NEditorCommentReply[];\n}"
+    },
+    {
+      "name": "NEditorExportHtmlOptions",
+      "source": "src/types.ts",
+      "definition": "interface NEditorExportHtmlOptions {\n  title?: string;\n  theme?: 'dark' | 'light';\n}"
+    },
+    {
+      "name": "NEditorFlowBlockEdge",
+      "source": "src/types.ts",
+      "definition": "interface NEditorFlowBlockEdge {\n  from: string;\n  to: string;\n  label?: string;\n}"
+    },
+    {
+      "name": "NEditorFlowBlockNode",
+      "description": "Structured payload for embedded `<n-flow>` blocks (`:::flow ... :::`).",
+      "source": "src/types.ts",
+      "definition": "interface NEditorFlowBlockNode {\n  id: string;\n  label: string;\n  kind: 'trigger' | 'llm' | 'tool' | 'output';\n  meta?: string;\n}"
+    },
+    {
+      "name": "NEditorFlowBlockSpec",
+      "source": "src/types.ts",
+      "definition": "interface NEditorFlowBlockSpec {\n  title: string;\n  nodes: NEditorFlowBlockNode[];\n  edges: NEditorFlowBlockEdge[];\n}"
+    },
+    {
+      "name": "NEditorHeadingItem",
+      "description": "Single heading node extracted for the Typora-style Outline sidebar.",
+      "source": "src/types.ts",
+      "definition": "interface NEditorHeadingItem {\n  id: string;\n  level: 1 | 2 | 3 | 4;\n  text: string;\n  pos: number;\n}"
+    },
+    {
+      "name": "NEditorImageUploadHandler",
+      "description": "Async or sync hook invoked when a user drops or pastes an image file.",
+      "source": "src/types.ts",
+      "definition": "type NEditorImageUploadHandler = (file: File) => Promise<string> | string;"
+    },
+    {
+      "name": "NEditorJsonDoc",
+      "source": "src/types.ts",
+      "definition": "type NEditorJsonDoc = JSONContent;"
+    },
+    {
+      "name": "NEditorMentionItem",
+      "description": "Mentionable entity displayed in the `@` mention pop-over.",
+      "source": "src/types.ts",
+      "definition": "interface NEditorMentionItem {\n  id: string;\n  label: string;\n  handle: string;\n  role?: string;\n  avatar?: string;\n}"
+    },
+    {
+      "name": "NEditorMentionState",
+      "description": "Active `@` Mention popover state managed by `<n-editor-root>`.",
+      "source": "src/types.ts",
+      "definition": "interface NEditorMentionState {\n  open: boolean;\n  query: string;\n  from: number;\n  to: number;\n  top: number;\n  left: number;\n}"
+    },
+    {
+      "name": "NEditorMode",
+      "description": "Layout & interaction preset for `<n-editor>` and `<n-editor-root>`.",
+      "source": "src/types.ts",
+      "definition": "type NEditorMode = 'notion' | 'typora' | 'classic';"
+    },
+    {
+      "name": "NEditorPeerPresence",
+      "source": "src/types.ts",
+      "definition": "interface NEditorPeerPresence extends NEditorCollabUser {\n  status: 'active' | 'idle';\n  cursorLabel?: string;\n  lastSeen: number;\n}"
+    },
+    {
+      "name": "NEditorSlashCommand",
+      "description": "Extensible command item shown in the Notion-style `/` Slash Menu.",
+      "source": "src/types.ts",
+      "definition": "interface NEditorSlashCommand {\n  id: string;\n  title: string;\n  description: string;\n  group: 'Basic blocks' | 'Lists & Tasks' | 'Rich blocks' | 'Media & Structure';\n  keywords: readonly string[];\n  shortcut?: string;\n  icon: string;\n  run: (editor: Editor) => void;\n}"
+    },
+    {
+      "name": "NEditorSlashState",
+      "description": "Active Slash Menu state managed by `<n-editor-root>`.",
+      "source": "src/types.ts",
+      "definition": "interface NEditorSlashState {\n  open: boolean;\n  query: string;\n  from: number;\n  to: number;\n  top: number;\n  left: number;\n}"
+    },
+    {
+      "name": "NEditorStats",
+      "description": "Live document metrics computed reactively via Angular Signals.",
+      "source": "src/types.ts",
+      "definition": "interface NEditorStats {\n  words: number;\n  characters: number;\n  readingTimeMinutes: number;\n  headings: number;\n}"
+    },
+    {
+      "name": "NeuralEditorConfig",
+      "description": "Global configuration injected via `provideNeuralEditor()`.",
+      "source": "src/types.ts",
+      "definition": "interface NeuralEditorConfig {\n  /** Default visual/interaction preset (`'notion'`, `'typora'`, or `'classic'`). */\n  mode: NEditorMode;\n  /** Placeholder shown in empty paragraphs. */\n  placeholder: string;\n  /** Enables Typora-style Focus Mode by default (dims inactive blocks). */\n  focusMode: boolean;\n  /** Enables the collapsible Typora-style Outline TOC panel by default. */\n  showOutline: boolean;\n  /** Enables the bottom status bar (word count, reading time, Source toggle). */\n  showStatusBar: boolean;\n  /** Enables Notion-style left block handles (`+ ⋮⋮`) for drag & quick block actions. */\n  showBlockHandle: boolean;\n  /** Default `@` mention directory (can be overridden per `<n-editor [mentions]=\"...\">`). */\n  mentions: readonly NEditorMentionItem[];\n  /** Optional custom handler for image paste/drop uploads (defaults to local DataURL). */\n  uploadImage?: NEditorImageUploadHandler;\n  /** Optional provider-agnostic AsyncIterable<string> streaming AI backend for `/ai`. */\n  aiProvider?: NEditorAiProvider;\n  /** Optional real-time collaboration adapter (BroadcastChannel, Yjs, or custom WebSocket). */\n  collabAdapter?: NEditorCollabAdapter;\n  /** Additional Tiptap/ProseMirror extensions registered on every editor instance. */\n  extensions: readonly AnyExtension[];\n  /** Custom slash commands appended to (or overriding) the built-in catalog. */\n  slashCommands: readonly NEditorSlashCommand[];\n}"
+    },
+    {
+      "name": "TopLevelBlockInfo",
+      "source": "src/extensions/block-operations.ts",
+      "definition": "interface TopLevelBlockInfo {\n  index: number;\n  pos: number;\n  size: number;\n  childCount: number;\n}"
+    },
+    {
+      "name": "YjsCollabBridgeOptions",
+      "source": "src/collab/collab-adapters.ts",
+      "definition": "interface YjsCollabBridgeOptions {\n  roomId: string;\n  user: NEditorCollabUser;\n  /** Y.Text or compatible CRDT text instance from `yjs` (`ydoc.getText('markdown')`). */\n  yText: {\n    toString: () => string;\n    delete: (index: number, length: number) => void;\n    insert: (index: number, text: string) => void;\n    observe: (fn: (event: unknown, transaction: { origin?: unknown }) => void) => void;\n    unobserve: (fn: (event: unknown, transaction: { origin?: unknown }) => void) => void;\n  };\n  /** Optional Yjs Awareness instance (`provider.awareness`) for live multiplayer cursors. */\n  awareness?: {\n    setLocalStateField: (field: string, value: unknown) => void;\n    getStates: () => Map<number, { user?: NEditorCollabUser; cursorLabel?: string }>;\n    on: (event: string, fn: () => void) => void;\n    off: (event: string, fn: () => void) => void;\n  };\n}"
+    }
+  ],
+  "symbols": [
+    {
+      "name": "DEFAULT_EMBEDDED_CHART_SPEC",
+      "kind": "constant",
+      "source": "src/extensions/chart-block.extension.ts"
+    },
+    {
+      "name": "DEFAULT_EMBEDDED_FLOW_SPEC",
+      "kind": "constant",
+      "source": "src/extensions/flow-block.extension.ts"
+    },
+    {
+      "name": "DEFAULT_NEURAL_MENTIONS",
+      "kind": "constant",
+      "source": "src/extensions/mention.extension.ts"
+    },
+    {
+      "name": "DEFAULT_NEURAL_SLASH_COMMANDS",
+      "kind": "constant",
+      "description": "Built-in Notion-style `/` slash command catalog (Phase 1 + Phase 2 rich blocks). Consumers can filter, extend, or override entries via `provideNeuralEditor()` or `[slashCommands]`.",
+      "source": "src/extensions/slash-commands.ts"
+    },
+    {
+      "name": "NCalloutExtension",
+      "kind": "constant",
+      "description": "Custom ProseMirror/Tiptap Callout block supporting Typora-style `:::tip ` input rules and Notion-style visual callout banners.",
+      "source": "src/extensions/callout.extension.ts"
+    },
+    {
+      "name": "NChartBlockExtension",
+      "kind": "constant",
+      "description": "Live embedded Neural Chart block (`:::chart ... :::`) powered by lazy-loaded ECharts SVG. Lets authors embed live editable charts directly inside Notion/Typora documents.",
+      "source": "src/extensions/chart-block.extension.ts"
+    },
+    {
+      "name": "NColumnExtension",
+      "kind": "constant",
+      "description": "Single column cell inside `<div data-n-columns>`.",
+      "source": "src/extensions/columns.extension.ts"
+    },
+    {
+      "name": "NColumnsExtension",
+      "kind": "constant",
+      "description": "Multi-column Notion-style block container supporting 2 or 3 equal columns (`:::columns ... ||| ... :::`).",
+      "source": "src/extensions/columns.extension.ts"
+    },
+    {
+      "name": "NCommentMarkExtension",
+      "kind": "constant",
+      "description": "Inline comment highlight mark (`<mark data-n-comment-id=\"...\">`) linking selected document passages to `<n-editor-comments-panel>` threads.",
+      "source": "src/extensions/comment.extension.ts"
+    },
+    {
+      "name": "NEURAL_EDITOR_CONFIG",
+      "kind": "constant",
+      "source": "src/provide-editor.ts"
+    },
+    {
+      "name": "NEURAL_EDITOR_DEFAULT_CONFIG",
+      "kind": "constant",
+      "source": "src/provide-editor.ts"
+    },
+    {
+      "name": "NFlowBlockExtension",
+      "kind": "constant",
+      "description": "Live embedded Neural Flow block (`:::flow ... :::`) rendering interactive Bezier workflow graphs directly inside Notion/Typora documents with inline JSON editing.",
+      "source": "src/extensions/flow-block.extension.ts"
+    },
+    {
+      "name": "NMathBlockExtension",
+      "kind": "constant",
+      "description": "KaTeX display math block (`$$ ... $$`) with lazy browser rendering and click-to-edit LaTeX source. 100% SSR-safe: renders raw equation markup on the server and upgrades to KaTeX HTML in the browser.",
+      "source": "src/extensions/math.extension.ts"
+    },
+    {
+      "name": "NMentionExtension",
+      "kind": "constant",
+      "description": "Inline `@mention` chip node triggered by typing `@` inside any paragraph.",
+      "source": "src/extensions/mention.extension.ts"
+    },
+    {
+      "name": "NMermaidBlockExtension",
+      "kind": "constant",
+      "description": "Live Mermaid diagram NodeView (` ```mermaid `) with lazy browser loading, Dark/Light theme awareness, and inline diagram source editor.",
+      "source": "src/extensions/mermaid.extension.ts"
+    },
+    {
+      "name": "NToggleExtension",
+      "kind": "constant",
+      "description": "Notion-style collapsible Toggle / Accordion block (`:::toggle Title ... :::`). Renders an interactive chevron header with editable title and collapsible nested ProseMirror blocks.",
+      "source": "src/extensions/toggle.extension.ts"
+    },
+    {
+      "name": "buildStandaloneExportHtml",
+      "kind": "function",
+      "type": "(markdown: string, options?: NEditorExportHtmlOptions): string",
+      "description": "Generates a clean, self-contained editorial HTML document (with Dark/Light CSS and print-ready `@media print` styling) from Neural Editor Markdown source. 100% SSR-safe: pure string transformation usable on both server and client.",
+      "source": "src/export/exporters.ts"
+    },
+    {
+      "name": "computeEditorStats",
+      "kind": "function",
+      "type": "(plainText: string, headingCount?: number): NEditorStats",
+      "description": "Extracts plain-text document metrics (SSR-safe, works from Markdown or plain text).",
+      "source": "src/markdown/markdown-codec.ts"
+    },
+    {
+      "name": "createBroadcastChannelCollabAdapter",
+      "kind": "function",
+      "type": "(roomId: string, user: NEditorCollabUser): NEditorCollabAdapter",
+      "description": "Zero-backend multi-tab real-time collaboration adapter built on the standard browser `BroadcastChannel` API. Open two tabs on the same `roomId` to edit collaboratively with live presence indicators — SSR-safe (no-ops on server).",
+      "source": "src/collab/collab-adapters.ts"
+    },
+    {
+      "name": "createDemoNeuralAiProvider",
+      "kind": "function",
+      "type": "(tokenDelayMs?: number): NEditorAiProvider",
+      "description": "Zero-key local streaming simulator for interactive demos, Storybook, and offline tests. Generates context-aware Markdown tokens with realistic streaming cadence and AbortSignal support.",
+      "source": "src/ai/ai-providers.ts"
+    },
+    {
+      "name": "createFetchSseAiProvider",
+      "kind": "function",
+      "type": "(endpoint: string, options?: { headers?: Record<string, string>; }): NEditorAiProvider",
+      "description": "Connects Neural Editor's `/ai` and Bubble Menu actions to any server endpoint returning plain streamed text or Server-Sent Events (`data: {\"text\":\"...\"}`). Compatible with `@neuralangular/angular-ssr` `defineNeuralApiRoute()`, Gemini, and OpenAI.",
+      "source": "src/ai/ai-providers.ts"
+    },
+    {
+      "name": "createNeuralEditorExtensions",
+      "kind": "function",
+      "type": "(options?: CreateNeuralExtensionsOptions): AnyExtension[]",
+      "description": "Builds the modular Tiptap v3 / ProseMirror extension kit powering Neural Editor: Typora Markdown InputRules, Focus mode, GFM Tables, Task Lists, Highlight, Typography, Callouts, Collapsible Toggles, Multi-Column Grids,",
+      "source": "src/extensions/index.ts"
+    },
+    {
+      "name": "createYjsCollabBridge",
+      "kind": "function",
+      "type": "(options: YjsCollabBridgeOptions): NEditorCollabAdapter",
+      "description": "Bridges any Yjs CRDT document (`y-websocket`, `@hocuspocus/provider`, `y-webrtc`, or `y-indexeddb`) directly into `<n-editor [collabAdapter]=\"adapter\" />` without coupling `@neuralangular/angular-editor` to a specific WebSocket transport.",
+      "source": "src/collab/collab-adapters.ts"
+    },
+    {
+      "name": "deleteTopLevelBlock",
+      "kind": "function",
+      "type": "(editor: Editor, blockIndex: number): boolean",
+      "description": "Deletes the top-level block at `blockIndex` (keeps at least one empty paragraph).",
+      "source": "src/extensions/block-operations.ts"
+    },
+    {
+      "name": "downloadEditorFile",
+      "kind": "function",
+      "type": "(doc: Document | null | undefined, content: string, filename: string, mimeType: string): boolean",
+      "description": "Triggers a clean browser file download (`.md` or `.html`) using the provided Document reference.",
+      "source": "src/export/exporters.ts"
+    },
+    {
+      "name": "duplicateTopLevelBlock",
+      "kind": "function",
+      "type": "(editor: Editor, blockIndex: number): boolean",
+      "description": "Duplicates the top-level block at `blockIndex` right below itself.",
+      "source": "src/extensions/block-operations.ts"
+    },
+    {
+      "name": "exportEditorHtml",
+      "kind": "function",
+      "type": "(doc: Document | null | undefined, markdown: string, filename?: string, options?: NEditorExportHtmlOptions): boolean",
+      "description": "Downloads the current document as a self-contained styled HTML file (`.html`).",
+      "source": "src/export/exporters.ts"
+    },
+    {
+      "name": "exportEditorMarkdown",
+      "kind": "function",
+      "type": "(doc: Document | null | undefined, markdown: string, filename?: string): boolean",
+      "description": "Downloads the current document as clean portable Markdown (`.md`).",
+      "source": "src/export/exporters.ts"
+    },
+    {
+      "name": "extractMarkdownHeadings",
+      "kind": "function",
+      "type": "(markdown: string): NEditorHeadingItem[]",
+      "description": "Extracts outline heading items directly from a Markdown string (SSR fallback).",
+      "source": "src/markdown/markdown-codec.ts"
+    },
+    {
+      "name": "filterMentions",
+      "kind": "function",
+      "type": "(items: readonly NEditorMentionItem[], query: string): NEditorMentionItem[]",
+      "description": "Returns the mentions whose name, handle or role contains the text.",
+      "source": "src/extensions/mention.extension.ts"
+    },
+    {
+      "name": "filterSlashCommands",
+      "kind": "function",
+      "type": "(commands: readonly NEditorSlashCommand[], query: string): NEditorSlashCommand[]",
+      "description": "Filters slash commands by title, description, group, or keyword match.",
+      "source": "src/extensions/slash-commands.ts"
+    },
+    {
+      "name": "getTopLevelBlockInfo",
+      "kind": "function",
+      "type": "(editor: Editor, index: number): TopLevelBlockInfo | null",
+      "description": "Returns start position & node size of the top-level block at `index`.",
+      "source": "src/extensions/block-operations.ts"
+    },
+    {
+      "name": "handleEditorImageFiles",
+      "kind": "function",
+      "type": "(editor: Editor, files: readonly File[], uploadImage?: NEditorImageUploadHandler, insertPos?: number): Promise<boolean>",
+      "description": "Handles pasted or dropped image files by delegating to a custom `uploadImage` hook (e.g., S3/Cloudflare/Vercel Blob) or falling back to an inline DataURL.",
+      "source": "src/extensions/image-upload.ts"
+    },
+    {
+      "name": "insertParagraphAfterBlock",
+      "kind": "function",
+      "type": "(editor: Editor, blockIndex: number, openSlash?: boolean): boolean",
+      "description": "Inserts a new paragraph directly below `blockIndex` and optionally triggers `/`.",
+      "source": "src/extensions/block-operations.ts"
+    },
+    {
+      "name": "jsonDocToMarkdown",
+      "kind": "function",
+      "type": "(doc: JSONContent | null | undefined): string",
+      "description": "Serializes a ProseMirror/Tiptap JSON document back to clean Markdown source.",
+      "source": "src/markdown/markdown-codec.ts"
+    },
+    {
+      "name": "markdownToHtml",
+      "kind": "function",
+      "type": "(markdown: string): string",
+      "description": "Pure SSR-safe Markdown → HTML converter calibrated for Neural Editor's ProseMirror schema (supports GFM tables, task lists, `:::tone` callouts, `:::toggle` blocks, `:::columns` grids, `$$` KaTeX math blocks, ```` ```mermaid ```` diagrams, `@mentions`, headings, quotes, and images).",
+      "source": "src/markdown/markdown-codec.ts"
+    },
+    {
+      "name": "moveTopLevelBlock",
+      "kind": "function",
+      "type": "(editor: Editor, fromIndex: number, toIndex: number): boolean",
+      "description": "Reorders a top-level ProseMirror block from `fromIndex` to `toIndex` via a single atomic transaction. Used by both drag-and-drop and the accessible Move Up / Move Down block menu actions.",
+      "source": "src/extensions/block-operations.ts"
+    },
+    {
+      "name": "printEditorPdf",
+      "kind": "function",
+      "type": "(doc: Document | null | undefined, markdown: string, options?: NEditorExportHtmlOptions): boolean",
+      "description": "Opens a print-optimized view of the document for 1-click PDF export via browser print dialog.",
+      "source": "src/export/exporters.ts"
+    },
+    {
+      "name": "provideNeuralEditor",
+      "kind": "function",
+      "type": "(config?: Partial<NeuralEditorConfig>): EnvironmentProviders",
+      "description": "Configures global defaults, custom image upload hooks, mention directories, extra ProseMirror/Tiptap extensions, and custom slash commands for all `<n-editor>` and `<n-editor-root>` instances.",
+      "source": "src/provide-editor.ts"
+    },
+    {
+      "name": "resolveTopLevelBlockAtY",
+      "kind": "function",
+      "type": "(editor: Editor, clientY: number): (TopLevelBlockInfo & { rect: DOMRect; }) | null",
+      "description": "Resolves which top-level ProseMirror block sits under a vertical viewport coordinate (`clientY`), returning its bounding rect and index for positioning the Notion `+ ⋮⋮` block handle.",
+      "source": "src/extensions/block-operations.ts"
+    }
+  ]
+}

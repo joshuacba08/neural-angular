@@ -33,6 +33,7 @@ import type { NStatusDotStatus } from './status-dot.types.js';
       }
 
       .n-status-dot {
+        box-sizing: content-box;
         position: relative;
         display: inline-block;
         width: 10px;

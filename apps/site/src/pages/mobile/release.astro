@@ -1,0 +1,146 @@
+---
+import DocPageLayout, { type TocItem } from '../../components/DocPageLayout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'before', label: 'Before the first release' },
+  { id: 'version', label: 'Set the version' },
+  { id: 'key', label: 'Create the key' },
+  { id: 'build', label: 'Build the release' },
+  { id: 'test', label: 'Test it' },
+  { id: 'problems', label: 'Common problems' },
+];
+
+const versionCode = `defaultConfig {
+    applicationId "com.example.myapp"
+    versionCode 2
+    versionName "1.1"
+}`;
+
+const keyCode = `keytool -genkeypair -keystore upload.jks -alias upload \\
+  -keyalg RSA -keysize 2048 -validity 10000`;
+
+const buildCode = `# Build the web app and copy it to the Android project
+npx ng build
+npx cap sync android
+
+# Build and sign the file for Google Play
+npx cap build android \\
+  --keystorepath /path/to/upload.jks \\
+  --keystorealias upload \\
+  --keystorepass "$KEYSTORE_PASSWORD" \\
+  --keystorealiaspass "$KEY_PASSWORD"`;
+---
+
+<DocPageLayout
+  title="Release on Android — Neural Mobile | Neural Angular"
+  description="Prepare an Angular and Capacitor app for Google Play: app ID, icon, version, signing key, and release build."
+  pathname="/mobile/release"
+  sourcePath="mobile/release.astro"
+  sidebar="mobile"
+  sectionLabel="Neural Mobile"
+  eyebrow="Native App · Release"
+  headline="Build the app for Google Play"
+  lede="Google Play takes one signed file with the extension .aab. This guide sets the icon and the version, creates the key, and builds that file."
+  packageName={ecosystemMeta.mobile.name}
+  packageVersion={ecosystemMeta.mobile.version}
+  tip="You need a Google Play developer account to publish, but not to build and test the release."
+  toc={toc}
+  prev={{ href: '/mobile/capacitor', label: 'Android with Capacitor', eyebrow: 'Previous guide' }}
+  next={{ href: '/components', label: 'Components Catalog', eyebrow: 'Explore' }}
+>
+  <section class="doc-section" id="before">
+    <h2>Before the first release</h2>
+    <ul class="doc-list">
+      <li><strong>App ID</strong>: check <code>applicationId</code> in <code>android/app/build.gradle</code>. You cannot change it after you publish the app.</li>
+      <li><strong>Name</strong>: it is in <code>android/app/src/main/res/values/strings.xml</code>.</li>
+      <li><strong>Icon</strong>: in Android Studio, right-click the <code>res</code> folder and choose <strong>New</strong>, <strong>Image Asset</strong>. It creates every size from one image.</li>
+      <li><strong>Start screen</strong>: replace the <code>splash.png</code> images in the <code>drawable</code> folders.</li>
+    </ul>
+  </section>
+
+  <section class="doc-section" id="version">
+    <h2>Set the version</h2>
+    <p>
+      People see <code>versionName</code>. Google Play uses <code>versionCode</code>, a whole number
+      that must be higher in each upload:
+    </p>
+    <CodeBlock title="android/app/build.gradle" lang="groovy" code={versionCode} />
+  </section>
+
+  <section class="doc-section" id="key">
+    <h2>Create the key</h2>
+    <p>
+      The key proves that an update comes from you. Create it once, outside the project. The command
+      is part of the JDK and asks for a password:
+    </p>
+    <CodeBlock title="Terminal" lang="bash" code={keyCode} />
+    <div class="doc-callout warn">
+      Keep a copy of the key and its password in a safe place, and never commit them. You need them
+      for every update.
+    </div>
+  </section>
+
+  <section class="doc-section" id="build">
+    <h2>Build the release</h2>
+    <p>
+      Put the passwords in environment variables, so that they do not stay in the history of the
+      terminal:
+    </p>
+    <CodeBlock title="Terminal" lang="bash" code={buildCode} />
+    <p>
+      The result is <code>android/app/build/outputs/bundle/release/app-release-signed.aab</code>.
+      In Android Studio, <strong>Build</strong>, <strong>Generate Signed App Bundle or APK</strong>{' '}
+      does the same with a form.
+    </p>
+  </section>
+
+  <section class="doc-section" id="test">
+    <h2>Test it</h2>
+    <p>
+      The release build removes native code that looks unused, so it can fail where the debug build
+      works. Upload the file to the internal testing track of Google Play, install it on a phone, and
+      check these points:
+    </p>
+    <ul class="doc-list">
+      <li>The app starts without a network connection.</li>
+      <li>The back button closes sheets and dialogs, goes back, and leaves the app from the first screen.</li>
+      <li>The keyboard does not cover the field in use.</li>
+      <li>The icons of the system bars are visible in the light and dark themes.</li>
+    </ul>
+  </section>
+
+  <section class="doc-section" id="problems">
+    <h2>Common problems</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr><th scope="col">Problem</th><th scope="col">Solution</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>The app shows an old version of the screens</td>
+            <td>Run <code>ng build</code> and <code>cap sync</code> before you build. <code>cap build</code> does not copy the web app.</td>
+          </tr>
+          <tr>
+            <td>A blank screen when the app starts</td>
+            <td>Check that <code>webDir</code> is the folder with <code>index.html</code>, and that the app does not use server rendering.</td>
+          </tr>
+          <tr>
+            <td>The back button, the keyboard, or haptics do nothing</td>
+            <td>Add the Capacitor plugins to the dependencies of your app and run <code>cap sync</code>. It lists the plugins that it finds.</td>
+          </tr>
+          <tr>
+            <td>The content is under the system bars</td>
+            <td>Add <code>viewport-fit=cover</code> to the viewport, and use the <a class="doc-link" href="/mobile/safe-areas-touch">safe area tokens</a>.</td>
+          </tr>
+          <tr>
+            <td>Gradle does not find the SDK or uses another Java version</td>
+            <td>Set <code>ANDROID_HOME</code> to the Android SDK and <code>JAVA_HOME</code> to JDK 21.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</DocPageLayout>

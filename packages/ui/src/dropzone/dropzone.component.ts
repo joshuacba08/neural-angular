@@ -152,6 +152,7 @@ let nextDropzoneId = 0;
         justify-items: center;
         gap: var(--n-space-3);
         min-height: 96px;
+        box-sizing: content-box;
         padding: var(--n-space-4);
         border: 1px dashed var(--n-dropzone-border);
         border-radius: var(--n-radius-lg);

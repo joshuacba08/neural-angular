@@ -1,0 +1,53 @@
+<n-card>
+  <header>
+    <div>
+      <h1>Project team</h1>
+      <p>Choose who will work on this project.</p>
+    </div>
+    <n-badge variant="primary"
+      >{{ selection.selected().length }} selected</n-badge
+    >
+  </header>
+  <n-input
+    label="Find members"
+    placeholder="Name, email or role"
+    [value]="selection.query()"
+    (valueChange)="selection.query.set($event)"
+  />
+  @for (member of selection.visible(); track member.id) {
+    <div class="line">
+      <div class="identity">
+        <n-avatar
+          [name]="member.name"
+          [variant]="$even ? 'blue-violet' : 'violet-pink'"
+        />
+        <div>
+          <strong>{{ member.name }}</strong>
+          <p>{{ member.email }}</p>
+        </div>
+      </div>
+      <n-badge>{{ member.role }}</n-badge>
+      <n-button
+        size="sm"
+        [variant]="selection.has(member.id) ? 'tonal' : 'outline'"
+        (click)="selection.toggle(member.id)"
+        >{{ selection.has(member.id) ? 'Remove' : 'Add' }}</n-button
+      >
+    </div>
+  } @empty {
+    <n-empty-state title="No matching members" />
+  }
+  <footer>
+    <n-button
+      variant="ghost"
+      [disabled]="!selection.selected().length"
+      (click)="selection.clear()"
+      >Clear selection</n-button
+    >
+    <n-button
+      [disabled]="!selection.selected().length"
+      (click)="confirmed.emit(selection.selected())"
+      >Confirm team</n-button
+    >
+  </footer>
+</n-card>

@@ -1,4 +1,8 @@
-import { Component, input } from '@angular/core';
+import {
+  booleanAttribute,
+  Component,
+  input,
+} from '@angular/core';
 
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 
@@ -102,13 +106,13 @@ export class NLabel {
   /** Target control ID bound to native [attr.for]. */
   readonly forId = input<string>('');
   /** Renders required asterisk indicator. */
-  readonly required = input(false);
+  readonly required = input(false, { transform: booleanAttribute });
   /** Renders muted Optional pill badge when not required. */
-  readonly optional = input(false);
+  readonly optional = input(false, { transform: booleanAttribute });
   /** Shows the label as disabled. */
-  readonly disabled = input(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
   /** Shows the label in the error color. */
-  readonly invalid = input(false);
+  readonly invalid = input(false, { transform: booleanAttribute });
   /** Typographic scale. */
   readonly size = input<'sm' | 'md' | 'lg'>('md');
   /** Optional sub-caption displayed below the label. */

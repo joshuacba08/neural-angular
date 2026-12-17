@@ -1,0 +1,101 @@
+@let step = registration.step();
+<section class="split">
+  <div class="form-panel">
+    <div class="surface">
+      <div class="content">
+        @if (step === 'confirmation') {
+          <h1 role="status">Check your inbox</h1>
+          <p>
+            Confirm your account using the link sent to
+            {{ fields.email.value }}.
+          </p>
+          <n-button fullWidth (click)="registration.restart()"
+            >Start over</n-button
+          >
+        } @else {
+          <n-stepper [activeStep]="step === 'details' ? 0 : 1">
+            <n-step label="Account details" icon="user" activeIcon="user">
+              <h1>Create your account</h1>
+              <form
+                [formGroup]="registration.form"
+                (ngSubmit)="registration.review()"
+              >
+                <n-input
+                  label="Full name"
+                  placeholder="Alex Morgan"
+                  formControlName="name"
+                  [error]="
+                    fields.name.touched && fields.name.invalid
+                      ? 'Enter your name.'
+                      : undefined
+                  "
+                />
+                <n-input
+                  label="Email address"
+                  type="email"
+                  formControlName="email"
+                  placeholder="you@example.com"
+                  [error]="
+                    fields.email.touched && fields.email.invalid
+                      ? 'Enter a valid email address.'
+                      : undefined
+                  "
+                />
+                <n-password
+                  label="Password"
+                  placeholder="At least 8 characters"
+                  formControlName="password"
+                  [error]="
+                    fields.password.touched && fields.password.invalid
+                      ? 'Use at least 8 characters.'
+                      : undefined
+                  "
+                />
+                <div class="row">
+                  <n-checkbox
+                    label="I accept the terms"
+                    formControlName="acceptedTerms"
+                    [error]="
+                      fields.acceptedTerms.touched &&
+                      fields.acceptedTerms.invalid
+                        ? 'Acceptance is required.'
+                        : undefined
+                    "
+                  />
+                  <a [href]="termsUrl()" target="_blank" rel="noopener"
+                    >Read terms</a
+                  >
+                </div>
+                <n-button fullWidth type="submit">Review details</n-button>
+              </form>
+              <ng-content select="[actions]" />
+            </n-step>
+            <n-step label="Review" icon="check" activeIcon="check">
+              <h1 role="status">Review your details</h1>
+              <strong>{{ fields.name.value }}</strong>
+              <p>{{ fields.email.value }}</p>
+              <n-button
+                fullWidth
+                [loading]="step === 'submitting'"
+                (click)="confirm()"
+                >Create account</n-button
+              >
+              <n-button
+                variant="ghost"
+                fullWidth
+                [disabled]="step === 'submitting'"
+                (click)="registration.edit()"
+              >
+                Edit details
+              </n-button>
+            </n-step>
+          </n-stepper>
+        }
+        @if (registration.error()) {
+          <n-message severity="error" [text]="registration.error()" />
+        }
+      </div>
+    </div>
+  </div>
+  <ng-content select="[feature]" />
+</section>

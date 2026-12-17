@@ -3,6 +3,7 @@ import { Subject, type Observable } from 'rxjs';
 
 import type { NConfirmation } from './confirmation.types.js';
 
+/** Opens the confirmation of an `n-confirm-dialog` or `n-confirm-popup` that is in the page. */
 @Injectable({ providedIn: 'root' })
 export class NConfirmationService {
   private readonly requireConfirmationSubject = new Subject<NConfirmation>();

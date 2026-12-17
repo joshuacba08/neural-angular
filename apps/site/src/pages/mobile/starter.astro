@@ -1,0 +1,164 @@
+---
+import DocPageLayout, { type TocItem } from '../../components/DocPageLayout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import { siteConfig } from '../../data/site';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'create', label: 'Create the app' },
+  { id: 'android', label: 'Run on Android' },
+  { id: 'contents', label: 'What is inside' },
+  { id: 'add-screen', label: 'Add a screen' },
+  { id: 'make-it-yours', label: 'Make it yours' },
+];
+
+const createCode = `npx giget@latest gh:joshuacba08/neural-angular/templates/mobile-starter my-app
+cd my-app
+npm install
+npm start`;
+
+const configCode = `{
+  "appId": "com.example.myapp",
+  "appName": "My App",
+  "webDir": "dist/browser"
+}`;
+
+const androidCode = `# Once: create the Android project
+npm run build
+npx cap add android
+
+# After each change: build, install, and start the app
+npm run android`;
+
+const routeCode = `{
+  path: 'tasks/:id/history',
+  title: 'History',
+  data: { parent: '/tasks' },
+  loadComponent: () =>
+    import('./tasks/history-page').then((m) => m.HistoryPage),
+},`;
+
+const tabCode = `protected readonly tabs = [
+  { path: '/', label: 'Home', icon: 'home' },
+  { path: '/tasks', label: 'Tasks', icon: 'check' },
+  { path: '/inbox', label: 'Inbox', icon: 'inbox' },
+  { path: '/settings', label: 'Settings', icon: 'settings' },
+];`;
+
+const sourceUrl = `${siteConfig.githubUrl}/tree/main/templates/mobile-starter`;
+---
+
+<DocPageLayout
+  title="Starter App — Neural Mobile | Neural Angular"
+  description="Create an Angular mobile app with Neural Angular from a starter with tabs, a list, a form, theme settings, and Capacitor for Android."
+  pathname="/mobile/starter"
+  sourcePath="mobile/starter.astro"
+  sidebar="mobile"
+  sectionLabel="Neural Mobile"
+  eyebrow="Overview · Starter"
+  headline="Start from an app that works"
+  lede="The starter is a small Angular app with tabs, a list, a detail screen, a form, and theme settings. It runs in a browser, and Capacitor is ready for Android."
+  packageName={ecosystemMeta.mobile.name}
+  packageVersion={ecosystemMeta.mobile.version}
+  tip="To add mobile screens to an app that you already have, follow the quick start instead."
+  toc={toc}
+  prev={{ href: '/mobile', label: 'Neural Mobile', eyebrow: 'Overview' }}
+  next={{ href: '/mobile/get-started', label: 'Quick Start', eyebrow: 'Next guide' }}
+>
+  <section class="doc-section" id="create">
+    <h2>Create the app</h2>
+    <p>
+      You need Node.js 24 or later. The first command downloads the starter from GitHub to the folder{' '}
+      <code>my-app</code>:
+    </p>
+    <CodeBlock title="Terminal" lang="bash" code={createCode} />
+    <p>
+      Open <code>http://localhost:4200</code> and use the phone view of your browser tools. You do
+      not need Android Studio until you want to run the app on a phone.
+    </p>
+  </section>
+
+  <section class="doc-section" id="android">
+    <h2>Run on Android</h2>
+    <p>
+      Install Android Studio and JDK 21, and set <code>ANDROID_HOME</code> to the path of the Android
+      SDK.
+    </p>
+    <p>
+      Then set your own ID and name. Do it before you create the Android project, because Capacitor
+      copies them to it. Leave the other values as they are:
+    </p>
+    <CodeBlock title="capacitor.config.json" lang="json" code={configCode} />
+    <p>Create the project and start the app on an emulator or a connected phone:</p>
+    <CodeBlock title="Terminal" lang="bash" code={androidCode} />
+    <p>
+      Commit the <code>android</code> folder. It holds the icon, the permissions, and the version of
+      your app.
+    </p>
+  </section>
+
+  <section class="doc-section" id="contents">
+    <h2>What is inside</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr><th scope="col">File</th><th scope="col">Contents</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>src/index.html</code></td>
+            <td>The viewport for notches and the class for controls of 44 pixels.</td>
+          </tr>
+          <tr>
+            <td><code>src/styles.css</code></td>
+            <td>The fonts, the Neural Angular styles, and the page layout.</td>
+          </tr>
+          <tr>
+            <td><code>src/app/app.config.ts</code></td>
+            <td>The providers of the router, the theme, and the phone.</td>
+          </tr>
+          <tr>
+            <td><code>src/app/app.ts</code></td>
+            <td>The top bar and the bottom navigation, which hides while people write.</td>
+          </tr>
+          <tr>
+            <td><code>src/app/tasks</code></td>
+            <td>A list, a form in a bottom sheet, and a detail screen. The data is in memory.</td>
+          </tr>
+          <tr>
+            <td><code>src/app/pages</code></td>
+            <td>The home and settings screens.</td>
+          </tr>
+          <tr>
+            <td><code>capacitor.config.json</code></td>
+            <td>The ID, the name, and the system bars of the Android app.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Read <a class="doc-link" href={sourceUrl} target="_blank" rel="noreferrer">the source on GitHub</a>.
+    </p>
+  </section>
+
+  <section class="doc-section" id="add-screen">
+    <h2>Add a screen</h2>
+    <p>
+      Add a route. The top bar shows its <code>title</code>. With <code>parent</code>, the bar also
+      shows a back button, and that tab stays selected:
+    </p>
+    <CodeBlock title="src/app/app.routes.ts" lang="typescript" code={routeCode} />
+    <p>For a main screen, leave out <code>parent</code> and add a tab. Use three to five tabs:</p>
+    <CodeBlock title="src/app/app.ts" lang="typescript" code={tabCode} />
+  </section>
+
+  <section class="doc-section" id="make-it-yours">
+    <h2>Make it yours</h2>
+    <ul class="doc-list">
+      <li>Change the name in <code>package.json</code> and the title in <code>src/index.html</code>.</li>
+      <li>Replace <code>TaskStore</code> with calls to your API. The sample data is lost when the app closes.</li>
+      <li>Change the colors with the <a class="doc-link" href="/foundations/theme">theme tokens</a>.</li>
+      <li>When the app is ready, <a class="doc-link" href="/mobile/release">build the release</a>.</li>
+    </ul>
+  </section>
+</DocPageLayout>

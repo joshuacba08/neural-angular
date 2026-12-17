@@ -51,12 +51,14 @@ try {
   );
   cpSync(fixture, consumer, { recursive: true });
 
-  run(
-    process.execPath,
-    [resolve('node_modules/@angular/cli/bin/ng.js'), 'build'],
-    consumer,
-    120_000,
-  );
+  for (const project of ['consumer', 'consumer-tailwind']) {
+    run(
+      process.execPath,
+      [resolve('node_modules/@angular/cli/bin/ng.js'), 'build', project],
+      consumer,
+      120_000,
+    );
+  }
   run(
     process.execPath,
     [

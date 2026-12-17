@@ -137,6 +137,7 @@ import type { NDataCardDensity, NDataCardItem, NDataCardVariant } from './data-c
         color: var(--n-text-1);
         font-family: var(--n-font-display);
         font-size: var(--n-font-size-18);
+        font-weight: var(--n-font-weight-bold);
         line-height: 1.3;
       }
 

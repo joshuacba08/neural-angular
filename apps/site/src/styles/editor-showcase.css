@@ -1,0 +1,268 @@
+@import 'katex/dist/katex.min.css';
+@import '../../../../packages/editor/src/styles/neural-editor.css';
+
+/* ═══════════════════════════════════════════════════════════════════
+   NEURAL EDITOR — Interactive Studio & Docs Layout (/editor)
+   ═══════════════════════════════════════════════════════════════════ */
+
+.ned-wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: clamp(1.8rem, 3.5vw, 3rem) clamp(1.2rem, 3vw, 2.2rem) 4rem;
+  display: grid;
+  gap: 28px;
+}
+
+.ned-hero {
+  display: grid;
+  gap: 14px;
+  max-width: 780px;
+}
+
+.ned-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ed-accent);
+}
+
+.ned-hero h1 {
+  margin: 0;
+  font-size: clamp(2.2rem, 4.4vw, 3.4rem);
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  line-height: 1.08;
+  padding-bottom: 0.08em;
+  color: var(--ed-ink);
+}
+
+.ned-hero p {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.65;
+  color: var(--ed-ink-2);
+}
+
+.ned-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.ned-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: var(--ed-ink);
+  color: var(--ed-bg);
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.ned-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: var(--ed-surface);
+  color: var(--ed-ink);
+  border: 1px solid var(--ed-border);
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ned-btn-secondary:hover {
+  border-color: var(--ed-accent);
+}
+
+/* ── Studio Control Strip ── */
+.ned-studio-shell {
+  display: grid;
+  gap: 14px;
+}
+
+.ned-control-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--ed-border);
+  background: var(--ed-surface);
+}
+
+.ned-control-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ned-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid var(--ed-border);
+  background: var(--ed-bg);
+}
+
+.ned-seg-btn {
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ed-ink-2);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.ned-seg-btn.is-active {
+  background: var(--ed-accent);
+  color: #ffffff;
+}
+
+.ned-preset-label {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ed-ink-2);
+}
+
+.ned-preset-select {
+  padding: 6px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--ed-border);
+  background: var(--ed-bg);
+  color: var(--ed-ink);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ned-hint-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.78rem;
+  color: var(--ed-ink-2);
+}
+
+.ned-hint-bar kbd {
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--ed-border);
+  background: var(--ed-surface);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.72rem;
+  color: var(--ed-ink);
+}
+
+/* ── Code Inspector & Capability Grid ── */
+.ned-code-card {
+  border-radius: 16px;
+  border: 1px solid var(--ed-border);
+  background: var(--ed-surface);
+  overflow: hidden;
+}
+
+.ned-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--ed-border);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.74rem;
+  color: var(--ed-ink-2);
+}
+
+.ned-code-card pre {
+  margin: 0;
+  padding: 16px;
+  overflow-x: auto;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.8rem;
+  line-height: 1.65;
+  color: var(--ed-ink);
+}
+
+.ned-cap-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ned-cap-card {
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid var(--ed-border);
+  background: var(--ed-surface);
+  display: grid;
+  gap: 8px;
+}
+
+.ned-cap-card h3 {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--ed-ink);
+}
+
+.ned-cap-card p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.58;
+  color: var(--ed-ink-2);
+}
+
+.ned-roadmap-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ned-phase-badge {
+  display: inline-flex;
+  width: fit-content;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--ed-accent) 16%, transparent);
+  color: var(--ed-accent);
+}
+
+@media (max-width: 960px) {
+  .ned-cap-grid,
+  .ned-roadmap-grid {
+    grid-template-columns: 1fr;
+  }
+}

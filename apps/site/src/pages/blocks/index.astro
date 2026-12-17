@@ -1,0 +1,59 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import { blocks, families } from '../../data/blocks';
+import '../../styles/blocks.css';
+const groups = Array.from(new Map(blocks.map(block => [block.path,block.group])));
+---
+<SiteLayout title="Blocks · Neural Angular" description="Portable Angular workflows with state management, typed contracts and live examples." pathname="/blocks">
+  <main class="blocks-page catalog">
+    <header>
+      <h1>Blocks</h1>
+      <p>Angular workflows with live previews, state managers and source code.</p>
+    </header>
+    <nav class="families" aria-label="Block families">
+      {families.map((family,index) => <button aria-pressed={index === 0} data-family={index}>{family.name}</button>)}
+    </nav>
+    <section data-section="0">
+      <nav class="filters" aria-label="Application UI categories">
+        <a href="#all" data-group="all" aria-current="true">All <span>{blocks.length}</span></a>
+        {groups.map(([path,label]) => <a href={'#'+path} data-group={path}>{label}</a>)}
+      </nav>
+      <div class="block-grid">
+        {blocks.map(block => (
+          <a class="block-card" data-path={block.path} href={'/blocks/application/' + block.path + '/' + block.slug}>
+            <div class="mini" aria-hidden="true">
+              <iframe inert tabindex="-1" loading="lazy" title={block.title} style={'--height:'+block.height+'px'} src={'/_block-preview/index.html?block=' + block.slug}></iframe>
+            </div>
+            <div class="caption">
+              <small>{block.group} <span> / </span> {block.pattern}</small>
+              <h3>{block.title} <span aria-hidden="true">↗</span></h3>
+              <p>{block.description}</p>
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+    {families.slice(1).map((family,index) => <section data-section={index+1} hidden>
+      <h2>Planned categories</h2><p>{family.groups.join(' · ')}</p>
+    </section>)}
+  </main>
+</SiteLayout>
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-family]');
+  buttons.forEach(button => button.addEventListener('click', () => {
+    buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+    document.querySelectorAll<HTMLElement>('[data-section]').forEach(section => {
+      section.hidden = section.dataset.section !== button.dataset.family;
+    });
+  }));
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-group]'));
+  function filter() {
+    const group = links.find(link=>link.hash===location.hash)?.dataset.group ?? 'all';
+    links.forEach(link=>link.setAttribute('aria-current',String(link.dataset.group===group)));
+    document.querySelectorAll<HTMLElement>('[data-path]').forEach(card=>{
+      card.hidden = group!=='all' && card.dataset.path!==group;
+    });
+  }
+  window.addEventListener('hashchange',filter);
+  filter();
+</script>

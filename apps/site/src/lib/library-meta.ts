@@ -21,6 +21,7 @@ const ssrPkg = readWorkspacePackage('../../packages/ssr/package.json');
 const adaptersPkg = readWorkspacePackage('../../packages/adapters/package.json');
 const flowPkg = readWorkspacePackage('../../packages/flow/package.json');
 const chartsPkg = readWorkspacePackage('../../packages/charts/package.json');
+const editorPkg = readWorkspacePackage('../../packages/editor/package.json');
 const mobilePkg = readWorkspacePackage('../../packages/mobile/package.json');
 const mcpPkg = readWorkspacePackage('../../packages/mcp/package.json');
 
@@ -51,6 +52,10 @@ const flowEntryPoints = Object.keys(flowPkg.exports ?? {}).filter(
 );
 
 const chartsEntryPoints = Object.keys(chartsPkg.exports ?? {}).filter(
+  (entry) => entry !== './package.json',
+);
+
+const editorEntryPoints = Object.keys(editorPkg.exports ?? {}).filter(
   (entry) => entry !== './package.json',
 );
 
@@ -112,6 +117,17 @@ export const ecosystemMeta = {
     nodeRange: chartsPkg.engines?.node ?? '>=20',
     entryPoints: chartsEntryPoints,
     entryPointCount: chartsEntryPoints.length,
+  },
+  editor: {
+    name: editorPkg.name,
+    version: editorPkg.version,
+    description:
+      editorPkg.description ??
+      'Typora-fluid + Notion-modular rich text and Markdown editor for Angular 22 powered by Tiptap v3 (ProseMirror) and Signals.',
+    angularRange: editorPkg.peerDependencies?.['@angular/core'] ?? '^21.0.0 || ^22.0.0',
+    nodeRange: editorPkg.engines?.node ?? '>=20',
+    entryPoints: editorEntryPoints,
+    entryPointCount: editorEntryPoints.length,
   },
   mobile: {
     name: mobilePkg.name,

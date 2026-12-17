@@ -1,0 +1,5 @@
+@import 'tailwindcss' source(none);
+@import '@neuralangular/angular-ui/styles/tailwind';
+
+/* Utilities that tailwind.spec.ts puts on elements of the page. */
+@source inline('bg-n-surface-1 text-n-text-2 rounded-n-lg shadow-n-2 p-2 dark:p-8 mono font-sans hidden hidden! w-40');

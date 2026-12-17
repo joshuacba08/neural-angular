@@ -1,0 +1,66 @@
+<n-card>
+  <header>
+    <div class="actions">
+      <h1>Activity</h1>
+      <n-badge variant="primary">{{ store.unread() }} unread</n-badge>
+    </div>
+    <n-button
+      size="sm"
+      variant="ghost"
+      [disabled]="!store.unread()"
+      (click)="apply({ type: 'read-all' })"
+      >Mark all as read</n-button
+    >
+  </header>
+  <div class="actions">
+    <n-button
+      size="sm"
+      [variant]="store.archived() ? 'ghost' : 'tonal'"
+      (click)="store.archived.set(false)"
+      >Inbox</n-button
+    >
+    <n-button
+      size="sm"
+      [variant]="store.archived() ? 'tonal' : 'ghost'"
+      (click)="store.archived.set(true)"
+      >Archive</n-button
+    >
+  </div>
+  @for (item of store.visible(); track item.id) {
+    <div class="line">
+      <div class="identity">
+        <n-avatar
+          [name]="item.author"
+          [variant]="$even ? 'gemini' : 'surface'"
+        />
+        <div>
+          <strong>{{ item.author }}</strong>
+          @if (!item.read) {
+            <n-badge variant="primary">New</n-badge>
+          }
+          <p>{{ item.text }}</p>
+        </div>
+      </div>
+      <div class="actions">
+        <n-button
+          size="sm"
+          variant="ghost"
+          (click)="apply({ type: 'toggle-read', id: item.id })"
+          >{{ item.read ? 'Mark unread' : 'Mark read' }}</n-button
+        >
+        <n-button
+          size="sm"
+          variant="outline"
+          (click)="
+            apply({ type: item.archived ? 'restore' : 'archive', id: item.id })
+          "
+          >{{ item.archived ? 'Restore' : 'Archive item' }}</n-button
+        >
+      </div>
+    </div>
+  } @empty {
+    <n-empty-state
+      [title]="store.archived() ? 'Archive is empty' : 'You’re all caught up'"
+    />
+  }
+</n-card>

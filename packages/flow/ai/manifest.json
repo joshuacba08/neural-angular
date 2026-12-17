@@ -874,6 +874,7 @@
   "services": [
     {
       "name": "NFlowStore",
+      "description": "State and actions of an `n-flow`: nodes, edges, selection, viewport, history and execution. Inject it in a child of the flow.",
       "source": "src/store/flow.store.ts",
       "methods": [
         {
@@ -1917,6 +1918,7 @@
       "name": "appendExecutionEvent",
       "kind": "function",
       "type": "(trace: NFlowExecutionTrace, event: NFlowExecutionEvent): NFlowExecutionTrace",
+      "description": "Returns a trace with one more event. Completion and error events also update its status.",
       "source": "core/src/execution.ts"
     },
     {
@@ -1930,12 +1932,14 @@
       "name": "applyEdgeChanges",
       "kind": "function",
       "type": "<TData = Record<string, unknown>>(changes: readonly NFlowEdgeChange<TData>[], edges: readonly NFlowEdge<TData>[]): NFlowEdge<TData>[]",
+      "description": "Returns the edges with a list of changes applied.",
       "source": "core/src/graph.ts"
     },
     {
       "name": "applyNodeChanges",
       "kind": "function",
       "type": "<TData = Record<string, unknown>>(changes: readonly NFlowNodeChange<TData>[], nodes: readonly NFlowNode<TData>[]): NFlowNode<TData>[]",
+      "description": "Returns the nodes with a list of changes applied.",
       "source": "core/src/graph.ts"
     },
     {
@@ -1963,18 +1967,21 @@
       "name": "buildRoundedPolylinePath",
       "kind": "function",
       "type": "(points: NFlowPoint[], borderRadius: number): string",
+      "description": "Returns the SVG path of a line through the points, with rounded corners.",
       "source": "core/src/paths.ts"
     },
     {
       "name": "calculateFitViewViewport",
       "kind": "function",
       "type": "(bounds: NFlowRect, containerSize: NFlowDimensions, options?: NFlowFitViewOptions): NFlowViewport",
+      "description": "Returns the viewport that shows the whole area inside the container.",
       "source": "core/src/viewport.ts"
     },
     {
       "name": "clamp",
       "kind": "function",
       "type": "(value: number, min: number, max: number): number",
+      "description": "Limits a number to a range.",
       "source": "core/src/viewport.ts"
     },
     {
@@ -2037,18 +2044,21 @@
       "name": "createEdgeId",
       "kind": "function",
       "type": "(connection: NFlowConnection): string",
+      "description": "Returns the id of the edge that joins two handles.",
       "source": "core/src/graph.ts"
     },
     {
       "name": "createEmptyExecutionState",
       "kind": "function",
       "type": "(): NFlowExecutionState",
+      "description": "Returns the state of a flow that has not run.",
       "source": "core/src/execution.ts"
     },
     {
       "name": "createExecutionTrace",
       "kind": "function",
       "type": "(runId: string, name?: string, startedAt?: number): NFlowExecutionTrace",
+      "description": "Starts an empty trace for a run.",
       "source": "core/src/execution.ts"
     },
     {
@@ -2153,6 +2163,7 @@
       "name": "findPolylineLabelPoint",
       "kind": "function",
       "type": "(points: NFlowPoint[]): NFlowPoint",
+      "description": "Returns the point of a line where its label fits best.",
       "source": "core/src/paths.ts"
     },
     {
@@ -2180,6 +2191,7 @@
       "name": "formatPayloadPreview",
       "kind": "function",
       "type": "(payload: unknown, maxLength?: number): string",
+      "description": "Returns a short text for a payload.",
       "source": "core/src/execution.ts"
     },
     {
@@ -2193,6 +2205,7 @@
       "name": "getAccessibleNodeLabel",
       "kind": "function",
       "type": "(node: NFlowNode): string",
+      "description": "Returns the name of a node for assistive technology.",
       "source": "core/src/a11y.ts"
     },
     {
@@ -2206,6 +2219,7 @@
       "name": "getConnectedEdges",
       "kind": "function",
       "type": "<TData = Record<string, unknown>>(nodeIds: readonly string[], edges: readonly NFlowEdge<TData>[]): NFlowEdge<TData>[]",
+      "description": "Returns the edges that start or end at any of the nodes.",
       "source": "core/src/graph.ts"
     },
     {
@@ -2240,6 +2254,7 @@
       "name": "getIncomers",
       "kind": "function",
       "type": "<TNodeData = Record<string, unknown>, TEdgeData = Record<string, unknown>>(nodeId: string, nodes: readonly NFlowNode<TNodeData>[], edges: readonly NFlowEdge<TEdgeData>[]): NFlowNode<TNodeData>[]",
+      "description": "Returns the nodes with an edge to this node.",
       "source": "core/src/graph.ts"
     },
     {
@@ -2267,18 +2282,21 @@
       "name": "getNodeDimensions",
       "kind": "function",
       "type": "(node: Pick<NFlowNode, \"id\" | \"width\" | \"height\" | \"type\">, measured?: ReadonlyMap<string, NFlowDimensions>, fallback?: NFlowDimensions): NFlowDimensions",
+      "description": "Returns the measured size of a node, or its declared or default size.",
       "source": "core/src/viewport.ts"
     },
     {
       "name": "getNodesBounds",
       "kind": "function",
       "type": "(nodes: readonly NFlowNode[], measured?: ReadonlyMap<string, NFlowDimensions>, options?: { includeHiddenNodes?: boolean; absolutePositions?: ReadonlyMap<string, NFlowPoint>; hiddenNodeIds?: ReadonlySet<string>; }): NFlowRect",
+      "description": "Returns the area that contains the nodes.",
       "source": "core/src/viewport.ts"
     },
     {
       "name": "getOutgoers",
       "kind": "function",
       "type": "<TNodeData = Record<string, unknown>, TEdgeData = Record<string, unknown>>(nodeId: string, nodes: readonly NFlowNode<TNodeData>[], edges: readonly NFlowEdge<TEdgeData>[]): NFlowNode<TNodeData>[]",
+      "description": "Returns the nodes that this node has an edge to.",
       "source": "core/src/graph.ts"
     },
     {
@@ -2362,6 +2380,7 @@
       "name": "injectNFlow",
       "kind": "function",
       "type": "(): NFlowStore",
+      "description": "Returns the store of the closest `n-flow`, in an injection context.",
       "source": "src/store/flow.store.ts"
     },
     {
@@ -2389,6 +2408,7 @@
       "name": "isSameConnection",
       "kind": "function",
       "type": "(edge: Pick<NFlowEdge, \"source\" | \"target\" | \"sourceHandle\" | \"targetHandle\">, connection: NFlowConnection): boolean",
+      "description": "Checks whether an edge joins the same handles as a connection.",
       "source": "core/src/graph.ts"
     },
     {
@@ -2409,6 +2429,7 @@
       "name": "normalizeRect",
       "kind": "function",
       "type": "(start: NFlowPoint, end: NFlowPoint): NFlowRect",
+      "description": "Returns the rectangle between two opposite corners.",
       "source": "core/src/viewport.ts"
     },
     {
@@ -2443,6 +2464,7 @@
       "name": "rectsIntersect",
       "kind": "function",
       "type": "(a: NFlowRect, b: NFlowRect): boolean",
+      "description": "Checks whether two rectangles touch or overlap.",
       "source": "core/src/viewport.ts"
     },
     {
@@ -2505,6 +2527,7 @@
       "name": "snapPositionToGrid",
       "kind": "function",
       "type": "(point: NFlowPoint, grid: readonly [number, number]): NFlowPoint",
+      "description": "Moves a point to the closest grid position.",
       "source": "core/src/viewport.ts"
     },
     {
@@ -2518,6 +2541,7 @@
       "name": "summarizeExecutionState",
       "kind": "function",
       "type": "(state: NFlowExecutionState): NFlowExecutionSummary",
+      "description": "Counts the nodes by status and totals the latency and other metrics of a run.",
       "source": "core/src/execution.ts"
     },
     {

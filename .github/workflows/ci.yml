@@ -56,12 +56,13 @@ jobs:
       - name: Verify Flow and its public API manifest
         run: pnpm nx run @neural/angular-flow:test
 
-      - name: Verify Charts and its public API manifest
-        run: pnpm nx run @neural/angular-charts:test
+      - name: Verify Charts, the Editor and their public API manifests
+        run: pnpm nx run-many -t test --projects @neural/angular-charts,@neural/angular-editor
 
-      - name: Verify the Mobile package, its npm consumer, and the example app
+      - name: Verify the Mobile package, its npm consumer, the starter, and the example app
         run: |
           pnpm nx run @neural/angular-mobile:test-consumer
+          pnpm nx run @neural/angular-mobile:test-starter
           pnpm nx run mobile-capacitor:typecheck
 
       - name: Verify the MCP server and its npm package

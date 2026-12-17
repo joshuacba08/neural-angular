@@ -31,6 +31,9 @@ export const buildChartsManifest = (root) =>
 export const buildMobileManifest = (root) =>
   buildManifest(root, 'packages/mobile', '@neuralangular/angular-mobile');
 
+export const buildEditorManifest = (root) =>
+  buildManifest(root, 'packages/editor', '@neuralangular/angular-editor');
+
 /** Reads the public API of a package from its TypeScript sources. */
 function buildManifest(root, folder, packageName) {
   const packageRoot = join(root, folder);
@@ -127,6 +130,14 @@ export function findUndocumented(manifest) {
     if (!declaration.description) missing.push(declaration.name);
     for (const member of [...declaration.inputs, ...declaration.outputs]) {
       if (!member.description) missing.push(`${declaration.name}.${member.name}`);
+    }
+  }
+  for (const service of manifest.services) {
+    if (!service.description) missing.push(service.name);
+  }
+  for (const symbol of manifest.symbols) {
+    if (symbol.kind === 'function' && !symbol.description) {
+      missing.push(symbol.name);
     }
   }
   return missing;

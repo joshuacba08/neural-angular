@@ -69,7 +69,21 @@ export interface ApiSymbol extends Documented {
 }
 
 /** The manifest format that this server can read. */
-export const SUPPORTED_SCHEMA = 1;
+const SUPPORTED_SCHEMA = 1;
+
+/** Whether a file has the format that this server reads. */
+export function isReadable(value: unknown): value is ApiManifest {
+  const manifest = value as Partial<ApiManifest> | null | undefined;
+  return (
+    manifest?.schemaVersion === SUPPORTED_SCHEMA &&
+    [
+      manifest.declarations,
+      manifest.services,
+      manifest.types,
+      manifest.symbols,
+    ].every(Array.isArray)
+  );
+}
 
 /** Every exported name of a package. */
 export function exportedNames(manifest: ApiManifest): Set<string> {

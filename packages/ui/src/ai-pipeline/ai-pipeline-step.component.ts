@@ -166,6 +166,7 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
 
       .n-ai-pipeline-step__marker-core {
         position: relative;
+        box-sizing: content-box;
         z-index: 1;
         display: inline-flex;
         align-items: center;

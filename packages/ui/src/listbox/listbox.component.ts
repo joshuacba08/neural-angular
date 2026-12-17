@@ -201,11 +201,11 @@ export class NListbox implements ControlValueAccessor {
   /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
   /** Array of primitive or object options. */
-  readonly options = input<any[]>([]);
+  readonly options = input<readonly any[]>([]);
   /** Property key when options are objects. */
   readonly field = input<string | undefined>(undefined);
   /** Enables multi-selection. */
-  readonly multiple = input<boolean>(false);
+  readonly multiple = input(false, { transform: booleanAttribute });
   /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
   /** Marks the field as required. Validation stays in your form. */

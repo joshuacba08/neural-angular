@@ -77,6 +77,7 @@ import type { NStreamingTextState, NStreamingTextSurface } from './streaming-tex
 
       .n-streaming-text__content {
         min-height: 3.3em;
+        margin: 1em 0;
         color: var(--n-text-1);
         font-size: var(--n-font-size-15);
         line-height: 1.65;

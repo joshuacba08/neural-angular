@@ -109,11 +109,6 @@
       "count": 1
     }
   },
-  "packages/ui/src/inplace/inplace.component.ts": {
-    "@angular-eslint/no-output-on-prefix": {
-      "count": 2
-    }
-  },
   "packages/ui/src/input-tags/input-tags.component.ts": {
     "@angular-eslint/template/click-events-have-key-events": {
       "count": 1
@@ -180,11 +175,6 @@
       "count": 3
     }
   },
-  "packages/ui/src/popover/popover.component.ts": {
-    "@angular-eslint/no-output-on-prefix": {
-      "count": 2
-    }
-  },
   "packages/ui/src/select-button/select-button.component.ts": {
     "@angular-eslint/no-output-native": {
       "count": 1
@@ -234,11 +224,6 @@
   },
   "packages/ui/src/tiered-menu/tiered-menu.component.ts": {
     "@angular-eslint/template/interactive-supports-focus": {
-      "count": 1
-    }
-  },
-  "packages/ui/src/toast/toast.component.ts": {
-    "@angular-eslint/no-output-on-prefix": {
       "count": 1
     }
   },

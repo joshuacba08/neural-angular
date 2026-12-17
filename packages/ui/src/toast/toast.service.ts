@@ -14,6 +14,7 @@ import type {
   NToastVariant,
 } from './toast.types.js';
 
+/** Shows brief notifications over the page. */
 @Injectable({ providedIn: 'root' })
 export class NToastService {
   private readonly overlay = inject(Overlay);

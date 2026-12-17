@@ -24,6 +24,7 @@ import type { NCommandBarAlign, NCommandBarDensity } from './command-bar.types.j
       }
 
       .n-command-bar {
+        box-sizing: content-box;
         display: flex;
         flex-wrap: wrap;
         gap: var(--n-space-3);

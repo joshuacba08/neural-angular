@@ -7,12 +7,14 @@ import type {
   NFlowNodeChange,
 } from './types.js';
 
+/** Returns the id of the edge that joins two handles. */
 export function createEdgeId(connection: NFlowConnection): string {
   const sourceHandle = connection.sourceHandle ?? 'default';
   const targetHandle = connection.targetHandle ?? 'default';
   return `nf-edge__${connection.source}:${sourceHandle}->${connection.target}:${targetHandle}`;
 }
 
+/** Checks whether an edge joins the same handles as a connection. */
 export function isSameConnection(
   edge: Pick<
     NFlowEdge,
@@ -63,6 +65,7 @@ export function addEdge<TData = Record<string, unknown>>(
   return [...edges, newEdge];
 }
 
+/** Returns the nodes with a list of changes applied. */
 export function applyNodeChanges<TData = Record<string, unknown>>(
   changes: readonly NFlowNodeChange<TData>[],
   nodes: readonly NFlowNode<TData>[],
@@ -115,6 +118,7 @@ export function applyNodeChanges<TData = Record<string, unknown>>(
   return next;
 }
 
+/** Returns the edges with a list of changes applied. */
 export function applyEdgeChanges<TData = Record<string, unknown>>(
   changes: readonly NFlowEdgeChange<TData>[],
   edges: readonly NFlowEdge<TData>[],
@@ -151,6 +155,7 @@ export function applyEdgeChanges<TData = Record<string, unknown>>(
   return next;
 }
 
+/** Returns the edges that start or end at any of the nodes. */
 export function getConnectedEdges<TData = Record<string, unknown>>(
   nodeIds: readonly string[],
   edges: readonly NFlowEdge<TData>[],
@@ -159,6 +164,7 @@ export function getConnectedEdges<TData = Record<string, unknown>>(
   return edges.filter((edge) => idSet.has(edge.source) || idSet.has(edge.target));
 }
 
+/** Returns the nodes with an edge to this node. */
 export function getIncomers<
   TNodeData = Record<string, unknown>,
   TEdgeData = Record<string, unknown>,
@@ -173,6 +179,7 @@ export function getIncomers<
   return nodes.filter((node) => incomingSourceIds.has(node.id));
 }
 
+/** Returns the nodes that this node has an edge to. */
 export function getOutgoers<
   TNodeData = Record<string, unknown>,
   TEdgeData = Record<string, unknown>,

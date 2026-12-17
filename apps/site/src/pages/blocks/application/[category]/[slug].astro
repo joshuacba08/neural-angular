@@ -1,0 +1,75 @@
+---
+import SiteLayout from '../../../../layouts/SiteLayout.astro';
+import CodeBlock from '../../../../components/CodeBlock.astro';
+import { blocks } from '../../../../data/blocks';
+import { blockFiles, readSource } from '../../../../lib/block-files';
+import '../../../../styles/blocks.css';
+
+export function getStaticPaths() {
+  return blocks.map(block => ({params:{category:block.path,slug:block.slug}, props:{block}}));
+}
+const {block} = Astro.props;
+const preview = '/_block-preview/index.html?block=' + block.slug;
+const signup = block.slug === 'sign-up';
+const provider = signup ? 'provideSignUp' : 'provideSignIn';
+const example = 'component' in block ? `import { ${block.component} } from './${block.slug}';
+
+// Add ${block.component} to the host component's imports.
+${block.markup}` : `import { ${signup ? 'SignUp, StoriesPanel' : 'SignIn, ActivityPanel'}, ${provider} } from './${block.slug}';
+
+// Application or route providers. AuthService implements ${block.contract}.
+providers: [AuthService, ${provider}(AuthService)]
+
+// Import ${signup ? 'SignUp, StoriesPanel' : 'SignIn, ActivityPanel'} in the host component.
+<n-${block.slug}${signup ? ' termsUrl="/terms"' : ''} (${block.event})="${signup ? 'showConfirmation($event)' : 'openWorkspace()'}">
+  <${signup ? 'n-stories-panel' : 'n-activity-panel'} feature />
+</n-${block.slug}>`;
+---
+<SiteLayout title={block.title + ' · Blocks · Neural Angular'} description={block.description} pathname={'/blocks/application/' + block.path + '/' + block.slug}>
+  <main class="blocks-page">
+    <nav class="crumbs"><a href="/blocks">Blocks</a> / Application UI / <a href={'/blocks#'+block.path}>{block.group}</a></nav>
+    <header><h1>{block.title}</h1><p>{block.description}</p></header>
+    <div class="tools">
+      <button data-view="preview" aria-pressed="true">Preview</button>
+      <button data-view="mobile" aria-pressed="false">Mobile</button>
+      <button data-view="source" aria-pressed="false">Code</button>
+      <a href={preview} target="_blank" rel="noopener">Open preview ↗</a>
+      <a class="download" href={'/blocks/' + block.slug + '.tar.gz'} download>Download block</a>
+    </div>
+    <section id="preview">
+      <p class="tip"><strong>Local demo</strong> · {block.trial} {block.path==='forms' && 'Use test data only. No emails are sent.'}</p>
+      <iframe title={block.title + ' interactive demo'} src={preview}></iframe>
+    </section>
+    <section id="source" hidden>
+      {blockFiles(block).map((file,index) => <details open={index === 0}>
+        <summary>{file}</summary>
+        <CodeBlock title={file} code={readSource(file)} lang={file.endsWith('.css')?'css':file.endsWith('.html')?'html':'typescript'} />
+      </details>)}
+    </section>
+    <section class="integration">
+      <h2>{block.pattern} <span>· Integration</span></h2>
+      <p>{block.flow}</p>
+      <p>Extract into your Angular 22 app, keeping both folders together. Install <code>@neuralangular/angular-ui</code> and <code>@lucide/angular</code>. Import <code>@neuralangular/angular-ui/styles</code> in global CSS. {block.path==='forms' && 'Register your adapter and handle the success event. The optional feature panel accepts a background image via the --panel-art CSS variable.'}</p>
+      <CodeBlock title="Host wiring" code={example} />
+      {signup && <p id="demo-terms">Demo terms · Use fictitious details. Registration is simulated locally and creates no account.</p>}
+    </section>
+  </main>
+</SiteLayout>
+<script>
+  const preview = document.querySelector<HTMLElement>('#preview')!;
+  const source = document.querySelector<HTMLElement>('#source')!;
+  const frame = preview.querySelector('iframe')!;
+  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-view]');
+  buttons.forEach(button => button.addEventListener('click', () => {
+    buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+    preview.hidden = button.dataset.view === 'source';
+    source.hidden = !preview.hidden;
+    frame.classList.toggle('mobile', button.dataset.view === 'mobile');
+  }));
+  frame.addEventListener('load', () => {
+    const body = frame.contentDocument?.body;
+    if (body) new ResizeObserver(() => {
+      if (body.offsetHeight) frame.style.height = body.offsetHeight + 'px';
+    }).observe(body);
+  });
+</script>

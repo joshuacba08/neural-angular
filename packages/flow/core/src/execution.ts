@@ -7,6 +7,7 @@ import type {
   NFlowNodeExecutionTelemetry,
 } from './types.js';
 
+/** Returns the state of a flow that has not run. */
 export function createEmptyExecutionState(): NFlowExecutionState {
   return {
     runId: null,
@@ -19,6 +20,7 @@ export function createEmptyExecutionState(): NFlowExecutionState {
   };
 }
 
+/** Starts an empty trace for a run. */
 export function createExecutionTrace(
   runId: string,
   name?: string,
@@ -33,6 +35,7 @@ export function createExecutionTrace(
   };
 }
 
+/** Returns a trace with one more event. Completion and error events also update its status. */
 export function appendExecutionEvent(
   trace: NFlowExecutionTrace,
   event: NFlowExecutionEvent,
@@ -89,6 +92,7 @@ export function estimatePayloadBytes(payload: unknown): number {
   }
 }
 
+/** Returns a short text for a payload. */
 export function formatPayloadPreview(
   payload: unknown,
   maxLength = 42,
@@ -235,6 +239,7 @@ export function reconstructExecutionStateAt(
   };
 }
 
+/** Counts the nodes by status and totals the latency and other metrics of a run. */
 export function summarizeExecutionState(
   state: NFlowExecutionState,
 ): NFlowExecutionSummary {

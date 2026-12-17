@@ -123,6 +123,7 @@ export interface NTerminalEntry {
       }
 
       .n-terminal__screen {
+        box-sizing: content-box;
         min-height: 170px;
         max-height: 300px;
         overflow-y: auto;

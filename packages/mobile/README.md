@@ -105,4 +105,6 @@ Android WebViews older than version 140 cannot draw behind the system bars.
 There, the bars follow the light or dark mode of Android, not the theme of the
 app.
 
-See [the example app](https://github.com/joshuacba08/neural-angular/tree/develop/examples/mobile-capacitor).
+To start a new app, use [the starter](https://github.com/joshuacba08/neural-angular/tree/main/templates/mobile-starter).
+For more components, see
+[the example app](https://github.com/joshuacba08/neural-angular/tree/develop/examples/mobile-capacitor).

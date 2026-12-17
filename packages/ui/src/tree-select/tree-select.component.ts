@@ -580,7 +580,7 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /** Hierarchical tree nodes with unique key and label. */
-  readonly options = input<NTreeSelectNode<T>[]>([]);
+  readonly options = input<readonly NTreeSelectNode<T>[]>([]);
   /** Visible label of the field. */
   readonly label = input('');
   /** Text shown while the field is empty. */
@@ -590,13 +590,13 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
   /** Trigger display format in multiple mode. */
   readonly display = input<NTreeSelectDisplay>('comma');
   /** Enables live subtree search input inside dropdown. */
-  readonly filter = input(false);
+  readonly filter = input(false, { transform: booleanAttribute });
   /** Text shown in the empty filter field. */
   readonly filterPlaceholder = input(this.t.filterNodes);
   /** Text shown when no node matches the filter. */
   readonly emptyMessage = input(this.t.noMatchingNodes);
   /** Adds inline clear button. */
-  readonly clearable = input(true);
+  readonly clearable = input(true, { transform: booleanAttribute });
   /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
   /** Marks the field as required. Validation stays in your form. */
@@ -606,7 +606,7 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
   /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
   /** Opens the panel on first render. */
-  readonly defaultOpen = input(false);
+  readonly defaultOpen = input(false, { transform: booleanAttribute });
 
   /** Key of the selected node, or keys when `selectionMode` is `multiple`. */
   readonly value = model<string | string[] | null>(null);
@@ -645,7 +645,7 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
 
   protected readonly nodeMap = computed<Map<string, NTreeSelectNode<T>>>(() => {
     const map = new Map<string, NTreeSelectNode<T>>();
-    const visit = (nodes: NTreeSelectNode<T>[]) => {
+    const visit = (nodes: readonly NTreeSelectNode<T>[]) => {
       for (const node of nodes) {
         map.set(node.key, node);
         if (node.children) {
@@ -685,7 +685,7 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
       return (node.children ?? []).some((child) => matchesQuery(child));
     };
 
-    const flatten = (nodes: NTreeSelectNode<T>[], depth: number) => {
+    const flatten = (nodes: readonly NTreeSelectNode<T>[], depth: number) => {
       for (const node of nodes) {
         if (!matchesQuery(node)) {
           continue;
@@ -728,7 +728,7 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
     if (!this.initialized) {
       this.initialized = true;
       const initialExpanded = new Set<string>();
-      const collectExpanded = (nodes: NTreeSelectNode<T>[]) => {
+      const collectExpanded = (nodes: readonly NTreeSelectNode<T>[]) => {
         for (const node of nodes) {
           if (node.expanded) {
             initialExpanded.add(node.key);

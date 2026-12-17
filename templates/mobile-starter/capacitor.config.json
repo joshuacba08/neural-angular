@@ -1,0 +1,12 @@
+{
+  "appId": "com.example.myapp",
+  "appName": "My App",
+  "webDir": "dist/browser",
+  "backgroundColor": "#06060e",
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

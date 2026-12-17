@@ -6,6 +6,7 @@ type FileCandidate = {
   type?: string;
 };
 
+/** Formats a number of bytes, such as `1.5 MB`. */
 export function formatFileSize(size?: number): string {
   if (!Number.isFinite(size) || size === undefined || size < 0) {
     return 'Unknown size';
@@ -22,6 +23,7 @@ export function formatFileSize(size?: number): string {
   return `${value >= 10 || index === 0 ? value.toFixed(0) : value.toFixed(1)} ${units[index]}`;
 }
 
+/** Returns the extension of a file name in lower case, without the dot. */
 export function getFileExtension(name?: string): string {
   if (!name || !name.includes('.')) {
     return '';
@@ -30,6 +32,7 @@ export function getFileExtension(name?: string): string {
   return name.split('.').pop()?.toLowerCase() ?? '';
 }
 
+/** Returns the kind of media of a MIME type. */
 export function getMediaKindFromMime(type?: string): NMediaKind {
   if (!type) {
     return 'unknown';
@@ -64,6 +67,7 @@ export function getMediaKindFromMime(type?: string): NMediaKind {
   return 'unknown';
 }
 
+/** Returns the kind of media of a file, from its MIME type or its extension. */
 export function getMediaKindFromFile(file: FileCandidate): NMediaKind {
   const mimeKind = getMediaKindFromMime(file.type);
 
@@ -96,6 +100,7 @@ export function getMediaKindFromFile(file: FileCandidate): NMediaKind {
   return 'unknown';
 }
 
+/** Checks a file against the format of the HTML `accept` attribute. */
 export function matchesAccept(file: FileCandidate, accept?: string): boolean {
   if (!accept?.trim()) {
     return true;

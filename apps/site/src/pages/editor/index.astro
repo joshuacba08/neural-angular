@@ -1,0 +1,363 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import EditorSidebar from '../../components/EditorSidebar.astro';
+import SiteFooter from '../../components/SiteFooter.astro';
+import { editorPresetDocs } from '../../data/editor';
+import { ecosystemMeta } from '../../lib/library-meta';
+import '../../styles/editor-showcase.css';
+
+const angularSnippet = `import { Component, signal } from '@angular/core';
+import {
+  NEditor,
+  createFetchSseAiProvider,
+} from '@neuralangular/angular-editor';
+
+@Component({
+  standalone: true,
+  imports: [NEditor],
+  template: \`
+    <n-editor
+      [(markdown)]="doc"
+      [(mode)]="mode"
+      [aiProvider]="aiProvider"
+    />
+  \`,
+})
+export class AiSpecDocumentComponent {
+  readonly mode = signal<'typora' | 'notion' | 'classic'>('typora');
+  readonly doc = signal('# AI Spec\\n\\nType /ai to stream, /chart or /flow for live blocks.');
+  // Connect Gemini, OpenAI, or @neuralangular/angular-ssr defineNeuralApiRoute()
+  readonly aiProvider = createFetchSseAiProvider('/api/ai/editor');
+}`;
+---
+
+<SiteLayout
+  title="Neural Editor — AI-Native Typora + Notion Studio for Angular 22 | Neural Angular"
+  description="AI-native Typora + Notion rich text editor for Angular 22 powered by Tiptap v3 (ProseMirror), Signals, inline /ai streaming, live embedded <n-chart> & <n-flow> blocks, KaTeX, and Mermaid."
+  pathname="/editor"
+>
+  <div class="ngd-shell">
+    <EditorSidebar activePath="/editor" />
+
+    <div class="ngd-content-pane">
+      <main class="ned-wrap">
+        <header class="ned-hero">
+          <span class="ned-eyebrow">
+            @neuralangular/angular-editor · v{ecosystemMeta.editor.version} · ALL 4 PHASES COMPLETE
+          </span>
+          <h1>Neural Editor.</h1>
+          <p>
+            Complete <strong>Typora + Notion + AI-Native</strong> editor for Angular 22 on
+            <strong>Tiptap v3 (ProseMirror)</strong> and <strong>Signals</strong>—with inline
+            <code>/ai</code> streaming, live embedded <code>&lt;n-chart&gt;</code> &amp;
+            <code>&lt;n-flow&gt;</code> blocks, multi-tab real-time sync (<code>BroadcastChannel</code>
+            &amp; <strong>Yjs</strong> bridge), inline comments, and 1-click <code>.md / .html / PDF</code> export.
+          </p>
+          <div class="ned-hero-actions">
+            <button type="button" class="ned-btn-primary" id="ned-trigger-ai">
+              ✦ Ask Neural AI (/ai)
+            </button>
+            <a class="ned-btn-secondary" href="/editor/setup">Setup &amp; AI Provider API →</a>
+            <button type="button" class="ned-btn-secondary" id="ned-trigger-slash">
+              Try "/" (23 Blocks)
+            </button>
+            <button type="button" class="ned-btn-secondary" id="ned-trigger-mention">
+              Try "@"
+            </button>
+            <button type="button" class="ned-btn-secondary" id="ned-trigger-image">
+              Upload Image
+            </button>
+            <button type="button" class="ned-btn-secondary" id="ned-copy-md">
+              Copy Markdown
+            </button>
+            <input type="file" id="ned-image-upload-input" accept="image/*" hidden />
+          </div>
+        </header>
+
+        <!-- Interactive Live Studio -->
+        <section class="ned-studio-shell" aria-label="Live interactive Neural Editor studio">
+          <div class="ned-control-bar">
+            <div class="ned-control-group">
+              <div class="ned-seg" role="group" aria-label="Editor preset mode">
+                <button type="button" class="ned-seg-btn is-active" data-ned-mode="typora" aria-pressed="true">
+                  Typora
+                </button>
+                <button type="button" class="ned-seg-btn" data-ned-mode="notion" aria-pressed="false">
+                  Notion
+                </button>
+                <button type="button" class="ned-seg-btn" data-ned-mode="classic" aria-pressed="false">
+                  Classic
+                </button>
+              </div>
+            </div>
+
+            <div class="ned-control-group">
+              <label for="ned-preset-select" class="ned-preset-label">Document</label>
+              <select id="ned-preset-select" class="ned-preset-select" aria-label="Choose demo document">
+                {editorPresetDocs.map((doc) => (
+                  <option value={doc.id}>{doc.label}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <!-- Real Tiptap v3 Editor Shell matching <n-editor-root> DOM & styles -->
+          <div class="n-ed-root" id="ned-editor-root" data-editor-mode="typora">
+            <!-- Phase 4 Collaboration Presence, Comments & Export Bar -->
+            <div class="n-ed-presence" aria-label="Collaboration and export bar">
+              <div class="n-ed-presence-left">
+                <span class="n-ed-presence-status" id="ned-presence-status" data-status="synced">
+                  <span class="n-ed-presence-dot" aria-hidden="true"></span>Live Sync (Multi-Tab)
+                </span>
+                <div class="n-ed-peer-stack" id="ned-peer-stack" aria-label="Collaborators"></div>
+              </div>
+              <div class="n-ed-presence-right">
+                <button type="button" class="n-ed-presence-btn" id="ned-toggle-comments">
+                  💬 Comments <span class="n-ed-presence-badge" id="ned-comments-badge">2</span>
+                </button>
+                <button type="button" class="n-ed-presence-btn" id="ned-export-md" title="Download Markdown (.md)">.MD</button>
+                <button type="button" class="n-ed-presence-btn" id="ned-export-html" title="Download Standalone HTML (.html)">.HTML</button>
+                <button type="button" class="n-ed-presence-btn" id="ned-export-pdf" title="Print / Save as PDF">PDF</button>
+              </div>
+            </div>
+
+            <!-- Classic Toolbar (visible in classic mode) -->
+            <div class="n-ed-toolbar" id="ned-toolbar" role="toolbar" aria-label="Formatting toolbar" hidden>
+              <div class="n-ed-tb-group">
+                <button type="button" class="n-ed-tb-btn" data-ned-action="h1" title="Heading 1">H1</button>
+                <button type="button" class="n-ed-tb-btn" data-ned-action="h2" title="Heading 2">H2</button>
+                <button type="button" class="n-ed-tb-btn" data-ned-action="h3" title="Heading 3">H3</button>
+              </div>
+              <span class="n-ed-tb-sep" aria-hidden="true"></span>
+              <div class="n-ed-tb-group">
+                <button type="button" class="n-ed-tb-btn" data-ned-action="bold" title="Bold"><strong>B</strong></button>
+                <button type="button" class="n-ed-tb-btn" data-ned-action="italic" title="Italic"><em>I</em></button>
+                <button type="button" class="n-ed-tb-btn" data-ned-action="underline" title="Underline"><u>U</u></button>
+                <button type="button" class="n-ed-tb-btn" data-ned-action="code" title="Inline code">&lt;/&gt;</button>
+                <button type="button" class="n-ed-tb-btn" data-ned-action="highlight" title="Highlight">HL</button>
+              </div>
+              <span class="n-ed-tb-sep" aria-hidden="true"></span>
+              <div class="n-ed-tb-group">
+                <button type="button" class="n-ed-tb-btn" data-ned-action="task" title="Task checklist">☑ Tasks</button>
+                <button type="button" class="n-ed-tb-btn" data-ned-action="toggle" title="Toggle section">▸ Toggle</button>
+                <button type="button" class="n-ed-tb-btn" data-ned-action="columns" title="2 Columns">▥ Cols</button>
+              </div>
+              <span class="n-ed-tb-sep" aria-hidden="true"></span>
+              <div class="n-ed-tb-group">
+                <button type="button" class="n-ed-tb-btn" data-ned-action="chart" title="Live <n-chart>">Chart</button>
+                <button type="button" class="n-ed-tb-btn" data-ned-action="flow" title="Live <n-flow>">Flow</button>
+                <button type="button" class="n-ed-tb-btn" data-ned-action="math" title="KaTeX Math">∑ Math</button>
+                <button type="button" class="n-ed-tb-btn" data-ned-action="mermaid" title="Mermaid Diagram">◇ Mermaid</button>
+              </div>
+              <div class="n-ed-tb-spacer"></div>
+              <div class="n-ed-tb-group">
+                <button type="button" class="n-ed-tb-btn" data-ned-action="undo" title="Undo">↶</button>
+                <button type="button" class="n-ed-tb-btn" data-ned-action="redo" title="Redo">↷</button>
+              </div>
+            </div>
+
+            <!-- Main Workspace (Typora Outline + ProseMirror / Source Canvas) -->
+            <div class="n-ed-workspace">
+              <aside class="n-ed-outline" id="ned-outline" aria-label="Document outline">
+                <div class="n-ed-outline-head">
+                  <span>OUTLINE</span>
+                  <span class="n-ed-outline-count" id="ned-outline-count">0</span>
+                </div>
+                <nav class="n-ed-outline-nav" id="ned-outline-nav"></nav>
+              </aside>
+
+              <div class="n-ed-content-host">
+                <div class="n-ed-canvas">
+                  <div class="n-ed-wysiwyg" id="ned-prose-host"></div>
+
+                  <div class="n-ed-source-wrap" id="ned-source-wrap" hidden>
+                    <div class="n-ed-source-banner">
+                      <span>MARKDOWN SOURCE · BIDIRECTIONAL SYNC</span>
+                      <span>Supports :::chart, :::flow, :::toggle, :::columns, $$ KaTeX &amp; ```mermaid</span>
+                    </div>
+                    <textarea
+                      id="ned-source-textarea"
+                      class="n-ed-source-textarea"
+                      aria-label="Markdown source editor"
+                      spellcheck="false"
+                    ></textarea>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Phase 4 Inline Comments & Threads Sidebar -->
+              <aside class="n-ed-comments" id="ned-comments-sidebar" aria-label="Inline comments" hidden>
+                <div class="n-ed-comments-head">
+                  <span>COMMENTS</span>
+                  <span class="n-ed-outline-count" id="ned-comments-count">2</span>
+                </div>
+                <form class="n-ed-comment-composer" id="ned-comment-composer" hidden>
+                  <div class="n-ed-comment-quote" id="ned-comment-quote"></div>
+                  <textarea
+                    id="ned-comment-input"
+                    rows="2"
+                    class="n-ed-comment-input"
+                    placeholder="Write an inline comment…"
+                  ></textarea>
+                  <div class="n-ed-comment-actions">
+                    <button type="submit" class="n-ed-ai-commit">Comment</button>
+                    <button type="button" class="n-ed-ai-secondary" id="ned-comment-cancel">Cancel</button>
+                  </div>
+                </form>
+                <div class="n-ed-comment-list" id="ned-comments-list"></div>
+              </aside>
+            </div>
+
+            <!-- Notion Left Block Handle (+ ⋮⋮) -->
+            <div class="n-ed-block-handle" id="ned-block-handle" hidden>
+              <button type="button" class="n-ed-bh-btn" id="ned-bh-add" title="Add block below (/)" aria-label="Add block below">+</button>
+              <button type="button" class="n-ed-bh-btn n-ed-bh-drag" id="ned-bh-drag" draggable="true" title="Drag to reorder, or click for block actions" aria-label="Block actions">⋮⋮</button>
+              <div class="n-ed-block-menu" id="ned-block-menu" role="menu" aria-label="Block actions" hidden>
+                <button type="button" role="menuitem" class="n-ed-bm-item" id="ned-bm-up">↑ Move up</button>
+                <button type="button" role="menuitem" class="n-ed-bm-item" id="ned-bm-down">↓ Move down</button>
+                <button type="button" role="menuitem" class="n-ed-bm-item" id="ned-bm-dup">⧉ Duplicate</button>
+                <button type="button" role="menuitem" class="n-ed-bm-item n-ed-bm-item--danger" id="ned-bm-del">✕ Delete</button>
+              </div>
+            </div>
+
+            <!-- Notion Floating Bubble Menu (with ✦ Ask AI & 💬 Comment) -->
+            <div class="n-ed-bubble" id="ned-bubble" role="toolbar" aria-label="Selection formatting" hidden>
+              <button type="button" class="n-ed-bubble-btn n-ed-bubble-btn--ai" id="ned-bubble-ai" title="Ask Neural AI">✦ Ask AI</button>
+              <button type="button" class="n-ed-bubble-btn" id="ned-bubble-comment" title="Add inline comment">💬</button>
+              <span class="n-ed-bubble-sep" aria-hidden="true"></span>
+              <button type="button" class="n-ed-bubble-btn" data-ned-action="bold" title="Bold"><strong>B</strong></button>
+              <button type="button" class="n-ed-bubble-btn" data-ned-action="italic" title="Italic"><em>I</em></button>
+              <button type="button" class="n-ed-bubble-btn" data-ned-action="underline" title="Underline"><u>U</u></button>
+              <button type="button" class="n-ed-bubble-btn" data-ned-action="code" title="Inline code">&lt;/&gt;</button>
+              <button type="button" class="n-ed-bubble-btn" data-ned-action="highlight" title="Highlight">HL</button>
+              <span class="n-ed-bubble-sep" aria-hidden="true"></span>
+              <button type="button" class="n-ed-bubble-btn" data-ned-action="h2" title="Heading 2">H2</button>
+            </div>
+
+            <!-- Notion `/` Slash Command Palette (23 blocks) -->
+            <div class="n-ed-slash" id="ned-slash" role="listbox" aria-label="Slash commands" hidden>
+              <div class="n-ed-slash-head">
+                <span>INSERT BLOCK</span>
+                <span class="n-ed-slash-query" id="ned-slash-query">/</span>
+              </div>
+              <div class="n-ed-slash-list" id="ned-slash-list"></div>
+            </div>
+
+            <!-- `@` Mention Autocomplete Popover -->
+            <div class="n-ed-slash n-ed-mention-menu" id="ned-mention" role="listbox" aria-label="Mention teammate" hidden>
+              <div class="n-ed-slash-head">
+                <span>MENTION</span>
+                <span class="n-ed-slash-query" id="ned-mention-query">@</span>
+              </div>
+              <div class="n-ed-slash-list" id="ned-mention-list"></div>
+            </div>
+
+            <!-- Phase 3 Inline `/ai` Streaming Assistant Panel -->
+            <div class="n-ed-ai-panel" id="ned-ai-panel" role="dialog" aria-label="Neural AI writing assistant" hidden>
+              <div class="n-ed-ai-head">
+                <span class="n-ed-ai-title">✦ NEURAL AI · STREAMING</span>
+                <button type="button" class="n-ed-ai-close" id="ned-ai-close" aria-label="Close AI panel">✕</button>
+              </div>
+
+              <form class="n-ed-ai-form" id="ned-ai-form">
+                <input
+                  type="text"
+                  id="ned-ai-input"
+                  class="n-ed-ai-input"
+                  placeholder="Ask AI to draft, refine, summarize, or translate…"
+                />
+                <button type="submit" class="n-ed-ai-send" id="ned-ai-send">Run ↵</button>
+                <button type="button" class="n-ed-ai-stop" id="ned-ai-stop" hidden>Stop</button>
+              </form>
+
+              <div class="n-ed-ai-presets">
+                <button type="button" class="n-ed-ai-chip" data-ned-ai-action="improve">Improve writing</button>
+                <button type="button" class="n-ed-ai-chip" data-ned-ai-action="summarize">Summarize</button>
+                <button type="button" class="n-ed-ai-chip" data-ned-ai-action="continue">Continue</button>
+                <button type="button" class="n-ed-ai-chip" data-ned-ai-action="translate">Translate ES</button>
+                <button type="button" class="n-ed-ai-chip" data-ned-ai-action="explain">Explain</button>
+              </div>
+
+              <div class="n-ed-ai-output" id="ned-ai-output-wrap" aria-live="polite" hidden>
+                <pre id="ned-ai-output-pre"></pre>
+              </div>
+
+              <div class="n-ed-ai-actions" id="ned-ai-actions" hidden>
+                <button type="button" class="n-ed-ai-commit" id="ned-ai-insert">Insert below</button>
+                <button type="button" class="n-ed-ai-secondary" id="ned-ai-replace" hidden>Replace selection</button>
+                <button type="button" class="n-ed-ai-secondary" id="ned-ai-discard">Discard</button>
+              </div>
+            </div>
+
+            <!-- Typora Bottom Status Bar -->
+            <div class="n-ed-status">
+              <div class="n-ed-status-left">
+                <button type="button" class="n-ed-status-btn is-active" id="ned-toggle-outline">
+                  Outline
+                </button>
+                <button type="button" class="n-ed-status-btn" id="ned-toggle-focus">
+                  Focus Mode
+                </button>
+                <button type="button" class="n-ed-status-btn" id="ned-toggle-source">
+                  Markdown Source
+                </button>
+              </div>
+              <div class="n-ed-status-right" id="ned-stats">0 words · 0 chars · 1 min read</div>
+            </div>
+          </div>
+
+          <div class="ned-hint-bar">
+            <span>
+              Shortcuts: type <kbd>/ai</kbd> for AI streaming · <kbd>/chart</kbd> or <kbd>/flow</kbd> for live
+              ecosystem blocks · hover left margin for <kbd>+ ⋮⋮</kbd> drag handle · <kbd>@</kbd> for mentions.
+            </span>
+          </div>
+        </section>
+
+        <!-- Angular 22 Code Preview -->
+        <section class="ned-code-card" aria-label="Angular 22 usage snippet">
+          <div class="ned-code-head">
+            <span>Angular 22 Standalone + Signals — Drop-in &lt;n-editor&gt; with SSE AI Streaming</span>
+            <a href="/editor/setup" style="color:var(--ed-accent);text-decoration:none;font-weight:700;">
+              Full AI &amp; Compound API →
+            </a>
+          </div>
+          <pre><code>{angularSnippet}</code></pre>
+        </section>
+
+        <!-- Capability Highlights -->
+        <section class="ned-cap-grid" aria-label="Neural Editor Phase 3 highlights">
+          <article class="ned-cap-card">
+            <h3>Provider-Agnostic /ai Streaming</h3>
+            <p>
+              Stream tokens from <strong>Gemini</strong>, <strong>OpenAI</strong>, or your own
+              <code>defineNeuralApiRoute()</code> SSE endpoint via <code>AsyncIterable&lt;string&gt;</code>,
+              complete with <code>AbortSignal</code> stop and undo-safe commit.
+            </p>
+          </article>
+          <article class="ned-cap-card">
+            <h3>Live Embedded &lt;n-chart&gt; &amp; &lt;n-flow&gt;</h3>
+            <p>
+              Embed interactive ECharts SVG analytics (<code>:::chart</code>) and Bezier AI workflow
+              pipelines (<code>:::flow</code>) directly inside specs and docs—editable live in JSON.
+            </p>
+          </article>
+          <article class="ned-cap-card">
+            <h3>Typora + Notion, Zero Lock-In</h3>
+            <p>
+              Every rich block—including Charts, Flows, KaTeX, Mermaid, Toggles, and Columns—serializes
+              cleanly back to portable Markdown Source.
+            </p>
+          </article>
+        </section>
+      </main>
+
+      <SiteFooter />
+    </div>
+  </div>
+
+  <script>
+    import { mountEditorShowcase } from '../../lib/editor-showcase';
+    mountEditorShowcase();
+  </script>
+</SiteLayout>

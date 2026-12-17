@@ -1,3 +1,5 @@
+import { blocks } from './blocks';
+
 export interface NavDestination {
   href: string;
   label: string;
@@ -49,6 +51,7 @@ export const siteConfig = {
   adaptersPackageName: '@neuralangular/angular-adapters',
   flowPackageName: '@neuralangular/angular-flow',
   chartsPackageName: '@neuralangular/angular-charts',
+  editorPackageName: '@neuralangular/angular-editor',
   domain: 'neuralangular.oroyajs.com',
   siteUrl:
     import.meta.env.PUBLIC_SITE_URL ?? 'https://neuralangular.oroyajs.com',
@@ -101,6 +104,14 @@ export const siteConfig = {
       matchPrefixes: ['/components'],
     },
     {
+      href: '/blocks',
+      label: 'Blocks',
+      shortLabel: 'Blocks',
+      icon: 'blocks',
+      summary: 'Complete Angular workflows with interactive previews and integration contracts',
+      matchPrefixes: ['/blocks'],
+    },
+    {
       href: '/flow',
       label: 'Flow',
       shortLabel: 'Flow',
@@ -115,6 +126,14 @@ export const siteConfig = {
       icon: 'bar-chart-3',
       summary: 'Unified Angular charting system powered by ECharts 6 with dual SVG & Canvas rendering, Signals compound API, and 14 chart families',
       matchPrefixes: ['/charts'],
+    },
+    {
+      href: '/editor',
+      label: 'Editor',
+      shortLabel: 'Editor',
+      icon: 'pen-tool',
+      summary: 'Typora-fluid + Notion-modular Angular 22 rich text & Markdown editor powered by Tiptap v3 (ProseMirror) and Signals',
+      matchPrefixes: ['/editor'],
     },
     {
       href: '/mobile',
@@ -197,10 +216,12 @@ export const docsSidebarGroups: DocsTreeGroup[] = [
     title: 'Mobile Apps',
     items: [
       { label: 'Neural Mobile', href: '/mobile', badge: 'New', badgeTone: 'new' },
+      { label: 'Starter App', href: '/mobile/starter' },
       { label: 'Quick Start', href: '/mobile/get-started' },
       { label: 'Screen Components', href: '/mobile/screens' },
       { label: 'Safe Areas & Touch', href: '/mobile/safe-areas-touch' },
       { label: 'Android with Capacitor', href: '/mobile/capacitor' },
+      { label: 'Release on Android', href: '/mobile/release' },
     ],
   },
   {
@@ -333,6 +354,48 @@ export const showcaseCaptures: ShowcaseCapture[] = [
 ];
 
 export const searchIndex: SearchItem[] = [
+  ...blocks.filter(block => block.path !== 'forms').map(block => ({
+    title: block.title,
+    category: 'Guide' as const,
+    description: block.description,
+    href: '/blocks/application/' + block.path + '/' + block.slug,
+    keywords: ['blocks', block.group, block.pattern, block.slug].join(' '),
+  })),
+  {
+    title: 'Blocks',
+    category: 'Guide',
+    description: 'Explore complete workflows, source code, and integration contracts.',
+    href: '/blocks',
+    keywords: 'blocks patrones architecture Angular application UI marketing ecommerce',
+  },
+  {
+    title: 'Sign in — Credential Gateway',
+    category: 'Guide',
+    description: 'Try sign in, credential rejection, and password recovery.',
+    href: '/blocks/application/forms/sign-in',
+    keywords: 'auth login sign in iniciar sesión reactive forms recovery',
+  },
+  {
+    title: 'Sign up — Guided Onboarding',
+    category: 'Guide',
+    description: 'Try registration, account conflict, and email confirmation.',
+    href: '/blocks/application/forms/sign-up',
+    keywords: 'auth registration signup registro onboarding wizard reactive forms',
+  },
+  {
+    title: 'Neural Editor — Typora + Notion Rich Text Studio',
+    category: 'Guide',
+    description: 'Typora-fluid Markdown & Notion-modular block editor for Angular 22 powered by Tiptap v3 (ProseMirror), Signals, Slash Menu, Bubble Menu, Outline TOC, and Focus Mode.',
+    href: '/editor',
+    keywords: 'editor text editor rich text markdown typora notion tiptap prosemirror slash menu bubble menu focus mode outline',
+  },
+  {
+    title: 'Neural Editor — Setup, Compound Parts & Extensions',
+    category: 'API & CLI',
+    description: 'Install @neuralangular/angular-editor, configure provideNeuralEditor(), compose <n-editor-root> parts, and register custom ProseMirror extensions.',
+    href: '/editor/setup',
+    keywords: 'editor setup install provideNeuralEditor n-editor n-editor-root callout slash commands markdown',
+  },
   {
     title: 'Neural Flow — Overview & Interactive Showcase',
     category: 'Guide',

@@ -134,11 +134,11 @@ export class NSelectButton implements ControlValueAccessor {
   /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
   /** Segmented option list. */
-  readonly options = input<any[]>([]);
+  readonly options = input<readonly any[]>([]);
   /** Label property for object options. */
   readonly field = input<string | undefined>(undefined);
   /** Allows toggling multiple segments. */
-  readonly multiple = input<boolean>(false);
+  readonly multiple = input(false, { transform: booleanAttribute });
   /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
   /** Marks the field as required. Needs `label`. */

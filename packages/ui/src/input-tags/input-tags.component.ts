@@ -321,11 +321,11 @@ export class NInputTags implements ControlValueAccessor {
   /** Optional maximum chip count with live counter. */
   readonly maxTags = input<number | null>(null);
   /** Permits duplicate tag entries when true. */
-  readonly allowDuplicates = input(false);
+  readonly allowDuplicates = input(false, { transform: booleanAttribute });
   /** Commits pending draft text on blur. */
-  readonly addOnBlur = input(true);
+  readonly addOnBlur = input(true, { transform: booleanAttribute });
   /** Displays button to clear all tags. */
-  readonly clearable = input(true);
+  readonly clearable = input(true, { transform: booleanAttribute });
   /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
   /** Marks the field as required. Validation stays in your form. */

@@ -8,13 +8,14 @@
     "@neural/angular-ui",
     "@neural/angular-flow",
     "@neural/angular-charts",
-    "@neural/angular-mobile"
+    "@neural/angular-mobile",
+    "@neural/angular-editor"
   ],
   "// targets": "to see all targets run: nx show project @neural/mcp --web",
   "namedInputs": {
     "knowledge": [
-      "{workspaceRoot}/packages/{ui,flow,charts,mobile}/ai/manifest.json",
-      "{workspaceRoot}/packages/{ui,flow,charts,mobile}/package.json",
+      "{workspaceRoot}/packages/*/ai/manifest.json",
+      "{workspaceRoot}/packages/*/package.json",
       "{workspaceRoot}/tools/scripts/mcp-knowledge.mjs"
     ]
   },

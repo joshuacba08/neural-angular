@@ -536,7 +536,7 @@
         },
         {
           "name": "suggestions",
-          "type": "any[]",
+          "type": "readonly any[]",
           "default": "[]",
           "description": "Filtered array of strings or objects."
         },
@@ -878,6 +878,7 @@
           "name": "gridLines",
           "type": "boolean",
           "default": "true",
+          "transform": "booleanAttribute",
           "description": "Shows horizontal guide lines."
         },
         {
@@ -1191,7 +1192,7 @@
       "inputs": [
         {
           "name": "items",
-          "type": "NBreadcrumbItem[]",
+          "type": "readonly NBreadcrumbItem[]",
           "required": true,
           "description": "Ordered trail segments with label, icon, url, and disabled flags."
         },
@@ -1210,6 +1211,7 @@
           "name": "activeGradient",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Applies a gradient to the text of the last item."
         }
       ],
@@ -2192,7 +2194,7 @@
       "inputs": [
         {
           "name": "options",
-          "type": "NCascadeOption<T>[]",
+          "type": "readonly NCascadeOption<T>[]",
           "default": "[]",
           "description": "Nested tree of cascade options."
         },
@@ -2237,12 +2239,14 @@
           "name": "clearable",
           "type": "boolean",
           "default": "true",
+          "transform": "booleanAttribute",
           "description": "Shows inline clear action when a value is selected."
         },
         {
           "name": "showPath",
           "type": "boolean",
           "default": "true",
+          "transform": "booleanAttribute",
           "description": "Displays full ancestor breadcrumb path in trigger."
         },
         {
@@ -2267,6 +2271,7 @@
           "name": "defaultOpen",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Opens the panel on first render."
         },
         {
@@ -3481,6 +3486,7 @@
         "--n-font-display",
         "--n-font-size-13",
         "--n-font-size-18",
+        "--n-font-weight-bold",
         "--n-font-weight-semibold",
         "--n-gradient-border",
         "--n-radius-lg",
@@ -3532,17 +3538,19 @@
           "name": "showToolbar",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Renders integrated filter, sort, count, and grid/list switcher bar."
         },
         {
           "name": "filter",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Shows the filter field in the toolbar."
         },
         {
           "name": "filterFields",
-          "type": "string[]",
+          "type": "readonly string[]",
           "default": "[]",
           "description": "Properties that the filter searches."
         },
@@ -3554,7 +3562,7 @@
         },
         {
           "name": "sortOptions",
-          "type": "NDataViewSortOption[]",
+          "type": "readonly NDataViewSortOption[]",
           "default": "[]",
           "description": "Declarative client-side sort presets."
         },
@@ -3562,6 +3570,7 @@
           "name": "paginator",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Splits the items into pages."
         },
         {
@@ -3582,6 +3591,7 @@
           "name": "loading",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Renders layout-matched skeleton cards."
         },
         {
@@ -4714,6 +4724,7 @@
           "name": "multiple",
           "type": "boolean",
           "default": "true",
+          "transform": "booleanAttribute",
           "description": "Allows more than one file."
         },
         {
@@ -4744,12 +4755,14 @@
           "name": "auto",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Emits `upload` as soon as files are added, without an upload button."
         },
         {
           "name": "deduplicate",
           "type": "boolean",
           "default": "true",
+          "transform": "booleanAttribute",
           "description": "Rejects a file with the same name and size as one in the queue."
         },
         {
@@ -4950,36 +4963,42 @@
           "name": "showThumbnails",
           "type": "boolean",
           "default": "true",
+          "transform": "booleanAttribute",
           "description": "Shows the thumbnails when there is more than one image."
         },
         {
           "name": "showItemNavigators",
           "type": "boolean",
           "default": "true",
+          "transform": "booleanAttribute",
           "description": "Shows the previous and next buttons when there is more than one image."
         },
         {
           "name": "showCaption",
           "type": "boolean",
           "default": "true",
+          "transform": "booleanAttribute",
           "description": "Shows the title and description of the image."
         },
         {
           "name": "circular",
           "type": "boolean",
           "default": "true",
+          "transform": "booleanAttribute",
           "description": "Continues from the last image to the first, and the other way round."
         },
         {
           "name": "zoomable",
           "type": "boolean",
           "default": "true",
+          "transform": "booleanAttribute",
           "description": "Shows the zoom button."
         },
         {
           "name": "fullscreenCapable",
           "type": "boolean",
           "default": "true",
+          "transform": "booleanAttribute",
           "description": "Shows the button that opens the image over the page."
         },
         {
@@ -5193,12 +5212,14 @@
           "name": "invalid",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Applies danger border and label color tokens."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Applies muted disabled appearance."
         }
       ],
@@ -5370,12 +5391,12 @@
       ],
       "outputs": [
         {
-          "name": "onActivate",
+          "name": "opened",
           "type": "void",
           "description": "Emitted when the editor opens."
         },
         {
-          "name": "onDeactivate",
+          "name": "closed",
           "type": "void",
           "description": "Emitted when the editor closes."
         }
@@ -5845,18 +5866,21 @@
           "name": "allowDuplicates",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Permits duplicate tag entries when true."
         },
         {
           "name": "addOnBlur",
           "type": "boolean",
           "default": "true",
+          "transform": "booleanAttribute",
           "description": "Commits pending draft text on blur."
         },
         {
           "name": "clearable",
           "type": "boolean",
           "default": "true",
+          "transform": "booleanAttribute",
           "description": "Displays button to clear all tags."
         },
         {
@@ -6033,6 +6057,7 @@
           "name": "validateOnly",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Allows all keystrokes and enforces the rule solely via Angular Validators."
         }
       ],
@@ -6130,24 +6155,28 @@
           "name": "required",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Renders required asterisk indicator."
         },
         {
           "name": "optional",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Renders muted Optional pill badge when not required."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Shows the label as disabled."
         },
         {
           "name": "invalid",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Shows the label in the error color."
         },
         {
@@ -6223,7 +6252,7 @@
         },
         {
           "name": "options",
-          "type": "any[]",
+          "type": "readonly any[]",
           "default": "[]",
           "description": "Array of primitive or object options."
         },
@@ -6237,6 +6266,7 @@
           "name": "multiple",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Enables multi-selection."
         },
         {
@@ -7320,6 +7350,7 @@
           "name": "collapsible",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Adds per-node collapse/expand pill displaying child count."
         },
         {
@@ -7336,6 +7367,7 @@
           "name": "zoomable",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Displays − / 100% / + zoom toolbar."
         }
       ],
@@ -7937,12 +7969,12 @@
       ],
       "outputs": [
         {
-          "name": "onShow",
+          "name": "opened",
           "type": "void",
           "description": "Emitted when the panel opens."
         },
         {
-          "name": "onHide",
+          "name": "closed",
           "type": "void",
           "description": "Emitted when the panel closes."
         }
@@ -8924,7 +8956,7 @@
         },
         {
           "name": "options",
-          "type": "any[]",
+          "type": "readonly any[]",
           "default": "[]",
           "description": "Segmented option list."
         },
@@ -8938,6 +8970,7 @@
           "name": "multiple",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Allows toggling multiple segments."
         },
         {
@@ -9637,7 +9670,7 @@
         },
         {
           "name": "model",
-          "type": "NSplitButtonItem[]",
+          "type": "readonly NSplitButtonItem[]",
           "default": "[]",
           "description": "Actions of the menu."
         },
@@ -10503,6 +10536,7 @@
           "name": "sortable",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Enables sorting indicators on columns by default."
         },
         {
@@ -10550,6 +10584,7 @@
           "name": "paginator",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Splits the rows into pages."
         },
         {
@@ -10574,7 +10609,7 @@
         },
         {
           "name": "rowsPerPageOptions",
-          "type": "number[]",
+          "type": "readonly number[]",
           "default": "[10, 25, 50]",
           "description": "Page sizes that the user can choose."
         },
@@ -10588,6 +10623,7 @@
           "name": "globalFilter",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Shows a field that filters the rows by any column."
         },
         {
@@ -10600,6 +10636,7 @@
           "name": "stickyHeader",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Keeps the header visible while the rows scroll."
         },
         {
@@ -10612,6 +10649,7 @@
           "name": "expandable",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Lets each row expand to show the `expansion` template."
         },
         {
@@ -11389,7 +11427,7 @@
       ],
       "outputs": [
         {
-          "name": "onClose",
+          "name": "closed",
           "type": "NToastMessage",
           "description": "Emitted after a toast finishes its exit animation."
         }
@@ -11764,7 +11802,7 @@
       "inputs": [
         {
           "name": "options",
-          "type": "NTreeSelectNode<T>[]",
+          "type": "readonly NTreeSelectNode<T>[]",
           "default": "[]",
           "description": "Hierarchical tree nodes with unique key and label."
         },
@@ -11804,6 +11842,7 @@
           "name": "filter",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Enables live subtree search input inside dropdown."
         },
         {
@@ -11822,6 +11861,7 @@
           "name": "clearable",
           "type": "boolean",
           "default": "true",
+          "transform": "booleanAttribute",
           "description": "Adds inline clear button."
         },
         {
@@ -11854,6 +11894,7 @@
           "name": "defaultOpen",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Opens the panel on first render."
         },
         {
@@ -12301,6 +12342,7 @@
     },
     {
       "name": "NConfirmationService",
+      "description": "Opens the confirmation of an `n-confirm-dialog` or `n-confirm-popup` that is in the page.",
       "source": "src/confirm-dialog/confirmation.service.ts",
       "methods": [
         {
@@ -12315,6 +12357,7 @@
     },
     {
       "name": "NDialogService",
+      "description": "Opens a component or template as a modal dialog.",
       "source": "src/dialog/dialog.service.ts",
       "methods": [
         {
@@ -12325,6 +12368,7 @@
     },
     {
       "name": "NDrawerService",
+      "description": "Opens a component or template in a panel at an edge of the screen.",
       "source": "src/drawer/drawer.service.ts",
       "methods": [
         {
@@ -12346,6 +12390,7 @@
     },
     {
       "name": "NFilterService",
+      "description": "Filters lists by one or more fields, with built-in and custom rules.",
       "source": "src/filter-service/filter.service.ts",
       "methods": [
         {
@@ -12412,6 +12457,7 @@
     },
     {
       "name": "NToastService",
+      "description": "Shows brief notifications over the page.",
       "source": "src/toast/toast.service.ts",
       "methods": [
         {
@@ -12450,6 +12496,7 @@
     },
     {
       "name": "NeuralThemeService",
+      "description": "Reads and changes the theme: dark mode, light mode or the one of the system.",
       "source": "src/theme/theme.service.ts",
       "methods": [
         {
@@ -13723,12 +13770,14 @@
       "name": "connectedPositions",
       "kind": "function",
       "type": "(position: NOverlayPosition): ConnectedPosition[]",
+      "description": "Returns the CDK positions of an overlay, with fallbacks for when it does not fit.",
       "source": "src/overlay/overlay-utils.ts"
     },
     {
       "name": "createFilteredSignal",
       "kind": "function",
       "type": "<T>(source: Signal<ReadonlyArray<T>>, query: Signal<unknown>, options: { fields: string[]; matchMode?: NFilterMatchModeName | Signal<NFilterMatchModeName>; locale?: string; service?: NFilterService; }): Signal<T[]>",
+      "description": "Creates a signal with the items that match a search text.",
       "source": "src/filter-service/filter.service.ts"
     },
     {
@@ -13742,48 +13791,56 @@
       "name": "formatFileSize",
       "kind": "function",
       "type": "(size?: number): string",
+      "description": "Formats a number of bytes, such as `1.5 MB`.",
       "source": "src/media/media-utils.ts"
     },
     {
       "name": "getFileExtension",
       "kind": "function",
       "type": "(name?: string): string",
+      "description": "Returns the extension of a file name in lower case, without the dot.",
       "source": "src/media/media-utils.ts"
     },
     {
       "name": "getMediaKindFromFile",
       "kind": "function",
       "type": "(file: FileCandidate): NMediaKind",
+      "description": "Returns the kind of media of a file, from its MIME type or its extension.",
       "source": "src/media/media-utils.ts"
     },
     {
       "name": "getMediaKindFromMime",
       "kind": "function",
       "type": "(type?: string): NMediaKind",
+      "description": "Returns the kind of media of a MIME type.",
       "source": "src/media/media-utils.ts"
     },
     {
       "name": "matchesAccept",
       "kind": "function",
       "type": "(file: FileCandidate, accept?: string): boolean",
+      "description": "Checks a file against the format of the HTML `accept` attribute.",
       "source": "src/media/media-utils.ts"
     },
     {
       "name": "normalizeNeuralThemeConfig",
       "kind": "function",
       "type": "(config?: NeuralThemeConfig): Required<NeuralThemeConfig>",
+      "description": "Completes a theme configuration with the default values.",
       "source": "src/theme/theme-config.ts"
     },
     {
       "name": "normalizePanelClass",
       "kind": "function",
       "type": "(baseClass: string, panelClass?: NOverlayPanelClass): string[]",
+      "description": "Joins the base class of an overlay panel with the custom ones.",
       "source": "src/overlay/overlay-utils.ts"
     },
     {
       "name": "provideNeuralIcons",
       "kind": "function",
       "type": "(): EnvironmentProviders",
+      "description": "Registers the icons that the components use.",
       "source": "src/icon/icon-provider.ts"
     },
     {
@@ -13797,24 +13854,28 @@
       "name": "provideNeuralOverlay",
       "kind": "function",
       "type": "(): EnvironmentProviders",
+      "description": "Provides the Angular CDK overlays.",
       "source": "src/overlay/overlay-utils.ts"
     },
     {
       "name": "provideNeuralTheme",
       "kind": "function",
       "type": "(config?: NeuralThemeConfig): EnvironmentProviders",
+      "description": "Sets the initial theme, dark, light or the one of the system, and whether the choice is stored.",
       "source": "src/theme/theme-provider.ts"
     },
     {
       "name": "resolveDialogPositionStrategy",
       "kind": "function",
       "type": "(overlay: Overlay, position: NDialogPosition): GlobalPositionStrategy",
+      "description": "Returns the CDK position strategy of a dialog.",
       "source": "src/dialog/dialog.service.ts"
     },
     {
       "name": "resolveDrawerPositionStrategy",
       "kind": "function",
       "type": "(overlay: Overlay, position: NDrawerPosition): GlobalPositionStrategy",
+      "description": "Returns the CDK position strategy of a drawer.",
       "source": "src/drawer/drawer.service.ts"
     }
   ]

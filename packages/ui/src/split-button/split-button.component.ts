@@ -286,7 +286,7 @@ export class NSplitButton {
   /** Icon name of the main action. */
   readonly icon = input<string | undefined>(undefined);
   /** Actions of the menu. */
-  readonly model = input<NSplitButtonItem[]>([]);
+  readonly model = input<readonly NSplitButtonItem[]>([]);
   /** Emphasis of both buttons. */
   readonly variant = input<'primary' | 'neutral'>('neutral');
 

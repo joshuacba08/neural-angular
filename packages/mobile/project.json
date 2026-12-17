@@ -33,6 +33,13 @@
       "options": {
         "command": "node tools/scripts/mobile-external-consumer-check.mjs"
       }
+    },
+    "test-starter": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "node tools/scripts/mobile-starter-check.mjs"
+      }
     }
   }
 }

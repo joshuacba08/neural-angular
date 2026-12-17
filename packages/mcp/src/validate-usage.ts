@@ -21,11 +21,19 @@ export function validateUsage(
   );
   // Names can also come from a path alias or a file that re-exports them.
   const imported = new Set<string>();
+  const ownTags = new Set(
+    [...code.matchAll(/\bselector:\s*['"`]([a-z][\w-]*)['"`]/g)].map(
+      ([, selector]) => selector,
+    ),
+  );
 
   for (const { names, from } of namedImports(code)) {
     for (const name of names) imported.add(name);
     const entry = entryPoint(from, manifests);
-    if (!entry) continue;
+    if (!entry) {
+      for (const name of names) ownTags.add(tagOf(name));
+      continue;
+    }
     if (!entry.exists) {
       problems.push(
         `"${from}" is not an entry point. Import from "${entry.package}".`,
@@ -49,7 +57,7 @@ export function validateUsage(
     const metadataImports = componentImports(part);
     checked += templates.length;
     for (const template of templates) {
-      problems.push(...validateTemplate(template, manifests));
+      problems.push(...validateTemplate(template, manifests, ownTags));
       if (!isComponent && imported.size === 0) continue;
       for (const { name, package: owner } of declarationsUsedBy(
         template,
@@ -68,6 +76,15 @@ export function validateUsage(
     }
   }
   return { problems: [...new Set(problems)], templates: checked };
+}
+
+/** The usual tag of a component of the project: `SignIn` gives `n-sign-in`. */
+function tagOf(className: string): string {
+  const words = className
+    .replace(/Component$/, '')
+    .replace(/^N(?=[A-Z])/, '')
+    .replace(/([a-z0-9])([A-Z])/g, '$1-$2');
+  return `n-${words.toLowerCase()}`;
 }
 
 /** The code of each component, or all of it when there is none. */
@@ -142,6 +159,9 @@ function templatesOf(code: string): string[] {
     /^\s*(<|@(if|for|switch|defer|let)\b)/.test(line),
   );
   if (start === -1) return [];
+  // Markup inside a string of another kind of file is not a template.
+  const before = lines.slice(0, start).join('\n');
+  if ((before.match(/`/g)?.length ?? 0) % 2 === 1) return [];
   const length = lines
     .slice(start)
     .findIndex((line) =>

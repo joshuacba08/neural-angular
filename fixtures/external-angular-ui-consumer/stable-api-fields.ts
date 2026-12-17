@@ -9,11 +9,15 @@ import {
   type NMenuItem,
   NOrderList,
   NPaginator,
+  NPopoverComponent,
+  NTable,
+  type NTableColumn,
   NTieredMenu,
   NTreeTable,
   type NTreeTableNode,
 } from '@neuralangular/angular-ui';
 
+type TableRow = { name: string; date: string };
 type FileRow = { name: string; date: Date };
 
 @Component({
@@ -26,6 +30,8 @@ type FileRow = { name: string; date: Date };
     NMenubar,
     NOrderList,
     NPaginator,
+    NPopoverComponent,
+    NTable,
     NTieredMenu,
     NTreeTable,
   ],
@@ -91,6 +97,26 @@ type FileRow = { name: string; date: Date };
       }}</output>
     </section>
 
+    <section aria-label="Attribute options">
+      <n-table
+        paginator
+        globalFilter
+        stickyHeader
+        [columns]="tableColumns"
+        [data]="tableRows"
+        [rows]="15"
+      />
+      <button type="button" (click)="info.toggle($event)">Open info</button>
+      <n-popover
+        #info
+        (opened)="popoverLog.set('opened')"
+        (closed)="popoverLog.set('closed')"
+      >
+        Info text
+      </n-popover>
+      <output aria-label="Popover log">{{ popoverLog() }}</output>
+    </section>
+
     <section aria-label="Responsive media">
       <n-carousel
         ariaLabel="Responsive slides"
@@ -150,6 +176,15 @@ export class StableApiFields {
   ];
   protected readonly rows = signal<NTreeTableNode<FileRow>[]>([]);
   protected readonly selection = signal<string[]>([]);
+  protected readonly tableColumns: NTableColumn<TableRow>[] = [
+    { key: 'name', label: 'Name' },
+    { key: 'date', label: 'Date' },
+  ];
+  protected readonly tableRows = Array.from({ length: 40 }, (_, index) => ({
+    name: `File ${index + 1}`,
+    date: '2026',
+  }));
+  protected readonly popoverLog = signal('');
   protected readonly steps = ['Plan', 'Build', 'Ship'];
   protected readonly selectedSteps = signal<string[]>(['Build']);
 

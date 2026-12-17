@@ -13,6 +13,7 @@ const manifestOf = (domain) =>
 const ui = manifestOf('ui');
 const flow = manifestOf('flow');
 const charts = manifestOf('charts');
+const editor = manifestOf('editor');
 const problemsOf = (code) => validateUsage(code, [ui, flow]).problems;
 const node = (id, rest = {}) => ({
   id,
@@ -94,6 +95,28 @@ test('accepts components imported through an alias or an index file', () => {
     problemsOf(code.replace('@neuralangular/angular-ui', './ui')),
     [],
   );
+});
+
+test('accepts the components of the project', () => {
+  const code = `
+import { SignIn } from './sign-in';
+@Component({ selector: 'n-side', template: '<ng-content />' })
+export class Side {}
+@Component({
+  selector: 'app-x',
+  imports: [SignIn, Side],
+  template: '<n-sign-in [gateway]="x" /><n-side /><n-missing />',
+})
+export class X {}`;
+  assert.deepEqual(
+    problemsOf(code).map((problem) => /<([\w-]+)>/.exec(problem)?.[1]),
+    ['n-missing'],
+  );
+});
+
+test('does not read markup in the strings of other files', () => {
+  const code = 'export const example = `\n<n-buton>${label}</n-buton>\n`;';
+  assert.deepEqual(validateUsage(code, [ui]), { problems: [], templates: 0 });
 });
 
 test('says when there is no template to check', () => {
@@ -213,6 +236,25 @@ test('checks charts', () => {
     check('<n-chart><n-chart-series name="2026" type="pie" /></n-chart>').join(),
     /does not accept type="pie".*needs the required input "data"/,
   );
+});
+
+test('checks the editor', () => {
+  const code = (imports, template) => `
+import { Component } from '@angular/core';
+import { ${imports} } from '@neuralangular/angular-editor';
+@Component({ selector: 'app-x', imports: [${imports}], template: \`${template}\` })
+export class X {}`;
+  const check = (...args) =>
+    validateUsage(code(...args), [ui, editor]).problems.join('\n');
+  assert.equal(
+    check(
+      'NEditorRoot, NEditorContent',
+      '<n-editor-root [(markdown)]="doc" mode="notion"><n-editor-content /></n-editor-root>',
+    ),
+    '',
+  );
+  assert.match(check('NEditor', '<n-editor mode="word" />'), /mode="word"/);
+  assert.match(check('NEditor', '<n-editor [content]="doc" />'), /content/);
 });
 
 test('finds errors that stop a graph from working', () => {

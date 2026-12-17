@@ -56,6 +56,10 @@ test('finds components by what they do', async () => {
     (await firstNames('flow minimap')).includes('NFlowMiniMapComponent'),
   );
   assert.equal((await firstNames('NTable'))[0], 'NTable');
+  assert.equal((await firstNames('login form'))[0], 'sign-in-form');
+  assert.equal((await firstNames('markdown editor'))[0], 'document-editor');
+  assert.equal((await firstNames('dark mode'))[0], 'NeuralThemeService');
+  assert.ok((await firstNames('editor comments')).includes('NEditorCommentsPanel'));
   assert.ok((await firstNames('kpi sparkline')).includes('NKpiChartCard'));
   assert.ok(
     (await firstNames('vibration')).includes('NeuralMobileService'),
@@ -94,7 +98,7 @@ test('describes components, services, types and functions', async () => {
 
 test('gives recipes that pass its own checks', async () => {
   const ids = [...(await call('get_recipe', {})).matchAll(/^- ([\w-]+):/gm)];
-  assert.equal(ids.length, 5);
+  assert.equal(ids.length, 7);
   for (const [, id] of ids) {
     const recipe = await call('get_recipe', { id });
     const code = /```ts\n([\s\S]*?)\n```/.exec(recipe)?.[1];
@@ -134,6 +138,13 @@ test('uses the manifest of the installed package', async () => {
     await call('get_project_context', {}),
     /The project has 9\.9\.9, which has no readable manifest/,
   );
+  for (const unreadable of ['{', 'null', '{"schemaVersion":1}']) {
+    writeFileSync(join(uiFolder, 'ai/manifest.json'), unreadable);
+    assert.match(
+      await call('get_project_context', {}),
+      /The project has 9\.9\.9, which has no readable manifest/,
+    );
+  }
   writeFileSync(
     join(uiFolder, 'ai/manifest.json'),
     JSON.stringify({
@@ -200,6 +211,10 @@ test('reads styles and providers of the project', async () => {
   assert.match(context, /provideNeuralTheme\(\): in src\/app\.config\.ts/);
   assert.match(context, /provideNeuralIcons\(\): not found/);
   assert.match(context, /install @neuralangular\/angular-charts echarts with/);
+  assert.match(
+    context,
+    /install @neuralangular\/angular-editor @tiptap\/core .* with/,
+  );
 });
 
 test('limits the domains', async () => {

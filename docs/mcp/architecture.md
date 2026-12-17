@@ -1,14 +1,15 @@
 # Neural Angular MCP: architecture
 
-Status: phases 1 and 2 are implemented for UI, Flow, Charts and Mobile. The SSR
-and deploy domains are proposed.
+Status: phases 1 and 2 are implemented for UI, Flow, Charts, Editor and Mobile.
+The SSR and deploy domains are proposed.
 
 ## Decision
 
 One server, `@neuralangular/mcp`, with one internal domain per package: `ui`,
-`flow`, `charts`, `mobile` and, in phase 3, `ssr` and `deploy`. Common tasks cross packages, such as a chat with a
-history table, server rendering and a Vercel deployment. One server needs one
-installation and gives agents one set of tools. `--domains ui,flow` limits it.
+`flow`, `charts`, `editor`, `mobile` and, in phase 3, `ssr` and `deploy`. Common
+tasks cross packages, such as a chat with a history table, server rendering and
+a Vercel deployment. One server needs one installation and gives agents one set
+of tools. `--domains ui,flow` limits it.
 
 The name leaves `@neuralangular/angular-mcp` free for a library that Angular
 apps could use to act as MCP clients.
@@ -43,7 +44,9 @@ See [manifest.md](./manifest.md) for the format.
 | `run_verify` (phase 3) | Run `neural-verify`. Off by default: it starts the app | `deploy` |
 
 Every tool only reads files. `validate_usage` finds wrong names, values and
-imports, but not type errors, so the Angular compiler is still needed. `site:lint`
+imports, but not type errors, so the Angular compiler is still needed. It accepts
+the project's own `n-` components when the code declares their selector or imports
+a class with the same name, such as `SignIn` for `n-sign-in`. `site:lint`
 uses the same validator for the examples on the site.
 
 ## Recipes
@@ -56,11 +59,14 @@ templates, and `@neural/mcp:test` runs `validate_usage` on it.
 ## Adding a package
 
 `validate_usage` reports every unknown `n-` element as an error, so a new
-package with components needs its own domain:
+package with components needs its own domain. The build fails when a package has
+a manifest and no domain, or a manifest in another format:
 
 1. Generate its manifest. See [manifest.md](./manifest.md).
 2. Add the domain to `DOMAINS`, `PACKAGE_OF` and `SETUP` in `packages/mcp/src`,
-   and to `tools/scripts/mcp-knowledge.mjs` and `packages/mcp/project.json`.
+   and its project to `implicitDependencies` in `packages/mcp/project.json`.
+3. Add its types to `packages/mcp/recipes/tsconfig.json`, and a recipe.
+4. Name it in the README, the `/mcp` page of the site and this file.
 
 New built-in node types of Flow also need an entry in
 `packages/mcp/src/validate-flow.ts`.
@@ -78,7 +84,9 @@ and the dev server. This server does not repeat those tools.
 
 ## Phases
 
-1. Manifests. Done for UI, Flow, Charts and Mobile; SSR and adapters are part of phase 3.
-2. Server over stdio with the UI, Flow, Charts and Mobile domains, and the `/mcp` page. Done.
+1. Manifests. Done for UI, Flow, Charts, Editor and Mobile; SSR and adapters are
+   part of phase 3.
+2. Server over stdio with the UI, Flow, Charts, Editor and Mobile domains, and the
+   `/mcp` page. Done.
 3. SSR and deploy domains, with `run_verify`.
 4. Read-only HTTP server and MCP Apps.

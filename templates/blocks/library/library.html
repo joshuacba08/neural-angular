@@ -1,0 +1,46 @@
+<n-card>
+  <header>
+    <h1>Asset library</h1>
+    <n-breadcrumb
+      separator="dot"
+      [items]="nav.trail()"
+      (itemClick)="nav.home()"
+    />
+  </header>
+  <div class="grid">
+    @if (nav.album(); as album) {
+      @for (photo of album.photos; track photo.src) {
+        <div>
+          <img [src]="photo.src" [alt]="photo.name" />
+          <div class="line">
+            <strong>{{ photo.name }}</strong
+            ><n-button size="sm" (click)="picked.emit(photo)"
+              >Use image</n-button
+            >
+          </div>
+        </div>
+      } @empty {
+        <n-empty-state title="No images in this album" />
+      }
+    } @else {
+      @for (album of albums(); track album.name) {
+        <div>
+          @if (album.photos[0]; as cover) {
+            <img [src]="cover.src" [alt]="cover.name" />
+          }
+          <div class="line">
+            <div>
+              <strong>{{ album.name }}</strong>
+              <p>{{ album.photos.length }} images</p>
+            </div>
+            <n-button variant="outline" size="sm" (click)="nav.open(album)"
+              >Open</n-button
+            >
+          </div>
+        </div>
+      } @empty {
+        <n-empty-state title="No albums available" />
+      }
+    }
+  </div>
+</n-card>

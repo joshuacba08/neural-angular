@@ -95,6 +95,7 @@ function resolveFieldPath(item: unknown, path: string): unknown {
   }, item);
 }
 
+/** Filters lists by one or more fields, with built-in and custom rules. */
 @Injectable({ providedIn: 'root' })
 export class NFilterService {
   readonly filters: Record<string, NFilterPredicate> = {
@@ -273,6 +274,7 @@ export class NFilterService {
   }
 }
 
+/** Creates a signal with the items that match a search text. */
 export function createFilteredSignal<T>(
   source: Signal<ReadonlyArray<T>>,
   query: Signal<unknown>,

@@ -1,0 +1,71 @@
+<n-card>
+  <header>
+    <div>
+      <h1>Sales overview</h1>
+      <p>Last {{ report.series().length }} days of sales</p>
+    </div>
+    <div class="actions" aria-label="Reporting period" role="group">
+      @for (period of report.periods; track period) {
+        <n-button
+          size="sm"
+          [variant]="report.days() === period ? 'tonal' : 'ghost'"
+          (click)="report.days.set(period)"
+          >{{ period }} days</n-button
+        >
+      }
+    </div>
+  </header>
+  @if (report.series().length) {
+    @let data = report.totals();
+    <div class="grid">
+      <n-stat-card
+        label="Revenue"
+        [delta]="data.comparison?.revenue"
+        [value]="
+          (data.gross | currency: currency() : 'symbol' : '1.0-0') ?? undefined
+        "
+        [sparkline]="data.revenue"
+        valueTone="primary"
+      />
+      <n-stat-card
+        label="Orders"
+        [delta]="data.comparison?.orders"
+        [value]="(data.orderCount | number) ?? undefined"
+        [sparkline]="data.orders"
+        sparklineVariant="accent"
+        valueTone="accent"
+      />
+      <n-stat-card
+        label="Visitors"
+        [delta]="data.comparison?.traffic"
+        [value]="(data.traffic | number) ?? undefined"
+        [sparkline]="data.visitors"
+        sparklineVariant="gemini"
+      />
+    </div>
+    @if (data.comparison) {
+      <p>Change from the previous {{ report.days() }} days</p>
+    }
+    <div class="line">
+      <div class="identity">
+        <n-progress-ring
+          variant="gemini"
+          size="md"
+          [value]="data.conversion"
+          [showValue]="false"
+          label="Conversion"
+        />
+        <div>
+          <p>Order conversion</p>
+          <h2>{{ data.conversion | number: '1.1-2' }}%</h2>
+        </div>
+      </div>
+      <div>
+        <p>Average order</p>
+        <h2>{{ data.average | currency: currency() }}</h2>
+      </div>
+    </div>
+  } @else {
+    <n-empty-state title="No sales data" />
+  }
+</n-card>

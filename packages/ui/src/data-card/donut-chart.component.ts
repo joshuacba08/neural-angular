@@ -120,6 +120,7 @@ import type { NDonutSegment } from './data-card.types.js';
       }
 
       .n-donut-chart__dot {
+        box-sizing: content-box;
         width: 10px;
         height: 10px;
         border-radius: 50%;

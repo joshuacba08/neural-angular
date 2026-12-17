@@ -13,6 +13,7 @@ import type {
   NDialogPosition,
 } from './dialog.types.js';
 
+/** Returns the CDK position strategy of a dialog. */
 export function resolveDialogPositionStrategy(
   overlay: Overlay,
   position: NDialogPosition,
@@ -41,6 +42,7 @@ export function resolveDialogPositionStrategy(
   }
 }
 
+/** Opens a component or template as a modal dialog. */
 @Injectable({ providedIn: 'root' })
 export class NDialogService {
   private readonly overlay = inject(Overlay);

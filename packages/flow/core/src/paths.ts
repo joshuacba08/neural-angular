@@ -338,6 +338,7 @@ function simplifyOrthogonalPoints(points: NFlowPoint[]): NFlowPoint[] {
   return simplified;
 }
 
+/** Returns the SVG path of a line through the points, with rounded corners. */
 export function buildRoundedPolylinePath(
   points: NFlowPoint[],
   borderRadius: number,
@@ -389,6 +390,7 @@ export function buildRoundedPolylinePath(
   return d;
 }
 
+/** Returns the point of a line where its label fits best. */
 export function findPolylineLabelPoint(points: NFlowPoint[]): NFlowPoint {
   if (points.length < 2) {
     return points[0] ?? { x: 0, y: 0 };

@@ -1,0 +1,213 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import EditorSidebar from '../../components/EditorSidebar.astro';
+import SiteFooter from '../../components/SiteFooter.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+import '../../styles/editor-showcase.css';
+
+const installCmd = `pnpm add @neuralangular/angular-editor @tiptap/core @tiptap/pm @tiptap/starter-kit @tiptap/extensions @tiptap/extension-table @tiptap/extension-list @tiptap/extension-highlight @tiptap/extension-image @tiptap/extension-typography katex mermaid echarts`;
+
+const providerCode = `import { ApplicationConfig } from '@angular/core';
+import {
+  provideNeuralEditor,
+  createFetchSseAiProvider,
+} from '@neuralangular/angular-editor';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideNeuralEditor({
+      mode: 'typora',
+      showOutline: true,
+      showBlockHandle: true,
+      // Connect Gemini, OpenAI, or any hardened @neuralangular/angular-ssr route:
+      aiProvider: createFetchSseAiProvider('/api/ai/editor'),
+      uploadImage: async (file) => {
+        const res = await fetch('/api/uploads', { method: 'POST', body: file });
+        const { url } = await res.json();
+        return url;
+      },
+    }),
+  ],
+};`;
+
+const customAiCode = `import type { NEditorAiProvider } from '@neuralangular/angular-editor';
+
+// Or write any custom AsyncIterable<string> generator directly:
+export const geminiAiProvider: NEditorAiProvider = async function* (req) {
+  const res = await fetch('/api/gemini-stream', {
+    method: 'POST',
+    body: JSON.stringify(req),
+    signal: req.signal,
+  });
+  const reader = res.body!.getReader();
+  const decoder = new TextDecoder();
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    yield decoder.decode(value, { stream: true });
+  }
+};`;
+
+const collabExportCode = `import * as Y from 'yjs';
+import {
+  createBroadcastChannelCollabAdapter,
+  createYjsCollabBridge,
+  exportEditorMarkdown,
+  exportEditorHtml,
+  printEditorPdf,
+} from '@neuralangular/angular-editor';
+
+// Option A: Zero-backend multi-tab sync via BroadcastChannel
+const localCollab = createBroadcastChannelCollabAdapter('spec-room', {
+  id: 'arthur',
+  name: 'Arthur',
+  avatar: 'AR',
+  color: '#7b5cf6',
+});
+
+// Option B: Production CRDT sync with any Yjs provider (y-websocket / Hocuspocus)
+const ydoc = new Y.Doc();
+const yjsCollab = createYjsCollabBridge({
+  roomId: 'prod-spec',
+  user: { id: 'arthur', name: 'Arthur', avatar: 'AR', color: '#7b5cf6' },
+  yText: ydoc.getText('markdown'),
+});`;
+
+const compoundCode = `<n-editor-root [(markdown)]="doc" mode="notion" [aiProvider]="aiProvider" [collabAdapter]="yjsCollab">
+  <n-editor-presence-bar />    <!-- Live sync dot, peers, Comments & .MD/.HTML/PDF export -->
+  <n-editor-toolbar />         <!-- Optional: include in CMS/Classic layouts -->
+
+  <div class="n-ed-workspace">
+    <n-editor-outline />       <!-- Typora collapsible TOC -->
+    <n-editor-content />       <!-- ProseMirror surface + Markdown Source -->
+    <n-editor-comments-panel /><!-- Phase 4 inline comment threads -->
+  </div>
+
+  <n-editor-block-handle />    <!-- Notion + ⋮⋮ drag & reorder handle -->
+  <n-editor-bubble-menu />     <!-- Notion selection bar + ✦ Ask AI + 💬 Comment -->
+  <n-editor-slash-menu />      <!-- Notion "/" 23-block command palette -->
+  <n-editor-mention-menu />    <!-- Inline "@" mention autocomplete -->
+  <n-editor-ai-panel />        <!-- Phase 3 streaming /ai assistant -->
+  <n-editor-status-bar />      <!-- Word count, Focus Mode & Source toggle -->
+</n-editor-root>`;
+---
+
+<SiteLayout
+  title="Setup, AI Streaming API & Roadmap — Neural Editor | Neural Angular"
+  description="Install @neuralangular/angular-editor v0.3.0, connect Gemini/OpenAI SSE streaming via NEditorAiProvider, embed live <n-chart> & <n-flow> blocks, and view the roadmap."
+  pathname="/editor/setup"
+>
+  <div class="ngd-shell">
+    <EditorSidebar activePath="/editor/setup" />
+
+    <div class="ngd-content-pane">
+      <main class="ned-wrap">
+        <header class="ned-hero">
+          <span class="ned-eyebrow">
+            @neuralangular/angular-editor · v{ecosystemMeta.editor.version} · DOCUMENTATION
+          </span>
+          <h1>Setup &amp; AI Streaming API.</h1>
+          <p>
+            Configure <code>provideNeuralEditor()</code> with provider-agnostic
+            <code>AsyncIterable&lt;string&gt;</code> AI streaming, embed live
+            <code>&lt;n-chart&gt;</code> &amp; <code>&lt;n-flow&gt;</code> ecosystem blocks, and
+            compose every UI part natively with Angular 22 Signals.
+          </p>
+          <div class="ned-hero-actions">
+            <a class="ned-btn-primary" href="/editor">← Back to Live Studio</a>
+          </div>
+        </header>
+
+        <section class="ned-code-card">
+          <div class="ned-code-head">
+            <span>1. Install Package, Tiptap v3 Peers &amp; Optional Lazy Renderers</span>
+          </div>
+          <pre><code>{installCmd}</code></pre>
+        </section>
+
+        <section class="ned-code-card">
+          <div class="ned-code-head">
+            <span>2. Import Structural, KaTeX &amp; --n-* Token Stylesheets</span>
+          </div>
+          <pre><code>{`@import 'katex/dist/katex.min.css';\n@import '@neuralangular/angular-editor/styles';`}</code></pre>
+        </section>
+
+        <section class="ned-code-card">
+          <div class="ned-code-head">
+            <span>3. Configure Global Defaults, SSE AI Streaming &amp; Image Uploads</span>
+          </div>
+          <pre><code>{providerCode}</code></pre>
+        </section>
+
+        <section class="ned-code-card">
+          <div class="ned-code-head">
+            <span>4. Custom AsyncIterable&lt;string&gt; AI Provider (Gemini / OpenAI / Local)</span>
+          </div>
+          <pre><code>{customAiCode}</code></pre>
+        </section>
+
+        <section class="ned-code-card">
+          <div class="ned-code-head">
+            <span>5. Real-Time Collaboration (BroadcastChannel / Yjs) &amp; Exporters</span>
+          </div>
+          <pre><code>{collabExportCode}</code></pre>
+        </section>
+
+        <section class="ned-code-card">
+          <div class="ned-code-head">
+            <span>6. Compose Granular Parts (&lt;n-editor-root&gt;)</span>
+          </div>
+          <pre><code>{compoundCode}</code></pre>
+        </section>
+
+        <section id="roadmap" style="display:grid;gap:14px;">
+          <h2 style="margin:0;font-size:1.5rem;letter-spacing:-0.02em;color:var(--ed-ink);">
+            Completed Architecture (Phase 1 → Phase 4)
+          </h2>
+          <div class="ned-roadmap-grid">
+            <article class="ned-cap-card">
+              <span class="ned-phase-badge">PHASE 1 · COMPLETE</span>
+              <h3>Core Typora + Notion Foundation</h3>
+              <p>
+                Tiptap v3 + Angular 22 Signals, <code>typora | notion | classic</code> modes,
+                bidirectional Markdown Source, <code>/</code> Slash Menu, Bubble Menu, Outline TOC,
+                Focus Mode, Callouts, Task Lists, Code Blocks, and GFM Tables.
+              </p>
+            </article>
+            <article class="ned-cap-card">
+              <span class="ned-phase-badge">PHASE 2 · COMPLETE</span>
+              <h3>Notion Block Productivity &amp; Media</h3>
+              <p>
+                Block drag handles (<code>+ ⋮⋮</code>) with atomic reordering &amp; quick actions,
+                collapsible Toggle blocks, 2–3 column grids, image drop/paste <code>uploadImage</code>
+                hook, <code>@mentions</code>, KaTeX math equations, and live Mermaid diagram NodeViews.
+              </p>
+            </article>
+            <article class="ned-cap-card">
+              <span class="ned-phase-badge">PHASE 3 · COMPLETE</span>
+              <h3>Inline /ai Streaming &amp; Live Angular Blocks</h3>
+              <p>
+                Provider-agnostic streaming hook (<code>AsyncIterable&lt;string&gt;</code>) +
+                <code>createFetchSseAiProvider()</code>, inline <code>/ai</code> &amp; Bubble Menu
+                assistant with AbortSignal stop, plus live embedded <code>&lt;n-chart&gt;</code>
+                and <code>&lt;n-flow&gt;</code> blocks.
+              </p>
+            </article>
+            <article class="ned-cap-card">
+              <span class="ned-phase-badge">PHASE 4 · COMPLETE (v0.4.0)</span>
+              <h3>Collaboration, Inline Comments &amp; Exporters</h3>
+              <p>
+                <code>NEditorCollabAdapter</code> with zero-backend <code>BroadcastChannel</code>
+                multi-tab sync &amp; <code>createYjsCollabBridge()</code>, live Presence bar,
+                inline comment marks &amp; threads sidebar, plus <code>.md</code>, standalone
+                <code>.html</code>, and print-ready PDF exporters.
+              </p>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      <SiteFooter />
+    </div>
+  </div>
+</SiteLayout>

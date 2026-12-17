@@ -1,4 +1,5 @@
 import {
+  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   EventEmitter,
@@ -201,6 +202,7 @@ export class NOrgChartNodeComponent implements OnInit {
       }
 
       .nn-org-box {
+        box-sizing: content-box;
         position: relative;
         z-index: 1;
         padding: 10px 14px;
@@ -416,11 +418,11 @@ export class NOrgChart {
   /** Vertical gap in single-child chains (px). */
   readonly childGap = input(18, { transform: numberAttribute });
   /** Adds per-node collapse/expand pill displaying child count. */
-  readonly collapsible = input(false);
+  readonly collapsible = input(false, { transform: booleanAttribute });
   /** Enables interactive node selection. */
   readonly selectionMode = input<'none' | 'single'>('none');
   /** Displays − / 100% / + zoom toolbar. */
-  readonly zoomable = input(false);
+  readonly zoomable = input(false, { transform: booleanAttribute });
 
   protected readonly zoom = signal(1);
   protected readonly selectedNode = signal<NOrgChartNode | null>(null);

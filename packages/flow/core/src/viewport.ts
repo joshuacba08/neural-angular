@@ -12,6 +12,7 @@ export const DEFAULT_NODE_DIMENSIONS: Readonly<NFlowDimensions> = {
   height: 84,
 };
 
+/** Limits a number to a range. */
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
@@ -71,6 +72,7 @@ export function zoomAtPoint(
   };
 }
 
+/** Moves a point to the closest grid position. */
 export function snapPositionToGrid(
   point: NFlowPoint,
   grid: readonly [number, number],
@@ -83,6 +85,7 @@ export function snapPositionToGrid(
   };
 }
 
+/** Returns the measured size of a node, or its declared or default size. */
 export function getNodeDimensions(
   node: Pick<NFlowNode, 'id' | 'width' | 'height' | 'type'>,
   measured?: ReadonlyMap<string, NFlowDimensions>,
@@ -97,6 +100,7 @@ export function getNodeDimensions(
   };
 }
 
+/** Returns the area that contains the nodes. */
 export function getNodesBounds(
   nodes: readonly NFlowNode[],
   measured?: ReadonlyMap<string, NFlowDimensions>,
@@ -136,6 +140,7 @@ export function getNodesBounds(
   };
 }
 
+/** Returns the viewport that shows the whole area inside the container. */
 export function calculateFitViewViewport(
   bounds: NFlowRect,
   containerSize: NFlowDimensions,
@@ -169,6 +174,7 @@ export function calculateFitViewViewport(
   };
 }
 
+/** Checks whether two rectangles touch or overlap. */
 export function rectsIntersect(a: NFlowRect, b: NFlowRect): boolean {
   return (
     a.x <= b.x + b.width &&
@@ -178,6 +184,7 @@ export function rectsIntersect(a: NFlowRect, b: NFlowRect): boolean {
   );
 }
 
+/** Returns the rectangle between two opposite corners. */
 export function normalizeRect(start: NFlowPoint, end: NFlowPoint): NFlowRect {
   const x = Math.min(start.x, end.x);
   const y = Math.min(start.y, end.y);

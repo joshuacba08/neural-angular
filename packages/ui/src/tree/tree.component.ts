@@ -227,9 +227,11 @@ export class NTreeNodeComponent<T = any> {
       color: var(--n-text-3);
       pointer-events: none;
     }
-    .nn-tree-search-input {
+    /* Two classes, so that the global input styles do not win. */
+    .nn-tree-search .nn-tree-search-input {
       width: 100%;
       height: 32px;
+      min-height: var(--n-touch-target, auto);
       padding: 0 10px 0 28px;
       border-radius: var(--n-radius-sm, 8px);
       border: 1px solid var(--n-field-border);

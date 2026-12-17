@@ -2405,6 +2405,34 @@ test('navigates NTree with the keyboard', async ({ page }) => {
   await expect(page.getByLabel('Chosen items')).toHaveText('README');
 });
 
+test('keeps the size of the NTree and NPickList search fields', async ({
+  page,
+}) => {
+  const tree = page.getByRole('textbox', { name: 'Filter tree nodes' }).first();
+  const list = page
+    .getByRole('textbox', { name: 'Filter source items' })
+    .first();
+
+  // The global input styles must not win over the component.
+  await expect(tree).toHaveCSS('height', '32px');
+  await expect(tree).toHaveCSS('padding-left', '28px');
+  await expect(list).toHaveCSS('height', '28px');
+  await expect(list).toHaveCSS('padding-left', '8px');
+
+  // The text starts after the icon, and the focus ring still shows.
+  const icon = (await page.locator('.nn-tree-search-ico').first().boundingBox())!;
+  const field = (await tree.boundingBox())!;
+  expect(icon.x + icon.width).toBeLessThanOrEqual(field.x + 28);
+  await tree.focus();
+  await expect(tree).toHaveCSS('box-shadow', /0px 0px 0px 3px/);
+
+  await page.evaluate(() =>
+    document.documentElement.classList.add('n-density-touch'),
+  );
+  await expect(tree).toHaveCSS('height', '44px');
+  await expect(list).toHaveCSS('height', '44px');
+});
+
 test('selects from NTreeSelect and NCascadeSelect with the keyboard', async ({ page }) => {
   const region = page.getByRole('region', { name: 'Keyboard trees' });
   const folder = region.getByRole('combobox', { name: 'Folder', exact: true });
@@ -3418,6 +3446,7 @@ test('opens links from every menu', async ({ page }) => {
   await expect(context.getByRole('menuitem', { name: 'Guide New' })).toHaveAttribute('href', '#guide');
   await page.keyboard.press('Escape');
   await expect(context.getByRole('menuitem', { name: 'More' })).toBeFocused();
+  await expect(context.getByRole('menuitem', { name: 'More' })).toHaveAttribute('aria-expanded', 'false');
   await page.keyboard.press('Escape');
   await expect(context).toHaveCount(0);
 });
@@ -3534,4 +3563,24 @@ test('changes the NCarousel slides with the window width', async ({ page }) => {
   await expect(counter).toHaveText('4 / 4');
   await carousel.press('ArrowLeft');
   await expect(counter).toHaveText('3 / 4');
+});
+
+test('accepts boolean inputs as attributes and offers the current NTable page size', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Attribute options' });
+  const size = region.getByRole('combobox');
+  await expect(size.getByRole('option')).toHaveCount(4);
+  await expect(size).toHaveValue('15');
+  await expect(region.locator('tbody tr')).toHaveCount(15);
+  await size.selectOption('25');
+  await expect(region.locator('tbody tr')).toHaveCount(25);
+  await expect(size).toHaveValue('25');
+});
+
+test('reports when NPopover opens and closes', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Attribute options' });
+  const log = region.getByLabel('Popover log');
+  await region.getByRole('button', { name: 'Open info' }).click();
+  await expect(log).toHaveText('opened');
+  await page.keyboard.press('Escape');
+  await expect(log).toHaveText('closed');
 });

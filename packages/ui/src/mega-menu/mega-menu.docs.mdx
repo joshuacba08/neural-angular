@@ -1,4 +1,4 @@
-import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import { ArgTypes, Canvas, Meta } from '@storybook/addon-docs/blocks';
 import * as MegaMenuStories from './mega-menu.stories';
 
 <Meta of={MegaMenuStories} />
@@ -16,3 +16,7 @@ import * as MegaMenuStories from './mega-menu.stories';
 - `icon`, `badge`, `shortcut`, `danger`, `active`, `disabled`, and `separator` work the same in all the menus. `shortcut` only shows the keys: your app has to listen to them.
 - An entry without `columns` can have its own `url` or `command`, and `itemSelect` emits it too.
 - A click outside or moving the focus away closes the open panel.
+
+### API
+
+<ArgTypes of={MegaMenuStories} sort="requiredFirst" />

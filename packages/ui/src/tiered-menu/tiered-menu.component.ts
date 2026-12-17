@@ -179,6 +179,7 @@ import type { NOverlayPosition } from '../overlay/overlay.types.js';
       }
 
       .n-tiered-menu {
+        box-sizing: content-box;
         min-width: 220px;
         padding: 5px;
         border: 1px solid var(--n-border-1);
@@ -207,6 +208,7 @@ import type { NOverlayPosition } from '../overlay/overlay.types.js';
       }
 
       .n-tiered-menu__flyout {
+        box-sizing: content-box;
         position: absolute;
         top: -5px;
         left: calc(100% + 8px);

@@ -367,7 +367,7 @@ export class NToastComponent implements OnDestroy {
   readonly initialMessages = input<readonly NToastMessage[]>([]);
 
   /** Emitted after a toast finishes its exit animation. */
-  readonly onClose = output<NToastMessage>();
+  readonly closed = output<NToastMessage>();
 
   readonly data = inject(N_TOAST_DATA, { optional: true });
   readonly toastRef = inject(NToastRef, { optional: true });
@@ -430,7 +430,7 @@ export class NToastComponent implements OnDestroy {
     const exitSub = timer(165).subscribe(() => {
       this.itemTimers.delete(uid);
       this.items.update((list) => list.filter((i) => i.uid !== uid));
-      this.onClose.emit(existing.message);
+      this.closed.emit(existing.message);
     });
     this.itemTimers.set(uid, exitSub);
   }

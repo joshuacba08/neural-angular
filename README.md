@@ -39,6 +39,8 @@ neural-angular/
 │  ├─ adapters/          # @neuralangular/angular-adapters
 │  ├─ mobile/            # @neuralangular/angular-mobile
 │  └─ mcp/               # @neuralangular/mcp
+├─ templates/
+│  └─ mobile-starter/    # Angular and Capacitor app to start a mobile project
 ├─ docs/
 │  ├─ architecture/      # RFCs, public API notes, compatibility docs
 │  ├─ design_system/     # Imported design references and prototypes
@@ -202,6 +204,7 @@ Useful entry points:
 - [packages/ui/README.md](packages/ui/README.md): UI package usage.
 - [packages/ssr/README.md](packages/ssr/README.md): SSR package usage.
 - [packages/mobile/README.md](packages/mobile/README.md): Mobile package usage.
+- [templates/mobile-starter/README.md](templates/mobile-starter/README.md): Starter for a mobile app.
 
 ## Roadmap
 

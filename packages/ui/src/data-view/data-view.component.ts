@@ -1,4 +1,12 @@
-import { Component, ContentChild, computed, input, model, signal } from '@angular/core';
+import {
+  booleanAttribute,
+  Component,
+  computed,
+  ContentChild,
+  input,
+  model,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
@@ -329,23 +337,23 @@ export class NDataView {
   /** Property that identifies each item. */
   readonly dataKey = input<string>('id');
   /** Renders integrated filter, sort, count, and grid/list switcher bar. */
-  readonly showToolbar = input(false);
+  readonly showToolbar = input(false, { transform: booleanAttribute });
   /** Shows the filter field in the toolbar. */
-  readonly filter = input(false);
+  readonly filter = input(false, { transform: booleanAttribute });
   /** Properties that the filter searches. */
-  readonly filterFields = input<string[]>([]);
+  readonly filterFields = input<readonly string[]>([]);
   /** Text shown in the empty filter field. */
   readonly filterPlaceholder = input(this.t.filterItemsPlaceholder);
   /** Declarative client-side sort presets. */
-  readonly sortOptions = input<NDataViewSortOption[]>([]);
+  readonly sortOptions = input<readonly NDataViewSortOption[]>([]);
   /** Splits the items into pages. */
-  readonly paginator = input(false);
+  readonly paginator = input(false, { transform: booleanAttribute });
   /** Items per page. */
   readonly rows = model(6);
   /** Index of the first item on the current page. */
   readonly first = model(0);
   /** Renders layout-matched skeleton cards. */
-  readonly loading = input(false);
+  readonly loading = input(false, { transform: booleanAttribute });
   /** Text shown when no item matches. */
   readonly emptyMessage = input(this.t.noMatchingItems);
 

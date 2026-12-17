@@ -30,7 +30,7 @@ const exampleUrl = `${siteConfig.githubUrl}/tree/develop/examples/mobile-capacit
   installCommand={`pnpm add ${ecosystemMeta.ui.name}`}
   tip="The screens only need @neuralangular/angular-ui. Add @neuralangular/angular-mobile when you turn the app into an Android app."
   toc={toc}
-  next={{ href: '/mobile/get-started', label: 'Quick Start', eyebrow: 'Next guide' }}
+  next={{ href: '/mobile/starter', label: 'Starter App', eyebrow: 'Next' }}
 >
   <div slot="hero-visual">
     <PhoneScreens />
@@ -90,7 +90,7 @@ const exampleUrl = `${siteConfig.githubUrl}/tree/develop/examples/mobile-capacit
           <tr>
             <td>Android with Capacitor 9</td>
             <td>Experimental</td>
-            <td>Tested on an emulator with Android 16. Not yet tested on a physical phone.</td>
+            <td>Tested on an emulator with Android 16, with debug and release builds. Not yet tested on a physical phone.</td>
           </tr>
           <tr>
             <td>iOS with Capacitor</td>
@@ -105,8 +105,8 @@ const exampleUrl = `${siteConfig.githubUrl}/tree/develop/examples/mobile-capacit
   <section class="doc-section" id="example">
     <h2>Example app</h2>
     <p>
-      The screens above come from an app in the repository, with a dashboard, a chat, and a form. It
-      runs in a browser and on Android. Read{' '}
+      To begin a project, use the <a class="doc-link" href="/mobile/starter">starter app</a>. The
+      screens above come from a larger example, with a dashboard, a chat, and a form. Read{' '}
       <a class="doc-link" href={exampleUrl} target="_blank" rel="noreferrer">its source on GitHub</a>.
     </p>
   </section>

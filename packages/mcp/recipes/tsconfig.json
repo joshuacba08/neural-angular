@@ -19,6 +19,9 @@
       "@neuralangular/angular-charts": [
         "packages/charts/dist/types/neuralangular-angular-charts.d.ts"
       ],
+      "@neuralangular/angular-editor": [
+        "packages/editor/dist/types/neuralangular-angular-editor.d.ts"
+      ],
       "@neuralangular/angular-flow": [
         "packages/flow/dist/types/neuralangular-angular-flow.d.ts"
       ],

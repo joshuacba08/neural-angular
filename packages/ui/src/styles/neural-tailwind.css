@@ -1,0 +1,78 @@
+/*
+ * Neural Angular for Tailwind CSS v4.
+ *
+ * Use it instead of `@neuralangular/angular-ui/styles`:
+ *
+ *   @import 'tailwindcss';
+ *   @import '@neuralangular/angular-ui/styles/tailwind';
+ *
+ * The global styles go in a sublayer of Tailwind's own `components` layer, so
+ * they win over Preflight (`base`) and lose to every utility.
+ */
+@layer theme, base, components, utilities;
+
+@import './index.css' layer(components.neural);
+
+/* `dark:` follows the Neural theme instead of the system preference. */
+@custom-variant dark (&:where([data-n-theme='dark'], [data-n-theme='dark'] *, .n-theme-dark, .n-theme-dark *));
+
+/*
+ * Neural tokens as utilities: bg-n-surface-1, text-n-text-2, rounded-n-lg...
+ * `inline` makes each utility read the --n-* token where it is used, so scoped
+ * themes and runtime theme changes keep working.
+ */
+@theme inline {
+  --font-sans: var(--n-font-body);
+  --font-mono: var(--n-font-mono);
+  --font-n-display: var(--n-font-display);
+
+  --color-n-primary: var(--n-color-primary);
+  --color-n-primary-bright: var(--n-color-primary-bright);
+  --color-n-primary-light: var(--n-color-primary-light);
+  --color-n-primary-deep: var(--n-color-primary-deep);
+  --color-n-secondary: var(--n-color-secondary);
+  --color-n-secondary-bright: var(--n-color-secondary-bright);
+  --color-n-secondary-deep: var(--n-color-secondary-deep);
+  --color-n-tertiary: var(--n-color-tertiary);
+  --color-n-tertiary-bright: var(--n-color-tertiary-bright);
+  --color-n-tertiary-deep: var(--n-color-tertiary-deep);
+
+  --color-n-success: var(--n-color-success);
+  --color-n-warning: var(--n-color-warning);
+  --color-n-danger: var(--n-color-danger);
+  --color-n-info: var(--n-color-info);
+
+  --color-n-canvas: var(--n-bg-canvas);
+  --color-n-base: var(--n-bg-base);
+  --color-n-surface-1: var(--n-surface-1);
+  --color-n-surface-2: var(--n-surface-2);
+  --color-n-surface-3: var(--n-surface-3);
+  --color-n-surface-4: var(--n-surface-4);
+
+  --color-n-text-1: var(--n-text-1);
+  --color-n-text-2: var(--n-text-2);
+  --color-n-text-3: var(--n-text-3);
+  --color-n-text-4: var(--n-text-4);
+
+  --color-n-border: var(--n-border-1);
+  --color-n-border-2: var(--n-border-2);
+  --color-n-border-3: var(--n-border-3);
+
+  --radius-n-xs: var(--n-radius-xs);
+  --radius-n-sm: var(--n-radius-sm);
+  --radius-n-md: var(--n-radius-md);
+  --radius-n-lg: var(--n-radius-lg);
+  --radius-n-xl: var(--n-radius-xl);
+  --radius-n-2xl: var(--n-radius-2xl);
+  --radius-n-3xl: var(--n-radius-3xl);
+
+  --shadow-n-1: var(--n-elevation-1);
+  --shadow-n-2: var(--n-elevation-2);
+  --shadow-n-3: var(--n-elevation-3);
+  --shadow-n-4: var(--n-elevation-4);
+  --shadow-n-5: var(--n-elevation-5);
+
+  --ease-n-standard: var(--n-ease-standard);
+  --ease-n-decelerate: var(--n-ease-decelerate);
+  --ease-n-spring: var(--n-ease-spring);
+}

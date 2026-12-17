@@ -423,6 +423,7 @@ export class NTreeTableCellTemplate {
       }
 
       th {
+        box-sizing: content-box;
         text-align: left;
         padding: 10px 14px;
         font-size: 11px;
@@ -469,6 +470,7 @@ export class NTreeTableCellTemplate {
       }
 
       td {
+        box-sizing: content-box;
         padding: 10px 14px;
         color: var(--n-text-2);
         border-bottom: 1px solid var(--n-border-0);
@@ -501,6 +503,7 @@ export class NTreeTableCellTemplate {
       }
 
       .n-tree-table__chk {
+        margin: 3px 3px 3px 4px;
         accent-color: var(--n-color-primary);
         cursor: pointer;
       }

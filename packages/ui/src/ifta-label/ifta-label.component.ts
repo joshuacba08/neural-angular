@@ -1,4 +1,8 @@
-import { Component, input } from '@angular/core';
+import {
+  booleanAttribute,
+  Component,
+  input,
+} from '@angular/core';
 
 /** Keeps the label inside the top edge of the field at all times. */
 @Component({
@@ -114,7 +118,7 @@ import { Component, input } from '@angular/core';
 })
 export class NIftaLabel {
   /** Applies danger border and label color tokens. */
-  readonly invalid = input(false);
+  readonly invalid = input(false, { transform: booleanAttribute });
   /** Applies muted disabled appearance. */
-  readonly disabled = input(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
 }

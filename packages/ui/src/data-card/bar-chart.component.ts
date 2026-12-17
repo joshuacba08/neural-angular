@@ -1,4 +1,9 @@
-import { Component, computed, input } from '@angular/core';
+import {
+  booleanAttribute,
+  Component,
+  computed,
+  input,
+} from '@angular/core';
 
 /** Compact bar chart for use inside a card. */
 @Component({
@@ -82,7 +87,7 @@ export class NBarChart {
   /** Height of the chart in pixels. */
   readonly height = input<number>(64);
   /** Shows horizontal guide lines. */
-  readonly gridLines = input<boolean>(true);
+  readonly gridLines = input(true, { transform: booleanAttribute });
   /** Texts below the first and last bars. */
   readonly labels = input<{ start: string; end: string } | undefined>(undefined);
 

@@ -8,6 +8,7 @@ import { NDrawerRef } from './drawer-ref.js';
 import { N_DRAWER_CONTAINER_DATA, N_DRAWER_DATA } from './drawer.tokens.js';
 import type { NDrawerConfig, NDrawerContainerData, NDrawerPosition } from './drawer.types.js';
 
+/** Returns the CDK position strategy of a drawer. */
 export function resolveDrawerPositionStrategy(
   overlay: Overlay,
   position: NDrawerPosition,
@@ -33,6 +34,7 @@ export function resolveDrawerPositionStrategy(
   return strategy.right('0').top('0').bottom('0');
 }
 
+/** Opens a component or template in a panel at an edge of the screen. */
 @Injectable({ providedIn: 'root' })
 export class NDrawerService {
   private readonly overlay = inject(Overlay);

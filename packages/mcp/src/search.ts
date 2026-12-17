@@ -46,6 +46,13 @@ const SYNONYMS: Record<string, string[]> = {
   donut: ['ring'],
   vibration: ['haptic'],
   vibrate: ['haptic'],
+  translate: ['messages'],
+  translation: ['messages'],
+  language: ['messages'],
+  i18n: ['messages'],
+  localization: ['messages'],
+  wysiwyg: ['editor'],
+  login: ['sign'],
 };
 const STOP_WORDS = new Set(
   (
@@ -64,10 +71,12 @@ export function search(
   const wanted = query.trim().toLowerCase();
   const entries = candidates(knowledge, recipes).map((candidate) => ({
     candidate,
-    score: candidate.name.toLowerCase() === wanted ? 1000 : 0,
+    score: 0,
+    matched: 0,
     fields: candidate.fields.map(wordsOf),
   }));
-  for (const word of new Set(wordsOf(query))) {
+  const words = new Set(wordsOf(query));
+  for (const word of words) {
     const alternatives = SYNONYMS[word] ?? [];
     const weights = entries.map(({ fields }) =>
       Math.max(
@@ -80,12 +89,19 @@ export function search(
     const rarity = Math.log(1 + entries.length / (matches || 1));
     entries.forEach((entry, index) => {
       entry.score += weights[index] * rarity;
+      if (weights[index] > 0) entry.matched += 1;
     });
   }
   return entries
-    .map(({ candidate: { fields: _fields, ...result }, score }) => ({
+    .map(({ candidate: { fields: _fields, ...result }, score, matched }) => ({
       result,
-      score: score * (KIND_FACTOR[result.kind] ?? 1),
+      score:
+        result.name.toLowerCase() === wanted
+          ? Infinity
+          : score *
+            // Prefer entries that have every word of the query.
+            (matched / words.size || 0) *
+            (KIND_FACTOR[result.kind] ?? 1),
     }))
     .filter(({ score }) => score > 0)
     .sort(
@@ -136,7 +152,11 @@ function candidates(
           fields: [
             `${declaration.name} ${declaration.selector}`,
             declaration.description ?? '',
-            [...declaration.inputs, ...declaration.outputs]
+            [
+              ...declaration.inputs,
+              ...declaration.outputs,
+              ...(declaration.methods ?? []),
+            ]
               .map((member) => `${member.name} ${member.description ?? ''}`)
               .join(' '),
           ],
@@ -187,9 +207,15 @@ function wordsOf(text: string): string[] {
     .filter((word) => word.length > 1 && !STOP_WORDS.has(word));
 }
 
-/** Also matches longer forms, such as `upload` and `uploading`. */
+const ENDINGS = /^(s|es|d|ed|r|er|rs|ers|ing|able)$/;
+
+/** Also matches other forms of a word: `upload` and `uploading`, not `form` and `format`. */
 function sameWord(part: string, word: string): boolean {
   if (part === word) return true;
   const [short, long] = part.length < word.length ? [part, word] : [word, part];
-  return short.length >= 4 && long.startsWith(short);
+  return (
+    short.length >= 3 &&
+    long.startsWith(short) &&
+    ENDINGS.test(long.slice(short.length))
+  );
 }

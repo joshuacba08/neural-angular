@@ -15,6 +15,7 @@ export const NEURAL_THEME_CONFIG = new InjectionToken<
   factory: () => NEURAL_DEFAULT_THEME_CONFIG,
 });
 
+/** Completes a theme configuration with the default values. */
 export function normalizeNeuralThemeConfig(
   config: NeuralThemeConfig = {},
 ): Required<NeuralThemeConfig> {

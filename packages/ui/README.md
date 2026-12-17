@@ -24,6 +24,7 @@ This release exposes one TypeScript package entry point plus CSS style entry poi
 - `@neuralangular/angular-ui/styles/motion`
 - `@neuralangular/angular-ui/styles/overlay`
 - `@neuralangular/angular-ui/styles/utilities`
+- `@neuralangular/angular-ui/styles/tailwind`
 
 Per-component package subpath imports such as `@neuralangular/angular-ui/button` are not part of the published export map in `0.2.0`. Import public Angular symbols from the root package entry.
 
@@ -70,6 +71,37 @@ Use the granular CSS entry points only when you want to assemble the style layer
 @import '@neuralangular/angular-ui/styles/overlay';
 @import '@neuralangular/angular-ui/styles/utilities';
 ```
+
+### Tailwind CSS v4
+
+The package does not need Tailwind. To use both, install Tailwind as its Angular guide describes:
+
+```bash
+pnpm add -D tailwindcss @tailwindcss/postcss postcss
+```
+
+Create `.postcssrc.json` in the root of the project:
+
+```json
+{ "plugins": { "@tailwindcss/postcss": {} } }
+```
+
+Then import `styles/tailwind` instead of `styles` in your global `.css` file. Tailwind v4 does not support Sass or Less files.
+
+```css
+@import 'tailwindcss';
+@import '@neuralangular/angular-ui/styles/tailwind';
+```
+
+The entry point includes the full stylesheet and does three things:
+
+- It puts the Neural global styles above Preflight and below the utilities, so `p-2` on an input works without `!`.
+- It offers the tokens as utilities, such as `bg-n-surface-1`, `text-n-text-2`, `border-n-border`, `rounded-n-lg`, `shadow-n-2`, and `ease-n-standard`. They follow the theme and your own token values.
+- It makes `dark:` follow `data-n-theme` instead of the system preference. Set `data-n-theme="dark"` on `html` if the page renders before `provideNeuralTheme()` runs, for example with SSR.
+
+If you use `styles/fonts`, import it first.
+
+Component styles have no cascade layer. To change a property that a component already sets on its own tag, use its inputs or the important modifier, such as `hidden!`.
 
 ### Mobile and touch
 
@@ -323,8 +355,8 @@ Useful implementation files:
 - `NTable` has no column resizing, reordering, pinning, grouping, or inline editing.
 - Upload and media components do not include backend transport, thumbnail extraction, FFmpeg, WebCodecs, or cloud storage integration.
 - AI components are UI primitives. They do not include model clients, speech APIs, WebSocket clients, EventSource clients, markdown rendering, or persistence.
-- Some newer primitives are MVP-level and should be hardened with focused API reviews before being treated as long-term stable.
-- **Tailwind CSS v4 coexistence:** `@neuralangular/angular-ui` works alongside Tailwind CSS v4 for page layouts and `@theme inline` token mapping, and component styles are unaffected by Tailwind Preflight (`@layer base`). However, Angular component styles are intentionally emitted unlayered so they remain resilient against legacy/global stylesheets; overriding properties already declared on a component `:host` (such as `display` or `margin`) requires component inputs (e.g., `[fullWidth]="true"`) or Tailwind v4's `!` modifier (e.g., `hidden!`, `mb-0!`). Avoid importing `@neuralangular/angular-ui/styles/base` (or the full `styles` bundle) if you want Tailwind Preflight to own `body` and native `input` base rules.
+- `NAppBar`, `NBottomNav`, and `NBottomSheet` are experimental, so their API can change.
+- Component styles have no cascade layer, so a Tailwind CSS utility needs the important modifier (`hidden!`) to change a property that a component sets on its own tag. `NTree`, `NOrgChart`, and `NPickList` do not encapsulate their styles.
 
 ## Design Direction
 
