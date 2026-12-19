@@ -88,6 +88,7 @@ import {
         font-family: var(--n-font-body);
         font-size: 12px;
         font-weight: 500;
+        line-height: normal;
         transition: all 160ms;
         background: transparent;
         color: var(--n-text-3);

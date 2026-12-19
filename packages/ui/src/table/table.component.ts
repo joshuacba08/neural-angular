@@ -628,7 +628,9 @@ export class NTemplate<T = any> {
 
       .n-table__paginator-select {
         height: 32px;
+        font-family: var(--n-font-body);
         font-size: 12px;
+        line-height: normal;
         padding: 0 28px 0 10px;
         border-radius: var(--n-radius-sm, 6px);
         background: var(--n-surface-3, #141428);

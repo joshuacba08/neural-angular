@@ -391,7 +391,9 @@ export class NTreeTableCellTemplate {
         border: 1px solid var(--n-border-1);
         background: var(--n-surface-2);
         color: var(--n-text-2);
+        font-family: var(--n-font-body);
         font-size: 12px;
+        line-height: normal;
         cursor: pointer;
         transition:
           background 120ms ease,

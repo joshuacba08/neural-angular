@@ -293,6 +293,7 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
         background: transparent;
         color: inherit;
         font-family: inherit;
+        line-height: normal;
         cursor: pointer;
       }
 
