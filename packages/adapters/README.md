@@ -3,6 +3,9 @@
 Deployment adapters for Neural Angular. The Vercel adapter targets Node.js 22
 by default and accepts Node.js 24 or 26 through the build options.
 
+Use Angular `22.2.1` or later. The peer range also accepts older 22.x releases,
+which have published vulnerabilities in server rendering.
+
 The package converts an Angular application build containing `browser/` and
 `server/` into the Vercel Build Output API v3 layout:
 

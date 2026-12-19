@@ -10,7 +10,7 @@ export interface Task {
 /** Sample data in memory. Replace it with calls to your API. */
 @Injectable({ providedIn: 'root' })
 export class TaskStore {
-  private readonly state = signal<readonly Task[]>([
+  private readonly tasksState = signal<readonly Task[]>([
     {
       id: 1,
       title: 'Change the app ID',
@@ -31,17 +31,17 @@ export class TaskStore {
     },
   ]);
 
-  readonly tasks = this.state.asReadonly();
+  readonly tasks = this.tasksState.asReadonly();
   readonly pending = computed(
-    () => this.state().filter((task) => !task.done).length,
+    () => this.tasksState().filter((task) => !task.done).length,
   );
 
   find(id: number): Task | undefined {
-    return this.state().find((task) => task.id === id);
+    return this.tasksState().find((task) => task.id === id);
   }
 
   add(title: string): void {
-    this.state.update((tasks) => [
+    this.tasksState.update((tasks) => [
       ...tasks,
       {
         id: Math.max(0, ...tasks.map((task) => task.id)) + 1,
@@ -53,12 +53,12 @@ export class TaskStore {
   }
 
   update(id: number, changes: Partial<Omit<Task, 'id'>>): void {
-    this.state.update((tasks) =>
+    this.tasksState.update((tasks) =>
       tasks.map((task) => (task.id === id ? { ...task, ...changes } : task)),
     );
   }
 
   remove(id: number): void {
-    this.state.update((tasks) => tasks.filter((task) => task.id !== id));
+    this.tasksState.update((tasks) => tasks.filter((task) => task.id !== id));
   }
 }

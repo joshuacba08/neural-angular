@@ -16,13 +16,13 @@
     <n-button
       size="sm"
       [variant]="store.archived() ? 'ghost' : 'tonal'"
-      (click)="store.archived.set(false)"
+      (click)="store.showArchived(false)"
       >Inbox</n-button
     >
     <n-button
       size="sm"
       [variant]="store.archived() ? 'tonal' : 'ghost'"
-      (click)="store.archived.set(true)"
+      (click)="store.showArchived(true)"
       >Archive</n-button
     >
   </div>

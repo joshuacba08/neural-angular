@@ -23,9 +23,10 @@ type Step = 'details' | 'review' | 'submitting' | 'confirmation';
 @Injectable()
 export class RegistrationStore {
   private readonly gateway = inject(REGISTRATION_GATEWAY);
-  private readonly current = signal<Step>('details');
-  readonly step = this.current.asReadonly();
-  readonly error = signal('');
+  private readonly stepState = signal<Step>('details');
+  private readonly errorState = signal('');
+  readonly step = this.stepState.asReadonly();
+  readonly error = this.errorState.asReadonly();
   readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', [Validators.required, Validators.pattern(/\S/)]],
     email: ['', [Validators.required, Validators.email]],
@@ -37,26 +38,26 @@ export class RegistrationStore {
     if (this.step() !== 'details') return;
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
-    this.error.set('');
-    this.current.set('review');
+    this.errorState.set('');
+    this.stepState.set('review');
   }
 
   edit() {
     if (this.step() !== 'review') return;
-    this.error.set('');
-    this.current.set('details');
+    this.errorState.set('');
+    this.stepState.set('details');
   }
 
   restart() {
     if (this.step() !== 'confirmation') return;
     this.form.reset();
-    this.current.set('details');
+    this.stepState.set('details');
   }
 
   async confirm() {
     if (this.step() !== 'review' || this.form.invalid) return false;
-    this.current.set('submitting');
-    this.error.set('');
+    this.stepState.set('submitting');
+    this.errorState.set('');
     const account = this.form.getRawValue();
     try {
       const result = await this.gateway.register({
@@ -64,16 +65,16 @@ export class RegistrationStore {
         name: account.name.trim(),
       });
       if (result === 'account-exists') {
-        this.error.set('This email is already registered. Try signing in.');
-        this.current.set('details');
+        this.errorState.set('This email is already registered. Try signing in.');
+        this.stepState.set('details');
         return false;
       }
       this.form.controls.password.reset();
-      this.current.set('confirmation');
+      this.stepState.set('confirmation');
       return true;
     } catch {
-      this.error.set('Unable to register. Try again or edit your details.');
-      this.current.set('review');
+      this.errorState.set('Unable to register. Try again or edit your details.');
+      this.stepState.set('review');
       return false;
     }
   }

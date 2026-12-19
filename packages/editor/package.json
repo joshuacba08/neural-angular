@@ -1,7 +1,7 @@
 {
   "name": "@neuralangular/angular-editor",
-  "version": "0.4.0",
-  "description": "Complete Typora-fluid + Notion-modular AI-native rich text & Markdown editor for Angular 22 powered by Tiptap v3 (ProseMirror) and Signals — with /ai streaming, live <n-chart>/<n-flow> blocks, real-time collaboration & presence, inline comments, MD/HTML/PDF export, and SSR safety.",
+  "version": "0.5.0",
+  "description": "Stabilized Typora-fluid + Notion-modular AI-native rich text & Markdown editor for Angular 22 powered by Tiptap v3 (ProseMirror) and Signals — with 6 editorial themes, CodeBlock copy/lang selector, Table tools, Find & Replace, Typewriter mode, /ai streaming, live <n-chart>/<n-flow> blocks, collaboration, comments, and MD/HTML/PDF export.",
   "type": "module",
   "license": "MIT",
   "author": "Neural Angular Contributors",

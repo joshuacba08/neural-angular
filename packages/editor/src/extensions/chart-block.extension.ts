@@ -260,6 +260,10 @@ export const NChartBlockExtension = Node.create({
       dom.append(bar, canvas, editWrap);
 
       const isLight = () => {
+        const edRoot = dom.closest('.n-ed-root');
+        const edTheme = edRoot?.getAttribute('data-editor-theme');
+        if (edTheme === 'paper' || edTheme === 'sepia') return true;
+        if (edTheme === 'neural' || edTheme === 'nord' || edTheme === 'obsidian') return false;
         const rootEl = doc.documentElement;
         return (
           rootEl.getAttribute('data-site-theme') === 'light' ||
@@ -337,6 +341,13 @@ export const NChartBlockExtension = Node.create({
         attributes: true,
         attributeFilter: ['data-site-theme', 'data-n-theme', 'class'],
       });
+      const edRootEl = view.dom.closest('.n-ed-root');
+      if (edRootEl) {
+        observer?.observe(edRootEl, {
+          attributes: true,
+          attributeFilter: ['data-editor-theme'],
+        });
+      }
 
       const ro =
         typeof globalThis.ResizeObserver !== 'undefined'

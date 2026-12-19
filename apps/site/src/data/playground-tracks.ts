@@ -152,7 +152,7 @@ export const playgroundTracks: PlaygroundTrack[] = [
         activeFile: 'src/app/app.config.ts',
         terminalBoot: [
           '$ pnpm add @neuralangular/angular-ui @angular/cdk @lucide/angular',
-          'Packages: +3 added · @neuralangular/angular-ui@0.2.0',
+          'Packages: +3 added · @neuralangular/angular-ui@0.3.0',
           '✔ Peer dependencies verified (Angular 22.x · SSR-safe)',
           'Tip: Open the README tab on the right for the full architectural walkthrough.',
         ],
@@ -223,7 +223,7 @@ export const appConfig: ApplicationConfig = {
   <n-card elevated="true" class="n-anim-slide-up">
     <div class="card-top">
       <div>
-        <span class="eyebrow">NEURAL ANGULAR UI · v0.2.0</span>
+        <span class="eyebrow">NEURAL ANGULAR UI · v0.3.0</span>
         <h2>Workspace Ready</h2>
       </div>
       <n-tag severity="success" rounded="true">Dark Theme Active</n-tag>

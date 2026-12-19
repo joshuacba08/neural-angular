@@ -389,11 +389,13 @@ for (const symbol of [
   const injector = createEnvironmentInjector([flow.NFlowStore]);
   const store = injector.get(flow.NFlowStore);
 
-  store.containerSize.set({ width: 1200, height: 800 });
-  store.defaultEdgeOptions.set({
-    type: 'smoothstep',
-    animation: 'both',
-    markerEnd: 'arrowclosed',
+  store.setContainerBounds({ x: 0, y: 0 }, { width: 1200, height: 800 });
+  store.configure({
+    defaultEdgeOptions: {
+      type: 'smoothstep',
+      animation: 'both',
+      markerEnd: 'arrowclosed',
+    },
   });
 
   store.setNodes([
@@ -441,8 +443,7 @@ for (const symbol of [
   assert.ok(store.resolvedMarkers().length >= 1);
 
   // Snap-to-grid node drag
-  store.snapToGrid.set(true);
-  store.snapGrid.set([16, 16]);
+  store.configure({ snapToGrid: true, snapGrid: [16, 16] });
   store.moveNodesByStartPositions(
     new Map([['start', { x: 40, y: 100 }]]),
     13,
@@ -613,7 +614,7 @@ for (const symbol of [
   assert.equal(store.edges()[0].waypoints.length, 1);
   store.moveEdgeWaypoint('e-c1-ext', 0, { x: 430, y: 75 });
   assert.deepEqual(store.edges()[0].waypoints[0], { x: 432, y: 80 });
-  store.snapToGrid.set(false);
+  store.configure({ snapToGrid: false });
   store.moveEdgeWaypoint('e-c1-ext', 0, { x: 430, y: 75 });
   assert.deepEqual(store.edges()[0].waypoints[0], { x: 430, y: 75 });
   store.removeEdgeWaypoint('e-c1-ext', 0);
@@ -677,12 +678,14 @@ for (const symbol of [
   const stress1k = core.generateStressGraph(1200);
   store.setNodes(stress1k.nodes);
   store.setEdges(stress1k.edges);
-  store.containerSize.set({ width: 1280, height: 720 });
+  store.setContainerBounds({ x: 0, y: 0 }, { width: 1280, height: 720 });
   store.setViewport({ x: 0, y: 0, zoom: 1 });
-  store.onlyRenderVisibleElements.set(true);
-  store.viewportOverscan.set(200);
-  store.lodEnabled.set(true);
-  store.canvasEdgeLayer.set(true);
+  store.configure({
+    onlyRenderVisibleElements: true,
+    viewportOverscan: 200,
+    lodEnabled: true,
+    canvasEdgeLayer: true,
+  });
 
   const statsFull = store.performanceStats();
   assert.equal(statsFull.totalNodes, 1200);
@@ -696,6 +699,38 @@ for (const symbol of [
   assert.equal(store.lodLevel(), 'simplified');
   store.setViewport({ x: 0, y: 0, zoom: 0.2 });
   assert.equal(store.lodLevel(), 'minimal');
+
+  injector.destroy();
+}
+
+// 6b. NFlowStore state is changed through actions; direct writes still work
+{
+  const injector = createEnvironmentInjector([flow.NFlowStore]);
+  const store = injector.get(flow.NFlowStore);
+
+  // configure() changes only the options it is given.
+  store.configure({ minZoom: 0.5, connectionMode: 'loose' });
+  assert.equal(store.minZoom(), 0.5);
+  assert.equal(store.connectionMode(), 'loose');
+  assert.equal(store.maxZoom(), 3);
+
+  // `undefined` leaves an option alone, except isValidConnection, which it clears.
+  const validator = () => true;
+  store.configure({ isValidConnection: validator });
+  assert.equal(store.isValidConnection(), validator);
+  store.configure({ minZoom: undefined, isValidConnection: undefined });
+  assert.equal(store.minZoom(), 0.5);
+  assert.equal(store.isValidConnection(), undefined);
+
+  store.setContainerBounds({ x: 10, y: 20 }, { width: 640, height: 480 });
+  assert.deepEqual(store.containerOrigin(), { x: 10, y: 20 });
+  assert.deepEqual(store.containerSize(), { width: 640, height: 480 });
+
+  // Deprecated: writing a store signal directly keeps working until the next major.
+  store.snapToGrid.set(true);
+  assert.equal(store.snapToGrid(), true);
+  store.maxZoom.update((zoom) => zoom + 1);
+  assert.equal(store.maxZoom(), 4);
 
   injector.destroy();
 }

@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { chromium, expect } from '@playwright/test';
+import { chromium, devices, expect } from '@playwright/test';
 
 const require = createRequire(import.meta.url);
 const { buildSync } = createRequire(
@@ -78,6 +78,10 @@ try {
         constructor(){
           const saved = localStorage.getItem('flow');
           if(saved) Object.assign(this, JSON.parse(saved));
+          if(location.search === '?phone'){
+            this.nodes = this.nodes.slice(0,2).map((node,i)=>({...node,position:{x:40,y:100+i*320}}));
+            this.edges = [{...this.edges[0],selected:true,waypoints:[{x:350,y:350}]}];
+          }
           window.demo=this;window.exportSvg=()=>exportFlowToSvg(this.nodes,this.edges)}
       }
       Component({selector:'test-app',standalone:true,imports:[NFlowComponent,NFlowMiniMapComponent],
@@ -99,17 +103,18 @@ try {
     if (msg.type() === 'error') console.error(msg.text().slice(0, 500));
   });
   page.setDefaultTimeout(5000);
-  await page.route('**/*', (route) =>
+  const serve = (route) =>
     route.request().resourceType() === 'document'
       ? route.fulfill({
           contentType: 'text/html',
           body:
+            '<!doctype html><meta name="viewport" content="width=device-width">' +
             '<style>' +
             css +
             ' n-flow.nf-flow{height:600px}</style><test-app></test-app>',
         })
-      : route.fulfill({ body: 'invalid image', contentType: 'image/png' }),
-  );
+      : route.fulfill({ body: 'invalid image', contentType: 'image/png' });
+  await page.route('**/*', serve);
   await page.goto('http://consumer.test/');
   await page.addScriptTag({ content: result.outputFiles[0].text });
   const node = page.locator('.nf-node[data-node-id="a"]');
@@ -200,6 +205,59 @@ try {
     'Review',
   );
   assert.deepEqual(errors, []);
+
+  // After a quick drag with a finger, the next tap must reach the page.
+  const phone = await browser.newContext({ ...devices['Pixel 7'] });
+  const touch = await phone.newPage();
+  touch.setDefaultTimeout(5000);
+  await touch.route('**/*', serve);
+  const input = await phone.newCDPSession(touch);
+  const drags = {
+    canvas: { at: { x: 330, y: 40 }, by: [30, 50] },
+    node: { at: '.nf-node[data-node-id="a"] strong', by: [-40, 50] },
+    handle: {
+      at: '.nf-node[data-node-id="a"] .nf-handle--source',
+      by: [-40, 50],
+    },
+    resizer: { at: '.nf-resizer__handle--sw', by: [30, 50] },
+    waypoint: { at: '.nf-edge__waypoint', by: [-40, 50] },
+    minimap: { at: '.nf-minimap', by: [20, -30] },
+  };
+  for (const [name, { at, by }] of Object.entries(drags)) {
+    await touch.goto('http://consumer.test/?phone');
+    await touch.addScriptTag({ content: result.outputFiles[0].text });
+    await touch.locator('.nf-node').first().waitFor();
+    await touch.evaluate(() => {
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        '<button onclick="this.textContent = \'Tapped\'">Next tap</button>',
+      );
+    });
+    let start = at;
+    if (typeof at === 'string') {
+      const box = await touch.locator(at).first().boundingBox();
+      start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    }
+    let timestamp = Date.now() / 1000 - 0.1;
+    const send = (type, touchPoints) =>
+      input.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints,
+        timestamp: (timestamp += 0.016),
+      });
+    await send('touchStart', [start]);
+    for (const part of [0.5, 1]) {
+      await send('touchMove', [
+        { x: start.x + by[0] * part, y: start.y + by[1] * part },
+      ]);
+    }
+    await send('touchEnd', []);
+    await touch.getByText('Next tap', { exact: true }).tap();
+    await expect(
+      touch.getByText('Tapped', { exact: true }),
+      'tap after dragging the ' + name,
+    ).toBeVisible();
+  }
   console.log(
     pack.filename,
     'passed in Chromium from an isolated npm install.',

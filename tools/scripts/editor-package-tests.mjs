@@ -8,6 +8,7 @@ import {
   DEFAULT_NEURAL_SLASH_COMMANDS,
   NCalloutExtension,
   NChartBlockExtension,
+  NCodeBlockExtension,
   NColumnExtension,
   NColumnsExtension,
   NCommentMarkExtension,
@@ -17,12 +18,14 @@ import {
   NEditorBubbleMenu,
   NEditorCommentsPanel,
   NEditorContent,
+  NEditorFindBar,
   NEditorMentionMenu,
   NEditorOutline,
   NEditorPresenceBar,
   NEditorRoot,
   NEditorSlashMenu,
   NEditorStatusBar,
+  NEditorTableMenu,
   NEditorToolbar,
   NFlowBlockExtension,
   NMathBlockExtension,
@@ -41,12 +44,14 @@ import {
   extractMarkdownHeadings,
   filterMentions,
   filterSlashCommands,
+  findEditorMatches,
   handleEditorImageFiles,
   jsonDocToMarkdown,
   markdownToHtml,
   moveTopLevelBlock,
   printEditorPdf,
   provideNeuralEditor,
+  sanitizeEditorUrl,
 } from '../../packages/editor/dist/fesm2022/neuralangular-angular-editor.mjs';
 
 // 1. All Phase 1–4 Angular components, collab adapters & exporters load cleanly under Node SSR
@@ -57,6 +62,8 @@ for (const sym of [
   NEditorToolbar,
   NEditorPresenceBar,
   NEditorCommentsPanel,
+  NEditorFindBar,
+  NEditorTableMenu,
   NEditorBlockHandle,
   NEditorBubbleMenu,
   NEditorSlashMenu,
@@ -82,6 +89,7 @@ for (const sym of [
 
 for (const ext of [
   NCalloutExtension,
+  NCodeBlockExtension,
   NToggleExtension,
   NColumnsExtension,
   NColumnExtension,
@@ -174,4 +182,16 @@ assert.equal(extractMarkdownHeadings(sampleMd).length, 1);
 assert.ok(computeEditorStats(sampleMd, 1).words > 4);
 assert.ok(jsonDocToMarkdown({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'ok' }] }] }) === 'ok');
 
-console.log('Neural Editor Phase 1–4 tests passed (SSR exports, AI streaming, Chart/Flow blocks, Comments, Yjs Collab bridge, HTML/MD export).');
+// 6. Stability & Security assertions (URL sanitization, escaped pipes, underline round-trip, Find helper)
+assert.equal(sanitizeEditorUrl('javascript:alert(1)'), '#');
+assert.equal(sanitizeEditorUrl('https://neuralangular.oroyajs.com'), 'https://neuralangular.oroyajs.com');
+assert.equal(sanitizeEditorUrl('data:image/png;base64,AAA', true), 'data:image/png;base64,AAA');
+assert.equal(sanitizeEditorUrl('data:text/html,<script>', true), '#');
+const xssHtml = markdownToHtml('[click](javascript:alert(1)) and <u>underlined</u>');
+assert.ok(!xssHtml.includes('javascript:'));
+assert.ok(xssHtml.includes('<u>underlined</u>'));
+const escapedPipeTable = markdownToHtml('| Expr | Result |\n| --- | --- |\n| `a \\| b` | ok |');
+assert.ok(escapedPipeTable.includes('a | b'));
+assert.equal(typeof findEditorMatches, 'function');
+
+console.log('Neural Editor v0.5.0 stabilized tests passed (SSR exports, security sanitization, 6 themes, CodeBlock, Find, Table, AI, Collab & Export).');

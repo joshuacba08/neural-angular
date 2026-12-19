@@ -11,18 +11,22 @@ import type {
   NEditorMentionItem,
   NEditorMode,
   NEditorSlashCommand,
+  NEditorTheme,
+  NEditorWidth,
 } from '../types.js';
 import { NEditorAiPanel } from './editor-ai-panel.component.js';
 import { NEditorBlockHandle } from './editor-block-handle.component.js';
 import { NEditorBubbleMenu } from './editor-bubble-menu.component.js';
 import { NEditorCommentsPanel } from './editor-comments-panel.component.js';
 import { NEditorContent } from './editor-content.component.js';
+import { NEditorFindBar } from './editor-find-bar.component.js';
 import { NEditorMentionMenu } from './editor-mention-menu.component.js';
 import { NEditorOutline } from './editor-outline.component.js';
 import { NEditorPresenceBar } from './editor-presence-bar.component.js';
 import { NEditorRoot } from './editor-root.component.js';
 import { NEditorSlashMenu } from './editor-slash-menu.component.js';
 import { NEditorStatusBar } from './editor-status-bar.component.js';
+import { NEditorTableMenu } from './editor-table-menu.component.js';
 import { NEditorToolbar } from './editor-toolbar.component.js';
 
 /**
@@ -42,6 +46,8 @@ import { NEditorToolbar } from './editor-toolbar.component.js';
     NEditorContent,
     NEditorPresenceBar,
     NEditorCommentsPanel,
+    NEditorFindBar,
+    NEditorTableMenu,
     NEditorBlockHandle,
     NEditorBubbleMenu,
     NEditorSlashMenu,
@@ -53,8 +59,11 @@ import { NEditorToolbar } from './editor-toolbar.component.js';
     <n-editor-root
       [(markdown)]="markdown"
       [(mode)]="mode"
+      [(theme)]="theme"
+      [(contentWidth)]="contentWidth"
       [(sourceMode)]="sourceMode"
       [(focusMode)]="focusMode"
+      [(typewriterMode)]="typewriterMode"
       [(showOutline)]="showOutline"
       [(comments)]="comments"
       [(showComments)]="showComments"
@@ -79,6 +88,9 @@ import { NEditorToolbar } from './editor-toolbar.component.js';
         <n-editor-toolbar />
       }
 
+      <n-editor-table-menu />
+      <n-editor-find-bar />
+
       <div class="n-ed-workspace">
         <n-editor-outline />
         <n-editor-content />
@@ -102,10 +114,16 @@ export class NEditor {
   readonly markdown = model<string>('');
   /** Layout and interaction preset. */
   readonly mode = model<NEditorMode>('typora');
+  /** Editorial color & typography theme (`'auto'`, `'neural'`, `'paper'`, `'sepia'`, `'nord'`, or `'obsidian'`). */
+  readonly theme = model<NEditorTheme>('auto');
+  /** Editorial reading column width (`'narrow'`, `'standard'`, or `'wide'`). */
+  readonly contentWidth = model<NEditorWidth>('standard');
   /** Shows the Markdown source instead of the formatted document. */
   readonly sourceMode = model<boolean>(false);
   /** Dims every block except the active one. */
   readonly focusMode = model<boolean>(false);
+  /** Keeps the active line vertically centered while typing (Typora style). */
+  readonly typewriterMode = model<boolean>(false);
   /** Shows the table of contents. */
   readonly showOutline = model<boolean>(true);
   /** Comment threads of the document. */

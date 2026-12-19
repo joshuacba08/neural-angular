@@ -60,9 +60,13 @@ import {
 import { NFlowNodeTemplateDirective } from '../../directives/node-template.directive.js';
 import { NFlowStore } from '../../store/flow.store.js';
 import type { NFlowNodeTemplateContext, NFlowNodeTypes } from '../../tokens.js';
+import { keepTouch, scrollsInside } from '../../utils/touch.js';
 import { NFlowCanvasEdgeLayerComponent } from '../canvas-edge-layer/canvas-edge-layer.component.js';
 import { NFlowEdgeLayerComponent } from '../edge-layer/edge-layer.component.js';
-import { NFlowNodeWrapperComponent } from '../node-wrapper/node-wrapper.component.js';
+import {
+  NFlowNodeWrapperComponent,
+  NO_DRAG_SELECTOR,
+} from '../node-wrapper/node-wrapper.component.js';
 import { NFlowPresenceLayerComponent } from '../presence-layer/presence-layer.component.js';
 
 /** Edits a graph of nodes and edges and provides a store scoped to this canvas. */
@@ -87,6 +91,8 @@ import { NFlowPresenceLayerComponent } from '../presence-layer/presence-layer.co
     '[attr.aria-label]': 'ariaLabel()',
     '(pointerdown)': 'onPanePointerDown($event)',
     '(pointermove)': 'onPanePointerMove($event)',
+    '(touchstart)': 'onTouchStart($event)',
+    '(touchmove)': 'onTouchMove($event)',
     '(pointerup)': 'onPanePointerUp($event)',
     '(pointercancel)': 'onPanePointerUp($event)',
     '(keydown)': 'onKeyDown($event)',
@@ -316,6 +322,7 @@ export class NFlowComponent {
   });
 
   private activePointerId: number | null = null;
+  private ownsTouch = false;
   private interactionMode: 'pan' | 'marquee' | null = null;
   private pointerStartScreen: NFlowPoint | null = null;
   private panStartViewport: NFlowViewport | null = null;
@@ -356,36 +363,36 @@ export class NFlowComponent {
     });
 
     effect(() => {
-      this.store.minZoom.set(this.minZoom());
-      this.store.maxZoom.set(this.maxZoom());
-      this.store.connectionRadius.set(this.connectionRadius());
-      this.store.connectionLineType.set(this.connectionLineType());
-      this.store.connectionMode.set(this.connectionMode());
-      this.store.allowSelfConnections.set(this.allowSelfConnections());
-      this.store.autoConnect.set(this.autoConnect());
-      this.store.snapToGrid.set(this.snapToGrid());
-      this.store.snapGrid.set(this.snapGrid());
-      this.store.enableHelperLines.set(this.helperLines());
-      this.store.helperLineThreshold.set(this.helperLineThreshold());
-      this.store.reconnectableEdges.set(this.reconnectableEdges());
-      this.store.deleteEdgeOnReconnectDrop.set(this.deleteEdgeOnReconnectDrop());
-      this.store.editableWaypoints.set(this.editableWaypoints());
-      this.store.proximityConnect.set(this.proximityConnect());
-      this.store.proximityRadius.set(this.proximityRadius());
-      this.store.onlyRenderVisibleElements.set(
-        this.onlyRenderVisibleElements(),
-      );
-      this.store.viewportOverscan.set(this.viewportOverscan());
-      this.store.lodEnabled.set(this.lodEnabled());
-      this.store.lodThresholds.set(this.lodThresholds());
-      this.store.canvasEdgeLayer.set(this.canvasEdgeLayer());
-      this.store.showExecutionTelemetry.set(this.showExecutionTelemetry());
-      this.store.defaultEdgeOptions.set(this.defaultEdgeOptions());
-      this.store.isValidConnection.set(this.isValidConnection());
+      this.store.configure({
+        minZoom: this.minZoom(),
+        maxZoom: this.maxZoom(),
+        connectionRadius: this.connectionRadius(),
+        connectionLineType: this.connectionLineType(),
+        connectionMode: this.connectionMode(),
+        allowSelfConnections: this.allowSelfConnections(),
+        autoConnect: this.autoConnect(),
+        snapToGrid: this.snapToGrid(),
+        snapGrid: this.snapGrid(),
+        enableHelperLines: this.helperLines(),
+        helperLineThreshold: this.helperLineThreshold(),
+        reconnectableEdges: this.reconnectableEdges(),
+        deleteEdgeOnReconnectDrop: this.deleteEdgeOnReconnectDrop(),
+        editableWaypoints: this.editableWaypoints(),
+        proximityConnect: this.proximityConnect(),
+        proximityRadius: this.proximityRadius(),
+        onlyRenderVisibleElements: this.onlyRenderVisibleElements(),
+        viewportOverscan: this.viewportOverscan(),
+        lodEnabled: this.lodEnabled(),
+        lodThresholds: this.lodThresholds(),
+        canvasEdgeLayer: this.canvasEdgeLayer(),
+        showExecutionTelemetry: this.showExecutionTelemetry(),
+        defaultEdgeOptions: this.defaultEdgeOptions(),
+        isValidConnection: this.isValidConnection(),
+      });
     });
 
     effect(() => {
-      this.store.interactive.set(this.interactive());
+      this.store.configure({ interactive: this.interactive() });
     });
 
     afterNextRender(() => {
@@ -742,7 +749,7 @@ export class NFlowComponent {
     } else {
       this.interactionMode = 'pan';
       this.panStartViewport = { ...this.store.viewport() };
-      this.store.isPanning.set(true);
+      this.store.setPanning(true);
     }
   }
 
@@ -780,7 +787,7 @@ export class NFlowComponent {
         y: event.clientY - origin.y,
       };
       const localRect = normalizeRect(this.marqueeStartLocal, currentLocal);
-      this.store.selectionBox.set(localRect);
+      this.store.setSelectionBox(localRect);
 
       const vp = this.store.viewport();
       this.store.selectNodesInFlowRect({
@@ -790,6 +797,18 @@ export class NFlowComponent {
         height: localRect.height / vp.zoom,
       });
     }
+  }
+
+  /** Controls, and content of a node that scrolls, keep the browser's gestures. */
+  protected onTouchStart(event: TouchEvent): void {
+    const target = event.target as Element;
+    this.ownsTouch =
+      !target.closest(NO_DRAG_SELECTOR) &&
+      !scrollsInside(target, this.elementRef.nativeElement);
+  }
+
+  protected onTouchMove(event: TouchEvent): void {
+    if (this.ownsTouch) keepTouch(event);
   }
 
   protected onPanePointerUp(event: PointerEvent): void {
@@ -804,8 +823,8 @@ export class NFlowComponent {
     this.panStartViewport = null;
     this.marqueeStartLocal = null;
     this.hasDraggedPane = false;
-    this.store.isPanning.set(false);
-    this.store.selectionBox.set(null);
+    this.store.setPanning(false);
+    this.store.setSelectionBox(null);
 
     try {
       this.elementRef.nativeElement.releasePointerCapture?.(event.pointerId);
@@ -1010,7 +1029,9 @@ export class NFlowComponent {
       return;
     }
     const rect = this.elementRef.nativeElement.getBoundingClientRect();
-    this.store.containerOrigin.set({ x: rect.left, y: rect.top });
-    this.store.containerSize.set({ width: rect.width, height: rect.height });
+    this.store.setContainerBounds(
+      { x: rect.left, y: rect.top },
+      { width: rect.width, height: rect.height },
+    );
   }
 }

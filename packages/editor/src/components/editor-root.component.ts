@@ -14,6 +14,7 @@ import {
   output,
   PLATFORM_ID,
   signal,
+  untracked,
 } from '@angular/core';
 import { type AnyExtension, Editor } from '@tiptap/core';
 
@@ -30,10 +31,16 @@ import {
   duplicateTopLevelBlock,
   filterMentions,
   filterSlashCommands,
+  findEditorMatches,
   handleEditorImageFiles,
   insertParagraphAfterBlock,
+  jumpToCommentMark,
   moveTopLevelBlock,
+  removeCommentMarkById,
+  replaceAllEditorMatches,
+  replaceEditorMatch,
   resolveTopLevelBlockAtY,
+  selectEditorMatch,
 } from '../extensions/index.js';
 import {
   computeEditorStats,
@@ -51,6 +58,7 @@ import type {
   NEditorCollabAdapter,
   NEditorCollabStatus,
   NEditorCommentThread,
+  NEditorFindState,
   NEditorHeadingItem,
   NEditorImageUploadHandler,
   NEditorJsonDoc,
@@ -61,6 +69,8 @@ import type {
   NEditorSlashCommand,
   NEditorSlashState,
   NEditorStats,
+  NEditorTheme,
+  NEditorWidth,
 } from '../types.js';
 
 const CLOSED_SLASH: NEditorSlashState = {
@@ -112,6 +122,14 @@ const HIDDEN_HANDLE: NEditorBlockHandleState = {
   canMoveDown: false,
 };
 
+const CLOSED_FIND: NEditorFindState = {
+  open: false,
+  query: '',
+  replacement: '',
+  matchCount: 0,
+  activeIndex: 0,
+};
+
 /**
  * Stateful Signal root for composing Neural Editor parts (`<n-editor-toolbar>`,
  * `<n-editor-outline>`, `<n-editor-content>`, `<n-editor-block-handle>`,
@@ -127,8 +145,11 @@ const HIDDEN_HANDLE: NEditorBlockHandleState = {
   host: {
     class: 'n-ed-root',
     '[class.n-ed-root--focus]': 'focusMode()',
+    '[class.n-ed-root--typewriter]': 'typewriterMode()',
     '[class.n-ed-root--source]': 'sourceMode()',
     '[attr.data-editor-mode]': 'mode()',
+    '[attr.data-editor-theme]': 'theme()',
+    '[attr.data-editor-width]': 'contentWidth()',
   },
   template: `<ng-content />`,
 })
@@ -143,10 +164,16 @@ export class NEditorRoot {
   readonly markdown = model<string>('');
   /** Visual & interaction preset (`'notion'`, `'typora'`, or `'classic'`). */
   readonly mode = model<NEditorMode>(this.globalConfig.mode);
+  /** Editorial color & typography theme (`'auto'`, `'neural'`, `'paper'`, `'sepia'`, `'nord'`, `'obsidian'`). */
+  readonly theme = model<NEditorTheme>(this.globalConfig.theme);
+  /** Prose reading width (`'narrow'`, `'standard'`, `'wide'`). */
+  readonly contentWidth = model<NEditorWidth>(this.globalConfig.contentWidth);
   /** Toggles between live WYSIWYG and raw Markdown source editing. */
   readonly sourceMode = model<boolean>(false);
   /** Typora-style Focus Mode: softens inactive blocks around the active paragraph. */
   readonly focusMode = model<boolean>(this.globalConfig.focusMode);
+  /** Typora-style Typewriter Mode: keeps the active line vertically centered while writing. */
+  readonly typewriterMode = model<boolean>(this.globalConfig.typewriterMode);
   /** Controls visibility of the collapsible Typora Outline panel. */
   readonly showOutline = model<boolean>(this.globalConfig.showOutline);
 
@@ -205,6 +232,8 @@ export class NEditorRoot {
   /** Active inline comment composer state. */
   readonly commentComposerOpen = signal(false);
   readonly commentDraftQuote = signal('');
+  /** Built-in Find & Replace bar state. */
+  readonly findState = signal<NEditorFindState>(CLOSED_FIND);
 
   readonly openCommentsCount = computed(
     () => this.comments().filter((t) => !t.resolved).length,
@@ -272,22 +301,29 @@ export class NEditorRoot {
       this.browserReady.set(true);
     });
 
-    // Mount Tiptap Editor once in the browser when <n-editor-content> registers its host element.
+    // Mount Tiptap Editor ONCE per host element (untracked initial markdown/readOnly so typing never remounts!)
     effect((onCleanup) => {
       if (!this.browserReady() || !isPlatformBrowser(this.platformId)) return;
       const el = this.mountEl();
       if (!el) return;
 
-      const mergedExtensions = createNeuralEditorExtensions({
+      const initial = untracked(() => ({
         placeholder: this.placeholder(),
         extraExtensions: [...this.globalConfig.extensions, ...this.extensions()],
+        readOnly: this.readOnly(),
+        markdown: this.markdown(),
+      }));
+
+      const mergedExtensions = createNeuralEditorExtensions({
+        placeholder: initial.placeholder,
+        extraExtensions: initial.extraExtensions,
       });
 
       const instance = new Editor({
         element: el,
-        editable: !this.readOnly(),
+        editable: !initial.readOnly,
         extensions: mergedExtensions,
-        content: markdownToHtml(this.markdown()),
+        content: markdownToHtml(initial.markdown),
         editorProps: {
           attributes: {
             class: 'n-ed-prosemirror',
@@ -340,6 +376,9 @@ export class NEditorRoot {
         onSelectionUpdate: ({ editor: ed }) => {
           this.txTick.update((n) => n + 1);
           this.updateOverlays(ed);
+          if (this.typewriterMode()) {
+            this.centerActiveLine(ed);
+          }
         },
         onBlur: () => {
           const view = this.doc.defaultView;
@@ -660,7 +699,116 @@ export class NEditorRoot {
   }
 
   deleteComment(id: string): void {
+    const ed = this.editor();
+    if (ed) removeCommentMarkById(ed, id);
     this.comments.update((list) => list.filter((t) => t.id !== id));
+  }
+
+  replyToComment(threadId: string, text: string, author = 'You', avatar = 'YO'): void {
+    const reply = {
+      id: `r-${++this.commentCounter}`,
+      author,
+      avatar,
+      text,
+      createdAt: new Date().toISOString(),
+    };
+    this.comments.update((list) =>
+      list.map((t) => (t.id === threadId ? { ...t, replies: [...t.replies, reply] } : t)),
+    );
+  }
+
+  jumpToComment(id: string): void {
+    const ed = this.editor();
+    if (!ed || this.sourceMode()) return;
+    jumpToCommentMark(ed, id);
+  }
+
+  cycleContentWidth(): void {
+    const order: readonly NEditorWidth[] = ['narrow', 'standard', 'wide'];
+    const idx = order.indexOf(this.contentWidth());
+    this.contentWidth.set(order[(idx + 1) % order.length]);
+  }
+
+  toggleFindBar(force?: boolean): void {
+    const nextOpen = force ?? !this.findState().open;
+    if (!nextOpen) {
+      this.closeFindBar();
+      return;
+    }
+    this.findState.update((s) => ({ ...s, open: true }));
+    this.refreshFindMatches(false);
+  }
+
+  closeFindBar(): void {
+    this.findState.set(CLOSED_FIND);
+  }
+
+  setFindQuery(query: string): void {
+    this.findState.update((s) => ({ ...s, query, activeIndex: 0 }));
+    this.refreshFindMatches(true);
+  }
+
+  setFindReplacement(replacement: string): void {
+    this.findState.update((s) => ({ ...s, replacement }));
+  }
+
+  stepFindMatch(delta: -1 | 1): void {
+    const ed = this.editor();
+    const s = this.findState();
+    if (!ed || !s.query.trim()) return;
+    const matches = findEditorMatches(ed, s.query);
+    if (matches.length === 0) {
+      this.findState.update((cur) => ({ ...cur, matchCount: 0, activeIndex: 0 }));
+      return;
+    }
+    const nextIdx = (s.activeIndex + delta + matches.length) % matches.length;
+    this.findState.update((cur) => ({ ...cur, matchCount: matches.length, activeIndex: nextIdx }));
+    selectEditorMatch(ed, matches[nextIdx]);
+  }
+
+  replaceCurrentMatch(): void {
+    const ed = this.editor();
+    const s = this.findState();
+    if (!ed || !s.query.trim()) return;
+    const matches = findEditorMatches(ed, s.query);
+    const target = matches[s.activeIndex] ?? matches[0];
+    if (!target) return;
+    replaceEditorMatch(ed, target, s.replacement);
+    this.refreshFindMatches(true);
+  }
+
+  replaceAllMatches(): void {
+    const ed = this.editor();
+    const s = this.findState();
+    if (!ed || !s.query.trim()) return;
+    replaceAllEditorMatches(ed, s.query, s.replacement);
+    this.refreshFindMatches(false);
+  }
+
+  private refreshFindMatches(jump: boolean): void {
+    const ed = this.editor();
+    const s = this.findState();
+    if (!ed || !s.query.trim()) {
+      this.findState.update((cur) => ({ ...cur, matchCount: 0, activeIndex: 0 }));
+      return;
+    }
+    const matches = findEditorMatches(ed, s.query);
+    const activeIndex = matches.length > 0 ? Math.min(s.activeIndex, matches.length - 1) : 0;
+    this.findState.update((cur) => ({ ...cur, matchCount: matches.length, activeIndex }));
+    if (jump && matches[activeIndex]) {
+      selectEditorMatch(ed, matches[activeIndex]);
+    }
+  }
+
+  private centerActiveLine(ed: Editor): void {
+    try {
+      const domNode = ed.view.domAtPos(ed.state.selection.from).node;
+      const el =
+        domNode.nodeType === 1 ? (domNode as HTMLElement) : domNode.parentElement;
+      el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    } catch {
+      // ignore transient layout errors
+    }
   }
 
   /** Exports the document as clean Markdown (`.md`). */
@@ -794,6 +942,25 @@ export class NEditorRoot {
   }
 
   private handleEditorKeyDown(event: KeyboardEvent): boolean {
+    if ((event.ctrlKey || event.metaKey) && event.shiftKey) {
+      const k = event.key.toLowerCase();
+      if (k === 'm') {
+        event.preventDefault();
+        this.toggleSourceMode();
+        return true;
+      }
+      if (k === 'h') {
+        event.preventDefault();
+        this.toggleFindBar(true);
+        return true;
+      }
+      if (k === 'f') {
+        event.preventDefault();
+        this.focusMode.set(!this.focusMode());
+        return true;
+      }
+    }
+
     const slash = this.slashState();
     if (slash.open) {
       const items = this.filteredSlashCommands();
@@ -930,11 +1097,15 @@ export class NEditorRoot {
     try {
       const startCoords = ed.view.coordsAtPos(selection.from);
       const endCoords = ed.view.coordsAtPos(selection.to);
+      const proseRect = ed.view.dom.getBoundingClientRect();
       const midX = (startCoords.left + endCoords.right) / 2;
+      const minTop = Math.max(8, proseRect.top - hostRect.top + 4);
+      const aboveTop = Math.min(startCoords.top, endCoords.top) - hostRect.top - 48;
+      const belowTop = Math.max(startCoords.bottom, endCoords.bottom) - hostRect.top + 8;
       this.bubbleState.set({
         open: true,
-        top: Math.max(8, Math.min(startCoords.top, endCoords.top) - hostRect.top - 48),
-        left: Math.max(16, Math.min(midX - hostRect.left, Math.max(16, hostRect.width - 180))),
+        top: aboveTop < minTop ? belowTop : aboveTop,
+        left: Math.max(180, Math.min(midX - hostRect.left, Math.max(180, hostRect.width - 180))),
       });
     } catch {
       this.bubbleState.set(CLOSED_BUBBLE);

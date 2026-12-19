@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { keepTouch } from '../drag/keep-touch.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type { NImageCompareBeforeMode, NImageCompareOrientation } from './image-compare.types.js';
@@ -43,6 +44,7 @@ import type { NImageCompareBeforeMode, NImageCompareOrientation } from './image-
         [attr.aria-orientation]="orientation()"
         (pointerdown)="onPointerDown($event)"
         (pointermove)="onPointerMove($event)"
+        (touchmove)="onTouchMove($event)"
         (pointerup)="onPointerUp($event)"
         (pointercancel)="onPointerUp($event)"
         (keydown)="onKeyDown($event)"
@@ -392,6 +394,10 @@ export class NImageCompare implements ControlValueAccessor {
 
     this.updateFromPointer(event);
     event.preventDefault();
+  }
+
+  protected onTouchMove(event: TouchEvent): void {
+    if (this.dragging) keepTouch(event);
   }
 
   onPointerUp(event: PointerEvent): void {

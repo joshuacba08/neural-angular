@@ -10,9 +10,9 @@ export interface Album {
 }
 
 export class AlbumNavigator {
-  private readonly current = signal<string | null>(null);
+  private readonly currentState = signal<string | null>(null);
   readonly album = computed(() =>
-    this.albums().find((album) => album.name === this.current()),
+    this.albums().find((album) => album.name === this.currentState()),
   );
   readonly trail = computed(() => {
     const album = this.album();
@@ -22,9 +22,9 @@ export class AlbumNavigator {
   });
   constructor(private readonly albums: Signal<readonly Album[]>) {}
   open(album: Album) {
-    this.current.set(album.name);
+    this.currentState.set(album.name);
   }
   home() {
-    this.current.set(null);
+    this.currentState.set(null);
   }
 }

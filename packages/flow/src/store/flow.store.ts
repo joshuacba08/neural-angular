@@ -1,4 +1,11 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import {
+  Injectable,
+  computed,
+  inject,
+  signal,
+  type Signal,
+  type WritableSignal,
+} from '@angular/core';
 import {
   DEFAULT_LOD_THRESHOLDS,
   addEdge,
@@ -240,6 +247,62 @@ function cloneGraphState(
   };
 }
 
+/**
+ * A state signal of `NFlowStore`. Read it like any signal. `set()` and
+ * `update()` still work, but are deprecated: change the state through the
+ * store's actions, such as `configure()`, `setNodes()` or `setViewport()`.
+ * The next major version exposes these signals as read-only `Signal<T>`.
+ */
+export interface NFlowStoreSignal<T> extends Signal<T> {
+  /**
+   * @deprecated Writing a store signal directly skips the store's actions.
+   * Use `configure()`, `setNodes()`, `setEdges()`, `setViewport()` or
+   * another action. Removed in the next major version.
+   */
+  set(value: T): void;
+  /**
+   * @deprecated Writing a store signal directly skips the store's actions.
+   * Use `configure()`, `setNodes()`, `setEdges()`, `setViewport()` or
+   * another action. Removed in the next major version.
+   */
+  update(updateFn: (value: T) => T): void;
+}
+
+/** Options of an `n-flow` that `NFlowStore.configure()` accepts. `<n-flow>` sets them from its inputs. */
+export interface NFlowStoreConfig {
+  minZoom: number;
+  maxZoom: number;
+  snapToGrid: boolean;
+  snapGrid: readonly [number, number];
+  enableHelperLines: boolean;
+  helperLineThreshold: number;
+  connectionRadius: number;
+  connectionLineType: NFlowEdgeType;
+  connectionMode: 'strict' | 'loose';
+  allowSelfConnections: boolean;
+  reconnectableEdges: boolean;
+  deleteEdgeOnReconnectDrop: boolean;
+  editableWaypoints: boolean;
+  proximityConnect: boolean;
+  proximityRadius: number;
+  onlyRenderVisibleElements: boolean;
+  viewportOverscan: number;
+  lodEnabled: boolean;
+  lodThresholds: NFlowLodThresholds;
+  canvasEdgeLayer: boolean;
+  showExecutionTelemetry: boolean;
+  defaultEdgeOptions: NFlowDefaultEdgeOptions;
+  isValidConnection: NFlowValidConnectionFn | undefined;
+  interactive: boolean;
+  autoConnect: boolean;
+}
+
+// Until the next major version the public signal is the private writable one,
+// typed so that writing it is deprecated. Then it becomes `state.asReadonly()`.
+function exposeState<T>(state: WritableSignal<T>): NFlowStoreSignal<T> {
+  return state;
+}
+
 let storeInstanceCounter = 0;
 
 /** State and actions of an `n-flow`: nodes, edges, selection, viewport, history and execution. Inject it in a child of the flow. */
@@ -248,67 +311,111 @@ export class NFlowStore {
   readonly instanceId = `nf-${++storeInstanceCounter}`;
 
   // Core reactive state
-  readonly nodes = signal<NFlowNode[]>([]);
-  readonly edges = signal<NFlowEdge[]>([]);
-  readonly viewport = signal<NFlowViewport>({ x: 0, y: 0, zoom: 1 });
-  readonly containerSize = signal<NFlowDimensions>({ width: 0, height: 0 });
-  readonly containerOrigin = signal<NFlowPoint>({ x: 0, y: 0 });
+  private readonly nodesState = signal<NFlowNode[]>([]);
+  readonly nodes = exposeState(this.nodesState);
+  private readonly edgesState = signal<NFlowEdge[]>([]);
+  readonly edges = exposeState(this.edgesState);
+  private readonly viewportState = signal<NFlowViewport>({ x: 0, y: 0, zoom: 1 });
+  readonly viewport = exposeState(this.viewportState);
+  private readonly containerSizeState = signal<NFlowDimensions>({ width: 0, height: 0 });
+  readonly containerSize = exposeState(this.containerSizeState);
+  private readonly containerOriginState = signal<NFlowPoint>({ x: 0, y: 0 });
+  readonly containerOrigin = exposeState(this.containerOriginState);
 
   // Configuration signals synced from <n-flow>
-  readonly minZoom = signal(0.1);
-  readonly maxZoom = signal(3);
-  readonly snapToGrid = signal(false);
-  readonly snapGrid = signal<readonly [number, number]>([16, 16]);
-  readonly enableHelperLines = signal(true);
-  readonly helperLineThreshold = signal(7);
-  readonly connectionRadius = signal(38);
-  readonly connectionLineType = signal<NFlowEdgeType>('bezier');
-  readonly connectionMode = signal<'strict' | 'loose'>('strict');
-  readonly allowSelfConnections = signal(false);
-  readonly reconnectableEdges = signal(true);
-  readonly deleteEdgeOnReconnectDrop = signal(true);
-  readonly editableWaypoints = signal(true);
-  readonly proximityConnect = signal(false);
-  readonly proximityRadius = signal(130);
-  readonly onlyRenderVisibleElements = signal(false);
-  readonly viewportOverscan = signal(240);
-  readonly lodEnabled = signal(false);
-  readonly lodThresholds = signal<NFlowLodThresholds>({
+  private readonly minZoomState = signal(0.1);
+  readonly minZoom = exposeState(this.minZoomState);
+  private readonly maxZoomState = signal(3);
+  readonly maxZoom = exposeState(this.maxZoomState);
+  private readonly snapToGridState = signal(false);
+  readonly snapToGrid = exposeState(this.snapToGridState);
+  private readonly snapGridState = signal<readonly [number, number]>([16, 16]);
+  readonly snapGrid = exposeState(this.snapGridState);
+  private readonly enableHelperLinesState = signal(true);
+  readonly enableHelperLines = exposeState(this.enableHelperLinesState);
+  private readonly helperLineThresholdState = signal(7);
+  readonly helperLineThreshold = exposeState(this.helperLineThresholdState);
+  private readonly connectionRadiusState = signal(38);
+  readonly connectionRadius = exposeState(this.connectionRadiusState);
+  private readonly connectionLineTypeState = signal<NFlowEdgeType>('bezier');
+  readonly connectionLineType = exposeState(this.connectionLineTypeState);
+  private readonly connectionModeState = signal<'strict' | 'loose'>('strict');
+  readonly connectionMode = exposeState(this.connectionModeState);
+  private readonly allowSelfConnectionsState = signal(false);
+  readonly allowSelfConnections = exposeState(this.allowSelfConnectionsState);
+  private readonly reconnectableEdgesState = signal(true);
+  readonly reconnectableEdges = exposeState(this.reconnectableEdgesState);
+  private readonly deleteEdgeOnReconnectDropState = signal(true);
+  readonly deleteEdgeOnReconnectDrop = exposeState(this.deleteEdgeOnReconnectDropState);
+  private readonly editableWaypointsState = signal(true);
+  readonly editableWaypoints = exposeState(this.editableWaypointsState);
+  private readonly proximityConnectState = signal(false);
+  readonly proximityConnect = exposeState(this.proximityConnectState);
+  private readonly proximityRadiusState = signal(130);
+  readonly proximityRadius = exposeState(this.proximityRadiusState);
+  private readonly onlyRenderVisibleElementsState = signal(false);
+  readonly onlyRenderVisibleElements = exposeState(this.onlyRenderVisibleElementsState);
+  private readonly viewportOverscanState = signal(240);
+  readonly viewportOverscan = exposeState(this.viewportOverscanState);
+  private readonly lodEnabledState = signal(false);
+  readonly lodEnabled = exposeState(this.lodEnabledState);
+  private readonly lodThresholdsState = signal<NFlowLodThresholds>({
     ...DEFAULT_LOD_THRESHOLDS,
   });
-  readonly canvasEdgeLayer = signal(false);
-  readonly defaultEdgeOptions = signal<NFlowDefaultEdgeOptions>({});
-  readonly isValidConnection = signal<NFlowValidConnectionFn | undefined>(
+  readonly lodThresholds = exposeState(this.lodThresholdsState);
+  private readonly canvasEdgeLayerState = signal(false);
+  readonly canvasEdgeLayer = exposeState(this.canvasEdgeLayerState);
+  private readonly defaultEdgeOptionsState = signal<NFlowDefaultEdgeOptions>({});
+  readonly defaultEdgeOptions = exposeState(this.defaultEdgeOptionsState);
+  private readonly isValidConnectionState = signal<NFlowValidConnectionFn | undefined>(
     undefined,
   );
-  readonly interactive = signal(true);
-  readonly autoConnect = signal(true);
+  readonly isValidConnection = exposeState(this.isValidConnectionState);
+  private readonly interactiveState = signal(true);
+  readonly interactive = exposeState(this.interactiveState);
+  private readonly autoConnectState = signal(true);
+  readonly autoConnect = exposeState(this.autoConnectState);
 
   // Runtime interaction state
-  readonly nodeMeasurements = signal<ReadonlyMap<string, NFlowDimensions>>(
+  private readonly nodeMeasurementsState = signal<ReadonlyMap<string, NFlowDimensions>>(
     new Map(),
   );
-  readonly handles = signal<ReadonlyMap<string, NFlowHandleBounds>>(new Map());
-  readonly draggingNodeIds = signal<ReadonlySet<string>>(new Set());
-  readonly connectionState = signal<NFlowConnectionState | null>(null);
-  readonly helperLines = signal<NFlowHelperLine[]>([]);
-  readonly proximityCandidate = signal<NFlowProximityCandidate | null>(null);
-  readonly selectionBox = signal<NFlowRect | null>(null);
-  readonly hoveredEdgeId = signal<string | null>(null);
-  readonly isPanning = signal(false);
+  readonly nodeMeasurements = exposeState(this.nodeMeasurementsState);
+  private readonly handlesState = signal<ReadonlyMap<string, NFlowHandleBounds>>(new Map());
+  readonly handles = exposeState(this.handlesState);
+  private readonly draggingNodeIdsState = signal<ReadonlySet<string>>(new Set());
+  readonly draggingNodeIds = exposeState(this.draggingNodeIdsState);
+  private readonly connectionStateState = signal<NFlowConnectionState | null>(null);
+  readonly connectionState = exposeState(this.connectionStateState);
+  private readonly helperLinesState = signal<NFlowHelperLine[]>([]);
+  readonly helperLines = exposeState(this.helperLinesState);
+  private readonly proximityCandidateState = signal<NFlowProximityCandidate | null>(null);
+  readonly proximityCandidate = exposeState(this.proximityCandidateState);
+  private readonly selectionBoxState = signal<NFlowRect | null>(null);
+  readonly selectionBox = exposeState(this.selectionBoxState);
+  private readonly hoveredEdgeIdState = signal<string | null>(null);
+  readonly hoveredEdgeId = exposeState(this.hoveredEdgeIdState);
+  private readonly isPanningState = signal(false);
+  readonly isPanning = exposeState(this.isPanningState);
 
   // v0.4.0 Execution Telemetry, Time-Travel Replay & Visual Graph Diff
-  readonly showExecutionTelemetry = signal(true);
-  readonly executionState = signal<NFlowExecutionState>(
+  private readonly showExecutionTelemetryState = signal(true);
+  readonly showExecutionTelemetry = exposeState(this.showExecutionTelemetryState);
+  private readonly executionStateState = signal<NFlowExecutionState>(
     createEmptyExecutionState(),
   );
-  readonly activeTrace = signal<NFlowExecutionTrace | null>(null);
-  readonly isReplaying = signal(false);
-  readonly inspectedTarget = signal<{
+  readonly executionState = exposeState(this.executionStateState);
+  private readonly activeTraceState = signal<NFlowExecutionTrace | null>(null);
+  readonly activeTrace = exposeState(this.activeTraceState);
+  private readonly isReplayingState = signal(false);
+  readonly isReplaying = exposeState(this.isReplayingState);
+  private readonly inspectedTargetState = signal<{
     kind: 'node' | 'edge';
     id: string;
   } | null>(null);
-  readonly graphDiff = signal<NFlowGraphDiff | null>(null);
+  readonly inspectedTarget = exposeState(this.inspectedTargetState);
+  private readonly graphDiffState = signal<NFlowGraphDiff | null>(null);
+  readonly graphDiff = exposeState(this.graphDiffState);
 
   readonly executionSummary = computed<NFlowExecutionSummary>(() =>
     summarizeExecutionState(this.executionState()),
@@ -327,18 +434,22 @@ export class NFlowStore {
   );
 
   // v0.5.0 Quick-Add Command Palette, Multiplayer Collab & WCAG 2.2 AA A11y
-  readonly quickAddState = signal<{
+  private readonly quickAddPaletteState = signal<{
     open: boolean;
     screenPosition: NFlowPoint;
     flowPosition: NFlowPoint;
     dropEvent: NFlowConnectionDropEvent | null;
   } | null>(null);
+  readonly quickAddState = exposeState(this.quickAddPaletteState);
 
-  readonly remotePeers = signal<ReadonlyMap<string, NFlowRemotePeer>>(
+  private readonly remotePeersState = signal<ReadonlyMap<string, NFlowRemotePeer>>(
     new Map(),
   );
-  readonly localPeer = signal<Omit<NFlowRemotePeer, 'lastSeen'> | null>(null);
-  readonly ariaAnnouncement = signal('');
+  readonly remotePeers = exposeState(this.remotePeersState);
+  private readonly localPeerState = signal<Omit<NFlowRemotePeer, 'lastSeen'> | null>(null);
+  readonly localPeer = exposeState(this.localPeerState);
+  private readonly ariaAnnouncementState = signal('');
+  readonly ariaAnnouncement = exposeState(this.ariaAnnouncementState);
 
   readonly remotePeerList = computed(() => [...this.remotePeers().values()]);
   readonly remoteSelectedPeerByNodeId = computed(() => {
@@ -358,20 +469,24 @@ export class NFlowStore {
   private quickAddCounter = 0;
 
   // v0.6.0 Reusable Subflow Library
-  readonly savedSubflows = signal<NFlowSubflowDefinition[]>([]);
+  private readonly savedSubflowsState = signal<NFlowSubflowDefinition[]>([]);
+  readonly savedSubflows = exposeState(this.savedSubflowsState);
   private subflowCounter = 0;
   private subflowInstanceCounts = new Map<string, number>();
 
   // v0.7.0 Triggers, Field Mapping, Retries & Deduplication
-  readonly deduplicationLog = signal<NFlowDeduplicationRecord[]>([]);
+  private readonly deduplicationLogState = signal<NFlowDeduplicationRecord[]>([]);
+  readonly deduplicationLog = exposeState(this.deduplicationLogState);
   private readonly dedupStore = createInMemoryDeduplicationStore();
   private integrationRunCounter = 0;
 
   // v0.8.0 Versioned Executable Code Modules & Fixture Tests
-  readonly codeModules = signal<NFlowCodeModuleVersion[]>([]);
-  readonly codeTestResults = signal<Record<string, NFlowCodeTestSuiteResult>>(
+  private readonly codeModulesState = signal<NFlowCodeModuleVersion[]>([]);
+  readonly codeModules = exposeState(this.codeModulesState);
+  private readonly codeTestResultsState = signal<Record<string, NFlowCodeTestSuiteResult>>(
     {},
   );
+  readonly codeTestResults = exposeState(this.codeTestResultsState);
   private readonly codeRegistry = createCodeModuleRegistry();
   private codeNodeCounter = 0;
 
@@ -931,17 +1046,86 @@ export class NFlowStore {
     this.onConnectDropOnPaneCommit = callbacks.onConnectDropOnPaneCommit;
   }
 
+  /**
+   * Changes the options of the flow. Only the options given change. `<n-flow>`
+   * calls it with its inputs; call it yourself only for a store without a
+   * component, such as in a test.
+   */
+  configure(config: Partial<NFlowStoreConfig>): void {
+    const states: {
+      [K in keyof NFlowStoreConfig]: WritableSignal<NFlowStoreConfig[K]>;
+    } = {
+      minZoom: this.minZoomState,
+      maxZoom: this.maxZoomState,
+      snapToGrid: this.snapToGridState,
+      snapGrid: this.snapGridState,
+      enableHelperLines: this.enableHelperLinesState,
+      helperLineThreshold: this.helperLineThresholdState,
+      connectionRadius: this.connectionRadiusState,
+      connectionLineType: this.connectionLineTypeState,
+      connectionMode: this.connectionModeState,
+      allowSelfConnections: this.allowSelfConnectionsState,
+      reconnectableEdges: this.reconnectableEdgesState,
+      deleteEdgeOnReconnectDrop: this.deleteEdgeOnReconnectDropState,
+      editableWaypoints: this.editableWaypointsState,
+      proximityConnect: this.proximityConnectState,
+      proximityRadius: this.proximityRadiusState,
+      onlyRenderVisibleElements: this.onlyRenderVisibleElementsState,
+      viewportOverscan: this.viewportOverscanState,
+      lodEnabled: this.lodEnabledState,
+      lodThresholds: this.lodThresholdsState,
+      canvasEdgeLayer: this.canvasEdgeLayerState,
+      showExecutionTelemetry: this.showExecutionTelemetryState,
+      defaultEdgeOptions: this.defaultEdgeOptionsState,
+      isValidConnection: this.isValidConnectionState,
+      interactive: this.interactiveState,
+      autoConnect: this.autoConnectState,
+    };
+    for (const key of Object.keys(config) as (keyof NFlowStoreConfig)[]) {
+      if (!(key in states)) continue;
+      const value = config[key];
+      // `isValidConnection: undefined` clears the validator; for every other
+      // option `undefined` means "leave it as it is".
+      if (value === undefined && key !== 'isValidConnection') continue;
+      (states[key] as WritableSignal<NFlowStoreConfig[typeof key]>).set(value);
+    }
+  }
+
+  /**
+   * Stores where the flow's container is on screen and how big it is. The
+   * viewport math and the culling of off-screen elements use it.
+   */
+  setContainerBounds(origin: NFlowPoint, size: NFlowDimensions): void {
+    this.containerOriginState.set(origin);
+    this.containerSizeState.set(size);
+  }
+
+  /** @internal Marks whether the user is panning the pane. */
+  setPanning(panning: boolean): void {
+    this.isPanningState.set(panning);
+  }
+
+  /** @internal The marquee rectangle in container coordinates, or `null` when there is none. */
+  setSelectionBox(rect: NFlowRect | null): void {
+    this.selectionBoxState.set(rect);
+  }
+
+  /** @internal The edge under the pointer, or `null`. */
+  hoverEdge(edgeId: string | null): void {
+    this.hoveredEdgeIdState.set(edgeId);
+  }
+
   /** @internal */
   syncExternalNodes(nodes: NFlowNode[]): void {
     if (this.nodes() !== nodes) {
-      this.nodes.set(nodes);
+      this.nodesState.set(nodes);
     }
   }
 
   /** @internal */
   syncExternalEdges(edges: NFlowEdge[]): void {
     if (this.edges() !== edges) {
-      this.edges.set(edges);
+      this.edgesState.set(edges);
     }
   }
 
@@ -966,8 +1150,8 @@ export class NFlowStore {
     const current = cloneGraphState(this.nodes(), this.edges());
     this.past.set(stack.slice(0, -1));
     this.future.update((f) => [...f, current]);
-    this.helperLines.set([]);
-    this.proximityCandidate.set(null);
+    this.helperLinesState.set([]);
+    this.proximityCandidateState.set(null);
     this.setNodes(previous.nodes);
     this.setEdges(previous.edges);
     this.emitSelection();
@@ -983,8 +1167,8 @@ export class NFlowStore {
     const current = cloneGraphState(this.nodes(), this.edges());
     this.future.set(stack.slice(0, -1));
     this.past.update((p) => [...p, current]);
-    this.helperLines.set([]);
-    this.proximityCandidate.set(null);
+    this.helperLinesState.set([]);
+    this.proximityCandidateState.set(null);
     this.setNodes(nextEntry.nodes);
     this.setEdges(nextEntry.edges);
     this.emitSelection();
@@ -1385,12 +1569,12 @@ export class NFlowStore {
   }
 
   setNodes(nodes: NFlowNode[]): void {
-    this.nodes.set(nodes);
+    this.nodesState.set(nodes);
     this.onNodesCommit?.(nodes);
   }
 
   setEdges(edges: NFlowEdge[]): void {
-    this.edges.set(edges);
+    this.edgesState.set(edges);
     this.onEdgesCommit?.(edges);
   }
 
@@ -1488,7 +1672,7 @@ export class NFlowStore {
     }
     const next = new Map(this.nodeMeasurements());
     next.set(nodeId, dims);
-    this.nodeMeasurements.set(next);
+    this.nodeMeasurementsState.set(next);
   }
 
   removeNodeMeasurement(nodeId: string): void {
@@ -1497,7 +1681,7 @@ export class NFlowStore {
     }
     const next = new Map(this.nodeMeasurements());
     next.delete(nodeId);
-    this.nodeMeasurements.set(next);
+    this.nodeMeasurementsState.set(next);
   }
 
   registerHandle(bounds: NFlowHandleBounds): void {
@@ -1517,7 +1701,7 @@ export class NFlowStore {
     }
     const next = new Map(this.handles());
     next.set(key, bounds);
-    this.handles.set(next);
+    this.handlesState.set(next);
   }
 
   unregisterHandle(
@@ -1531,7 +1715,7 @@ export class NFlowStore {
     }
     const next = new Map(this.handles());
     next.delete(key);
-    this.handles.set(next);
+    this.handlesState.set(next);
   }
 
   setViewport(next: NFlowViewport): void {
@@ -1540,7 +1724,7 @@ export class NFlowStore {
       y: next.y,
       zoom: clamp(next.zoom, this.minZoom(), this.maxZoom()),
     };
-    this.viewport.set(clamped);
+    this.viewportState.set(clamped);
     this.onViewportCommit?.(clamped);
   }
 
@@ -1618,7 +1802,7 @@ export class NFlowStore {
   }
 
   toggleInteractive(): void {
-    this.interactive.update((value) => !value);
+    this.interactiveState.update((value) => !value);
   }
 
   // Selection operations
@@ -1826,10 +2010,10 @@ export class NFlowStore {
         );
         adjustedDeltaX = helper.snappedPosition.x - parentAbs.x - anchorOrigin.x;
         adjustedDeltaY = helper.snappedPosition.y - parentAbs.y - anchorOrigin.y;
-        this.helperLines.set(helper.lines);
+        this.helperLinesState.set(helper.lines);
       }
     } else if (this.helperLines().length > 0) {
-      this.helperLines.set([]);
+      this.helperLinesState.set([]);
     }
 
     // Track optional parent auto-expansion when dragging child nodes
@@ -1933,15 +2117,15 @@ export class NFlowStore {
           hiddenNodeIds: this.effectiveHiddenNodeIds(),
         },
       );
-      this.proximityCandidate.set(candidate);
+      this.proximityCandidateState.set(candidate);
     } else if (this.proximityCandidate()) {
-      this.proximityCandidate.set(null);
+      this.proximityCandidateState.set(null);
     }
   }
 
   commitProximityConnection(): NFlowConnection | null {
     const candidate = this.proximityCandidate();
-    this.proximityCandidate.set(null);
+    this.proximityCandidateState.set(null);
     if (!candidate) {
       return null;
     }
@@ -1952,12 +2136,12 @@ export class NFlowStore {
 
   clearHelperLines(): void {
     if (this.helperLines().length > 0) {
-      this.helperLines.set([]);
+      this.helperLinesState.set([]);
     }
   }
 
   setDraggingNodeIds(ids: Iterable<string>): void {
-    this.draggingNodeIds.set(new Set(ids));
+    this.draggingNodeIdsState.set(new Set(ids));
   }
 
   // Magnetic connection, Edge Reconnection & Drop-to-Add lifecycle
@@ -1986,7 +2170,7 @@ export class NFlowStore {
       handle,
     );
 
-    this.connectionState.set({
+    this.connectionStateState.set({
       fromNodeId: nodeId,
       fromHandleId: handleId,
       fromHandleType: handleType,
@@ -2043,7 +2227,7 @@ export class NFlowStore {
         : (anchorNode.targetPosition ?? 'left'));
     const fromPoint = getHandleAnchorPoint(abs, dims, anchorPosition, handle);
 
-    this.connectionState.set({
+    this.connectionStateState.set({
       fromNodeId: anchorNodeId,
       fromHandleId: anchorHandleId,
       fromHandleType: anchorType,
@@ -2097,7 +2281,7 @@ export class NFlowStore {
       },
     );
 
-    this.connectionState.set({
+    this.connectionStateState.set({
       ...current,
       toPoint: cursorFlowPoint,
       snapTarget,
@@ -2106,7 +2290,7 @@ export class NFlowStore {
 
   completeConnection(dropScreenPoint?: NFlowPoint): NFlowConnection | null {
     const current = this.connectionState();
-    this.connectionState.set(null);
+    this.connectionStateState.set(null);
 
     if (!current) {
       return null;
@@ -2190,7 +2374,7 @@ export class NFlowStore {
 
   cancelConnection(): void {
     if (this.connectionState()) {
-      this.connectionState.set(null);
+      this.connectionStateState.set(null);
       this.onConnectEndCommit?.(null);
     }
   }
@@ -2217,9 +2401,9 @@ export class NFlowStore {
 
   startExecutionTrace(runId: string, name?: string): NFlowExecutionTrace {
     const trace = createExecutionTrace(runId, name);
-    this.activeTrace.set(trace);
-    this.isReplaying.set(false);
-    this.executionState.set({
+    this.activeTraceState.set(trace);
+    this.isReplayingState.set(false);
+    this.executionStateState.set({
       runId,
       status: 'running',
       nodeTelemetry: {},
@@ -2236,9 +2420,9 @@ export class NFlowStore {
       this.activeTrace() ??
       createExecutionTrace(`${this.instanceId}-run-${++this.traceCounter}`);
     const nextTrace = appendExecutionEvent(existing, event);
-    this.activeTrace.set(nextTrace);
+    this.activeTraceState.set(nextTrace);
     if (!this.isReplaying()) {
-      this.executionState.set(
+      this.executionStateState.set(
         reconstructExecutionStateAt(nextTrace, nextTrace.events.length - 1),
       );
     }
@@ -2250,7 +2434,7 @@ export class NFlowStore {
       status: NFlowExecutionStatus;
     },
   ): void {
-    this.executionState.update((state) => ({
+    this.executionStateState.update((state) => ({
       ...state,
       nodeTelemetry: {
         ...state.nodeTelemetry,
@@ -2269,7 +2453,7 @@ export class NFlowStore {
       status: NFlowExecutionStatus;
     },
   ): void {
-    this.executionState.update((state) => {
+    this.executionStateState.update((state) => {
       const prev = state.edgeTelemetry[edgeId];
       const payload =
         patch.payload !== undefined ? patch.payload : prev?.payload;
@@ -2299,15 +2483,15 @@ export class NFlowStore {
   }
 
   loadExecutionTrace(trace: NFlowExecutionTrace, stepIndex?: number): void {
-    this.activeTrace.set(trace);
+    this.activeTraceState.set(trace);
     const targetStep =
       stepIndex !== undefined
         ? stepIndex
         : Math.max(0, trace.events.length - 1);
-    this.isReplaying.set(
+    this.isReplayingState.set(
       trace.events.length > 0 && targetStep < trace.events.length - 1,
     );
-    this.executionState.set(reconstructExecutionStateAt(trace, targetStep));
+    this.executionStateState.set(reconstructExecutionStateAt(trace, targetStep));
   }
 
   seekExecutionStep(stepIndex: number): void {
@@ -2316,37 +2500,37 @@ export class NFlowStore {
       return;
     }
     const clamped = Math.max(0, Math.min(stepIndex, trace.events.length - 1));
-    this.isReplaying.set(true);
-    this.executionState.set(reconstructExecutionStateAt(trace, clamped));
+    this.isReplayingState.set(true);
+    this.executionStateState.set(reconstructExecutionStateAt(trace, clamped));
   }
 
   exitReplay(): void {
     const trace = this.activeTrace();
-    this.isReplaying.set(false);
+    this.isReplayingState.set(false);
     if (trace && trace.events.length > 0) {
-      this.executionState.set(
+      this.executionStateState.set(
         reconstructExecutionStateAt(trace, trace.events.length - 1),
       );
     }
   }
 
   clearExecution(): void {
-    this.activeTrace.set(null);
-    this.isReplaying.set(false);
-    this.inspectedTarget.set(null);
-    this.executionState.set(createEmptyExecutionState());
+    this.activeTraceState.set(null);
+    this.isReplayingState.set(false);
+    this.inspectedTargetState.set(null);
+    this.executionStateState.set(createEmptyExecutionState());
   }
 
   inspectNode(nodeId: string): void {
-    this.inspectedTarget.set({ kind: 'node', id: nodeId });
+    this.inspectedTargetState.set({ kind: 'node', id: nodeId });
   }
 
   inspectEdge(edgeId: string): void {
-    this.inspectedTarget.set({ kind: 'edge', id: edgeId });
+    this.inspectedTargetState.set({ kind: 'edge', id: edgeId });
   }
 
   clearInspection(): void {
-    this.inspectedTarget.set(null);
+    this.inspectedTargetState.set(null);
   }
 
   compareWithSnapshot(
@@ -2358,16 +2542,16 @@ export class NFlowStore {
       { nodes: this.nodes(), edges: this.edges() },
       options,
     );
-    this.graphDiff.set(diff);
+    this.graphDiffState.set(diff);
     return diff;
   }
 
   setGraphDiff(diff: NFlowGraphDiff | null): void {
-    this.graphDiff.set(diff);
+    this.graphDiffState.set(diff);
   }
 
   clearGraphDiff(): void {
-    this.graphDiff.set(null);
+    this.graphDiffState.set(null);
   }
 
   // =========================================================================
@@ -2375,7 +2559,7 @@ export class NFlowStore {
   // =========================================================================
 
   announce(message: string): void {
-    this.ariaAnnouncement.set(message);
+    this.ariaAnnouncementState.set(message);
   }
 
   openQuickAdd(
@@ -2390,7 +2574,7 @@ export class NFlowStore {
     };
     const defaultFlow: NFlowPoint =
       flowPosition ?? this.screenToFlowPosition(defaultScreen);
-    this.quickAddState.set({
+    this.quickAddPaletteState.set({
       open: true,
       screenPosition: defaultScreen,
       flowPosition: defaultFlow,
@@ -2399,7 +2583,7 @@ export class NFlowStore {
   }
 
   closeQuickAdd(): void {
-    this.quickAddState.set(null);
+    this.quickAddPaletteState.set(null);
   }
 
   spawnQuickAddItem(item: NFlowQuickAddItem): NFlowNode {
@@ -2530,7 +2714,7 @@ export class NFlowStore {
   ): void {
     this.disconnectCollab();
     this.collabAdapter = adapter;
-    this.localPeer.set(peer);
+    this.localPeerState.set(peer);
 
     adapter.connect((op) => {
       this.applyRemoteCollabOp(op);
@@ -2558,8 +2742,8 @@ export class NFlowStore {
     }
     this.collabAdapter?.disconnect();
     this.collabAdapter = null;
-    this.localPeer.set(null);
-    this.remotePeers.set(new Map());
+    this.localPeerState.set(null);
+    this.remotePeersState.set(new Map());
   }
 
   broadcastCursor(flowPosition: NFlowPoint): void {
@@ -2582,7 +2766,7 @@ export class NFlowStore {
   upsertRemotePeer(peer: NFlowRemotePeer): void {
     const next = new Map(this.remotePeers());
     next.set(peer.peerId, { ...peer });
-    this.remotePeers.set(next);
+    this.remotePeersState.set(next);
   }
 
   removeRemotePeer(peerId: string): void {
@@ -2591,7 +2775,7 @@ export class NFlowStore {
     }
     const next = new Map(this.remotePeers());
     next.delete(peerId);
-    this.remotePeers.set(next);
+    this.remotePeersState.set(next);
   }
 
   exportMermaid(options?: NFlowMermaidExportOptions): string {
@@ -2749,7 +2933,7 @@ export class NFlowStore {
     // Single transactional undo entry so one undo() reverts the entire extraction!
     this.recordHistorySnapshot();
     this.subflowInstanceCounts.set(subflowId, 1);
-    this.savedSubflows.update((list) => [
+    this.savedSubflowsState.update((list) => [
       ...list.filter((d) => d.id !== subflowId),
       result.definition,
     ]);
@@ -2887,7 +3071,7 @@ export class NFlowStore {
 
   resetDeduplicationStore(): void {
     this.dedupStore.clear();
-    this.deduplicationLog.set([]);
+    this.deduplicationLogState.set([]);
   }
 
   previewIntegrationNode(
@@ -3013,7 +3197,7 @@ export class NFlowStore {
               },
               label: `${config.name} skipped duplicate (${result.deduplicationKey})`,
             });
-            this.deduplicationLog.update((log) => [
+            this.deduplicationLogState.update((log) => [
               {
                 key: result.deduplicationKey ?? 'unknown',
                 nodeId: targetNode.id,
@@ -3042,7 +3226,7 @@ export class NFlowStore {
               'recordId' in result.response
                 ? String((result.response as Record<string, unknown>)['recordId'])
                 : undefined;
-            this.deduplicationLog.update((log) => [
+            this.deduplicationLogState.update((log) => [
               {
                 key: result.deduplicationKey ?? 'none',
                 nodeId: targetNode.id,
@@ -3071,7 +3255,7 @@ export class NFlowStore {
               error: result.error,
               label: `${config.name} failed: ${result.error}`,
             });
-            this.deduplicationLog.update((log) => [
+            this.deduplicationLogState.update((log) => [
               {
                 key: result.deduplicationKey ?? 'none',
                 nodeId: targetNode.id,
@@ -3180,7 +3364,7 @@ export class NFlowStore {
     }
 
     const suite = await runCodeModuleTests(mod, runner);
-    this.codeTestResults.update((curr) => ({ ...curr, [nodeId]: suite }));
+    this.codeTestResultsState.update((curr) => ({ ...curr, [nodeId]: suite }));
     this.updateNodeData<NFlowCodeNodeData>(nodeId, {
       lastTestSummary: {
         passed: suite.passed,
@@ -3255,7 +3439,7 @@ export class NFlowStore {
     for (const latest of this.codeRegistry.listModules()) {
       all.push(...this.codeRegistry.listVersions(latest.moduleId));
     }
-    this.codeModules.set(all);
+    this.codeModulesState.set(all);
   }
 
   private applyRemoteCollabOp(op: NFlowCollabOp): void {
@@ -3271,7 +3455,7 @@ export class NFlowStore {
       localId,
     );
     if (next.peers !== prevPeers) {
-      this.remotePeers.set(next.peers);
+      this.remotePeersState.set(next.peers);
     }
     if (next.nodes !== this.nodes()) {
       this.setNodes(next.nodes);

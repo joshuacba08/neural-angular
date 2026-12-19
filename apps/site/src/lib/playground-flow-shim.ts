@@ -75,6 +75,7 @@ export const FLOW_SANDBOX_CSS = `
     position: relative;
     flex: 1;
     overflow: hidden;
+    touch-action: none;
     cursor: grab;
     background-color: var(--n-bg-canvas, #070812);
     background-image: radial-gradient(rgba(148,163,184,0.22) 1px, transparent 1px);
@@ -1349,8 +1350,16 @@ export const FLOW_SANDBOX_SCRIPT = `
     let startPt = null;
     let startObj = null;
 
+    // Otherwise the browser uses the tap after a quick drag to stop a scroll.
+    function keepTouch(ev) {
+      if (dragMode && ev.cancelable) ev.preventDefault();
+    }
+    stageEl.addEventListener('touchmove', keepTouch, { passive: false });
+
     stageEl.addEventListener('pointerdown', (ev) => {
       if (ev.target.closest('button, input, .nfs-inspector, .nfs-replay, .nfs-controls')) return;
+      // render() replaces the node under the finger, so its events stop bubbling.
+      ev.target.addEventListener('touchmove', keepTouch, { passive: false });
       const portEl = ev.target.closest('.nfs-port--out');
       if (portEl) {
         const nid = portEl.getAttribute('data-port-node');

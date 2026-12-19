@@ -144,7 +144,7 @@ See [packages/ssr/README.md](packages/ssr/README.md) for the package guide.
 
 - Node compatible with the workspace packages. The SSR package declares `>=22.12.0`; the UI package declares `>=20`.
 - pnpm `11.6.0` as declared by the root `packageManager`.
-- Angular `22.0.1` and Nx `22.7.5` in the current workspace.
+- Angular `22.3.3`, Angular CLI, build and SSR `22.2.8`, and Nx `22.7.5` in the current workspace. Keep the CLI, build and SSR packages on 22.2.x until Nx is 23.1 or later: Nx 22.7.5 cannot load the 22.3 builders.
 
 ## Development
 
@@ -186,12 +186,21 @@ The packages have independent versions. Record release notes in the [changelog](
 | `@neuralangular/angular-ui` | `v<version>` | `publish.yml` |
 | `@neuralangular/angular-ssr` | `ssr-v<version>` | `publish-ssr.yml` |
 | `@neuralangular/angular-adapters` | `adapters-v<version>` | `publish-adapters.yml` |
+| `@neuralangular/angular-mobile` | `mobile-v<version>` | `publish-mobile.yml` |
 
-Pushing a release tag triggers the corresponding npm publish workflow. When an Adapters release requires a new SSR version, publish SSR and confirm that version is available on npm before pushing the Adapters tag. UI can be published independently.
+Pushing a release tag triggers the corresponding npm publish workflow. When an Adapters release requires a new SSR version, publish SSR and confirm that version is available on npm before pushing the Adapters tag. In the same way, publish UI before a Mobile release that needs a new UI version. UI can be published independently.
 
 Each workflow uses [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) with GitHub OIDC. A package maintainer registers `joshuacba08/neural-angular` and the corresponding workflow filename in that package's npm settings, with permission to run `npm publish`. Register each workflow when its first release is ready. npm expires a new connection if it does not complete a publish within two days.
 
-Run the workflow manually to check the build and package contents before pushing a release tag. A manual run does not publish unless you set `dry_run` to `false`. The first tagged publish validates the npm connection.
+Run the workflow manually to check the build and package contents before pushing a release tag. A manual run does not publish unless you set `dry_run` to `false`. The first tagged publish validates the npm connection. If the publish step fails with `E404`, the connection is missing or has expired.
+
+npm only accepts a Trusted Publishing connection for a package that already exists, so the first version of a new package is published by hand:
+
+1. Run its workflow manually with `dry_run` set to `true`, and download the tarball from the run.
+2. Run `npm login`, and then `npm publish <tarball> --access public`.
+3. Do not push the release tag of that version, because the workflow would try to publish it again. Register the workflow on npm when the next version is ready.
+
+When you change the version of UI or Mobile, set the same version in `templates/mobile-starter/package.json`. The `test-starter` check fails if they differ. The starter downloads from `main`, so merge the new version there after it is on npm.
 
 ## Documentation
 

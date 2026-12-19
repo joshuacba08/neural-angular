@@ -971,7 +971,7 @@ const playgroundPayload = JSON.stringify({
           return;
         }
         if (lower.startsWith('pnpm add')) {
-          logTerm('Packages: +3 added · @neuralangular/angular-ui@0.2.0 · @angular/cdk · @lucide/angular', 'is-ok');
+          logTerm('Packages: +3 added · @neuralangular/angular-ui@0.3.0 · @angular/cdk · @lucide/angular', 'is-ok');
           return;
         }
         if (lower === 'tokens') {
@@ -1236,6 +1236,11 @@ const playgroundPayload = JSON.stringify({
         customRightRatio = rawRight / available;
         applyPaneGrid();
       });
+
+      // Otherwise the browser uses the tap after a quick drag to stop a scroll.
+      splitter?.addEventListener('touchmove', (e) => {
+        if (activePointerId !== null && e.cancelable) e.preventDefault();
+      }, { passive: false });
 
       splitter?.addEventListener('pointerup', endDrag);
       splitter?.addEventListener('pointercancel', endDrag);

@@ -17,6 +17,7 @@ import {
 
 import { NFlowStore } from '../../store/flow.store.js';
 import { N_FLOW_NODE_CONTEXT, N_FLOW_NODE_HOST } from '../../tokens.js';
+import { keepTouch } from '../../utils/touch.js';
 
 type ResizeDirection = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
 
@@ -29,6 +30,7 @@ type ResizeDirection = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
     class: 'nf-resizer',
     '[class.nf-resizer--visible]': 'visible()',
     'data-nf-nodrag': 'true',
+    '(touchmove)': 'onTouchMove($event)',
   },
   template: `
     @if (visible()) {
@@ -231,6 +233,10 @@ export class NFlowNodeResizerComponent {
     this.lastRect = { x: nextX, y: nextY, width: nextW, height: nextH };
     this.store.resizeNode(this.nodeHost.nodeId, this.lastRect);
     this.resize.emit(this.lastRect);
+  }
+
+  protected onTouchMove(event: TouchEvent): void {
+    if (this.activePointerId !== null) keepTouch(event);
   }
 
   protected onResizeEnd(event: PointerEvent): void {

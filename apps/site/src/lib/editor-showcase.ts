@@ -15,10 +15,16 @@ import {
   duplicateTopLevelBlock,
   filterMentions,
   filterSlashCommands,
+  findEditorMatches,
   handleEditorImageFiles,
   insertParagraphAfterBlock,
+  jumpToCommentMark,
   moveTopLevelBlock,
+  removeCommentMarkById,
+  replaceAllEditorMatches,
+  replaceEditorMatch,
   resolveTopLevelBlockAtY,
+  selectEditorMatch,
 } from '../../../../packages/editor/src/extensions/index';
 import {
   computeEditorStats,
@@ -31,6 +37,8 @@ import type {
   NEditorMentionItem,
   NEditorMode,
   NEditorSlashCommand,
+  NEditorTheme,
+  NEditorWidth,
 } from '../../../../packages/editor/src/types';
 import { editorPresetDocs } from '../data/editor';
 
@@ -76,9 +84,23 @@ export function mountEditorShowcase(): void {
   const aiPresetBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-ned-ai-action]'));
   const statsEl = document.getElementById('ned-stats');
   const modeBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-ned-mode]'));
+  const themeBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-ned-theme]'));
+  const tableBarEl = document.getElementById('ned-table-bar');
+  const findBarEl = document.getElementById('ned-find-bar');
+  const findQueryInput = document.getElementById('ned-find-query') as HTMLInputElement | null;
+  const findReplaceInput = document.getElementById('ned-find-replace') as HTMLInputElement | null;
+  const findCountEl = document.getElementById('ned-find-count');
+  const findPrevBtn = document.getElementById('ned-find-prev');
+  const findNextBtn = document.getElementById('ned-find-next');
+  const findDoOneBtn = document.getElementById('ned-find-do-one');
+  const findDoAllBtn = document.getElementById('ned-find-do-all');
+  const findCloseBtn = document.getElementById('ned-find-close');
   const presetSelect = document.getElementById('ned-preset-select') as HTMLSelectElement | null;
   const outlineToggle = document.getElementById('ned-toggle-outline');
   const focusToggle = document.getElementById('ned-toggle-focus');
+  const typewriterToggle = document.getElementById('ned-toggle-typewriter');
+  const widthCycleBtn = document.getElementById('ned-cycle-width');
+  const findToggleBtn = document.getElementById('ned-toggle-find');
   const sourceToggle = document.getElementById('ned-toggle-source');
   const copyMdBtn = document.getElementById('ned-copy-md');
   const openAiHeaderBtn = document.getElementById('ned-trigger-ai');
@@ -114,8 +136,13 @@ export function mountEditorShowcase(): void {
     editorPresetDocs.find((p) => p.id === initialPresetId) ?? editorPresetDocs[0];
 
   let activeMode: NEditorMode = initialPreset.defaultMode;
+  let activeTheme: NEditorTheme = 'auto';
+  let activeWidth: NEditorWidth = 'standard';
   let sourceMode = false;
   let focusMode = false;
+  let typewriterMode = false;
+  let findOpen = false;
+  let findActiveIdx = 0;
   let showOutline = activeMode === 'typora';
   let currentMarkdown = initialPreset.markdown;
 
@@ -290,14 +317,19 @@ export function mountEditorShowcase(): void {
 
   function syncUiState(): void {
     root!.setAttribute('data-editor-mode', activeMode);
+    root!.setAttribute('data-editor-theme', activeTheme);
+    root!.setAttribute('data-editor-width', activeWidth);
     root!.classList.toggle('n-ed-root--focus', focusMode);
+    root!.classList.toggle('n-ed-root--typewriter', typewriterMode);
     root!.classList.toggle('n-ed-root--source', sourceMode);
 
     if (toolbarEl) toolbarEl.hidden = activeMode !== 'classic';
     if (outlineEl) outlineEl.hidden = !showOutline;
     if (proseHost) proseHost.hidden = sourceMode;
     if (sourceWrap) sourceWrap.hidden = !sourceMode;
+    if (findBarEl) findBarEl.hidden = !findOpen || sourceMode;
     if (sourceMode && blockHandleEl) blockHandleEl.hidden = true;
+    if (sourceMode && tableBarEl) tableBarEl.hidden = true;
 
     modeBtns.forEach((btn) => {
       const on = btn.getAttribute('data-ned-mode') === activeMode;
@@ -305,8 +337,17 @@ export function mountEditorShowcase(): void {
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
 
+    themeBtns.forEach((btn) => {
+      const on = btn.getAttribute('data-ned-theme') === activeTheme;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+
     outlineToggle?.classList.toggle('is-active', showOutline);
     focusToggle?.classList.toggle('is-active', focusMode);
+    typewriterToggle?.classList.toggle('is-active', typewriterMode);
+    findToggleBtn?.classList.toggle('is-active', findOpen);
+    if (widthCycleBtn) widthCycleBtn.textContent = `Width: ${activeWidth}`;
     if (sourceToggle) {
       sourceToggle.classList.toggle('is-active', sourceMode);
       sourceToggle.textContent = sourceMode ? 'WYSIWYG View' : 'Markdown Source';
@@ -564,8 +605,12 @@ export function mountEditorShowcase(): void {
     try {
       const startCoords = ed.view.coordsAtPos(selection.from);
       const endCoords = ed.view.coordsAtPos(selection.to);
+      const proseRect = ed.view.dom.getBoundingClientRect();
       const midX = (startCoords.left + endCoords.right) / 2;
-      bubbleEl.style.top = `${Math.max(8, Math.min(startCoords.top, endCoords.top) - hostRect.top - 46)}px`;
+      const minTop = Math.max(8, proseRect.top - hostRect.top + 4);
+      const aboveTop = Math.min(startCoords.top, endCoords.top) - hostRect.top - 46;
+      const belowTop = Math.max(startCoords.bottom, endCoords.bottom) - hostRect.top + 8;
+      bubbleEl.style.top = `${aboveTop < minTop ? belowTop : aboveTop}px`;
       bubbleEl.style.left = `${Math.max(180, Math.min(midX - hostRect.left, Math.max(180, hostRect.width - 180)))}px`;
       bubbleEl.hidden = false;
     } catch {
@@ -676,6 +721,18 @@ export function mountEditorShowcase(): void {
     onSelectionUpdate: ({ editor: ed }) => {
       syncActiveToolbarButtons(ed);
       updateOverlays(ed);
+      if (tableBarEl) {
+        tableBarEl.hidden = sourceMode || !ed.isActive('table');
+      }
+      if (typewriterMode) {
+        try {
+          const domNode = ed.view.domAtPos(ed.state.selection.from).node;
+          const el = domNode.nodeType === 1 ? (domNode as HTMLElement) : domNode.parentElement;
+          el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        } catch {
+          // ignore
+        }
+      }
     },
   });
 
@@ -861,6 +918,103 @@ export function mountEditorShowcase(): void {
       if (activeMode === 'notion') showOutline = false;
       syncUiState();
     });
+  });
+
+  // Editorial Theme buttons (Auto | Neural | Paper | Sepia | Nord | Obsidian)
+  themeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = btn.getAttribute('data-ned-theme') as NEditorTheme | null;
+      if (!next) return;
+      activeTheme = next;
+      syncUiState();
+    });
+  });
+
+  // Contextual Table Bar actions
+  root.querySelectorAll<HTMLButtonElement>('[data-ned-table]').forEach((btn) => {
+    btn.addEventListener('mousedown', (e) => e.preventDefault());
+    btn.addEventListener('click', () => {
+      const act = btn.getAttribute('data-ned-table') ?? '';
+      switch (act) {
+        case 'addRowAfter': editor.chain().focus().addRowAfter().run(); break;
+        case 'addColumnAfter': editor.chain().focus().addColumnAfter().run(); break;
+        case 'deleteRow': editor.chain().focus().deleteRow().run(); break;
+        case 'deleteColumn': editor.chain().focus().deleteColumn().run(); break;
+        case 'toggleHeaderRow': editor.chain().focus().toggleHeaderRow().run(); break;
+        case 'deleteTable': editor.chain().focus().deleteTable().run(); break;
+      }
+    });
+  });
+
+  // Find & Replace Bar
+  function updateFindMatches(jump: boolean): void {
+    const query = findQueryInput?.value ?? '';
+    const matches = findEditorMatches(editor, query);
+    if (matches.length === 0) {
+      findActiveIdx = 0;
+      if (findCountEl) findCountEl.textContent = '0 / 0';
+      return;
+    }
+    findActiveIdx = Math.min(findActiveIdx, matches.length - 1);
+    if (findCountEl) findCountEl.textContent = `${findActiveIdx + 1} / ${matches.length}`;
+    if (jump) selectEditorMatch(editor, matches[findActiveIdx]);
+  }
+
+  findToggleBtn?.addEventListener('click', () => {
+    findOpen = !findOpen;
+    syncUiState();
+    if (findOpen) {
+      findQueryInput?.focus();
+      updateFindMatches(false);
+    }
+  });
+
+  findCloseBtn?.addEventListener('click', () => {
+    findOpen = false;
+    syncUiState();
+  });
+
+  findQueryInput?.addEventListener('input', () => {
+    findActiveIdx = 0;
+    updateFindMatches(true);
+  });
+
+  findNextBtn?.addEventListener('click', () => {
+    const matches = findEditorMatches(editor, findQueryInput?.value ?? '');
+    if (matches.length === 0) return;
+    findActiveIdx = (findActiveIdx + 1) % matches.length;
+    updateFindMatches(true);
+  });
+
+  findPrevBtn?.addEventListener('click', () => {
+    const matches = findEditorMatches(editor, findQueryInput?.value ?? '');
+    if (matches.length === 0) return;
+    findActiveIdx = (findActiveIdx - 1 + matches.length) % matches.length;
+    updateFindMatches(true);
+  });
+
+  findDoOneBtn?.addEventListener('click', () => {
+    const matches = findEditorMatches(editor, findQueryInput?.value ?? '');
+    const target = matches[findActiveIdx] ?? matches[0];
+    if (!target) return;
+    replaceEditorMatch(editor, target, findReplaceInput?.value ?? '');
+    updateFindMatches(true);
+  });
+
+  findDoAllBtn?.addEventListener('click', () => {
+    replaceAllEditorMatches(editor, findQueryInput?.value ?? '', findReplaceInput?.value ?? '');
+    updateFindMatches(false);
+  });
+
+  typewriterToggle?.addEventListener('click', () => {
+    typewriterMode = !typewriterMode;
+    syncUiState();
+  });
+
+  widthCycleBtn?.addEventListener('click', () => {
+    const order: readonly NEditorWidth[] = ['narrow', 'standard', 'wide'];
+    activeWidth = order[(order.indexOf(activeWidth) + 1) % order.length];
+    syncUiState();
   });
 
   function loadPreset(presetId: string): void {
@@ -1057,8 +1211,16 @@ export function mountEditorShowcase(): void {
     commentsListEl.querySelectorAll<HTMLButtonElement>('[data-comment-del]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = btn.getAttribute('data-comment-del');
+        if (id) removeCommentMarkById(editor, id);
         commentThreads = commentThreads.filter((t) => t.id !== id);
         renderComments();
+      });
+    });
+
+    commentsListEl.querySelectorAll<HTMLButtonElement>('[data-comment-jump]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-comment-jump');
+        if (id) jumpToCommentMark(editor, id);
       });
     });
   }

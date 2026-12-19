@@ -135,7 +135,6 @@
     #070712;
   overflow: hidden;
   user-select: none;
-  touch-action: none;
 }
 
 .fl-live-badge {
@@ -164,6 +163,7 @@
 }
 
 .fl-live-node {
+  touch-action: none;
   position: absolute;
   top: 0;
   left: 0;

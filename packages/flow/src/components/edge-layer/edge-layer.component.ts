@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, output } from '@angular/cor
 import type { NFlowEdge } from '@neuralangular/angular-flow/core';
 
 import { NFlowStore } from '../../store/flow.store.js';
+import { keepTouch } from '../../utils/touch.js';
 
 @Component({
   selector: 'n-flow-edge-layer',
@@ -9,6 +10,7 @@ import { NFlowStore } from '../../store/flow.store.js';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'nf-edge-layer',
+    '(touchmove)': 'onTouchMove($event)',
   },
   template: `
     <svg
@@ -105,7 +107,7 @@ import { NFlowStore } from '../../store/flow.store.js';
           [attr.aria-label]="item.edge.ariaLabel ?? item.edge.label ?? item.edge.id"
           (pointerdown)="onEdgePointerDown($event, item.edge)"
           (dblclick)="onEdgeDoubleClick($event, item.edge)"
-          (pointerenter)="store.hoveredEdgeId.set(item.edge.id)"
+          (pointerenter)="store.hoverEdge(item.edge.id)"
           (pointerleave)="onEdgePointerLeave(item.edge.id)"
         >
           <!-- Wide invisible interaction hit target -->
@@ -399,6 +401,10 @@ export class NFlowEdgeLayerComponent {
     this.store.addEdgeWaypoint(edge.id, flowPt);
   }
 
+  protected onTouchMove(event: TouchEvent): void {
+    if (this.waypointDrag || this.reconnectPointerId !== null) keepTouch(event);
+  }
+
   protected onAddMidpointWaypoint(
     event: PointerEvent,
     edgeId: string,
@@ -475,7 +481,7 @@ export class NFlowEdgeLayerComponent {
 
   protected onEdgePointerLeave(edgeId: string): void {
     if (this.store.hoveredEdgeId() === edgeId) {
-      this.store.hoveredEdgeId.set(null);
+      this.store.hoverEdge(null);
     }
   }
 

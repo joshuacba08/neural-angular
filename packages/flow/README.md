@@ -105,6 +105,29 @@ The `nodeSpawned` output reports both the catalog item and the created node.
 For collaborative editors, the canvas includes `NFlowPresenceLayerComponent`
 to show cursor positions supplied by the collaboration adapter.
 
+## Reading and changing the store
+
+Each `<n-flow>` has its own `NFlowStore`. Get it with `injectNFlow()` inside a
+custom node or panel, or with `flowRef().store` from the host. Read its state
+as signals, such as `nodes()`, `viewport()` or `snapToGrid()`, and change it
+with its actions:
+
+```ts
+const flow = injectNFlow();
+
+flow.setNodes([...flow.nodes(), node]);
+flow.setViewport({ x: 0, y: 0, zoom: 1 });
+flow.configure({ snapToGrid: true, snapGrid: [16, 16] });
+```
+
+`configure()` changes only the options it receives. Inside `<n-flow>` the
+inputs set the options, so use `configure()` for a store without a component,
+such as in a test.
+
+Calling `set()` or `update()` on a store signal, such as
+`flow.snapToGrid.set(true)`, still works but is deprecated. The next major
+version makes the store signals read-only.
+
 ## MCP and versioned API metadata
 
 The package exports `@neuralangular/angular-flow/ai/manifest.json`. It describes

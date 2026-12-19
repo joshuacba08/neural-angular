@@ -10,7 +10,7 @@ It must not replace Angular server routing, introduce a framework-specific HTTP 
 
 | Area                   | Current state                                                                            | Decision                                     |
 | ---------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------- |
-| Angular                | `22.0.1`                                                                                 | SSR v1 targets Angular 22.                   |
+| Angular                | `22.3.3`                                                                                 | SSR v1 targets Angular 22.                   |
 | Nx                     | `22.7.5`                                                                                 | Use Nx project targets for build/typecheck.  |
 | pnpm                   | `11.6.0`                                                                                 | Workspace root owns shared dev dependencies. |
 | TypeScript             | `~6.0.3`                                                                                 | Keep existing strict TS settings.            |

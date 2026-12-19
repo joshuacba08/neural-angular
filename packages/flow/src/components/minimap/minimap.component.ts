@@ -17,6 +17,7 @@ import {
 } from '@neuralangular/angular-flow/core';
 
 import { NFlowStore } from '../../store/flow.store.js';
+import { keepTouch } from '../../utils/touch.js';
 
 /** Shows an overview of the graph and the current viewport. */
 @Component({
@@ -31,6 +32,7 @@ import { NFlowStore } from '../../store/flow.store.js';
     'aria-label': 'Workflow minimap',
     '(pointerdown)': 'onPointerDown($event)',
     '(pointermove)': 'onPointerMove($event)',
+    '(touchmove)': 'onTouchMove($event)',
     '(pointerup)': 'onPointerUp($event)',
     '(pointercancel)': 'onPointerUp($event)',
   },
@@ -191,6 +193,10 @@ export class NFlowMiniMapComponent {
     }
     event.stopPropagation();
     this.centerViewportOnPointer(event);
+  }
+
+  protected onTouchMove(event: TouchEvent): void {
+    if (this.activePointerId !== null) keepTouch(event);
   }
 
   protected onPointerUp(event: PointerEvent): void {

@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 
+import { keepTouch } from '../drag/keep-touch.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type { NOverlayContentContext } from '../overlay/overlay.types.js';
@@ -66,6 +67,7 @@ let nextSheetId = 0;
         (pointermove)="drag($event)"
         (pointerup)="endDrag($event)"
         (pointercancel)="cancelDrag($event)"
+        (touchmove)="onTouchMove($event)"
       >
         @if (draggable()) {
           <div class="n-bottom-sheet__handle" aria-hidden="true"></div>
@@ -333,6 +335,10 @@ export class NBottomSheetContainer {
     if (event.pointerId !== this.activePointer) return;
     this.stopDragging();
     this.dragOffset.set(0);
+  }
+
+  protected onTouchMove(event: TouchEvent): void {
+    if (this.dragging()) keepTouch(event);
   }
 
   private stopDragging(): void {

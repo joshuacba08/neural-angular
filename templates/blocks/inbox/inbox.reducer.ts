@@ -26,19 +26,23 @@ export function reduceInbox(
 }
 
 export class InboxStore {
-  readonly archived = signal(false);
-  private readonly state = signal<readonly Notice[]>([]);
-  readonly items = this.state.asReadonly();
+  private readonly archivedState = signal(false);
+  private readonly itemsState = signal<readonly Notice[]>([]);
+  readonly archived = this.archivedState.asReadonly();
+  readonly items = this.itemsState.asReadonly();
   readonly visible = computed(() =>
     this.items().filter((item) => item.archived === this.archived()),
   );
   readonly unread = computed(
     () => this.items().filter((item) => !item.read && !item.archived).length,
   );
+  showArchived(archived: boolean) {
+    this.archivedState.set(archived);
+  }
   replace(items: readonly Notice[]) {
-    this.state.set(items);
+    this.itemsState.set(items);
   }
   dispatch(action: Action) {
-    this.state.update((items) => reduceInbox(items, action));
+    this.itemsState.update((items) => reduceInbox(items, action));
   }
 }

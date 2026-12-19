@@ -89,6 +89,25 @@ export class AiSpecDocumentComponent {
                   Classic
                 </button>
               </div>
+
+              <div class="ned-seg" role="group" aria-label="Editorial theme">
+                <button type="button" class="ned-seg-btn is-active" data-ned-theme="auto" aria-pressed="true">Auto</button>
+                <button type="button" class="ned-seg-btn" data-ned-theme="neural" aria-pressed="false">
+                  <span class="ned-theme-dot" style="background:#7b5cf6;"></span>Neural
+                </button>
+                <button type="button" class="ned-seg-btn" data-ned-theme="paper" aria-pressed="false">
+                  <span class="ned-theme-dot" style="background:#ffffff;"></span>Paper
+                </button>
+                <button type="button" class="ned-seg-btn" data-ned-theme="sepia" aria-pressed="false">
+                  <span class="ned-theme-dot" style="background:#f3ead8;"></span>Sepia
+                </button>
+                <button type="button" class="ned-seg-btn" data-ned-theme="nord" aria-pressed="false">
+                  <span class="ned-theme-dot" style="background:#88c0d0;"></span>Nord
+                </button>
+                <button type="button" class="ned-seg-btn" data-ned-theme="obsidian" aria-pressed="false">
+                  <span class="ned-theme-dot" style="background:#050507;"></span>Obsidian
+                </button>
+              </div>
             </div>
 
             <div class="ned-control-group">
@@ -102,7 +121,7 @@ export class AiSpecDocumentComponent {
           </div>
 
           <!-- Real Tiptap v3 Editor Shell matching <n-editor-root> DOM & styles -->
-          <div class="n-ed-root" id="ned-editor-root" data-editor-mode="typora">
+          <div class="n-ed-root" id="ned-editor-root" data-editor-mode="typora" data-editor-theme="auto" data-editor-width="standard">
             <!-- Phase 4 Collaboration Presence, Comments & Export Bar -->
             <div class="n-ed-presence" aria-label="Collaboration and export bar">
               <div class="n-ed-presence-left">
@@ -153,6 +172,33 @@ export class AiSpecDocumentComponent {
               <div class="n-ed-tb-group">
                 <button type="button" class="n-ed-tb-btn" data-ned-action="undo" title="Undo">↶</button>
                 <button type="button" class="n-ed-tb-btn" data-ned-action="redo" title="Redo">↷</button>
+              </div>
+            </div>
+
+            <!-- Contextual Table Editing Bar (auto-appears when cursor is inside a table) -->
+            <div class="n-ed-table-bar" id="ned-table-bar" role="toolbar" aria-label="Table controls" hidden>
+              <span class="n-ed-rich-tag">TABLE</span>
+              <button type="button" class="n-ed-rich-btn" data-ned-table="addRowAfter">+ Row</button>
+              <button type="button" class="n-ed-rich-btn" data-ned-table="addColumnAfter">+ Col</button>
+              <button type="button" class="n-ed-rich-btn" data-ned-table="deleteRow">- Row</button>
+              <button type="button" class="n-ed-rich-btn" data-ned-table="deleteColumn">- Col</button>
+              <button type="button" class="n-ed-rich-btn" data-ned-table="toggleHeaderRow">Header</button>
+              <button type="button" class="n-ed-rich-btn n-ed-rich-btn--danger" data-ned-table="deleteTable">Delete table</button>
+            </div>
+
+            <!-- Built-In Find & Replace Bar -->
+            <div class="n-ed-findbar" id="ned-find-bar" role="search" aria-label="Find and replace" hidden>
+              <div class="n-ed-find-row">
+                <input type="text" id="ned-find-query" class="n-ed-find-input" placeholder="Find in document…" />
+                <span class="n-ed-find-count" id="ned-find-count">0 / 0</span>
+                <button type="button" class="n-ed-rich-btn" id="ned-find-prev" title="Previous match">↑</button>
+                <button type="button" class="n-ed-rich-btn" id="ned-find-next" title="Next match">↓</button>
+              </div>
+              <div class="n-ed-find-row">
+                <input type="text" id="ned-find-replace" class="n-ed-find-input" placeholder="Replace with…" />
+                <button type="button" class="n-ed-rich-btn" id="ned-find-do-one">Replace</button>
+                <button type="button" class="n-ed-rich-btn" id="ned-find-do-all">All</button>
+                <button type="button" class="n-ed-ai-close" id="ned-find-close" aria-label="Close find">✕</button>
               </div>
             </div>
 
@@ -296,7 +342,16 @@ export class AiSpecDocumentComponent {
                   Outline
                 </button>
                 <button type="button" class="n-ed-status-btn" id="ned-toggle-focus">
-                  Focus Mode
+                  Focus
+                </button>
+                <button type="button" class="n-ed-status-btn" id="ned-toggle-typewriter">
+                  Typewriter
+                </button>
+                <button type="button" class="n-ed-status-btn" id="ned-cycle-width">
+                  Width: standard
+                </button>
+                <button type="button" class="n-ed-status-btn" id="ned-toggle-find">
+                  Find
                 </button>
                 <button type="button" class="n-ed-status-btn" id="ned-toggle-source">
                   Markdown Source

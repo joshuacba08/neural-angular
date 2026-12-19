@@ -11,6 +11,8 @@ export {
 export {
   NFlowStore,
   injectNFlow,
+  type NFlowStoreConfig,
+  type NFlowStoreSignal,
   type NFlowResolvedConnectionLine,
   type NFlowResolvedEdge,
   type NFlowResolvedMarker,

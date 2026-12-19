@@ -46,6 +46,52 @@ test('drags NKnob and NSplitView with a finger without scrolling', async ({
   await expect(gutter).toHaveAttribute('aria-valuenow', '60');
 });
 
+for (const { name, role, label } of [
+  { name: 'NKnob', role: 'slider', label: 'Standalone gain' },
+  { name: 'NSplitView', role: 'separator', label: 'Resize editor' },
+  { name: 'NSplitter', role: 'separator', label: 'Resize split panes' },
+  { name: 'NImageCompare', role: 'slider', label: 'Image comparison position' },
+] as const) {
+  test(`does not lose the tap after a quick drag of ${name}`, async ({
+    page,
+  }) => {
+    const handle = page.getByRole(role, { name: label }).first();
+    const before = await handle.getAttribute('aria-valuenow');
+    await centerInView(page, handle);
+    await touchDrag(page, handle, 50, -50, { steps: 2 });
+    await expect(handle).not.toHaveAttribute('aria-valuenow', before!);
+
+    await expectNextTapToWork(page);
+  });
+}
+
+test('swipes NCarousel with a finger and still scrolls the page over it', async ({
+  page,
+}) => {
+  const slides = page
+    .getByRole('region', { name: 'Releases' })
+    .locator('.n-carousel__viewport');
+  const current = page.getByLabel('Carousel page');
+  await centerInView(page, slides);
+  await touchDrag(page, slides, -90, 0);
+  await expect(current).toHaveText('1');
+  await touchDrag(page, slides, 90, 0);
+  await expect(current).toHaveText('0');
+  await touchDrag(page, slides, -90, 0, { steps: 2 });
+  await expect(current).toHaveText('1');
+  await expectNextTapToWork(page);
+
+  await expectDragToScroll(page, slides);
+  await expect(current).toHaveText('1');
+});
+
+test('scrolls the page over a disabled NKnob', async ({ page }) => {
+  const dial = page.getByRole('slider', { name: 'State knob' });
+  await page.getByRole('button', { name: 'Disable all' }).click();
+  await expect(dial).toHaveAttribute('aria-disabled', 'true');
+  await expectDragToScroll(page, dial);
+});
+
 test('keeps overlays out of the safe areas', async ({ page }) => {
   // Capacitor sets the same variables on Android.
   await page.addStyleTag({
@@ -178,7 +224,7 @@ test('drags a bottom sheet down to close it', async ({ page }) => {
   await expect(log).toContainText('sheet hidden');
   await expect(open).toBeFocused();
 
-  // A quick flick closes it earlier.
+  // A quick flick closes it earlier, and the next tap is not lost.
   await open.tap();
   await settled(sheet);
   await touchDrag(page, title, 0, 50, { steps: 2 });
@@ -309,6 +355,28 @@ test('navigates with the app bar and the bottom navigation', async ({
   expect((await nav.boundingBox())!.height).toBe(56 + 34);
 });
 
+async function expectDragToScroll(page: Page, target: Locator) {
+  await centerInView(page, target);
+  const top = () => page.evaluate(() => visualViewport!.pageTop);
+  const before = await top();
+  await touchDrag(page, target, 0, -90);
+  await expect.poll(top).toBeGreaterThan(before + 20);
+}
+
+/** After a quick drag the browser must not use up the next tap. */
+async function expectNextTapToWork(page: Page) {
+  await page.evaluate(() => {
+    const button = document.createElement('button');
+    button.textContent = 'Next tap';
+    button.style.cssText =
+      'position: fixed; inset: 0 auto auto 0; z-index: 9999; height: 48px';
+    button.onclick = () => (button.textContent = 'Tapped');
+    document.body.append(button);
+  });
+  await page.getByRole('button', { name: 'Next tap' }).tap();
+  await expect(page.getByRole('button', { name: 'Tapped' })).toBeVisible();
+}
+
 /** Waits until the opening animation of an overlay is over. */
 async function settled(target: Locator) {
   await expect(target).toBeVisible();
@@ -332,7 +400,10 @@ async function centerInView(page: Page, target: Locator) {
   return page.evaluate(() => scrollY);
 }
 
-/** A real one-finger drag: the browser decides whether it scrolls the page. */
+/**
+ * A real one-finger drag: the browser decides whether it scrolls the page. The
+ * events carry their own times, so a slow machine does not change its speed.
+ */
 async function touchDrag(
   page: Page,
   target: Locator,
@@ -344,11 +415,16 @@ async function touchDrag(
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
   const client = await page.context().newCDPSession(page);
-  const send = (type: string, points: { x: number; y: number }[]) =>
-    client.send('Input.dispatchTouchEvent', {
+  const frameMs = 16;
+  let time = Date.now() - (steps + 1) * frameMs - holdMs;
+  const send = (type: string, points: { x: number; y: number }[]) => {
+    time += frameMs;
+    return client.send('Input.dispatchTouchEvent', {
       type: type as 'touchStart',
       touchPoints: points,
+      timestamp: time / 1000,
     });
+  };
   await send('touchStart', [{ x, y }]);
   for (let step = 1; step <= steps; step++) {
     await send('touchMove', [
@@ -356,7 +432,7 @@ async function touchDrag(
     ]);
   }
   // Holding still before letting go means that it was not a flick.
-  await page.waitForTimeout(holdMs);
+  time += holdMs;
   await send('touchEnd', []);
   await client.detach();
 }

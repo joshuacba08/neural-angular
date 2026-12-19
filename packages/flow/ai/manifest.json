@@ -878,6 +878,16 @@
       "source": "src/store/flow.store.ts",
       "methods": [
         {
+          "name": "configure",
+          "signature": "(config: Partial<NFlowStoreConfig>): void",
+          "description": "Changes the options of the flow. Only the options given change. `<n-flow>` calls it with its inputs; call it yourself only for a store without a component, such as in a test."
+        },
+        {
+          "name": "setContainerBounds",
+          "signature": "(origin: NFlowPoint, size: NFlowDimensions): void",
+          "description": "Stores where the flow's container is on screen and how big it is. The viewport math and the culling of off-screen elements use it."
+        },
+        {
           "name": "recordHistorySnapshot",
           "signature": "(): void"
         },
@@ -1823,6 +1833,18 @@
       "name": "NFlowSpatialItem",
       "source": "core/src/spatial-index.ts",
       "definition": "interface NFlowSpatialItem<T> {\n  readonly id: string;\n  readonly rect: NFlowRect;\n  readonly value: T;\n}"
+    },
+    {
+      "name": "NFlowStoreConfig",
+      "description": "Options of an `n-flow` that `NFlowStore.configure()` accepts. `<n-flow>` sets them from its inputs.",
+      "source": "src/store/flow.store.ts",
+      "definition": "interface NFlowStoreConfig {\n  minZoom: number;\n  maxZoom: number;\n  snapToGrid: boolean;\n  snapGrid: readonly [number, number];\n  enableHelperLines: boolean;\n  helperLineThreshold: number;\n  connectionRadius: number;\n  connectionLineType: NFlowEdgeType;\n  connectionMode: 'strict' | 'loose';\n  allowSelfConnections: boolean;\n  reconnectableEdges: boolean;\n  deleteEdgeOnReconnectDrop: boolean;\n  editableWaypoints: boolean;\n  proximityConnect: boolean;\n  proximityRadius: number;\n  onlyRenderVisibleElements: boolean;\n  viewportOverscan: number;\n  lodEnabled: boolean;\n  lodThresholds: NFlowLodThresholds;\n  canvasEdgeLayer: boolean;\n  showExecutionTelemetry: boolean;\n  defaultEdgeOptions: NFlowDefaultEdgeOptions;\n  isValidConnection: NFlowValidConnectionFn | undefined;\n  interactive: boolean;\n  autoConnect: boolean;\n}"
+    },
+    {
+      "name": "NFlowStoreSignal",
+      "description": "A state signal of `NFlowStore`. Read it like any signal. `set()` and `update()` still work, but are deprecated: change the state through the store's actions, such as `configure()`, `setNodes()` or `setViewport()`. The next major version exposes these signals as read-only `Signal<T>`.",
+      "source": "src/store/flow.store.ts",
+      "definition": "interface NFlowStoreSignal<T> extends Signal<T> {\n  /**\n   * @deprecated Writing a store signal directly skips the store's actions.\n   * Use `configure()`, `setNodes()`, `setEdges()`, `setViewport()` or\n   * another action. Removed in the next major version.\n   */\n  set(value: T): void;\n  /**\n   * @deprecated Writing a store signal directly skips the store's actions.\n   * Use `configure()`, `setNodes()`, `setEdges()`, `setViewport()` or\n   * another action. Removed in the next major version.\n   */\n  update(updateFn: (value: T) => T): void;\n}"
     },
     {
       "name": "NFlowStressGraphOptions",

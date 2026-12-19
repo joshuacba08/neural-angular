@@ -14,6 +14,20 @@ function escapeAttr(raw: string): string {
   return escapeHtml(raw).replace(/\n/g, '&#10;');
 }
 
+/** Blocks unsafe URI schemes (e.g. `javascript:`, `vbscript:`, `data:text/html`). */
+export function sanitizeEditorUrl(raw: string, allowImageData = false): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '#';
+  const lower = trimmed.toLowerCase().replace(/[\u0000-\u001f\s]+/g, '');
+  if (lower.startsWith('http://') || lower.startsWith('https://') || lower.startsWith('mailto:') || lower.startsWith('/') || lower.startsWith('#') || lower.startsWith('./') || lower.startsWith('../')) {
+    return trimmed;
+  }
+  if (allowImageData && lower.startsWith('data:image/')) {
+    return trimmed;
+  }
+  return '#';
+}
+
 function renderInlineMarkdown(text: string): string {
   let out = escapeHtml(text);
   // Inline code first so markers inside backticks stay literal
@@ -26,14 +40,17 @@ function renderInlineMarkdown(text: string): string {
   // Images: ![alt](src)
   out = out.replace(
     /!\[([^\]]*)\]\(([^)\s]+)\)/g,
-    (_m, alt: string, src: string) => `<img src="${src}" alt="${alt}" class="n-ed-image" />`,
+    (_m, alt: string, src: string) =>
+      `<img src="${escapeAttr(sanitizeEditorUrl(src, true))}" alt="${alt}" class="n-ed-image" />`,
   );
   // Links: [label](href)
   out = out.replace(
     /\[([^\]]+)\]\(([^)\s]+)\)/g,
     (_m, label: string, href: string) =>
-      `<a href="${href}" target="_blank" rel="noopener noreferrer nofollow">${label}</a>`,
+      `<a href="${escapeAttr(sanitizeEditorUrl(href))}" target="_blank" rel="noopener noreferrer nofollow">${label}</a>`,
   );
+  // Underline <u>text</u>
+  out = out.replace(/&lt;u&gt;([\s\S]+?)&lt;\/u&gt;/g, '<u>$1</u>');
   // Highlight ==text==
   out = out.replace(/==([^=]+)==/g, '<mark>$1</mark>');
   // Bold + Italic
@@ -61,12 +78,14 @@ function isTableSeparator(line: string): boolean {
 }
 
 function splitTableRow(line: string): string[] {
+  const placeholder = '\u0000PIPE\u0000';
   return line
     .trim()
+    .replace(/\\\|/g, placeholder)
     .replace(/^\|/, '')
     .replace(/\|$/, '')
     .split('|')
-    .map((c) => c.trim());
+    .map((c) => c.replace(new RegExp(placeholder, 'g'), '|').trim());
 }
 
 /**
@@ -232,7 +251,9 @@ export function markdownToHtml(markdown: string): string {
     // Standalone image line
     const imgLine = /^!\[([^\]]*)\]\(([^)\s]+)\)\s*$/.exec(trimmed);
     if (imgLine) {
-      html.push(`<img src="${escapeAttr(imgLine[2])}" alt="${escapeAttr(imgLine[1])}" class="n-ed-image" />`);
+      html.push(
+        `<img src="${escapeAttr(sanitizeEditorUrl(imgLine[2], true))}" alt="${escapeAttr(imgLine[1])}" class="n-ed-image" />`,
+      );
       i++;
       continue;
     }
@@ -372,6 +393,9 @@ function serializeInline(nodes: readonly JSONContent[] | undefined): string {
             break;
           case 'strike':
             text = `~~${text}~~`;
+            break;
+          case 'underline':
+            text = `<u>${text}</u>`;
             break;
           case 'highlight':
             text = `==${text}==`;

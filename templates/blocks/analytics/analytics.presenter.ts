@@ -6,6 +6,8 @@ export interface DailySales {
   visitors: number;
 }
 
+export type Period = 7 | 14 | 30;
+
 function sum(values: number[]) {
   return values.reduce((total, value) => total + value, 0);
 }
@@ -17,8 +19,9 @@ function change(current: number, previous: number) {
 }
 
 export class SalesPresenter {
-  readonly days = signal<7 | 14 | 30>(7);
-  readonly periods = [7, 14, 30] as const;
+  private readonly daysState = signal<Period>(7);
+  readonly days = this.daysState.asReadonly();
+  readonly periods: readonly Period[] = [7, 14, 30];
   readonly series = computed(() => this.sales().slice(-this.days()));
   readonly totals = computed(() => {
     const rows = this.series();
@@ -53,4 +56,7 @@ export class SalesPresenter {
     };
   });
   constructor(private readonly sales: Signal<readonly DailySales[]>) {}
+  selectPeriod(days: Period) {
+    this.daysState.set(days);
+  }
 }

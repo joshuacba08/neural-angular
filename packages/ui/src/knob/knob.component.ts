@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { keepTouch } from '../drag/keep-touch.js';
 import { injectFieldId, NFieldMessage } from '../forms/field-parts.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 
@@ -53,6 +54,7 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
         [attr.aria-disabled]="isDisabled() ? 'true' : null"
         (pointerdown)="onPointerDown($event)"
         (pointermove)="onPointerMove($event)"
+        (touchmove)="onTouchMove($event)"
         (pointerup)="stopDragging()"
         (pointercancel)="stopDragging()"
         (lostpointercapture)="stopDragging()"
@@ -130,6 +132,7 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 
       .n-knob--disabled .n-knob__svg {
         cursor: not-allowed;
+        touch-action: auto;
         opacity: 0.58;
       }
 
@@ -292,6 +295,10 @@ export class NKnob implements ControlValueAccessor {
     // Map pixels dragged to value delta (sensitivity: 0.5 value points per pixel)
     const deltaVal = deltaY * 0.5;
     this.commit(this.clamp(this.startValue + deltaVal));
+  }
+
+  protected onTouchMove(event: TouchEvent): void {
+    if (this.activePointer !== null) keepTouch(event);
   }
 
   protected stopDragging(): void {

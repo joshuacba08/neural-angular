@@ -10,6 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 
+import { keepTouch } from '../drag/keep-touch.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import type { NSplitterLayout, NSplitterResizeEvent } from './splitter.types.js';
 
@@ -46,6 +47,7 @@ import type { NSplitterLayout, NSplitterResizeEvent } from './splitter.types.js'
         [attr.aria-valuenow]="Math.round(clampedSize())"
         (pointerdown)="onPointerDown($event)"
         (pointermove)="onPointerMove($event)"
+        (touchmove)="onTouchMove($event)"
         (pointerup)="onPointerUp($event)"
         (pointercancel)="onPointerUp($event)"
         (keydown)="onKeyDown($event)"
@@ -226,6 +228,10 @@ export class NSplitter {
 
     const clamped = Math.max(this.minSize(), Math.min(this.maxSize(), rawPct));
     this.size.set(Math.round(clamped * 10) / 10);
+  }
+
+  protected onTouchMove(event: TouchEvent): void {
+    if (this.dragging()) keepTouch(event);
   }
 
   onPointerUp(event: PointerEvent): void {

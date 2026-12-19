@@ -1,2 +1,4 @@
 # These applications build against npm artifacts outside Nx project references.
 fixtures/external-angular-*/
+# The starter is a standalone app. The test-starter target copies it and builds it outside the workspace.
+templates/mobile-starter/

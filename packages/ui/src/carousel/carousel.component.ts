@@ -17,6 +17,7 @@ import {
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 
+import { keepTouch, scrollsInside } from '../drag/keep-touch.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type {
@@ -82,6 +83,8 @@ export class NCarouselItemTemplate {
           class="n-carousel__viewport"
           (pointerdown)="onPointerDown($event)"
           (pointerup)="onPointerUp($event)"
+          (touchstart)="onTouchStart($event)"
+          (touchmove)="onTouchMove($event)"
         >
           <div
             class="n-carousel__track"
@@ -197,10 +200,13 @@ export class NCarouselItemTemplate {
         min-width: 0;
         overflow: hidden;
         border-radius: var(--n-radius-lg);
+        /* The page still scrolls up and down; a sideways drag is a swipe. */
+        touch-action: pan-y;
       }
 
       .n-carousel--vertical .n-carousel__viewport {
         width: 100%;
+        touch-action: auto;
         max-height: 260px;
       }
 
@@ -359,6 +365,8 @@ export class NCarousel<T = any> {
 
   protected readonly paused = signal(false);
   private pointerStartX = 0;
+  private touchStart = { x: 0, y: 0 };
+  private ownsTouch = false;
 
   private readonly matchingOption = signal<
     NCarouselResponsiveOption | undefined
@@ -483,6 +491,26 @@ export class NCarousel<T = any> {
 
   protected onPointerDown(event: PointerEvent): void {
     this.pointerStartX = event.clientX;
+  }
+
+  /** Controls, and content of a slide that scrolls, keep their own gestures. */
+  protected onTouchStart(event: TouchEvent): void {
+    const target = event.target as Element;
+    const { clientX, clientY } = event.touches[0];
+    this.touchStart = { x: clientX, y: clientY };
+    this.ownsTouch =
+      this.orientation() === 'horizontal' &&
+      !target.closest(
+        'input, textarea, select, [contenteditable="true"]',
+      ) &&
+      !scrollsInside(target, event.currentTarget as Element);
+  }
+
+  protected onTouchMove(event: TouchEvent): void {
+    const { clientX, clientY } = event.touches[0];
+    const dx = Math.abs(clientX - this.touchStart.x);
+    const dy = Math.abs(clientY - this.touchStart.y);
+    if (this.ownsTouch && dx > dy) keepTouch(event);
   }
 
   protected onPointerUp(event: PointerEvent): void {

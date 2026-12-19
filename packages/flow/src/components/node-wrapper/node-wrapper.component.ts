@@ -38,7 +38,8 @@ import { NFlowHttpNodeComponent } from '../http-node/http-node.component.js';
 import { NFlowSubflowNodeComponent } from '../subflow-node/subflow-node.component.js';
 import { NFlowTriggerNodeComponent } from '../trigger-node/trigger-node.component.js';
 
-const NO_DRAG_SELECTOR =
+/** Parts of the canvas where a pointer does not drag a node. */
+export const NO_DRAG_SELECTOR =
   'input, textarea, select, button, a, [contenteditable="true"], [data-nf-nodrag="true"], .nf-handle';
 
 @Component({

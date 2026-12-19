@@ -257,7 +257,7 @@ export const showcaseCaptures: ShowcaseCapture[] = [
     src: '/screenshots/final-v3.png',
     alt: 'Production AI video workspace built with Neural Angular UI',
     title: 'Production AI Studio Shell',
-    tag: 'Production App · UI 0.2.0',
+    tag: 'Production App · Angular UI',
     caption:
       'Dark-first split-view workspace combining image comparison, AI model cards, enhancement sliders, live VRAM metrics, and timeline controls.',
     href: '/ui',
@@ -595,7 +595,7 @@ export const searchIndex: SearchItem[] = [
   {
     title: 'Storybook — Ecosystem & SSR',
     category: 'Storybook',
-    description: 'Interactive Storybook overview connecting UI 0.2.0 to SSR 0.3.0 and Adapters 0.2.0.',
+    description: 'Interactive Storybook overview connecting UI 0.3.0 to SSR 0.3.0 and Adapters 0.2.0.',
     href: `${siteConfig.storybookUrl}?path=/docs/getting-started-ecosystem-ssr--docs`,
     keywords: 'storybook ecosystem ssr docs',
     external: true,

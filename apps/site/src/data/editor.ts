@@ -66,6 +66,24 @@ $$
 \\text{Attention}(Q, K, V) = \\text{softmax}\\left(\\frac{QK^\\top}{\\sqrt{d_k}}\\right)V
 $$
 
+## Angular 22 Code Block (Language Selector + 1-Click Copy)
+
+\`\`\`ts
+import { Component, signal } from '@angular/core';
+import { NEditor, createFetchSseAiProvider } from '@neuralangular/angular-editor';
+
+@Component({
+  standalone: true,
+  imports: [NEditor],
+  template: '<n-editor [(markdown)]="doc" [(theme)]="theme" [aiProvider]="ai" />',
+})
+export class SpecEditorComponent {
+  readonly theme = signal<'auto' | 'neural' | 'paper' | 'sepia' | 'nord' | 'obsidian'>('sepia');
+  readonly doc = signal('# Ready for production');
+  readonly ai = createFetchSseAiProvider('/api/ai/editor');
+}
+\`\`\`
+
 ## Launch Checklist
 
 - [x] Phase 1: Modular Tiptap v3 core, Markdown codec, \`/\` Slash Menu & Bubble Menu

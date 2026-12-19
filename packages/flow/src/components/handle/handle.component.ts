@@ -20,6 +20,7 @@ import type {
 
 import { NFlowStore } from '../../store/flow.store.js';
 import { N_FLOW_NODE_HOST } from '../../tokens.js';
+import { keepTouch } from '../../utils/touch.js';
 
 /** Registers a connection endpoint on the containing node. */
 @Component({
@@ -51,6 +52,7 @@ import { N_FLOW_NODE_HOST } from '../../tokens.js';
     role: 'button',
     '(pointerdown)': 'onPointerDown($event)',
     '(pointermove)': 'onPointerMove($event)',
+    '(touchmove)': 'onTouchMove($event)',
     '(pointerup)': 'onPointerUp($event)',
     '(pointercancel)': 'onPointerCancel($event)',
   },
@@ -212,6 +214,10 @@ export class NFlowHandleComponent {
       y: event.clientY,
     });
     this.store.updateConnection(flowPoint);
+  }
+
+  protected onTouchMove(event: TouchEvent): void {
+    if (this.activePointerId !== null) keepTouch(event);
   }
 
   protected onPointerUp(event: PointerEvent): void {

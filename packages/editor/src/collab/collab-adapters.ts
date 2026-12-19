@@ -125,6 +125,8 @@ export function createBroadcastChannelCollabAdapter(
 export interface YjsCollabBridgeOptions {
   roomId: string;
   user: NEditorCollabUser;
+  /** Optional parent Y.Doc `transact(fn, origin)` wrapper so local writes carry origin tags. */
+  transact?: (fn: () => void, origin: unknown) => void;
   /** Y.Text or compatible CRDT text instance from `yjs` (`ydoc.getText('markdown')`). */
   yText: {
     toString: () => string;
@@ -151,6 +153,7 @@ export function createYjsCollabBridge(options: YjsCollabBridgeOptions): NEditorC
   const localOrigin = Symbol('neural-editor-local');
   let observerFn: ((event: unknown, tx: { origin?: unknown }) => void) | null = null;
   let awarenessFn: (() => void) | null = null;
+  let isApplyingLocal = false;
 
   return {
     roomId: options.roomId,
@@ -159,7 +162,7 @@ export function createYjsCollabBridge(options: YjsCollabBridgeOptions): NEditorC
       onStatusChange('connecting');
 
       observerFn = (_event, tx) => {
-        if (tx?.origin === localOrigin) return;
+        if (isApplyingLocal || tx?.origin === localOrigin) return;
         onRemoteMarkdown(options.yText.toString(), options.user);
       };
       options.yText.observe(observerFn);
@@ -190,8 +193,20 @@ export function createYjsCollabBridge(options: YjsCollabBridgeOptions): NEditorC
     broadcastMarkdown(markdown: string) {
       const current = options.yText.toString();
       if (current === markdown) return;
-      options.yText.delete(0, current.length);
-      options.yText.insert(0, markdown);
+      isApplyingLocal = true;
+      try {
+        const apply = () => {
+          options.yText.delete(0, current.length);
+          options.yText.insert(0, markdown);
+        };
+        if (options.transact) {
+          options.transact(apply, localOrigin);
+        } else {
+          apply();
+        }
+      } finally {
+        isApplyingLocal = false;
+      }
     },
 
     broadcastCursor(cursorLabel: string) {

@@ -3,6 +3,12 @@ import type { AnyExtension, Editor, JSONContent } from '@tiptap/core';
 /** Layout & interaction preset for `<n-editor>` and `<n-editor-root>`. */
 export type NEditorMode = 'notion' | 'typora' | 'classic';
 
+/** Built-in editorial color & typography themes (`'auto'` follows host `--n-*` tokens). */
+export type NEditorTheme = 'auto' | 'neural' | 'paper' | 'sepia' | 'nord' | 'obsidian';
+
+/** Reading line-length preset for the document canvas. */
+export type NEditorWidth = 'narrow' | 'standard' | 'wide';
+
 /** Semantic visual tone for `<n-editor>` Callout blocks (`:::info`, `:::tip`, etc.). */
 export type NEditorCalloutTone = 'info' | 'tip' | 'warning' | 'danger';
 
@@ -177,6 +183,15 @@ export interface NEditorExportHtmlOptions {
   theme?: 'dark' | 'light';
 }
 
+/** Reactive state for the built-in Find & Replace bar. */
+export interface NEditorFindState {
+  open: boolean;
+  query: string;
+  replacement: string;
+  matchCount: number;
+  activeIndex: number;
+}
+
 /** Extensible command item shown in the Notion-style `/` Slash Menu. */
 export interface NEditorSlashCommand {
   id: string;
@@ -210,10 +225,16 @@ export interface NEditorBubbleState {
 export interface NeuralEditorConfig {
   /** Default visual/interaction preset (`'notion'`, `'typora'`, or `'classic'`). */
   mode: NEditorMode;
+  /** Default editorial theme (`'auto'`, `'neural'`, `'paper'`, `'sepia'`, `'nord'`, or `'obsidian'`). */
+  theme: NEditorTheme;
+  /** Default prose column width (`'narrow'`, `'standard'`, or `'wide'`). */
+  contentWidth: NEditorWidth;
   /** Placeholder shown in empty paragraphs. */
   placeholder: string;
   /** Enables Typora-style Focus Mode by default (dims inactive blocks). */
   focusMode: boolean;
+  /** Enables Typora-style Typewriter Mode (keeps active line vertically centered). */
+  typewriterMode: boolean;
   /** Enables the collapsible Typora-style Outline TOC panel by default. */
   showOutline: boolean;
   /** Enables the bottom status bar (word count, reading time, Source toggle). */

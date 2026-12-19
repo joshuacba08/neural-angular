@@ -5,8 +5,11 @@ import type { NeuralEditorConfig } from './types.js';
 
 export const NEURAL_EDITOR_DEFAULT_CONFIG: NeuralEditorConfig = {
   mode: 'typora',
-  placeholder: 'Type "/" for blocks, "@" to mention, or write Markdown…',
+  theme: 'auto',
+  contentWidth: 'standard',
+  placeholder: 'Type "/ai" for AI, "/" for blocks, "@" to mention, or write Markdown…',
   focusMode: false,
+  typewriterMode: false,
   showOutline: true,
   showStatusBar: true,
   showBlockHandle: true,

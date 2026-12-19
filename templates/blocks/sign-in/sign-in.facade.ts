@@ -24,18 +24,21 @@ export class SignInFacade {
     password: ['', Validators.required],
     remember: false,
   });
-  readonly state = signal<
+  private readonly screenState = signal<
     'credentials' | 'recovery' | 'authenticated' | 'sent'
   >('credentials');
-  readonly pending = signal(false);
-  readonly error = signal('');
+  private readonly pendingState = signal(false);
+  private readonly errorState = signal('');
+  readonly state = this.screenState.asReadonly();
+  readonly pending = this.pendingState.asReadonly();
+  readonly error = this.errorState.asReadonly();
 
   open(recover: boolean) {
     if (this.pending()) return;
-    this.error.set('');
+    this.errorState.set('');
     this.form.controls.password.reset();
     this.form.markAsUntouched();
-    this.state.set(recover ? 'recovery' : 'credentials');
+    this.screenState.set(recover ? 'recovery' : 'credentials');
   }
 
   async submit() {
@@ -45,26 +48,26 @@ export class SignInFacade {
     this.form.markAllAsTouched();
     if (this.form.controls.email.invalid || (!recover && this.form.invalid))
       return false;
-    this.pending.set(true);
-    this.error.set('');
+    this.pendingState.set(true);
+    this.errorState.set('');
     const credentials = this.form.getRawValue();
     this.form.disable();
     try {
       if (recover) {
         await this.gateway.requestReset(credentials.email);
-        this.state.set('sent');
+        this.screenState.set('sent');
       } else if ((await this.gateway.signIn(credentials)) === 'authenticated') {
         this.form.reset();
-        this.state.set('authenticated');
+        this.screenState.set('authenticated');
         return true;
       } else {
-        this.error.set('Check your email and password and try again.');
+        this.errorState.set('Check your email and password and try again.');
       }
     } catch {
-      this.error.set('Connection failed. Please try again.');
+      this.errorState.set('Connection failed. Please try again.');
     } finally {
       this.form.enable();
-      this.pending.set(false);
+      this.pendingState.set(false);
     }
     return false;
   }

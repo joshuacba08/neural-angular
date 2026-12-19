@@ -127,6 +127,10 @@ export const NMermaidBlockExtension = Node.create({
       dom.append(bar, preview, editorWrap);
 
       const isLightTheme = () => {
+        const edRoot = dom.closest('.n-ed-root');
+        const edTheme = edRoot?.getAttribute('data-editor-theme');
+        if (edTheme === 'paper' || edTheme === 'sepia') return true;
+        if (edTheme === 'neural' || edTheme === 'nord' || edTheme === 'obsidian') return false;
         const rootEl = doc.documentElement;
         return (
           rootEl.getAttribute('data-site-theme') === 'light' ||
@@ -195,7 +199,7 @@ export const NMermaidBlockExtension = Node.create({
         }
       });
 
-      // Re-render SVG automatically when Dark / Light theme toggles on <html>
+      // Re-render SVG automatically when Dark / Light or editorial theme toggles
       const observer =
         typeof MutationObserver !== 'undefined'
           ? new MutationObserver(() => renderDiagram())
@@ -204,6 +208,13 @@ export const NMermaidBlockExtension = Node.create({
         attributes: true,
         attributeFilter: ['data-site-theme', 'data-n-theme', 'class'],
       });
+      const edRootEl = view.dom.closest('.n-ed-root');
+      if (edRootEl) {
+        observer?.observe(edRootEl, {
+          attributes: true,
+          attributeFilter: ['data-editor-theme'],
+        });
+      }
 
       renderDiagram();
 

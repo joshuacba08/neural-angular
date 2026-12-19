@@ -29,6 +29,33 @@
           "description": "Layout and interaction preset."
         },
         {
+          "name": "theme",
+          "type": "NEditorTheme",
+          "values": [
+            "auto",
+            "neural",
+            "paper",
+            "sepia",
+            "nord",
+            "obsidian"
+          ],
+          "default": "'auto'",
+          "twoWay": true,
+          "description": "Editorial color & typography theme (`'auto'`, `'neural'`, `'paper'`, `'sepia'`, `'nord'`, or `'obsidian'`)."
+        },
+        {
+          "name": "contentWidth",
+          "type": "NEditorWidth",
+          "values": [
+            "narrow",
+            "standard",
+            "wide"
+          ],
+          "default": "'standard'",
+          "twoWay": true,
+          "description": "Editorial reading column width (`'narrow'`, `'standard'`, or `'wide'`)."
+        },
+        {
           "name": "sourceMode",
           "type": "boolean",
           "default": "false",
@@ -41,6 +68,13 @@
           "default": "false",
           "twoWay": true,
           "description": "Dims every block except the active one."
+        },
+        {
+          "name": "typewriterMode",
+          "type": "boolean",
+          "default": "false",
+          "twoWay": true,
+          "description": "Keeps the active line vertically centered while typing (Typora style)."
         },
         {
           "name": "showOutline",
@@ -190,7 +224,7 @@
       "name": "NEditorCommentsPanel",
       "kind": "component",
       "selector": "n-editor-comments-panel",
-      "description": "Collapsible right-hand inline Comments & Threads sidebar (`<n-editor-comments-panel>`). Supports adding comments on selected passages, threaded replies, resolving/reopening, and clicking any thread to jump to the annotated quote.",
+      "description": "Collapsible right-hand inline Comments & Threads sidebar (`<n-editor-comments-panel>`). Supports adding comments on selected passages, threaded replies, resolving/reopening, and clicking any quote to jump directly to the annotated passage.",
       "source": "src/components/editor-comments-panel.component.ts",
       "inputs": [],
       "outputs": []
@@ -201,6 +235,15 @@
       "selector": "n-editor-content",
       "description": "Editable document surface for `<n-editor-root>`. Renders static HTML during SSR, hydrates Tiptap (ProseMirror) in the browser, and swaps instantaneously to a monospace Markdown Source editor in `sourceMode`.",
       "source": "src/components/editor-content.component.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NEditorFindBar",
+      "kind": "component",
+      "selector": "n-editor-find-bar",
+      "description": "Built-in Find & Replace bar (`<n-editor-find-bar>`) with live match counting, Prev/Next navigation, single Replace, and undo-safe Replace All.",
+      "source": "src/components/editor-find-bar.component.ts",
       "inputs": [],
       "outputs": []
     },
@@ -258,6 +301,33 @@
           "description": "Visual & interaction preset (`'notion'`, `'typora'`, or `'classic'`)."
         },
         {
+          "name": "theme",
+          "type": "NEditorTheme",
+          "values": [
+            "auto",
+            "neural",
+            "paper",
+            "sepia",
+            "nord",
+            "obsidian"
+          ],
+          "default": "this.globalConfig.theme",
+          "twoWay": true,
+          "description": "Editorial color & typography theme (`'auto'`, `'neural'`, `'paper'`, `'sepia'`, `'nord'`, `'obsidian'`)."
+        },
+        {
+          "name": "contentWidth",
+          "type": "NEditorWidth",
+          "values": [
+            "narrow",
+            "standard",
+            "wide"
+          ],
+          "default": "this.globalConfig.contentWidth",
+          "twoWay": true,
+          "description": "Prose reading width (`'narrow'`, `'standard'`, `'wide'`)."
+        },
+        {
           "name": "sourceMode",
           "type": "boolean",
           "default": "false",
@@ -270,6 +340,13 @@
           "default": "this.globalConfig.focusMode",
           "twoWay": true,
           "description": "Typora-style Focus Mode: softens inactive blocks around the active paragraph."
+        },
+        {
+          "name": "typewriterMode",
+          "type": "boolean",
+          "default": "this.globalConfig.typewriterMode",
+          "twoWay": true,
+          "description": "Typora-style Typewriter Mode: keeps the active line vertically centered while writing."
         },
         {
           "name": "showOutline",
@@ -449,8 +526,17 @@
       "name": "NEditorStatusBar",
       "kind": "component",
       "selector": "n-editor-status-bar",
-      "description": "Typora-style bottom status bar showing live word count, reading time, Focus Mode toggle, Outline toggle, and instant WYSIWYG ↔ Markdown Source switch.",
+      "description": "Typora-style bottom status bar showing live word count, reading time, Outline toggle, Focus Mode, Typewriter Mode, reading width cycle, Find & Replace, and instant WYSIWYG ↔ Markdown Source switch.",
       "source": "src/components/editor-status-bar.component.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NEditorTableMenu",
+      "kind": "component",
+      "selector": "n-editor-table-menu",
+      "description": "Contextual Table Operations toolbar (`<n-editor-table-menu>`) shown automatically whenever the user's cursor sits inside a GFM table.",
+      "source": "src/components/editor-table-menu.component.ts",
       "inputs": [],
       "outputs": []
     },
@@ -554,6 +640,12 @@
       "definition": "interface NEditorExportHtmlOptions {\n  title?: string;\n  theme?: 'dark' | 'light';\n}"
     },
     {
+      "name": "NEditorFindState",
+      "description": "Reactive state for the built-in Find & Replace bar.",
+      "source": "src/types.ts",
+      "definition": "interface NEditorFindState {\n  open: boolean;\n  query: string;\n  replacement: string;\n  matchCount: number;\n  activeIndex: number;\n}"
+    },
+    {
       "name": "NEditorFlowBlockEdge",
       "source": "src/types.ts",
       "definition": "interface NEditorFlowBlockEdge {\n  from: string;\n  to: string;\n  label?: string;\n}"
@@ -628,10 +720,27 @@
       "definition": "interface NEditorStats {\n  words: number;\n  characters: number;\n  readingTimeMinutes: number;\n  headings: number;\n}"
     },
     {
+      "name": "NEditorTextMatch",
+      "source": "src/extensions/search-replace.ts",
+      "definition": "interface NEditorTextMatch {\n  from: number;\n  to: number;\n}"
+    },
+    {
+      "name": "NEditorTheme",
+      "description": "Built-in editorial color & typography themes (`'auto'` follows host `--n-*` tokens).",
+      "source": "src/types.ts",
+      "definition": "type NEditorTheme = 'auto' | 'neural' | 'paper' | 'sepia' | 'nord' | 'obsidian';"
+    },
+    {
+      "name": "NEditorWidth",
+      "description": "Reading line-length preset for the document canvas.",
+      "source": "src/types.ts",
+      "definition": "type NEditorWidth = 'narrow' | 'standard' | 'wide';"
+    },
+    {
       "name": "NeuralEditorConfig",
       "description": "Global configuration injected via `provideNeuralEditor()`.",
       "source": "src/types.ts",
-      "definition": "interface NeuralEditorConfig {\n  /** Default visual/interaction preset (`'notion'`, `'typora'`, or `'classic'`). */\n  mode: NEditorMode;\n  /** Placeholder shown in empty paragraphs. */\n  placeholder: string;\n  /** Enables Typora-style Focus Mode by default (dims inactive blocks). */\n  focusMode: boolean;\n  /** Enables the collapsible Typora-style Outline TOC panel by default. */\n  showOutline: boolean;\n  /** Enables the bottom status bar (word count, reading time, Source toggle). */\n  showStatusBar: boolean;\n  /** Enables Notion-style left block handles (`+ ⋮⋮`) for drag & quick block actions. */\n  showBlockHandle: boolean;\n  /** Default `@` mention directory (can be overridden per `<n-editor [mentions]=\"...\">`). */\n  mentions: readonly NEditorMentionItem[];\n  /** Optional custom handler for image paste/drop uploads (defaults to local DataURL). */\n  uploadImage?: NEditorImageUploadHandler;\n  /** Optional provider-agnostic AsyncIterable<string> streaming AI backend for `/ai`. */\n  aiProvider?: NEditorAiProvider;\n  /** Optional real-time collaboration adapter (BroadcastChannel, Yjs, or custom WebSocket). */\n  collabAdapter?: NEditorCollabAdapter;\n  /** Additional Tiptap/ProseMirror extensions registered on every editor instance. */\n  extensions: readonly AnyExtension[];\n  /** Custom slash commands appended to (or overriding) the built-in catalog. */\n  slashCommands: readonly NEditorSlashCommand[];\n}"
+      "definition": "interface NeuralEditorConfig {\n  /** Default visual/interaction preset (`'notion'`, `'typora'`, or `'classic'`). */\n  mode: NEditorMode;\n  /** Default editorial theme (`'auto'`, `'neural'`, `'paper'`, `'sepia'`, `'nord'`, or `'obsidian'`). */\n  theme: NEditorTheme;\n  /** Default prose column width (`'narrow'`, `'standard'`, or `'wide'`). */\n  contentWidth: NEditorWidth;\n  /** Placeholder shown in empty paragraphs. */\n  placeholder: string;\n  /** Enables Typora-style Focus Mode by default (dims inactive blocks). */\n  focusMode: boolean;\n  /** Enables Typora-style Typewriter Mode (keeps active line vertically centered). */\n  typewriterMode: boolean;\n  /** Enables the collapsible Typora-style Outline TOC panel by default. */\n  showOutline: boolean;\n  /** Enables the bottom status bar (word count, reading time, Source toggle). */\n  showStatusBar: boolean;\n  /** Enables Notion-style left block handles (`+ ⋮⋮`) for drag & quick block actions. */\n  showBlockHandle: boolean;\n  /** Default `@` mention directory (can be overridden per `<n-editor [mentions]=\"...\">`). */\n  mentions: readonly NEditorMentionItem[];\n  /** Optional custom handler for image paste/drop uploads (defaults to local DataURL). */\n  uploadImage?: NEditorImageUploadHandler;\n  /** Optional provider-agnostic AsyncIterable<string> streaming AI backend for `/ai`. */\n  aiProvider?: NEditorAiProvider;\n  /** Optional real-time collaboration adapter (BroadcastChannel, Yjs, or custom WebSocket). */\n  collabAdapter?: NEditorCollabAdapter;\n  /** Additional Tiptap/ProseMirror extensions registered on every editor instance. */\n  extensions: readonly AnyExtension[];\n  /** Custom slash commands appended to (or overriding) the built-in catalog. */\n  slashCommands: readonly NEditorSlashCommand[];\n}"
     },
     {
       "name": "TopLevelBlockInfo",
@@ -641,10 +750,15 @@
     {
       "name": "YjsCollabBridgeOptions",
       "source": "src/collab/collab-adapters.ts",
-      "definition": "interface YjsCollabBridgeOptions {\n  roomId: string;\n  user: NEditorCollabUser;\n  /** Y.Text or compatible CRDT text instance from `yjs` (`ydoc.getText('markdown')`). */\n  yText: {\n    toString: () => string;\n    delete: (index: number, length: number) => void;\n    insert: (index: number, text: string) => void;\n    observe: (fn: (event: unknown, transaction: { origin?: unknown }) => void) => void;\n    unobserve: (fn: (event: unknown, transaction: { origin?: unknown }) => void) => void;\n  };\n  /** Optional Yjs Awareness instance (`provider.awareness`) for live multiplayer cursors. */\n  awareness?: {\n    setLocalStateField: (field: string, value: unknown) => void;\n    getStates: () => Map<number, { user?: NEditorCollabUser; cursorLabel?: string }>;\n    on: (event: string, fn: () => void) => void;\n    off: (event: string, fn: () => void) => void;\n  };\n}"
+      "definition": "interface YjsCollabBridgeOptions {\n  roomId: string;\n  user: NEditorCollabUser;\n  /** Optional parent Y.Doc `transact(fn, origin)` wrapper so local writes carry origin tags. */\n  transact?: (fn: () => void, origin: unknown) => void;\n  /** Y.Text or compatible CRDT text instance from `yjs` (`ydoc.getText('markdown')`). */\n  yText: {\n    toString: () => string;\n    delete: (index: number, length: number) => void;\n    insert: (index: number, text: string) => void;\n    observe: (fn: (event: unknown, transaction: { origin?: unknown }) => void) => void;\n    unobserve: (fn: (event: unknown, transaction: { origin?: unknown }) => void) => void;\n  };\n  /** Optional Yjs Awareness instance (`provider.awareness`) for live multiplayer cursors. */\n  awareness?: {\n    setLocalStateField: (field: string, value: unknown) => void;\n    getStates: () => Map<number, { user?: NEditorCollabUser; cursorLabel?: string }>;\n    on: (event: string, fn: () => void) => void;\n    off: (event: string, fn: () => void) => void;\n  };\n}"
     }
   ],
   "symbols": [
+    {
+      "name": "CODE_BLOCK_LANGUAGES",
+      "kind": "constant",
+      "source": "src/extensions/code-block.extension.ts"
+    },
     {
       "name": "DEFAULT_EMBEDDED_CHART_SPEC",
       "kind": "constant",
@@ -677,6 +791,12 @@
       "kind": "constant",
       "description": "Live embedded Neural Chart block (`:::chart ... :::`) powered by lazy-loaded ECharts SVG. Lets authors embed live editable charts directly inside Notion/Typora documents.",
       "source": "src/extensions/chart-block.extension.ts"
+    },
+    {
+      "name": "NCodeBlockExtension",
+      "kind": "constant",
+      "description": "Enhanced fenced Code Block (`NCodeBlockExtension`) featuring a sleek header chrome with an interactive language selector and 1-click Copy button.",
+      "source": "src/extensions/code-block.extension.ts"
     },
     {
       "name": "NColumnExtension",
@@ -842,6 +962,13 @@
       "source": "src/extensions/slash-commands.ts"
     },
     {
+      "name": "findEditorMatches",
+      "kind": "function",
+      "type": "(editor: Editor, query: string): NEditorTextMatch[]",
+      "description": "Finds all case-insensitive occurrences of `query` across ProseMirror text nodes.",
+      "source": "src/extensions/search-replace.ts"
+    },
+    {
       "name": "getTopLevelBlockInfo",
       "kind": "function",
       "type": "(editor: Editor, index: number): TopLevelBlockInfo | null",
@@ -868,6 +995,13 @@
       "type": "(doc: JSONContent | null | undefined): string",
       "description": "Serializes a ProseMirror/Tiptap JSON document back to clean Markdown source.",
       "source": "src/markdown/markdown-codec.ts"
+    },
+    {
+      "name": "jumpToCommentMark",
+      "kind": "function",
+      "type": "(editor: Editor, commentId: string): boolean",
+      "description": "Selects and scrolls the first highlighted passage matching `commentId`.",
+      "source": "src/extensions/search-replace.ts"
     },
     {
       "name": "markdownToHtml",
@@ -898,11 +1032,46 @@
       "source": "src/provide-editor.ts"
     },
     {
+      "name": "removeCommentMarkById",
+      "kind": "function",
+      "type": "(editor: Editor, commentId: string): boolean",
+      "description": "Removes all inline `comment` marks matching `commentId` from the document.",
+      "source": "src/extensions/search-replace.ts"
+    },
+    {
+      "name": "replaceAllEditorMatches",
+      "kind": "function",
+      "type": "(editor: Editor, query: string, replacement: string): number",
+      "description": "Replaces all occurrences of `query` in reverse document order inside a single atomic transaction.",
+      "source": "src/extensions/search-replace.ts"
+    },
+    {
+      "name": "replaceEditorMatch",
+      "kind": "function",
+      "type": "(editor: Editor, match: NEditorTextMatch, replacement: string): void",
+      "description": "Replaces a single match range via an undo-safe transaction.",
+      "source": "src/extensions/search-replace.ts"
+    },
+    {
       "name": "resolveTopLevelBlockAtY",
       "kind": "function",
       "type": "(editor: Editor, clientY: number): (TopLevelBlockInfo & { rect: DOMRect; }) | null",
       "description": "Resolves which top-level ProseMirror block sits under a vertical viewport coordinate (`clientY`), returning its bounding rect and index for positioning the Notion `+ ⋮⋮` block handle.",
       "source": "src/extensions/block-operations.ts"
+    },
+    {
+      "name": "sanitizeEditorUrl",
+      "kind": "function",
+      "type": "(raw: string, allowImageData?: boolean): string",
+      "description": "Blocks unsafe URI schemes (e.g. `javascript:`, `vbscript:`, `data:text/html`).",
+      "source": "src/markdown/markdown-codec.ts"
+    },
+    {
+      "name": "selectEditorMatch",
+      "kind": "function",
+      "type": "(editor: Editor, match: NEditorTextMatch): void",
+      "description": "Selects and scrolls a matched range into view.",
+      "source": "src/extensions/search-replace.ts"
     }
   ]
 }

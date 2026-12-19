@@ -10,6 +10,8 @@ export * from './components/editor-content.component.js';
 export * from './components/editor-toolbar.component.js';
 export * from './components/editor-presence-bar.component.js';
 export * from './components/editor-comments-panel.component.js';
+export * from './components/editor-find-bar.component.js';
+export * from './components/editor-table-menu.component.js';
 export * from './components/editor-block-handle.component.js';
 export * from './components/editor-bubble-menu.component.js';
 export * from './components/editor-slash-menu.component.js';

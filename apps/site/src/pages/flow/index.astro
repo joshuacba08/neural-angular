@@ -557,6 +557,11 @@ import '../../styles/flow-hub.css';
           render();
         });
 
+        // Otherwise the browser uses the tap after a quick drag to stop a scroll.
+        el.addEventListener('touchmove', (ev) => {
+          if (pointerId !== null && ev.cancelable) ev.preventDefault();
+        }, { passive: false });
+
         const end = (ev) => {
           if (pointerId !== ev.pointerId) return;
           pointerId = null;

@@ -5,7 +5,7 @@ import { NEditorRoot } from './editor-root.component.js';
 /**
  * Collapsible right-hand inline Comments & Threads sidebar (`<n-editor-comments-panel>`).
  * Supports adding comments on selected passages, threaded replies, resolving/reopening,
- * and clicking any thread to jump to the annotated quote.
+ * and clicking any quote to jump directly to the annotated passage.
  */
 @Component({
   selector: 'n-editor-comments-panel',
@@ -67,13 +67,42 @@ import { NEditorRoot } from './editor-root.component.js';
                 </button>
               </div>
             </div>
-            <div class="n-ed-comment-quote">“{{ thread.quote }}”</div>
+
+            <button
+              type="button"
+              class="n-ed-comment-quote n-ed-comment-quote-btn"
+              title="Jump to annotated text"
+              (click)="root.jumpToComment(thread.id)"
+            >
+              “{{ thread.quote }}”
+            </button>
             <p class="n-ed-comment-body">{{ thread.text }}</p>
 
             @for (reply of thread.replies; track reply.id) {
               <div class="n-ed-comment-reply">
                 <strong>{{ reply.author }}:</strong> {{ reply.text }}
               </div>
+            }
+
+            @if (replyingTo() === thread.id) {
+              <form class="n-ed-comment-reply-form" (submit)="submitReply($event, thread.id)">
+                <input
+                  type="text"
+                  class="n-ed-find-input"
+                  placeholder="Write a reply…"
+                  [value]="replyText()"
+                  (input)="onReplyInput($event)"
+                />
+                <button type="submit" class="n-ed-rich-btn">Send</button>
+              </form>
+            } @else {
+              <button
+                type="button"
+                class="n-ed-comment-reply-trigger"
+                (click)="openReply(thread.id)"
+              >
+                Reply…
+              </button>
             }
           </article>
         }
@@ -84,6 +113,8 @@ import { NEditorRoot } from './editor-root.component.js';
 export class NEditorCommentsPanel {
   protected readonly root = inject(NEditorRoot);
   protected readonly draftText = signal('');
+  protected readonly replyingTo = signal<string | null>(null);
+  protected readonly replyText = signal('');
 
   protected onDraftInput(event: Event): void {
     this.draftText.set((event.target as HTMLTextAreaElement | null)?.value ?? '');
@@ -95,5 +126,23 @@ export class NEditorCommentsPanel {
     if (!text) return;
     this.root.submitComment(text);
     this.draftText.set('');
+  }
+
+  protected openReply(threadId: string): void {
+    this.replyingTo.set(threadId);
+    this.replyText.set('');
+  }
+
+  protected onReplyInput(event: Event): void {
+    this.replyText.set((event.target as HTMLInputElement | null)?.value ?? '');
+  }
+
+  protected submitReply(event: Event, threadId: string): void {
+    event.preventDefault();
+    const text = this.replyText().trim();
+    if (!text) return;
+    this.root.replyToComment(threadId, text);
+    this.replyText.set('');
+    this.replyingTo.set(null);
   }
 }

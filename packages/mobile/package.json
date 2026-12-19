@@ -48,7 +48,7 @@
     "@capacitor/core": "^9.0.0",
     "@capacitor/haptics": "^9.0.0",
     "@capacitor/keyboard": "^9.0.0",
-    "@neuralangular/angular-ui": ">=0.2.0"
+    "@neuralangular/angular-ui": ">=0.3.0"
   },
   "devDependencies": {
     "@capacitor/app": "^9.0.0",

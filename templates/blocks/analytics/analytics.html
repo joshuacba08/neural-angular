@@ -9,7 +9,7 @@
         <n-button
           size="sm"
           [variant]="report.days() === period ? 'tonal' : 'ghost'"
-          (click)="report.days.set(period)"
+          (click)="report.selectPeriod(period)"
           >{{ period }} days</n-button
         >
       }

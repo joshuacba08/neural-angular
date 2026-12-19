@@ -114,7 +114,7 @@ import {
 } from '@neuralangular/angular-ui';
 ```
 
-Per-component package subpath imports are not part of the published export map in `0.2.0`.
+Per-component package subpath imports are not part of the published export map in `0.3.0`.
 
 ## Basic Example
 

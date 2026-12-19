@@ -39,6 +39,11 @@ Peer dependencies:
 
 The package declares Node `>=22.12.0`.
 
+Use Angular `22.2.1` or later, or `21.2.25` or later on Angular 21. The peer
+ranges also accept older releases, which have published vulnerabilities in
+server rendering: cross-site scripting, request forgery that can disclose
+credentials, and responses reused between requests.
+
 ## Entry Points
 
 ```ts

@@ -12,7 +12,7 @@
     label="Find members"
     placeholder="Name, email or role"
     [value]="selection.query()"
-    (valueChange)="selection.query.set($event)"
+    (valueChange)="selection.search($event)"
   />
   @for (member of selection.visible(); track member.id) {
     <div class="line">

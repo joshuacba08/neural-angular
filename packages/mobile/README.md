@@ -13,7 +13,7 @@ In a browser or on a server it does nothing, so you can develop with `ng serve`.
 ## Requirements
 
 - Angular 22 with the router.
-- `@neuralangular/angular-ui` with `provideNeuralTheme()` and
+- `@neuralangular/angular-ui` 0.3.0 or later, with `provideNeuralTheme()` and
   `provideNeuralOverlay()`.
 - Capacitor 9. It is tested on an Android 16 emulator, not yet on iOS.
 

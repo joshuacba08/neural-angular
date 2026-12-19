@@ -53,7 +53,7 @@ La modularidad es la regla de oro de Neural Angular. Para evitar acoplamientos i
 ## 3. Principios de Diseño del Código
 
 *   **Componentes Autónomos (Standalone):** Todos los elementos visuales de `@neuralangular/angular-ui` se declaran como standalone. No se utilizan `NgModule` locales para agrupar componentes, facilitando la carga diferida (lazy loading) a nivel de componente.
-*   **Uso de Signals de Angular:** El estado reactivo de los componentes se gestiona mediante Signals de Angular v22, reduciendo la necesidad de ejecutar ciclos de Change Detection innecesarios y optimizando el renderizado.
+*   **Uso de Signals de Angular:** El estado reactivo de los componentes se gestiona mediante Signals de Angular v22, reduciendo la necesidad de ejecutar ciclos de Change Detection innecesarios y optimizando el renderizado. El patrón de stores y servicios con estado está en [Gestión de Estado](state.md).
 *   **Seguridad SSR (SSR-Safety):** Ningún componente realiza lecturas directas del DOM global (`window`, `document`, `localStorage`) sin verificar previamente la plataforma mediante `isPlatformBrowser` o utilizando los ciclos seguros de renderizado cliente como `afterNextRender`.
 *   **Inyección de Dependencias Limpia:** Se fomenta el uso de la función `inject()` para resolver dependencias a nivel de constructor o de inicialización de propiedades, resultando en un código más legible y tipado.
 

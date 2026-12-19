@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 
+import { keepTouch } from '../drag/keep-touch.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 
 /** Two resizable panels. Mark them with `panelFirst` and `panelSecond`. */
@@ -42,6 +43,7 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
         (keydown)="onKeydown($event)"
         (pointerdown)="onPointerDown($event)"
         (pointermove)="onPointerMove($event)"
+        (touchmove)="onTouchMove($event)"
         (pointerup)="stopDragging()"
         (pointercancel)="stopDragging()"
         (lostpointercapture)="stopDragging()"
@@ -197,6 +199,10 @@ export class NSplitView implements OnInit {
   protected onPointerMove(event: PointerEvent): void {
     if (event.pointerId !== this.activePointer) return;
     this.updateSplit(event.clientX, event.clientY);
+  }
+
+  protected onTouchMove(event: TouchEvent): void {
+    if (this.dragging()) keepTouch(event);
   }
 
   protected stopDragging(): void {

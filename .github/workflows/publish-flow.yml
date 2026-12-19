@@ -1,0 +1,99 @@
+name: Publish @neuralangular/angular-flow
+
+on:
+  push:
+    tags:
+      - 'flow-v*.*.*'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (does not publish, just builds and checks)'
+        required: false
+        default: 'true'
+        type: choice
+        options: ['false', 'true']
+
+permissions:
+  contents: read
+  id-token: write # Required for npm Trusted Publishing
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.6.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install npm with Trusted Publishing support
+        run: npm install --global npm@11.21.3 --registry=https://registry.npmjs.org/
+
+      - name: Get pnpm store path
+        shell: bash
+        run: echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
+
+      - name: Cache pnpm store
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify tag matches package version
+        if: ${{ github.ref_type == 'tag' }}
+        run: |
+          VERSION=$(node -p "require('./packages/flow/package.json').version")
+          test "$GITHUB_REF_NAME" = "flow-v$VERSION"
+
+      - name: Install Chromium for external consumer check
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Verify Flow package and npm consumer
+        run: |
+          pnpm nx run @neural/angular-flow:typecheck
+          pnpm nx run @neural/angular-flow:lint
+          pnpm nx run @neural/angular-flow:test
+          pnpm nx run @neural/angular-flow:external-check
+
+      - name: Build @neuralangular/angular-flow
+        run: pnpm nx run @neural/angular-flow:build
+
+      - name: Pack Flow
+        run: |
+          mkdir -p release-artifacts
+          pnpm --dir packages/flow pack --pack-destination ../../release-artifacts
+          tar -tzf release-artifacts/neuralangular-angular-flow-*.tgz
+
+      - name: Upload Flow tarball
+        uses: actions/upload-artifact@v4
+        with:
+          name: neural-angular-flow-tarball
+          path: release-artifacts/neuralangular-angular-flow-*.tgz
+
+      - name: Publish to npm
+        if: ${{ github.event.inputs.dry_run != 'true' }}
+        run: npm publish --access public --registry=https://registry.npmjs.org/
+        working-directory: packages/flow
+
+      - name: Print publish summary
+        if: ${{ github.event.inputs.dry_run != 'true' }}
+        run: |
+          VERSION=$(node -p "require('./packages/flow/package.json').version")
+          echo "### Published @neuralangular/angular-flow@$VERSION" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "https://www.npmjs.com/package/@neuralangular/angular-flow" >> $GITHUB_STEP_SUMMARY

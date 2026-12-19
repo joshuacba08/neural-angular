@@ -9,6 +9,7 @@ import StarterKit from '@tiptap/starter-kit';
 
 import { NCalloutExtension } from './callout.extension.js';
 import { NChartBlockExtension } from './chart-block.extension.js';
+import { NCodeBlockExtension } from './code-block.extension.js';
 import { NColumnExtension, NColumnsExtension } from './columns.extension.js';
 import { NCommentMarkExtension } from './comment.extension.js';
 import { NFlowBlockExtension } from './flow-block.extension.js';
@@ -32,6 +33,7 @@ export function createNeuralEditorExtensions(
 ): AnyExtension[] {
   return [
     StarterKit.configure({
+      codeBlock: false,
       heading: { levels: [1, 2, 3, 4] },
       link: {
         openOnClick: false,
@@ -75,6 +77,7 @@ export function createNeuralEditorExtensions(
       },
     }),
     NCalloutExtension,
+    NCodeBlockExtension,
     NToggleExtension,
     NColumnExtension,
     NColumnsExtension,
@@ -91,6 +94,7 @@ export function createNeuralEditorExtensions(
 export * from './block-operations.js';
 export * from './callout.extension.js';
 export * from './chart-block.extension.js';
+export * from './code-block.extension.js';
 export * from './columns.extension.js';
 export * from './comment.extension.js';
 export * from './flow-block.extension.js';
@@ -98,5 +102,6 @@ export * from './image-upload.js';
 export * from './math.extension.js';
 export * from './mention.extension.js';
 export * from './mermaid.extension.js';
+export * from './search-replace.js';
 export * from './slash-commands.js';
 export * from './toggle.extension.js';
