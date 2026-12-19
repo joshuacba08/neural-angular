@@ -420,7 +420,6 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
       }
 
       .nn-msel-item {
-        line-height: normal;
         flex: none;
         padding: 9px 14px;
         border: 0;
