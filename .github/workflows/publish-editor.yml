@@ -75,7 +75,7 @@ jobs:
           tar -tzf release-artifacts/neuralangular-angular-editor-*.tgz
 
       - name: Upload Editor tarball
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: neural-angular-editor-tarball
           path: release-artifacts/neuralangular-angular-editor-*.tgz

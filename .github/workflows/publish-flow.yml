@@ -80,7 +80,7 @@ jobs:
           tar -tzf release-artifacts/neuralangular-angular-flow-*.tgz
 
       - name: Upload Flow tarball
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: neural-angular-flow-tarball
           path: release-artifacts/neuralangular-angular-flow-*.tgz

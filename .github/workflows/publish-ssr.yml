@@ -106,7 +106,7 @@ jobs:
           tar -tzf release-artifacts/neuralangular-angular-ssr-*.tgz
 
       - name: Upload SSR tarball
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: neural-angular-ssr-tarball
           path: release-artifacts/neuralangular-angular-ssr-*.tgz
