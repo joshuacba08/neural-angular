@@ -61,12 +61,12 @@
   },
   "devDependencies": {
     "@angular/core": "^22.0.1",
-    "@angular/ssr": "^22.0.1",
+    "@angular/ssr": "^22.3.2",
     "@neuralangular/angular-ssr": "workspace:*"
   },
   "peerDependencies": {
     "@angular/core": "^22.0.1",
-    "@angular/ssr": "^22.0.1",
+    "@angular/ssr": "^22.3.2",
     "@neuralangular/angular-ssr": "^0.3.0"
   },
   "sideEffects": false
