@@ -19,11 +19,12 @@ import { NBreadcrumb, type NBreadcrumbItem } from '@neuralangular/angular-ui';
 
 ## API
 
-| Input            | Type                            | Default     |
-| ---------------- | ------------------------------- | ----------- |
-| `items`          | `NBreadcrumbItem[]`             | Required    |
-| `separator`      | `'chevron' \| 'slash' \| 'dot'` | `'chevron'` |
-| `activeGradient` | `boolean`                       | `false`     |
+| Input            | Type                            | Default        |
+| ---------------- | ------------------------------- | -------------- |
+| `items`          | `NBreadcrumbItem[]`             | Required       |
+| `separator`      | `'chevron' \| 'slash' \| 'dot'` | `'chevron'`    |
+| `activeGradient` | `boolean`                       | `false`        |
+| `ariaLabel`      | `string`                        | `'Breadcrumb'` |
 
 | Output      | Type                                                     |
 | ----------- | -------------------------------------------------------- |
@@ -32,6 +33,8 @@ import { NBreadcrumb, type NBreadcrumbItem } from '@neuralangular/angular-ui';
 ```ts
 interface NBreadcrumbItem {
   label?: string;
+  /** Name of an item that only shows an icon. */
+  ariaLabel?: string;
   icon?: string;
   url?: string;
   disabled?: boolean;

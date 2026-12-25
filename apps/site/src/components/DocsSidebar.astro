@@ -6,38 +6,93 @@ interface Props {
 }
 
 const { activePath } = Astro.props;
+const norm = (p: string) => p.replace(/\/$/, '') || '/';
+const current = norm(activePath);
 
 function isExactRoute(href: string): boolean {
-  if (href.includes('#')) return false;
-  return activePath === href || activePath === `${href}/`;
+  if (href.startsWith('http') || href.includes('#')) return false;
+  return current === norm(href);
 }
 ---
 
-<aside class="ngd-sidebar" id="ngd-sidebar" aria-label="Documentation navigation">
-  <div class="ngd-sidebar-inner">
+<aside class="ngd-sidebar fnd-sidebar ngd-docs-sidebar" id="ngd-sidebar" aria-label="Documentation navigation">
+  <div class="ngd-docs-head">
+    <div class="fnd-sidebar-kicker">
+      <span>Documentation</span>
+      <span class="ngd-badge tone-updated">Angular 22</span>
+    </div>
+    <p class="fnd-sidebar-sub">SSR core, security verification, adapters &amp; guides</p>
+
+    <label class="ngd-docs-filter-wrap">
+      <svg
+        class="ngd-docs-filter-icon"
+        width="13"
+        height="13"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="11" cy="11" r="8" />
+        <path d="m21 21-4.3-4.3" />
+      </svg>
+      <input
+        type="search"
+        id="ngd-docs-filter"
+        class="ngd-docs-filter"
+        placeholder="Filter guides..."
+        aria-label="Filter documentation sidebar"
+        autocomplete="off"
+      />
+    </label>
+  </div>
+
+  <div class="ngd-sidebar-inner fnd-sidebar-inner ngd-docs-scroll" id="ngd-docs-scroll">
     {docsSidebarGroups.map((group) => (
-      <div class="ngd-group">
-        <div class="ngd-group-title">{group.title}</div>
-        <ul class="ngd-group-list">
+      <div class="fnd-sidebar-group" data-docs-group={group.title}>
+        <div class="fnd-sidebar-group-title">{group.title}</div>
+        <ul class="fnd-sidebar-list">
           {group.items.map((item) => {
             const active = isExactRoute(item.href);
             return (
-              <li>
+              <li data-docs-item={`${item.label} ${group.title}`.toLowerCase()}>
                 <a
-                  class={`ngd-tree-link ${active ? 'is-active' : ''}`}
+                  class={`ngd-tree-link fnd-sidebar-link ${active ? 'is-active' : ''} ${item.hub ? 'is-hub-link' : ''}`}
                   href={item.href}
                   target={item.external ? '_blank' : undefined}
                   rel={item.external ? 'noreferrer' : undefined}
                   aria-current={active ? 'page' : undefined}
                 >
+                  {item.icon && (
+                    <span class="fnd-sidebar-icon">
+                      <i data-lucide={item.icon} style="width:14px;height:14px;"></i>
+                    </span>
+                  )}
                   <span class="ngd-tree-label">{item.label}</span>
                   {item.badge && (
-                    <span class={`ngd-badge tone-${item.badgeTone ?? 'updated'}`}>
+                    <span
+                      class={`ngd-badge tone-${item.badgeTone ?? 'updated'}`}
+                      style="margin-left:auto;"
+                    >
                       {item.badge}
                     </span>
                   )}
+                  {item.hub && !item.badge && (
+                    <i
+                      data-lucide="arrow-right"
+                      class="ngd-hub-arrow"
+                      style="width: 13px; height: 13px; margin-left: auto;"
+                    ></i>
+                  )}
                   {item.external && (
-                    <i data-lucide="arrow-up-right" style="width: 13px; height: 13px; opacity: 0.55; margin-left: auto;"></i>
+                    <i
+                      data-lucide="arrow-up-right"
+                      class="ngd-hub-arrow"
+                      style="width: 13px; height: 13px; margin-left: auto;"
+                    ></i>
                   )}
                 </a>
               </li>
@@ -46,5 +101,83 @@ function isExactRoute(href: string): boolean {
         </ul>
       </div>
     ))}
+    <p class="ngd-docs-empty" id="ngd-docs-empty" hidden>
+      No matching guides. Press Ctrl+K for full search.
+    </p>
   </div>
 </aside>
+
+<script is:inline>
+  (() => {
+    const STORAGE_KEY = 'neural-docs-sidebar-scroll';
+    const scrollEl = document.getElementById('ngd-docs-scroll');
+    const input = document.getElementById('ngd-docs-filter');
+    const emptyEl = document.getElementById('ngd-docs-empty');
+    if (!scrollEl) return;
+
+    try {
+      const saved = sessionStorage.getItem(STORAGE_KEY);
+      if (saved !== null) {
+        const top = Number(saved);
+        if (Number.isFinite(top) && top >= 0) scrollEl.scrollTop = top;
+      } else {
+        const activeLink = scrollEl.querySelector('.ngd-tree-link.is-active');
+        if (activeLink) activeLink.scrollIntoView({ block: 'center', behavior: 'instant' });
+      }
+    } catch {}
+
+    const saveScroll = () => {
+      try {
+        sessionStorage.setItem(STORAGE_KEY, String(Math.round(scrollEl.scrollTop)));
+      } catch {}
+    };
+
+    let rafId = 0;
+    scrollEl.addEventListener(
+      'scroll',
+      () => {
+        if (rafId) return;
+        rafId = requestAnimationFrame(() => {
+          rafId = 0;
+          saveScroll();
+        });
+      },
+      { passive: true },
+    );
+
+    scrollEl.addEventListener('click', (e) => {
+      if (e.target && e.target.closest('a')) saveScroll();
+    });
+    window.addEventListener('pagehide', saveScroll);
+
+    if (!input) return;
+
+    const applyFilter = () => {
+      const q = (input.value || '').trim().toLowerCase();
+      let totalVisible = 0;
+      scrollEl.querySelectorAll('[data-docs-group]').forEach((grp) => {
+        let visibleInGroup = 0;
+        grp.querySelectorAll('[data-docs-item]').forEach((li) => {
+          const hay = li.getAttribute('data-docs-item') || '';
+          const match = !q || hay.includes(q);
+          li.hidden = !match;
+          if (match) {
+            visibleInGroup += 1;
+            totalVisible += 1;
+          }
+        });
+        grp.hidden = visibleInGroup === 0;
+      });
+      if (emptyEl) emptyEl.hidden = totalVisible > 0;
+      if (q) scrollEl.scrollTop = 0;
+    };
+
+    input.addEventListener('input', applyFilter);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && input.value) {
+        input.value = '';
+        applyFilter();
+      }
+    });
+  })();
+</script>

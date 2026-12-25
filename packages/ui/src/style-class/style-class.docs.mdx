@@ -55,8 +55,9 @@ Without `toggleClass`, the element appears and disappears with an animation. Wit
 ### Behavior and accessibility
 
 - Choose the element with `@self`, `@next`, `@prev`, `@parent`, `@grandparent` or a CSS selector.
-- The directive does not set `aria-expanded`. Use your own state when the button shows or hides content, so screen readers know the result.
-- `hideOnEscape` hides the element when Escape is pressed while the host has focus.
+- When it shows and hides an element, the host has `aria-expanded`.
+- `hideOnEscape` hides the element when Escape is pressed in the host or inside the element, and focus returns to the host.
+- `hideOnOutsideClick` hides the element with a press anywhere else.
 
 </section>
 

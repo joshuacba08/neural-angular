@@ -31,9 +31,11 @@ import {
   normalizePanelClass,
 } from '../overlay/overlay-utils.js';
 import type { NOverlayPosition } from '../overlay/overlay.types.js';
+import { focusPanelOnOpen, startFocusIn } from '../overlay/panel-focus.js';
 import { NConfirmationService } from '../confirm-dialog/confirmation.service.js';
 import type {
   NConfirmation,
+  NConfirmationFocus,
   NConfirmationRejectReason,
   NConfirmationSeverity,
 } from '../confirm-dialog/confirmation.types.js';
@@ -48,17 +50,24 @@ let nextConfirmPopupId = 0;
   template: `
     <ng-template #portalTemplate>
       <section
+        #surface
         class="n-confirm-popup"
         [class.n-confirm-popup--info]="resolvedSeverity() === 'info'"
         [class.n-confirm-popup--warning]="resolvedSeverity() === 'warning'"
         [class.n-confirm-popup--danger]="resolvedSeverity() === 'danger'"
         [class.n-confirm-popup--success]="resolvedSeverity() === 'success'"
         role="alertdialog"
-        [attr.aria-describedby]="messageId"
+        tabindex="-1"
+        [attr.aria-labelledby]="resolvedHeader() ? titleId : messageId"
+        [attr.aria-describedby]="resolvedHeader() ? messageId : null"
         cdkTrapFocus
         [cdkTrapFocusAutoCapture]="true"
       >
-        <div class="n-confirm-popup__content">
+        <div
+          class="n-confirm-popup__content"
+          [attr.cdkFocusInitial]="resolvedFocus() === 'none' ? '' : null"
+          [attr.tabindex]="resolvedFocus() === 'none' ? -1 : null"
+        >
           @if (resolvedIcon()) {
             <span class="n-confirm-popup__icon" aria-hidden="true">
               <n-icon [name]="resolvedIcon()" size="sm" />
@@ -66,7 +75,7 @@ let nextConfirmPopupId = 0;
           }
           <div class="n-confirm-popup__copy">
             @if (resolvedHeader()) {
-              <strong class="n-confirm-popup__header">{{ resolvedHeader() }}</strong>
+              <strong [id]="titleId" class="n-confirm-popup__header">{{ resolvedHeader() }}</strong>
             }
             <p [id]="messageId" class="n-confirm-popup__message">
               {{ resolvedMessage() }}
@@ -74,26 +83,30 @@ let nextConfirmPopupId = 0;
           </div>
         </div>
 
-        <div class="n-confirm-popup__actions">
-          @if (resolvedRejectVisible()) {
-            <n-button
-              [variant]="resolvedRejectVariant()"
-              size="sm"
-              (click)="reject('reject')"
-            >
-              {{ resolvedRejectLabel() }}
-            </n-button>
-          }
-          @if (resolvedAcceptVisible()) {
-            <n-button
-              [variant]="resolvedAcceptVariant()"
-              size="sm"
-              (click)="accept()"
-            >
-              {{ resolvedAcceptLabel() }}
-            </n-button>
-          }
-        </div>
+        @if (resolvedRejectVisible() || resolvedAcceptVisible()) {
+          <div class="n-confirm-popup__actions">
+            @if (resolvedRejectVisible()) {
+              <n-button
+                #rejectButton
+                [variant]="resolvedRejectVariant()"
+                size="sm"
+                (click)="reject('reject')"
+              >
+                {{ resolvedRejectLabel() }}
+              </n-button>
+            }
+            @if (resolvedAcceptVisible()) {
+              <n-button
+                #acceptButton
+                [variant]="resolvedAcceptVariant()"
+                size="sm"
+                (click)="accept()"
+              >
+                {{ resolvedAcceptLabel() }}
+              </n-button>
+            }
+          </div>
+        }
       </section>
     </ng-template>
   `,
@@ -106,14 +119,23 @@ let nextConfirmPopupId = 0;
       .n-confirm-popup {
         display: grid;
         gap: var(--n-space-3);
+        box-sizing: border-box;
         min-width: 240px;
         max-width: min(340px, calc(100vw - 24px));
+        max-height: calc(100dvh - 24px);
+        overflow: auto;
+        overflow-wrap: anywhere;
         padding: var(--n-space-4);
         border: 1px solid var(--n-overlay-panel-border);
         border-radius: var(--n-radius-xl);
         background: var(--n-overlay-panel-bg);
         color: var(--n-text-1);
         box-shadow: var(--n-overlay-panel-shadow);
+      }
+
+      .n-confirm-popup:focus,
+      .n-confirm-popup__content:focus {
+        outline: none;
       }
 
       .n-confirm-popup__content {
@@ -171,6 +193,7 @@ let nextConfirmPopupId = 0;
 
       .n-confirm-popup__actions {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: flex-end;
         gap: var(--n-space-2);
@@ -198,6 +221,11 @@ export class NConfirmPopup implements OnDestroy {
   readonly acceptButtonVariant = input<NButtonVariant | undefined>(undefined);
   /** Style of the reject button. */
   readonly rejectButtonVariant = input<NButtonVariant>('secondary');
+  /**
+   * Button that has the focus when the popup opens. With `none` the focus goes
+   * to the text.
+   */
+  readonly defaultFocus = input<NConfirmationFocus>('reject');
   /** Closes popup when clicking outside. */
   readonly dismissable = input(true, { transform: booleanAttribute });
   /** Lets the Escape key reject the request. */
@@ -215,14 +243,24 @@ export class NConfirmPopup implements OnDestroy {
   readonly hide = output<void>();
 
   private readonly portalTemplate = viewChild<TemplateRef<unknown>>('portalTemplate');
+  private readonly trapFocus = viewChild(CdkTrapFocus);
+  private readonly surface = viewChild<ElementRef<HTMLElement>>('surface');
+  private readonly rejectButton = viewChild('rejectButton', {
+    read: ElementRef<HTMLElement>,
+  });
+  private readonly acceptButton = viewChild('acceptButton', {
+    read: ElementRef<HTMLElement>,
+  });
   private readonly overlay = inject(Overlay);
   private readonly viewContainerRef = inject(ViewContainerRef);
   private readonly confirmationService = inject(NConfirmationService);
   private readonly platformId = inject(PLATFORM_ID);
 
-  readonly messageId = `n-confirm-popup-message-${++nextConfirmPopupId}`;
+  readonly titleId = `n-confirm-popup-title-${++nextConfirmPopupId}`;
+  readonly messageId = `n-confirm-popup-message-${nextConfirmPopupId}`;
   readonly isOpen = signal(false);
 
+  /** Stays after an answer, so that the text does not change while closing. */
   private readonly activeConfirmation = signal<NConfirmation | null>(null);
   private overlayRef: OverlayRef | undefined;
   private exitingOverlayRef: OverlayRef | undefined;
@@ -281,7 +319,25 @@ export class NConfirmPopup implements OnDestroy {
     () => this.activeConfirmation()?.rejectButtonVariant ?? this.rejectButtonVariant(),
   );
 
+  readonly resolvedFocus = computed<NConfirmationFocus>(
+    () => this.activeConfirmation()?.defaultFocus ?? this.defaultFocus(),
+  );
+
   constructor() {
+    startFocusIn(
+      computed(() => {
+        switch (this.resolvedFocus()) {
+          case 'accept':
+            return this.acceptButton() ?? this.rejectButton();
+          case 'reject':
+            return this.rejectButton() ?? this.acceptButton();
+          default:
+            return undefined;
+        }
+      }),
+    );
+    focusPanelOnOpen(this.trapFocus, this.surface);
+
     this.serviceSubs.add(
       this.confirmationService.requireConfirmation$.subscribe((confirmation) => {
         if (!confirmation.target) {
@@ -313,6 +369,8 @@ export class NConfirmPopup implements OnDestroy {
   }
 
   accept(): void {
+    if (!this.isOpen()) return;
+
     const confirmation = this.activeConfirmation();
     this.close();
     confirmation?.accept?.();
@@ -320,6 +378,8 @@ export class NConfirmPopup implements OnDestroy {
   }
 
   reject(reason: NConfirmationRejectReason = 'reject'): void {
+    if (!this.isOpen()) return;
+
     const confirmation = this.activeConfirmation();
     this.close();
     confirmation?.reject?.(reason);
@@ -332,7 +392,6 @@ export class NConfirmPopup implements OnDestroy {
     this.overlayRef = undefined;
     this.overlaySubs.unsubscribe();
     this.overlaySubs = new Subscription();
-    this.activeConfirmation.set(null);
     this.isOpen.set(false);
 
     if (activeRef) {
@@ -385,8 +444,9 @@ export class NConfirmPopup implements OnDestroy {
       return;
     }
 
+    // A new request takes the place of the open one.
+    this.reject('dismiss');
     this.flushExitingOverlay();
-    this.close(false);
     this.activeConfirmation.set(confirmation);
 
     const pos = confirmation.popupPosition ?? this.position();

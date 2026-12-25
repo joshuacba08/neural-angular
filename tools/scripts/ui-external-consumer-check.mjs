@@ -43,12 +43,12 @@ try {
 
   const installedUi = join(consumer, 'node_modules/@neuralangular/angular-ui');
   mkdirSync(installedUi, { recursive: true });
-  run(
-    'tar',
-    ['-xf', join(consumer, tarball), '--strip-components=1', '-C', installedUi],
-    consumer,
-    30_000,
+  // Relative path: GNU tar reads "C:" as the name of a remote host.
+  const archive = relative(installedUi, join(consumer, tarball)).replaceAll(
+    '\\',
+    '/',
   );
+  run('tar', ['-xf', archive, '--strip-components=1'], installedUi, 30_000);
   cpSync(fixture, consumer, { recursive: true });
 
   for (const project of ['consumer', 'consumer-tailwind']) {

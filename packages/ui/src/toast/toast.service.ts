@@ -1,7 +1,19 @@
 import { isPlatformBrowser } from '@angular/common';
-import { Injectable, Injector, PLATFORM_ID, inject } from '@angular/core';
-import { Overlay } from '@angular/cdk/overlay';
+import {
+  afterNextRender,
+  Injectable,
+  Injector,
+  PLATFORM_ID,
+  inject,
+} from '@angular/core';
+import {
+  type GlobalPositionStrategy,
+  Overlay,
+  type OverlayRef,
+  ViewportRuler,
+} from '@angular/cdk/overlay';
 import { ComponentPortal } from '@angular/cdk/portal';
+import { Subscription } from 'rxjs';
 
 import { safeAreaGap } from '../overlay/safe-area.js';
 import { NToastComponent } from './toast.component.js';
@@ -14,13 +26,26 @@ import type {
   NToastVariant,
 } from './toast.types.js';
 
+/** Distance to the edge of the screen and between toasts, in pixels. */
+const EDGE = 16;
+const GAP = 12;
+
+interface OpenToast {
+  ref: NToastRef;
+  overlayRef: OverlayRef;
+  strategy: GlobalPositionStrategy;
+  position: NToastPosition;
+}
+
 /** Shows brief notifications over the page. */
 @Injectable({ providedIn: 'root' })
 export class NToastService {
   private readonly overlay = inject(Overlay);
   private readonly injector = inject(Injector);
   private readonly platformId = inject(PLATFORM_ID);
-  private readonly toasts: NToastRef[] = [];
+  private readonly viewport = inject(ViewportRuler);
+  private readonly toasts: OpenToast[] = [];
+  private resizes = Subscription.EMPTY;
 
   show(message: string, config: NToastConfig = {}): NToastRef {
     const variant = config.severity ?? config.variant ?? 'neutral';
@@ -35,10 +60,11 @@ export class NToastService {
       message,
     };
 
+    const strategy = this.toastPosition(data.position);
     const overlayRef = this.overlay.create({
       hasBackdrop: false,
       panelClass: ['n-toast-overlay-panel', `n-toast-pos--${data.position}`],
-      positionStrategy: this.toastPosition(data.position, this.toasts.length),
+      positionStrategy: strategy,
       scrollStrategy: this.overlay.scrollStrategies.noop(),
     });
     const toastRef = new NToastRef(overlayRef);
@@ -56,9 +82,22 @@ export class NToastService {
       ],
     });
 
-    this.toasts.push(toastRef);
-    overlayRef.detachments().subscribe(() => this.removeToast(toastRef));
+    const toast = {
+      ref: toastRef,
+      overlayRef,
+      strategy,
+      position: data.position,
+    };
+    if (this.toasts.length === 0) {
+      this.resizes = this.viewport.change().subscribe(() => this.stackAll());
+    }
+    this.toasts.push(toast);
+    overlayRef.detachments().subscribe(() => this.removeToast(toast));
     overlayRef.attach(new ComponentPortal(NToastComponent, null, portalInjector));
+    // The height is known after the toast is in the page.
+    afterNextRender(() => this.stack(toast.position), {
+      injector: this.injector,
+    });
     toastRef.startAutoDismiss(data.duration);
 
     return toastRef;
@@ -89,11 +128,40 @@ export class NToastService {
   }
 
   dismissAll(): void {
-    [...this.toasts].forEach((toast) => toast.dismiss());
+    [...this.toasts].forEach((toast) => toast.ref.dismiss());
   }
 
-  private toastPosition(position: NToastPosition, index: number) {
-    const offset = 16 + index * 92;
+  /** Places the toasts of a position one after the other, without overlaps. */
+  private stack(position: NToastPosition): void {
+    const toasts = this.toasts.filter((toast) => toast.position === position);
+    const heights = toasts.map(
+      ({ overlayRef }) => overlayRef.overlayElement.offsetHeight,
+    );
+    const total = heights.reduce((sum, height) => sum + height + GAP, -GAP);
+    let start = 0;
+
+    toasts.forEach(({ strategy, overlayRef }, index) => {
+      if (position === 'center') {
+        // The offset is a margin, which moves a centered toast by its half.
+        const shift = 2 * start + heights[index] - total;
+        strategy.centerVertically(`${shift}px`);
+      } else if (position.startsWith('top')) {
+        strategy.top(safeAreaGap('top', EDGE + start));
+      } else {
+        strategy.bottom(safeAreaGap('bottom', EDGE + start));
+      }
+      overlayRef.updatePosition();
+      start += heights[index] + GAP;
+    });
+  }
+
+  private stackAll(): void {
+    new Set(this.toasts.map(({ position }) => position)).forEach((position) =>
+      this.stack(position),
+    );
+  }
+
+  private toastPosition(position: NToastPosition): GlobalPositionStrategy {
     const strategy = this.overlay.position().global();
 
     if (position === 'center') {
@@ -101,20 +169,20 @@ export class NToastService {
     }
 
     if (position.startsWith('top')) {
-      strategy.top(safeAreaGap('top', offset));
+      strategy.top(safeAreaGap('top', EDGE));
     } else {
-      strategy.bottom(safeAreaGap('bottom', offset));
+      strategy.bottom(safeAreaGap('bottom', EDGE));
     }
 
     if (position.endsWith('left')) {
-      return strategy.left(safeAreaGap('left', 16));
+      return strategy.left(safeAreaGap('left', EDGE));
     }
 
     if (position.endsWith('center')) {
       return strategy.centerHorizontally();
     }
 
-    return strategy.right(safeAreaGap('right', 16));
+    return strategy.right(safeAreaGap('right', EDGE));
   }
 
   private defaultIcon(variant: NToastVariant): string {
@@ -133,11 +201,17 @@ export class NToastService {
     return 'info';
   }
 
-  private removeToast(toastRef: NToastRef): void {
-    const index = this.toasts.indexOf(toastRef);
+  private removeToast(toast: OpenToast): void {
+    const index = this.toasts.indexOf(toast);
+    if (index < 0) return;
 
-    if (index >= 0) {
-      this.toasts.splice(index, 1);
+    this.toasts.splice(index, 1);
+    if (this.toasts.length === 0) this.resizes.unsubscribe();
+    for (const { overlayRef, position } of this.toasts) {
+      if (position === toast.position) {
+        overlayRef.addPanelClass('n-toast-moving');
+      }
     }
+    this.stack(toast.position);
   }
 }

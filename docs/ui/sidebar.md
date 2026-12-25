@@ -29,7 +29,7 @@ import {
 | ----------- | ------------------------- | ------------------- | ------------------------------------------ |
 | `variant`   | `'default' \| 'floating'` | `'default'`         | Standard edge rail or inset floating rail. |
 | `size`      | `'sm' \| 'md' \| 'lg'`    | `'md'`              | Sidebar width.                             |
-| `collapsed` | `boolean`                 | `false`             | Applies collapsed width.                   |
+| `collapsed` | `boolean`                 | `false`             | Leaves the icons, with labels as tooltips. |
 | `ariaLabel` | `string`                  | `'Main navigation'` | Accessible nav label.                      |
 
 ### `NSidebarSection`
@@ -49,9 +49,9 @@ import {
 | `disabled` | `boolean`             | `false`     | Disables button items and prevents link navigation. |
 | `href`     | `string \| undefined` | `undefined` | Renders an anchor when provided and not disabled.   |
 
-| Output      | Type   | Description                         |
-| ----------- | ------ | ----------------------------------- |
-| `itemClick` | `void` | Emitted when the item is activated. |
+| Output      | Type         | Description                                                                                         |
+| ----------- | ------------ | --------------------------------------------------------------------------------------------------- |
+| `itemClick` | `MouseEvent` | Emitted when the item is activated. With `href`, call `preventDefault()` to use the Angular router. |
 
 ## Example
 

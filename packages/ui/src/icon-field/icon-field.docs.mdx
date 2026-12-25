@@ -35,6 +35,12 @@ import { NIconField, NInputIcon, NIcon } from '@neuralangular/angular-ui';
 
 <Canvas of={IconFieldStories.Basic} layout="centered" sourceState="shown" />
 
+### Buttons
+
+An icon does not react to the pointer. For an action such as clearing the field, put `nInputIcon` on a `<button>` with an `aria-label`.
+
+<Canvas of={IconFieldStories.SuffixButton} layout="centered" sourceState="shown" />
+
   </section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
@@ -49,7 +55,7 @@ import { NIconField, NInputIcon, NIcon } from '@neuralangular/angular-ui';
 
 ## Theming
 
-Consumes `--n-field-bg`, `--n-field-border`, `--n-field-border-focus`, `--n-focus-ring`, `--n-text-1`, and `--n-text-3`.
+Consumes `--n-field-bg`, `--n-field-border`, `--n-field-border-focus`, `--n-focus-ring`, `--n-color-danger`, `--n-text-1`, and `--n-text-2`.
 
   </section>
 

@@ -34,6 +34,11 @@
   pointer-events: auto;
 }
 
+/* Wider than its panel while levels are closed: the space around it closes it. */
+.cdk-overlay-pane.n-cascade-overlay-panel {
+  pointer-events: none;
+}
+
 .n-overlay-backdrop,
 .n-overlay-transparent-backdrop {
   position: absolute;
@@ -49,6 +54,11 @@
 
 .n-overlay-backdrop.n-overlay-leaving {
   animation: n-backdrop-out 180ms var(--n-ease-standard) both;
+  pointer-events: none;
+}
+
+/* A closing overlay lets the clicks through to the page. */
+.cdk-overlay-container .n-overlay-leaving {
   pointer-events: none;
 }
 
@@ -122,12 +132,17 @@
 }
 
 .n-confirm-popup-overlay-panel .n-confirm-popup,
+.n-popover-overlay-panel .n-menu--popup,
+.n-popover-overlay-panel .n-tiered-menu--popup,
 .n-popover-overlay-panel .n-popover {
   animation: n-pop-in 180ms var(--n-ease-decelerate) both;
   will-change: transform, opacity;
 }
 
 .n-confirm-popup-overlay-panel.n-overlay-leaving .n-confirm-popup,
+.n-popover-overlay-panel.n-overlay-leaving .n-context-menu,
+.n-popover-overlay-panel.n-overlay-leaving .n-menu--popup,
+.n-popover-overlay-panel.n-overlay-leaving .n-tiered-menu--popup,
 .n-popover-overlay-panel.n-overlay-leaving .n-popover {
   animation: n-pop-out 140ms var(--n-ease-standard) both;
   pointer-events: none;
@@ -178,6 +193,11 @@
   .n-confirm-popup-overlay-panel .n-confirm-popup,
   .n-confirm-popup-overlay-panel.n-overlay-leaving .n-confirm-popup,
   .n-popover-overlay-panel .n-popover,
+  .n-popover-overlay-panel .n-menu--popup,
+  .n-popover-overlay-panel .n-tiered-menu--popup,
+  .n-popover-overlay-panel.n-overlay-leaving .n-context-menu,
+  .n-popover-overlay-panel.n-overlay-leaving .n-menu--popup,
+  .n-popover-overlay-panel.n-overlay-leaving .n-tiered-menu--popup,
   .n-popover-overlay-panel.n-overlay-leaving .n-popover,
   .n-tooltip-overlay-panel .n-tooltip {
     animation-duration: 0.01ms !important;
@@ -186,6 +206,17 @@
 
 .n-toast-overlay-panel {
   position: fixed;
+}
+
+/* The other toasts slide to their new place when one leaves. */
+.n-toast-overlay-panel.n-toast-moving {
+  transition: margin 200ms var(--n-ease-standard);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .n-toast-overlay-panel.n-toast-moving {
+    transition: none;
+  }
 }
 
 /* Glass Panel */
@@ -250,16 +281,18 @@
 /* Tooltip */
 .n-tooltip {
   position: relative;
-  max-width: 320px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 16px));
   padding: 5px 10px;
   border: 1px solid var(--n-border-2);
   border-radius: 7px;
   background: var(--n-tooltip-bg);
-  color: var(--n-text-2);
+  color: var(--n-text-1);
   box-shadow: var(--n-elevation-2);
   font-size: 11.5px;
   line-height: 1.45;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .n-tooltip__arrow {
@@ -272,7 +305,7 @@
 
 .n-tooltip--top .n-tooltip__arrow {
   top: 100%;
-  left: 50%;
+  left: var(--n-tooltip-arrow, 50%);
   transform: translateX(-50%);
   border-width: 5px 5px 0;
   border-color: var(--n-tooltip-bg) transparent transparent;
@@ -280,7 +313,7 @@
 
 .n-tooltip--bottom .n-tooltip__arrow {
   bottom: 100%;
-  left: 50%;
+  left: var(--n-tooltip-arrow, 50%);
   transform: translateX(-50%);
   border-width: 0 5px 5px;
   border-color: transparent transparent var(--n-tooltip-bg);
@@ -288,7 +321,7 @@
 
 .n-tooltip--left .n-tooltip__arrow {
   left: 100%;
-  top: 50%;
+  top: var(--n-tooltip-arrow, 50%);
   transform: translateY(-50%);
   border-width: 5px 0 5px 5px;
   border-color: transparent transparent transparent var(--n-tooltip-bg);
@@ -296,7 +329,7 @@
 
 .n-tooltip--right .n-tooltip__arrow {
   right: 100%;
-  top: 50%;
+  top: var(--n-tooltip-arrow, 50%);
   transform: translateY(-50%);
   border-width: 5px 5px 5px 0;
   border-color: transparent var(--n-tooltip-bg) transparent transparent;

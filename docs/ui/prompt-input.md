@@ -36,12 +36,16 @@ import { NPromptInput } from '@neuralangular/angular-ui';
 | `clearable`   | `boolean`                              | `true`            |
 | `showCounter` | `boolean`                              | `false`           |
 | `maxLength`   | `number \| undefined`                  | `undefined`       |
+| `submitOnEnter` | `boolean`                            | `false`           |
+| `clearOnSubmit` | `boolean`                            | `false`           |
+| `stoppable`   | `boolean`                              | `false`           |
 
 | Output        | Type     |
 | ------------- | -------- |
 | `valueChange` | `string` |
 | `submitted`   | `string` |
 | `cleared`     | `void`   |
+| `stopped`     | `void`   |
 
 ## Example
 

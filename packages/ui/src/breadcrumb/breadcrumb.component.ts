@@ -15,7 +15,7 @@ import type { NBreadcrumbItem } from './breadcrumb.types.js';
   standalone: true,
   imports: [NIcon],
   template: `
-    <nav [attr.aria-label]="t.breadcrumb">
+    <nav [attr.aria-label]="ariaLabel()">
       <ol class="n-breadcrumb">
         @for (item of items(); track $index; let isLast = $last) {
           <li class="n-breadcrumb__item">
@@ -89,6 +89,10 @@ import type { NBreadcrumbItem } from './breadcrumb.types.js';
                 }
                 @if (item.label) {
                   <span>{{ item.label }}</span>
+                } @else {
+                  <span class="n-breadcrumb__name">{{
+                    accessibleName(item)
+                  }}</span>
                 }
               </span>
             }
@@ -152,6 +156,7 @@ import type { NBreadcrumbItem } from './breadcrumb.types.js';
       }
 
       .n-breadcrumb__current {
+        position: relative;
         font-size: var(--n-font-size-13, 13px);
         color: var(--n-text-1, #ffffff);
         font-weight: 500;
@@ -167,6 +172,16 @@ import type { NBreadcrumbItem } from './breadcrumb.types.js';
         background-clip: text;
         -webkit-text-fill-color: transparent;
         color: transparent;
+      }
+
+      /* Names a current page that only shows an icon. */
+      .n-breadcrumb__name {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
       }
 
       .n-breadcrumb__separator {
@@ -195,6 +210,8 @@ export class NBreadcrumb {
   readonly separator = input<'chevron' | 'slash' | 'dot'>('chevron');
   /** Applies a gradient to the text of the last item. */
   readonly activeGradient = input(false, { transform: booleanAttribute });
+  /** Accessible name of the navigation. */
+  readonly ariaLabel = input(this.t.breadcrumb);
   /** Emitted when an ancestor segment is clicked. */
   readonly itemClick = output<{ item: NBreadcrumbItem; index: number; event: Event }>();
 

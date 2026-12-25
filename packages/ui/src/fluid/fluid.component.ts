@@ -30,9 +30,14 @@ import { booleanAttribute, Component, input } from '@angular/core';
       .n-fluid--active ::ng-deep n-datepicker,
       .n-fluid--active ::ng-deep n-autocomplete,
       .n-fluid--active ::ng-deep n-multi-select,
-      .n-fluid--active ::ng-deep n-button,
-      .n-fluid--active ::ng-deep n-button > button {
+      .n-fluid--active ::ng-deep n-login-button,
+      .n-fluid--active ::ng-deep n-button {
         display: block;
+        width: 100%;
+      }
+
+      /* The button keeps its own layout, with its icon beside the text. */
+      .n-fluid--active ::ng-deep n-button > .n-button {
         width: 100%;
       }
     `,

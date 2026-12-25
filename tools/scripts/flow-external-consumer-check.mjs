@@ -6,6 +6,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { chromium, devices, expect } from '@playwright/test';
 
+import { FLOW_TEST_APP, runFlowBrowserTests } from './flow-browser-tests.mjs';
+
 const require = createRequire(import.meta.url);
 const { buildSync } = createRequire(
   require.resolve('@angular/build/package.json'),
@@ -258,6 +260,19 @@ try {
       'tap after dragging the ' + name,
     ).toBeVisible();
   }
+
+  const tests = buildSync({
+    absWorkingDir: dir,
+    bundle: true,
+    write: false,
+    nodePaths: [resolve('node_modules')],
+    stdin: { resolveDir: dir, contents: FLOW_TEST_APP },
+  });
+  await runFlowBrowserTests({
+    browser,
+    script: tests.outputFiles[0].text,
+    css,
+  });
   console.log(
     pack.filename,
     'passed in Chromium from an isolated npm install.',

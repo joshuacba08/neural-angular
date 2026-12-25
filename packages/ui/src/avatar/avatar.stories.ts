@@ -247,3 +247,17 @@ export const StackedGroup: Story = {
     `,
   }),
 };
+
+export const GroupWithLimit: Story = {
+  render: () => ({
+    template: `
+      <n-avatar-group ariaLabel="Reviewers" [max]="3">
+        <n-avatar name="Ana Gil" />
+        <n-avatar name="Bo Li" variant="gemini" />
+        <n-avatar name="Cid Paz" variant="violet-pink" />
+        <n-avatar name="Dora Sanz" />
+        <n-avatar name="Eli Mora" />
+      </n-avatar-group>
+    `,
+  }),
+};

@@ -1,15 +1,19 @@
 import { isPlatformBrowser } from '@angular/common';
 import {
+  afterNextRender,
   booleanAttribute,
   Component,
   effect,
+  ElementRef,
   inject,
+  Injector,
   input,
   numberAttribute,
   OnDestroy,
   output,
   PLATFORM_ID,
   signal,
+  untracked,
 } from '@angular/core';
 import { Subscription, timer } from 'rxjs';
 
@@ -18,6 +22,7 @@ import { NIcon } from '../icon/icon.component.js';
 import type { NIconName } from '../icon/icon.types.js';
 import { NMessageService } from '../message/message.service.js';
 import type { NMessageSeverity, NToastMessage } from '../message/message.types.js';
+import { Countdown } from './countdown.js';
 import { NToastRef } from './toast-ref.js';
 import { N_TOAST_DATA } from './toast.tokens.js';
 import type { NToastPosition, NToastVariant } from './toast.types.js';
@@ -37,6 +42,12 @@ let nextManagedToastId = 0;
   selector: 'n-toast',
   standalone: true,
   imports: [NIcon],
+  host: {
+    '(pointerenter)': 'onPointerEnter($event)',
+    '(pointerleave)': 'updateHeld()',
+    '(focusin)': 'updateHeld()',
+    '(focusout)': 'updateHeld()',
+  },
   template: `
     @if (isServiceMode && data) {
       <article
@@ -187,6 +198,7 @@ let nextManagedToastId = 0;
         grid-template-columns: auto minmax(0, 1fr) auto;
         gap: var(--n-space-3);
         align-items: start;
+        box-sizing: border-box;
         width: min(380px, calc(100vw - 32px));
         padding: 14px 16px;
         border: 1px solid var(--n-overlay-panel-border);
@@ -279,6 +291,7 @@ let nextManagedToastId = 0;
 
       .n-toast__body {
         min-width: 0;
+        overflow-wrap: anywhere;
       }
 
       .n-toast__body strong,
@@ -321,14 +334,14 @@ let nextManagedToastId = 0;
       .n-toast__close:focus-visible {
         color: inherit;
         background: color-mix(in srgb, currentColor 12%, transparent);
-        outline: none;
+        outline: 2px solid currentColor;
+        outline-offset: 1px;
       }
 
       @media (hover: hover) {
         .n-toast__close:hover {
           color: inherit;
           background: color-mix(in srgb, currentColor 12%, transparent);
-          outline: none;
         }
       }
 
@@ -381,7 +394,13 @@ export class NToastComponent implements OnDestroy {
   private readonly messageService = inject(NMessageService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly serviceSubs = new Subscription();
-  private readonly itemTimers = new Map<number, Subscription>();
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  private readonly countdowns = new Map<number, Countdown>();
+  private readonly exits = new Subscription();
+  /** The user is reading: the pointer or the focus is on a toast. */
+  private held = false;
+  private seeded = false;
 
   constructor() {
     if (!this.isServiceMode) {
@@ -407,11 +426,9 @@ export class NToastComponent implements OnDestroy {
 
       effect(() => {
         const seed = this.initialMessages();
-        if (seed.length > 0 && this.items().length === 0) {
-          for (const msg of seed) {
-            this.enqueueMessage(msg);
-          }
-        }
+        if (this.seeded || seed.length === 0) return;
+        this.seeded = true;
+        untracked(() => seed.forEach((msg) => this.enqueueMessage(msg)));
       });
     }
   }
@@ -422,17 +439,39 @@ export class NToastComponent implements OnDestroy {
       return;
     }
 
-    this.clearItemTimer(uid);
+    this.stopCountdown(uid);
     this.items.update((list) =>
       list.map((i) => (i.uid === uid ? { ...i, leaving: true } : i)),
     );
 
-    const exitSub = timer(165).subscribe(() => {
-      this.itemTimers.delete(uid);
-      this.items.update((list) => list.filter((i) => i.uid !== uid));
-      this.closed.emit(existing.message);
-    });
-    this.itemTimers.set(uid, exitSub);
+    this.exits.add(
+      timer(165).subscribe(() => {
+        this.items.update((list) => list.filter((i) => i.uid !== uid));
+        this.closed.emit(existing.message);
+        // The browser does not always report that the pointer or the focus
+        // left an element that is no longer in the page.
+        afterNextRender(() => this.updateHeld(), { injector: this.injector });
+      }),
+    );
+  }
+
+  /** A finger does not leave the toast, so a tap does not stop the time. */
+  protected onPointerEnter(event: PointerEvent): void {
+    if (event.pointerType !== 'touch') this.updateHeld();
+  }
+
+  protected updateHeld(): void {
+    const held = this.host.nativeElement.matches(':hover, :focus-within');
+    if (held === this.held) return;
+    this.held = held;
+
+    if (held) {
+      this.toastRef?.pause();
+      this.countdowns.forEach((countdown) => countdown.pause());
+    } else {
+      this.toastRef?.resume();
+      this.countdowns.forEach((countdown) => countdown.start());
+    }
   }
 
   /** Removes every notification. */
@@ -444,10 +483,9 @@ export class NToastComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.serviceSubs.unsubscribe();
-    for (const sub of this.itemTimers.values()) {
-      sub.unsubscribe();
-    }
-    this.itemTimers.clear();
+    this.exits.unsubscribe();
+    this.countdowns.forEach((countdown) => countdown.stop());
+    this.countdowns.clear();
   }
 
   private enqueueMessage(message: NToastMessage): void {
@@ -478,14 +516,15 @@ export class NToastComponent implements OnDestroy {
 
     const lifeMs = message.sticky ? 0 : (message.life ?? this.life());
     if (isPlatformBrowser(this.platformId) && lifeMs > 0) {
-      const sub = timer(lifeMs).subscribe(() => this.dismissItem(uid));
-      this.itemTimers.set(uid, sub);
+      const countdown = new Countdown(lifeMs, () => this.dismissItem(uid));
+      this.countdowns.set(uid, countdown);
+      if (!this.held) countdown.start();
     }
   }
 
-  private clearItemTimer(uid: number): void {
-    this.itemTimers.get(uid)?.unsubscribe();
-    this.itemTimers.delete(uid);
+  private stopCountdown(uid: number): void {
+    this.countdowns.get(uid)?.stop();
+    this.countdowns.delete(uid);
   }
 
   private normalizeSeverity(

@@ -37,4 +37,5 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 
 - Use add-ons for fixed context, not long helper text.
 - Preserve native labels and validation messages outside the group.
+- Give each control an `ariaLabel`. All the parts have the same height, also `n-select` and `n-button`.
 - Avoid placing multiple unrelated controls in one group.

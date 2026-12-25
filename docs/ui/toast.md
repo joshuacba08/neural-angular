@@ -54,6 +54,11 @@ this.toast.success('Project saved', {
 });
 ```
 
+## Behavior
+
+- Toasts in the same position stack by their height, and move when one closes.
+- The time stops while the pointer or the focus is on a toast. `show()` returns an `NToastRef` with `dismiss()`, `pause()` and `resume()`.
+
 ## Related Components
 
 - `NAlert`

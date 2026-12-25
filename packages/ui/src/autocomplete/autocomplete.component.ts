@@ -1,30 +1,36 @@
+import { CdkConnectedOverlay, CdkOverlayOrigin } from '@angular/cdk/overlay';
 import {
-  APP_ID,
+  afterNextRender,
+  afterRenderEffect,
   booleanAttribute,
   Component,
   computed,
+  effect,
   ElementRef,
   forwardRef,
   HostListener,
   inject,
-  InjectionToken,
+  Injector,
   input,
   model,
+  NgZone,
   output,
   Renderer2,
   signal,
+  viewChild,
   ViewChild,
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
-import { NFieldMessage, NRequiredMark } from '../forms/field-parts.js';
+import {
+  injectFieldId,
+  NFieldMessage,
+  NRequiredMark,
+} from '../forms/field-parts.js';
+import { FIELD_PANEL_POSITIONS } from '../forms/panel-positions.js';
+import { matchRange } from '../forms/option-groups.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
-
-const AUTOCOMPLETE_IDS = new InjectionToken('Neural autocomplete IDs', {
-  providedIn: 'root',
-  factory: () => ({ next: 0 }),
-});
 
 /**
  * Text field that suggests options while the user types. Works with Angular
@@ -33,7 +39,13 @@ const AUTOCOMPLETE_IDS = new InjectionToken('Neural autocomplete IDs', {
 @Component({
   selector: 'n-autocomplete',
   standalone: true,
-  imports: [NFieldMessage, NIcon, NRequiredMark],
+  imports: [
+    CdkConnectedOverlay,
+    CdkOverlayOrigin,
+    NFieldMessage,
+    NIcon,
+    NRequiredMark,
+  ],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -42,7 +54,11 @@ const AUTOCOMPLETE_IDS = new InjectionToken('Neural autocomplete IDs', {
     },
   ],
   template: `
-    <div class="n-autocomplete" [class.n-autocomplete--invalid]="!!error()">
+    <div
+      class="n-autocomplete"
+      [class.n-autocomplete--invalid]="!!error()"
+      [class.n-autocomplete--disabled]="isDisabled()"
+    >
       @if (label()) {
         <label class="n-autocomplete__label" [for]="inputId"
           >{{ label() }}
@@ -51,7 +67,7 @@ const AUTOCOMPLETE_IDS = new InjectionToken('Neural autocomplete IDs', {
           }
         </label>
       }
-      <div class="n-search">
+      <div class="n-search" cdkOverlayOrigin #origin="cdkOverlayOrigin">
         <n-icon
           name="search"
           class="n-search-ico"
@@ -61,6 +77,7 @@ const AUTOCOMPLETE_IDS = new InjectionToken('Neural autocomplete IDs', {
         <input
           #inputEl
           type="text"
+          autocomplete="off"
           role="combobox"
           aria-autocomplete="list"
           [id]="inputId"
@@ -85,12 +102,22 @@ const AUTOCOMPLETE_IDS = new InjectionToken('Neural autocomplete IDs', {
         />
       </div>
 
-      @if (popupVisible()) {
+      <!-- Without a backdrop, so the user can keep using the text field. -->
+      <ng-template
+        cdkConnectedOverlay
+        [cdkConnectedOverlayOpen]="popupVisible()"
+        [cdkConnectedOverlayOrigin]="origin"
+        [cdkConnectedOverlayPositions]="overlayPositions"
+        [cdkConnectedOverlayMatchWidth]="true"
+        [cdkConnectedOverlayDisableClose]="true"
+      >
         <div
+          #panel
           class="nn-ac-drop"
           [id]="listboxId"
           role="listbox"
           [attr.aria-label]="label() || placeholder() || t.suggestions"
+          (mousedown)="$event.preventDefault()"
         >
           @for (item of suggestions(); track $index) {
             @let active = $index === visibleActiveIndex();
@@ -102,7 +129,6 @@ const AUTOCOMPLETE_IDS = new InjectionToken('Neural autocomplete IDs', {
               [class.on]="active"
               [attr.aria-selected]="active"
               [attr.aria-label]="optionLabel"
-              (mousedown)="$event.preventDefault()"
               (click)="selectItem(item)"
               (mouseenter)="activeIndex.set($index)"
             >
@@ -121,7 +147,7 @@ const AUTOCOMPLETE_IDS = new InjectionToken('Neural autocomplete IDs', {
             </div>
           }
         </div>
-      }
+      </ng-template>
     </div>
     @if (descriptionId(); as id) {
       <n-field-message [id]="id" [hint]="hint()" [error]="error()" />
@@ -143,8 +169,8 @@ const AUTOCOMPLETE_IDS = new InjectionToken('Neural autocomplete IDs', {
       .n-autocomplete__label {
         display: block;
         margin-bottom: var(--n-space-2);
-        color: var(--n-text-2);
-        font-size: var(--n-font-size-14);
+        color: var(--n-text-1);
+        font-size: var(--n-font-size-13);
         font-weight: var(--n-font-weight-semibold);
       }
 
@@ -155,7 +181,7 @@ const AUTOCOMPLETE_IDS = new InjectionToken('Neural autocomplete IDs', {
 
       .n-search-ico {
         position: absolute;
-        left: 13px;
+        inset-inline-start: 13px;
         top: 50%;
         transform: translateY(-50%);
         color: var(--n-text-3);
@@ -173,12 +199,17 @@ const AUTOCOMPLETE_IDS = new InjectionToken('Neural autocomplete IDs', {
         letter-spacing: 0;
         outline: none;
         height: 44px;
-        padding: 0 14px 0 38px !important;
+        padding: 0 14px;
+        padding-inline-start: 38px;
         box-sizing: border-box;
         transition:
           background var(--n-transition-fast),
           border-color var(--n-transition-fast),
           box-shadow var(--n-transition-fast);
+      }
+
+      .nn-input::placeholder {
+        color: var(--n-field-placeholder);
       }
 
       @media (hover: hover) {
@@ -194,19 +225,17 @@ const AUTOCOMPLETE_IDS = new InjectionToken('Neural autocomplete IDs', {
       }
 
       .nn-ac-drop {
-        position: absolute;
-        top: 100%;
-        left: 0;
-        right: 0;
+        box-sizing: border-box;
+        width: 100%;
         background:
           linear-gradient(var(--n-surface-3), var(--n-surface-3)) padding-box,
           var(--n-gradient-border-primary, var(--n-gradient-border)) border-box;
         border: 1px solid transparent;
         border-radius: var(--n-radius-md);
-        margin-top: 4px;
-        overflow: hidden;
+        max-height: min(280px, 40dvh);
+        overflow-y: auto;
+        overscroll-behavior: contain;
         box-shadow: var(--n-elevation-3, 0 8px 24px rgba(0, 0, 0, 0.62));
-        z-index: 10;
         display: flex;
         flex-direction: column;
       }
@@ -221,6 +250,7 @@ const AUTOCOMPLETE_IDS = new InjectionToken('Neural autocomplete IDs', {
         align-items: center;
         gap: 10px;
         min-height: var(--n-touch-target, auto);
+        flex-shrink: 0;
         box-sizing: border-box;
       }
 
@@ -246,6 +276,14 @@ const AUTOCOMPLETE_IDS = new InjectionToken('Neural autocomplete IDs', {
         font-weight: 600;
       }
 
+      .n-autocomplete--disabled {
+        opacity: 0.58;
+      }
+
+      .n-autocomplete--disabled .nn-input {
+        cursor: not-allowed;
+      }
+
       .n-autocomplete--invalid .nn-input {
         border-color: var(--n-color-danger);
         box-shadow: 0 0 0 3px var(--n-color-danger-alpha-10);
@@ -257,6 +295,11 @@ export class NAutoComplete implements ControlValueAccessor {
   protected readonly t = injectNeuralMessages();
   private readonly elementRef = inject(ElementRef);
   private readonly renderer = inject(Renderer2);
+  private readonly injector = inject(Injector);
+  private readonly zone = inject(NgZone);
+  private readonly overlay = viewChild(CdkConnectedOverlay);
+  private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
+  protected readonly overlayPositions = FIELD_PANEL_POSITIONS;
 
   /** Accessible visible field label. */
   readonly label = input('');
@@ -294,7 +337,7 @@ export class NAutoComplete implements ControlValueAccessor {
   private onChange: (value: unknown) => void = () => {};
   private onTouched: () => void = () => {};
 
-  protected readonly inputId = `n-autocomplete-${inject(APP_ID)}-${++inject(AUTOCOMPLETE_IDS).next}`;
+  protected readonly inputId = injectFieldId('autocomplete');
   protected readonly listboxId = `${this.inputId}-listbox`;
   private readonly messageId = `${this.inputId}-message`;
   protected readonly descriptionId = computed(() =>
@@ -309,6 +352,33 @@ export class NAutoComplete implements ControlValueAccessor {
   });
 
   @ViewChild('inputEl') inputEl!: ElementRef<any>;
+
+  constructor() {
+    // The list has no backdrop, so the containers of the field still scroll.
+    effect((onCleanup) => {
+      if (this.popupVisible()) {
+        onCleanup(
+          this.zone.runOutsideAngular(() =>
+            this.renderer.listen(
+              'document',
+              'scroll',
+              (event: Event) => this.followField(event),
+              { capture: true, passive: true },
+            ),
+          ),
+        );
+      }
+    });
+    afterRenderEffect({
+      mixedReadWrite: () => {
+        // A longer or shorter list may fit on the other side of the field.
+        this.suggestions();
+        if (this.popupVisible()) {
+          this.overlay()?.overlayRef?.updatePosition();
+        }
+      },
+    });
+  }
 
   protected optionId(index: number): string {
     return `${this.inputId}-option-${index}`;
@@ -395,13 +465,11 @@ export class NAutoComplete implements ControlValueAccessor {
     label: string,
     query: string,
   ): { prefix: string; match: string; suffix: string } {
-    if (!query) return { prefix: label, match: '', suffix: '' };
-    const idx = label.toLowerCase().indexOf(query.toLowerCase());
-    if (idx === -1) return { prefix: label, match: '', suffix: '' };
+    const [start, end] = matchRange(label, query) ?? [label.length, label.length];
     return {
-      prefix: label.substring(0, idx),
-      match: label.substring(idx, idx + query.length),
-      suffix: label.substring(idx + query.length),
+      prefix: label.slice(0, start),
+      match: label.slice(start, end),
+      suffix: label.slice(end),
     };
   }
 
@@ -428,15 +496,11 @@ export class NAutoComplete implements ControlValueAccessor {
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault();
-        this.activeIndex.set(open ? (activeIndex + 1) % count : 0);
-        this.isOpen.set(true);
+        this.moveTo(open ? (activeIndex + 1) % count : 0);
         break;
       case 'ArrowUp':
         event.preventDefault();
-        this.activeIndex.set(
-          open ? (activeIndex - 1 + count) % count : count - 1,
-        );
-        this.isOpen.set(true);
+        this.moveTo(open ? (activeIndex - 1 + count) % count : count - 1);
         break;
       case 'Enter':
         if (open) {
@@ -444,6 +508,41 @@ export class NAutoComplete implements ControlValueAccessor {
           this.selectItem(this.suggestions()[activeIndex]);
         }
         break;
+    }
+  }
+
+  /** Opens the list at an option and scrolls the list to show it. */
+  private moveTo(index: number): void {
+    this.activeIndex.set(index);
+    this.isOpen.set(true);
+    afterNextRender(
+      () =>
+        this.panel()
+          ?.nativeElement.querySelector('.nn-ac-item.on')
+          ?.scrollIntoView({ block: 'nearest' }),
+      { injector: this.injector },
+    );
+  }
+
+  /** Moves the list with the field, and closes it when the field scrolls away. */
+  private followField(event: Event): void {
+    const field: HTMLElement = this.inputEl.nativeElement;
+    const container = event.target as HTMLElement;
+    // The overlay follows the scroll of the page by itself.
+    if (container === (field.ownerDocument as Node) || !container.contains(field)) {
+      return;
+    }
+    const inner = field.getBoundingClientRect();
+    const outer = container.getBoundingClientRect();
+    if (
+      inner.bottom <= outer.top ||
+      inner.top >= outer.bottom ||
+      inner.right <= outer.left ||
+      inner.left >= outer.right
+    ) {
+      this.isOpen.set(false);
+    } else {
+      this.overlay()?.overlayRef?.updatePosition();
     }
   }
 
@@ -457,7 +556,10 @@ export class NAutoComplete implements ControlValueAccessor {
 
   @HostListener('document:click', ['$event'])
   onClickOutside(event: any): void {
-    if (!this.elementRef.nativeElement.contains(event.target)) {
+    if (
+      !this.elementRef.nativeElement.contains(event.target) &&
+      !this.panel()?.nativeElement.contains(event.target)
+    ) {
       this.isOpen.set(false);
     }
   }

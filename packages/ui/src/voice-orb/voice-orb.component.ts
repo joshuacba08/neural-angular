@@ -1,4 +1,11 @@
-import { booleanAttribute, Component, computed, input, output } from '@angular/core';
+import {
+  booleanAttribute,
+  Component,
+  computed,
+  input,
+  numberAttribute,
+  output,
+} from '@angular/core';
 
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
@@ -11,7 +18,7 @@ import type { NVoiceOrbSize, NVoiceOrbState } from './voice-orb.types.js';
   standalone: true,
   imports: [NIcon],
   template: `
-    <div class="n-voice-orb">
+    <div class="n-voice-orb" [style.--n-voice-orb-level]="clampedLevel()">
       @if (interactive()) {
         <button
           type="button"
@@ -62,7 +69,7 @@ import type { NVoiceOrbSize, NVoiceOrbState } from './voice-orb.types.js';
         @if (label()) {
           <span class="n-voice-orb__label">{{ label() }}</span>
         }
-        <span class="n-voice-orb__state">{{ stateCaption() }}</span>
+        <span class="n-voice-orb__state" role="status">{{ stateCaption() }}</span>
       </div>
     </div>
   `,
@@ -146,6 +153,24 @@ import type { NVoiceOrbSize, NVoiceOrbState } from './voice-orb.types.js';
 
       .n-voice-orb__ring {
         inset: 0;
+        scale: calc(1 + var(--n-voice-orb-level, 0) * 0.14);
+        transition: scale 90ms linear;
+      }
+
+      .n-voice-orb__core {
+        scale: calc(1 + var(--n-voice-orb-level, 0) * 0.06);
+        transition: scale 90ms linear;
+      }
+
+      /* A line across the microphone, as the color alone says little. */
+      .n-voice-orb__control--muted .n-voice-orb__core::after {
+        position: absolute;
+        width: 2.5px;
+        height: 46%;
+        border-radius: 2px;
+        background: currentColor;
+        content: '';
+        rotate: -45deg;
       }
 
       .n-voice-orb__ring--primary {
@@ -249,6 +274,11 @@ import type { NVoiceOrbSize, NVoiceOrbState } from './voice-orb.types.js';
         .n-voice-orb__control--speaking {
           animation: none;
         }
+
+        .n-voice-orb__ring,
+        .n-voice-orb__core {
+          scale: none;
+        }
       }
 
       @keyframes n-voice-orb-rotate-primary {
@@ -339,6 +369,8 @@ export class NVoiceOrb {
   readonly state = input<NVoiceOrbState>('idle');
   /** Diameter of the orb. */
   readonly size = input<NVoiceOrbSize>('md');
+  /** Volume of the voice, from 0 to 1. The orb grows with it. */
+  readonly level = input(0, { transform: numberAttribute });
   /** Text below the orb. */
   readonly label = input<string | undefined>(undefined);
   /** Turns the orb into a button. */
@@ -348,6 +380,10 @@ export class NVoiceOrb {
 
   /** Emitted when the interactive orb is pressed. */
   readonly orbClick = output<void>();
+
+  protected readonly clampedLevel = computed(() =>
+    Math.min(1, Math.max(0, this.level() || 0)),
+  );
 
   readonly iconSize = computed<NIconSize>(() => {
     switch (this.size()) {

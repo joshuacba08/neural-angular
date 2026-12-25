@@ -23,7 +23,20 @@ import * as ToolbarStories from './toolbar.stories';
   <section className="n-doc-tabs__panel" data-tab="features" id="features">
     <Canvas of={ToolbarStories.Basic} layout="centered" sourceState="shown" />
     <Canvas of={ToolbarStories.Compact} layout="centered" sourceState="hidden" />
-  </section>
+
+### Sticky
+
+`sticky` keeps the bar at the top of the element that scrolls.
+
+<Canvas of={ToolbarStories.Sticky} layout="centered" sourceState="shown" />
+
+### Behavior and accessibility
+
+- Set `ariaLabel` when the page has more than one toolbar.
+- Without `nToolbarStart`, `nToolbarCenter` or `nToolbarEnd`, the content goes in one row.
+- Each control is a separate tab stop.
+
+</section>
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
     <ArgTypes of={ToolbarStories.Playground} sort="requiredFirst" />
   </section>

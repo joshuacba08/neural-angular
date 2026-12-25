@@ -1,5 +1,6 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, linkedSignal, signal } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import type {
   NAvatarShape,
   NAvatarSize,
@@ -11,6 +12,7 @@ import type {
 @Component({
   selector: 'n-avatar',
   standalone: true,
+  host: { '[style.display]': "overflowed() ? 'none' : null" },
   template: `
     <span
       class="n-avatar"
@@ -21,8 +23,8 @@ import type {
       [class.n-avatar--xl]="size() === 'xl'"
       [class.n-avatar--rounded]="shape() === 'rounded'"
       [class.n-avatar--away]="resolvedStatus() === 'away'"
-      [attr.role]="alt() || name() ? 'img' : null"
-      [attr.aria-label]="alt() || name() || null"
+      [attr.role]="accessibleName() ? 'img' : null"
+      [attr.aria-label]="accessibleName()"
     >
       <span
         class="n-avatar__surface"
@@ -31,8 +33,13 @@ import type {
         [class.n-avatar--gemini]="variant() === 'gemini'"
         [class.n-avatar--surface]="variant() === 'surface'"
       >
-        @if (src()) {
-          <img class="n-avatar__image" [src]="src()" [alt]="alt() || name() || ''" />
+        @if (image()) {
+          <img
+            class="n-avatar__image"
+            [src]="image()"
+            [alt]="alt() || name() || ''"
+            (error)="image.set(undefined)"
+          />
         } @else {
           <span class="n-avatar__content">
             <ng-content />
@@ -227,8 +234,29 @@ export class NAvatar {
     return value;
   });
 
+  private readonly t = injectNeuralMessages();
+  /** Image to show. Empty when it cannot load, so the initials take its place. */
+  protected readonly image = linkedSignal(() => this.src());
+  /** @internal Set by the group when the avatar goes beyond its `max`. */
+  readonly overflowed = signal(false);
+
+  protected readonly accessibleName = computed(() => {
+    const name = this.alt() || this.name();
+    const status = this.resolvedStatus();
+    if (!name || !status) {
+      return name || null;
+    }
+    const statuses = {
+      online: this.t.statusOnline,
+      active: this.t.statusActive,
+      away: this.t.statusAway,
+      offline: this.t.statusOffline,
+    };
+    return `${name}, ${statuses[status]}`;
+  });
+
   readonly showInitials = computed(
-    () => !this.src() && this.name().trim().length > 0,
+    () => !this.image() && this.name().trim().length > 0,
   );
 
   readonly initials = computed(() => {
@@ -240,7 +268,7 @@ export class NAvatar {
 
     return parts
       .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? '')
+      .map((part) => [...part][0]?.toUpperCase() ?? '')
       .join('');
   });
 }

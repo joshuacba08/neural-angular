@@ -23,10 +23,12 @@ import type {
       [class.n-divider--align-right]="align() === 'right'"
       [class.n-divider--align-top]="align() === 'top'"
       [class.n-divider--align-bottom]="align() === 'bottom'"
-      role="separator"
-      [attr.aria-orientation]="layout()"
     >
-      <span class="n-divider__line n-divider__line--before" aria-hidden="true"></span>
+      <span
+        class="n-divider__line n-divider__line--before"
+        role="separator"
+        [attr.aria-orientation]="layout()"
+      ></span>
       <span class="n-divider__content"><ng-content /></span>
       <span class="n-divider__line n-divider__line--after" aria-hidden="true"></span>
     </div>
@@ -72,6 +74,11 @@ import type {
 
       .n-divider__line {
         flex: 1 1 0;
+        min-width: 0;
+      }
+
+      .n-divider--horizontal .n-divider__line {
+        min-width: 16px;
       }
 
       .n-divider--horizontal .n-divider__line {
@@ -92,7 +99,8 @@ import type {
         font-family: var(--n-font-body);
         font-size: var(--n-font-size-12);
         font-weight: var(--n-font-weight-semibold);
-        white-space: nowrap;
+        min-width: 0;
+        text-align: center;
       }
 
       .n-divider--vertical .n-divider__content {

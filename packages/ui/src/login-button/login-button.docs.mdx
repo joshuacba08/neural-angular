@@ -1,0 +1,220 @@
+import { ArgTypes, Canvas, Meta, Controls } from '@storybook/addon-docs/blocks';
+
+import * as LoginStories from './login-button.stories';
+
+<Meta of={LoginStories} />
+
+# Login Button
+
+`NLoginButton` signs people in with Google, GitHub, Apple, Claude and other accounts. It has the logo, the colors and the text of each one.
+
+<div className="n-doc-tabs">
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="login-button-doc-tabs"
+    id="login-button-doc-tab-features"
+    value="features"
+    aria-label="Features"
+    defaultChecked
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="login-button-doc-tabs"
+    id="login-button-doc-tab-api"
+    value="api"
+    aria-label="API"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="login-button-doc-tabs"
+    id="login-button-doc-tab-theming"
+    value="theming"
+    aria-label="Theming"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="login-button-doc-tabs"
+    id="login-button-doc-tab-playground"
+    value="playground"
+    aria-label="Playground"
+  />
+
+  <div className="n-doc-tabs__list" aria-label="Login Button documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="login-button-doc-tab-features">
+      Features
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="login-button-doc-tab-api">
+      API
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="login-button-doc-tab-theming">
+      Theming
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="login-button-doc-tab-playground">
+      Playground
+    </label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NLoginButton } from '@neuralangular/angular-ui';
+```
+
+### Providers
+
+`provider` sets the logo, the colors and the text. The button only shows the design: start the sign-in in `(click)`.
+
+<Canvas of={LoginStories.Providers} layout="padded" sourceState="shown" />
+
+### Neutral
+
+`variant="neutral"` keeps the logos and uses the surface of the theme. It looks calmer with many providers together.
+
+<Canvas of={LoginStories.Neutral} layout="padded" sourceState="shown" />
+
+### Claude
+
+Claude has design rules of its own, so its button does not look like the others: it keeps the official font, colors, corners and proportions, and has no ripple. You can only choose the size and the light or the dark button. `brand` is the light one, and `neutral` follows the theme.
+
+<Canvas of={LoginStories.Claude} layout="padded" sourceState="shown" />
+
+- Use one of the [official texts](https://platform.claude.com/docs/en/manage-claude/oauth-apps/buttons): “Continue with Claude”, “Sign in with Claude”, “Sign up with Claude” or “Log in with Claude”. The page only lists them in English, so check with Anthropic before you publish a translation.
+- `iconOnly` has no effect, because the rules do not include a button without text.
+- [Sign in with Claude](https://platform.claude.com/docs/en/manage-claude/oauth-apps/sign-in-with-claude) is in beta, and Anthropic reviews each app before it opens to everyone. Some people in Claude Enterprise organizations cannot use it, so offer another way to sign in.
+
+### Sign-in form
+
+Show `loading` in the button that was pressed and disable the others until the provider answers. Press one to try.
+
+<Canvas of={LoginStories.SignInForm} layout="padded" sourceState="hidden" />
+
+```html
+<n-login-button
+  provider="google"
+  size="lg"
+  fullWidth
+  [loading]="pending() === 'google'"
+  [disabled]="pending() !== null && pending() !== 'google'"
+  (click)="signIn('google')"
+/>
+```
+
+### Your own text
+
+Write the text inside the button to replace the default one.
+
+<Canvas of={LoginStories.CustomText} layout="centered" sourceState="shown" />
+
+### Icon only
+
+`iconOnly` shows only the logo. Screen readers still read “Continue with Google”. It works with every provider except Claude.
+
+<Canvas of={LoginStories.IconOnly} layout="centered" sourceState="shown" />
+
+### Language
+
+The default text comes from the messages of the library. With `provideNeuralMessages(NEURAL_MESSAGES_ES)` it says “Continuar con Google”. The messages are `continueWith` and `continueWithEmail`.
+
+### Other providers
+
+Use the `neutral` variant of `NButton` with your logo and your colors:
+
+```html
+<n-button
+  variant="neutral"
+  style="--n-button-background: #5865f2; --n-button-color: #fff; --n-button-border-color: transparent"
+>
+  <svg width="16" height="16" aria-hidden="true"><!-- logo --></svg>
+  Continue with Discord
+</n-button>
+```
+
+### Brand rules
+
+Each logo is a trademark of its owner. Some providers, such as Google and Apple, review the sign-in button of an app, so check their design rules before you publish.
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Inputs of `NLoginButton`. Listen to `(click)` for presses.
+
+<ArgTypes of={LoginStories} sort="requiredFirst" />
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+The colors of the `brand` variant belong to each provider and do not change with the theme. The `neutral` variant and `email` use the variables of the `neutral` variant of `NButton`.
+
+### CSS Classes
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Class</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>.n-login-button__logo</code></td>
+        <td>The logo.</td>
+      </tr>
+      <tr>
+        <td><code>.n-login-button--full</code></td>
+        <td>Added to the host by <code>fullWidth</code>.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+### Design Tokens
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Token</th>
+        <th>Used for</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>--n-icon-size-sm</code></td>
+        <td>Size of the logo</td>
+      </tr>
+      <tr>
+        <td><code>--n-button-background</code>, <code>--n-button-color</code>, <code>--n-button-border-color</code></td>
+        <td>Colors of the <code>neutral</code> variant and of <code>email</code></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+Change the options to see the button change.
+
+<Canvas of={LoginStories.Playground} layout="centered" sourceState="hidden" />
+<Controls of={LoginStories.Playground} />
+
+</section>
+</div>

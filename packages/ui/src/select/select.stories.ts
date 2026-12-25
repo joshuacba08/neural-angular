@@ -26,8 +26,8 @@ const meta: Meta<NSelect> = {
     options: { control: false },
   },
   args: {
-    label: 'Modelo base',
-    placeholder: 'Selecciona un modelo',
+    label: 'Base model',
+    placeholder: 'Select a model',
     size: 'md',
     value: '',
     hint: '',
@@ -76,7 +76,7 @@ export const Playground: Story = {
   }),
 };
 
-// Mirrors "Inputs & Forms · Modelo base" from the design reference.
+// Mirrors "Inputs & Forms · Base model" from the design reference.
 export const ModelSelect: Story = {
   render: () => ({
     props: {
@@ -89,7 +89,7 @@ export const ModelSelect: Story = {
     template: `
       <div style="width: min(360px, calc(100vw - 48px));">
         <n-select
-          label="Modelo base"
+          label="Base model"
           [options]="options"
           [value]="selected"
           (valueChange)="onChange($event)"
@@ -118,21 +118,21 @@ export const States: Story = {
     template: `
       <div class="n-story-grid">
         <n-select
-          label="Con placeholder"
-          placeholder="Selecciona un modelo"
+          label="Placeholder"
+          placeholder="Select a model"
           [options]="options"
         />
         <n-select
-          label="Con hint"
+          label="Hint"
           [options]="options"
           value="pro-2"
-          hint="Modelo usado por defecto"
+          hint="Used for new agents"
         />
         <n-select
-          label="Con error"
-          placeholder="Selecciona un modelo"
+          label="Invalid"
+          placeholder="Select a model"
           [options]="options"
-          error="Debes elegir un modelo"
+          error="Select a model to continue"
         />
         <n-select label="Disabled" [options]="options" value="pro-2" [disabled]="true" />
       </div>

@@ -6,7 +6,7 @@ import { ecosystemMeta } from '../lib/library-meta';
 
 const toc: TocItem[] = [
   { id: 'setup', label: 'Installation & Providers' },
-  { id: 'reactive-forms', label: 'Reactive Forms & 0.2.0' },
+  { id: 'reactive-forms', label: 'Reactive Forms' },
   { id: 'sandbox', label: 'Interactive Sandbox' },
   { id: 'tokens', label: 'Public --n-* Tokens' },
   { id: 'motion-utilities', label: 'Motion & Animation Utilities' },
@@ -408,15 +408,18 @@ const radiusTokens = [
   </section>
 
   <section class="doc-section" id="reactive-forms">
-    <h2>Reactive Forms &amp; What's New in v{ecosystemMeta.ui.version}</h2>
+    <h2>Reactive Forms</h2>
     <p>
-      Version <code>{ecosystemMeta.ui.version}</code> adds native-backed <code>NCheckbox</code> and
-      <code>NRadioGroup</code>, wires <code>ControlValueAccessor</code> across
       <strong>{ecosystemMeta.ui.formControlCount} form controls</strong> (text, numeric, date,
-      selection, toggle, and media), improves keyboard &amp; screen-reader accessibility in
-      <code>NAutoComplete</code>, <code>NMultiSelect</code>, <code>NListbox</code>,
-      <code>NSelect</code>, and <code>NDatePicker</code>, tracks live OS theme changes in
-      <code>system</code> mode, and hardens <code>NECharts</code> lifecycle disposal.
+      selection, toggle, and media) work with Reactive Forms, and also on their own with inputs and
+      events. Most of them share the same <code>label</code>, <code>hint</code>,
+      <code>error</code>, <code>required</code>, and <code>disabled</code> inputs.
+    </p>
+    <p>
+      Component texts are in English by default. Translate them with
+      <code>provideNeuralMessages()</code>, or use <code>NEURAL_MESSAGES_ES</code> for Spanish.
+      Read what each version adds in the
+      {' '}<a class="doc-link" href={`${siteConfig.githubUrl}/blob/main/CHANGELOG.md`} target="_blank" rel="noreferrer">changelog</a>.
     </p>
     <CodeBlock title="Reactive Forms with NInput, NRadioGroup & NCheckbox" lang="typescript" code={reactiveFormsCode} />
   </section>

@@ -1,5 +1,12 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { booleanAttribute, Component, input, output } from '@angular/core';
+import {
+  booleanAttribute,
+  Component,
+  computed,
+  input,
+  numberAttribute,
+  output,
+} from '@angular/core';
 
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
@@ -99,7 +106,13 @@ export class NBottomNav {
       <span class="n-bottom-nav-item__icon"><n-icon [name]="icon()" /></span>
       <span class="n-bottom-nav-item__label">{{ label() }}</span>
       @if (badge()) {
-        <span class="n-bottom-nav-item__badge">{{ badge() }}</span>
+        <span
+          class="n-bottom-nav-item__badge"
+          [class.n-bottom-nav-item__badge--dot]="badge() === true"
+          [attr.role]="badgeLabel() ? 'img' : null"
+          [attr.aria-label]="badgeLabel() || null"
+          >{{ badgeText() }}</span
+        >
       }
     </ng-template>
   `,
@@ -174,6 +187,14 @@ export class NBottomNav {
         white-space: nowrap;
       }
 
+      .n-bottom-nav-item__badge--dot {
+        top: 5px;
+        min-width: 8px;
+        width: 8px;
+        height: 8px;
+        padding: 0;
+      }
+
       @media (hover: hover) {
         .n-bottom-nav-item:hover:not(:disabled) {
           color: var(--n-text-1);
@@ -205,8 +226,18 @@ export class NBottomNavItem {
   readonly icon = input.required<string>();
   /** Text of the item. */
   readonly label = input.required<string>();
-  /** Short text over the icon, such as a count. Hidden when empty or 0. */
-  readonly badge = input<string | number | undefined>(undefined);
+  /**
+   * Short text over the icon, such as a count. `true` shows a dot. Hidden when
+   * empty, `false` or 0.
+   */
+  readonly badge = input<string | number | boolean | undefined>(undefined);
+  /** Largest number to show: with `99`, higher ones read "99+". */
+  readonly badgeMax = input(0, { transform: numberAttribute });
+  /**
+   * Text that screen readers say for the badge, such as "3 unread messages".
+   * A dot says nothing without it.
+   */
+  readonly badgeLabel = input('');
   /** Marks the item as the current page. */
   readonly active = input(false, { transform: booleanAttribute });
   /** Prevents interaction. */
@@ -218,4 +249,13 @@ export class NBottomNavItem {
    * the event to navigate with the Angular router instead.
    */
   readonly itemClick = output<MouseEvent>();
+
+  protected readonly badgeText = computed(() => {
+    const badge = this.badge();
+    const max = this.badgeMax();
+    if (badge === true) {
+      return '';
+    }
+    return max > 0 && Number(badge) > max ? `${max}+` : badge;
+  });
 }

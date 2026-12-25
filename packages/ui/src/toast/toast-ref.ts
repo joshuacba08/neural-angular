@@ -1,13 +1,13 @@
 import { OverlayRef } from '@angular/cdk/overlay';
-import { Subscription, timer } from 'rxjs';
 
 import {
   disposeOverlayWithAnimation,
   N_OVERLAY_EXIT_FAST_MS,
 } from '../overlay/overlay-utils.js';
+import { Countdown } from './countdown.js';
 
 export class NToastRef {
-  private timerSubscription = new Subscription();
+  private countdown: Countdown | undefined;
   private dismissed = false;
 
   constructor(private readonly overlayRef: OverlayRef) {}
@@ -18,8 +18,7 @@ export class NToastRef {
     }
 
     this.dismissed = true;
-    this.timerSubscription.unsubscribe();
-    this.timerSubscription = new Subscription();
+    this.countdown?.stop();
     disposeOverlayWithAnimation(this.overlayRef, N_OVERLAY_EXIT_FAST_MS);
   }
 
@@ -28,7 +27,18 @@ export class NToastRef {
       return;
     }
 
-    this.timerSubscription.unsubscribe();
-    this.timerSubscription = timer(duration).subscribe(() => this.dismiss());
+    this.countdown?.stop();
+    this.countdown = new Countdown(duration, () => this.dismiss());
+    this.countdown.start();
+  }
+
+  /** Stops the time while the user reads the toast. */
+  pause(): void {
+    this.countdown?.pause();
+  }
+
+  /** Continues with the time that was left. */
+  resume(): void {
+    if (!this.dismissed) this.countdown?.start();
   }
 }

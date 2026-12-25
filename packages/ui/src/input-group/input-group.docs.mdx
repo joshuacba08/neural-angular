@@ -35,13 +35,19 @@ import { NInputGroup, NInputGroupAddon, NInput, NButton } from '@neuralangular/a
 
 <Canvas of={InputGroupStories.Basic} layout="centered" sourceState="shown" />
 
+### Inputs and Selects
+
+Every part has the same height and shares its border with the next one. Give each control an `ariaLabel`, because a label for the group does not name them.
+
+<Canvas of={InputGroupStories.WithSelect} layout="centered" sourceState="shown" />
+
   </section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
 
 ## API
 
-Compose any sequence of `<n-input-group-addon>`, `<n-input>`, `<n-input-number>`, `<input>`, and `<n-button>` inside `<n-input-group>`.
+Compose any sequence of `<n-input-group-addon>`, `<n-input>`, `<n-input-number>`, `<n-select>`, `<n-password>`, `<n-autocomplete>`, `<n-datepicker display="popup">`, `<input>`, and `<n-button>` inside `<n-input-group>`.
 
   </section>
 
@@ -49,7 +55,7 @@ Compose any sequence of `<n-input-group-addon>`, `<n-input>`, `<n-input-number>`
 
 ## Theming
 
-Consumes `--n-surface-3`, `--n-border-1`, `--n-text-3`, `--n-radius-md`, and `--n-space-3`.
+Consumes `--n-surface-3`, `--n-field-border`, `--n-text-2`, `--n-radius-md`, and `--n-space-3`.
 
   </section>
 

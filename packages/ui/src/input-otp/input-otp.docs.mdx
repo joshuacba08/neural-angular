@@ -39,6 +39,10 @@ The component can render an initial partial value and continue editing from ther
 
 <Canvas of={InputOtpStories.Prefilled} layout="centered" sourceState="shown" />
 
+### Paste and Autofill
+
+A pasted code fills all the boxes. So does a code that the phone or the password manager suggests. Set `value` to an empty string to clear the boxes after a wrong code.
+
 ### Disabled
 
 Use disabled OTP fields for read-only verification history or locked auth states.
@@ -79,7 +83,7 @@ Defines the input properties and outputs of `NInputOtp`.
 
 ## Theming
 
-Classes include `.n-otp`, `.n-otp__box`, and `.n-otp__box--filled`. The boxes consume `--n-field-border`, `--n-surface-2`, `--n-surface-3`, `--n-color-primary`, `--n-color-primary-alpha-10`, `--n-text-1`, `--n-radius-md`, and `--n-font-mono`.
+Classes include `.n-otp`, `.n-otp__box`, and `.n-otp__box--filled`. The boxes consume `--n-field-border`, `--n-field-bg`, `--n-field-bg-hover`, `--n-field-border-focus`, `--n-focus-ring`, `--n-text-1`, `--n-radius-md`, and `--n-font-mono`.
 
   </section>
 

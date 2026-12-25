@@ -336,7 +336,9 @@ const tocByTabPayload = JSON.stringify({
                 <h2 style="flex:1;">Design tokens &amp; CSS classes</h2>
                 <a href="/foundations/tokens" class="m3c-inline-cta">Inspect in Tokens Explorer &rarr;</a>
               </div>
-              <p>Click any public CSS variable consumed by <code>{comp.symbol}</code> to copy:</p>
+              {comp.tokens.length > 0
+                ? <p>Click any public CSS variable consumed by <code>{comp.symbol}</code> to copy:</p>
+                : <p><code>{comp.symbol}</code> has no styles of its own. The input keeps yours.</p>}
               <div class="ed-pair-metric-strip">
                 {comp.tokens.map((tok) => (
                   <button
@@ -350,7 +352,7 @@ const tocByTabPayload = JSON.stringify({
                   </button>
                 ))}
               </div>
-              <p style="margin-top: 8px;">Root &amp; modifier classes (click to copy):</p>
+              <p style="margin-top: 8px;">{comp.tokens.length > 0 ? 'Root & modifier classes' : 'Selectors'} (click to copy):</p>
               <div class="ed-pair-metric-strip">
                 {comp.classes.map((cls) => (
                   <button

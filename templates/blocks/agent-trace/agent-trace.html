@@ -1,0 +1,76 @@
+<n-card>
+  <header>
+    <div>
+      <div class="actions" style="gap: 8px">
+        <n-icon name="activity" size="md" style="color: var(--n-color-primary)" />
+        <h1>Agent run trace</h1>
+        <n-badge variant="primary">{{ runId() }}</n-badge>
+      </div>
+      <p>
+        {{ steps().length }} spans · {{ store.totalDurationMs() | number }} ms ·
+        {{ store.totalTokens() | number }} tokens
+      </p>
+    </div>
+    <n-button
+      size="sm"
+      variant="outline"
+      [disabled]="store.replaying()"
+      (click)="store.replay()"
+    >
+      <n-icon name="play" size="xs" />
+      {{ store.replaying() ? 'Replaying…' : 'Replay trace' }}
+    </n-button>
+  </header>
+
+  <div class="trace-grid">
+    <div class="timeline" role="listbox" aria-label="Execution spans">
+      @let active = store.activeStep();
+      @for (step of steps(); track step.id) {
+        <button
+          type="button"
+          role="option"
+          class="step-btn"
+          [class.is-active]="active?.id === step.id"
+          [attr.aria-selected]="active?.id === step.id"
+          (click)="inspect(step)"
+        >
+          <div class="step-head">
+            <span class="actions" style="gap: 7px">
+              <n-icon [name]="step.icon" size="xs" style="color: var(--n-color-primary)" />
+              <strong>{{ step.name }}</strong>
+            </span>
+            <small>{{ step.durationMs }} ms</small>
+          </div>
+          <div class="latency-track">
+            <div
+              class="latency-bar"
+              [style.width.%]="(step.durationMs / store.maxDurationMs()) * 100"
+            ></div>
+          </div>
+        </button>
+      }
+    </div>
+
+    @if (store.activeStep(); as current) {
+      <aside class="inspector n-motion-enter" aria-label="Span inspector">
+        <div class="actions" style="justify-content: space-between">
+          <div class="actions" style="gap: 8px">
+            <n-icon [name]="current.icon" size="sm" style="color: var(--n-color-primary)" />
+            <h2>{{ current.name }}</h2>
+          </div>
+          <n-badge variant="primary">{{ current.kind.toUpperCase() }} · {{ current.tokens }} tok</n-badge>
+        </div>
+
+        <div>
+          <small>Input payload</small>
+          <pre>{{ current.input }}</pre>
+        </div>
+
+        <div>
+          <small>Tool / model output</small>
+          <pre>{{ current.output }}</pre>
+        </div>
+      </aside>
+    }
+  </div>
+</n-card>

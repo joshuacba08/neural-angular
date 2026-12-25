@@ -1,0 +1,102 @@
+<n-card>
+  <header>
+    <div class="actions">
+      <h1>Workspace settings</h1>
+      @if (store.dirty()) {
+        <n-badge variant="primary">Unsaved changes</n-badge>
+      }
+    </div>
+    <p>Configure identity, notifications and access policies.</p>
+  </header>
+
+  <div class="split">
+    <nav class="menu" aria-label="Settings sections">
+      @for (item of sections; track item.id) {
+        <n-button
+          size="sm"
+          [variant]="store.section() === item.id ? 'tonal' : 'ghost'"
+          (click)="store.selectSection(item.id)"
+        >
+          <n-icon [name]="item.icon" size="xs" />
+          {{ item.label }}
+        </n-button>
+      }
+    </nav>
+
+    <div class="fields">
+      @let model = store.draft();
+      @switch (store.section()) {
+        @case ('general') {
+          <n-input
+            label="Workspace name"
+            [value]="model.workspaceName"
+            (valueChange)="store.patch({ workspaceName: $event })"
+          />
+          <n-input
+            label="Custom domain"
+            [value]="model.domain"
+            (valueChange)="store.patch({ domain: $event })"
+          />
+          <n-input
+            label="Primary region"
+            [value]="model.region"
+            (valueChange)="store.patch({ region: $event })"
+          />
+        }
+        @case ('notifications') {
+          <div class="toggle-row">
+            <div>
+              <strong>Deployment alerts</strong>
+              <p>Notify the team when production builds succeed or fail.</p>
+            </div>
+            <n-switch
+              [checked]="model.deployAlerts"
+              (checkedChange)="store.patch({ deployAlerts: $event })"
+            />
+          </div>
+          <div class="toggle-row">
+            <div>
+              <strong>Weekly digest</strong>
+              <p>Receive a Monday summary of traffic, latency and errors.</p>
+            </div>
+            <n-switch
+              [checked]="model.weeklyDigest"
+              (checkedChange)="store.patch({ weeklyDigest: $event })"
+            />
+          </div>
+        }
+        @case ('security') {
+          <div class="toggle-row">
+            <div>
+              <strong>Enforce SAML SSO</strong>
+              <p>Require all workspace members to authenticate via your IdP.</p>
+            </div>
+            <n-switch
+              [checked]="model.enforceSso"
+              (checkedChange)="store.patch({ enforceSso: $event })"
+            />
+          </div>
+        }
+      }
+
+      <footer>
+        <n-button
+          size="sm"
+          variant="ghost"
+          [disabled]="!store.dirty()"
+          (click)="store.discard()"
+          >Discard</n-button
+        >
+        <n-button
+          size="sm"
+          variant="primary"
+          [disabled]="!store.dirty()"
+          (click)="save()"
+        >
+          <n-icon name="check" size="xs" />
+          Save changes
+        </n-button>
+      </footer>
+    </div>
+  </div>
+</n-card>

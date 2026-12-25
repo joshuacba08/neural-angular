@@ -42,13 +42,20 @@ import type { NAppBarAlign } from './app-bar.types.js';
           }
           <ng-content select="[nAppBarStart]" />
         </div>
-        @if (title()) {
-          <div
-            class="n-app-bar__title"
-            role="heading"
-            [attr.aria-level]="headingLevel()"
-          >
-            {{ title() }}
+        @if (title() || subtitle()) {
+          <div class="n-app-bar__titles">
+            @if (title()) {
+              <div
+                class="n-app-bar__title"
+                role="heading"
+                [attr.aria-level]="headingLevel()"
+              >
+                {{ title() }}
+              </div>
+            }
+            @if (subtitle()) {
+              <div class="n-app-bar__subtitle">{{ subtitle() }}</div>
+            }
           </div>
         }
         <div class="n-app-bar__end">
@@ -114,16 +121,34 @@ import type { NAppBarAlign } from './app-bar.types.js';
         justify-content: flex-end;
       }
 
-      .n-app-bar__title {
+      .n-app-bar__titles {
         grid-column: 2;
-        overflow: hidden;
+        min-width: 0;
         padding: 0 var(--n-space-2);
+      }
+
+      .n-app-bar__row--center .n-app-bar__titles {
+        text-align: center;
+      }
+
+      .n-app-bar__title,
+      .n-app-bar__subtitle {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .n-app-bar__subtitle {
+        color: var(--n-text-2);
+        font-size: var(--n-font-size-12);
+        line-height: 1.35;
+      }
+
+      .n-app-bar__title {
         font-family: var(--n-font-display);
         font-size: var(--n-font-size-18);
         font-weight: var(--n-font-weight-semibold);
         line-height: 1.4;
-        text-overflow: ellipsis;
-        white-space: nowrap;
       }
 
       .n-app-bar__back {
@@ -164,6 +189,8 @@ export class NAppBar {
   protected readonly t = injectNeuralMessages();
   /** Title of the screen. A long title is cut with an ellipsis. */
   readonly title = input<string | undefined>(undefined);
+  /** Second line below the title, such as a status or a count. */
+  readonly subtitle = input<string | undefined>(undefined);
   /** Heading level of the title for screen readers. */
   readonly headingLevel = input(1, { transform: numberAttribute });
   /** Whether the title follows the start area or sits in the middle. */

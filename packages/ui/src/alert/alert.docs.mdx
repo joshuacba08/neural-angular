@@ -94,7 +94,12 @@ Enable `closable` to render a close glyph on the right-hand side that emits the 
 
 <Canvas of={AlertStories.Closable} layout="centered" sourceState="shown" />
 
-  </section>
+### Behavior and accessibility
+
+- `info` and `success` wait for screen readers to finish. `warning` and `danger` interrupt them.
+- The actions go below the text on phones.
+
+</section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
 

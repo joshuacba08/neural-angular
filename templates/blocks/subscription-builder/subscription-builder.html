@@ -1,0 +1,137 @@
+<n-card>
+  <header>
+    <div>
+      <div class="actions" style="gap: 8px">
+        <n-icon name="sparkles" size="md" style="color: var(--n-color-primary)" />
+        <h1>Build your team subscription</h1>
+      </div>
+      <p>
+        Configure seat capacity, billing cadence and enterprise add-ons in real time.
+      </p>
+    </div>
+
+    <div class="actions" role="tablist" aria-label="Billing cycle" style="gap: 6px">
+      <n-button
+        size="sm"
+        [variant]="store.billing() === 'monthly' ? 'tonal' : 'ghost'"
+        (click)="store.setBilling('monthly')"
+      >
+        Monthly
+      </n-button>
+      <n-button
+        size="sm"
+        [variant]="store.billing() === 'annual' ? 'tonal' : 'ghost'"
+        (click)="store.setBilling('annual')"
+      >
+        Annual · Save 20%
+      </n-button>
+    </div>
+  </header>
+
+  <div class="builder-grid">
+    <div>
+      <div class="seat-box">
+        <div>
+          <h2>Workspace seats</h2>
+          <p>
+            ${{ store.seatUnitPrice() }} / seat / month · includes unlimited projects
+          </p>
+        </div>
+
+        <div class="seat-stepper">
+          <n-button
+            size="sm"
+            variant="outline"
+            [disabled]="store.seats() <= 5"
+            aria-label="Decrease seats"
+            (click)="store.stepSeats(-1)"
+          >
+            −
+          </n-button>
+          <span class="seat-count">{{ store.seats() }}</span>
+          <n-button
+            size="sm"
+            variant="outline"
+            [disabled]="store.seats() >= 50"
+            aria-label="Increase seats"
+            (click)="store.stepSeats(1)"
+          >
+            +
+          </n-button>
+        </div>
+      </div>
+
+      <div class="addon-list">
+        @for (addon of store.addons(); track addon.id) {
+          <div
+            class="addon-row"
+            [class.selected]="store.isAddonSelected(addon.id)"
+          >
+            <div class="addon-lead">
+              <span class="addon-icon">
+                <n-icon [name]="addon.icon" size="sm" />
+              </span>
+              <div>
+                <div class="addon-title">
+                  {{ addon.name }}
+                  @if (addon.badge) {
+                    <n-badge variant="primary">{{ addon.badge }}</n-badge>
+                  }
+                </div>
+                <p class="addon-desc">{{ addon.description }}</p>
+              </div>
+            </div>
+
+            <div class="addon-right">
+              <span class="addon-price"
+                >+${{ store.effectiveAddonPrice(addon) }}/mo</span
+              >
+              <n-switch
+                [checked]="store.isAddonSelected(addon.id)"
+                (checkedChange)="store.toggleAddon(addon.id, $event)"
+              />
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <aside class="summary-card" aria-label="Order summary">
+      <div>
+        <n-badge variant="primary">
+          {{ store.billing() === 'annual' ? 'Annual plan' : 'Monthly plan' }}
+        </n-badge>
+      </div>
+
+      <div class="summary-price">
+        ${{ store.monthlyTotal() }}
+        <small>/ month</small>
+      </div>
+
+      @if (store.annualSavings() > 0) {
+        <div class="savings-pill">
+          <n-icon name="circle-check" size="xs" />
+          Saving ${{ store.annualSavings() }}/year with annual billing
+        </div>
+      }
+
+      <div class="summary-lines">
+        <div class="summary-line">
+          <span>{{ store.seats() }} seats × ${{ store.seatUnitPrice() }}</span>
+          <strong>${{ store.seatsMonthlyTotal() }}</strong>
+        </div>
+        @for (addon of store.selectedAddons(); track addon.id) {
+          <div class="summary-line">
+            <span>{{ addon.name }}</span>
+            <strong>+${{ store.effectiveAddonPrice(addon) }}</strong>
+          </div>
+        }
+      </div>
+
+      <n-button variant="primary" (click)="confirm()">
+        Continue to checkout
+        <n-icon name="arrow-right" size="xs" />
+      </n-button>
+    </aside>
+  </div>
+</n-card>

@@ -58,10 +58,10 @@ readonly score = new FormControl<number | null>(null);
 <n-rating ariaLabel="Review score" [formControl]="score" [showValue]="true" />
 ```
 
-A reset to `null` displays zero stars. Selecting the current rating clears it by writing `0`, as in standalone use. Focus can move between stars before the form marks the control as touched. Programmatic writes update the rating without emitting `valueChange`. Standalone consumers can continue using `[value]` and `(valueChange)`.
+A reset to `null` displays zero stars. Selecting the current rating clears it by writing `0`, as in standalone use, unless the rating is `required`. Focus can move between stars before the form marks the control as touched. Programmatic writes update the rating without emitting `valueChange`. Standalone consumers can continue using `[value]` and `(valueChange)`.
 
 ## Accessibility Notes
 
 - Use a specific `ariaLabel` when multiple ratings appear on a page.
-- Use `readonly` for display-only ratings instead of `disabled`.
+- Use `readonly` for display-only ratings instead of `disabled`. Screen readers read it as one image with the score.
 - Do not use ratings for destructive or irreversible actions.

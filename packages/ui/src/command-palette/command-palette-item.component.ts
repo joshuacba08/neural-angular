@@ -1,6 +1,7 @@
 import {
   APP_ID,
   Component,
+  ElementRef,
   inject,
   InjectionToken,
   input,
@@ -8,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 
+import { NMatchText } from '../forms/match-text.component.js';
 import { NIcon } from '../icon/icon.component.js';
 
 const COMMAND_PALETTE_ITEM_IDS = new InjectionToken(
@@ -19,7 +21,7 @@ const COMMAND_PALETTE_ITEM_IDS = new InjectionToken(
 @Component({
   selector: 'n-command-palette-item',
   standalone: true,
-  imports: [NIcon],
+  imports: [NIcon, NMatchText],
   template: `
     @if (visible()) {
       <div
@@ -34,9 +36,9 @@ const COMMAND_PALETTE_ITEM_IDS = new InjectionToken(
           <n-icon [name]="icon()!" class="cmd-item__icon" size="sm" [style.color]="iconColor() ?? null" />
         }
         <div class="cmd-item__body">
-          <div class="cmd-item__title">{{ label() }}</div>
+          <div class="cmd-item__title"><n-match-text [text]="label()" [query]="query()" /></div>
           @if (description()) {
-            <div class="cmd-item__desc">{{ description() }}</div>
+            <div class="cmd-item__desc"><n-match-text [text]="description()!" [query]="query()" /></div>
           }
         </div>
         @if (shortcut()) {
@@ -63,14 +65,9 @@ const COMMAND_PALETTE_ITEM_IDS = new InjectionToken(
         min-height: var(--n-touch-target, auto);
       }
 
+      /* The pointer moves the same highlight as the arrow keys. */
       .cmd-item.on {
         background: linear-gradient(90deg, rgba(66, 133, 244, 0.1), rgba(123, 92, 246, 0.06), transparent);
-      }
-
-      @media (hover: hover) {
-        .cmd-item:hover {
-          background: linear-gradient(90deg, rgba(66, 133, 244, 0.1), rgba(123, 92, 246, 0.06), transparent);
-        }
       }
 
       .cmd-item__icon {
@@ -131,6 +128,10 @@ export class NCommandPaletteItem {
   /** Emitted when the user runs this command. */
   readonly trigger = output<{ value: string; label: string }>();
 
+  readonly element =
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  /** @internal */
+  readonly query = signal('');
   readonly visible = signal(true);
   readonly active = signal(false);
 

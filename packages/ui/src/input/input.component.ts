@@ -5,16 +5,15 @@ import {
   ElementRef,
   forwardRef,
   input,
+  numberAttribute,
   output,
   viewChild,
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
-import { NRequiredMark } from '../forms/field-parts.js';
+import { injectFieldId, NRequiredMark } from '../forms/field-parts.js';
 import { NativeTextValueAccessor } from '../forms/native-text-value-accessor.js';
 import type { NInputSize, NInputVariant } from './input.types.js';
-
-let nextInputId = 0;
 
 /**
  * Single-line text field with label, hint and error. Works with Angular forms.
@@ -56,7 +55,12 @@ let nextInputId = 0;
         [id]="inputId"
         [type]="type()"
         [value]="displayValue()"
+        [attr.name]="name()"
+        [attr.autocomplete]="autocomplete()"
+        [attr.inputmode]="inputmode()"
+        [attr.maxlength]="maxlength()"
         [attr.placeholder]="placeholder()"
+        [attr.aria-label]="label() ? null : ariaLabel()"
         [disabled]="isDisabled()"
         [readOnly]="readonly()"
         [required]="required()"
@@ -130,13 +134,13 @@ let nextInputId = 0;
       }
 
       .n-field--sm .n-field__control {
-        min-height: 34px;
+        min-height: max(34px, var(--n-touch-target, 0px));
         padding: 0 var(--n-space-3);
         font-size: var(--n-font-size-13);
       }
 
       .n-field--md .n-field__control {
-        min-height: 42px;
+        min-height: 44px;
         padding: 0 var(--n-space-4);
         font-size: var(--n-font-size-14);
       }
@@ -178,7 +182,7 @@ let nextInputId = 0;
   ],
 })
 export class NInput implements ControlValueAccessor {
-  readonly inputId = `n-input-${++nextInputId}`;
+  readonly inputId = injectFieldId('input');
   readonly messageId = `${this.inputId}-message`;
 
   /** Visible field label linked to the input. */
@@ -189,6 +193,19 @@ export class NInput implements ControlValueAccessor {
   readonly error = input<string | undefined>(undefined);
   /** Text shown while the field is empty. */
   readonly placeholder = input<string | undefined>(undefined);
+  /** Accessible name when there is no visible `label`. */
+  readonly ariaLabel = input<string | undefined>(undefined);
+  /** Name of the field in the form, which browsers also use for autofill. */
+  readonly name = input<string | undefined>(undefined);
+  /** What the browser can fill in, such as `email` or `off`. */
+  readonly autocomplete = input<string | undefined>(undefined);
+  /** On-screen keyboard to show, such as `numeric` or `decimal`. */
+  readonly inputmode = input<string | undefined>(undefined);
+  /** Longest text that the user can type. */
+  readonly maxlength = input<number | undefined, unknown>(undefined, {
+    transform: (value: unknown) =>
+      value == null || value === '' ? undefined : numberAttribute(value),
+  });
   /** Native HTML input type. */
   readonly type = input('text');
   /** Current value. */

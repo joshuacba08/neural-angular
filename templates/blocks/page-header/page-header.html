@@ -1,0 +1,71 @@
+<n-card>
+  @if (breadcrumb().length) {
+    <nav class="crumbs" aria-label="Breadcrumb">
+      @for (crumb of breadcrumb(); track crumb; let last = $last) {
+        <span>{{ crumb }}</span>
+        @if (!last) {
+          <span aria-hidden="true">/</span>
+        }
+      }
+    </nav>
+  }
+
+  <header style="margin-bottom: 0">
+    <div>
+      <div class="title-row">
+        <h1>{{ title() }}</h1>
+        @if (status()) {
+          <n-badge variant="primary">{{ status() }}</n-badge>
+        }
+      </div>
+      @if (subtitle()) {
+        <p>{{ subtitle() }}</p>
+      }
+    </div>
+    <div class="actions">
+      <n-button size="sm" variant="ghost" (click)="actionTriggered.emit('share')">
+        <n-icon name="link" size="xs" />
+        Share
+      </n-button>
+      <n-button size="sm" variant="outline" (click)="actionTriggered.emit('export')">
+        <n-icon name="download" size="xs" />
+        Export
+      </n-button>
+      <n-button size="sm" variant="primary" (click)="actionTriggered.emit('publish')">
+        <n-icon name="zap" size="xs" />
+        Publish release
+      </n-button>
+    </div>
+  </header>
+
+  @if (meta().length) {
+    <div class="meta-row">
+      @for (item of meta(); track item.label) {
+        <div class="meta-item">
+          <span>{{ item.label }}:</span>
+          <strong>{{ item.value }}</strong>
+        </div>
+      }
+    </div>
+  }
+
+  @if (tabs().length) {
+    @let current = controller.activeTab();
+    <div class="tabs" role="tablist" aria-label="Page sections">
+      @for (tab of tabs(); track tab.id) {
+        <n-button
+          size="sm"
+          role="tab"
+          [attr.aria-selected]="current?.id === tab.id"
+          [variant]="current?.id === tab.id ? 'tonal' : 'ghost'"
+          (click)="chooseTab(tab)"
+        >
+          {{ tab.label }}
+          @if (tab.count !== undefined) {
+            ({{ tab.count }})
+          }
+        </n-button>
+      }
+    </div>
+  }
+</n-card>

@@ -35,17 +35,18 @@ export const appConfig = {
 drawer.open(componentOrTemplate, config);
 ```
 
-| Config                 | Type                                     | Default     | Description                          |
-| ---------------------- | ---------------------------------------- | ----------- | ------------------------------------ |
-| `title`                | `string \| undefined`                    | `undefined` | Drawer title.                        |
-| `description`          | `string \| undefined`                    | `undefined` | Supporting description.              |
-| `data`                 | `TData \| undefined`                     | `undefined` | Data injected as `N_DRAWER_DATA`.    |
-| `position`             | `'left' \| 'right' \| 'top' \| 'bottom'` | `'right'`   | Drawer edge.                         |
-| `size`                 | `'sm' \| 'md' \| 'lg' \| 'xl'`           | `'md'`      | Drawer size.                         |
-| `closeOnBackdropClick` | `boolean`                                | `true`      | Closes on backdrop click.            |
-| `closeOnEscape`        | `boolean`                                | `true`      | Closes on Escape.                    |
-| `showCloseButton`      | `boolean`                                | `true`      | Shows the close button in the shell. |
-| `panelClass`           | `string \| string[]`                     | `undefined` | Additional overlay panel classes.    |
+| Config                 | Type                                               | Default     | Description                                  |
+| ---------------------- | -------------------------------------------------- | ----------- | -------------------------------------------- |
+| `title`                | `string \| undefined`                              | `undefined` | Drawer title.                                |
+| `ariaLabel`            | `string \| undefined`                              | `undefined` | Accessible name of a drawer without a title. |
+| `description`          | `string \| undefined`                              | `undefined` | Supporting description.                      |
+| `data`                 | `TData \| undefined`                               | `undefined` | Data injected as `N_DRAWER_DATA`.            |
+| `position`             | `'left' \| 'right' \| 'top' \| 'bottom' \| 'full'` | `'right'`   | Drawer edge, or the whole screen.            |
+| `size`                 | `'sm' \| 'md' \| 'lg' \| 'xl'`                     | `'md'`      | Width of a drawer at the left or right.      |
+| `closeOnBackdropClick` | `boolean`                                          | `true`      | Closes on backdrop click.                    |
+| `closeOnEscape`        | `boolean`                                          | `true`      | Closes on Escape.                            |
+| `showCloseButton`      | `boolean`                                          | `true`      | Shows the close button in the shell.         |
+| `panelClass`           | `string \| string[]`                               | `undefined` | Additional overlay panel classes.            |
 
 ## Example
 
@@ -63,6 +64,8 @@ ref.afterClosed().subscribe((result) => {
 ```
 
 `afterClosed()` emits the result once and completes. Closing through browser history navigation emits `undefined`.
+
+The focus goes to the first control of the drawer, or to the drawer itself when it only has text, and returns to the trigger when it closes.
 
 ## Related Components
 

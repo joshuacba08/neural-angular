@@ -1,8 +1,9 @@
 import { Component } from '@angular/core';
 
 /**
- * Wraps a field and its label so that the label moves up on focus or when the
- * field has a value.
+ * Wraps a native `input` or `textarea` and its label so that the label moves up
+ * on focus or when the field has a value. The label goes after the field, which
+ * needs a `placeholder`: a space is enough.
  */
 @Component({
   selector: 'n-float-label',
@@ -25,7 +26,8 @@ import { Component } from '@angular/core';
         width: 100%;
       }
 
-      :host ::ng-deep input {
+      :host ::ng-deep input,
+      :host ::ng-deep textarea {
         width: 100%;
         min-width: 0;
         border: 1px solid var(--n-field-border);
@@ -35,7 +37,6 @@ import { Component } from '@angular/core';
         font: inherit;
         letter-spacing: 0;
         outline: none;
-        height: 44px;
         padding: 20px 14px 6px !important;
         box-sizing: border-box;
         transition:
@@ -44,37 +45,87 @@ import { Component } from '@angular/core';
           box-shadow var(--n-transition-fast);
       }
 
+      :host ::ng-deep input {
+        height: 44px;
+      }
+
+      :host ::ng-deep textarea {
+        display: block;
+        min-height: 96px;
+        padding-top: 24px !important;
+        resize: vertical;
+      }
+
+      /* The label is in the place of the placeholder until the field has the focus. */
+      :host ::ng-deep :is(input, textarea)::placeholder {
+        color: var(--n-field-placeholder);
+      }
+
+      :host ::ng-deep :is(input, textarea):not(:focus)::placeholder {
+        color: transparent;
+      }
+
+      :host ::ng-deep :is(input, textarea):disabled,
+      :host ::ng-deep :is(input, textarea):disabled ~ label {
+        cursor: not-allowed;
+        opacity: 0.58;
+      }
+
+      :host ::ng-deep :is(input, textarea)[aria-invalid='true'] {
+        border-color: var(--n-color-danger);
+        box-shadow: 0 0 0 3px var(--n-color-danger-alpha-10);
+      }
+
       @media (hover: hover) {
-        :host ::ng-deep input:hover:not(:disabled) {
+        :host ::ng-deep :is(input, textarea):hover:not(:disabled) {
           background: var(--n-field-bg-hover);
           border-color: var(--n-field-border-hover);
         }
       }
 
-      :host ::ng-deep input:focus-visible {
+      :host ::ng-deep :is(input, textarea):focus-visible {
         border-color: var(--n-field-border-focus);
         box-shadow: var(--n-focus-ring);
       }
 
       :host ::ng-deep label {
         position: absolute;
-        left: 14px;
-        top: 50%;
-        transform: translateY(-50%);
-        font-size: 13px;
-        color: var(--n-text-3);
-        transition: all 180ms var(--n-transition-base, cubic-bezier(0.2, 0, 0, 1));
+        inset-inline-start: 14px;
+        top: 15px;
+        font-size: var(--n-font-size-14);
+        color: var(--n-text-2);
+        transition:
+          top var(--n-transition-base),
+          font-size var(--n-transition-base),
+          color var(--n-transition-base);
         pointer-events: none;
         line-height: 1;
       }
 
-      :host ::ng-deep input:focus ~ label,
-      :host ::ng-deep input:not(:placeholder-shown) ~ label {
-        top: 10px;
-        transform: none;
-        font-size: 9.5px;
-        letter-spacing: 0.03em;
+      :host ::ng-deep :is(input, textarea):focus ~ label,
+      :host ::ng-deep :is(input, textarea):not(:placeholder-shown) ~ label {
+        top: 7px;
+        font-size: var(--n-font-size-11);
+      }
+
+      /* Apart, because a browser without :autofill drops the whole rule. */
+      :host ::ng-deep :is(input, textarea):autofill ~ label {
+        top: 7px;
+        font-size: var(--n-font-size-11);
+      }
+
+      :host ::ng-deep :is(input, textarea):focus ~ label {
         color: var(--n-color-primary-bright);
+      }
+
+      :host ::ng-deep :is(input, textarea)[aria-invalid='true'] ~ label {
+        color: var(--n-color-danger);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        :host ::ng-deep label {
+          transition: none;
+        }
       }
     `,
   ],

@@ -5,49 +5,39 @@ import SsrTopologyVisual from '../components/SsrTopologyVisual.astro';
 import { ecosystemMeta } from '../lib/library-meta';
 
 const toc: TocItem[] = [
-  { id: 'entry-points', label: 'Entry Points' },
-  { id: 'hydration', label: 'Client Hydration & Transfer Cache' },
-  { id: 'server-runtime', label: 'Server Runtime & Routes' },
-  { id: 'cache-policies', label: 'Cache Policies & ETags' },
-  { id: 'domains-locales', label: 'Multi-Domain & Locales' },
-  { id: 'request-context', label: 'Request Context DI' },
-  { id: 'testing', label: 'Testing Helpers' },
+  { id: 'how-ssr-works', label: 'How Angular SSR Works' },
+  { id: 'setup', label: 'Step-by-Step Setup' },
+  { id: 'render-modes', label: 'Choosing a Render Mode' },
+  { id: 'ssr-safe-components', label: 'Writing SSR-Safe Components' },
+  { id: 'data-fetching', label: 'Data Fetching & Transfer Cache' },
+  { id: 'api-routes', label: 'API Endpoints (Full-Stack)' },
+  { id: 'cache-policies', label: 'Edge Caching & ETags' },
+  { id: 'domains-locales', label: 'Request Context & i18n' },
+  { id: 'testing', label: 'Entry Points & Testing' },
 ];
 
-const entryPointsCode = `import {
-  defineNeuralRequestDomains,
-  defineNeuralServerRoutes,
-  neuralRoute,
-  provideNeuralHydration,
-  provideNeuralServerRuntime,
-} from '@neuralangular/angular-ssr';
+const installStepsCode = `# 1. Enable Angular's official SSR builder in your app (if not already enabled)
+ng add @angular/ssr
 
-import {
-  cachePolicyToHeaders,
-  createNeuralEtag,
-  neuralCache,
-  serializeCacheControl,
-} from '@neuralangular/angular-ssr/cache';
+# 2. Install Neural Angular SSR helpers
+pnpm add ${ecosystemMeta.ssr.name}`;
 
-// Server-only: import only from server.ts and API handlers
-import {
-  defineNeuralApiRoute,
-  defineNeuralServerEnv,
-  neuralEnv,
-  toNeuralNodeHandler,
-} from '@neuralangular/angular-ssr/server';
-
-import {
-  createNeuralMockRequest,
-  createNeuralMockRequestContext,
-  expectSafePrivateCache,
-} from '@neuralangular/angular-ssr/testing';`;
-
-const hydrationCode = `import { ApplicationConfig } from '@angular/core';
+const step2ClientConfigCode = `// src/app/app.config.ts
+import { ApplicationConfig } from '@angular/core';
+import { provideHttpClient, withFetch } from '@angular/common/http';
+import { provideRouter } from '@angular/router';
 import { provideNeuralHydration } from '@neuralangular/angular-ssr';
+import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
   providers: [
+    provideRouter(routes),
+
+    // Always enable withFetch() so HttpClient uses native Fetch on Node.js
+    provideHttpClient(withFetch()),
+
+    // Replays early user clicks, enables incremental hydration, and
+    // protects Transfer Cache from leaking auth cookies or headers
     provideNeuralHydration({
       eventReplay: true,
       incremental: true,
@@ -61,12 +51,15 @@ export const appConfig: ApplicationConfig = {
   ],
 };`;
 
-const routesAndRuntimeCode = `// src/app/app.routes.server.ts
+const step3ServerRoutesCode = `// src/app/app.routes.server.ts
+import { PrerenderFallback } from '@angular/ssr';
 import { defineNeuralServerRoutes, neuralRoute } from '@neuralangular/angular-ssr';
 
 export const serverRoutes = defineNeuralServerRoutes([
+  // 1. Static marketing home — prerendered once at build time
   neuralRoute.prerender(''),
 
+  // 2. Dynamic product page — rendered on Node/Edge per request + CDN SWR cache
   neuralRoute.server('products/:id', {
     cache: 'public-swr',
     headers: {
@@ -75,35 +68,180 @@ export const serverRoutes = defineNeuralServerRoutes([
     },
   }),
 
-  neuralRoute.client('dashboard/**', {
-    cache: 'private-no-store',
-  }),
-
+  // 3. Blog posts — prerender known slugs, fall back to SSR for new posts
   neuralRoute.prerender('blog/:slug', {
-    fallback: 'server',
+    fallback: PrerenderFallback.Server,
     getPrerenderParams: async () => [
       { slug: 'getting-started' },
       { slug: 'security-model' },
     ],
   }),
-]);
 
-// src/app/app.config.server.ts
+  // 4. Private user dashboard — skip SSR, render in browser, NEVER cache HTML
+  neuralRoute.client('dashboard/**', {
+    cache: 'private-no-store',
+  }),
+]);`;
+
+const step4ServerConfigCode = `// src/app/app.config.server.ts
+import { mergeApplicationConfig, ApplicationConfig } from '@angular/core';
 import { provideServerRendering, withRoutes } from '@angular/ssr';
 import { provideNeuralServerRuntime } from '@neuralangular/angular-ssr';
+import { appConfig } from './app.config';
 import { serverRoutes } from './app.routes.server';
 
-export const serverConfig = {
+const serverConfig: ApplicationConfig = {
   providers: [
-    // Keep Angular's official withRoutes() visible for hybrid build discovery
+    // Keep Angular's official withRoutes() visible so hybrid builds discover routes
     provideServerRendering(withRoutes(serverRoutes)),
+
+    // Validates Host headers, sets canonicalOrigin, and injects NEURAL_REQUEST_CONTEXT
     provideNeuralServerRuntime({
-      allowedHosts: ['example.com'],
+      allowedHosts: ['example.com', 'www.example.com'],
       trustProxyHeaders: false,
       canonicalOrigin: 'https://example.com',
     }),
   ],
-};`;
+};
+
+export const config = mergeApplicationConfig(appConfig, serverConfig);`;
+
+const ssrSafeComponentCode = `import {
+  afterNextRender,
+  Component,
+  ElementRef,
+  inject,
+  PLATFORM_ID,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { injectNeuralRequestContext } from '@neuralangular/angular-ssr';
+
+@Component({
+  selector: 'app-product-hero',
+  standalone: true,
+  template: \`
+    <section #heroBox>
+      <p>Canonical origin: {{ origin() }}</p>
+      <p>Viewport width: {{ viewportWidth() ?? 'measured after hydration' }}</p>
+    </section>
+  \`,
+})
+export class ProductHeroComponent {
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly req = injectNeuralRequestContext(); // null in browser, typed on server
+  private readonly heroBox = viewChild<ElementRef<HTMLElement>>('heroBox');
+
+  // Safe on BOTH server and browser — zero window.location calls
+  readonly origin = signal(this.req?.origin ?? 'https://example.com');
+  readonly viewportWidth = signal<number | null>(null);
+
+  constructor() {
+    // Runs ONLY in the browser, right after Angular finishes hydrating the DOM.
+    // Ideal for ResizeObserver, charts, GSAP animations, and localStorage.
+    afterNextRender(() => {
+      const el = this.heroBox()?.nativeElement;
+      if (el) {
+        this.viewportWidth.set(Math.round(el.getBoundingClientRect().width));
+      }
+    });
+  }
+
+  savePreference(theme: 'dark' | 'light') {
+    // Guard browser globals inside methods that might be invoked during SSR
+    if (isPlatformBrowser(this.platformId)) {
+      localStorage.setItem('theme', theme);
+    }
+  }
+}`;
+
+const dataFetchingCode = `import { Component, inject, input } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { rxResource } from '@angular/core/rxjs-interop';
+
+interface Product {
+  id: string;
+  name: string;
+  price: number;
+}
+
+@Component({
+  selector: 'app-product-detail',
+  standalone: true,
+  template: \`
+    @if (product.value(); as item) {
+      <h1>{{ item.name }}</h1>
+      <p>\${{ item.price }}</p>
+    }
+  \`,
+})
+export class ProductDetailPage {
+  private readonly http = inject(HttpClient);
+  readonly id = input.required<string>();
+
+  // 1. On the server: Angular awaits this GET, renders real HTML, and embeds
+  //    the JSON payload in the Transfer Cache script tag.
+  // 2. In the browser: HttpClient reads the cached payload instantly — ZERO
+  //    duplicate network requests and ZERO flash of loading skeleton!
+  readonly product = rxResource({
+    params: () => this.id(),
+    stream: ({ params }) => this.http.get<Product>(\`/api/products/\${params}\`),
+  });
+}`;
+
+const apiEndpointsCode = `// 1. src/server/routes/chat.route.ts (server-only — NEVER import from src/app)
+import {
+  defineNeuralApiRoute,
+  NeuralApiError,
+} from '@neuralangular/angular-ssr/server';
+
+interface ChatPayload {
+  prompt: string;
+}
+
+export const chatApiRoute = defineNeuralApiRoute<ChatPayload>({
+  name: 'ai-chat',
+  methods: ['POST'],
+  body: {
+    maxBytes: 4_000,
+    parse: (raw) => {
+      const data = raw as Partial<ChatPayload>;
+      if (!data?.prompt?.trim()) {
+        throw new NeuralApiError(400, 'missing_prompt', 'Prompt is required.');
+      }
+      return { prompt: data.prompt.trim() };
+    },
+  },
+  rateLimit: { limit: 15, windowMs: 60_000 },
+  timeoutMs: 15_000,
+  handler: async ({ body, signal }) => {
+    // Call DBs, internal services, or AI SDKs safely with server secrets.
+    // Return plain JSON, undefined (204), or a streaming Web Response (SSE).
+    const reply = await generateCompletion(body.prompt, { signal });
+    return { reply };
+  },
+});
+
+// 2. src/server.ts — mount explicitly BEFORE express.json() and Angular SSR
+import express from 'express';
+import { AngularNodeAppEngine } from '@angular/ssr/node';
+import { toNeuralNodeHandler } from '@neuralangular/angular-ssr/server';
+import { chatApiRoute } from './server/routes/chat.route';
+
+const app = express();
+const angularApp = new AngularNodeAppEngine();
+
+// Mount your API endpoints (works in Express, plain Node, or Vercel Functions)
+app.post('/api/ai/chat', toNeuralNodeHandler(chatApiRoute));
+
+// Everything else goes to Angular SSR / hybrid routes
+app.use('/**', (req, res, next) => {
+  angularApp
+    .handle(req)
+    .then((response) => (response ? writeResponseToNodeResponse(response, res) : next()))
+    .catch(next);
+});`;
 
 const cacheCode = `import {
   cachePolicyToHeaders,
@@ -112,13 +250,11 @@ const cacheCode = `import {
   serializeCacheControl,
 } from '@neuralangular/angular-ssr/cache';
 
+// Use a validated preset directly
 const swrHeaders = cachePolicyToHeaders('public-swr');
+// -> { 'Cache-Control': 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600' }
 
-const privateHeaders = neuralCache.withHeaders({
-  visibility: 'private',
-  noStore: true,
-});
-
+// Or build a custom policy (contradictory directives throw early!)
 const customControl = serializeCacheControl({
   visibility: 'public',
   maxAge: 60,
@@ -126,14 +262,22 @@ const customControl = serializeCacheControl({
   staleWhileRevalidate: 900,
 });
 
+// Merge headers safely for private endpoints
+const privateHeaders = neuralCache.withHeaders({
+  visibility: 'private',
+  noStore: true,
+});
+
+// Deterministic body-based weak ETag for 304 Not Modified responses
 const etag = await createNeuralEtag(html, { strength: 'weak' });`;
 
-const domainsCode = `import {
+const domainsCode = `// src/app/domains.ts — register all storefronts & locales once
+import {
   defineNeuralRequestDomains,
   provideNeuralServerRuntime,
 } from '@neuralangular/angular-ssr';
 
-const domains = defineNeuralRequestDomains([
+export const domains = defineNeuralRequestDomains([
   {
     hosts: ['tienda.example', 'www.tienda.example'],
     locales: ['es-AR', 'en'],
@@ -145,7 +289,14 @@ const domains = defineNeuralRequestDomains([
   },
 ]);
 
-export const runtime = provideNeuralServerRuntime({ domains });`;
+// Static config (Node.js server)
+export const runtime = provideNeuralServerRuntime({ domains });
+
+// Or per-request factory (Serverless / multi-tenant deployments)
+export const serverlessRuntime = provideNeuralServerRuntime((request) => ({
+  domains,
+  locale: new URL(request.url).pathname.startsWith('/es/') ? 'es-AR' : undefined,
+}));`;
 
 const requestContextCode = `import { Component } from '@angular/core';
 import {
@@ -153,19 +304,36 @@ import {
   injectRequiredNeuralRequestContext,
 } from '@neuralangular/angular-ssr';
 
-@Component({ standalone: true, template: '...' })
-export class ProductPage {
+@Component({ standalone: true, template: '<p>Active locale: {{ locale }}</p>' })
+export class LocalizedBanner {
   // Returns null in the browser; typed request context on the server
-  readonly req = injectNeuralRequestContext();
   // Fields: id, url, origin, host, protocol, locale?, trustedProxy
+  private readonly req = injectNeuralRequestContext();
+  readonly locale = this.req?.locale ?? 'en';
 }
 
-// Inside server-only services where a missing context should throw:
-export function getServerOrigin(): string {
+// Inside server-only services where a missing context indicates a misconfiguration:
+export function getCanonicalOrigin(): string {
   return injectRequiredNeuralRequestContext().origin;
 }`;
 
-const testingCode = `import {
+const entryPointsAndTestingCode = `// 1. Universal core (browser + server)
+import {
+  defineNeuralRequestDomains,
+  defineNeuralServerRoutes,
+  neuralRoute,
+  provideNeuralHydration,
+  provideNeuralServerRuntime,
+} from '@neuralangular/angular-ssr';
+
+// 2. Cache headers & deterministic ETags
+import { cachePolicyToHeaders, createNeuralEtag } from '@neuralangular/angular-ssr/cache';
+
+// 3. Server-only secrets & hardened API routes (NEVER import from src/app)
+import { defineNeuralApiRoute, defineNeuralServerEnv } from '@neuralangular/angular-ssr/server';
+
+// 4. Unit test helpers
+import {
   createNeuralMockRequest,
   createNeuralMockRequestContext,
   expectSafePrivateCache,
@@ -174,6 +342,7 @@ const testingCode = `import {
 const request = createNeuralMockRequest('https://example.test/dashboard');
 const context = createNeuralMockRequestContext('https://example.test/dashboard');
 
+// Fails the test if a private route could accidentally be stored in a shared CDN
 expectSafePrivateCache({
   visibility: 'private',
   noStore: true,
@@ -181,67 +350,281 @@ expectSafePrivateCache({
 ---
 
 <DocPageLayout
-  title="SSR Core | Neural Angular"
-  description="Typed server routes, safe hydration, Transfer Cache hardening, multi-domain Accept-Language negotiation, and cache policies for Angular 21 and 22."
+  title="SSR & Routing Guide | Neural Angular"
+  description="Practical guide to Angular 21 & 22 Server-Side Rendering: hybrid render modes, hydration, SSR-safe components, Transfer Cache, edge caching, and multi-domain i18n."
   pathname="/ssr"
-  eyebrow="SSR Core"
-  headline="Typed Angular SSR without hiding Angular"
-  lede="A thin, strictly typed layer next to Angular's official server rendering APIs. It standardizes hydration safety, route validation, cache serialization, multi-domain locale negotiation, and request context across Angular 21 and 22."
+  eyebrow="SSR & Routing"
+  headline="How to use Server-Side Rendering in Angular"
+  lede="A practical guide to hybrid SSR, SSG, and CSR in Angular 21 & 22. Learn how requests flow, how to wire the 4 files every SSR app needs, how to write crash-free components, and how to cache safely at the edge."
   packageName={ecosystemMeta.ssr.name}
   packageVersion={ecosystemMeta.ssr.version}
   installCommand={`pnpm add ${ecosystemMeta.ssr.name}`}
+  tip="Neural Angular stays thin on top of Angular's official @angular/ssr APIs—you keep Angular's native mental model while getting typed route validation, safe Transfer Cache defaults, and validated edge caching."
   toc={toc}
-  prev={{ href: '/get-started', label: 'Get Started Hub', eyebrow: 'Previous guide' }}
+  prev={{ href: '/tutorials', label: 'Guided Tutorials', eyebrow: 'Previous guide' }}
   next={{ href: '/security', label: 'Security & Canary Verify', eyebrow: 'Next guide' }}
 >
   <div slot="hero-visual" style="width: 100%; display: flex;">
-    <SsrTopologyVisual label="SSR CORE · REQUEST & LOCALE TOPOLOGY" />
+    <SsrTopologyVisual label="SSR CORE · REQUEST, HYDRATION & CDN LIFECYCLE" />
   </div>
-  <section class="doc-section" id="entry-points">
-    <h2>Entry Points</h2>
-    <p>
-      <code>@neuralangular/angular-ssr</code> supports Angular <code>{ecosystemMeta.ssr.angularRange}</code> on
-      Node <code>{ecosystemMeta.ssr.nodeRange}</code> and splits responsibilities across four explicit entry points.
-      It never requires <code>@neuralangular/angular-ui</code>.
-    </p>
-    <CodeBlock title="Subpath imports" lang="typescript" code={entryPointsCode} />
-  </section>
 
-  <section class="doc-section" id="hydration">
-    <h2>Client Hydration &amp; Transfer Cache</h2>
+  <!-- 1. MENTAL MODEL -->
+  <section class="doc-section" id="how-ssr-works">
+    <h2>1. How Angular SSR Works</h2>
     <p>
-      <code>provideNeuralHydration</code> wraps Angular's <code>provideClientHydration</code> with conservative
-      defaults that preserve identical semantics across Angular 21 and Angular 22.
+      In a pure client-side Angular app (CSR), the server sends an empty <code>&lt;app-root&gt;&lt;/app-root&gt;</code>
+      and the user stares at a blank screen until JavaScript downloads, boots, and fetches data. With
+      <strong>Server-Side Rendering (SSR)</strong>, Angular renders your components into real HTML on the server first,
+      then seamlessly takes over in the browser.
     </p>
-    <CodeBlock title="app.config.ts" lang="typescript" code={hydrationCode} />
-    <ul class="doc-list">
-      <li><strong>Angular 21 &amp; 22 parity</strong>: opts into incremental hydration on Angular 21 and preserves enabled-by-default incremental hydration on Angular 22 unless <code>incremental: false</code> is set.</li>
-      <li><strong>Authenticated request exclusion</strong>: Transfer Cache automatically skips requests with <code>withCredentials</code>, <code>credentials: 'include'</code>, or auth headers unless explicitly opted in.</li>
-      <li><strong>Strict header denylist</strong>: <code>authorization</code>, <code>proxy-authorization</code>, <code>cookie</code>, <code>set-cookie</code>, <code>x-api-key</code>, and <code>x-auth-token</code> can never be transferred, regardless of configuration.</li>
-    </ul>
-  </section>
 
-  <section class="doc-section" id="server-runtime">
-    <h2>Server Runtime &amp; Routes</h2>
-    <p>
-      Neural keeps Angular's <code>provideServerRendering(withRoutes(serverRoutes))</code> visible at the app boundary
-      so Angular's hybrid build discovers routes reliably. <code>defineNeuralServerRoutes</code> validates route shapes
-      at startup and catches duplicate paths, invalid wildcards, illegal prerender status codes, and missing
-      <code>getPrerenderParams</code> callbacks before deploy.
-    </p>
-    <CodeBlock title="app.routes.server.ts & app.config.server.ts" lang="typescript" code={routesAndRuntimeCode} />
-    <div class="doc-callout">
-      <strong>Serverless request factories:</strong> Pass a function <code>provideNeuralServerRuntime((request) =&gt; ({'{ ... }'}))</code> when each incoming serverless request needs independent host or locale configuration.
+    <div class="ssr-flow-grid">
+      <div class="ssr-step-card">
+        <span class="ssr-step-num">01</span>
+        <h4>Route &amp; Host Check</h4>
+        <p>
+          Incoming requests hit Node or Edge. Neural validates the <code>Host</code> header, negotiates
+          <code>Accept-Language</code>, and checks if the route is <strong>Prerender</strong>, <strong>Server</strong>, or <strong>Client</strong>.
+        </p>
+      </div>
+
+      <div class="ssr-step-card">
+        <span class="ssr-step-num">02</span>
+        <h4>Server Render + Data</h4>
+        <p>
+          Angular runs your components in Node.js, awaits <code>HttpClient</code> GET requests, produces complete HTML,
+          and embeds safe responses into the <strong>Transfer Cache</strong>.
+        </p>
+      </div>
+
+      <div class="ssr-step-card">
+        <span class="ssr-step-num">03</span>
+        <h4>Instant First Paint</h4>
+        <p>
+          The browser paints full HTML immediately—fast LCP and crawlable by search engines &amp; social previews—while
+          <code>Cache-Control</code> headers tell CDNs whether to cache it.
+        </p>
+      </div>
+
+      <div class="ssr-step-card">
+        <span class="ssr-step-num">04</span>
+        <h4>Incremental Hydration</h4>
+        <p>
+          Angular attaches event listeners, replays clicks made during boot (<code>eventReplay</code>), and reuses
+          Transfer Cache data so your app stays an instant SPA without double-fetching.
+        </p>
+      </div>
     </div>
   </section>
 
-  <section class="doc-section" id="cache-policies">
-    <h2>Cache Policies &amp; ETags</h2>
+  <!-- 2. STEP-BY-STEP SETUP -->
+  <section class="doc-section" id="setup">
+    <h2>2. Step-by-Step Setup (4 Files)</h2>
     <p>
-      Use built-in presets or lower-level serialization from <code>@neuralangular/angular-ssr/cache</code>. Contradictory
-      policies—such as public <code>no-store</code>, private <code>s-maxage</code>, or public <code>Vary: Cookie</code> without
-      opt-in—fail early with descriptive errors. Route helpers also deduplicate case-insensitive <code>Vary</code> fields across
-      cache config and custom headers.
+      Enabling production-ready SSR in Angular requires zero hidden framework magic. You configure
+      <strong>four explicit files</strong>: install the package, configure hydration on the client, declare render modes
+      per route, and wire the server runtime.
+    </p>
+
+    <div class="doc-callout">
+      <strong>Minimum secure Angular versions:</strong> Use Angular <code>22.2.1+</code> or <code>21.2.25+</code> on
+      Node <code>{ecosystemMeta.ssr.nodeRange}</code>. Earlier patch releases have known SSR security advisories
+      (XSS, SSRF credential disclosure, and cross-request cache reuse).
+    </div>
+
+    <h3>Step 1 · Add Angular SSR &amp; Neural SSR</h3>
+    <CodeBlock title="Terminal" lang="bash" code={installStepsCode} />
+
+    <h3>Step 2 · Configure Hydration &amp; Fetch in the Browser</h3>
+    <p>
+      In <code>app.config.ts</code>, enable <code>provideHttpClient(withFetch())</code> and wrap Angular's hydration with
+      <code>provideNeuralHydration()</code>. This guarantees identical incremental hydration semantics across Angular 21
+      and 22 while blocking auth cookies and tokens from entering the Transfer Cache.
+    </p>
+    <CodeBlock title="src/app/app.config.ts" lang="typescript" code={step2ClientConfigCode} />
+
+    <h3>Step 3 · Declare Render Modes per Route</h3>
+    <p>
+      Instead of forcing every page to use the same rendering strategy, <code>app.routes.server.ts</code> lets you mix
+      <strong>Prerender (SSG)</strong>, <strong>Server (SSR)</strong>, and <strong>Client (CSR)</strong> route by route—and
+      attach validated HTTP cache policies directly to each route.
+    </p>
+    <CodeBlock title="src/app/app.routes.server.ts" lang="typescript" code={step3ServerRoutesCode} />
+
+    <h3>Step 4 · Wire Server Rendering &amp; Runtime</h3>
+    <p>
+      Keep Angular's official <code>provideServerRendering(withRoutes(serverRoutes))</code> visible at the boundary so
+      Angular's hybrid build statically discovers every prerendered and server route, then add
+      <code>provideNeuralServerRuntime()</code> right beside it.
+    </p>
+    <CodeBlock title="src/app/app.config.server.ts" lang="typescript" code={step4ServerConfigCode} />
+  </section>
+
+  <!-- 3. CHOOSING A RENDER MODE -->
+  <section class="doc-section" id="render-modes">
+    <h2>3. Choosing a Render Mode</h2>
+    <p>
+      The secret to fast, affordable SSR is <strong>hybrid rendering</strong>: don't server-render pages that never
+      change, and don't server-render authenticated admin screens that search engines never index.
+    </p>
+
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Helper</th>
+            <th>When HTML is built</th>
+            <th>Best for</th>
+            <th>Recommended Cache</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>neuralRoute.prerender()</code></td>
+            <td>Once at <strong>build time</strong> (static HTML files)</td>
+            <td>Landing pages, docs, marketing, blog posts (with optional <code>PrerenderFallback.Server</code>)</td>
+            <td><code>public-static</code></td>
+          </tr>
+          <tr>
+            <td><code>neuralRoute.server()</code></td>
+            <td>On-demand <strong>per request</strong> (Node / Edge)</td>
+            <td>Product pages, search results, live inventory, localized SEO pages</td>
+            <td><code>public-swr</code> or <code>public-short</code></td>
+          </tr>
+          <tr>
+            <td><code>neuralRoute.client()</code></td>
+            <td>In the <strong>browser only</strong> (skips SSR)</td>
+            <td>Authenticated dashboards, settings, billing, heavy canvas/editor apps</td>
+            <td><code>private-no-store</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="doc-callout">
+      <strong>Fail-fast route validation:</strong> <code>defineNeuralServerRoutes()</code> validates your route table at
+      startup—catching duplicate paths, invalid wildcard patterns (must be <code>**</code> or end with <code>/**</code>),
+      status codes on prerender routes, and <code>fallback</code> without <code>getPrerenderParams</code> before you deploy.
+    </div>
+  </section>
+
+  <!-- 4. WRITING SSR-SAFE COMPONENTS -->
+  <section class="doc-section" id="ssr-safe-components">
+    <h2>4. Writing SSR-Safe Components</h2>
+    <p>
+      Because your component code now executes in <strong>Node.js first</strong> (where there is no DOM, no
+      <code>window</code>, and no <code>localStorage</code>) and <strong>in the browser second</strong>, following two
+      rules prevents 95% of SSR bugs:
+    </p>
+
+    <div class="ssr-compare-grid">
+      <div class="ssr-compare-card is-bad">
+        <div class="ssr-compare-tag">Avoid in SSR</div>
+        <ul>
+          <li>Reading <code>window</code>, <code>document</code>, <code>navigator</code>, or <code>localStorage</code> in constructors or <code>ngOnInit</code>.</li>
+          <li>Starting GSAP timelines, ECharts canvases, or <code>ResizeObserver</code> unconditionally during render.</li>
+          <li>Rendering non-deterministic values like <code>Math.random()</code> or <code>Date.now()</code> directly in templates (causes hydration mismatch).</li>
+        </ul>
+      </div>
+
+      <div class="ssr-compare-card is-good">
+        <div class="ssr-compare-tag">Do This Instead</div>
+        <ul>
+          <li>Wrap browser-only DOM setup, observers, charts, and animations inside <code>afterNextRender()</code>.</li>
+          <li>Use <code>injectNeuralRequestContext()</code> for origin/host/locale and <code>inject(DOCUMENT)</code> instead of global <code>document</code>.</li>
+          <li>Guard imperative browser APIs (like <code>localStorage</code>) with <code>isPlatformBrowser(inject(PLATFORM_ID))</code>.</li>
+        </ul>
+      </div>
+    </div>
+
+    <CodeBlock title="SSR-safe Angular 22 component pattern" lang="typescript" code={ssrSafeComponentCode} />
+  </section>
+
+  <!-- 5. DATA FETCHING & TRANSFER CACHE -->
+  <section class="doc-section" id="data-fetching">
+    <h2>5. Data Fetching &amp; Avoiding Double Fetches</h2>
+    <p>
+      Without a Transfer Cache, an SSR page fetches <code>/api/products/42</code> on the server to render HTML—and then
+      immediately fetches <code>/api/products/42</code> a <em>second time</em> when Angular boots in the browser, causing
+      wasted bandwidth and UI flicker.
+    </p>
+    <p>
+      With <code>provideHttpClient(withFetch())</code> + <code>provideNeuralHydration()</code>, Angular automatically
+      serializes public <code>GET</code> responses into the rendered HTML and replays them on the client with zero extra
+      network requests.
+    </p>
+
+    <CodeBlock title="Automatic SSR data hydration with HttpClient" lang="typescript" code={dataFetchingCode} />
+
+    <ul class="doc-list">
+      <li><strong>Authenticated request exclusion:</strong> Transfer Cache automatically skips requests with <code>withCredentials</code>, <code>credentials: 'include'</code>, or auth headers unless explicitly opted in.</li>
+      <li><strong>Strict header denylist:</strong> <code>authorization</code>, <code>proxy-authorization</code>, <code>cookie</code>, <code>set-cookie</code>, <code>x-api-key</code>, and <code>x-auth-token</code> can <em>never</em> be serialized into HTML—regardless of configuration.</li>
+      <li><strong>Angular 21 &amp; 22 parity:</strong> Opts into incremental hydration on Angular 21 and preserves enabled-by-default incremental hydration on Angular 22 unless <code>incremental: false</code> is set.</li>
+    </ul>
+  </section>
+
+  <!-- 6. API ENDPOINTS (NEXT.JS-STYLE ROUTE HANDLERS) -->
+  <section class="doc-section" id="api-routes">
+    <h2>6. Full-Stack API Endpoints (Like Next.js Route Handlers)</h2>
+    <p>
+      Yes — you can build backend JSON and streaming (SSE) API endpoints right inside your Angular SSR project using
+      <code>defineNeuralApiRoute()</code> and <code>toNeuralNodeHandler()</code> from
+      <code>@neuralangular/angular-ssr/server</code>.
+    </p>
+    <p>
+      Unlike Next.js file-based <code>app/api/*/route.ts</code> discovery, Neural Angular keeps endpoint registration
+      <strong>explicit in <code>src/server.ts</code></strong> so your browser bundle can never accidentally import
+      database clients or API keys—while shipping built-in production hardening out of the box:
+    </p>
+
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Built-in Guard</th>
+            <th>Default Behavior</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>Methods &amp; CSRF</code></td>
+            <td>Allows only declared HTTP verbs (<code>405</code> otherwise) and blocks cross-origin <code>POST/PUT/PATCH/DELETE</code> requests (<code>403</code>) unless listed in <code>allowedOrigins</code>.</td>
+          </tr>
+          <tr>
+            <td><code>JSON &amp; Size Limit</code></td>
+            <td>Enforces <code>application/json</code> (<code>415</code>), caps streaming body size at 100 KB or <code>body.maxBytes</code> (<code>413</code>), and validates via Zod or custom <code>body.parse</code> (<code>400</code>).</td>
+          </tr>
+          <tr>
+            <td><code>Rate Limit &amp; Timeout</code></td>
+            <td>Built-in per-IP rate limiting (<code>429</code> + <code>Retry-After</code>, Upstash/Redis ready) and <code>AbortSignal</code> timeouts (<code>504</code>) that also cancel on client disconnect.</td>
+          </tr>
+          <tr>
+            <td><code>Safe Errors &amp; Streaming</code></td>
+            <td>Return plain JSON, <code>undefined</code> (<code>204</code>), or a Web <code>Response</code> (including <code>text/event-stream</code>). Unexpected errors become generic <code>500</code> with redacted logs.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <CodeBlock title="Defining & mounting a full-stack API endpoint in src/server.ts" lang="typescript" code={apiEndpointsCode} />
+
+    <div class="doc-callout">
+      <strong>Server-only boundary:</strong> Never import <code>@neuralangular/angular-ssr/server</code> inside
+      <code>src/app/</code>. Always call your endpoint from Angular components via
+      <code>this.http.post('/api/ai/chat', {'{ prompt }'})</code>. See the
+      <a href="/security#api-routes">Security &amp; Canary Verify guide</a> for distributed Redis rate limits and
+      <code>defineNeuralServerEnv()</code> secrets.
+    </div>
+  </section>
+
+  <!-- 7. EDGE CACHING & ETAGS -->
+  <section class="doc-section" id="cache-policies">
+    <h2>7. Edge Caching &amp; ETags</h2>
+    <p>
+      Running SSR on every single visitor click wastes compute and increases latency. The golden rule of production SSR
+      caching is simple: <strong>cache public HTML at the CDN</strong> with <code>public-swr</code> so users get instant
+      edge responses while the server refreshes in the background, and mark <strong>all authenticated pages</strong> as
+      <code>private-no-store</code> so User A never sees User B's HTML.
     </p>
 
     <div class="doc-table-wrap">
@@ -249,69 +632,282 @@ expectSafePrivateCache({
         <thead>
           <tr>
             <th>Preset</th>
-            <th>Intended Use</th>
+            <th>Emitted <code>Cache-Control</code></th>
+            <th>When to use</th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <td><code>public-static</code></td>
-            <td>Mostly static public pages suitable for long-lived shared caching.</td>
-          </tr>
-          <tr>
-            <td><code>public-short</code></td>
-            <td>Public dynamic HTML that can be cached briefly at the edge.</td>
+            <td><code>public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800</code></td>
+            <td>Prerendered marketing pages &amp; docs that rarely change.</td>
           </tr>
           <tr>
             <td><code>public-swr</code></td>
-            <td>Public SSR pages that respond fast from CDN while revalidating in the background.</td>
+            <td><code>public, max-age=0, s-maxage=300, stale-while-revalidate=3600</code></td>
+            <td>Public SSR pages (catalogs, PDPs, blogs) served fast from CDN while refreshing in background.</td>
+          </tr>
+          <tr>
+            <td><code>public-short</code></td>
+            <td><code>public, max-age=60, s-maxage=300, stale-while-revalidate=900</code></td>
+            <td>Public dynamic pages with frequent updates (feeds, live pricing).</td>
           </tr>
           <tr>
             <td><code>private-revalidate</code></td>
-            <td>Authenticated or user-specific pages that must revalidate with the origin.</td>
+            <td><code>private, max-age=0, must-revalidate</code></td>
+            <td>User-specific pages that may only cache in the user's own browser after revalidating.</td>
           </tr>
           <tr>
             <td><code>private-no-store</code></td>
-            <td>Sensitive private pages and API responses that must never be stored in a cache.</td>
+            <td><code>private, no-store</code></td>
+            <td>Sensitive dashboards, checkout, billing, and API routes that must never be cached.</td>
           </tr>
           <tr>
             <td><code>immutable-asset</code></td>
-            <td>Fingerprinted static scripts, styles, and fonts (not for HTML routes).</td>
+            <td><code>public, max-age=31536000, s-maxage=31536000, immutable</code></td>
+            <td>Hashed JS/CSS/font bundles (never use on HTML routes).</td>
           </tr>
         </tbody>
       </table>
     </div>
 
-    <CodeBlock title="Cache serialization & deterministic weak ETags" lang="typescript" code={cacheCode} />
+    <p>
+      Contradictory directives—such as <code>public</code> + <code>no-store</code>, <code>private</code> +
+      <code>s-maxage</code>, or public <code>Vary: Cookie</code> without explicit opt-in—throw descriptive errors at
+      startup before bad headers reach your CDN.
+    </p>
+
+    <CodeBlock title="Custom Cache-Control & deterministic weak ETags" lang="typescript" code={cacheCode} />
   </section>
 
+  <!-- 8. REQUEST CONTEXT & MULTI-DOMAIN I18N -->
   <section class="doc-section" id="domains-locales">
-    <h2>Multi-Domain &amp; Accept-Language Negotiation</h2>
+    <h2>8. Request Context, Multi-Domain &amp; Locales</h2>
     <p>
-      Register multiple storefronts or regional hostnames once with <code>defineNeuralRequestDomains</code>. Incoming
-      requests resolve the effective host under your proxy policy, reject unknown hosts, resolve the site's
-      <code>canonicalOrigin</code>, and negotiate the best matching locale from <code>Accept-Language</code> quality weights.
+      During SSR, components often need to know the incoming hostname, canonical origin (for SEO
+      <code>&lt;link rel="canonical"&gt;</code> tags), or negotiated user language without touching browser globals.
+      <code>defineNeuralRequestDomains()</code> registers all hostnames and locales once, rejects unknown hosts, and
+      negotiates <code>Accept-Language</code> quality weights automatically.
     </p>
-    <CodeBlock title="Multi-domain locale registry" lang="typescript" code={domainsCode} />
+    <CodeBlock title="Multi-domain & serverless request runtime" lang="typescript" code={domainsCode} />
+
+    <p>
+      Inside any component or service, inject the resolved context via <code>injectNeuralRequestContext()</code> (returns
+      <code>null</code> safely in the browser) or <code>injectRequiredNeuralRequestContext()</code> in server-only services:
+    </p>
+    <CodeBlock title="Injecting NEURAL_REQUEST_CONTEXT cleanly" lang="typescript" code={requestContextCode} />
+
     <div class="doc-callout">
-      <strong>Shared CDN tip:</strong> Whenever a public SSR route renders translated HTML from <code>context.locale</code>, declare <code>headers: {'{ Vary: \'Accept-Language\' }'}</code> on the route so CDN caches isolate language variants cleanly.
+      <strong>Shared CDN warning:</strong> Whenever a public SSR route renders translated HTML based on
+      <code>context.locale</code>, always add <code>headers: {'{ Vary: \'Accept-Language\' }'}</code> to the route so
+      CDN caches store each language variant separately.
     </div>
   </section>
 
-  <section class="doc-section" id="request-context">
-    <h2>Request Context DI</h2>
-    <p>
-      Turn a standard Fetch <code>Request</code> into a typed Angular DI token (<code>NEURAL_REQUEST_CONTEXT</code>).
-      Proxy headers are ignored by default until you explicitly opt into <code>trustProxyHeaders</code>.
-    </p>
-    <CodeBlock title="Injecting request context safely" lang="typescript" code={requestContextCode} />
-  </section>
-
+  <!-- 9. ENTRY POINTS & TESTING -->
   <section class="doc-section" id="testing">
-    <h2>Testing Helpers</h2>
+    <h2>9. Subpath Entry Points &amp; Testing</h2>
     <p>
-      Validate private cache invariants and build deterministic request fixtures in unit and integration tests using
-      <code>@neuralangular/angular-ssr/testing</code>.
+      <code>@neuralangular/angular-ssr</code> splits universal code, caching, server-only secrets/APIs, and test utilities
+      into four explicit entry points—and never requires <code>@neuralangular/angular-ui</code>. Use
+      <code>@neuralangular/angular-ssr/testing</code> in Vitest or Jasmine to prove private routes never become cacheable
+      and to mock request contexts deterministically.
     </p>
-    <CodeBlock title="Unit test assertions" lang="typescript" code={testingCode} />
+    <CodeBlock title="Entry points & unit test assertions" lang="typescript" code={entryPointsAndTestingCode} />
+
+    <div class="ssr-next-strip">
+      <div>
+        <strong>Want to simulate SSR headers &amp; CDN cache keys interactively?</strong>
+        <p>Test multi-domain <code>Accept-Language</code> routing and <code>Cache-Control</code> promotion live in the browser.</p>
+      </div>
+      <div class="ssr-next-actions">
+        <a class="ssr-action-btn is-primary" href="/playground?track=vercel-ssr">Open SSR Simulator &rarr;</a>
+        <a class="ssr-action-btn" href="/vercel">Deploy to Vercel</a>
+      </div>
+    </div>
   </section>
 </DocPageLayout>
+
+<style>
+  .ssr-flow-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 6px;
+  }
+
+  .ssr-step-card {
+    padding: 18px 20px;
+    border-radius: 14px;
+    background: var(--ed-surface);
+    border: 1px solid var(--ed-border);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .ssr-step-num {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--ngd-accent);
+    letter-spacing: 0.06em;
+  }
+
+  .ssr-step-card h4 {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 650;
+    color: var(--ed-ink);
+  }
+
+  .ssr-step-card p {
+    margin: 0;
+    font-size: 0.84rem;
+    line-height: 1.55;
+    color: var(--ed-ink-2);
+  }
+
+  .ssr-compare-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .ssr-compare-card {
+    padding: 18px 20px;
+    border-radius: 14px;
+    border: 1px solid var(--ed-border);
+    background: var(--ed-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .ssr-compare-card.is-bad {
+    border-color: rgba(248, 113, 113, 0.28);
+    background: rgba(248, 113, 113, 0.05);
+  }
+
+  .ssr-compare-card.is-good {
+    border-color: rgba(88, 214, 141, 0.28);
+    background: rgba(88, 214, 141, 0.05);
+  }
+
+  .ssr-compare-tag {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .ssr-compare-card.is-bad .ssr-compare-tag {
+    color: #f87171;
+  }
+
+  .ssr-compare-card.is-good .ssr-compare-tag {
+    color: #58d68d;
+  }
+
+  .ssr-compare-card ul {
+    margin: 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 8px;
+    font-size: 0.84rem;
+    line-height: 1.55;
+    color: var(--ed-ink-2);
+  }
+
+  .ssr-next-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    flex-wrap: wrap;
+    padding: 20px 22px;
+    border-radius: 16px;
+    background: var(--ngd-header-bg);
+    border: 1px solid var(--ed-border);
+  }
+
+  .ssr-next-strip strong {
+    display: block;
+    font-size: 0.94rem;
+    color: var(--ed-ink);
+    margin-bottom: 4px;
+  }
+
+  .ssr-next-strip p {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--ed-ink-2);
+  }
+
+  .ssr-next-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .ssr-action-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 9px 15px;
+    border-radius: 10px;
+    border: 1px solid var(--ed-border-strong);
+    background: transparent;
+    color: var(--ed-ink);
+    font-size: 0.82rem;
+    font-weight: 600;
+    transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+  }
+
+  .ssr-action-btn:hover {
+    border-color: var(--ngd-accent);
+    background: rgba(143, 123, 255, 0.08);
+    transform: translateY(-1px);
+  }
+
+  .ssr-action-btn.is-primary {
+    border-color: transparent;
+    background: var(--ed-accent);
+    color: #0e0b1a;
+  }
+
+  .ssr-action-btn.is-primary:hover {
+    filter: brightness(1.08);
+    background: var(--ed-accent);
+  }
+
+  :global(html[data-site-theme='light']) .ssr-compare-card.is-bad {
+    background: #fef2f2;
+    border-color: #fecaca;
+  }
+
+  :global(html[data-site-theme='light']) .ssr-compare-card.is-bad .ssr-compare-tag {
+    color: #b91c1c;
+  }
+
+  :global(html[data-site-theme='light']) .ssr-compare-card.is-good {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+  }
+
+  :global(html[data-site-theme='light']) .ssr-compare-card.is-good .ssr-compare-tag {
+    color: #15803d;
+  }
+
+  :global(html[data-site-theme='light']) .ssr-action-btn.is-primary {
+    color: #ffffff;
+  }
+
+  @media (max-width: 720px) {
+    .ssr-flow-grid,
+    .ssr-compare-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

@@ -92,12 +92,20 @@ Without messages, the component shows `emptyTitle` and `emptyDescription`.
 
 <Canvas of={ChatStories.Empty} layout="padded" sourceState="hidden" />
 
+### With a maximum height
+
+With `maxHeight`, the messages scroll and the log follows the new ones. It stays still while the user reads older messages, and a button returns to the last one.
+
+<Canvas of={ChatStories.Scrolling} layout="centered" sourceState="shown" />
+
 ### Behavior and accessibility
 
 - The list is a `log` region, so screen readers announce new messages. The typing indicator is a `status` region.
 - The header with the author, time and status appears for the `assistant` and `tool` roles.
 - A `Date` is shown as a time in the format of `LOCALE_ID`. A string is shown as it is.
 - Content is plain text. It does not render Markdown or HTML.
+- Screen readers also say who wrote the messages without a header.
+- A message with the `streaming` status shows a cursor.
 
 </section>
 

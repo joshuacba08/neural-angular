@@ -1,0 +1,125 @@
+<n-card>
+  <header>
+    <div class="actions">
+      <h1>Shopping cart</h1>
+      <n-badge variant="primary">{{ store.itemCount() }} items</n-badge>
+    </div>
+    @if (store.shipping() === 0 && store.subtotal() > 0) {
+      <n-badge variant="primary">Free shipping unlocked</n-badge>
+    }
+  </header>
+
+  @for (item of store.items(); track item.id) {
+    <div class="line">
+      <div class="identity">
+        @if (item.image) {
+          <img class="item-thumb" [src]="item.image" [alt]="item.name" />
+        }
+        <div>
+          <strong>{{ item.name }}</strong>
+          <p>
+            {{ item.variant }} ·
+            {{ item.unitPrice | currency: currency() }} each
+          </p>
+        </div>
+      </div>
+      <div class="actions">
+        <div class="qty" aria-label="Quantity">
+          <n-button
+            size="sm"
+            variant="outline"
+            (click)="apply({ type: 'decrement', id: item.id })"
+            >−</n-button
+          >
+          <span class="qty-value">{{ item.quantity }}</span>
+          <n-button
+            size="sm"
+            variant="outline"
+            (click)="apply({ type: 'increment', id: item.id })"
+            >+</n-button
+          >
+        </div>
+        <strong>
+          {{ item.unitPrice * item.quantity | currency: currency() }}
+        </strong>
+        <n-button
+          size="sm"
+          variant="ghost"
+          aria-label="Remove item"
+          (click)="apply({ type: 'remove', id: item.id })"
+        >
+          <n-icon name="trash-2" size="xs" />
+          Remove
+        </n-button>
+      </div>
+    </div>
+  } @empty {
+    <n-empty-state title="Your cart is empty" />
+  }
+
+  @if (store.items().length) {
+    <div class="promo-row">
+      <n-input
+        placeholder="Promo code (try NEURAL20)"
+        [value]="codeDraft()"
+        (valueChange)="codeDraft.set($event)"
+      />
+      <n-button size="sm" variant="outline" (click)="applyCode()">
+        <n-icon name="tag" size="xs" />
+        Apply
+      </n-button>
+      @if (store.promoCode()) {
+        <n-button
+          size="sm"
+          variant="ghost"
+          (click)="apply({ type: 'clear-promo' })"
+          >Clear {{ store.promoCode() }}</n-button
+        >
+      }
+    </div>
+    @if (store.promoError()) {
+      <p class="promo-error">{{ store.promoError() }}</p>
+    }
+
+    <div class="summary">
+      <div class="summary-row">
+        <span>Subtotal</span>
+        <span>{{ store.subtotal() | currency: currency() }}</span>
+      </div>
+      @if (store.discount() > 0) {
+        <div class="summary-row">
+          <span>Discount ({{ store.promoCode() }})</span>
+          <span>−{{ store.discount() | currency: currency() }}</span>
+        </div>
+      }
+      <div class="summary-row">
+        <span>Shipping</span>
+        <span>
+          {{
+            store.shipping() === 0
+              ? 'Free'
+              : (store.shipping() | currency: currency())
+          }}
+        </span>
+      </div>
+      <div class="summary-row">
+        <span>Estimated tax</span>
+        <span>{{ store.tax() | currency: currency() }}</span>
+      </div>
+      <div class="summary-row is-total">
+        <span>Total</span>
+        <span>{{ store.total() | currency: currency() }}</span>
+      </div>
+    </div>
+
+    <footer>
+      <small>Free shipping on orders over ${{ store.freeShippingAt }}.</small>
+      <n-button
+        size="sm"
+        variant="primary"
+        (click)="checkout.emit(store.snapshot())"
+        >Proceed to checkout</n-button
+      >
+    </footer>
+  }
+</n-card>

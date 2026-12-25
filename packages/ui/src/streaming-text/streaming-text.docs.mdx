@@ -83,7 +83,7 @@ Set `state` to `complete` or `error` when the stream ends.
 ### Behavior and accessibility
 
 - The component does not read a stream. The app receives the parts and updates `text`.
-- While it streams, the text is a polite live region. Screen readers may announce each update, so add several words at a time.
+- Screen readers hear that the answer started, and read it once `state` is `complete` or `error`.
 - Content is plain text. It does not render Markdown or HTML.
 
 </section>

@@ -1,5 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 
+let sparklineId = 0;
+
 /** Small line that shows a trend. */
 @Component({
   selector: 'n-sparkline',
@@ -12,18 +14,20 @@ import { Component, computed, input } from '@angular/core';
         viewBox="0 0 160 26"
         preserveAspectRatio="none"
         style="display: block;"
-        aria-hidden="true"
+        [attr.role]="ariaLabel() ? 'img' : null"
+        [attr.aria-label]="ariaLabel() || null"
+        [attr.aria-hidden]="ariaLabel() ? null : 'true'"
       >
         <defs>
-          <linearGradient id="n-sp-bv" x1="0" y1="0" x2="1" y2="0">
+          <linearGradient [attr.id]="id + '-bv'" x1="0" y1="0" x2="1" y2="0">
             <stop offset="0%" stop-color="#4285F4" stop-opacity="0.5" />
             <stop offset="100%" stop-color="#7B5CF6" />
           </linearGradient>
-          <linearGradient id="n-sp-vp" x1="0" y1="0" x2="1" y2="0">
+          <linearGradient [attr.id]="id + '-vp'" x1="0" y1="0" x2="1" y2="0">
             <stop offset="0%" stop-color="#7B5CF6" stop-opacity="0.5" />
             <stop offset="100%" stop-color="#D946EF" />
           </linearGradient>
-          <linearGradient id="n-sp-gg" x1="0" y1="0" x2="1" y2="0">
+          <linearGradient [attr.id]="id + '-gg'" x1="0" y1="0" x2="1" y2="0">
             <stop offset="0%" stop-color="#4F8EFF" stop-opacity="0.5" />
             <stop offset="100%" stop-color="#F43F5E" />
           </linearGradient>
@@ -35,6 +39,7 @@ import { Component, computed, input } from '@angular/core';
             fill="none"
             [attr.stroke]="strokeUrl()"
             stroke-width="1.5"
+            vector-effect="non-scaling-stroke"
             stroke-linecap="round"
             stroke-linejoin="round"
           />
@@ -57,6 +62,10 @@ import { Component, computed, input } from '@angular/core';
   ],
 })
 export class NSparkline {
+  protected readonly id = `n-sparkline-${++sparklineId}`;
+
+  /** What the line shows. Without it, screen readers skip the line. */
+  readonly ariaLabel = input('');
   /** Values of the line, oldest first. */
   readonly points = input<readonly number[]>([]);
   /** Color of the line. */
@@ -89,11 +98,11 @@ export class NSparkline {
   readonly strokeUrl = computed(() => {
     switch (this.variant()) {
       case 'accent':
-        return 'url(#n-sp-vp)';
+        return `url(#${this.id}-vp)`;
       case 'gemini':
-        return 'url(#n-sp-gg)';
+        return `url(#${this.id}-gg)`;
       default:
-        return 'url(#n-sp-bv)';
+        return `url(#${this.id}-bv)`;
     }
   });
 }

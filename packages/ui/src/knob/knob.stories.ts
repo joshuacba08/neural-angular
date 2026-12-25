@@ -15,6 +15,7 @@ const meta: Meta<NKnob> = {
     label: 'Temperature',
     min: 0,
     max: 100,
+    step: 1,
     value: 72,
   },
 };
@@ -30,8 +31,20 @@ export const Playground: Story = {
         [label]="label"
         [min]="min"
         [max]="max"
+        [step]="step"
         [(value)]="value"
       />
+    `,
+  }),
+};
+
+export const Steps: Story = {
+  render: () => ({
+    template: `
+      <div style="display: flex; align-items: center; gap: 28px; flex-wrap: wrap;">
+        <n-knob label="Volume" [step]="5" [value]="45" hint="Steps of 5" />
+        <n-knob label="Top-P" [min]="0" [max]="1" [step]="0.05" [value]="0.85" hint="Steps of 0.05" />
+      </div>
     `,
   }),
 };

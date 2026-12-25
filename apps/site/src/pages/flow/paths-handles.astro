@@ -99,6 +99,10 @@ const animationCode = `readonly edges = signal<NFlowEdge[]>([
       Double-click any edge (or click the midpoint <code>+</code> handle on a selected edge) to insert a draggable
       waypoint. Drag waypoints freely with undo/redo support, or double-click any waypoint to remove it.
     </p>
+    <p>
+      Select a connection to drag the round grips near its ends to another handle. The canvas moves when a drag reaches
+      its edge. Set <code>[autoPan]="false"</code> to keep it still.
+    </p>
   </section>
 
   <section class="doc-section" id="magnetic-snapping">

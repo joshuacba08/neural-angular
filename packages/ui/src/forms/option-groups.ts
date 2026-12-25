@@ -35,15 +35,40 @@ export function groupOptions<T>(
     }));
 }
 
+function foldText(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase();
+}
+
 function searchText(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLocaleLowerCase()
-    .trim();
+  return foldText(text).trim();
 }
 
 /** Whether a text contains a query, ignoring case and accents. */
 export function matchesQuery(text: string, query: string): boolean {
   return searchText(text).includes(searchText(query));
+}
+
+/** Start and end of the first part of a text that `matchesQuery` finds. */
+export function matchRange(
+  text: string,
+  query: string,
+): readonly [start: number, end: number] | null {
+  const needle = searchText(query);
+  if (!needle) {
+    return null;
+  }
+  // Folding can change the length, so each folded character keeps its origin.
+  let folded = '';
+  const origins: number[] = [];
+  let index = 0;
+  for (const char of text) {
+    const part = foldText(char);
+    origins.push(...Array.from({ length: part.length }, () => index));
+    folded += part;
+    index += char.length;
+  }
+  const at = folded.indexOf(needle);
+  return at < 0
+    ? null
+    : [origins[at], origins[at + needle.length] ?? text.length];
 }

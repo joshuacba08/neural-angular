@@ -207,7 +207,7 @@ import {
       <n-toolbar>Toolbar</n-toolbar>
       <n-command-bar>Command bar</n-command-bar>
       <n-app-bar title="Inbox" [headingLevel]="3" showBack (back)="screen.set('back')">
-        <button type="button" nAppBarEnd>Compose</button>
+        <button type="button" nAppBarEnd style="width: 80px">Compose</button>
       </n-app-bar>
       <output aria-label="Screen">{{ screen() }}</output>
       <n-bottom-nav ariaLabel="Screens">

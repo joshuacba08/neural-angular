@@ -27,7 +27,7 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 
 ```html
 <n-float-label>
-  <input id="workspace-name" type="text" />
+  <input id="workspace-name" type="text" placeholder=" " />
   <label for="workspace-name">Workspace name</label>
 </n-float-label>
 ```
@@ -35,5 +35,5 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 ## Notes
 
 - Keep the native `label` linked to the control with `for` and `id`.
-- Do not use placeholders as a replacement for labels.
-- Pair with `NInput`, `NPassword`, or native inputs depending on the form.
+- Give the control a `placeholder`, because CSS uses it to find out if the field is empty. Use a single space, or an example that appears when the label floats.
+- Use it with a native `<input>` or `<textarea>`. Set `aria-invalid="true"` to show the invalid state.

@@ -1,0 +1,121 @@
+<n-card>
+  <div class="chat-wrap">
+    <header style="margin-bottom: 4px">
+      <div class="actions">
+        <n-icon name="sparkles" size="md" style="color: var(--n-color-primary)" />
+        <div>
+          <h1>AI copilot</h1>
+          <small>{{ store.totalTokens() }} tokens · Context ready</small>
+        </div>
+      </div>
+      <div class="actions">
+        @for (model of store.models; track model) {
+          <n-button
+            size="sm"
+            [variant]="store.selectedModel() === model ? 'tonal' : 'ghost'"
+            (click)="store.selectedModel.set(model)"
+            >{{ model }}</n-button
+          >
+        }
+        <n-button size="sm" variant="outline" (click)="store.clear()">
+          <n-icon name="plus" size="xs" />
+          New
+        </n-button>
+      </div>
+    </header>
+
+    <div class="stream" aria-live="polite">
+      @for (msg of store.messages(); track msg.id) {
+        <article
+          class="bubble n-motion-enter"
+          [class.is-user]="msg.role === 'user'"
+          [class.is-assistant]="msg.role === 'assistant'"
+        >
+          @if (msg.role === 'assistant') {
+            <div class="meta-bar">
+              <div class="actions" style="gap: 6px">
+                <n-icon name="cpu" size="xs" style="color: var(--n-color-primary)" />
+                <strong>{{ store.selectedModel() }}</strong>
+                @if (msg.toolUsed) {
+                  <n-badge variant="primary">{{ msg.toolUsed }}</n-badge>
+                }
+              </div>
+              @if (msg.thinking) {
+                <button
+                  type="button"
+                  class="thinking-btn"
+                  (click)="store.toggleThinking(msg.id)"
+                >
+                  <n-icon name="sparkles" size="xs" />
+                  {{ store.expandedThinkingId() === msg.id ? 'Hide reasoning' : 'View reasoning' }}
+                </button>
+              }
+            </div>
+
+            @if (msg.thinking && store.expandedThinkingId() === msg.id) {
+              <div class="thinking-box n-motion-enter">{{ msg.thinking }}</div>
+            }
+          }
+
+          <p class="msg-text">{{ msg.text }}</p>
+
+          @if (msg.role === 'assistant' && msg.citations?.length) {
+            <div class="meta-bar">
+              <div class="citations">
+                @for (cite of msg.citations!; track cite) {
+                  <span class="cite-chip">
+                    <n-icon name="file-text" size="xs" />
+                    {{ cite }}
+                  </span>
+                }
+              </div>
+              <n-button
+                size="sm"
+                variant="ghost"
+                (click)="store.toggleLike(msg.id)"
+              >
+                <n-icon name="heart" size="xs" />
+                {{ msg.liked ? 'Helpful' : 'Rate' }}
+              </n-button>
+            </div>
+          }
+        </article>
+      }
+
+      @if (store.streaming()) {
+        <div class="bubble is-assistant">
+          <div class="actions">
+            <span class="n-live-dot"></span>
+            <small>{{ store.selectedModel() }} is reasoning and checking sources…</small>
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="composer">
+      <div class="actions">
+        @for (starter of starters; track starter) {
+          <n-button size="sm" variant="outline" (click)="submit(starter)">
+            <n-icon name="zap" size="xs" />
+            {{ starter }}
+          </n-button>
+        }
+      </div>
+      <div class="composer-row">
+        <n-input
+          placeholder="Ask about Angular Signals, SSR, or paste code..."
+          [value]="store.draft()"
+          (valueChange)="store.draft.set($event)"
+        />
+        <n-button
+          variant="primary"
+          [disabled]="!store.draft().trim() || store.streaming()"
+          (click)="submit()"
+        >
+          Send
+          <n-icon name="arrow-right" size="xs" />
+        </n-button>
+      </div>
+    </div>
+  </div>
+</n-card>

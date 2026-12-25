@@ -26,8 +26,8 @@ const meta: Meta<NInput> = {
     },
   },
   args: {
-    label: 'Nombre completo',
-    placeholder: 'Ingresa tu nombre',
+    label: 'Full name',
+    placeholder: 'Enter your name',
     type: 'text',
     size: 'md',
     variant: 'default',
@@ -37,6 +37,7 @@ const meta: Meta<NInput> = {
     disabled: false,
     readonly: false,
     required: false,
+    maxlength: undefined,
   },
 };
 
@@ -61,6 +62,7 @@ export const Playground: Story = {
           [disabled]="disabled"
           [readonly]="readonly"
           [required]="required"
+          [maxlength]="maxlength"
         />
       </div>
     `,
@@ -72,17 +74,22 @@ export const TextInputs: Story = {
   render: () => ({
     template: `
       <div class="n-story-grid">
-        <n-input label="Nombre completo" placeholder="Ingresa tu nombre" />
-        <n-input label="Email" type="email" placeholder="tu@empresa.com" />
+        <n-input label="Full name" placeholder="Enter your name" autocomplete="name" />
         <n-input
-          label="Con hint"
-          placeholder="neural-agent-01"
-          hint="Identificador único del agente"
+          label="Email"
+          type="email"
+          placeholder="you@company.com"
+          autocomplete="email"
         />
         <n-input
-          label="Con error"
-          value="invalid_value"
-          error="Este campo no es válido"
+          label="Agent ID"
+          placeholder="neural-agent-01"
+          hint="Unique name of the agent"
+        />
+        <n-input
+          label="Domain"
+          value="my shop.com"
+          error="Remove the spaces from the domain"
         />
       </div>
     `,
@@ -117,7 +124,11 @@ export const Search: Story = {
   render: () => ({
     template: `
       <div style="width: min(560px, calc(100vw - 48px));">
-        <n-input type="search" placeholder="Buscar componentes, tokens, patrones…" />
+        <n-input
+          type="search"
+          ariaLabel="Search the documentation"
+          placeholder="Search components, tokens, patterns…"
+        />
       </div>
     `,
   }),
@@ -130,7 +141,7 @@ export const States: Story = {
         <n-input label="Disabled" placeholder="Disabled field" [disabled]="true" />
         <n-input label="Read only" value="neural-agent-01" [readonly]="true" />
         <n-input label="Required" placeholder="Required field" [required]="true" />
-        <n-input label="Con error" value="invalid_value" error="Este campo no es válido" />
+        <n-input label="Invalid" value="my shop.com" error="Remove the spaces from the domain" />
       </div>
     `,
   }),

@@ -28,6 +28,9 @@ import * as MenuStories from './menu.stories';
 - `icon`, `badge`, `shortcut`, `danger`, `active`, `disabled`, and `separator` work the same in all the menus. `shortcut` only shows the keys: your app has to listen to them.
 - An item with `items` becomes the heading of a group. For submenus, use `NTieredMenu`.
 - `opened` and `closed` are emitted when the popup opens and closes.
+- The button that opens the popup announces that it has a menu, and whether it is open.
+- A popup that is taller than the screen scrolls.
+- `active` also tells screen readers which entry is the current one.
 
 </section>
   <section className="n-doc-tabs__panel" data-tab="api" id="api">

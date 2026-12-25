@@ -57,7 +57,7 @@ readonly code = new FormControl('', { nonNullable: true });
 <n-input-otp [length]="6" [formControl]="code" />
 ```
 
-Programmatic writes populate the cells without emitting `valueChange` or `completed`. Resetting to `null` clears all cells. Focus can move between cells without marking the control as touched. A user edit or paste still emits `valueChange`, and a complete code still emits `completed`. Both events are also available for standalone use with `[value]`.
+Programmatic writes populate the cells without emitting `valueChange` or `completed`. Resetting to `null` clears all cells, and so does an empty `[value]`. A code from autofill fills all the cells. Focus can move between cells without marking the control as touched. A user edit or paste still emits `valueChange`, and a complete code still emits `completed`. Both events are also available for standalone use with `[value]`.
 
 ## Accessibility Notes
 

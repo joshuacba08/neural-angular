@@ -1,0 +1,98 @@
+<n-card>
+  @let item = product();
+  @let variant = store.activeVariant();
+  <div class="pdp">
+    <div>
+      @let shot = item.gallery[store.activeImageIndex()];
+      <div class="stage">
+        @if (shot) {
+          <img [src]="shot.src" [alt]="shot.label" />
+          <div class="stage-caption n-motion-enter">
+            <small>View {{ store.activeImageIndex() + 1 }} / {{ item.gallery.length }}</small>
+            <h2>{{ shot.label }}</h2>
+            @if (variant) {
+              <p>{{ variant.finish }} · {{ variant.capacity }}</p>
+            }
+          </div>
+        }
+      </div>
+      <div class="thumbs">
+        @for (thumb of item.gallery; track thumb.label; let idx = $index) {
+          <button
+            type="button"
+            class="thumb-btn"
+            [class.is-active]="store.activeImageIndex() === idx"
+            [title]="thumb.label"
+            [attr.aria-label]="thumb.label"
+            (click)="store.activeImageIndex.set(idx)"
+          >
+            <img [src]="thumb.src" [alt]="thumb.label" />
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="info">
+      <div>
+        <div class="actions" style="justify-content: space-between; margin-bottom: 6px">
+          <small>★ {{ item.rating }} ({{ item.reviews }} reviews)</small>
+          @if (variant) {
+            <n-badge variant="primary">
+              {{ variant.stock > 0 ? variant.stock + ' in stock' : 'Out of stock' }}
+            </n-badge>
+          }
+        </div>
+        <h1>{{ item.name }}</h1>
+        <p>{{ item.tagline }}</p>
+      </div>
+
+      @if (variant) {
+        <span class="price">{{ store.lineTotal() | currency: currency() : 'symbol' : '1.0-0' }}</span>
+      }
+
+      <div class="option-group">
+        <small>Finish</small>
+        <div class="actions">
+          @for (finish of store.finishes(); track finish) {
+            <n-button
+              size="sm"
+              [variant]="variant?.finish === finish ? 'tonal' : 'outline'"
+              (click)="store.selectFinish(finish)"
+              >{{ finish }}</n-button
+            >
+          }
+        </div>
+      </div>
+
+      <div class="option-group">
+        <small>Edition</small>
+        <div class="actions">
+          @for (cap of store.capacities(); track cap) {
+            <n-button
+              size="sm"
+              [variant]="variant?.capacity === cap ? 'tonal' : 'outline'"
+              (click)="store.selectCapacity(cap)"
+              >{{ cap }}</n-button
+            >
+          }
+        </div>
+      </div>
+
+      <div class="actions">
+        <n-button size="sm" variant="outline" (click)="store.adjustQty(-1)">−</n-button>
+        <strong>{{ store.quantity() }}</strong>
+        <n-button size="sm" variant="outline" (click)="store.adjustQty(1)">+</n-button>
+        <n-button
+          size="sm"
+          variant="primary"
+          [disabled]="!variant || variant.stock <= 0"
+          (click)="add()"
+          >Add to cart</n-button
+        >
+        <n-button size="sm" variant="ghost" (click)="store.toggleWishlist()">
+          {{ store.saved() ? '♥ Saved' : '♡ Save' }}
+        </n-button>
+      </div>
+    </div>
+  </div>
+</n-card>

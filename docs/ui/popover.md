@@ -48,7 +48,8 @@ import {
 ## Usage Notes
 
 - Click-triggered popovers close on transparent backdrop click or Escape.
-- Hover and focus popovers close when the trigger loses that interaction.
+- Hover popovers also open with the keyboard focus, and stay open while the pointer is over them.
+- Focus popovers close when the trigger loses the focus.
 - Use dialog or drawer for complex interactive workflows.
 
 ## Related Components

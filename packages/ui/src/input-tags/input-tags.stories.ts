@@ -59,6 +59,7 @@ export const States: Story = {
     },
     template: `
       <div style="display: grid; gap: 16px; width: 380px;">
+        <n-input-tags label="Limit reached" [maxTags]="2" [value]="['edge-eu', 'edge-us']" />
         <n-input-tags label="Disabled" [(value)]="locked" [disabled]="true" />
         <n-input-tags label="Validation error" [(value)]="invalid" error="Tags must be lowercase kebab-case." />
       </div>

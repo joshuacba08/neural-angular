@@ -1,23 +1,20 @@
 import {
-  afterNextRender,
   afterRenderEffect,
   booleanAttribute,
   Component,
   computed,
   ContentChild,
-  DestroyRef,
   Directive,
   inject,
   input,
   model,
   output,
-  PLATFORM_ID,
   signal,
   TemplateRef,
 } from '@angular/core';
-import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { CommonModule } from '@angular/common';
 
-import { keepTouch, scrollsInside } from '../drag/keep-touch.js';
+import { Swipe } from '../drag/swipe.directive.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type {
@@ -45,7 +42,7 @@ export class NCarouselItemTemplate {
 @Component({
   selector: 'n-carousel',
   standalone: true,
-  imports: [CommonModule, NIcon],
+  imports: [CommonModule, NIcon, Swipe],
   template: `
     <section
       class="n-carousel"
@@ -54,10 +51,10 @@ export class NCarouselItemTemplate {
       [attr.aria-roledescription]="t.carouselRole"
       [attr.aria-label]="ariaLabel()"
       tabindex="0"
-      (mouseenter)="paused.set(true)"
-      (mouseleave)="paused.set(false)"
-      (focusin)="paused.set(true)"
-      (focusout)="paused.set(false)"
+      (mouseenter)="hovered.set(true)"
+      (mouseleave)="hovered.set(false)"
+      (focusin)="focused.set(true)"
+      (focusout)="focused.set(false)"
       (keydown)="onKeydown($event)"
     >
       <div class="n-carousel__frame">
@@ -66,7 +63,7 @@ export class NCarouselItemTemplate {
             type="button"
             class="n-carousel__nav n-carousel__nav--prev"
             [attr.aria-label]="t.previousSlide"
-            [disabled]="!circular() && currentPage() <= 0"
+            [attr.aria-disabled]="!circular() && currentPage() <= 0 ? 'true' : null"
             (click)="prev()"
           >
             <n-icon
@@ -81,10 +78,8 @@ export class NCarouselItemTemplate {
 
         <div
           class="n-carousel__viewport"
-          (pointerdown)="onPointerDown($event)"
-          (pointerup)="onPointerUp($event)"
-          (touchstart)="onTouchStart($event)"
-          (touchmove)="onTouchMove($event)"
+          [nSwipe]="orientation() === 'horizontal'"
+          (swiped)="$event > 0 ? next() : prev()"
         >
           <div
             class="n-carousel__track"
@@ -97,6 +92,7 @@ export class NCarouselItemTemplate {
                 role="group"
                 [attr.aria-roledescription]="t.slideRole"
                 [attr.aria-label]="t.slideOf($index + 1, value().length)"
+                [attr.inert]="isVisible($index) ? null : ''"
               >
                 @if (itemTemplate) {
                   <ng-container
@@ -118,7 +114,9 @@ export class NCarouselItemTemplate {
             type="button"
             class="n-carousel__nav n-carousel__nav--next"
             [attr.aria-label]="t.nextSlide"
-            [disabled]="!circular() && currentPage() >= pageCount() - 1"
+            [attr.aria-disabled]="
+              !circular() && currentPage() >= pageCount() - 1 ? 'true' : null
+            "
             (click)="next()"
           >
             <n-icon
@@ -132,25 +130,47 @@ export class NCarouselItemTemplate {
         }
       </div>
 
-      @if (showIndicators() && pageCount() > 1) {
+      @if (
+        pageCount() > 1 &&
+        (showIndicators() || showProgress() || autoplayInterval() > 0)
+      ) {
         <div class="n-carousel__footer">
-          <div
-            class="n-carousel__indicators"
-            role="tablist"
-            [attr.aria-label]="t.chooseSlide"
-          >
-            @for (idx of indicatorIndices(); track idx) {
-              <button
-                type="button"
-                role="tab"
-                class="n-carousel__dot"
-                [class.n-carousel__dot--active]="idx === currentPage()"
-                [attr.aria-selected]="idx === currentPage()"
-                [attr.aria-label]="t.goToPage(idx + 1)"
-                (click)="goToPage(idx)"
-              ></button>
-            }
-          </div>
+          @if (autoplayInterval() > 0) {
+            <button
+              type="button"
+              class="n-carousel__play"
+              [attr.aria-label]="stopped() ? t.playSlides : t.pauseSlides"
+              (click)="stopped.set(!stopped())"
+            >
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 12 12"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path [attr.d]="stopped() ? 'M3 1.5v9l7.5-4.5z' : 'M2 1.5h3v9H2zM7 1.5h3v9H7z'" />
+              </svg>
+            </button>
+          }
+          @if (showIndicators()) {
+            <div
+              class="n-carousel__indicators"
+              role="group"
+              [attr.aria-label]="t.chooseSlide"
+            >
+              @for (idx of indicatorIndices(); track idx) {
+                <button
+                  type="button"
+                  class="n-carousel__dot"
+                  [class.n-carousel__dot--active]="idx === currentPage()"
+                  [attr.aria-current]="idx === currentPage() ? 'true' : null"
+                  [attr.aria-label]="t.goToPage(idx + 1)"
+                  (click)="goToPage(idx)"
+                ></button>
+              }
+            </div>
+          }
 
           @if (showProgress() || autoplayInterval() > 0) {
             <span class="n-carousel__counter">
@@ -205,9 +225,10 @@ export class NCarouselItemTemplate {
       }
 
       .n-carousel--vertical .n-carousel__viewport {
+        flex: none;
         width: 100%;
+        height: var(--n-carousel-height, 260px);
         touch-action: auto;
-        max-height: 260px;
       }
 
       .n-carousel__track {
@@ -218,6 +239,7 @@ export class NCarouselItemTemplate {
 
       .n-carousel--vertical .n-carousel__track {
         flex-direction: column;
+        height: 100%;
       }
 
       .n-carousel__slide {
@@ -228,8 +250,18 @@ export class NCarouselItemTemplate {
       }
 
       .n-carousel--vertical .n-carousel__slide {
+        min-height: 0;
         padding: 6px 0;
+        overflow: hidden;
       }
+
+      .n-carousel__nav:focus-visible,
+      .n-carousel__play:focus-visible,
+      .n-carousel__dot:focus-visible {
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: 2px;
+      }
+
 
       .n-carousel__default-card {
         padding: 20px;
@@ -261,14 +293,14 @@ export class NCarouselItemTemplate {
       }
 
       @media (hover: hover) {
-        .n-carousel__nav:hover:not(:disabled) {
+        .n-carousel__nav:hover:not([aria-disabled='true']) {
           background: rgba(123, 92, 246, 0.16);
           border-color: var(--n-color-primary);
           color: var(--n-text-1);
         }
       }
 
-      .n-carousel__nav:disabled {
+      .n-carousel__nav[aria-disabled='true'] {
         opacity: 0.32;
         cursor: not-allowed;
       }
@@ -280,13 +312,40 @@ export class NCarouselItemTemplate {
         gap: 14px;
       }
 
-      .n-carousel__indicators {
+      .n-carousel__play {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
+        justify-content: center;
+        flex-shrink: 0;
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        border: 1px solid var(--n-border-1);
+        border-radius: 999px;
+        background: var(--n-surface-2);
+        color: var(--n-text-2);
+        cursor: pointer;
+        min-width: var(--n-touch-target, auto);
+        min-height: var(--n-touch-target, auto);
+      }
+
+      .n-carousel__indicators {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 16px 6px;
+      }
+
+      /* The dots are small, but the area to press them is not. */
+      .n-carousel__dot::before {
+        position: absolute;
+        inset: -8px -3px;
+        content: '';
       }
 
       .n-carousel__dot {
+        position: relative;
         width: 8px;
         height: 8px;
         padding: 0;
@@ -323,8 +382,6 @@ export class NCarouselItemTemplate {
 })
 export class NCarousel<T = any> {
   protected readonly t = injectNeuralMessages();
-  private readonly platformId = inject(PLATFORM_ID);
-  private readonly destroyRef = inject(DestroyRef);
 
   /** Items to show, one per slide. */
   readonly value = input<ReadonlyArray<T>>([]);
@@ -337,8 +394,8 @@ export class NCarousel<T = any> {
   /** Direction in which the slides move. */
   readonly orientation = input<'horizontal' | 'vertical'>('horizontal');
   /**
-   * Milliseconds between automatic page changes. `0` turns autoplay off. Read
-   * once, after the first render.
+   * Milliseconds between automatic page changes. `0` turns autoplay off. A
+   * button lets users stop it.
    */
   readonly autoplayInterval = input(0);
   /** Shows the previous and next buttons. */
@@ -363,10 +420,13 @@ export class NCarousel<T = any> {
 
   @ContentChild(NCarouselItemTemplate) itemTemplate?: NCarouselItemTemplate;
 
-  protected readonly paused = signal(false);
-  private pointerStartX = 0;
-  private touchStart = { x: 0, y: 0 };
-  private ownsTouch = false;
+  protected readonly hovered = signal(false);
+  protected readonly focused = signal(false);
+  /** Whether the user stopped the autoplay. */
+  protected readonly stopped = signal(false);
+  protected readonly paused = computed(
+    () => this.stopped() || this.hovered() || this.focused(),
+  );
 
   private readonly matchingOption = signal<
     NCarouselResponsiveOption | undefined
@@ -405,12 +465,15 @@ export class NCarousel<T = any> {
     Array.from({ length: this.pageCount() }, (_, i) => i),
   );
 
+  private readonly firstVisible = computed(() =>
+    Math.min(
+      Math.max(0, this.value().length - this.effectiveVisible()),
+      this.currentPage() * this.step(),
+    ),
+  );
+
   protected readonly trackTransform = computed(() => {
-    const step = this.step();
-    const vis = this.effectiveVisible();
-    const maxOffset = Math.max(0, this.value().length - vis);
-    const offsetItems = Math.min(maxOffset, this.currentPage() * step);
-    const pct = (offsetItems * 100) / vis;
+    const pct = (this.firstVisible() * 100) / this.effectiveVisible();
     return this.orientation() === 'vertical'
       ? `translate3d(0, -${pct}%, 0)`
       : `translate3d(-${pct}%, 0, 0)`;
@@ -436,22 +499,27 @@ export class NCarousel<T = any> {
         ),
       );
     });
-    afterNextRender(() => {
-      if (!isPlatformBrowser(this.platformId)) return;
+    // Each page stays the whole interval, also after the user changes it.
+    afterRenderEffect((onCleanup) => {
       const ms = this.autoplayInterval();
-      if (ms <= 0) return;
-      const prefersReduced =
-        typeof window.matchMedia === 'function' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (prefersReduced) return;
-
-      const timer = window.setInterval(() => {
-        if (!this.paused()) {
-          this.next(true);
-        }
-      }, ms);
-      this.destroyRef.onDestroy(() => window.clearInterval(timer));
+      this.currentPage();
+      if (
+        ms <= 0 ||
+        this.pageCount() < 2 ||
+        this.paused() ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ) {
+        return;
+      }
+      const timer = window.setTimeout(() => this.next(true), ms);
+      onCleanup(() => window.clearTimeout(timer));
     });
+  }
+
+  /** Slides out of view take no focus and are not read. */
+  protected isVisible(index: number): boolean {
+    const first = this.firstVisible();
+    return index >= first && index < first + this.effectiveVisible();
   }
 
   prev(): void {
@@ -480,44 +548,21 @@ export class NCarousel<T = any> {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
+    // The arrows of a control in a slide belong to the control.
+    if (
+      event.defaultPrevented ||
+      (event.target as Element).closest(
+        'input, textarea, select, [contenteditable="true"], [role="slider"]',
+      )
+    ) {
+      return;
+    }
     if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
       event.preventDefault();
       this.next();
     } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
       event.preventDefault();
       this.prev();
-    }
-  }
-
-  protected onPointerDown(event: PointerEvent): void {
-    this.pointerStartX = event.clientX;
-  }
-
-  /** Controls, and content of a slide that scrolls, keep their own gestures. */
-  protected onTouchStart(event: TouchEvent): void {
-    const target = event.target as Element;
-    const { clientX, clientY } = event.touches[0];
-    this.touchStart = { x: clientX, y: clientY };
-    this.ownsTouch =
-      this.orientation() === 'horizontal' &&
-      !target.closest(
-        'input, textarea, select, [contenteditable="true"]',
-      ) &&
-      !scrollsInside(target, event.currentTarget as Element);
-  }
-
-  protected onTouchMove(event: TouchEvent): void {
-    const { clientX, clientY } = event.touches[0];
-    const dx = Math.abs(clientX - this.touchStart.x);
-    const dy = Math.abs(clientY - this.touchStart.y);
-    if (this.ownsTouch && dx > dy) keepTouch(event);
-  }
-
-  protected onPointerUp(event: PointerEvent): void {
-    const delta = event.clientX - this.pointerStartX;
-    if (Math.abs(delta) > 40 && this.orientation() === 'horizontal') {
-      if (delta < 0) this.next();
-      else this.prev();
     }
   }
 }

@@ -45,6 +45,12 @@ Disabled states suppress changes and preserve clear keyboard focus indicators on
 
 <Canvas of={CheckboxStories.States} layout="centered" sourceState="hidden" />
 
+### Select All
+
+Set `indeterminate` when only some of the options below are checked. A press on a mixed checkbox checks it.
+
+<Canvas of={CheckboxStories.SelectAll} layout="centered" sourceState="shown" />
+
 ### Reactive Forms
 
 Bind directly with `[formControl]`, `formControlName`, or `[(ngModel)]`. Calling `control.disable()` updates the native checkbox automatically.
@@ -74,6 +80,7 @@ Defines the inputs and outputs of `NCheckbox`.
     <tbody>
       <tr><td><code>label</code></td><td><code>string</code> (required)</td><td>—</td><td>Visible label associated with the native checkbox.</td></tr>
       <tr><td><code>checked</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Checked state for standalone usage.</td></tr>
+      <tr><td><code>indeterminate</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Mixed state, until the user changes the checkbox.</td></tr>
       <tr><td><code>disabled</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Disables user interaction (also respected from Angular Forms).</td></tr>
       <tr><td><code>checkedChange</code></td><td><code>OutputEmitterRef&lt;boolean&gt;</code></td><td>—</td><td>Emits the updated boolean state on user toggle.</td></tr>
     </tbody>

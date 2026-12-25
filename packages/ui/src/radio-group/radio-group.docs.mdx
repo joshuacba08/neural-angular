@@ -39,6 +39,18 @@ Provide a required `label` (rendered as `<legend>`) and an array of `NRadioOptio
 
 <Canvas of={RadioGroupStories.Basic} layout="centered" sourceState="shown" />
 
+### Descriptions
+
+Add a `description` to explain an option. Pressing it selects the option, and screen readers read it after the label.
+
+<Canvas of={RadioGroupStories.Descriptions} layout="centered" sourceState="shown" />
+
+### Horizontal
+
+Set `orientation="horizontal"` for a few short options. They continue on the next line when they do not fit.
+
+<Canvas of={RadioGroupStories.Horizontal} layout="centered" sourceState="hidden" />
+
 ### Disabled Options &amp; Disabled Group
 
 Disable individual choices via `option.disabled` or disable the entire `<fieldset>` with `[disabled]="true"`.
@@ -74,7 +86,8 @@ Defines the inputs and outputs of `NRadioGroup<T>`.
     </thead>
     <tbody>
       <tr><td><code>label</code></td><td><code>string</code> (required)</td><td>—</td><td>Fieldset legend describing the choice group.</td></tr>
-      <tr><td><code>options</code></td><td><code>readonly NRadioOption&lt;T&gt;[]</code> (required)</td><td>—</td><td>Array of <code>&#123; value, label, disabled? &#125;</code> options.</td></tr>
+      <tr><td><code>options</code></td><td><code>readonly NRadioOption&lt;T&gt;[]</code> (required)</td><td>—</td><td>Array of <code>&#123; value, label, description?, disabled? &#125;</code> options.</td></tr>
+      <tr><td><code>orientation</code></td><td><code>'vertical' | 'horizontal'</code></td><td><code>'vertical'</code></td><td>Whether the options go one below the other or side by side.</td></tr>
       <tr><td><code>value</code></td><td><code>T | null</code></td><td><code>null</code></td><td>Selected value for standalone usage.</td></tr>
       <tr><td><code>disabled</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Disables the entire fieldset (also respected from Angular Forms).</td></tr>
       <tr><td><code>valueChange</code></td><td><code>OutputEmitterRef&lt;T&gt;</code></td><td>—</td><td>Emits the newly selected option value.</td></tr>
@@ -103,6 +116,8 @@ Defines the inputs and outputs of `NRadioGroup<T>`.
       <tr><td><code>.n-radio-group__legend</code></td><td>Group title <code>&lt;legend&gt;</code>.</td></tr>
       <tr><td><code>.n-radio-group__options</code></td><td>Grid layout holding radio options.</td></tr>
       <tr><td><code>.n-radio-group__option</code></td><td>Label wrapper for each radio choice.</td></tr>
+      <tr><td><code>.n-radio-group__description</code></td><td>Help text of an option.</td></tr>
+      <tr><td><code>.n-radio-group--horizontal</code></td><td>Group with its options side by side.</td></tr>
       <tr><td><code>.n-radio-group__input</code></td><td>Native radio input element.</td></tr>
       <tr><td><code>.n-radio-group__option--disabled</code></td><td>Muted state for disabled option or fieldset.</td></tr>
     </tbody>

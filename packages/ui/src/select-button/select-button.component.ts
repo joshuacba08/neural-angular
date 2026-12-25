@@ -42,6 +42,7 @@ import {
       [class.nn-selbtn--invalid]="!!error()"
       role="group"
       [attr.aria-disabled]="isDisabled() ? 'true' : null"
+      [attr.aria-label]="label() ? null : ariaLabel()"
       [attr.aria-labelledby]="label() ? labelId : null"
       [attr.aria-describedby]="descriptionId()"
     >
@@ -72,6 +73,7 @@ import {
 
       .nn-selbtn {
         display: flex;
+        flex-wrap: wrap;
         background: var(--n-well-bg);
         padding: 3px;
         border-radius: 10px;
@@ -83,22 +85,22 @@ import {
       .nn-selbtn-item {
         padding: 6px 16px;
         border-radius: 7px;
-        border: none;
+        border: 1px solid transparent;
         cursor: pointer;
         font-family: var(--n-font-body);
-        font-size: 12px;
+        font-size: var(--n-font-size-13);
         font-weight: 500;
         line-height: normal;
         transition: all 160ms;
         background: transparent;
-        color: var(--n-text-3);
+        color: var(--n-text-2);
         outline: none;
         min-height: var(--n-touch-target, auto);
       }
 
       @media (hover: hover) {
         .nn-selbtn-item:hover:not(:disabled) {
-          color: var(--n-text-2);
+          color: var(--n-text-1);
         }
       }
 
@@ -116,7 +118,6 @@ import {
         background:
           linear-gradient(var(--n-surface-2), var(--n-surface-2)) padding-box,
           var(--n-gradient-border-primary, var(--n-gradient-border)) border-box;
-        border: 1px solid transparent;
         color: var(--n-color-primary-bright);
         box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
       }
@@ -130,6 +131,8 @@ import {
 export class NSelectButton implements ControlValueAccessor {
   /** Visible label above the field. */
   readonly label = input<string | undefined>(undefined);
+  /** Accessible name of the group when there is no visible `label`. */
+  readonly ariaLabel = input<string | undefined>(undefined);
   /** Help text below the field. */
   readonly hint = input<string | undefined>(undefined);
   /** Error message. Replaces the hint and marks the field as invalid. */
@@ -142,7 +145,10 @@ export class NSelectButton implements ControlValueAccessor {
   readonly multiple = input(false, { transform: booleanAttribute });
   /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
-  /** Marks the field as required. Needs `label`. */
+  /**
+   * Marks the field as required. Needs `label`. The user can then change the
+   * option of a single selection but not remove it.
+   */
   readonly required = input(false, { transform: booleanAttribute });
 
   /** Active selection. */
@@ -206,7 +212,11 @@ export class NSelectButton implements ControlValueAccessor {
       return;
     }
 
-    this.commit(this.isEqual(value, option) ? null : option);
+    const isSelected = this.isEqual(value, option);
+    if (isSelected && this.required()) {
+      return;
+    }
+    this.commit(isSelected ? null : option);
   }
 
   isSelected(option: any): boolean {

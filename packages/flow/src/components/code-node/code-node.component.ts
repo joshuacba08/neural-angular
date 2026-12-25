@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
 import type { NFlowCodeNodeData } from '@neuralangular/angular-flow/core';
 
+import { injectNFlowMessages } from '../../i18n/flow-messages.provider.js';
 import { injectNFlowNode } from '../../tokens.js';
 import { NFlowHandleComponent } from '../handle/handle.component.js';
 
@@ -28,8 +29,8 @@ import { NFlowHandleComponent } from '../handle/handle.component.js';
             v{{ data().pinnedVersion || data().version }}
           </span>
           @if (data().pinnedVersion) {
-            <span class="nf-code-node__pin-tag" title="Module version is pinned and immutable">
-              PINNED
+            <span class="nf-code-node__pin-tag" [title]="t.pinnedModuleHint">
+              {{ t.pinned }}
             </span>
           }
         </div>
@@ -40,7 +41,7 @@ import { NFlowHandleComponent } from '../handle/handle.component.js';
             [class.nf-code-node__tests--pass]="tests.passed === tests.total"
             [class.nf-code-node__tests--fail]="tests.passed < tests.total"
           >
-            {{ tests.passed }}/{{ tests.total }} tests
+            {{ t.testsPassed(tests.passed, tests.total) }}
           </span>
         }
       </header>
@@ -59,7 +60,7 @@ import { NFlowHandleComponent } from '../handle/handle.component.js';
                 position="left"
                 [id]="field.name"
                 [portType]="field.type"
-                [ariaLabel]="'Input ' + field.name"
+                [label]="t.inputPort(field.name)"
               />
               <span class="nf-code-node__port-name">{{ field.name }}</span>
               <span class="nf-code-node__port-type">:{{ field.type }}</span>
@@ -77,7 +78,7 @@ import { NFlowHandleComponent } from '../handle/handle.component.js';
                 position="right"
                 [id]="field.name"
                 [portType]="field.type"
-                [ariaLabel]="'Output ' + field.name"
+                [label]="t.outputPort(field.name)"
               />
             </div>
           }
@@ -88,7 +89,7 @@ import { NFlowHandleComponent } from '../handle/handle.component.js';
         <footer class="nf-code-node__foot">
           <span>{{ lim.timeoutMs }}ms</span>
           <span>{{ lim.maxMemoryMb }}MB</span>
-          <span>net: {{ lim.allowNetwork ? 'allowlist' : 'off' }}</span>
+          <span>{{ lim.allowNetwork ? t.networkAllowed : t.networkBlocked }}</span>
         </footer>
       }
     </div>
@@ -96,5 +97,6 @@ import { NFlowHandleComponent } from '../handle/handle.component.js';
 })
 export class NFlowCodeNodeComponent {
   protected readonly ctx = injectNFlowNode<NFlowCodeNodeData>();
+  protected readonly t = injectNFlowMessages();
   protected readonly data = computed(() => this.ctx.data());
 }

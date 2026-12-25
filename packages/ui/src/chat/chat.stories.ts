@@ -71,3 +71,12 @@ export const Empty: Story = {
 };
 
 export const Playground: Story = {};
+
+export const Scrolling: Story = {
+  render: () => ({
+    props: { messages: [...MESSAGES, ...MESSAGES, ...MESSAGES].map((message, index) => ({ ...message, id: String(index) })) },
+    template: `
+      <n-chat style="display:block;width:560px;max-width:92vw" maxHeight="280px" ariaLabel="Support" [messages]="messages" />
+    `,
+  }),
+};

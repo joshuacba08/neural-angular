@@ -1,5 +1,6 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
+  afterNextRender,
   booleanAttribute,
   Directive,
   ElementRef,
@@ -9,6 +10,7 @@ import {
   OnDestroy,
   PLATFORM_ID,
   Renderer2,
+  signal,
 } from '@angular/core';
 import { Subscription, timer } from 'rxjs';
 
@@ -18,6 +20,7 @@ import { Subscription, timer } from 'rxjs';
 @Directive({
   selector: '[nStyleClass]',
   standalone: true,
+  host: { '[attr.aria-expanded]': 'expanded()' },
 })
 export class NStyleClassDirective implements OnDestroy {
   /**
@@ -42,14 +45,28 @@ export class NStyleClassDirective implements OnDestroy {
   readonly leaveActiveClass = input<string | undefined>(undefined);
   /** Classes once the element is hidden. Defaults to `n-hidden`. */
   readonly leaveToClass = input<string | undefined>(undefined);
-  /** Triggers leave animation when Escape is pressed on the trigger. */
+  /** Hides the element when Escape is pressed on the trigger or inside it. */
   readonly hideOnEscape = input(false, { transform: booleanAttribute });
+  /** Hides the element when the user presses outside it and the trigger. */
+  readonly hideOnOutsideClick = input(false, { transform: booleanAttribute });
+
+  /** Whether the element shows. Unknown while it only toggles classes. */
+  protected readonly expanded = signal<boolean | null>(null);
 
   private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly doc = inject(DOCUMENT);
   private readonly renderer = inject(Renderer2);
   private readonly platformId = inject(PLATFORM_ID);
   private animSub = new Subscription();
+
+  constructor() {
+    afterNextRender(() => {
+      const target = this.resolveTarget();
+      if (target && !this.toggleClass() && this.selector() !== '@self') {
+        this.expanded.set(!this.isHidden(target));
+      }
+    });
+  }
 
   @HostListener('click')
   onClick(): void {
@@ -67,25 +84,38 @@ export class NStyleClassDirective implements OnDestroy {
       return;
     }
 
-    const hidden =
-      target.classList.contains('n-hidden') ||
-      target.style.display === 'none' ||
-      target.hasAttribute('hidden');
-
-    if (hidden) {
+    if (this.isHidden(target)) {
       this.enter(target);
     } else {
       this.leave(target);
     }
   }
 
-  @HostListener('keydown.escape')
-  onEscape(): void {
-    if (!this.hideOnEscape() || !isPlatformBrowser(this.platformId)) {
+  @HostListener('document:keydown.escape', ['$event'])
+  onEscape(event?: Event): void {
+    const target = this.hideOnEscape() ? this.shownTarget() : null;
+    if (!target) {
       return;
     }
-    const target = this.resolveTarget();
-    if (target) {
+    const host = this.el.nativeElement;
+    const origin = (event?.target ?? host) as Node;
+    if (host.contains(origin)) {
+      this.leave(target);
+    } else if (target.contains(origin)) {
+      this.leave(target);
+      host.focus();
+    }
+  }
+
+  @HostListener('document:pointerdown', ['$event'])
+  protected onPointerDown(event: Event): void {
+    const target = this.hideOnOutsideClick() ? this.shownTarget() : null;
+    const origin = event.target as Node;
+    if (
+      target &&
+      !target.contains(origin) &&
+      !this.el.nativeElement.contains(origin)
+    ) {
       this.leave(target);
     }
   }
@@ -94,8 +124,32 @@ export class NStyleClassDirective implements OnDestroy {
     this.animSub.unsubscribe();
   }
 
+  private isHidden(target: HTMLElement): boolean {
+    return (
+      target.classList.contains('n-hidden') ||
+      target.style.display === 'none' ||
+      target.hasAttribute('hidden')
+    );
+  }
+
+  private shownTarget(): HTMLElement | null {
+    if (!isPlatformBrowser(this.platformId) || this.toggleClass()) {
+      return null;
+    }
+    const target = this.resolveTarget();
+    return target && !this.isHidden(target) ? target : null;
+  }
+
+  private setExpanded(expanded: boolean): void {
+    if (this.expanded() !== null) {
+      this.expanded.set(expanded);
+    }
+  }
+
   private enter(target: HTMLElement): void {
+    this.setExpanded(true);
     this.animSub.unsubscribe();
+    this.renderer.removeStyle(target, 'display');
     this.renderer.removeAttribute(target, 'hidden');
     this.renderer.removeClass(target, 'n-hidden');
     this.removeClasses(target, this.leaveActiveClass());
@@ -106,6 +160,7 @@ export class NStyleClassDirective implements OnDestroy {
   }
 
   private leave(target: HTMLElement): void {
+    this.setExpanded(false);
     this.animSub.unsubscribe();
     this.removeClasses(target, this.enterActiveClass() ?? 'n-anim-scale-in');
     this.removeClasses(target, this.enterToClass());

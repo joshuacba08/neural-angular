@@ -7,6 +7,9 @@
       "path": "../../packages/flow"
     },
     {
+      "path": "../../packages/charts"
+    },
+    {
       "path": "../../packages/ui"
     }
   ]

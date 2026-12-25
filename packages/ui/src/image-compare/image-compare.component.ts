@@ -32,24 +32,7 @@ import type { NImageCompareBeforeMode, NImageCompareOrientation } from './image-
       [class.n-image-compare--vertical]="orientation() === 'vertical'"
       [class.n-image-compare--disabled]="isDisabled()"
     >
-      <div
-        class="n-image-compare__stage"
-        [attr.tabindex]="isDisabled() ? -1 : 0"
-        role="slider"
-        [attr.aria-disabled]="isDisabled()"
-        [attr.aria-valuemin]="0"
-        [attr.aria-valuemax]="100"
-        [attr.aria-valuenow]="clampedValue()"
-        [attr.aria-label]="t.comparisonPosition"
-        [attr.aria-orientation]="orientation()"
-        (pointerdown)="onPointerDown($event)"
-        (pointermove)="onPointerMove($event)"
-        (touchmove)="onTouchMove($event)"
-        (pointerup)="onPointerUp($event)"
-        (pointercancel)="onPointerUp($event)"
-        (keydown)="onKeyDown($event)"
-        (blur)="onTouched()"
-      >
+      <div class="n-image-compare__stage">
         <img
           class="n-image-compare__image n-image-compare__image--after"
           [src]="afterSrc()"
@@ -95,12 +78,40 @@ import type { NImageCompareBeforeMode, NImageCompareOrientation } from './image-
           </span>
         }
 
+        <!-- Above the images, so that they keep their alternative text. -->
+        <div
+          class="n-image-compare__slider"
+          [attr.tabindex]="isDisabled() ? -1 : 0"
+          role="slider"
+          [attr.aria-disabled]="isDisabled()"
+          [attr.aria-valuemin]="0"
+          [attr.aria-valuemax]="100"
+          [attr.aria-valuenow]="percentage()"
+          [attr.aria-valuetext]="percentage() + '%'"
+          [attr.aria-label]="ariaLabel()"
+          [attr.aria-orientation]="orientation()"
+          (pointerdown)="onPointerDown($event)"
+          (pointermove)="onPointerMove($event)"
+          (touchmove)="onTouchMove($event)"
+          (pointerup)="onPointerUp($event)"
+          (pointercancel)="onPointerUp($event)"
+          (keydown)="onKeyDown($event)"
+          (blur)="onTouched()"
+        ></div>
+
         @if (showSnapControls()) {
-          <div class="n-image-compare__snaps" (pointerdown)="$event.stopPropagation()">
-            <button type="button" class="n-ic-snap" (click)="snapTo(0)">0%</button>
-            <button type="button" class="n-ic-snap" (click)="snapTo(50)">50%</button>
-            <button type="button" class="n-ic-snap" (click)="snapTo(100)">100%</button>
-            <span class="n-ic-pct">{{ clampedValue() }}%</span>
+          <div class="n-image-compare__snaps">
+            @for (percent of [0, 50, 100]; track percent) {
+              <button
+                type="button"
+                class="n-ic-snap"
+                [disabled]="isDisabled()"
+                (click)="snapTo(percent)"
+              >
+                {{ percent }}%
+              </button>
+            }
+            <span class="n-ic-pct" aria-hidden="true">{{ percentage() }}%</span>
           </div>
         }
       </div>
@@ -125,15 +136,23 @@ import type { NImageCompareBeforeMode, NImageCompareOrientation } from './image-
         border: 1px solid var(--n-media-preview-border);
         border-radius: var(--n-radius-2xl);
         background: var(--n-media-preview-bg);
-        cursor: col-resize;
         isolation: isolate;
-        touch-action: none;
         user-select: none;
       }
 
-      .n-image-compare__stage:focus-visible {
-        box-shadow: var(--n-focus-ring);
+      .n-image-compare__slider {
+        position: absolute;
+        z-index: 5;
+        inset: 0;
+        cursor: col-resize;
         outline: none;
+        /* The page still scrolls in the direction the divider does not move. */
+        touch-action: pan-y;
+      }
+
+      .n-image-compare__stage:has(.n-image-compare__slider:focus-visible) {
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: 2px;
       }
 
       .n-image-compare__image {
@@ -153,8 +172,9 @@ import type { NImageCompareBeforeMode, NImageCompareOrientation } from './image-
         filter: saturate(0.18) contrast(0.78) brightness(0.6) blur(1px);
       }
 
-      .n-image-compare--vertical .n-image-compare__stage {
+      .n-image-compare--vertical .n-image-compare__slider {
         cursor: row-resize;
+        touch-action: pan-x;
       }
 
       .n-image-compare__divider {
@@ -236,7 +256,7 @@ import type { NImageCompareBeforeMode, NImageCompareOrientation } from './image-
         opacity: 0.62;
       }
 
-      .n-image-compare--disabled .n-image-compare__stage {
+      .n-image-compare--disabled .n-image-compare__slider {
         cursor: not-allowed;
         pointer-events: none;
       }
@@ -246,7 +266,7 @@ import type { NImageCompareBeforeMode, NImageCompareOrientation } from './image-
         left: 50%;
         bottom: 12px;
         transform: translateX(-50%);
-        z-index: 4;
+        z-index: 6;
         display: inline-flex;
         align-items: center;
         gap: 4px;
@@ -265,12 +285,21 @@ import type { NImageCompareBeforeMode, NImageCompareOrientation } from './image-
         color: rgba(255, 255, 255, 0.78);
         font-family: var(--n-font-mono);
         font-size: 11px;
+        line-height: 13px;
         cursor: pointer;
         min-height: var(--n-touch-target, auto);
       }
 
+      .n-ic-snap:focus-visible {
+        outline: 2px solid #fff;
+      }
+
+      .n-ic-snap:disabled {
+        cursor: not-allowed;
+      }
+
       @media (hover: hover) {
-        .n-ic-snap:hover {
+        .n-ic-snap:hover:not(:disabled) {
           background: rgba(123, 92, 246, 0.34);
           color: #fff;
         }
@@ -316,7 +345,12 @@ export class NImageCompare implements ControlValueAccessor {
   /** Displays quick 0% / 50% / 100% snap buttons and live split percentage. */
   readonly showSnapControls = input(false, { transform: booleanAttribute });
 
+  /** Accessible name of the divider. */
+  readonly ariaLabel = input(this.t.comparisonPosition);
+
   private dragging = false;
+  /** Where a finger landed, until it is clear whether it moves the divider. */
+  private touchStart: { x: number; y: number } | null = null;
   private readonly formValue = signal<number | undefined>(undefined);
   private readonly formDisabled = signal(false);
   private onChange: (value: number) => void = () => {};
@@ -330,6 +364,10 @@ export class NImageCompare implements ControlValueAccessor {
 
     return Math.min(Math.max(resolved, 0), 100);
   });
+  /** Position without decimals, to show and to announce. */
+  protected readonly percentage = computed(() =>
+    Math.round(this.clampedValue()),
+  );
   readonly resolvedBeforeMode = computed<NImageCompareBeforeMode>(() => {
     if (this.beforeMode() === 'filter') {
       return 'filter';
@@ -378,6 +416,11 @@ export class NImageCompare implements ControlValueAccessor {
       return;
     }
 
+    if (event.pointerType === 'touch') {
+      this.touchStart = { x: event.clientX, y: event.clientY };
+      return;
+    }
+
     this.dragging = true;
     if (event.currentTarget instanceof HTMLElement) {
       event.currentTarget.focus({ preventScroll: true });
@@ -397,10 +440,23 @@ export class NImageCompare implements ControlValueAccessor {
   }
 
   protected onTouchMove(event: TouchEvent): void {
+    const start = this.touchStart;
+    if (start) {
+      const dx = Math.abs(event.touches[0].clientX - start.x);
+      const dy = Math.abs(event.touches[0].clientY - start.y);
+      this.touchStart = null;
+      this.dragging = this.orientation() === 'vertical' ? dy >= dx : dx >= dy;
+    }
     if (this.dragging) keepTouch(event);
   }
 
   onPointerUp(event: PointerEvent): void {
+    // A tap moves the divider there.
+    if (this.touchStart && event.type === 'pointerup') {
+      this.updateFromPointer(event);
+    }
+    this.touchStart = null;
+
     if (!this.dragging) {
       return;
     }
@@ -420,17 +476,13 @@ export class NImageCompare implements ControlValueAccessor {
     const step = event.shiftKey ? 10 : 2;
     let next = this.clampedValue();
 
-    if (this.orientation() === 'vertical') {
-      if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
-        next -= step;
-      } else if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
-        next += step;
-      } else {
-        return;
-      }
-    } else if (event.key === 'ArrowLeft') {
+    const vertical = this.orientation() === 'vertical';
+    if (event.key === 'ArrowLeft' || (vertical && event.key === 'ArrowUp')) {
       next -= step;
-    } else if (event.key === 'ArrowRight') {
+    } else if (
+      event.key === 'ArrowRight' ||
+      (vertical && event.key === 'ArrowDown')
+    ) {
       next += step;
     } else if (event.key === 'Home') {
       next = 0;
@@ -462,7 +514,7 @@ export class NImageCompare implements ControlValueAccessor {
         ? (event.clientY - rect.top) / rect.height
         : (event.clientX - rect.left) / rect.width;
 
-    const next = Math.min(Math.max(ratio * 100, 4), 96);
+    const next = Number(Math.min(Math.max(ratio * 100, 4), 96).toFixed(1));
 
     this.updateValue(next);
   }

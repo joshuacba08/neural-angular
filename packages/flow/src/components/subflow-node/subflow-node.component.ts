@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
 import type { NFlowSubflowInstanceData } from '@neuralangular/angular-flow/core';
 
+import { injectNFlowMessages } from '../../i18n/flow-messages.provider.js';
 import { injectNFlow } from '../../store/flow.store.js';
 import { injectNFlowNode } from '../../tokens.js';
 import { NFlowHandleComponent } from '../handle/handle.component.js';
@@ -22,7 +23,7 @@ import { NFlowHandleComponent } from '../handle/handle.component.js';
       <header class="nf-subflow-node__head">
         <div class="nf-subflow-node__title-wrap">
           <span class="nf-subflow-node__kicker">
-            REUSABLE SUBFLOW
+            {{ t.reusableSubflow }}
             @if (data().instanceIndex) {
               #{{ data().instanceIndex }}
             }
@@ -30,7 +31,7 @@ import { NFlowHandleComponent } from '../handle/handle.component.js';
           <strong class="nf-subflow-node__title">{{ data().name }}</strong>
         </div>
         <span class="nf-subflow-node__count">
-          {{ data().nodeCount }} nodes
+          {{ t.nodeCount(data().nodeCount) }}
         </span>
       </header>
 
@@ -43,7 +44,7 @@ import { NFlowHandleComponent } from '../handle/handle.component.js';
                 position="left"
                 [id]="port.id"
                 [portType]="port.portType"
-                [ariaLabel]="'Input ' + port.name"
+                [label]="t.inputPort(port.name)"
               />
               <span class="nf-subflow-node__port-name">{{ port.name }}</span>
             </div>
@@ -59,7 +60,7 @@ import { NFlowHandleComponent } from '../handle/handle.component.js';
                 position="right"
                 [id]="port.id"
                 [portType]="port.portType"
-                [ariaLabel]="'Output ' + port.name"
+                [label]="t.outputPort(port.name)"
               />
             </div>
           }
@@ -70,18 +71,20 @@ import { NFlowHandleComponent } from '../handle/handle.component.js';
         <button
           type="button"
           class="nf-subflow-node__btn"
+          [disabled]="!store.interactive()"
           (click)="reuseCopy($event)"
-          title="Instantiate another copy of this reusable subflow"
+          [title]="t.reuseCopyHint"
         >
-          + Reuse Copy
+          + {{ t.reuseCopy }}
         </button>
         <button
           type="button"
           class="nf-subflow-node__btn"
+          [disabled]="!store.interactive()"
           (click)="unpack($event)"
-          title="Expand subflow instance back into inline nodes"
+          [title]="t.unpackHint"
         >
-          Unpack
+          {{ t.unpack }}
         </button>
       </footer>
     </div>
@@ -89,7 +92,8 @@ import { NFlowHandleComponent } from '../handle/handle.component.js';
 })
 export class NFlowSubflowNodeComponent {
   protected readonly ctx = injectNFlowNode<NFlowSubflowInstanceData>();
-  private readonly store = injectNFlow();
+  protected readonly store = injectNFlow();
+  protected readonly t = injectNFlowMessages();
 
   protected readonly data = computed(() => this.ctx.data());
 

@@ -32,6 +32,7 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 | `stepValue` | `number`               | `1`         | Increment/decrement step. |
 | `size`      | `'sm' \| 'md' \| 'lg'` | `'md'`      | Control size.             |
 | `disabled`  | `boolean`              | `false`     | Disables the control.     |
+| `ariaLabel` | `string \| undefined` | `undefined` | Accessible name without a visible label. |
 
 | Output        | Payload  | Description                     |
 | ------------- | -------- | ------------------------------- |
@@ -63,6 +64,10 @@ readonly replicas = new FormControl<number | null>(2);
 ```
 
 With a connected form, clearing the field writes `null` and setting or resetting the control to `null` clears the display. `valueChange` continues to emit numbers for numeric edits and steps. Programmatic writes leave `valueChange` for user interaction. The field is touched when focus leaves the input and its step buttons.
+
+## Typing and keyboard
+
+While the user types, a number that can still grow into the range stays as it is. The limits apply when the user leaves the field or presses Enter. The up and down arrows change the value by one step, and Page Up and Page Down by ten. The field shows and accepts the decimal separator of the app's `LOCALE_ID`.
 
 ## Notes
 

@@ -9,6 +9,8 @@ export interface NDrawerConfig<TData = unknown> {
   title?: string;
   /** Drawer heading (PrimeNG-compatible alias for `title`). */
   header?: string;
+  /** Accessible name of a drawer without `header`. */
+  ariaLabel?: string;
   description?: string;
   data?: TData;
   position?: NDrawerPosition;

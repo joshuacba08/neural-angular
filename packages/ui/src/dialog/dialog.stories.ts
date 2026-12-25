@@ -104,12 +104,44 @@ class DialogPositionsDemo {
   }
 }
 
+@Component({
+  selector: 'n-dialog-non-modal-demo',
+  standalone: true,
+  imports: [NButton, NDialogComponent, NInput],
+  template: `
+    <div style="display:grid;gap:14px;width:min(360px,90vw)">
+      <n-input label="Release name" placeholder="Winter launch" />
+      <n-button variant="secondary" size="sm" (click)="open.set(!open())">
+        {{ open() ? 'Hide checklist' : 'Show checklist' }}
+      </n-button>
+    </div>
+
+    <n-dialog
+      [(visible)]="open"
+      header="Release checklist"
+      position="bottomright"
+      size="sm"
+      [modal]="false"
+    >
+      <p style="margin:0;color:var(--n-text-2);line-height:1.6">
+        The page behind stays active, and Tab moves between both.
+      </p>
+      <div nDialogFooter>
+        <n-button variant="primary" size="sm" (click)="open.set(false)">Done</n-button>
+      </div>
+    </n-dialog>
+  `,
+})
+class DialogNonModalDemo {
+  readonly open = signal(false);
+}
+
 const meta: Meta<NDialogComponent> = {
   title: 'Overlay/Dialog',
   component: NDialogComponent,
   decorators: [
     moduleMetadata({
-      imports: [NDialogComponent, NButton, NInput, DialogBasicDemo, DialogPositionsDemo],
+      imports: [NDialogComponent, NButton, NInput, DialogBasicDemo, DialogPositionsDemo, DialogNonModalDemo],
     }),
   ],
   tags: ['!autodocs'],
@@ -140,6 +172,8 @@ const meta: Meta<NDialogComponent> = {
     maximizable: { control: 'boolean', table: { category: 'Inputs' } },
     closable: { control: 'boolean', table: { category: 'Inputs' } },
     dismissableMask: { control: 'boolean', table: { category: 'Inputs' } },
+    closeOnEscape: { control: 'boolean', table: { category: 'Inputs' } },
+    ariaLabel: { control: 'text', table: { category: 'Inputs' } },
   },
   args: {
     header: 'Configure Route Policy',
@@ -150,6 +184,7 @@ const meta: Meta<NDialogComponent> = {
     maximizable: true,
     closable: true,
     dismissableMask: true,
+    closeOnEscape: true,
   },
 };
 
@@ -196,6 +231,13 @@ export const Positions: Story = {
   }),
 };
 
+export const NonModal: Story = {
+  name: 'Non-Modal',
+  render: () => ({
+    template: `<n-dialog-non-modal-demo />`,
+  }),
+};
+
 export const Playground: Story = {
   render: (args) => ({
     props: { ...args, open: false },
@@ -212,6 +254,8 @@ export const Playground: Story = {
           [maximizable]="maximizable"
           [closable]="closable"
           [dismissableMask]="dismissableMask"
+          [closeOnEscape]="closeOnEscape"
+          [ariaLabel]="ariaLabel"
         >
           <p style="margin:0;color:var(--n-text-2);line-height:1.65">
             Project any Angular form, table, or inspector inside <code>&lt;n-dialog&gt;</code> with two-way <code>[(visible)]</code> binding.

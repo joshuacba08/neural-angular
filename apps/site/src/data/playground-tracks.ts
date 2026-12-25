@@ -103,21 +103,49 @@ export const neuralExtraLibs: { filePath: string; content: string }[] = [
     locales: string[];
     canonicalOrigin?: string;
   }
-  export type NeuralCachePolicy = 'public-immutable' | 'public-swr' | 'private-no-store';
+  export type NeuralCachePolicy = 'public-static' | 'public-short' | 'public-swr' | 'private-revalidate' | 'private-no-store' | 'immutable-asset';
   export interface NeuralRouteOptions {
-    cache: NeuralCachePolicy;
+    cache?: NeuralCachePolicy;
     headers?: Record<string, string>;
-    revalidate?: number;
+    status?: number;
   }
   export function defineNeuralRequestDomains(domains: NeuralRequestDomain[]): NeuralRequestDomain[];
   export function defineNeuralServerRoutes(routes: unknown[]): unknown[];
-  export function assertSafeEgressUrl(url: string, opts: { allowedHosts: string[] }): URL;
-  export function createNeuralSecurityHeaders(opts: { nonce: string; strictCsp: boolean }): Record<string, string>;
   export const neuralRoute: {
     prerender(path: string, opts?: Partial<NeuralRouteOptions>): unknown;
     server(path: string, opts: NeuralRouteOptions): unknown;
     client(path: string, opts: NeuralRouteOptions): unknown;
   };
+}`,
+  },
+  {
+    filePath: 'file:///node_modules/@neuralangular/angular-ssr/server.d.ts',
+    content: `declare module '@neuralangular/angular-ssr/server' {
+  export class NeuralApiError extends Error {
+    constructor(status: number, code: string, message: string);
+  }
+  export interface NeuralApiRoute {
+    fetch(request: Request): Promise<Response>;
+  }
+  export function defineNeuralApiRoute<TBody = undefined>(options: {
+    name?: string;
+    methods: readonly string[];
+    body?: { maxBytes?: number; parse?: (value: unknown) => TBody; optional?: boolean };
+    allowedOrigins?: readonly string[];
+    rateLimit?: { limit: number; windowMs: number };
+    timeoutMs?: number;
+    handler: (context: { request: Request; url: URL; body: TBody; signal: AbortSignal }) => unknown;
+  }): NeuralApiRoute;
+}`,
+  },
+  {
+    filePath: 'file:///node_modules/@angular/ssr/node.d.ts',
+    content: `declare const process: { env: Record<string, string | undefined> };
+declare module '@angular/ssr/node' {
+  export class AngularNodeAppEngine {
+    constructor(options?: { allowedHosts?: readonly string[]; trustProxyHeaders?: boolean | readonly string[] });
+    handle(request: unknown, context?: unknown): Promise<Response | null>;
+  }
 }`,
   },
   {
@@ -127,7 +155,7 @@ export const neuralExtraLibs: { filePath: string; content: string }[] = [
     allowedHosts: string[];
     trustProxyHeaders: boolean | { headers: string[] };
   };
-  export function createNeuralVercelNodeHandler(engine: unknown): unknown;
+  export function createNeuralVercelNodeHandler(engine: { handle: (...args: never[]) => unknown }): unknown;
 }`,
   },
   ...neuralFlowExtraLibs,
@@ -152,7 +180,7 @@ export const playgroundTracks: PlaygroundTrack[] = [
         activeFile: 'src/app/app.config.ts',
         terminalBoot: [
           '$ pnpm add @neuralangular/angular-ui @angular/cdk @lucide/angular',
-          'Packages: +3 added · @neuralangular/angular-ui@0.3.0',
+          'Packages: +3 added · @neuralangular/angular-ui',
           '✔ Peer dependencies verified (Angular 22.x · SSR-safe)',
           'Tip: Open the README tab on the right for the full architectural walkthrough.',
         ],
@@ -543,7 +571,7 @@ export class OriginFormComponent {
 
     <div class="form-grid">
       <n-input label="Canonical Origin (must start with https://)" value="https://tienda.example" validate="https" placeholder="https://domain.com"></n-input>
-      <n-select label="Cache Policy" options="public-swr (300s),public-immutable,private-no-store"></n-select>
+      <n-select label="Cache Policy" options="public-swr (300s),public-static,private-no-store"></n-select>
       <n-switch label="Enforce strict CSP nonce headers" checked="true"></n-switch>
       <n-message id="origin-msg" severity="success" variant="simple">Origin verified against allowedHosts allowlist.</n-message>
     </div>
@@ -573,7 +601,7 @@ export class OriginFormComponent {
     </div>
     <div class="form-grid">
       <n-input label="Canonical Origin (must start with https://)" value="https://tienda.example" validate="https"></n-input>
-      <n-select label="Cache Policy" options="public-swr (300s),public-immutable,private-no-store"></n-select>
+      <n-select label="Cache Policy" options="public-swr (300s),public-static,private-no-store"></n-select>
       <n-switch label="Enforce strict CSP nonce headers" checked="true"></n-switch>
       <n-message id="origin-msg" severity="success" variant="simple">All 14 canary invariants satisfied.</n-message>
     </div>
@@ -900,9 +928,9 @@ Click the buttons in **UI Preview** to open an interactive modal dialog, slide i
 Unlike generic Next.js templates, \`@neuralangular/angular-ssr\` + \`@neuralangular/angular-adapters/vercel\` bring **deterministic multi-domain host allowlists** and **localized CDN cache key isolation** directly to Angular's native \`AngularNodeAppEngine\`.
 
 ## Core Invariants
-1. **Host Allowlist (\`T1\`)**: Any incoming \`Host\` not listed in \`defineNeuralRequestDomains()\` is rejected with \`HTTP 400\` before Angular bootstraps.
-2. **Locale Isolation (\`T2\`)**: Public SWR routes emit \`Vary: Accept-Language\` so \`es-AR\` and \`en-CA\` never collide in Vercel Edge CDN.
-3. **Private Isolation (\`T4\`)**: Authenticated paths (\`dashboard/**\`) force \`Cache-Control: private, no-store\`.
+1. **Host Allowlist (\`T14\`)**: Any incoming \`Host\` not listed in \`defineNeuralRequestDomains()\` is rejected with \`HTTP 400\` before Angular bootstraps.
+2. **Locale Isolation**: Public SWR routes emit \`Vary: Accept-Language\` so \`es-AR\` and \`en-CA\` never collide in Vercel Edge CDN.
+3. **Private Isolation**: Authenticated paths (\`dashboard/**\`) force \`Cache-Control: private, no-store\`.
 
 ## Try it live
 Open the **SSR & Headers** tab and switch \`Host\` to \`evil.untrusted\` or test \`/dashboard/billing\` vs \`/products/42\`.`,
@@ -916,7 +944,6 @@ export const serverRoutes = defineNeuralServerRoutes([
   neuralRoute.prerender(''),
   neuralRoute.server('products/:id', {
     cache: 'public-swr',
-    revalidate: 300,
     headers: { Vary: 'Accept-Language' },
   }),
   neuralRoute.client('dashboard/**', {
@@ -945,7 +972,8 @@ export const domains = defineNeuralRequestDomains([
           {
             path: 'src/server.ts',
             language: 'typescript',
-            content: `import {
+            content: `import { AngularNodeAppEngine } from '@angular/ssr/node';
+import {
   createNeuralVercelNodeHandler,
   createNeuralVercelRuntimeOptions,
 } from '@neuralangular/angular-adapters/vercel';
@@ -953,10 +981,16 @@ import { domains } from './app/domains';
 
 export const runtime = createNeuralVercelRuntimeOptions(process.env, { domains });
 
-export default createNeuralVercelNodeHandler({
-  allowedHosts: runtime.allowedHosts,
-  trustProxyHeaders: runtime.trustProxyHeaders,
-});`,
+export default createNeuralVercelNodeHandler(
+  new AngularNodeAppEngine({
+    allowedHosts: runtime.allowedHosts,
+    trustProxyHeaders: runtime.trustProxyHeaders
+      ? runtime.trustProxyHeaders === true
+        ? true
+        : runtime.trustProxyHeaders.headers
+      : false,
+  }),
+);`,
           },
         ],
         solutionFiles: {
@@ -966,7 +1000,6 @@ export const serverRoutes = defineNeuralServerRoutes([
   neuralRoute.prerender(''),
   neuralRoute.server('products/:id', {
     cache: 'public-swr',
-    revalidate: 300,
     headers: { Vary: 'Accept-Language' },
   }),
   neuralRoute.client('dashboard/**', {
@@ -975,9 +1008,9 @@ export const serverRoutes = defineNeuralServerRoutes([
 ]);`,
         },
         checks: [
-          { id: 'chk-vary', label: 'Vary public-swr routes on Accept-Language', file: 'src/app/app.routes.server.ts', mustMatch: 'Accept-Language', invariant: 'T2 · Locale CDN Isolation' },
-          { id: 'chk-private-dash', label: "Keep dashboard/** strictly 'private-no-store'", file: 'src/app/app.routes.server.ts', mustMatch: 'dashboard[\\s\\S]*private-no-store', invariant: 'T4 · Private Route Isolation' },
-          { id: 'chk-domains', label: 'Register allowed hosts via defineNeuralRequestDomains()', file: 'src/app/domains.ts', mustMatch: 'defineNeuralRequestDomains\\s*\\(', invariant: 'T1 · Host Allowlist' },
+          { id: 'chk-vary', label: 'Vary public-swr routes on Accept-Language', file: 'src/app/app.routes.server.ts', mustMatch: 'Accept-Language', invariant: 'Locale CDN Isolation' },
+          { id: 'chk-private-dash', label: "Keep dashboard/** strictly 'private-no-store'", file: 'src/app/app.routes.server.ts', mustMatch: 'dashboard[\\s\\S]*private-no-store', invariant: 'cache.private · Private Route Isolation' },
+          { id: 'chk-domains', label: 'Register allowed hosts via defineNeuralRequestDomains()', file: 'src/app/domains.ts', mustMatch: 'defineNeuralRequestDomains\\s*\\(', invariant: 'T14 · Host Allowlist' },
         ],
       },
     ],
@@ -987,11 +1020,11 @@ export const serverRoutes = defineNeuralServerRoutes([
     badge: 'Track 04 · Security Lab (T1–T14)',
     title: 'Break & Fix: Canary Verify Invariants',
     shortTitle: 'Security Lab',
-    description: 'Diagnose and repair live production security incidents (T4 cache leaks, T7 secret leaks, T9 SSRF, T12 CSP) in Monaco.',
+    description: 'Diagnose and repair live production security incidents (public caching of private pages, secrets in the bundle, cross-site API calls, shared API caches) in Monaco.',
     steps: [
       {
         id: 'sec-step-1',
-        title: '1. Incident #1: Cache Leak (T4) & Secret (T7)',
+        title: '1. Incident #1: Cached Dashboard & Secret in the Bundle (T2)',
         duration: '4 min',
         summary: 'This deployment is currently FAILING neural-verify --strict! Fix the two security violations in Monaco.',
         goal: '1) Change dashboard/** cache from "public-swr" to "private-no-store" in app.routes.server.ts. 2) Remove OPENAI_API_KEY from src/app/env.client.ts.',
@@ -999,26 +1032,26 @@ export const serverRoutes = defineNeuralServerRoutes([
         activeFile: 'src/app/app.routes.server.ts',
         terminalBoot: [
           '$ npx neural-verify dist/my-app --strict',
-          '✖ FAIL [T4] Authenticated route dashboard/** allows public CDN caching (public-swr)',
-          '✖ FAIL [T7] Secret token pattern detected in client bundle: env.client.ts',
-          'Fix both files in Monaco (or type "neural-verify" in Terminal) to pass 14/14 checks!',
+          '✖ FAIL [cache.private] Authenticated route dashboard/** allows public CDN caching (public-swr)',
+          '✖ FAIL [leak.static] Secret token pattern detected in client bundle: env.client.ts',
+          'Fix both files in Monaco (or type "neural-verify" in Terminal) to pass every check!',
         ],
         files: [
           {
             path: 'README.md',
             language: 'markdown',
-            content: `# Security Lab · Incident #1: Cache Leak (T4) & Secret Boundary (T7)
+            content: `# Security Lab · Incident #1: Cached Dashboard & Secret in the Bundle (T2)
 
 \`npx neural-verify --strict\` just blocked a production deployment because **2 critical invariants failed**:
 
 ## Failing Diagnostics
-- **\`[T4] Private Cache Isolation\`**: \`dashboard/**\` is configured with \`public-swr\`, which would cache authenticated user HTML at the CDN edge for other visitors!
-- **\`[T7] Client Secret Boundary\`**: \`src/app/env.client.ts\` embeds an \`OPENAI_API_KEY\` literal that would be shipped inside the public browser bundle.
+- **\`[cache.private]\`**: \`dashboard/**\` is configured with \`public-swr\`, which would cache authenticated user HTML at the CDN edge for other visitors!
+- **\`[leak.static]\`**: \`src/app/env.client.ts\` embeds an \`OPENAI_API_KEY\` literal that would be shipped inside the public browser bundle.
 
 ## Your Mission
 1. Open \`src/app/app.routes.server.ts\` and switch \`dashboard/**\` to \`cache: 'private-no-store'\`.
 2. Open \`src/app/env.client.ts\` and remove the \`OPENAI_API_KEY\` field completely.
-3. Watch the **Canary T1–T14** tab flip from \`2 CRITICAL FAILURE(S)\` to **\`14/14 PASS\`**!`,
+3. Watch the **Canary T1–T14** tab flip from \`2 CRITICAL FAILURE(S)\` to **\`PASS\`**!`,
           },
           {
             path: 'src/app/app.routes.server.ts',
@@ -1030,7 +1063,7 @@ export const serverRoutes = defineNeuralServerRoutes([
     cache: 'public-swr',
     headers: { Vary: 'Accept-Language' },
   }),
-  // BUG [T4]: Authenticated dashboard must NEVER use public-swr!
+  // BUG [cache.private]: Authenticated dashboard must NEVER use public-swr!
   neuralRoute.client('dashboard/**', {
     cache: 'public-swr',
   }),
@@ -1039,7 +1072,7 @@ export const serverRoutes = defineNeuralServerRoutes([
           {
             path: 'src/app/env.client.ts',
             language: 'typescript',
-            content: `// BUG [T7]: Server secrets must NEVER be bundled into browser code!
+            content: `// BUG [T2]: Server secrets must NEVER be bundled into browser code!
 export const clientConfig = {
   apiBaseUrl: '/api/v1',
   OPENAI_API_KEY: 'sk-live-exposed-canary-secret-9912',
@@ -1054,90 +1087,132 @@ export const serverRoutes = defineNeuralServerRoutes([
     cache: 'public-swr',
     headers: { Vary: 'Accept-Language' },
   }),
-  // FIXED [T4]: Strictly isolated private-no-store
+  // FIXED [cache.private]: Strictly isolated private-no-store
   neuralRoute.client('dashboard/**', {
     cache: 'private-no-store',
   }),
 ]);`,
-          'src/app/env.client.ts': `// FIXED [T7]: Browser bundle contains only public non-secret configuration
+          'src/app/env.client.ts': `// FIXED [T2]: Browser bundle contains only public non-secret configuration
 export const clientConfig = {
   apiBaseUrl: '/api/v1',
 };`,
         },
         checks: [
-          { id: 'chk-t4-fix', label: '[T4] dashboard/** must use private-no-store (not public-swr)', file: 'src/app/app.routes.server.ts', mustMatch: 'dashboard[\\s\\S]*private-no-store', invariant: 'T4 · Private Cache Isolation' },
-          { id: 'chk-t7-fix', label: '[T7] Remove sk-live / OPENAI_API_KEY from env.client.ts', file: 'src/app/env.client.ts', mustNotMatch: 'sk-live|OPENAI_API_KEY', invariant: 'T7 · Secret Boundary Scan' },
+          { id: 'chk-t4-fix', label: '[cache.private] dashboard/** must use private-no-store (not public-swr)', file: 'src/app/app.routes.server.ts', mustMatch: 'dashboard[\\s\\S]*private-no-store', invariant: 'cache.private · Private Page Isolation' },
+          { id: 'chk-t7-fix', label: '[T2] Remove sk-live / OPENAI_API_KEY from env.client.ts', file: 'src/app/env.client.ts', mustNotMatch: 'sk-live|OPENAI_API_KEY', invariant: 'T2 · Static Secret Scan' },
         ],
       },
       {
         id: 'sec-step-2',
-        title: '2. Incident #2: SSRF Guard (T9) & CSP (T12)',
+        title: '2. Incident #2: Cross-Site Calls (T9) & Shared Cache (T12)',
         duration: '5 min',
-        summary: 'Harden an AI proxy route against Server-Side Request Forgery (T9) and eliminate unsafe-inline CSP (T12).',
-        goal: '1) Wrap targetUrl in assertSafeEgressUrl(targetUrl, { allowedHosts: ["api.openai.com"] }) inside ai-proxy.ts. 2) Remove unsafe-inline and enable strictCsp: true in security-headers.ts.',
+        summary: 'Refuse API calls from other sites (T9) and keep private answers out of shared caches (T12).',
+        goal: '1) Declare the chat endpoint with defineNeuralApiRoute() in chat-route.ts. 2) Remove the public Cache-Control header in account-route.ts.',
         defaultPreviewTab: 'canary',
-        activeFile: 'src/server/ai-proxy.ts',
+        activeFile: 'src/server/chat-route.ts',
         terminalBoot: [
           '$ npx neural-verify dist/my-app --strict',
-          '✖ FAIL [T9] Unvalidated egress fetch() detected in src/server/ai-proxy.ts (SSRF risk)',
-          '✖ FAIL [T12] Insecure CSP directive "unsafe-inline" detected in security-headers.ts',
-          'Apply assertSafeEgressUrl() and strictCsp: true to clear both incidents.',
+          '✖ FAIL [api.origin] /api/ai/chat accepts a POST from another site',
+          '✖ FAIL [api.cache] /api/account can be stored by a shared cache',
+          'Use defineNeuralApiRoute() and its private, no-store default to clear both incidents.',
         ],
         files: [
           {
             path: 'README.md',
             language: 'markdown',
-            content: `# Security Lab · Incident #2: SSRF Egress Guard (T9) & Strict CSP (T12)
+            content: `# Security Lab · Incident #2: Cross-Site Calls (T9) & Shared Cache (T12)
 
-AI-powered Angular SSR apps frequently proxy upstream LLM APIs. Without strict egress allowlists and nonce-based CSP, attackers can pivot to internal metadata IPs (\`169.254.169.254\`) or inject scripts.
+An API route runs with the cookies of your visitor and spends the budget of your AI provider. Other sites must not be able to call it, and a CDN must not store its answers.
 
 ## Failing Diagnostics
-- **\`[T9] SSRF Egress Guard\`**: \`ai-proxy.ts\` passes raw user input to \`fetch(targetUrl)\` without calling \`assertSafeEgressUrl()\`.
-- **\`[T12] Strict CSP Nonce\`**: \`security-headers.ts\` permits \`unsafe-inline\` scripts instead of \`createNeuralSecurityHeaders({ nonce, strictCsp: true })\`.
+- **\`[api.origin]\`** (T9): \`chat-route.ts\` reads the request without checking where it comes from. Another site can post to it from a visitor's browser.
+- **\`[api.cache]\`** (T12): \`account-route.ts\` answers with \`public, s-maxage=300\`, so a CDN can give the account of one visitor to another.
 
 ## Your Mission
-Fix both server files in Monaco (or click **Solution**) and verify \`14/14 PASS\` in **Canary T1–T14**!`,
+1. Declare the chat endpoint with \`defineNeuralApiRoute()\`. It answers 403 to other origins, and accepts only the methods and the JSON body that you declare.
+2. Return the account without the \`Cache-Control\` header. The route then uses its default, \`private, no-store\`.
+
+Click **Solution** to compare.`,
           },
           {
-            path: 'src/server/ai-proxy.ts',
+            path: 'src/server/chat-route.ts',
             language: 'typescript',
-            content: `import { assertSafeEgressUrl } from '@neuralangular/angular-ssr';
+            content: `import { askModel } from './model';
 
-export async function proxyAiRequest(targetUrl: string) {
-  // BUG [T9]: Validate targetUrl with assertSafeEgressUrl() before fetching!
-  return fetch(targetUrl, { method: 'POST' });
+// BUG [T9]: this handler never checks the origin of the request!
+export const chatRoute = {
+  async fetch(request: Request): Promise<Response> {
+    const { prompt } = await request.json();
+    return Response.json({ answer: await askModel(prompt) });
+  },
+};`,
+          },
+          {
+            path: 'src/server/model.ts',
+            language: 'typescript',
+            content: `// Stands for the call to your AI provider
+export async function askModel(prompt: string): Promise<string> {
+  return \`Answer to: \${prompt}\`;
 }`,
           },
           {
-            path: 'src/server/security-headers.ts',
+            path: 'src/server/accounts.ts',
             language: 'typescript',
-            content: `import { createNeuralSecurityHeaders } from '@neuralangular/angular-ssr';
+            content: `// Stands for the lookup of the signed-in visitor
+export async function loadAccount(request: Request): Promise<{ plan: string; signedIn: boolean }> {
+  return { plan: 'pro', signedIn: request.headers.has('cookie') };
+}`,
+          },
+          {
+            path: 'src/server/account-route.ts',
+            language: 'typescript',
+            content: `import { defineNeuralApiRoute } from '@neuralangular/angular-ssr/server';
+import { loadAccount } from './accounts';
 
-// BUG [T12]: Never allow unsafe-inline in production CSP!
-export const headers = {
-  'Content-Security-Policy': "default-src 'self'; script-src 'unsafe-inline'",
-};`,
+export const accountRoute = defineNeuralApiRoute({
+  name: 'account',
+  methods: ['GET'],
+  handler: async ({ request }) => {
+    const account = await loadAccount(request);
+    // BUG [T12]: a CDN can give this answer to another visitor!
+    return Response.json(account, {
+      headers: { 'Cache-Control': 'public, s-maxage=300' },
+    });
+  },
+});`,
           },
         ],
         solutionFiles: {
-          'src/server/ai-proxy.ts': `import { assertSafeEgressUrl } from '@neuralangular/angular-ssr';
+          'src/server/chat-route.ts': `import { defineNeuralApiRoute, NeuralApiError } from '@neuralangular/angular-ssr/server';
+import { askModel } from './model';
 
-export async function proxyAiRequest(targetUrl: string) {
-  const safeUrl = assertSafeEgressUrl(targetUrl, {
-    allowedHosts: ['api.openai.com'],
-  });
-  return fetch(safeUrl.href, { method: 'POST' });
+export const chatRoute = defineNeuralApiRoute<{ prompt: string }>({
+  name: 'ai-chat',
+  methods: ['POST'],
+  body: { maxBytes: 4_000, parse: parsePrompt },
+  handler: async ({ body }) => ({ answer: await askModel(body.prompt) }),
+});
+
+function parsePrompt(value: unknown): { prompt: string } {
+  const prompt = (value as { prompt?: unknown } | null)?.prompt;
+  if (typeof prompt !== 'string') {
+    throw new NeuralApiError(400, 'invalid_prompt', 'Send a prompt.');
+  }
+  return { prompt };
 }`,
-          'src/server/security-headers.ts': `import { createNeuralSecurityHeaders } from '@neuralangular/angular-ssr';
+          'src/server/account-route.ts': `import { defineNeuralApiRoute } from '@neuralangular/angular-ssr/server';
+import { loadAccount } from './accounts';
 
-export const headers = createNeuralSecurityHeaders({
-  nonce: 'na9f21c',
-  strictCsp: true,
+export const accountRoute = defineNeuralApiRoute({
+  name: 'account',
+  methods: ['GET'],
+  // Without a Cache-Control header, the route answers private, no-store
+  handler: async ({ request }) => loadAccount(request),
 });`,
         },
         checks: [
-          { id: 'chk-t9-fix', label: '[T9] Guard upstream fetch with assertSafeEgressUrl()', file: 'src/server/ai-proxy.ts', mustMatch: 'assertSafeEgressUrl\\s*\\(', invariant: 'T9 · SSRF Egress Allowlist' },
-          { id: 'chk-t12-fix', label: '[T12] Remove unsafe-inline and set strictCsp: true', file: 'src/server/security-headers.ts', mustMatch: 'strictCsp\\s*:\\s*true', mustNotMatch: 'unsafe-inline', invariant: 'T12 · Strict CSP Nonce' },
+          { id: 'chk-origin-fix', label: '[T9] Declare the chat endpoint with defineNeuralApiRoute()', file: 'src/server/chat-route.ts', mustMatch: 'defineNeuralApiRoute\\s*(<[^(]*>)?\\s*\\(', invariant: 'T9 · Cross-Site Request Forgery' },
+          { id: 'chk-api-cache-fix', label: '[T12] Do not send a public Cache-Control header', file: 'src/server/account-route.ts', mustMatch: 'defineNeuralApiRoute\\s*\\(', mustNotMatch: 'public\\s*,|s-maxage', invariant: 'T12 · Shared Cache Isolation' },
         ],
       },
     ],

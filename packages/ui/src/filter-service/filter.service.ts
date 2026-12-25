@@ -47,6 +47,11 @@ function normalizeText(val: unknown, locale?: string): string {
   return locale ? str.toLocaleLowerCase(locale) : str.toLowerCase();
 }
 
+/** Text without case or accents, so that "malaga" finds "Málaga". */
+function searchText(val: unknown, locale?: string): string {
+  return normalizeText(val, locale).normalize('NFD').replace(/\p{M}/gu, '');
+}
+
 function toTimestamp(val: unknown): number | null {
   if (val instanceof Date) return Number.isNaN(val.getTime()) ? null : val.getTime();
   if (typeof val === 'string' || typeof val === 'number') {
@@ -102,25 +107,25 @@ export class NFilterService {
     startsWith: (value, filter, locale) => {
       if (filter === undefined || filter === null || filter === '') return true;
       if (value === undefined || value === null) return false;
-      return normalizeText(value, locale).startsWith(normalizeText(filter, locale));
+      return searchText(value, locale).startsWith(searchText(filter, locale));
     },
 
     contains: (value, filter, locale) => {
       if (filter === undefined || filter === null || filter === '') return true;
       if (value === undefined || value === null) return false;
-      return normalizeText(value, locale).includes(normalizeText(filter, locale));
+      return searchText(value, locale).includes(searchText(filter, locale));
     },
 
     notContains: (value, filter, locale) => {
       if (filter === undefined || filter === null || filter === '') return true;
       if (value === undefined || value === null) return true;
-      return !normalizeText(value, locale).includes(normalizeText(filter, locale));
+      return !searchText(value, locale).includes(searchText(filter, locale));
     },
 
     endsWith: (value, filter, locale) => {
       if (filter === undefined || filter === null || filter === '') return true;
       if (value === undefined || value === null) return false;
-      return normalizeText(value, locale).endsWith(normalizeText(filter, locale));
+      return searchText(value, locale).endsWith(searchText(filter, locale));
     },
 
     equals: (value, filter, locale) => {
@@ -209,8 +214,8 @@ export class NFilterService {
     fuzzy: (value, filter, locale) => {
       if (filter === undefined || filter === null || filter === '') return true;
       if (value === undefined || value === null) return false;
-      const hay = normalizeText(value, locale);
-      const needle = normalizeText(filter, locale).trim();
+      const hay = searchText(value, locale);
+      const needle = searchText(filter, locale).trim();
       if (!needle) return true;
       if (hay.includes(needle)) return true;
       const tokens = hay.split(/[\s/_-]+/);
@@ -223,6 +228,8 @@ export class NFilterService {
       if (value === undefined || value === null) return false;
       try {
         const pattern = filter instanceof RegExp ? filter : new RegExp(String(filter).slice(0, 128), 'i');
+        // A global pattern remembers where its last match ended.
+        pattern.lastIndex = 0;
         return pattern.test(String(value));
       } catch {
         return false;

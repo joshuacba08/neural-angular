@@ -1,15 +1,24 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
+  afterRenderEffect,
   booleanAttribute,
   Component,
   computed,
-  HostListener,
+  effect,
+  ElementRef,
+  inject,
   input,
   model,
   signal,
+  TemplateRef,
+  viewChild,
+  ViewContainerRef,
 } from '@angular/core';
-
 import { CdkTrapFocus } from '@angular/cdk/a11y';
+import { Overlay } from '@angular/cdk/overlay';
+import { TemplatePortal } from '@angular/cdk/portal';
 
+import { Swipe } from '../drag/swipe.directive.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type {
@@ -21,28 +30,37 @@ import type {
 @Component({
   selector: 'n-gallery',
   standalone: true,
-  imports: [CdkTrapFocus, NIcon],
+  imports: [CdkTrapFocus, NgTemplateOutlet, NIcon, Swipe],
   template: `
     <div
       class="n-gallery"
       [class.n-gallery--thumbs-top]="thumbnailsPosition() === 'top'"
       [class.n-gallery--thumbs-left]="thumbnailsPosition() === 'left'"
       [class.n-gallery--thumbs-right]="thumbnailsPosition() === 'right'"
+      role="group"
       tabindex="0"
+      [attr.aria-label]="ariaLabel()"
       (keydown)="onKeydown($event)"
     >
-      <div class="n-gallery__stage">
+      <div
+        class="n-gallery__stage"
+        [class.n-gallery__stage--zoomed]="zoom() > 1"
+        [nSwipe]="zoom() === 1"
+        (swiped)="$event > 0 ? next() : prev()"
+        (pointermove)="followPointer($event)"
+      >
         @if (activeItem(); as item) {
           <img
             class="n-gallery__main-img"
             [src]="item.src"
             [alt]="item.alt"
             [style.transform]="'scale(' + zoom() + ')'"
+            [style.transform-origin]="zoomOrigin()"
           />
 
           <div class="n-gallery__top-bar">
             <span class="n-gallery__counter">
-              {{ activeIndex() + 1 }} / {{ items().length }}
+              {{ currentIndex() + 1 }} / {{ items().length }}
             </span>
 
             <div class="n-gallery__tools">
@@ -53,7 +71,7 @@ import type {
                 <button
                   type="button"
                   class="n-gallery__tool-btn"
-                  [attr.aria-label]="t.toggleZoom"
+                  [attr.aria-label]="t.toggleZoom + ' ' + zoom() + '×'"
                   (click)="cycleZoom()"
                 >
                   {{ zoom() }}×
@@ -73,24 +91,7 @@ import type {
           </div>
 
           @if (showItemNavigators() && items().length > 1) {
-            <button
-              type="button"
-              class="n-gallery__nav n-gallery__nav--prev"
-              [attr.aria-label]="t.previousImage"
-              [disabled]="!circular() && activeIndex() <= 0"
-              (click)="prev()"
-            >
-              <n-icon name="chevron-left" size="sm" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              class="n-gallery__nav n-gallery__nav--next"
-              [attr.aria-label]="t.nextImage"
-              [disabled]="!circular() && activeIndex() >= items().length - 1"
-              (click)="next()"
-            >
-              <n-icon name="chevron-right" size="sm" aria-hidden="true" />
-            </button>
+            <ng-container [ngTemplateOutlet]="navigators" />
           }
 
           @if (showCaption() && (item.title || item.description)) {
@@ -107,37 +108,67 @@ import type {
       </div>
 
       @if (showThumbnails() && items().length > 1) {
-        <div class="n-gallery__thumbs" role="tablist" [attr.aria-label]="t.thumbnails">
+        <div
+          #thumbs
+          class="n-gallery__thumbs"
+          role="group"
+          [attr.aria-label]="t.thumbnails"
+        >
           @for (item of items(); track item.src + '-' + $index) {
             <button
               type="button"
-              role="tab"
               class="n-gallery__thumb"
-              [class.n-gallery__thumb--active]="$index === activeIndex()"
-              [attr.aria-selected]="$index === activeIndex()"
+              [class.n-gallery__thumb--active]="$index === currentIndex()"
+              [attr.aria-current]="$index === currentIndex() ? 'true' : null"
               [attr.aria-label]="t.viewImage(item.title || item.alt)"
               (click)="selectIndex($index)"
             >
-              <img [src]="item.thumbnailSrc || item.src" [alt]="item.alt" />
+              <img [src]="item.thumbnailSrc || item.src" alt="" loading="lazy" />
             </button>
           }
         </div>
       }
     </div>
 
-    @if (lightboxOpen() && activeItem(); as item) {
+    <ng-template #navigators>
+      <button
+        type="button"
+        class="n-gallery__nav n-gallery__nav--prev"
+        [attr.aria-label]="t.previousImage"
+        [attr.aria-disabled]="!circular() && currentIndex() <= 0 ? 'true' : null"
+        (click)="prev()"
+      >
+        <n-icon name="chevron-left" size="sm" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        class="n-gallery__nav n-gallery__nav--next"
+        [attr.aria-label]="t.nextImage"
+        [attr.aria-disabled]="
+          !circular() && currentIndex() >= items().length - 1 ? 'true' : null
+        "
+        (click)="next()"
+      >
+        <n-icon name="chevron-right" size="sm" aria-hidden="true" />
+      </button>
+    </ng-template>
+
+    <ng-template #lightbox>
+      @if (activeItem(); as item) {
       <div
         class="n-gallery__lightbox"
         role="dialog"
         aria-modal="true"
+        cdkTrapFocus
+        cdkTrapFocusAutoCapture
         [attr.aria-label]="item.title || item.alt"
-        (click)="lightboxOpen.set(false)"
+        (keydown)="onKeydown($event)"
+        (click)="closeFromBackdrop($event)"
       >
         <div
           class="n-gallery__lightbox-inner"
-          cdkTrapFocus
-          cdkTrapFocusAutoCapture
-          (click)="$event.stopPropagation()"
+          [nSwipe]="true"
+          (swiped)="$event > 0 ? next() : prev()"
         >
           <button
             type="button"
@@ -157,8 +188,12 @@ import type {
             </div>
           }
         </div>
+        @if (items().length > 1) {
+          <ng-container [ngTemplateOutlet]="navigators" />
+        }
       </div>
-    }
+      }
+    </ng-template>
   `,
   styles: [
     `
@@ -172,6 +207,24 @@ import type {
         flex-direction: column;
         gap: 10px;
         outline: none;
+      }
+
+      .n-gallery:focus-visible .n-gallery__stage {
+        box-shadow: var(--n-focus-ring);
+        outline: 2px solid var(--n-color-primary-bright);
+      }
+
+      .n-gallery__tool-btn:focus-visible,
+      .n-gallery__nav:focus-visible,
+      .n-gallery__lb-close:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 2px;
+      }
+
+      .n-gallery__thumb:focus-visible {
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: 0;
+        opacity: 1;
       }
 
       .n-gallery--thumbs-top {
@@ -195,6 +248,17 @@ import type {
         border: 1px solid var(--n-border-1);
         background: var(--n-surface-1);
         overflow: hidden;
+        /* The page still scrolls up and down; a sideways drag is a swipe. */
+        touch-action: pan-y;
+      }
+
+      .n-gallery__stage--zoomed {
+        touch-action: none;
+      }
+
+      .n-gallery--thumbs-left .n-gallery__stage,
+      .n-gallery--thumbs-right .n-gallery__stage {
+        align-self: flex-start;
       }
 
       .n-gallery__main-img {
@@ -203,6 +267,14 @@ import type {
         object-fit: cover;
         display: block;
         transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+        user-select: none;
+        -webkit-user-drag: none;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .n-gallery__main-img {
+          transition: none;
+        }
       }
 
       .n-gallery__top-bar {
@@ -273,7 +345,7 @@ import type {
         min-height: var(--n-touch-target, auto);
       }
 
-      .n-gallery__nav:disabled {
+      .n-gallery__nav[aria-disabled='true'] {
         opacity: 0.3;
         cursor: not-allowed;
       }
@@ -319,6 +391,15 @@ import type {
         flex-direction: column;
         width: 96px;
         flex-shrink: 0;
+        overflow: hidden auto;
+        /* The thumbnails scroll instead of making the image taller. */
+        contain: size;
+      }
+
+      .n-gallery--thumbs-left .n-gallery__thumb,
+      .n-gallery--thumbs-right .n-gallery__thumb {
+        flex-basis: 54px;
+        width: 100%;
       }
 
       .n-gallery__thumb {
@@ -356,7 +437,6 @@ import type {
       .n-gallery__lightbox {
         position: fixed;
         inset: 0;
-        z-index: 999;
         background: rgba(6, 6, 14, 0.88);
         backdrop-filter: blur(10px);
         display: flex;
@@ -368,6 +448,7 @@ import type {
 
       .n-gallery__lightbox-inner {
         position: relative;
+        touch-action: pan-y;
         max-width: min(92vw, 1080px);
         max-height: 90dvh;
         display: flex;
@@ -381,6 +462,8 @@ import type {
         border-radius: var(--n-radius-lg);
         border: 1px solid var(--n-border-2);
         object-fit: contain;
+        user-select: none;
+        -webkit-user-drag: none;
       }
 
       .n-gallery__lb-close {
@@ -428,18 +511,67 @@ export class NGallery {
   /** Shows the button that opens the image over the page. */
   readonly fullscreenCapable = input(true, { transform: booleanAttribute });
 
+  /** Accessible name of the gallery. */
+  readonly ariaLabel = input(this.t.gallery);
+
   /** Index of the image shown. */
   readonly activeIndex = model(0);
 
   protected readonly zoom = signal<1 | 1.5 | 2>(1);
+  /** Point of the image that stays in place when it is zoomed. */
+  protected readonly zoomOrigin = signal('50% 50%');
   protected readonly lightboxOpen = signal(false);
+  private readonly lightbox = viewChild.required<TemplateRef<unknown>>('lightbox');
+  private readonly thumbs = viewChild<ElementRef<HTMLElement>>('thumbs');
+  private readonly overlay = inject(Overlay);
+  private readonly viewContainerRef = inject(ViewContainerRef);
 
-  protected readonly activeItem = computed<NGalleryItem | null>(() => {
-    const list = this.items();
-    if (list.length === 0) return null;
-    const idx = Math.max(0, Math.min(list.length - 1, this.activeIndex()));
-    return list[idx] ?? null;
-  });
+  /** Index of the image shown, also when there are now fewer images. */
+  protected readonly currentIndex = computed(() =>
+    Math.max(0, Math.min(this.items().length - 1, this.activeIndex())),
+  );
+  protected readonly activeItem = computed<NGalleryItem | null>(
+    () => this.items()[this.currentIndex()] ?? null,
+  );
+
+  constructor() {
+    effect((onCleanup) => {
+      if (!this.lightboxOpen()) return;
+      const view = this.overlay.create({
+        positionStrategy: this.overlay.position().global(),
+        scrollStrategy: this.overlay.scrollStrategies.block(),
+        disposeOnNavigation: true,
+      });
+      view.attach(new TemplatePortal(this.lightbox(), this.viewContainerRef));
+      view.keydownEvents().subscribe((event) => {
+        if (event.key === 'Escape') this.lightboxOpen.set(false);
+      });
+      // The browser history can also remove the view.
+      const closed = view
+        .detachments()
+        .subscribe(() => this.lightboxOpen.set(false));
+      onCleanup(() => {
+        closed.unsubscribe();
+        view.dispose();
+      });
+    });
+
+    // Scrolls only the thumbnails, not the page.
+    afterRenderEffect(() => {
+      const list = this.thumbs()?.nativeElement;
+      const thumb = list?.children[this.currentIndex()] as
+        | HTMLElement
+        | undefined;
+      if (!list || !thumb) return;
+      const area = list.getBoundingClientRect();
+      const box = thumb.getBoundingClientRect();
+      list.scrollBy({
+        left: box.left + box.width / 2 - (area.left + area.width / 2),
+        top: box.top + box.height / 2 - (area.top + area.height / 2),
+        behavior: 'instant',
+      });
+    });
+  }
 
   selectIndex(index: number): void {
     const total = this.items().length;
@@ -447,16 +579,17 @@ export class NGallery {
     const clamped = Math.max(0, Math.min(total - 1, index));
     this.activeIndex.set(clamped);
     this.zoom.set(1);
+    this.zoomOrigin.set('50% 50%');
   }
 
   prev(): void {
-    const curr = this.activeIndex();
+    const curr = this.currentIndex();
     if (curr > 0) this.selectIndex(curr - 1);
     else if (this.circular()) this.selectIndex(this.items().length - 1);
   }
 
   next(): void {
-    const curr = this.activeIndex();
+    const curr = this.currentIndex();
     if (curr < this.items().length - 1) this.selectIndex(curr + 1);
     else if (this.circular()) this.selectIndex(0);
   }
@@ -466,6 +599,22 @@ export class NGallery {
     this.zoom.set(next);
   }
 
+  /** Moves a zoomed image with the pointer, to see all its parts. */
+  protected followPointer(event: PointerEvent): void {
+    if (this.zoom() === 1) return;
+    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const x = ((event.clientX - box.left) / box.width) * 100;
+    const y = ((event.clientY - box.top) / box.height) * 100;
+    this.zoomOrigin.set(`${x.toFixed(1)}% ${y.toFixed(1)}%`);
+  }
+
+  /** Closes the full view with a press outside the image and the buttons. */
+  protected closeFromBackdrop(event: Event): void {
+    if (event.target === event.currentTarget) {
+      this.lightboxOpen.set(false);
+    }
+  }
+
   protected onKeydown(event: KeyboardEvent): void {
     if (event.key === 'ArrowRight') {
       event.preventDefault();
@@ -473,15 +622,6 @@ export class NGallery {
     } else if (event.key === 'ArrowLeft') {
       event.preventDefault();
       this.prev();
-    } else if (event.key === 'Escape' && this.lightboxOpen()) {
-      this.lightboxOpen.set(false);
-    }
-  }
-
-  @HostListener('document:keydown.escape')
-  protected onEscape(): void {
-    if (this.lightboxOpen()) {
-      this.lightboxOpen.set(false);
     }
   }
 }

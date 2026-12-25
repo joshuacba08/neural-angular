@@ -21,12 +21,14 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 
 ## API
 
-| Input     | Type                     | Default     | Description            |
-| --------- | ------------------------ | ----------- | ---------------------- |
-| `label`   | `string`                 | Required    | Primary button label.  |
-| `icon`    | `string \| undefined`    | `undefined` | Optional primary icon. |
-| `model`   | `NSplitButtonItem[]`     | `[]`        | Menu items.            |
-| `variant` | `'primary' \| 'neutral'` | `'neutral'` | Visual treatment.      |
+| Input       | Type                     | Default          | Description                         |
+| ----------- | ------------------------ | ---------------- | ----------------------------------- |
+| `label`     | `string`                 | Required         | Primary button label.               |
+| `icon`      | `string \| undefined`    | `undefined`      | Optional primary icon.              |
+| `model`     | `NSplitButtonItem[]`     | `[]`             | Menu items.                         |
+| `variant`   | `'primary' \| 'neutral'` | `'neutral'`      | Visual treatment.                   |
+| `disabled`  | `boolean`                | `false`          | Disables both buttons.              |
+| `menuLabel` | `string`                 | `'More actions'` | Accessible name of the menu button. |
 
 | Output      | Payload            | Description                         |
 | ----------- | ------------------ | ----------------------------------- |
@@ -37,8 +39,10 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 interface NSplitButtonItem {
   label: string;
   icon?: string;
+  iconColor?: string;
+  separator?: boolean;
   disabled?: boolean;
-  command?: () => void;
+  command?: (event?: Event) => void;
 }
 ```
 

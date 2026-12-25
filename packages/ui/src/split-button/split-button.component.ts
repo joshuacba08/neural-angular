@@ -1,6 +1,8 @@
 import {
   afterNextRender,
+  booleanAttribute,
   Component,
+  computed,
   ElementRef,
   inject,
   Injector,
@@ -17,6 +19,7 @@ import {
 
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
+import { NRippleDirective } from '../ripple/ripple.directive.js';
 import {
   focusMenuItem,
   handleMenuKeydown,
@@ -27,7 +30,10 @@ export interface NSplitButtonItem {
   label: string;
   icon?: string;
   iconColor?: string;
+  /** Shows a line instead of an action. */
   separator?: boolean;
+  /** Shows the action but does not let the user press it. */
+  disabled?: boolean;
   command?: (event?: Event) => void;
 }
 
@@ -35,12 +41,14 @@ export interface NSplitButtonItem {
 @Component({
   selector: 'n-split-button',
   standalone: true,
-  imports: [NIcon, CdkConnectedOverlay, CdkOverlayOrigin],
+  imports: [NIcon, NRippleDirective, CdkConnectedOverlay, CdkOverlayOrigin],
   template: `
     <div class="nn-split-wrap" cdkOverlayOrigin #origin="cdkOverlayOrigin">
       <button
         type="button"
+        nRipple
         [class]="btnClass + ' nn-split-main'"
+        [disabled]="disabled()"
         (click)="onMainClick($event)"
       >
         @if (icon()) {
@@ -56,12 +64,16 @@ export interface NSplitButtonItem {
 
       <button
         type="button"
+        nRipple
         [class]="btnClass + ' nn-split-caret'"
+        [disabled]="disabled() || !hasActions()"
         [attr.aria-expanded]="isOpen()"
         [attr.aria-haspopup]="'menu'"
         [attr.aria-label]="menuLabel()"
         #caret
         (click)="toggleMenu($event)"
+        (keydown.arrowDown)="openFromKeyboard($event, 'first')"
+        (keydown.arrowUp)="openFromKeyboard($event, 'last')"
       >
         <n-icon
           name="chevron-down"
@@ -99,6 +111,7 @@ export interface NSplitButtonItem {
                   class="nn-split-mi"
                   role="menuitem"
                   tabindex="-1"
+                  [disabled]="item.disabled"
                   (click)="onItemClick(item, $event)"
                 >
                   @if (item.icon) {
@@ -147,8 +160,19 @@ export interface NSplitButtonItem {
         border: none;
         transition: all 200ms;
         box-sizing: border-box;
-        outline: none;
         min-height: var(--n-touch-target, auto);
+      }
+
+      .nn-btn:focus-visible {
+        position: relative;
+        z-index: 1;
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: 2px;
+      }
+
+      .nn-btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
       }
 
       .nn-btn-f {
@@ -158,7 +182,7 @@ export interface NSplitButtonItem {
       }
 
       @media (hover: hover) {
-        .nn-btn-f:hover {
+        .nn-btn-f:hover:not(:disabled) {
           background: var(--n-surface-4);
           color: var(--n-text-1);
         }
@@ -171,7 +195,7 @@ export interface NSplitButtonItem {
       }
 
       @media (hover: hover) {
-        .nn-btn-gm:hover {
+        .nn-btn-gm:hover:not(:disabled) {
           opacity: 0.95;
         }
       }
@@ -209,7 +233,11 @@ export interface NSplitButtonItem {
       }
 
       .nn-split-menu {
-        min-width: 190px;
+        box-sizing: border-box;
+        min-width: 200px;
+        max-height: calc(100vh - 48px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
         border-radius: var(--n-radius-md);
         padding: 4px;
         border: 1px solid transparent;
@@ -242,10 +270,17 @@ export interface NSplitButtonItem {
       .nn-split-mi:focus-visible {
         background: rgb(var(--n-ink) / 0.05);
         color: var(--n-text-1);
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: -2px;
+      }
+
+      .nn-split-mi:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
       }
 
       @media (hover: hover) {
-        .nn-split-mi:hover {
+        .nn-split-mi:hover:not(:disabled) {
           background: rgb(var(--n-ink) / 0.05);
           color: var(--n-text-1);
         }
@@ -274,9 +309,23 @@ export class NSplitButton {
       offsetY: 6,
     },
     {
+      originX: 'end',
+      originY: 'bottom',
+      overlayX: 'end',
+      overlayY: 'top',
+      offsetY: 6,
+    },
+    {
       originX: 'start',
       originY: 'top',
       overlayX: 'start',
+      overlayY: 'bottom',
+      offsetY: -6,
+    },
+    {
+      originX: 'end',
+      originY: 'top',
+      overlayX: 'end',
       overlayY: 'bottom',
       offsetY: -6,
     },
@@ -290,6 +339,8 @@ export class NSplitButton {
   readonly model = input<readonly NSplitButtonItem[]>([]);
   /** Emphasis of both buttons. */
   readonly variant = input<'primary' | 'neutral'>('neutral');
+  /** Disables both buttons. */
+  readonly disabled = input(false, { transform: booleanAttribute });
 
   /** Accessible name of the button that opens the menu. */
   readonly menuLabel = input(this.t.moreActions);
@@ -300,6 +351,9 @@ export class NSplitButton {
   readonly menuClick = output<NSplitButtonItem>();
 
   readonly isOpen = signal(false);
+  protected readonly hasActions = computed(() =>
+    this.model().some((item) => !item.separator),
+  );
 
   private readonly injector = inject(Injector);
   private readonly caret =
@@ -315,13 +369,18 @@ export class NSplitButton {
     if (this.isOpen()) {
       this.closeMenu();
     } else {
-      this.isOpen.set(true);
-      this.focusFirstItem();
+      this.open('first');
     }
   }
 
-  private focusFirstItem(): void {
-    afterNextRender(() => focusMenuItem(this.menu()?.nativeElement), {
+  protected openFromKeyboard(event: Event, position: 'first' | 'last'): void {
+    event.preventDefault();
+    this.open(position);
+  }
+
+  private open(position: 'first' | 'last'): void {
+    this.isOpen.set(true);
+    afterNextRender(() => focusMenuItem(this.menu()?.nativeElement, position), {
       injector: this.injector,
     });
   }

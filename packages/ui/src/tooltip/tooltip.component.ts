@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 
 import { N_TOOLTIP_DATA } from './tooltip.tokens.js';
 
@@ -15,9 +15,10 @@ import { N_TOOLTIP_DATA } from './tooltip.tokens.js';
       class="n-tooltip"
       role="tooltip"
       [attr.id]="data.id || null"
-      [class]="'n-tooltip--' + (data.position || 'top')"
+      [class]="'n-tooltip--' + position()"
+      [style.--n-tooltip-arrow]="arrow()"
     >
-      {{ data.text }}
+      {{ text() }}
       <span class="n-tooltip__arrow" aria-hidden="true"></span>
     </div>
   `,
@@ -29,16 +30,18 @@ import { N_TOOLTIP_DATA } from './tooltip.tokens.js';
 
       .n-tooltip {
         position: relative;
-        max-width: 320px;
+        box-sizing: border-box;
+        width: max-content;
+        max-width: min(320px, calc(100vw - 16px));
         padding: 5px 10px;
         border: 1px solid var(--n-border-2);
         border-radius: 7px;
         background: var(--n-tooltip-bg);
         color: var(--n-text-1);
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+        box-shadow: var(--n-elevation-2);
         font-size: 11.5px;
         line-height: 1.45;
-        white-space: nowrap;
+        overflow-wrap: anywhere;
       }
 
       .n-tooltip__arrow {
@@ -51,7 +54,7 @@ import { N_TOOLTIP_DATA } from './tooltip.tokens.js';
 
       .n-tooltip--top .n-tooltip__arrow {
         top: 100%;
-        left: 50%;
+        left: var(--n-tooltip-arrow, 50%);
         transform: translateX(-50%);
         border-width: 5px 5px 0;
         border-color: var(--n-tooltip-bg) transparent transparent;
@@ -59,7 +62,7 @@ import { N_TOOLTIP_DATA } from './tooltip.tokens.js';
 
       .n-tooltip--bottom .n-tooltip__arrow {
         bottom: 100%;
-        left: 50%;
+        left: var(--n-tooltip-arrow, 50%);
         transform: translateX(-50%);
         border-width: 0 5px 5px;
         border-color: transparent transparent var(--n-tooltip-bg);
@@ -67,7 +70,7 @@ import { N_TOOLTIP_DATA } from './tooltip.tokens.js';
 
       .n-tooltip--left .n-tooltip__arrow {
         left: 100%;
-        top: 50%;
+        top: var(--n-tooltip-arrow, 50%);
         transform: translateY(-50%);
         border-width: 5px 0 5px 5px;
         border-color: transparent transparent transparent var(--n-tooltip-bg);
@@ -75,7 +78,7 @@ import { N_TOOLTIP_DATA } from './tooltip.tokens.js';
 
       .n-tooltip--right .n-tooltip__arrow {
         right: 100%;
-        top: 50%;
+        top: var(--n-tooltip-arrow, 50%);
         transform: translateY(-50%);
         border-width: 5px 5px 5px 0;
         border-color: transparent var(--n-tooltip-bg) transparent transparent;
@@ -85,4 +88,9 @@ import { N_TOOLTIP_DATA } from './tooltip.tokens.js';
 })
 export class NTooltipComponent {
   readonly data = inject(N_TOOLTIP_DATA);
+  readonly text = signal(this.data.text);
+  /** Side of the trigger where the bubble is. */
+  readonly position = signal(this.data.position ?? 'top');
+  /** Distance from the start of the bubble to the arrow. */
+  readonly arrow = signal<string | null>(null);
 }

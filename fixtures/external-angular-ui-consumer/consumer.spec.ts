@@ -434,8 +434,8 @@ test('binds NMultiSelect to Reactive Forms and preserves selection events', asyn
     settings.getByRole('button', { name: 'Remove Alpha' }),
   ).toBeVisible();
   await add.press('Enter');
-  await expect(settings.getByRole('option', { name: 'Alpha', exact: true })).toHaveAttribute('aria-selected', 'true');
-  await settings
+  await expect(page.getByRole('option', { name: 'Alpha', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await page
     .getByRole('option', { name: 'Beta', exact: true })
     .press('Space');
   await expect(
@@ -486,7 +486,7 @@ test('binds NMultiSelect to Reactive Forms and preserves selection events', asyn
   const standalone = page.getByRole('region', { name: 'Standalone tags' });
   await expect(standalone.getByLabel('Color value')).toHaveText('red');
   await standalone.getByRole('button', { name: '+ Add', exact: true }).click();
-  await standalone.getByRole('option', { name: 'green', exact: true }).click();
+  await page.getByRole('option', { name: 'green', exact: true }).click();
   await expect(standalone.getByLabel('Color value')).toHaveText('red, green');
   await expect(standalone.getByLabel('Color select event')).toHaveText(
     'red, green',
@@ -496,7 +496,7 @@ test('binds NMultiSelect to Reactive Forms and preserves selection events', asyn
 test('navigates the NMultiSelect listbox without changing selection until activation', async ({ page }) => {
   const settings = page.getByRole('region', { name: 'Tag settings' });
   const trigger = settings.getByRole('button', { name: 'Tags, + Add' });
-  const list = settings.getByRole('listbox', { name: 'Tags' });
+  const list = page.getByRole('listbox', { name: 'Tags' });
   const alpha = list.getByRole('option', { name: 'Alpha' });
   const beta = list.getByRole('option', { name: 'Beta' });
   const gamma = list.getByRole('option', { name: 'Gamma' });
@@ -759,7 +759,7 @@ test('binds NAutoComplete text and selected objects to Reactive Forms', async ({
   await expect(search.getByLabel('Project selected')).toHaveText('');
 
   await field.fill('gam');
-  await search.getByRole('option', { name: 'Gamma' }).click();
+  await page.getByRole('listbox', { name: 'Project', exact: true }).getByRole('option', { name: 'Gamma' }).click();
   await expect(field).toBeFocused();
   await expect(field).toHaveValue('Gamma');
   await expect(search.getByLabel('Project selected')).toHaveText(
@@ -772,7 +772,7 @@ test('binds NAutoComplete text and selected objects to Reactive Forms', async ({
 
   await page.mouse.move(0, 0);
   await field.fill('be');
-  await expect(search.getByRole('option', { selected: true })).toHaveText('Alpha');
+  await expect(page.getByRole('listbox', { name: 'Project', exact: true }).getByRole('option', { selected: true })).toHaveText('Alpha');
   await field.press('ArrowDown');
   await field.press('Enter');
   await expect(field).toHaveValue('Beta');
@@ -781,12 +781,12 @@ test('binds NAutoComplete text and selected objects to Reactive Forms', async ({
   await expect(edits).toHaveText('5');
 
   await field.focus();
-  await expect(search.getByRole('option')).toHaveCount(3);
+  await expect(page.getByRole('listbox', { name: 'Project', exact: true }).getByRole('option')).toHaveCount(3);
   await search
     .getByRole('button', { name: 'Disable project' })
     .dispatchEvent('click');
   await expect(field).toBeDisabled();
-  await expect(search.getByRole('option')).toHaveCount(0);
+  await expect(page.getByRole('listbox', { name: 'Project', exact: true }).getByRole('option')).toHaveCount(0);
   await search.getByRole('button', { name: 'Enable project' }).click();
   await expect(field).toBeEnabled();
 
@@ -808,7 +808,7 @@ test('binds NAutoComplete text and selected objects to Reactive Forms', async ({
 test('exposes NAutoComplete suggestions and the active option to assistive technology', async ({ page }) => {
   const search = page.getByRole('region', { name: 'Project search' });
   const input = search.getByRole('combobox', { name: 'Project' });
-  const popup = search.getByRole('listbox', { name: 'Project' });
+  const popup = page.getByRole('listbox', { name: 'Project', exact: true });
 
   await expect(input).toHaveAttribute('aria-autocomplete', 'list');
   await expect(input).toHaveAttribute('aria-expanded', 'false');
@@ -861,9 +861,9 @@ test('dismisses autocomplete suggestions before closing the enclosing dialog', a
   const dialog = page.getByRole('dialog', { name: 'Test dialog' });
   const input = dialog.getByRole('combobox', { name: 'Overlay project' });
   await input.focus();
-  await expect(dialog.getByRole('listbox')).toBeVisible();
+  await expect(page.getByRole('listbox', { name: 'Overlay project' })).toBeVisible();
   await input.press('Escape');
-  await expect(dialog.getByRole('listbox')).toHaveCount(0);
+  await expect(page.getByRole('listbox', { name: 'Overlay project' })).toHaveCount(0);
   await expect(dialog).toBeVisible();
   await expect(input).toBeFocused();
   await input.press('Escape');
@@ -1089,9 +1089,11 @@ test('binds NRating to Reactive Forms and preserves rating toggles and read-only
   await settings
     .getByRole('button', { name: 'Toggle read-only rating' })
     .click();
-  await expect(third).toBeDisabled();
+  await expect(third).toHaveCount(0);
   await settings.getByRole('button', { name: 'Write rating' }).click();
-  await expectRating(score, 3);
+  await expect(
+    settings.getByRole('img', { name: 'Review score: 3 / 5' }),
+  ).toBeVisible();
   await expect(edits).toHaveText('2');
 
   const standalone = page.getByRole('region', { name: 'Standalone review' });
@@ -2436,7 +2438,7 @@ test('keeps the size of the NTree and NPickList search fields', async ({
 test('selects from NTreeSelect and NCascadeSelect with the keyboard', async ({ page }) => {
   const region = page.getByRole('region', { name: 'Keyboard trees' });
   const folder = region.getByRole('combobox', { name: 'Folder', exact: true });
-  const active = region.locator('.n-tree-select__row--active');
+  const active = page.locator('.n-tree-select__row--active');
   await folder.focus();
   await page.keyboard.press('ArrowDown');
   await expect(active).toContainText('Work');
@@ -2452,7 +2454,8 @@ test('selects from NTreeSelect and NCascadeSelect with the keyboard', async ({ p
   await expect(folder).toHaveAttribute('aria-expanded', 'false');
 
   const cascade = region.getByRole('combobox', { name: 'Region' });
-  const option = (name: string) => region.getByRole('treeitem', { name, exact: true });
+  const option = (name: string) =>
+    page.getByRole('tree', { name: 'Region' }).getByRole('treeitem', { name, exact: true });
   await cascade.focus();
   await pressAndExpectFocus(page, [
     ['ArrowDown', option('Europe')],
@@ -2474,8 +2477,8 @@ test('selects from NTreeSelect and NCascadeSelect with the keyboard', async ({ p
 test('filters and selects NTreeSelect nodes without leaving the filter', async ({ page }) => {
   const region = page.getByRole('region', { name: 'Keyboard trees' });
   const field = region.getByRole('combobox', { name: 'Filtered folder' });
-  const filter = region.getByLabel('Filter tree options');
-  const active = region.locator('.n-tree-select__row--active');
+  const filter = page.getByLabel('Filter tree options');
+  const active = page.locator('.n-tree-select__row--active');
   await field.click();
   await filter.fill('notes');
   await expect(active).toContainText('Work');
@@ -2533,7 +2536,7 @@ test('reports actions from dismissible components', async ({ page }) => {
   const region = page.getByRole('region', { name: 'Dismissible' });
   for (const name of [
     'Close alert',
-    'Remove chip',
+    'Remove chip Beta',
     'Preview',
     'Download',
     'Retry',
@@ -2948,7 +2951,9 @@ test('operates NCarousel, NGallery and NFileUpload', async ({ page }) => {
   const fullscreen = region.getByRole('button', { name: 'Open fullscreen preview' });
   await fullscreen.press('Enter');
   const preview = page.getByRole('dialog', { name: 'Blue image' });
-  await expect(preview.getByRole('button')).toBeFocused();
+  await expect(
+    preview.getByRole('button', { name: 'Close fullscreen preview' }),
+  ).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(preview).toHaveCount(0);
   await expect(fullscreen).toBeFocused();
@@ -3096,10 +3101,14 @@ for (const field of ['autocomplete', 'multi-select']) {
     const region = page.getByRole('region', { name: 'Field states' });
     const root = region.locator(`[data-field="${field}"]`);
     await root.getByRole(field === 'autocomplete' ? 'combobox' : 'button').click();
-    await expect(root.getByRole('listbox')).toBeVisible();
+    // The lists open in an overlay.
+    const list = page.getByRole('listbox', {
+      name: field === 'autocomplete' ? 'State autocomplete' : 'State multiple',
+    });
+    await expect(list).toBeVisible();
     // Keeps the focus in the field, as when the app disables it by itself.
     await region.getByRole('button', { name: 'Disable all' }).dispatchEvent('click');
-    await expect(root.getByRole('listbox')).toHaveCount(0);
+    await expect(list).toHaveCount(0);
   });
 }
 
@@ -3348,7 +3357,7 @@ test('clears an NSelect without placeholder outside a form', async ({ page }) =>
 test('filters, groups and clears NMultiSelect options', async ({ page }) => {
   const region = page.getByRole('region', { name: 'City multi-select' });
   const trigger = region.getByRole('button', { name: /^Stops/ });
-  const panel = region.getByRole('dialog', { name: 'Stops' });
+  const panel = page.getByRole('dialog', { name: 'Stops' });
   const list = panel.getByRole('listbox', { name: 'Stops' });
   const search = panel.getByRole('textbox', { name: 'Filter items' });
   const option = (name: string) => list.getByRole('option', { name, exact: true });

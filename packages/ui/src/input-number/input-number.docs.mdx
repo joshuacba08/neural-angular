@@ -35,9 +35,20 @@ import { NInputNumber } from '@neuralangular/angular-ui';
 
 ### Bounded Values
 
-Use `min`, `max`, and `stepValue` to keep numeric controls inside product limits.
+Use `min`, `max`, and `stepValue` to keep numeric controls inside product limits. While the user types, a number that can still grow into the range stays as it is. The limits apply when the user leaves the field or presses Enter.
 
 <Canvas of={InputNumberStories.Bounded} layout="centered" sourceState="shown" />
+
+### Decimals
+
+Use a `stepValue` with decimals. The field shows and accepts the decimal separator of the app's `LOCALE_ID`, and phones show a keyboard with it.
+
+<Canvas of={InputNumberStories.Decimals} layout="centered" sourceState="shown" />
+
+### Keyboard
+
+- The up and down arrows change the value by one step, and Page Up and Page Down by ten.
+- Enter applies the limits without leaving the field.
 
 ### Sizes
 
@@ -90,7 +101,7 @@ Defines the input properties of `NInputNumber`.
 
 `NInputNumber` uses shared field tokens plus numeric-control classes: `.n-number`, `.n-number__label`, `.n-number__wrap`, `.n-number__btn`, `.n-number__input`, `.n-number__message`, `.n-number--sm`, `.n-number--md`, `.n-number--lg`, `.n-number--invalid`, and `.n-number--disabled`.
 
-The buttons and input consume `--n-surface-2`, `--n-surface-3`, `--n-surface-4`, `--n-field-border`, `--n-field-border-focus`, `--n-focus-ring`, `--n-color-danger`, `--n-text-*`, `--n-radius-md`, and `--n-font-mono`.
+The buttons and input consume `--n-field-bg`, `--n-ink`, `--n-field-border`, `--n-field-border-focus`, `--n-focus-ring`, `--n-color-danger`, `--n-text-*`, `--n-radius-md`, and `--n-font-mono`.
 
   </section>
 

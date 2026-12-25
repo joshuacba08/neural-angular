@@ -70,9 +70,17 @@ const hasHeroVisualSlot = Astro.slots.has('hero-visual');
 const slug = pathname.replace(/^\/|\/$/g, '') || 'index';
 const resolvedSourcePath = sourcePath ?? `${slug}.astro`;
 const editUrl = `${siteConfig.githubUrl}/blob/develop/apps/site/src/pages/${resolvedSourcePath}`;
+const sectionHomeMap: Record<NonNullable<Props['sidebar']>, string> = {
+  docs: '/get-started',
+  foundations: '/foundations',
+  flow: '/flow',
+  charts: '/charts',
+  mobile: '/mobile',
+};
+const sectionHref = sectionHomeMap[sidebar] ?? '/get-started';
 const defaultTip =
   tip ??
-  'Every Neural Angular package is independently versioned. Use the Interactive Playground (/tutorials) to test SSR cache keys, canary probes, and --n-* tokens live.';
+  'Every Neural Angular package is independently versioned. Use the Guided Tutorials (/tutorials) to test SSR cache keys, canary probes, and --n-* tokens live.';
 ---
 
 <SiteLayout title={title} description={description} pathname={pathname}>
@@ -98,9 +106,9 @@ const defaultTip =
         <header class="ngd-header-card">
           <div class="ngd-header-card-main">
             <div class="ngd-breadcrumb">
-              <span>{sectionLabel}</span>
+              <a href={sectionHref}>{sectionLabel}</a>
               <span>&rsaquo;</span>
-              <span>{eyebrow}</span>
+              <span class="ngd-breadcrumb-current">{eyebrow}</span>
               {packageVersion && (
                 <>
                   <span>·</span>
@@ -168,6 +176,27 @@ const defaultTip =
           </figure>
         ) : null}
 
+        <!-- Compact "On this page" drawer on tablet / narrow screens where right TOC hides -->
+        {toc.length > 0 && (
+          <details class="ngd-mobile-toc">
+            <summary>
+              <span class="ngd-mobile-toc-lead">
+                <i data-lucide="list" style="width: 14px; height: 14px;"></i>
+                <span>On this page</span>
+                <span class="ngd-mobile-toc-count">{toc.length}</span>
+              </span>
+              <i data-lucide="chevron-down" class="ngd-mobile-toc-chev" style="width: 15px; height: 15px;"></i>
+            </summary>
+            <nav class="ngd-mobile-toc-list" aria-label="On this page sections">
+              {toc.map((item) => (
+                <a class="ngd-mobile-toc-link" href={`#${item.id}`}>
+                  {item.label}
+                </a>
+              ))}
+            </nav>
+          </details>
+        )}
+
         <!-- Main Article Prose -->
         <article class="ngd-prose doc-content">
           <slot />
@@ -213,10 +242,10 @@ const defaultTip =
             ))}
           </nav>
 
-          <a class="ngd-back-top" href="#top">
+          <button type="button" class="ngd-back-top" data-scroll-top>
             <i data-lucide="arrow-up" style="width: 13px; height: 13px;"></i>
             <span>Back to the top</span>
-          </a>
+          </button>
 
           {packageName && packageVersion && (
             <div class="ngd-pkg-meta">

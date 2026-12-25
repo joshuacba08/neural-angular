@@ -47,7 +47,7 @@ export class NAccordion {
     if (!this.multiple() && nextState) {
       // Close all other tabs
       this.tabs.forEach((tab) => {
-        if (tab !== toggledTab) {
+        if (tab !== toggledTab && tab.accordion === this) {
           tab.applySelection(false, true);
         }
       });

@@ -39,7 +39,21 @@ import { NTreeSelect, type NTreeSelectNode } from '@neuralangular/angular-ui';
 
 <Canvas of={TreeSelectStories.SingleSelection} layout="centered" sourceState="hidden" />
 
-  </section>
+### Inside Dialogs and Scroll Containers
+
+The panel opens in an overlay, like the one of `NSelect`, so the container of the field does not clip it. It opens above the field when there is no room below, and moves when the chips need more lines. A click outside closes it.
+
+<Canvas of={TreeSelectStories.InScrollContainer} layout="centered" sourceState="hidden" />
+
+### Keyboard
+
+- Enter, Space, or the down arrow opens the panel. With `filter`, focus goes to the search box, which ignores case and accents.
+- The up and down arrows move between nodes. The right and left arrows expand and collapse them, also from an empty search box.
+- Enter selects the active node, and Escape closes the panel. Tab closes it and moves to the next field.
+- The cross on a chip is a shortcut for the mouse while the panel is closed. With the keyboard, open the panel and deselect the node.
+- `clearable` adds a button that empties the field. Required and disabled fields never show it.
+
+</section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
 
@@ -54,6 +68,8 @@ import { NTreeSelect, type NTreeSelectNode } from '@neuralangular/angular-ui';
 ## Theming
 
 Uses `.n-tree-select`, `.n-tree-select__trigger`, `.n-tree-select__panel`, `.n-tree-select__row`, and `.n-tree-select__chip` styled with `--n-field-bg`, `--n-field-border`, `--n-surface-2`, `--n-elevation-4`, and `--n-color-primary-bright`.
+
+The panel is not inside the field in the page. To change its tokens, set them on `:root` or on the theme, and to style it use `.n-tree-select__panel` without a parent selector.
 
   </section>
 

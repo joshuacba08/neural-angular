@@ -41,7 +41,14 @@ import { NCarousel, NCarouselItemTemplate } from '@neuralangular/angular-ui';
 
 <Canvas of={CarouselStories.Responsive} layout="centered" sourceState="shown" />
 
-  </section>
+### Behavior and accessibility
+
+- With autoplay there is a pause button. The slides also stop under the pointer and while something inside has the focus.
+- Slides out of view cannot receive focus.
+- The arrow keys change the slide, except inside a text field.
+- A vertical carousel is 260px high. Set `--n-carousel-height` to change it.
+
+</section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
 

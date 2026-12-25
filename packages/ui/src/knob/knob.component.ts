@@ -5,6 +5,7 @@ import {
   forwardRef,
   input,
   model,
+  numberAttribute,
   output,
   signal,
 } from '@angular/core';
@@ -62,7 +63,7 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
         (blur)="onTouched()"
       >
         <defs>
-          <linearGradient id="kng" x1="0" y1="0" x2="1" y2="0">
+          <linearGradient [attr.id]="gradientId" x1="0" y1="0" x2="1" y2="0">
             <stop offset="0%" stop-color="#4285F4" />
             <stop offset="100%" stop-color="#7B5CF6" />
           </linearGradient>
@@ -72,7 +73,7 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
           cy="40"
           r="30"
           fill="none"
-          stroke="rgb(var(--n-ink) / 0.06)"
+          stroke="rgb(var(--n-ink) / 0.14)"
           stroke-width="7"
         />
         <circle
@@ -80,7 +81,7 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
           cy="40"
           r="30"
           fill="none"
-          stroke="url(#kng)"
+          [attr.stroke]="'url(#' + gradientId + ')'"
           stroke-width="7"
           stroke-linecap="round"
           [attr.stroke-dasharray]="circumference"
@@ -114,13 +115,13 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
       }
 
       .n-knob__label {
-        font-size: 9px;
+        font-size: var(--n-font-size-11);
         font-family: var(--n-font-mono);
         letter-spacing: 0.08em;
         text-transform: uppercase;
-        color: var(--n-text-3);
+        color: var(--n-text-2);
         margin-bottom: 8px;
-        align-self: flex-start;
+        text-align: center;
       }
 
       .n-knob__svg {
@@ -155,8 +156,8 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 
       .n-knob__hint {
         font-family: var(--n-font-mono);
-        font-size: 9.5px;
-        color: var(--n-text-3);
+        font-size: var(--n-font-size-11);
+        color: var(--n-text-2);
         margin-top: 4px;
         text-transform: lowercase;
       }
@@ -179,6 +180,8 @@ export class NKnob implements ControlValueAccessor {
   readonly min = input<number>(0);
   /** Highest value. */
   readonly max = input<number>(100);
+  /** Distance between the values that the user can pick. */
+  readonly step = input(1, { transform: numberAttribute });
   /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
 
@@ -187,7 +190,9 @@ export class NKnob implements ControlValueAccessor {
   /** Emits updated numeric value. */
   readonly change = output<number>();
 
-  private readonly messageId = `${injectFieldId('knob')}-message`;
+  private readonly fieldId = injectFieldId('knob');
+  protected readonly gradientId = `${this.fieldId}-gradient`;
+  private readonly messageId = `${this.fieldId}-message`;
   protected readonly descriptionId = computed(() =>
     this.error() || this.hint() ? this.messageId : null,
   );
@@ -241,7 +246,8 @@ export class NKnob implements ControlValueAccessor {
   }
 
   displayValue(): number {
-    return Math.round(this.currentValue());
+    const value = this.currentValue();
+    return Number.isInteger(this.step()) ? Math.round(value) : value;
   }
 
   protected onPointerDown(event: PointerEvent): void {
@@ -269,11 +275,17 @@ export class NKnob implements ControlValueAccessor {
     switch (event.key) {
       case 'ArrowUp':
       case 'ArrowRight':
-        value = this.currentValue() + 1;
+        value = this.snap(this.currentValue() + this.step());
         break;
       case 'ArrowDown':
       case 'ArrowLeft':
-        value = this.currentValue() - 1;
+        value = this.snap(this.currentValue() - this.step());
+        break;
+      case 'PageUp':
+        value = this.snap(this.currentValue() + 10 * this.step());
+        break;
+      case 'PageDown':
+        value = this.snap(this.currentValue() - 10 * this.step());
         break;
       case 'Home':
         value = this.min();
@@ -285,7 +297,7 @@ export class NKnob implements ControlValueAccessor {
         return;
     }
     event.preventDefault();
-    this.commit(this.clamp(value));
+    this.commit(value);
   }
 
   protected onPointerMove(event: PointerEvent): void {
@@ -294,7 +306,10 @@ export class NKnob implements ControlValueAccessor {
     const deltaY = this.startY - event.clientY;
     // Map pixels dragged to value delta (sensitivity: 0.5 value points per pixel)
     const deltaVal = deltaY * 0.5;
-    this.commit(this.clamp(this.startValue + deltaVal));
+    const value = this.snap(this.startValue + deltaVal);
+    if (value !== this.currentValue()) {
+      this.commit(value);
+    }
   }
 
   protected onTouchMove(event: TouchEvent): void {
@@ -307,6 +322,14 @@ export class NKnob implements ControlValueAccessor {
 
   private clamp(value: number): number {
     return Math.max(this.min(), Math.min(this.max(), value));
+  }
+
+  /** Nearest allowed value, counting the steps from the lowest one. */
+  private snap(value: number): number {
+    const min = this.min();
+    const step = this.step() > 0 ? this.step() : 1;
+    const steps = Math.round((value - min) / step);
+    return this.clamp(Number((min + steps * step).toPrecision(15)));
   }
 
   private commit(value: number): void {

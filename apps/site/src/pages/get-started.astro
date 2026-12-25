@@ -61,7 +61,7 @@ npx neural-verify dist/my-app --strict`;
   installCommand={fullStackInstall}
   toc={toc}
   prev={{ href: '/', label: 'Home Overview', eyebrow: 'Back' }}
-  next={{ href: '/ssr', label: 'SSR Core & Routing', eyebrow: 'Next guide' }}
+  next={{ href: '/tutorials', label: 'Guided Tutorials', eyebrow: 'Next guide' }}
 >
   <section class="doc-section" id="choose-path" data-reveal>
     <h2>Choose Your Adoption Track</h2>
@@ -142,10 +142,50 @@ npx neural-verify dist/my-app --strict`;
             <td><code>v{ecosystemMeta.ui.version}</code></td>
             <td><code>{ecosystemMeta.ui.angularRange}</code></td>
             <td><code>{ecosystemMeta.ui.nodeRange}</code></td>
-            <td><code>.</code>, <code>/styles</code> (+ 7 modular CSS sheets)</td>
+            <td><code>.</code>, <code>/styles</code> (+ {ecosystemMeta.ui.styleExports - 1} modular CSS sheets)</td>
+          </tr>
+          <tr>
+            <td><code>{ecosystemMeta.flow.name}</code></td>
+            <td><code>v{ecosystemMeta.flow.version}</code></td>
+            <td><code>{ecosystemMeta.flow.angularRange}</code></td>
+            <td><code>{ecosystemMeta.flow.nodeRange}</code></td>
+            <td><code>.</code>, <code>/core</code>, <code>/styles</code></td>
+          </tr>
+          <tr>
+            <td><code>{ecosystemMeta.charts.name}</code></td>
+            <td><code>v{ecosystemMeta.charts.version}</code></td>
+            <td><code>{ecosystemMeta.charts.angularRange}</code></td>
+            <td><code>{ecosystemMeta.charts.nodeRange}</code></td>
+            <td><code>.</code>, <code>/styles</code></td>
+          </tr>
+          <tr>
+            <td><code>{ecosystemMeta.editor.name}</code></td>
+            <td><code>v{ecosystemMeta.editor.version}</code></td>
+            <td><code>{ecosystemMeta.editor.angularRange}</code></td>
+            <td><code>{ecosystemMeta.editor.nodeRange}</code></td>
+            <td><code>.</code>, <code>/styles</code></td>
+          </tr>
+          <tr>
+            <td><code>{ecosystemMeta.mobile.name}</code></td>
+            <td><code>v{ecosystemMeta.mobile.version}</code></td>
+            <td><code>{ecosystemMeta.mobile.angularRange}</code></td>
+            <td><code>{ecosystemMeta.mobile.nodeRange}</code></td>
+            <td><code>.</code></td>
+          </tr>
+          <tr>
+            <td><code>{ecosystemMeta.mcp.name}</code></td>
+            <td><code>v{ecosystemMeta.mcp.version}</code></td>
+            <td>Not required</td>
+            <td><code>{ecosystemMeta.mcp.nodeRange}</code></td>
+            <td><code>neural-mcp</code> command</td>
           </tr>
         </tbody>
       </table>
+    </div>
+    <div class="doc-callout">
+      <strong>Server rendering:</strong> Use Angular <code>22.2.1</code> or later, or <code>21.2.25</code> or later on Angular 21.
+      The SSR and Adapters ranges also accept older releases, which have published vulnerabilities in
+      server rendering.
     </div>
   </section>
 

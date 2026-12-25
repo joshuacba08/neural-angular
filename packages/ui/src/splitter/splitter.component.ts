@@ -40,8 +40,8 @@ import type { NSplitterLayout, NSplitterResizeEvent } from './splitter.types.js'
         [style.flex-basis.px]="gutterSize()"
         role="separator"
         tabindex="0"
-        [attr.aria-label]="t.resizePanes"
-        [attr.aria-orientation]="layout()"
+        [attr.aria-label]="ariaLabel()"
+        [attr.aria-orientation]="layout() === 'horizontal' ? 'vertical' : 'horizontal'"
         [attr.aria-valuemin]="minSize()"
         [attr.aria-valuemax]="maxSize()"
         [attr.aria-valuenow]="Math.round(clampedSize())"
@@ -50,6 +50,7 @@ import type { NSplitterLayout, NSplitterResizeEvent } from './splitter.types.js'
         (touchmove)="onTouchMove($event)"
         (pointerup)="onPointerUp($event)"
         (pointercancel)="onPointerUp($event)"
+        (lostpointercapture)="onPointerUp($event)"
         (keydown)="onKeyDown($event)"
       >
         <span class="n-splitter__handle" aria-hidden="true"></span>
@@ -152,18 +153,18 @@ import type { NSplitterLayout, NSplitterResizeEvent } from './splitter.types.js'
         transition: opacity var(--n-transition-fast);
       }
 
-      .n-splitter--horizontal .n-splitter__handle {
+      .n-splitter--horizontal > .n-splitter__gutter > .n-splitter__handle {
         width: 3px;
         height: 28px;
       }
 
-      .n-splitter--vertical .n-splitter__handle {
+      .n-splitter--vertical > .n-splitter__gutter > .n-splitter__handle {
         width: 28px;
         height: 3px;
       }
 
       .n-splitter__gutter:focus-visible .n-splitter__handle,
-      .n-splitter--dragging .n-splitter__handle {
+      .n-splitter--dragging > .n-splitter__gutter > .n-splitter__handle {
         opacity: 1;
         background: #fff;
       }
@@ -194,6 +195,9 @@ export class NSplitter {
   /** Percentage increment when resizing with keyboard arrows. */
   readonly step = input(5, { transform: numberAttribute });
 
+  /** Accessible name of the handle between the panes. */
+  readonly ariaLabel = input(this.t.resizePanes);
+
   /** Emits { sizes: [first, second] } after drag or keyboard resize. */
   readonly resizeEnd = output<NSplitterResizeEvent>();
 
@@ -205,6 +209,9 @@ export class NSplitter {
   private readonly container = viewChild.required<ElementRef<HTMLElement>>('container');
 
   onPointerDown(event: PointerEvent): void {
+    if (event.button !== 0 || this.dragging()) {
+      return;
+    }
     event.preventDefault();
     const target = event.currentTarget as HTMLElement | null;
     target?.setPointerCapture?.(event.pointerId);
@@ -240,8 +247,10 @@ export class NSplitter {
     }
 
     const target = event.currentTarget as HTMLElement | null;
-    target?.releasePointerCapture?.(event.pointerId);
     this.dragging.set(false);
+    if (target?.hasPointerCapture?.(event.pointerId)) {
+      target.releasePointerCapture(event.pointerId);
+    }
     const first = this.clampedSize();
     this.resizeEnd.emit({ sizes: [first, Math.round((100 - first) * 10) / 10] });
   }

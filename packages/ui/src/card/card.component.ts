@@ -37,6 +37,7 @@ import type { NCardAccent, NCardRowVariant, NCardVariant } from './card.types.js
         border-radius: var(--n-radius-lg);
         color: var(--n-text-1);
         overflow: hidden;
+        overflow-wrap: break-word;
         transition:
           transform 250ms ease,
           background 250ms ease,
@@ -395,6 +396,7 @@ export class NCardMeta {
         border-radius: var(--n-radius-lg);
         color: var(--n-text-1);
         overflow: hidden;
+        overflow-wrap: break-word;
         transition:
           transform 250ms ease,
           background 250ms ease,

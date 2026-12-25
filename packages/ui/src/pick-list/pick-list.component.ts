@@ -1,4 +1,5 @@
 import {
+  booleanAttribute,
   Component,
   Input,
   Output,
@@ -20,6 +21,8 @@ import {
 } from '@angular/cdk/drag-drop';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
+import { NMatchText } from '../forms/match-text.component.js';
+import { matchesQuery } from '../forms/option-groups.js';
 import { NIcon } from '../icon/icon.component.js';
 
 export interface NPickListItem<T = any> {
@@ -42,7 +45,7 @@ export interface NPickListValue<T = any> {
 @Component({
   selector: 'n-pick-list',
   standalone: true,
-  imports: [CommonModule, DragDropModule, NIcon],
+  imports: [CommonModule, DragDropModule, NIcon, NMatchText],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -84,7 +87,6 @@ export interface NPickListValue<T = any> {
           cdkDropList
           [cdkDropListData]="lists.source"
           (cdkDropListDropped)="drop($event)"
-          style="min-height: 100px;"
         >
           @for (item of filteredSource(lists.source); track item) {
             <button
@@ -96,17 +98,22 @@ export interface NPickListValue<T = any> {
               (click)="toggleSelection(item)"
               (dblclick)="quickTransferToTarget(item)"
               cdkDrag
+              [cdkDragStartDelay]="dragDelay"
             >
               <!-- Custom Drag Preview -->
-              <div class="cdk-drag-preview" *cdkDragPreview>
+              <div class="nn-pl-preview" *cdkDragPreview>
                 <ng-container
                   *ngTemplateOutlet="itemContent; context: { $implicit: item }"
                 ></ng-container>
               </div>
               <ng-container
-                *ngTemplateOutlet="itemContent; context: { $implicit: item }"
+                *ngTemplateOutlet="itemContent; context: { $implicit: item, query: sourceFilter() }"
               ></ng-container>
             </button>
+          } @empty {
+            @if (sourceFilter().trim()) {
+              <p class="nn-pl-empty">{{ t.noItemsMatchFilter }}</p>
+            }
           }
         </div>
       </div>
@@ -181,7 +188,6 @@ export interface NPickListValue<T = any> {
           cdkDropList
           [cdkDropListData]="lists.target"
           (cdkDropListDropped)="drop($event)"
-          style="min-height: 100px;"
         >
           @for (item of filteredTarget(lists.target); track item) {
             <button
@@ -193,23 +199,29 @@ export interface NPickListValue<T = any> {
               (click)="toggleSelection(item)"
               (dblclick)="quickTransferToSource(item)"
               cdkDrag
+              [cdkDragStartDelay]="dragDelay"
             >
-              <div class="cdk-drag-preview" *cdkDragPreview>
+              <div class="nn-pl-preview" *cdkDragPreview>
                 <ng-container
                   *ngTemplateOutlet="itemContent; context: { $implicit: item }"
                 ></ng-container>
               </div>
               <ng-container
-                *ngTemplateOutlet="itemContent; context: { $implicit: item }"
+                *ngTemplateOutlet="itemContent; context: { $implicit: item, query: targetFilter() }"
               ></ng-container>
             </button>
+          } @empty {
+            @if (targetFilter().trim()) {
+              <p class="nn-pl-empty">{{ t.noItemsMatchFilter }}</p>
+            }
           }
         </div>
       </div>
+      <span class="nn-pl-status" role="status">{{ announcement() }}</span>
     </div>
 
     <!-- Reusable Template for Items -->
-    <ng-template #itemContent let-item>
+    <ng-template #itemContent let-item let-query="query">
       @if (item.icon) {
         <span
           [style]="item.iconStyle || 'color:var(--n-text-3)'"
@@ -219,15 +231,16 @@ export interface NPickListValue<T = any> {
           </n-icon>
         </span>
       }
-      <span>{{ item.label }}</span>
+      <span><n-match-text [text]="item.label" [query]="query ?? ''" /></span>
     </ng-template>
   `,
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
     .nn-pick-list-wrapper {
+      position: relative;
       display: grid;
-      grid-template-columns: 1fr auto 1fr;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
       gap: 10px;
       align-items: center;
       max-width: 540px;
@@ -243,7 +256,7 @@ export interface NPickListValue<T = any> {
       border: 1px solid var(--n-border-1);
       background: var(--n-surface-2);
       overflow: hidden;
-      min-width: 160px;
+      min-width: 0;
     }
     .nn-pl-hdr {
       display: flex;
@@ -285,9 +298,31 @@ export interface NPickListValue<T = any> {
       outline: none;
       box-sizing: border-box;
     }
+    .nn-pl-filter .nn-pl-filter-input:focus {
+      border-color: var(--n-field-border-focus);
+      box-shadow: var(--n-focus-ring);
+    }
     .nn-pl-list {
       display: flex;
       flex-direction: column;
+      min-height: 100px;
+      max-height: var(--n-pick-list-max-height, 320px);
+      overflow-y: auto;
+    }
+    .nn-pl-empty {
+      margin: auto;
+      padding: 12px;
+      color: var(--n-text-3);
+      font-size: 12.5px;
+      text-align: center;
+    }
+    .nn-pl-status {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
     .nn-pl-item {
       border: 0;
@@ -305,6 +340,8 @@ export interface NPickListValue<T = any> {
       border-bottom: 1px solid var(--n-border-0);
       min-height: var(--n-touch-target, auto);
       box-sizing: border-box;
+      flex-shrink: 0;
+      overflow-wrap: anywhere;
     }
     .nn-pl-item:last-child {
       border-bottom: none;
@@ -351,7 +388,7 @@ export interface NPickListValue<T = any> {
       opacity: 0.58;
       cursor: not-allowed;
     }
-    .cdk-drag-preview {
+    .nn-pl-preview {
       box-sizing: border-box;
       border-radius: 6px;
       box-shadow: var(--n-elevation-3);
@@ -363,15 +400,29 @@ export interface NPickListValue<T = any> {
       font-size: 13px;
       color: var(--n-text-1);
     }
-    .cdk-drag-placeholder {
+    .nn-pl-item.cdk-drag-placeholder {
       opacity: 0.3;
       border: 1px dashed var(--n-border-2);
     }
-    .cdk-drag-animating {
+    .nn-pl-item.cdk-drag-animating,
+    .nn-pl-preview.cdk-drag-animating {
       transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
     }
     .nn-pl-list.cdk-drop-list-dragging .nn-pl-item:not(.cdk-drag-placeholder) {
       transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
+    }
+    /* On a phone, one list goes below the other. */
+    @media (max-width: 480px) {
+      .nn-pick-list-wrapper {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .nn-pl-controls {
+        flex-direction: row;
+        justify-content: center;
+      }
+      .nn-pl-btn n-icon {
+        transform: rotate(90deg);
+      }
     }
   `],
 })
@@ -387,7 +438,7 @@ export class NPickList<T = any> implements ControlValueAccessor {
   /** Header text for the target panel. */
   @Input() targetHeader = this.t.chosenItems;
   /** Enables independent live search filters on both panels. */
-  @Input() filter = false;
+  @Input({ transform: booleanAttribute }) filter = false;
   /** Text shown in the empty filter field of the available list. */
   @Input() sourceFilterPlaceholder = this.t.filterAvailable;
   /** Text shown in the empty filter field of the selected list. */
@@ -395,15 +446,18 @@ export class NPickList<T = any> implements ControlValueAccessor {
 
   protected readonly sourceFilter = signal('');
   protected readonly targetFilter = signal('');
+  protected readonly announcement = signal('');
+  /** On a phone, a long press drags and a quick one scrolls the list. */
+  protected readonly dragDelay = { touch: 250, mouse: 0 };
 
   protected filteredSource(list: NPickListItem<T>[]): NPickListItem<T>[] {
-    const q = this.sourceFilter().trim().toLowerCase();
-    return q ? list.filter((i) => i.label.toLowerCase().includes(q)) : list;
+    const q = this.sourceFilter().trim();
+    return q ? list.filter((i) => matchesQuery(i.label, q)) : list;
   }
 
   protected filteredTarget(list: NPickListItem<T>[]): NPickListItem<T>[] {
-    const q = this.targetFilter().trim().toLowerCase();
-    return q ? list.filter((i) => i.label.toLowerCase().includes(q)) : list;
+    const q = this.targetFilter().trim();
+    return q ? list.filter((i) => matchesQuery(i.label, q)) : list;
   }
 
   protected quickTransferToTarget(item: NPickListItem<T>): void {
@@ -468,6 +522,7 @@ export class NPickList<T = any> implements ControlValueAccessor {
     this.move('source', 'target', true);
   }
 
+  /** Moves the available items that the filter shows. */
   moveAllToTarget() {
     this.move('source', 'target', false);
   }
@@ -476,6 +531,7 @@ export class NPickList<T = any> implements ControlValueAccessor {
     this.move('target', 'source', true);
   }
 
+  /** Moves the chosen items that the filter shows. */
   moveAllToSource() {
     this.move('target', 'source', false);
   }
@@ -537,13 +593,17 @@ export class NPickList<T = any> implements ControlValueAccessor {
     const lists = this.currentLists();
     const moving = selectedOnly
       ? lists[from].filter((item) => item.selected)
-      : lists[from];
-    if (selectedOnly && moving.length === 0) {
+      : this.visibleItems(lists[from], lists);
+    if (moving.length === 0) {
       return;
     }
-    const remaining = selectedOnly
-      ? lists[from].filter((item) => !moving.includes(item))
-      : [];
+    const remaining = lists[from].filter((item) => !moving.includes(item));
+    this.announcement.set(
+      this.t.movedToList(
+        moving.length,
+        to === 'target' ? this.targetHeader : this.sourceHeader,
+      ),
+    );
     moving.forEach((item) => {
       item.selected = false;
     });

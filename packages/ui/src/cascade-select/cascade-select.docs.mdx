@@ -37,6 +37,19 @@ Hover or click parent branches to expand nested columns on demand.
 
 <Canvas of={CascadeSelectStories.PreviewOpen} layout="centered" sourceState="shown" />
 
+### Inside Dialogs and Scroll Containers
+
+The panel opens in an overlay, like the one of `NSelect`, so the container of the field does not clip it. Near the edge of the screen it leaves room for every level from the start, so the columns do not move while they open. A click outside closes it.
+
+<Canvas of={CascadeSelectStories.InScrollContainer} layout="centered" sourceState="hidden" />
+
+### Keyboard
+
+- Enter, Space, or the down arrow opens the panel.
+- The up and down arrows, Home, and End move inside a column. The right arrow opens the next column and the left arrow goes back.
+- Enter or Space selects an option. Escape closes the panel and returns focus to the field. Tab closes it and moves to the next field.
+- `clearable` adds a button that empties the field. Required and disabled fields never show it.
+
 ### States
 
 Supports disabled and validation error states alongside size variants (`sm`, `md`, `lg`).
@@ -58,6 +71,8 @@ Supports disabled and validation error states alongside size variants (`sm`, `md
 ## Theming
 
 Uses `.n-cascade`, `.n-cascade__trigger`, `.n-cascade__panel`, `.n-cascade__column`, and `.n-cascade__option` styled through `--n-field-bg`, `--n-field-border`, `--n-surface-1`, `--n-surface-2`, `--n-elevation-4`, and `--n-color-primary-bright`.
+
+The panel is not inside the field in the page. To change its tokens, set them on `:root` or on the theme, and to style it use `.n-cascade__panel` without a parent selector.
 
   </section>
 

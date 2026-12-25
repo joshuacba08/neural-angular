@@ -13,6 +13,8 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { NIcon } from '../icon/icon.component.js';
 import { NAccordion } from './accordion.component.js';
 
+let nextAccordionTabId = 0;
+
 /** A collapsible section of an `n-accordion`. */
 @Component({
   selector: 'n-accordion-tab',
@@ -35,6 +37,7 @@ import { NAccordion } from './accordion.component.js';
         class="n-accordion-tab__header"
         type="button"
         [attr.aria-expanded]="isSelected()"
+        [attr.aria-controls]="contentId"
         [disabled]="isDisabled()"
         (click)="toggle()"
         (blur)="onTouched()"
@@ -51,6 +54,7 @@ import { NAccordion } from './accordion.component.js';
       </button>
       <div
         class="n-accordion-tab__content-wrapper"
+        [id]="contentId"
         [attr.inert]="isSelected() ? null : ''"
       >
         <div class="n-accordion-tab__content-clip">
@@ -63,12 +67,15 @@ import { NAccordion } from './accordion.component.js';
   `,
   styles: [
     `
-      .n-accordion-tab {
-        border-bottom: 1px solid var(--n-border-0);
+      :host {
+        display: block;
       }
 
-      :host:last-child .n-accordion-tab,
-      .n-accordion-tab:last-child {
+      .n-accordion-tab {
+        border-bottom: 1px solid var(--n-border-1);
+      }
+
+      :host(:last-child) .n-accordion-tab {
         border-bottom: none;
       }
 
@@ -94,6 +101,13 @@ import { NAccordion } from './accordion.component.js';
         min-height: var(--n-touch-target, auto);
       }
 
+      .n-accordion-tab__header:focus-visible {
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: -2px;
+        border-radius: var(--n-radius-md);
+        color: var(--n-text-1);
+      }
+
       @media (hover: hover) {
         .n-accordion-tab__header:hover:not(:disabled) {
           color: var(--n-text-1);
@@ -104,6 +118,8 @@ import { NAccordion } from './accordion.component.js';
         display: flex;
         align-items: center;
         gap: var(--n-space-2, 8px);
+        min-width: 0;
+        overflow-wrap: anywhere;
       }
 
       .n-accordion-tab__header-icon-prefix {
@@ -148,11 +164,21 @@ import { NAccordion } from './accordion.component.js';
       .n-accordion-tab--disabled .n-accordion-tab__header {
         cursor: not-allowed;
       }
+
+      @media (prefers-reduced-motion: reduce) {
+        .n-accordion-tab__header-chevron,
+        .n-accordion-tab__content-wrapper {
+          transition: none;
+        }
+      }
     `,
   ],
 })
 export class NAccordionTab implements ControlValueAccessor {
-  private readonly accordion = inject(NAccordion, { optional: true });
+  /** @internal The closest accordion, which may be inside another one. */
+  readonly accordion = inject(NAccordion, { optional: true });
+
+  protected readonly contentId = `n-accordion-content-${++nextAccordionTabId}`;
 
   /** Text of the button that toggles the section. */
   readonly header = input.required<string>();

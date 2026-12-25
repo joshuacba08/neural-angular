@@ -32,7 +32,7 @@ export const Basic: Story = {
       tabs: [
         { id: 'home', label: 'Home', icon: 'home' },
         { id: 'search', label: 'Search', icon: 'search' },
-        { id: 'chat', label: 'Chat', icon: 'message-square', badge: 3 },
+        { id: 'chat', label: 'Chat', icon: 'message-square', badge: 3, badgeLabel: '3 unread messages' },
         { id: 'profile', label: 'Profile', icon: 'user' },
       ],
     },
@@ -45,10 +45,25 @@ export const Basic: Story = {
               [icon]="tab.icon"
               [label]="tab.label"
               [badge]="tab.badge"
+              [badgeLabel]="tab.badgeLabel ?? ''"
               [active]="current === tab.id"
               (itemClick)="current = tab.id"
             />
           }
+        </n-bottom-nav>
+      </div>
+    `,
+  }),
+};
+
+export const Badges: Story = {
+  render: () => ({
+    template: `
+      <div style="${phone}">
+        <n-bottom-nav ariaLabel="Inbox sections">
+          <n-bottom-nav-item icon="message-square" label="Chat" [badge]="128" [badgeMax]="99" badgeLabel="128 unread messages" active />
+          <n-bottom-nav-item icon="bell" label="Alerts" [badge]="true" badgeLabel="New alerts" />
+          <n-bottom-nav-item icon="user" label="Profile" />
         </n-bottom-nav>
       </div>
     `,

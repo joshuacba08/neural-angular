@@ -1,16 +1,18 @@
-import { isPlatformBrowser } from '@angular/common';
 import {
   booleanAttribute,
+  DestroyRef,
   Directive,
   ElementRef,
-  HostListener,
   inject,
   input,
-  OnDestroy,
-  PLATFORM_ID,
+  NgZone,
   Renderer2,
 } from '@angular/core';
-import { Subscription, timer } from 'rxjs';
+
+/** Shortest time that the wave stays, so that a quick press also shows it. */
+const MIN_VISIBLE_MS = 250;
+/** Longer than the fade of `.n-ripple-ink--out` in neural-motion.css. */
+const FADE_MS = 350;
 
 /** Adds a ripple effect where the element is pressed. */
 @Directive({
@@ -20,49 +22,74 @@ import { Subscription, timer } from 'rxjs';
     class: 'n-ripple-host',
   },
 })
-export class NRippleDirective implements OnDestroy {
-  /** Disables ink wave creation when true. */
+export class NRippleDirective {
+  /** Turns the wave off. */
   readonly disabled = input(false, { alias: 'nRippleDisabled', transform: booleanAttribute });
-  /** Custom radial wave color override. */
+  /** Color of the wave. By default, the text color of the element. */
   readonly color = input<string | undefined>(undefined, { alias: 'nRippleColor' });
 
-  private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly host =
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly renderer = inject(Renderer2);
-  private readonly platformId = inject(PLATFORM_ID);
-  private readonly cleanupSubs = new Subscription();
+  private readonly cleanups = new Set<() => void>();
 
-  @HostListener('pointerdown', ['$event'])
-  onPointerDown(event: PointerEvent): void {
-    if (!isPlatformBrowser(this.platformId) || this.disabled()) {
-      return;
-    }
+  constructor() {
+    // The wave changes no state, so it does not need change detection.
+    const stop = inject(NgZone).runOutsideAngular(() =>
+      this.renderer.listen(this.host, 'pointerdown', (event: PointerEvent) => {
+        if (!this.disabled() && event.button === 0) {
+          this.showWave(event);
+        }
+      }),
+    );
+    inject(DestroyRef).onDestroy(() => {
+      stop();
+      this.cleanups.forEach((cleanup) => cleanup());
+    });
+  }
 
-    const host = this.el.nativeElement;
-    const rect = host.getBoundingClientRect();
-    const diameter = Math.max(rect.width, rect.height) * 2;
-    const radius = diameter / 2;
-    const left = event.clientX - rect.left - radius;
-    const top = event.clientY - rect.top - radius;
+  private showWave(event: PointerEvent): void {
+    const { left, top, width, height } = this.host.getBoundingClientRect();
+    const x = event.clientX - left;
+    const y = event.clientY - top;
+    // Reaches the corner that is farthest from the pointer.
+    const radius = Math.hypot(Math.max(x, width - x), Math.max(y, height - y));
 
     const ink = this.renderer.createElement('span') as HTMLElement;
     this.renderer.addClass(ink, 'n-ripple-ink');
-    this.renderer.setStyle(ink, 'width', `${diameter}px`);
-    this.renderer.setStyle(ink, 'height', `${diameter}px`);
-    this.renderer.setStyle(ink, 'left', `${left}px`);
-    this.renderer.setStyle(ink, 'top', `${top}px`);
-    if (this.color()) {
-      this.renderer.setStyle(ink, 'background', this.color());
+    this.renderer.setStyle(ink, 'width', `${radius * 2}px`);
+    this.renderer.setStyle(ink, 'height', `${radius * 2}px`);
+    this.renderer.setStyle(ink, 'left', `${x - radius - this.host.clientLeft}px`);
+    this.renderer.setStyle(ink, 'top', `${y - radius - this.host.clientTop}px`);
+    const color = this.color();
+    if (color) {
+      this.renderer.setStyle(ink, 'background', color);
     }
+    this.renderer.appendChild(this.host, ink);
 
-    this.renderer.appendChild(host, ink);
-    this.cleanupSubs.add(
-      timer(560).subscribe(() => {
-        this.renderer.removeChild(host, ink);
-      }),
+    const start = event.timeStamp;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stopListening = () => releases.forEach((stop) => stop());
+    const cleanup = () => {
+      stopListening();
+      clearTimeout(timer);
+      this.renderer.removeChild(this.host, ink);
+      this.cleanups.delete(cleanup);
+    };
+    // The wave stays while the element is pressed.
+    const release = (end: Event) => {
+      stopListening();
+      timer = setTimeout(
+        () => {
+          this.renderer.addClass(ink, 'n-ripple-ink--out');
+          timer = setTimeout(cleanup, FADE_MS);
+        },
+        Math.max(0, MIN_VISIBLE_MS - (end.timeStamp - start)),
+      );
+    };
+    const releases = ['pointerup', 'pointercancel'].map((name) =>
+      this.renderer.listen('document', name, release, { capture: true }),
     );
-  }
-
-  ngOnDestroy(): void {
-    this.cleanupSubs.unsubscribe();
+    this.cleanups.add(cleanup);
   }
 }

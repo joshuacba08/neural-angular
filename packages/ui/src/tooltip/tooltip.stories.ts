@@ -1,15 +1,45 @@
+import { Component, signal } from '@angular/core';
 import { moduleMetadata, type Meta, type StoryObj } from '@storybook/angular';
 
 import { NButton } from '../button/button.component.js';
 import { NInput } from '../input/input.component.js';
 import { NTooltipDirective } from './tooltip.directive.js';
 
+@Component({
+  selector: 'n-tooltip-text-demo',
+  standalone: true,
+  imports: [NButton, NTooltipDirective],
+  template: `
+    <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:center;min-height:170px">
+      <n-button
+        variant="secondary"
+        size="sm"
+        nTooltip="Removes the cached pages of this route in all regions. The next visit to each page renders it again."
+      >
+        Long text
+      </n-button>
+      <n-button
+        variant="secondary"
+        size="sm"
+        [nTooltip]="copied() ? 'Copied' : 'Copy the link'"
+        (click)="copied.set(true)"
+        (mouseleave)="copied.set(false)"
+      >
+        Copy link
+      </n-button>
+    </div>
+  `,
+})
+class TooltipTextDemo {
+  readonly copied = signal(false);
+}
+
 const meta: Meta<NTooltipDirective> = {
   title: 'Overlay/Tooltip',
   component: NTooltipDirective,
   decorators: [
     moduleMetadata({
-      imports: [NTooltipDirective, NButton, NInput],
+      imports: [NTooltipDirective, NButton, NInput, TooltipTextDemo],
     }),
   ],
   tags: ['!autodocs'],
@@ -111,6 +141,13 @@ export const PreviewOpen: Story = {
         </div>
       </div>
     `,
+  }),
+};
+
+export const LongAndChangingText: Story = {
+  name: 'Long and Changing Text',
+  render: () => ({
+    template: `<n-tooltip-text-demo />`,
   }),
 };
 

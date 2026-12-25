@@ -6,6 +6,7 @@ import {
   forwardRef,
   inject,
   input,
+  linkedSignal,
   numberAttribute,
   output,
   Renderer2,
@@ -70,8 +71,7 @@ type NOtpClipboardEventLike = {
           [class.n-otp__box--filled]="!!digits()[i]"
           type="text"
           inputmode="numeric"
-          autocomplete="one-time-code"
-          maxlength="1"
+          [attr.autocomplete]="i === 0 ? 'one-time-code' : 'off'"
           [value]="digits()[i]"
           [disabled]="isDisabled()"
           [placeholder]="placeholder()"
@@ -92,6 +92,7 @@ type NOtpClipboardEventLike = {
     `
       :host {
         display: inline-block;
+        max-width: 100%;
       }
 
       .n-otp {
@@ -101,13 +102,14 @@ type NOtpClipboardEventLike = {
 
       .n-otp__box {
         box-sizing: border-box;
+        flex: 0 1 44px;
         width: 44px;
-        min-width: 44px;
+        min-width: 0;
         height: 52px;
         padding: 0;
         border: 1.5px solid var(--n-field-border);
         border-radius: var(--n-radius-md);
-        background: var(--n-surface-2);
+        background: var(--n-field-bg);
         color: var(--n-text-1);
         font-family: var(--n-font-mono);
         font-size: var(--n-font-size-20);
@@ -122,7 +124,7 @@ type NOtpClipboardEventLike = {
 
       @media (hover: hover) {
         .n-otp__box:hover:not(:disabled) {
-          background: var(--n-surface-3);
+          background: var(--n-field-bg-hover);
           border-color: var(--n-field-border-hover);
         }
       }
@@ -136,9 +138,9 @@ type NOtpClipboardEventLike = {
       }
 
       .n-otp__box:focus {
-        border-color: var(--n-color-primary);
-        background: var(--n-surface-3);
-        box-shadow: 0 0 0 3px var(--n-color-primary-alpha-10);
+        border-color: var(--n-field-border-focus);
+        background: var(--n-field-bg-hover);
+        box-shadow: var(--n-focus-ring);
       }
 
       .n-otp__box:disabled {
@@ -184,7 +186,13 @@ export class NInputOtp implements ControlValueAccessor {
     this.error() || this.hint() ? this.messageId : null,
   );
   private readonly boxes = viewChildren<ElementRef<NOtpInputLike>>('box');
-  private readonly edits = signal<string[]>([]);
+  /** What the user typed in each box, until the app sets another value. */
+  private readonly edits = linkedSignal<string, string[]>({
+    source: () => this.value(),
+    computation: (value, previous) =>
+      previous && value === this.lastEmitted ? previous.value : [],
+  });
+  private lastEmitted: string | undefined;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly renderer = inject(Renderer2);
   private readonly formValue = signal<string | undefined>(undefined);
@@ -239,7 +247,18 @@ export class NInputOtp implements ControlValueAccessor {
     }
     const box = event.target as HTMLInputElement | null;
     const raw = box?.value ?? '';
-    const char = raw.replace(/\D/g, '').slice(-1);
+    const typed = raw.replace(/\D/g, '');
+    const previous = this.digits()[index];
+    // Typing over a digit leaves two in the box. More come from autofill.
+    if (typed.length > (previous ? 2 : 1)) {
+      this.fill(typed, typed.length < this.length() ? index : 0);
+      if (box) {
+        this.renderer.setProperty(box, 'value', this.digits()[index]);
+      }
+      return;
+    }
+    const char =
+      typed.length === 2 && typed[1] === previous ? typed[0] : typed.slice(-1);
 
     if (box && raw !== char) {
       this.renderer.setProperty(box, 'value', char);
@@ -280,14 +299,17 @@ export class NInputOtp implements ControlValueAccessor {
       return;
     }
 
-    const next = this.digits().slice();
-    for (let i = 0; i < this.length(); i += 1) {
-      next[i] = pasted[i] ?? '';
-    }
+    this.fill(pasted, 0);
+  }
 
+  /** Writes a code from a box on and empties the boxes after it. */
+  private fill(code: string, start: number): void {
+    const next = this.digits().map((digit, index) =>
+      index < start ? digit : (code[index - start] ?? ''),
+    );
     this.edits.set(next);
     this.emit(next);
-    this.focusBox(Math.min(pasted.length, this.length() - 1));
+    this.focusBox(Math.min(start + code.length, this.length() - 1));
   }
 
   onFocus(event: Event): void {
@@ -305,6 +327,7 @@ export class NInputOtp implements ControlValueAccessor {
 
   private emit(values: string[]): void {
     const code = values.join('');
+    this.lastEmitted = code;
     if (this.formValue() !== undefined) {
       this.onChange(code);
     }

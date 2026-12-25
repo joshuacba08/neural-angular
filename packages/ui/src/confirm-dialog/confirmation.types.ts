@@ -19,6 +19,8 @@ export type NConfirmDialogPosition =
 
 export type NConfirmationRejectReason = 'reject' | 'dismiss';
 
+export type NConfirmationFocus = 'accept' | 'reject' | 'none';
+
 export interface NConfirmation {
   key?: string;
   target?: EventTarget | ElementRef<HTMLElement> | HTMLElement | null;
@@ -32,7 +34,8 @@ export interface NConfirmation {
   rejectVisible?: boolean;
   acceptButtonVariant?: NButtonVariant;
   rejectButtonVariant?: NButtonVariant;
-  defaultFocus?: 'accept' | 'reject' | 'none';
+  /** Button that has the focus at the start. Default: `reject`. */
+  defaultFocus?: NConfirmationFocus;
   dismissableMask?: boolean;
   closeOnEscape?: boolean;
   position?: NConfirmDialogPosition;

@@ -24,7 +24,13 @@ import * as SplitterStories from './splitter.stories';
     <Canvas of={SplitterStories.Nested} layout="centered" sourceState="shown" />
     <Canvas of={SplitterStories.Horizontal} layout="centered" sourceState="hidden" />
     <Canvas of={SplitterStories.Vertical} layout="centered" sourceState="hidden" />
-  </section>
+
+### Behavior and accessibility
+
+- The divider is a `separator` that works with the arrow keys, Home and End. Set `ariaLabel` to say what it resizes.
+- Only the main button of the mouse drags it. A splitter can go inside another one.
+
+</section>
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
     <ArgTypes of={SplitterStories.Playground} sort="requiredFirst" />
   </section>

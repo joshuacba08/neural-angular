@@ -26,6 +26,22 @@ import {
 } from 'echarts/components';
 import { CanvasRenderer, SVGRenderer } from 'echarts/renderers';
 import type { EChartsCoreOption, EChartsType } from 'echarts/core';
+import {
+  mountChart3D,
+  type Chart3DController,
+  type Chart3DType,
+  type ChartPaletteId,
+} from './charts-3d-engine';
+
+const ECHARTS_PALETTES: Record<ChartPaletteId, string[]> = {
+  neural: ['#7b5cf6', '#4285f4', '#34a853', '#d946ef', '#06b6d4', '#fbbc05', '#ea4335'],
+  emerald: ['#10b981', '#06b6d4', '#34d399', '#38bdf8', '#84cc16', '#14b8a6', '#f59e0b'],
+  sunset: ['#f43f5e', '#f97316', '#fbbc05', '#d946ef', '#fb7185', '#a855f7', '#38bdf8'],
+  mono: ['#94a3b8', '#818cf8', '#cbd5e1', '#6366f1', '#64748b', '#e2e8f0', '#475569'],
+};
+
+const IS_3D_SCENARIO = (id: string): id is Chart3DType =>
+  id === '3d-surface' || id === '3d-bar' || id === '3d-globe';
 
 echarts.use([
   LineChart,
@@ -1056,22 +1072,47 @@ export function mountChartsShowcase(): void {
 
   const urlParams = new URLSearchParams(window.location.search);
   const initialScenario = urlParams.get('scenario');
+  const initialPalette = urlParams.get('palette');
+  const initialRenderer = urlParams.get('renderer');
+  const initialStream = urlParams.get('stream') === 'true';
+
   let activeScenario = initialScenario && codeMap[initialScenario] ? initialScenario : 'line';
-  let activeRenderer: ShowcaseRenderer = 'svg';
+  let activeRenderer: ShowcaseRenderer =
+    initialRenderer === 'canvas' || initialRenderer === 'svg' ? initialRenderer : 'svg';
+  let activePalette: ChartPaletteId =
+    initialPalette === 'neural' ||
+    initialPalette === 'emerald' ||
+    initialPalette === 'sunset' ||
+    initialPalette === 'mono'
+      ? initialPalette
+      : 'neural';
+  let autoOrbit3D = true;
   let activeTheme: ShowcaseTheme =
     document.documentElement.getAttribute('data-site-theme') === 'light' ? 'light' : 'dark';
-  let streaming = false;
+  let streaming = initialStream || IS_3D_SCENARIO(activeScenario);
   let tick = 0;
   let streamTimer: number | null = null;
 
+  const orbitBtn = document.getElementById('nc-3d-orbit-toggle') as HTMLButtonElement | null;
+  const resetCamBtn = document.getElementById('nc-3d-reset-cam') as HTMLButtonElement | null;
+  const exportPngBtn = document.getElementById('nc-export-png') as HTMLButtonElement | null;
+  const exportSvgBtn = document.getElementById('nc-export-svg') as HTMLButtonElement | null;
+  const fullscreenBtn = document.getElementById('nc-fullscreen-toggle') as HTMLButtonElement | null;
+  const stageCardEl = document.getElementById('nc-stage-card');
+  const paletteBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-nc-palette]'));
+
   let chartA: EChartsType | null = null;
   let chartB: EChartsType | null = null;
+  let chart3D: Chart3DController | null = null;
+  const gallery3DControllers: Chart3DController[] = [];
 
   function disposeAll(): void {
     chartA?.dispose();
     chartB?.dispose();
+    chart3D?.dispose();
     chartA = null;
     chartB = null;
+    chart3D = null;
   }
 
   function syncUi(): void {
@@ -1098,22 +1139,55 @@ export function mountChartsShowcase(): void {
       );
     }
     if (domBadgeEl) {
-      domBadgeEl.textContent = activeRenderer === 'svg' ? 'DOM: <svg>' : 'DOM: <canvas>';
+      domBadgeEl.textContent = IS_3D_SCENARIO(activeScenario)
+        ? `DOM: <canvas ${chart3D?.backend ?? 'webgl2'} · 60fps>`
+        : activeRenderer === 'svg'
+          ? 'DOM: <svg>'
+          : 'DOM: <canvas>';
     }
     if (streamBtn && meta) {
       streamBtn.hidden = !meta.supportsStream;
       streamBtn.classList.toggle('is-active', streaming && meta.supportsStream);
       streamBtn.textContent = streaming ? '● Streaming live' : 'Simulate live stream';
     }
+    const is3D = IS_3D_SCENARIO(activeScenario);
+    if (orbitBtn) {
+      orbitBtn.hidden = !is3D;
+      orbitBtn.classList.toggle('is-active', autoOrbit3D);
+      orbitBtn.textContent = autoOrbit3D ? 'Auto-orbit: ON' : 'Auto-orbit: OFF';
+    }
+    if (resetCamBtn) resetCamBtn.hidden = !is3D;
+    if (exportSvgBtn) exportSvgBtn.hidden = is3D || activeRenderer !== 'svg';
+    paletteBtns.forEach((b) => {
+      b.classList.toggle('is-active', b.getAttribute('data-nc-palette') === activePalette);
+    });
   }
 
   function renderCharts(reinit = false): void {
-    const isSynced = activeScenario === 'synced';
-    secondaryEl!.hidden = !isSynced;
-    primaryEl!.style.height = isSynced ? '220px' : '430px';
-    secondaryEl!.style.height = '210px';
+    if (IS_3D_SCENARIO(activeScenario)) {
+      secondaryEl!.hidden = true;
+      primaryEl!.style.height = stageCardEl?.classList.contains('is-fullscreen') ? '74vh' : '440px';
+      if (!chart3D || reinit) {
+        disposeAll();
+        chart3D = mountChart3D(primaryEl!, activeScenario, activeTheme, { autoRotate: autoOrbit3D });
+      } else {
+        chart3D.setType(activeScenario);
+        chart3D.setTheme(activeTheme);
+      }
+      chart3D.setPalette(activePalette);
+      chart3D.setAutoRotate(autoOrbit3D);
+      chart3D.setStreaming(streaming);
+      syncUi();
+      return;
+    }
 
-    if (reinit || !chartA || (isSynced && !chartB) || (!isSynced && chartB)) {
+    const isSynced = activeScenario === 'synced';
+    const isFs = stageCardEl?.classList.contains('is-fullscreen');
+    secondaryEl!.hidden = !isSynced;
+    primaryEl!.style.height = isSynced ? (isFs ? '36vh' : '220px') : isFs ? '74vh' : '430px';
+    secondaryEl!.style.height = isFs ? '34vh' : '210px';
+
+    if (reinit || !chartA || chart3D || (isSynced && !chartB) || (!isSynced && chartB)) {
       disposeAll();
       chartA = echarts.init(primaryEl!, undefined, { renderer: activeRenderer });
       if (isSynced) {
@@ -1125,10 +1199,11 @@ export function mountChartsShowcase(): void {
     }
 
     const built = buildScenarioOption(activeScenario, activeTheme, tick);
-    chartA.setOption(built.primary, { notMerge: true });
+    const paletteColors = ECHARTS_PALETTES[activePalette];
+    chartA.setOption({ ...built.primary, color: paletteColors }, { notMerge: true });
     chartA.resize();
     if (isSynced && chartB && built.secondary) {
-      chartB.setOption(built.secondary, { notMerge: true });
+      chartB.setOption({ ...built.secondary, color: paletteColors }, { notMerge: true });
       chartB.resize();
     }
     syncUi();
@@ -1136,6 +1211,7 @@ export function mountChartsShowcase(): void {
 
   function stopStream(): void {
     streaming = false;
+    chart3D?.setStreaming(false);
     if (streamTimer !== null) {
       window.clearInterval(streamTimer);
       streamTimer = null;
@@ -1145,10 +1221,22 @@ export function mountChartsShowcase(): void {
   function selectScenario(id: string): void {
     if (!codeMap[id]) return;
     const prevWasSynced = activeScenario === 'synced';
+    const prevWas3D = IS_3D_SCENARIO(activeScenario);
+    const nextIs3D = IS_3D_SCENARIO(id);
     activeScenario = id;
     tick = 0;
-    if (!codeMap[id].supportsStream) stopStream();
-    renderCharts(prevWasSynced !== (id === 'synced'));
+    if (nextIs3D) {
+      streaming = true;
+    } else if (!codeMap[id].supportsStream) {
+      stopStream();
+    }
+    const stageCard = root?.querySelector('.nc-stage-card');
+    if (stageCard) {
+      stageCard.classList.remove('is-switching');
+      void (stageCard as HTMLElement).offsetWidth;
+      stageCard.classList.add('is-switching');
+    }
+    renderCharts(prevWasSynced !== (id === 'synced') || prevWas3D !== nextIs3D);
   }
 
   tabBtns.forEach((btn) => {
@@ -1186,11 +1274,14 @@ export function mountChartsShowcase(): void {
       return;
     }
     streaming = true;
+    chart3D?.setStreaming(true);
     syncUi();
-    streamTimer = window.setInterval(() => {
-      tick += 1;
-      renderCharts(false);
-    }, 1400);
+    if (!IS_3D_SCENARIO(activeScenario)) {
+      streamTimer = window.setInterval(() => {
+        tick += 1;
+        renderCharts(false);
+      }, 1400);
+    }
   });
 
   copyBtn?.addEventListener('click', () => {
@@ -1202,11 +1293,176 @@ export function mountChartsShowcase(): void {
     });
   });
 
+  // Advanced controls: Palette switcher, 3D orbit/camera reset, PNG/SVG export, Fullscreen
+  paletteBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = btn.getAttribute('data-nc-palette') as ChartPaletteId | null;
+      if (!next || next === activePalette) return;
+      activePalette = next;
+      gallery3DControllers.forEach((ctrl) => ctrl.setPalette(activePalette));
+      renderCharts(false);
+    });
+  });
+
+  orbitBtn?.addEventListener('click', () => {
+    autoOrbit3D = !autoOrbit3D;
+    chart3D?.setAutoRotate(autoOrbit3D);
+    syncUi();
+  });
+
+  resetCamBtn?.addEventListener('click', () => {
+    chart3D?.resetCamera();
+    (window as unknown as { __neuralShowToast?: (m: string) => void }).__neuralShowToast?.(
+      '3D camera reset to default orbit',
+    );
+  });
+
+  function triggerDownload(href: string, filename: string): void {
+    const link = document.createElement('a');
+    link.href = href;
+    link.download = filename;
+    link.click();
+  }
+
+  exportPngBtn?.addEventListener('click', () => {
+    if (chart3D) {
+      triggerDownload(chart3D.getCanvas().toDataURL('image/png'), `neural-${activeScenario}.png`);
+      (window as unknown as { __neuralShowToast?: (m: string) => void }).__neuralShowToast?.(
+        `Exported neural-${activeScenario}.png`,
+      );
+      return;
+    }
+    if (chartA) {
+      const dataUrl = chartA.getDataURL({
+        type: 'png',
+        pixelRatio: 2,
+        backgroundColor: activeTheme === 'light' ? '#ffffff' : '#0a0b16',
+      });
+      triggerDownload(dataUrl, `neural-${activeScenario}.png`);
+      (window as unknown as { __neuralShowToast?: (m: string) => void }).__neuralShowToast?.(
+        `Exported neural-${activeScenario}.png (2x)`,
+      );
+    }
+  });
+
+  exportSvgBtn?.addEventListener('click', () => {
+    const svgEl = primaryEl?.querySelector('svg');
+    if (!svgEl) return;
+    const blob = new Blob([svgEl.outerHTML], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    triggerDownload(url, `neural-${activeScenario}.svg`);
+    URL.revokeObjectURL(url);
+    (window as unknown as { __neuralShowToast?: (m: string) => void }).__neuralShowToast?.(
+      `Exported neural-${activeScenario}.svg`,
+    );
+  });
+
+  function setFullscreen(open: boolean): void {
+    if (!stageCardEl) return;
+    stageCardEl.classList.toggle('is-fullscreen', open);
+    if (fullscreenBtn) fullscreenBtn.textContent = open ? 'Exit' : 'Expand';
+    renderCharts(false);
+    window.setTimeout(() => {
+      chartA?.resize();
+      chartB?.resize();
+      chart3D?.resize();
+    }, 60);
+  }
+
+  fullscreenBtn?.addEventListener('click', () => {
+    setFullscreen(!stageCardEl?.classList.contains('is-fullscreen'));
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && stageCardEl?.classList.contains('is-fullscreen')) {
+      setFullscreen(false);
+    }
+  });
+
+  // Mount the 3-card live 3D showcase gallery
+  document.querySelectorAll<HTMLElement>('[data-nc-3d-stage]').forEach((stageEl) => {
+    const type = stageEl.getAttribute('data-nc-3d-stage');
+    if (type && IS_3D_SCENARIO(type)) {
+      gallery3DControllers.push(mountChart3D(stageEl, type, activeTheme, { compact: true, autoRotate: true }));
+    }
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-nc-open-3d]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-nc-open-3d');
+      if (id) {
+        selectScenario(id);
+        root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  });
+
+  // Production Workload Blueprints: category filter, full preset loader, and Angular snippet copy
+  const wlFilters = document.getElementById('nc-wl-filters');
+  const wlCards = Array.from(document.querySelectorAll<HTMLElement>('#nc-cases-grid .nc-case-card'));
+  wlFilters?.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement)?.closest<HTMLButtonElement>('[data-wl-filter]');
+    if (!btn) return;
+    const filter = btn.getAttribute('data-wl-filter') || 'all';
+    wlFilters.querySelectorAll('.nc-wl-filter').forEach((b) => b.classList.remove('is-active'));
+    btn.classList.add('is-active');
+    wlCards.forEach((card) => {
+      const match = filter === 'all' || card.getAttribute('data-wl-cat') === filter;
+      card.hidden = !match;
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-nc-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const spec = btn.getAttribute('data-nc-preset');
+      if (!spec) return;
+      const [scenarioId, pal, rend, streamFlag] = spec.split('|');
+      if (pal === 'neural' || pal === 'emerald' || pal === 'sunset' || pal === 'mono') {
+        activePalette = pal;
+        gallery3DControllers.forEach((ctrl) => ctrl.setPalette(activePalette));
+      }
+      if (rend === 'svg' || rend === 'canvas') {
+        activeRenderer = rend;
+      }
+      if (scenarioId && codeMap[scenarioId]) {
+        selectScenario(scenarioId);
+        if (streamFlag === 'true' && codeMap[scenarioId].supportsStream && !streaming) {
+          streaming = true;
+          chart3D?.setStreaming(true);
+          if (!IS_3D_SCENARIO(scenarioId)) {
+            streamTimer = window.setInterval(() => {
+              tick += 1;
+              renderCharts(false);
+            }, 1400);
+          }
+          syncUi();
+        }
+        root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        (window as unknown as { __neuralShowToast?: (m: string) => void }).__neuralShowToast?.(
+          `Loaded preset: ${scenarioId.toUpperCase()} · ${activePalette} · ${activeRenderer.toUpperCase()}`,
+        );
+      }
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-wl-copy]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const snippet = btn.getAttribute('data-wl-copy') || '';
+      navigator.clipboard?.writeText(snippet).then(() => {
+        (window as unknown as { __neuralShowToast?: (m: string) => void }).__neuralShowToast?.(
+          'Copied Angular dashboard blueprint!',
+        );
+      });
+    });
+  });
+
   const resizeObserver =
     typeof ResizeObserver !== 'undefined'
       ? new ResizeObserver(() => {
           chartA?.resize();
           chartB?.resize();
+          chart3D?.resize();
+          gallery3DControllers.forEach((ctrl) => ctrl.resize());
         })
       : null;
   resizeObserver?.observe(primaryEl);
@@ -1216,12 +1472,38 @@ export function mountChartsShowcase(): void {
       document.documentElement.getAttribute('data-site-theme') === 'light' ? 'light' : 'dark';
     if (nextTheme !== activeTheme) {
       activeTheme = nextTheme;
+      gallery3DControllers.forEach((ctrl) => ctrl.setTheme(activeTheme));
       renderCharts(false);
     }
   }).observe(document.documentElement, {
     attributes: true,
     attributeFilter: ['data-site-theme'],
   });
+
+  // Staggered scroll-reveal entrances for 3D cards, workload cards, and pillars
+  const revealTargets = Array.from(
+    document.querySelectorAll<HTMLElement>('.nc-3d-card, .nc-case-card, .nc-pillar'),
+  );
+  revealTargets.forEach((el, idx) => {
+    el.classList.add('nc-reveal');
+    el.setAttribute('data-reveal-delay', String(idx % 3));
+  });
+  if (typeof IntersectionObserver !== 'undefined') {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            io.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.12 },
+    );
+    revealTargets.forEach((el) => io.observe(el));
+  } else {
+    revealTargets.forEach((el) => el.classList.add('is-visible'));
+  }
 
   renderCharts(true);
 }

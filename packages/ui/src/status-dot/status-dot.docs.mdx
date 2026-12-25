@@ -72,7 +72,7 @@ import { NStatusDot } from '@neuralangular/angular-ui';
 
 ### Basic
 
-By default, the status is `neutral`. You can configure a text label or an accessibility label.
+By default, the status is `neutral`. `label` says what the dot means to screen readers, and appears as a tooltip.
 
 <Canvas of={StatusDotStories.Basic} layout="centered" sourceState="shown" />
 
@@ -108,7 +108,12 @@ Anchor a pulsing status dot inside custom avatar shells or cards to signal live 
 </div>
 ```
 
-  </section>
+### Behavior and accessibility
+
+- Color is not enough to explain a state. Put a visible text next to the dot when the state matters.
+- Without `label`, screen readers skip the dot.
+
+</section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
 

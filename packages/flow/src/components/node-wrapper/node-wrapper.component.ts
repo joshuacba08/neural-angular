@@ -19,8 +19,13 @@ import {
   output,
   signal,
 } from '@angular/core';
-import type { NFlowNode, NFlowPoint } from '@neuralangular/angular-flow/core';
+import {
+  getAccessibleNodeLabel,
+  type NFlowNode,
+  type NFlowPoint,
+} from '@neuralangular/angular-flow/core';
 
+import { injectNFlowMessages } from '../../i18n/flow-messages.provider.js';
 import { NFlowStore } from '../../store/flow.store.js';
 import {
   N_FLOW_NODE_CONTEXT,
@@ -30,6 +35,8 @@ import {
   type NFlowNodeTemplateContext,
   type NFlowNodeTypes,
 } from '../../tokens.js';
+import { NFlowAutoPan } from '../../utils/auto-pan.js';
+import { injectNFlowFormat } from '../../utils/format.js';
 import { NFlowShapeNodeComponent } from '../shape-node/shape-node.component.js';
 import { NFlowCodeNodeComponent } from '../code-node/code-node.component.js';
 import { NFlowDefaultNodeComponent } from '../default-node/default-node.component.js';
@@ -80,17 +87,20 @@ export const NO_DRAG_SELECTOR =
     '[attr.data-node-id]': 'node().id',
     '[attr.data-node-status]': 'effectiveStatus()',
     '[attr.data-diff-status]': 'diffStatus()',
-    '[attr.aria-label]': 'node().ariaLabel ?? node().id',
-    '[attr.aria-selected]': 'isSelected()',
+    '[id]': 'store.nodeDomId(node().id)',
+    role: 'group',
+    '[attr.aria-roledescription]': 't.node',
+    '[attr.aria-label]': 'accessibleLabel()',
     '(pointerdown)': 'onPointerDown($event)',
     '(pointermove)': 'onPointerMove($event)',
     '(pointerup)': 'onPointerUp($event)',
     '(pointercancel)': 'onPointerCancel($event)',
+    '(dragstart)': 'onNativeDragStart($event)',
   },
   template: `
     @if (node().pinned && lodLevel() === 'full') {
-      <span class="nf-node-pin-badge" title="Pinned — stays fixed during branch rearrange & auto-layout">
-        PINNED
+      <span class="nf-node-pin-badge" [title]="t.pinnedHint">
+        {{ t.pinned }}
       </span>
     }
 
@@ -127,7 +137,13 @@ export const NO_DRAG_SELECTOR =
           [class.nf-node-diff-badge--removed]="dStatus === 'removed'"
           [title]="diffTooltip()"
         >
-          {{ dStatus === 'added' ? '+ Added' : dStatus === 'modified' ? '~ Modified' : '- Removed' }}
+          {{
+            dStatus === 'added'
+              ? '+ ' + t.added
+              : dStatus === 'modified'
+                ? '~ ' + t.modified
+                : '- ' + t.removed
+          }}
         </span>
       }
 
@@ -137,16 +153,17 @@ export const NO_DRAG_SELECTOR =
           class="nf-node-telemetry-pill"
           [attr.data-status]="exec.status"
           data-nf-nodrag="true"
-          (pointerdown)="onInspectNodeTelemetry($event)"
-          title="Inspect node execution telemetry & payload"
+          (pointerdown)="$event.stopPropagation()"
+          (click)="onInspectNodeTelemetry($event)"
+          [title]="t.inspectNode(lodTitle())"
         >
           <span class="nf-node-telemetry-pill__dot"></span>
-          <span class="nf-node-telemetry-pill__status">{{ exec.status }}</span>
+          <span class="nf-node-telemetry-pill__status">{{ t.status[exec.status] }}</span>
           @if (exec.latencyMs !== undefined) {
-            <span class="nf-node-telemetry-pill__metric">{{ exec.latencyMs }}ms</span>
+            <span class="nf-node-telemetry-pill__metric">{{ format.duration(exec.latencyMs) }}</span>
           }
           @if (exec.tokens !== undefined) {
-            <span class="nf-node-telemetry-pill__metric">{{ exec.tokens }}t</span>
+            <span class="nf-node-telemetry-pill__metric">{{ format.number(exec.tokens) }}t</span>
           }
         </button>
       }
@@ -155,6 +172,7 @@ export const NO_DRAG_SELECTOR =
         <ng-container
           [ngTemplateOutlet]="tpl"
           [ngTemplateOutletContext]="templateContext()"
+          [ngTemplateOutletInjector]="nodeInjector"
         />
       } @else {
         <ng-container
@@ -168,6 +186,8 @@ export const NO_DRAG_SELECTOR =
 export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
   readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly store = inject(NFlowStore);
+  protected readonly t = injectNFlowMessages();
+  protected readonly format = injectNFlowFormat();
   private readonly parentInjector = inject(Injector);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
@@ -203,6 +223,18 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
     () => this.executionTelemetry()?.status ?? this.node().status ?? null,
   );
 
+  protected readonly accessibleLabel = computed(() => {
+    const parts = [getAccessibleNodeLabel(this.node())];
+    const status = this.effectiveStatus();
+    if (status) {
+      parts.push(this.t.status[status]);
+    }
+    if (this.node().pinned) {
+      parts.push(this.t.pinned);
+    }
+    return parts.join(', ');
+  });
+
   protected readonly diffInfo = computed(
     () => this.store.graphDiff()?.nodes[this.node().id] ?? null,
   );
@@ -217,7 +249,7 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
     if (!info || info.changedFields.length === 0) {
       return '';
     }
-    return `Changed: ${info.changedFields.join(', ')}`;
+    return this.t.changedFields(info.changedFields.join(', '));
   });
 
   protected readonly lodLevel = this.store.lodLevel;
@@ -306,8 +338,19 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
   private dragStartScreen: NFlowPoint | null = null;
   private dragStartPositions = new Map<string, NFlowPoint>();
   private hasMoved = false;
+  private lastMove: PointerEvent | null = null;
+  /** Whether a click without a drag must leave only this node selected. */
+  private narrowsSelection = false;
+  private readonly autoPan = new NFlowAutoPan(this.store, (dx, dy) => {
+    if (this.dragStartScreen && this.lastMove) {
+      this.dragStartScreen.x += dx;
+      this.dragStartScreen.y += dy;
+      this.drag(this.lastMove);
+    }
+  });
 
   constructor() {
+    this.destroyRef.onDestroy(() => this.autoPan.stop());
     const nodeContext: NFlowNodeContext = {
       get id() {
         return wrapper.node().id;
@@ -332,7 +375,15 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
     });
   }
 
-  protected onInspectNodeTelemetry(event: PointerEvent): void {
+  /** The browser drags images on its own, which would stop the node's drag. */
+  protected onNativeDragStart(event: DragEvent): void {
+    const target = event.target as HTMLElement;
+    if (target.tagName === 'IMG' && !target.closest('[draggable="true"]')) {
+      event.preventDefault();
+    }
+  }
+
+  protected onInspectNodeTelemetry(event: Event): void {
     event.stopPropagation();
     this.store.inspectNode(this.node().id);
   }
@@ -355,6 +406,10 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
     if (!currentNode.selected || isAdditive) {
       this.store.selectNode(currentNode.id, isAdditive);
     }
+    this.narrowsSelection =
+      !!currentNode.selected &&
+      !isAdditive &&
+      this.store.selectedNodes().length + this.store.selectedEdges().length > 1;
 
     if (!this.isDraggable()) {
       this.nodeClick.emit({ node: currentNode, event });
@@ -385,10 +440,7 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
       return;
     }
 
-    const dxScreen = event.clientX - this.dragStartScreen.x;
-    const dyScreen = event.clientY - this.dragStartScreen.y;
-
-    if (!this.hasMoved && Math.hypot(dxScreen, dyScreen) < 3) {
+    if (!this.hasMoved && this.distanceFromStart(event) < 3) {
       return;
     }
 
@@ -399,11 +451,28 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
       this.nodeDragStart.emit({ node: this.node(), event });
     }
 
+    this.drag(event);
+    this.autoPan.move({ x: event.clientX, y: event.clientY });
+  }
+
+  private distanceFromStart(event: PointerEvent): number {
+    const start = this.dragStartScreen;
+    return start
+      ? Math.hypot(event.clientX - start.x, event.clientY - start.y)
+      : 0;
+  }
+
+  private drag(event: PointerEvent): void {
+    const start = this.dragStartScreen;
+    if (!start) {
+      return;
+    }
+    this.lastMove = event;
     const zoom = this.store.viewport().zoom || 1;
     this.store.moveNodesByStartPositions(
       this.dragStartPositions,
-      dxScreen / zoom,
-      dyScreen / zoom,
+      (event.clientX - start.x) / zoom,
+      (event.clientY - start.y) / zoom,
       this.node().id,
     );
     this.nodeDrag.emit({ node: this.node(), event });
@@ -414,11 +483,16 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
       return;
     }
     const moved = this.hasMoved;
+    // Two fingers that zoom move, but they do not drag the node.
+    const isClick = this.distanceFromStart(event) < 3;
     this.finishDrag(event.pointerId);
 
     if (moved) {
       this.nodeDragStop.emit({ node: this.node(), event });
-    } else {
+    } else if (isClick) {
+      if (this.narrowsSelection) {
+        this.store.selectNode(this.node().id);
+      }
       this.nodeClick.emit({ node: this.node(), event });
     }
   }
@@ -431,6 +505,8 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
   }
 
   private finishDrag(pointerId: number): void {
+    this.autoPan.stop();
+    this.lastMove = null;
     this.activePointerId = null;
     this.dragStartScreen = null;
     this.hasMoved = false;

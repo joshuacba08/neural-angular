@@ -177,9 +177,41 @@ pnpm nx run @neural/angular-ssr:test
 pnpm nx run angular-ssr:e2e
 ```
 
-## npm releases
+### Checks
 
-The packages have independent versions. Record release notes in the [changelog](CHANGELOG.md) and make each release tag match its package version.
+`pnpm install` sets up the Git hooks with Husky. They only check the projects that your changes affect, and Nx reuses earlier results.
+
+| When | What runs |
+| --- | --- |
+| `git commit` | Lint |
+| `git push` | Lint, typecheck and tests. Release tags are skipped. |
+| CI, on `develop`, `main` and pull requests | The same as `git push`, on a clean machine |
+| `full-checks.yml`, daily if `develop` changed | Accessibility of every story, npm consumers, mobile starter and the SSR example |
+
+Use `pnpm verify` to run the push checks by hand, and `--no-verify` to skip a hook once. Start the slow checks at any time with `gh workflow run full-checks.yml --ref develop`.
+
+## Branches and releases
+
+`develop` holds the work in progress, and pull requests go there. `main` holds what is released: each push to it also publishes the documentation site and Storybook, and the mobile starter downloads from it.
+
+To release a package:
+
+1. On `develop`, change the version in its `package.json` and record the release notes in the [changelog](CHANGELOG.md). Push, and run `gh workflow run full-checks.yml --ref develop`.
+2. When both CI and the full checks pass, move `main` to the same commit with `git push origin develop:main`.
+3. When CI passes on `main`, tag that commit and push the tag:
+
+   ```sh
+   git tag -a v0.4.0 -m "v0.4.0" origin/main
+   git push origin v0.4.0
+   ```
+
+The publish workflow stops if the tag does not match the package version, the commit is not on `main`, or CI did not pass there. If CI was still running, run the workflow again when it passes. If a publish fails because of the code, fix it and release a new version. Do not move the tag or publish that version by hand.
+
+For an urgent fix while `develop` has unreleased work, branch from `main`, merge the fix there, and then merge `main` into `develop`.
+
+### npm packages
+
+The packages have independent versions and tags. Push at most three tags at once, because GitHub starts no workflow for a larger push.
 
 | Package | Tag | GitHub Actions workflow |
 | --- | --- | --- |
@@ -187,12 +219,16 @@ The packages have independent versions. Record release notes in the [changelog](
 | `@neuralangular/angular-ssr` | `ssr-v<version>` | `publish-ssr.yml` |
 | `@neuralangular/angular-adapters` | `adapters-v<version>` | `publish-adapters.yml` |
 | `@neuralangular/angular-mobile` | `mobile-v<version>` | `publish-mobile.yml` |
+| `@neuralangular/angular-flow` | `flow-v<version>` | `publish-flow.yml` |
+| `@neuralangular/angular-charts` | `charts-v<version>` | `publish-charts.yml` |
+| `@neuralangular/angular-editor` | `editor-v<version>` | `publish-editor.yml` |
+| `@neuralangular/mcp` | `mcp-v<version>` | `publish-mcp.yml` |
 
-Pushing a release tag triggers the corresponding npm publish workflow. When an Adapters release requires a new SSR version, publish SSR and confirm that version is available on npm before pushing the Adapters tag. In the same way, publish UI before a Mobile release that needs a new UI version. UI can be published independently.
+When an Adapters release requires a new SSR version, publish SSR and confirm that version is available on npm before pushing the Adapters tag. In the same way, publish UI before a Mobile release that needs a new UI version. UI can be published independently.
 
 Each workflow uses [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) with GitHub OIDC. A package maintainer registers `joshuacba08/neural-angular` and the corresponding workflow filename in that package's npm settings, with permission to run `npm publish`. Register each workflow when its first release is ready. npm expires a new connection if it does not complete a publish within two days.
 
-Run the workflow manually to check the build and package contents before pushing a release tag. A manual run does not publish unless you set `dry_run` to `false`. The first tagged publish validates the npm connection. If the publish step fails with `E404`, the connection is missing or has expired.
+Run the workflow manually to check the build and package contents before pushing a release tag. A manual run does not publish unless you start it from the release tag with `dry_run` set to `false`. The first tagged publish validates the npm connection. If the publish step fails with `E404`, the connection is missing or has expired.
 
 npm only accepts a Trusted Publishing connection for a package that already exists, so the first version of a new package is published by hand:
 
@@ -200,7 +236,7 @@ npm only accepts a Trusted Publishing connection for a package that already exis
 2. Run `npm login`, and then `npm publish <tarball> --access public`.
 3. Do not push the release tag of that version, because the workflow would try to publish it again. Register the workflow on npm when the next version is ready.
 
-When you change the version of UI or Mobile, set the same version in `templates/mobile-starter/package.json`. The `test-starter` check fails if they differ. The starter downloads from `main`, so merge the new version there after it is on npm.
+When you change the version of UI or Mobile, set the same version in `templates/mobile-starter/package.json`. The `test-starter` check fails if they differ. The starter downloads from `main`, so it cannot install the new version until npm has it. Push the tag as soon as CI passes.
 
 ## Documentation
 

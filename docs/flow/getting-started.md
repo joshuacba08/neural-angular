@@ -141,20 +141,41 @@ Pasa `[isValidConnection]="validateConnection"` a `<n-flow>`: al acercar un cabl
 
 ## 5. Atajos de teclado integrados
 
-- `Scroll` / `Pinch`: Zoom centrado en el puntero.
+- `Scroll` / `Pinch` (trackpad o dos dedos): Zoom centrado en el puntero. Con `[panOnScroll]="true"` la rueda mueve el canvas y `Ctrl/Cmd + Scroll` hace zoom.
+- `Tab` / `Shift + Tab`: Recorrer los nodos. En los extremos, el foco sale del canvas.
+- `Alt + Flechas`: Ir al nodo más cercano en esa dirección. `Flechas`: mover los nodos seleccionados.
+- `Enter`: Entrar en los controles del nodo. `Escape` vuelve al canvas.
+- `C`: Conectar el nodo seleccionado. Las flechas eligen el destino, `Enter` conecta y `Escape` cancela.
+- `E` / `Shift + E`: Recorrer las conexiones.
 - `Drag` en fondo: Pan del canvas.
 - `Shift + Drag` en fondo: Selección múltiple por caja (Marquee).
 - `Shift + Click` / `Ctrl + Click`: Añadir o quitar de la selección.
 - `Delete` / `Backspace`: Eliminar nodos y edges seleccionados.
 - `Ctrl/Cmd + Z` / `Ctrl/Cmd + Y`: Deshacer / Rehacer historial transaccional.
-- `Ctrl/Cmd + C` / `V` / `D`: Copiar, pegar y duplicar subgrafos.
+- `Ctrl/Cmd + C` / `X` / `V` / `D`: Copiar, cortar, pegar y duplicar subgrafos.
 - `Ctrl/Cmd + A`: Seleccionar todo.
 - `+` / `-` / `0`: Zoom In / Zoom Out / Fit View.
 - `Escape`: Cancelar conexión activa o limpiar selección.
 
 ---
 
-## 6. High-Scale (5,000+ nodos) y Execution Replay (`v0.3.0` – `v0.4.0`)
+## 6. Idioma de los textos
+
+Los textos y los avisos para lectores de pantalla están en inglés por defecto. El paquete incluye los textos en español:
+
+```ts
+import { N_FLOW_MESSAGES_ES, provideNFlowMessages } from '@neuralangular/angular-flow';
+
+export const appConfig: ApplicationConfig = {
+  providers: [provideNFlowMessages(N_FLOW_MESSAGES_ES)],
+};
+```
+
+Para cambiar solo algunos textos, pasa un objeto con ellos. Los tiempos, tamaños y costos siguen el `LOCALE_ID` de Angular.
+
+---
+
+## 7. High-Scale (5,000+ nodos) y Execution Replay (`v0.3.0` – `v0.4.0`)
 
 ```html
 <n-flow

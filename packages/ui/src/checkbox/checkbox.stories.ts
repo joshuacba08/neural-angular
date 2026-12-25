@@ -29,6 +29,7 @@ const meta: Meta<NCheckbox> = {
   args: {
     label: 'Enable incremental hydration',
     checked: true,
+    indeterminate: false,
     disabled: false,
   },
 };
@@ -44,6 +45,7 @@ export const Playground: Story = {
       <n-checkbox
         [label]="label"
         [checked]="checked"
+        [indeterminate]="indeterminate"
         [disabled]="disabled"
       />
     `,
@@ -67,8 +69,37 @@ export const States: Story = {
       <div style="display: grid; gap: 12px;">
         <n-checkbox label="Unchecked" />
         <n-checkbox label="Checked" [checked]="true" />
+        <n-checkbox label="Mixed" [indeterminate]="true" />
         <n-checkbox label="Disabled unchecked" [disabled]="true" />
         <n-checkbox label="Disabled checked" [checked]="true" [disabled]="true" />
+      </div>
+    `,
+  }),
+};
+
+export const SelectAll: Story = {
+  render: () => ({
+    props: {
+      items: [
+        { label: 'Orders', checked: true },
+        { label: 'Customers', checked: false },
+        { label: 'Products', checked: true },
+      ],
+    },
+    template: `
+      @let count = (items[0].checked ? 1 : 0) + (items[1].checked ? 1 : 0) + (items[2].checked ? 1 : 0);
+      <div style="display: grid; gap: 12px;">
+        <n-checkbox
+          label="Export everything"
+          [checked]="count === 3"
+          [indeterminate]="count > 0 && count < 3"
+          (checkedChange)="items[0].checked = $event; items[1].checked = $event; items[2].checked = $event"
+        />
+        <div style="display: grid; gap: 12px; padding-inline-start: 26px;">
+          @for (item of items; track item.label) {
+            <n-checkbox [label]="item.label" [(checked)]="item.checked" />
+          }
+        </div>
       </div>
     `,
   }),

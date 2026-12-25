@@ -1,0 +1,71 @@
+<n-card>
+  @if (machine.phase() === 'idle') {
+    <header style="margin-bottom: 0">
+      <div>
+        <h1>Danger zone</h1>
+        <p>Permanently remove {{ resourceType() }} <strong>{{ resourceName() }}</strong>.</p>
+      </div>
+      <n-button size="sm" variant="danger" (click)="machine.open()">
+        Delete {{ resourceName() }}
+      </n-button>
+    </header>
+  } @else if (machine.phase() === 'deleted') {
+    <div class="dialog-shell">
+      <n-message
+        severity="success"
+        [showIcon]="false"
+        [text]="'Deleted ' + resourceName() + ' permanently.'"
+      />
+      <footer>
+        <small>Reset the demo to inspect the confirmation flow again.</small>
+        <n-button size="sm" variant="outline" (click)="machine.open()">
+          Reopen modal
+        </n-button>
+      </footer>
+    </div>
+  } @else {
+    <div class="dialog-shell" role="alertdialog" aria-labelledby="confirm-title">
+      <div class="actions" style="justify-content: space-between">
+        <div class="actions" style="gap: 8px">
+          <n-icon name="alert-circle" size="md" style="color: var(--n-color-danger, #ef4444)" />
+          <h2 id="confirm-title">Delete {{ resourceType() }}?</h2>
+        </div>
+        <n-badge variant="primary">Irreversible</n-badge>
+      </div>
+      <p>
+        This action cannot be undone. To confirm, type
+        <code class="token">{{ resourceName() }}</code> below.
+      </p>
+      <ul class="consequences">
+        @for (line of consequences(); track line) {
+          <li>{{ line }}</li>
+        }
+      </ul>
+      <n-input
+        label="Confirmation"
+        [placeholder]="'Type ' + resourceName()"
+        [value]="machine.typed()"
+        (valueChange)="machine.updateInput($event)"
+      />
+      <footer>
+        <n-button
+          size="sm"
+          variant="ghost"
+          [disabled]="machine.phase() === 'submitting'"
+          (click)="machine.cancel()"
+          >Cancel</n-button
+        >
+        <n-button
+          size="sm"
+          variant="danger"
+          [disabled]="!machine.canConfirm()"
+          [loading]="machine.phase() === 'submitting'"
+          (click)="handleDelete()"
+        >
+          <n-icon name="trash-2" size="xs" />
+          Permanently delete
+        </n-button>
+      </footer>
+    </div>
+  }
+</n-card>

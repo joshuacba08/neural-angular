@@ -63,6 +63,26 @@ const meta: Meta<NSidebar> = {
 export default meta;
 type Story = StoryObj<NSidebar>;
 
+export const Collapsed: Story = {
+  render: () => ({
+    template: `
+      <div style="height:300px;border:1px solid var(--n-border-1);border-radius:16px;overflow:hidden">
+        <n-sidebar collapsed>
+          <n-sidebar-section label="Core">
+            <n-sidebar-item icon="home" label="Overview" active />
+            <n-sidebar-item icon="link" label="SSR Routes" badge="14" />
+            <n-sidebar-item icon="shield" label="Security Audit" />
+          </n-sidebar-section>
+          <n-sidebar-section label="Deploy">
+            <n-sidebar-item icon="zap" label="Vercel Edge" />
+            <n-sidebar-item icon="settings" label="Settings" />
+          </n-sidebar-section>
+        </n-sidebar>
+      </div>
+    `,
+  }),
+};
+
 export const Basic: Story = {
   render: () => ({ template: `<n-sidebar-demo />` }),
 };

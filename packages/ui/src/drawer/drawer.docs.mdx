@@ -34,6 +34,12 @@ import { NDrawerComponent, NDrawerService } from '@neuralangular/angular-ui';
 
 <Canvas of={DrawerStories.Basic} layout="centered" sourceState="shown" />
 
+### Focus and Name
+
+A modal drawer moves the focus to its first control, or to the drawer itself when it only has text. The focus returns to the trigger when it closes. Screen readers announce the `header`. Without one, set `ariaLabel`.
+
+`size` sets the width of a drawer at the left or right. The others take the whole width.
+
   </section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">

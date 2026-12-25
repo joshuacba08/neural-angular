@@ -65,8 +65,10 @@ let nextDropzoneId = 0;
       [class.n-dropzone--filled]="state() === 'filled'"
       [class.n-dropzone--disabled]="isDisabled()"
       [class.n-dropzone--error]="state() === 'error'"
+      role="group"
+      [attr.aria-label]="title()"
       [attr.aria-disabled]="isDisabled()"
-      [attr.aria-describedby]="descriptionId"
+      [attr.aria-describedby]="hasDescription() ? descriptionId : null"
       (click)="browse(fileInput)"
       (dragenter)="handleDragEnter($event)"
       (dragover)="handleDragOver($event)"
@@ -81,6 +83,9 @@ let nextDropzoneId = 0;
         [accept]="accept() || null"
         [multiple]="multiple()"
         [attr.aria-label]="browseLabel()"
+        [attr.aria-describedby]="hasDescription() ? descriptionId : null"
+        [attr.tabindex]="isPatternLayout() ? null : -1"
+        [attr.aria-hidden]="isPatternLayout() ? null : 'true'"
         [disabled]="isDisabled()"
         (click)="$event.stopPropagation()"
         (change)="handleInputChange($event, fileInput)"
@@ -91,7 +96,7 @@ let nextDropzoneId = 0;
       </span>
 
       @if (isPatternLayout()) {
-        <div class="n-dropzone__body">
+        <div class="n-dropzone__body" aria-live="polite">
           @if (state() === 'dragging') {
             <p class="n-dropzone__lead n-dropzone__lead--accent">
               {{ dragTitle() }}
@@ -123,7 +128,7 @@ let nextDropzoneId = 0;
           }
         </div>
       } @else {
-        <div class="n-dropzone__body">
+        <div class="n-dropzone__body" aria-live="polite">
           <h3>{{ resolvedTitle() }}</h3>
           <p [id]="descriptionId">{{ resolvedDescription() }}</p>
         </div>
@@ -339,6 +344,8 @@ let nextDropzoneId = 0;
       }
 
       .n-dropzone__body {
+        min-width: 0;
+        overflow-wrap: anywhere;
         display: grid;
         gap: var(--n-space-1);
         max-width: 520px;
@@ -525,6 +532,14 @@ export class NDropzone implements ControlValueAccessor {
 
     return this.t.dropToReplace;
   });
+  protected readonly hasDescription = computed(
+    () =>
+      !this.isPatternLayout() ||
+      this.state() === 'error' ||
+      (!!this.description() &&
+        this.state() !== 'dragging' &&
+        this.state() !== 'filled'),
+  );
   readonly resolvedBrowseLabel = computed(() =>
     this.state() === 'filled' ? this.t.replaceFiles : this.browseLabel(),
   );
@@ -582,7 +597,11 @@ export class NDropzone implements ControlValueAccessor {
 
   handleDragLeave(event: EventLike): void {
     event.preventDefault?.();
-    this.dragging.set(false);
+    // It also fires when the pointer goes over something inside the area.
+    const { currentTarget, relatedTarget } = event as DragEvent;
+    if (!(currentTarget as Node | null)?.contains(relatedTarget as Node | null)) {
+      this.dragging.set(false);
+    }
   }
 
   handleDrop(event: EventLike): void {
@@ -610,7 +629,8 @@ export class NDropzone implements ControlValueAccessor {
 
     const accepted: NDropzoneFile[] = [];
     const rejected: NDropzoneRejectedFile[] = [];
-    const maxFiles = this.maxFiles();
+    // Only the file picker limits by itself how many files there can be.
+    const maxFiles = this.multiple() ? this.maxFiles() : 1;
 
     if (maxFiles !== undefined && incoming.length > maxFiles) {
       rejected.push(

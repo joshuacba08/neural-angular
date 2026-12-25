@@ -110,7 +110,7 @@ export const neuralFlowTrack: PlaygroundTrack = {
       activeFile: 'src/app/app.component.html',
       terminalBoot: [
         '$ pnpm add @neuralangular/angular-flow',
-        'Packages: +1 added · @neuralangular/angular-flow@0.4.0 (zero runtime deps)',
+        'Packages: +1 added · @neuralangular/angular-flow (zero runtime deps)',
         '✔ Signals store initialized · Magnetic snapping radius: 42px',
         'Tip: Drag any node on the right, or drag from an output port ● to an input port ● to connect!',
       ],
@@ -583,7 +583,7 @@ Ship collaborative, accessible, exportable AI workflow editors with **zero exter
 1. **Quick-Add Palette**: Click **+ Quick-Add** (or press \`/\`) to search and spawn new AI nodes onto the canvas.
 2. **Multiplayer Cursors**: Click **Live Peers** to see real-time remote collaborator cursors and node selection badges.
 3. **Native Export**: Click **Mermaid** or **SVG** to generate clean Mermaid flowcharts or standalone SVG diagrams directly from the live canvas state.
-4. **WCAG 2.2 AA Keyboard Navigation**: Use \`Tab\` / \`Shift+Tab\`, \`Alt + Arrows\`, and \`Arrow\` keys to navigate and nudge nodes with ARIA live-region announcements.`,
+4. **WCAG 2.2 AA Keyboard Navigation**: Use \`Tab\` / \`Shift+Tab\`, \`Alt + Arrows\`, and \`Arrow\` keys to navigate and nudge nodes. Press \`C\` to connect the selected node and \`E\` to move through the connections. Screen readers announce each change.`,
         },
         {
           path: 'src/app/collab-export.component.ts',

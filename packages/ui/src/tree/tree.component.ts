@@ -1,4 +1,5 @@
 import {
+  booleanAttribute,
   Component,
   EventEmitter,
   Input,
@@ -7,9 +8,12 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   inject,
+  model,
   signal,
 } from '@angular/core';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
+import { NMatchText } from '../forms/match-text.component.js';
+import { matchesQuery } from '../forms/option-groups.js';
 import { NIcon } from '../icon/icon.component.js';
 
 export interface NTreeNode<T = any> {
@@ -31,12 +35,13 @@ export interface NTreeNode<T = any> {
 @Component({
   selector: 'n-tree-node',
   standalone: true,
-  imports: [NIcon],
+  imports: [NIcon, NMatchText],
   template: `
     <div
       class="nn-tr-row"
       role="treeitem"
-      [class.on]="node.expanded && hasChildren"
+      [class.on]="node === selected"
+      [attr.aria-selected]="node === selected"
       [attr.tabindex]="node === tabStop ? 0 : -1"
       [attr.aria-level]="depth + 1"
       [attr.aria-posinset]="position"
@@ -64,7 +69,7 @@ export interface NTreeNode<T = any> {
       }
 
       <!-- Label -->
-      <span style="font-size:13px">{{ node.label }}</span>
+      <span style="font-size:13px"><n-match-text [text]="node.label" [query]="query" /></span>
     </div>
 
     <!-- Children container with animated open/close -->
@@ -75,17 +80,21 @@ export interface NTreeNode<T = any> {
         [class.open]="node.expanded"
         [attr.inert]="node.expanded ? null : ''"
       >
-        @for (child of node.children; track child; let index = $index) {
-          <n-tree-node
-            [node]="child"
-            [depth]="depth + 1"
-            [position]="index + 1"
-            [setSize]="node.children!.length"
-            [tabStop]="tabStop"
-            (nodeSelected)="nodeSelected.emit($event)"
-            (nodeFocused)="nodeFocused.emit($event)"
-          ></n-tree-node>
-        }
+        <div class="nn-tr-clip">
+          @for (child of node.children; track child; let index = $index) {
+            <n-tree-node
+              [node]="child"
+              [depth]="depth + 1"
+              [position]="index + 1"
+              [setSize]="node.children!.length"
+              [tabStop]="tabStop"
+              [selected]="selected"
+              [query]="query"
+              (nodeSelected)="nodeSelected.emit($event)"
+              (nodeFocused)="nodeFocused.emit($event)"
+            ></n-tree-node>
+          }
+        </div>
       </div>
     }
   `,
@@ -102,6 +111,10 @@ export class NTreeNodeComponent<T = any> {
   @Input() setSize = 1;
   /** Node that receives focus with the Tab key. */
   @Input() tabStop: NTreeNode<T> | null = null;
+  /** Selected node of the tree. */
+  @Input() selected: NTreeNode<T> | null = null;
+  /** Text of the filter, marked in the labels. */
+  @Input() query = '';
   /** Emitted with the node that the user selects. */
   @Output() nodeSelected = new EventEmitter<NTreeNode<T>>();
   /** Emitted with the node that receives focus. */
@@ -194,9 +207,18 @@ export class NTreeNodeComponent<T = any> {
               [position]="index + 1"
               [setSize]="filteredNodes().length"
               [tabStop]="tabStop()"
+              [selected]="selectedRow()"
+              [query]="filterQuery()"
               (nodeSelected)="handleSelect($event)"
               (nodeFocused)="focusedNode = $event"
             ></n-tree-node>
+          }
+        </div>
+      }
+      @if (filter) {
+        <div class="nn-tree-empty" role="status">
+          @if (filterQuery().trim() && !filteredNodes().length) {
+            {{ t.noMatchingNodes }}
           }
         </div>
       }
@@ -241,6 +263,10 @@ export class NTreeNodeComponent<T = any> {
       font-size: 12.5px;
       outline: none;
       box-sizing: border-box;
+    }
+    .nn-tree-search .nn-tree-search-input:focus {
+      border-color: var(--n-field-border-focus);
+      box-shadow: var(--n-focus-ring);
     }
     .nn-tree-actions {
       display: inline-flex;
@@ -306,12 +332,30 @@ export class NTreeNodeComponent<T = any> {
       pointer-events: none;
     }
 
+    /* Grid rows open to the height of any branch. */
     .nn-tr-kids {
-      overflow: hidden;
-      max-height: 0;
-      transition: max-height 280ms cubic-bezier(0,0,.2,1);
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 280ms cubic-bezier(0,0,.2,1);
     }
-    .nn-tr-kids.open { max-height: 600px; }
+    .nn-tr-kids.open { grid-template-rows: 1fr; }
+    .nn-tr-clip {
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .nn-tree-empty:not(:empty) {
+      padding: 12px 8px;
+      color: var(--n-text-3);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .nn-tr-kids,
+      .nn-tr-toggle {
+        transition: none;
+      }
+    }
   `],
 })
 export class NTree<T = any> {
@@ -319,13 +363,15 @@ export class NTree<T = any> {
   /** Array of NTreeNode objects representing the tree structure. */
   @Input() data: NTreeNode<T>[] = [];
   /** Enables live subtree-aware search filter. */
-  @Input() filter = false;
+  @Input({ transform: booleanAttribute }) filter = false;
   /** Text shown in the empty filter field. */
   @Input() filterPlaceholder = this.t.filterNodes;
   /** Shows Expand all / Collapse toolbar buttons. */
-  @Input() showControls = false;
+  @Input({ transform: booleanAttribute }) showControls = false;
   /** Accessible name for screen readers. */
   @Input() ariaLabel = this.t.tree;
+  /** Selected node, one of the objects in `data`. */
+  readonly selection = model<NTreeNode<T> | null>(null);
   /** Emitted with the node that the user selects. */
   @Output() nodeSelect = new EventEmitter<NTreeNode<T>>();
 
@@ -341,7 +387,27 @@ export class NTree<T = any> {
   private readonly originals = new WeakMap<NTreeNode<T>, NTreeNode<T>>();
 
   protected handleSelect(node: NTreeNode<T>): void {
-    this.nodeSelect.emit(this.originals.get(node) ?? node);
+    const original = this.originals.get(node) ?? node;
+    this.selection.set(original);
+    this.nodeSelect.emit(original);
+  }
+
+  /** The selected node as it is on screen: itself, or its copy in a filter. */
+  protected selectedRow(): NTreeNode<T> | null {
+    const selection = this.selection();
+    const find = (nodes: NTreeNode<T>[]): NTreeNode<T> | null => {
+      for (const node of nodes) {
+        const match =
+          (this.originals.get(node) ?? node) === selection
+            ? node
+            : find(node.children ?? []);
+        if (match) {
+          return match;
+        }
+      }
+      return null;
+    };
+    return selection && find(this.filteredNodes());
   }
 
   setAllExpanded(expanded: boolean): void {
@@ -358,16 +424,24 @@ export class NTree<T = any> {
     this.cdr.markForCheck();
   }
 
-  /** Keeps one visible row in the tab order: the last focused one, or the first. */
+  /**
+   * Keeps one visible row in the tab order: the last focused one, the selected
+   * one or the first.
+   */
   protected tabStop(): NTreeNode<T> | null {
     const nodes = this.filteredNodes();
-    const isVisible = (list: NTreeNode<T>[]): boolean =>
+    const isVisible = (row: NTreeNode<T> | null, list = nodes): boolean =>
+      !!row &&
       list.some(
         (node) =>
-          node === this.focusedNode ||
-          (!!node.expanded && isVisible(node.children ?? [])),
+          node === row ||
+          (!!node.expanded && isVisible(row, node.children ?? [])),
       );
-    return isVisible(nodes) ? this.focusedNode : (nodes[0] ?? null);
+    return (
+      [this.focusedNode, this.selectedRow()].find((row) => isVisible(row)) ??
+      nodes[0] ??
+      null
+    );
   }
 
   protected handleKeydown(event: KeyboardEvent): void {
@@ -415,7 +489,7 @@ export class NTree<T = any> {
   }
 
   protected filteredNodes(): NTreeNode<T>[] {
-    const q = this.filterQuery().trim().toLowerCase();
+    const q = this.filterQuery().trim();
     if (!q) return this.data;
     if (this.filterCache?.data === this.data && this.filterCache.query === q) {
       return this.filterCache.nodes;
@@ -425,7 +499,7 @@ export class NTree<T = any> {
       const out: NTreeNode<T>[] = [];
       for (const n of nodes) {
         const kids = n.children ? filterTree(n.children) : [];
-        if (n.label.toLowerCase().includes(q) || kids.length > 0) {
+        if (matchesQuery(n.label, q) || kids.length > 0) {
           const copy = {
             ...n,
             expanded: kids.length > 0 ? true : n.expanded,

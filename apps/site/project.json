@@ -13,7 +13,7 @@
       "options": {
         "outputPath": { "base": "apps/site/public/_block-preview", "browser": "" },
         "browser": "apps/site/blocks-preview/main.ts",
-        "assets": [{ "glob": "*.jpg", "input": "tools/brand/showcase", "output": "images" }],
+        "assets": [{ "glob": "*.{jpg,png,webp}", "input": "tools/brand/showcase", "output": "images" }],
         "index": "apps/site/blocks-preview/index.html",
         "tsConfig": "apps/site/blocks-preview/tsconfig.json",
         "styles": ["packages/ui/src/styles/index.css", "apps/site/blocks-preview/global.css"],

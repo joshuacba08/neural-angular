@@ -1,16 +1,20 @@
-import { isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  PLATFORM_ID,
+  DestroyRef,
+  ElementRef,
   computed,
+  effect,
   inject,
   input,
   signal,
 } from '@angular/core';
 import type { NFlowPanelPosition } from '@neuralangular/angular-flow/core';
 
+import { injectNFlowMessages } from '../../i18n/flow-messages.provider.js';
 import { NFlowStore } from '../../store/flow.store.js';
+import { focusCanvas } from '../../utils/focus.js';
+import { injectNFlowFormat } from '../../utils/format.js';
 
 function prettyJson(value: unknown): string {
   if (value === undefined) {
@@ -19,8 +23,29 @@ function prettyJson(value: unknown): string {
   if (typeof value === 'string') {
     return value;
   }
+  // Objects from the root to the current one, to find those that repeat.
+  const parents: unknown[] = [];
   try {
-    return JSON.stringify(value, null, 2);
+    const json = JSON.stringify(
+      value,
+      function (this: unknown, _key, item: unknown) {
+        if (typeof item === 'bigint') {
+          return String(item);
+        }
+        if (typeof item === 'object' && item !== null) {
+          while (parents.length > 0 && parents[parents.length - 1] !== this) {
+            parents.pop();
+          }
+          if (parents.includes(item)) {
+            return '[Circular]';
+          }
+          parents.push(item);
+        }
+        return item;
+      },
+      2,
+    );
+    return json ?? String(value);
   } catch {
     return String(value);
   }
@@ -40,9 +65,9 @@ function prettyJson(value: unknown): string {
     @if (details(); as info) {
       <aside
         class="nf-inspector"
-        role="dialog"
-        aria-label="Payload Inspector"
+        [attr.aria-label]="t.inspector"
         (pointerdown)="$event.stopPropagation()"
+        (keydown.escape)="onEscape($event)"
       >
         <header class="nf-inspector__header">
           <div class="nf-inspector__title-group">
@@ -55,14 +80,14 @@ function prettyJson(value: unknown): string {
                 class="nf-inspector__status"
                 [attr.data-status]="info.status"
               >
-                {{ info.status }}
+                {{ t.status[info.status] }}
               </span>
             }
             <button
               type="button"
               class="nf-inspector__close"
               (click)="close()"
-              aria-label="Close payload inspector"
+              [attr.aria-label]="t.closeInspector"
             >
               &times;
             </button>
@@ -72,84 +97,132 @@ function prettyJson(value: unknown): string {
         <div class="nf-inspector__metrics">
           @if (info.latencyMs !== undefined) {
             <div class="nf-inspector__metric">
-              <span>Latency</span>
-              <strong>{{ info.latencyMs }} ms</strong>
+              <span>{{ t.latency }}</span>
+              <strong>{{ format.duration(info.latencyMs) }}</strong>
             </div>
           }
           @if (info.tokens !== undefined) {
             <div class="nf-inspector__metric">
-              <span>Tokens</span>
-              <strong>{{ info.tokens }}</strong>
+              <span>{{ t.tokens }}</span>
+              <strong>{{ format.number(info.tokens) }}</strong>
             </div>
           }
           @if (info.bytes !== undefined) {
             <div class="nf-inspector__metric">
-              <span>Payload</span>
-              <strong>{{ info.bytes }} B</strong>
+              <span>{{ t.payload }}</span>
+              <strong>{{ format.bytes(info.bytes) }}</strong>
             </div>
           }
           @if (info.costUsd !== undefined) {
             <div class="nf-inspector__metric">
-              <span>Cost</span>
-              <strong>\${{ info.costUsd.toFixed(4) }}</strong>
+              <span>{{ t.cost }}</span>
+              <strong>{{ format.cost(info.costUsd) }}</strong>
             </div>
           }
         </div>
 
         @if (info.error) {
           <div class="nf-inspector__error">
-            <strong>Error:</strong> {{ info.error }}
+            <strong>{{ t.error }}</strong> {{ info.error }}
           </div>
         }
 
         @if (info.inputJson) {
           <section class="nf-inspector__section">
             <div class="nf-inspector__section-head">
-              <span>Input Payload</span>
+              <span>{{ t.inputPayload }}</span>
               <button
                 type="button"
                 class="nf-inspector__copy"
                 (click)="copyText(info.inputJson, 'input')"
               >
-                {{ copiedSection() === 'input' ? 'Copied' : 'Copy' }}
+                {{ copyLabel('input') }}
               </button>
             </div>
-            <pre class="nf-inspector__code">{{ info.inputJson }}</pre>
+            <pre
+              class="nf-inspector__code"
+              tabindex="0"
+              role="region"
+              [attr.aria-label]="t.inputPayload"
+              >{{ info.inputJson }}</pre
+            >
           </section>
         }
 
         @if (info.outputJson) {
           <section class="nf-inspector__section">
             <div class="nf-inspector__section-head">
-              <span>{{ info.kind === 'edge' ? 'Transferred Payload' : 'Output Payload' }}</span>
+              <span>{{ info.kind === 'edge' ? t.transferredPayload : t.outputPayload }}</span>
               <button
                 type="button"
                 class="nf-inspector__copy"
                 (click)="copyText(info.outputJson, 'output')"
               >
-                {{ copiedSection() === 'output' ? 'Copied' : 'Copy' }}
+                {{ copyLabel('output') }}
               </button>
             </div>
-            <pre class="nf-inspector__code">{{ info.outputJson }}</pre>
+            <pre
+              class="nf-inspector__code"
+              tabindex="0"
+              role="region"
+              [attr.aria-label]="
+                info.kind === 'edge' ? t.transferredPayload : t.outputPayload
+              "
+              >{{ info.outputJson }}</pre
+            >
           </section>
         }
 
         @if (!info.inputJson && !info.outputJson && !info.error) {
           <p class="nf-inspector__empty">
-            No payload recorded yet for this {{ info.kind }} at the current step.
+            {{ info.kind === 'edge' ? t.noEdgePayload : t.noNodePayload }}
           </p>
         }
+        <span class="nf-sr-only" role="status">{{ copyStatus() }}</span>
       </aside>
     }
   `,
 })
 export class NFlowPayloadInspectorComponent {
   protected readonly store = inject(NFlowStore);
-  private readonly platformId = inject(PLATFORM_ID);
+  protected readonly t = injectNFlowMessages();
+  protected readonly format = injectNFlowFormat();
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private opener: HTMLElement | null = null;
+  private copyTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** Anchor point for this panel within the viewport. */
   readonly position = input<NFlowPanelPosition>('top-right');
-  protected readonly copiedSection = signal<'input' | 'output' | null>(null);
+  private readonly copyResult = signal<{
+    section: 'input' | 'output';
+    copied: boolean;
+  } | null>(null);
+  protected readonly copyStatus = computed(() => {
+    const result = this.copyResult();
+    return !result ? '' : result.copied ? this.t.copied : this.t.copyFailed;
+  });
+
+  constructor() {
+    effect(() => {
+      const target = this.store.inspectedTarget();
+      clearTimeout(this.copyTimer);
+      this.copyResult.set(null);
+      if (target) {
+        const host = this.host.nativeElement;
+        const active = host.ownerDocument.activeElement as HTMLElement | null;
+        if (active && !host.contains(active)) {
+          this.opener = active;
+        }
+      }
+    });
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.copyTimer));
+  }
+
+  protected copyLabel(section: 'input' | 'output'): string {
+    return this.copyResult()?.section === section
+      ? this.copyStatus()
+      : this.t.copy;
+  }
 
   protected readonly details = computed(() => {
     const target = this.store.inspectedTarget();
@@ -162,14 +235,11 @@ export class NFlowPayloadInspectorComponent {
     if (target.kind === 'node') {
       const node = this.store.nodes().find((n) => n.id === target.id);
       const telemetry = execState.nodeTelemetry[target.id];
-      const title =
-        (typeof node?.data?.['title'] === 'string' && node.data['title']) ||
-        (typeof node?.data?.['label'] === 'string' && node.data['label']) ||
-        target.id;
+      const title = this.store.nodeLabel(target.id);
 
       return {
         kind: 'node' as const,
-        kindLabel: 'NODE TELEMETRY',
+        kindLabel: this.t.nodeTelemetry,
         title,
         status: telemetry?.status ?? node?.status ?? null,
         latencyMs: telemetry?.latencyMs,
@@ -185,12 +255,12 @@ export class NFlowPayloadInspectorComponent {
     const edge = this.store.edges().find((e) => e.id === target.id);
     const telemetry = execState.edgeTelemetry[target.id];
     const title = edge
-      ? `${edge.source} → ${edge.target}`
+      ? `${this.store.nodeLabel(edge.source)} → ${this.store.nodeLabel(edge.target)}`
       : target.id;
 
     return {
       kind: 'edge' as const,
-      kindLabel: 'EDGE PAYLOAD',
+      kindLabel: this.t.edgePayload,
       title,
       status: telemetry?.status ?? null,
       latencyMs: telemetry?.latencyMs,
@@ -204,21 +274,38 @@ export class NFlowPayloadInspectorComponent {
   });
 
   protected close(): void {
+    const host = this.host.nativeElement;
+    if (host.contains(host.ownerDocument.activeElement)) {
+      // The button with the focus goes away, so it goes back to where it was.
+      if (this.opener?.isConnected) {
+        this.opener.focus({ preventScroll: true });
+      } else {
+        focusCanvas(host);
+      }
+    }
+    this.opener = null;
     this.store.clearInspection();
   }
 
-  protected copyText(text: string, section: 'input' | 'output'): void {
-    if (!isPlatformBrowser(this.platformId)) {
-      return;
+  protected onEscape(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.close();
+  }
+
+  protected async copyText(
+    text: string,
+    section: 'input' | 'output',
+  ): Promise<void> {
+    let copied = true;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // No permission, or a page without HTTPS.
+      copied = false;
     }
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      void navigator.clipboard.writeText(text);
-      this.copiedSection.set(section);
-      setTimeout(() => {
-        if (this.copiedSection() === section) {
-          this.copiedSection.set(null);
-        }
-      }, 1400);
-    }
+    clearTimeout(this.copyTimer);
+    this.copyResult.set({ section, copied });
+    this.copyTimer = setTimeout(() => this.copyResult.set(null), 1800);
   }
 }

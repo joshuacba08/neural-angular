@@ -11,76 +11,160 @@ const isOverview = !activeSlug;
 
 <aside class="m3c-sidebar" id="ngd-sidebar" aria-label="Components navigation">
   <div class="m3c-sidebar-inner">
-    <a
-      class={`m3c-nav-pill ${isOverview ? 'is-active' : ''}`}
-      href="/components"
-      aria-current={isOverview ? 'page' : undefined}
-    >
-      <span>Components overview</span>
-      <span class="ngd-badge tone-updated">{componentsCatalog.length}</span>
-    </a>
+    <div class="m3c-sidebar-head">
+      <a
+        class={`m3c-nav-pill m3c-overview-pill ${isOverview ? 'is-active' : ''}`}
+        href="/components"
+        aria-current={isOverview ? 'page' : undefined}
+      >
+        <span class="m3c-nav-label">Components overview</span>
+        <span class="ngd-badge tone-updated">{componentsCatalog.length}</span>
+      </a>
 
-    <div class="m3c-sidebar-filter-wrap">
-      <input
-        type="search"
-        id="m3c-sidebar-filter"
-        class="m3c-sidebar-filter"
-        placeholder={`Filter ${componentsCatalog.length} components...`}
-        aria-label="Filter components sidebar"
-        autocomplete="off"
-      />
+      <label class="m3c-sidebar-filter-wrap">
+        <svg
+          class="m3c-filter-icon"
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input
+          type="search"
+          id="m3c-sidebar-filter"
+          class="m3c-sidebar-filter"
+          placeholder={`Filter ${componentsCatalog.length} components...`}
+          aria-label="Filter components sidebar"
+          autocomplete="off"
+        />
+      </label>
     </div>
 
-    <div id="m3c-sidebar-groups">
+    <nav class="m3c-sidebar-scroll" id="m3c-sidebar-groups" aria-label="Component list">
       {componentCategories.map((category) => {
         const items = componentsCatalog.filter((c) => c.category === category);
         return (
           <div class="m3c-nav-group" data-comp-group={category}>
-            <div class="ngd-group-title" style="margin: 12px 0 4px 10px;">
-              {category} ({items.length})
+            <div class="m3c-group-title">
+              <span>{category}</span>
+              <span class="m3c-group-count">{items.length}</span>
             </div>
-            {items.map((comp) => {
-              const active = activeSlug === comp.slug;
-              return (
-                <a
-                  class={`m3c-nav-pill ${active ? 'is-active' : ''}`}
-                  href={`/components/${comp.slug}`}
-                  aria-current={active ? 'page' : undefined}
-                  data-comp-filter={`${comp.name} ${comp.symbol} ${comp.slug} ${category}`.toLowerCase()}
-                >
-                  <span>{comp.name}</span>
-                  {comp.badge && (
-                    <span class={`ngd-badge ${comp.badge === 'New' ? 'tone-new' : 'tone-updated'}`}>
-                      {comp.badge}
-                    </span>
-                  )}
-                </a>
-              );
-            })}
+            <div class="m3c-group-items">
+              {items.map((comp) => {
+                const active = activeSlug === comp.slug;
+                return (
+                  <a
+                    class={`m3c-nav-pill ${active ? 'is-active' : ''}`}
+                    href={`/components/${comp.slug}`}
+                    aria-current={active ? 'page' : undefined}
+                    data-comp-filter={`${comp.name} ${comp.symbol} ${comp.slug} ${category}`.toLowerCase()}
+                  >
+                    <span class="m3c-nav-label">{comp.name}</span>
+                    {comp.badge && (
+                      <span class={`ngd-badge ${comp.badge === 'New' ? 'tone-new' : 'tone-updated'}`}>
+                        {comp.badge}
+                      </span>
+                    )}
+                  </a>
+                );
+              })}
+            </div>
           </div>
         );
       })}
-    </div>
+      <p class="m3c-sidebar-empty" id="m3c-sidebar-empty" hidden>
+        No matching components.
+      </p>
+    </nav>
   </div>
 </aside>
 
 <script is:inline>
   (() => {
+    const STORAGE_KEY = 'neural-components-sidebar-scroll';
+    const scrollEl = document.getElementById('m3c-sidebar-groups');
     const input = document.getElementById('m3c-sidebar-filter');
-    const groupsRoot = document.getElementById('m3c-sidebar-groups');
-    if (!input || !groupsRoot) return;
+    const emptyEl = document.getElementById('m3c-sidebar-empty');
+    if (!scrollEl) return;
 
-    input.addEventListener('input', () => {
+    // Restore saved scroll position immediately before paint
+    try {
+      const saved = sessionStorage.getItem(STORAGE_KEY);
+      if (saved !== null) {
+        const top = Number(saved);
+        if (Number.isFinite(top) && top >= 0) {
+          scrollEl.scrollTop = top;
+        }
+      } else {
+        const activeLink = scrollEl.querySelector('.m3c-nav-pill.is-active');
+        if (activeLink) {
+          activeLink.scrollIntoView({ block: 'center', behavior: 'instant' });
+        }
+      }
+    } catch {}
+
+    const saveScroll = () => {
+      try {
+        sessionStorage.setItem(STORAGE_KEY, String(Math.round(scrollEl.scrollTop)));
+      } catch {}
+    };
+
+    let rafId = 0;
+    scrollEl.addEventListener(
+      'scroll',
+      () => {
+        if (rafId) return;
+        rafId = requestAnimationFrame(() => {
+          rafId = 0;
+          saveScroll();
+        });
+      },
+      { passive: true },
+    );
+
+    // Ensure scroll position is saved right before navigating away
+    document.getElementById('ngd-sidebar')?.addEventListener('click', (e) => {
+      if (e.target && e.target.closest('a')) {
+        saveScroll();
+      }
+    });
+    window.addEventListener('pagehide', saveScroll);
+
+    if (!input) return;
+
+    const applyFilter = () => {
       const q = (input.value || '').trim().toLowerCase();
-      groupsRoot.querySelectorAll('.m3c-nav-group').forEach((grp) => {
+      let totalVisible = 0;
+      scrollEl.querySelectorAll('.m3c-nav-group').forEach((grp) => {
         let visibleInGroup = 0;
         grp.querySelectorAll('[data-comp-filter]').forEach((link) => {
           const match = !q || (link.getAttribute('data-comp-filter') || '').includes(q);
           link.hidden = !match;
-          if (match) visibleInGroup += 1;
+          if (match) {
+            visibleInGroup += 1;
+            totalVisible += 1;
+          }
         });
         grp.hidden = visibleInGroup === 0;
       });
+      if (emptyEl) emptyEl.hidden = totalVisible > 0;
+      if (q) scrollEl.scrollTop = 0;
+    };
+
+    input.addEventListener('input', applyFilter);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && input.value) {
+        input.value = '';
+        applyFilter();
+      }
     });
   })();
 </script>

@@ -33,11 +33,13 @@ const DEFAULT_COLORS = [
         [attr.aria-label]="ariaLabel()"
         [attr.aria-valuemin]="0"
         [attr.aria-valuemax]="max()"
-        [attr.aria-valuenow]="totalValue()"
+        [attr.aria-valuenow]="clampedTotal()"
+        [attr.aria-valuetext]="valueText()"
       >
-        @for (item of segments(); track item.label) {
+        @for (item of segments(); track $index) {
           <span
             class="n-meter-group__bar"
+            [class.n-meter-group__bar--empty]="item.percent === 0"
             [style.width.%]="orientation() === 'horizontal' ? item.percent : null"
             [style.height.%]="orientation() === 'vertical' ? item.percent : null"
             [style.background]="item.color"
@@ -47,7 +49,7 @@ const DEFAULT_COLORS = [
       </div>
 
       <ol class="n-meter-group__labels">
-        @for (item of segments(); track item.label) {
+        @for (item of segments(); track $index) {
           <li class="n-meter-group__label-item">
             @if (item.icon) {
               <n-icon [name]="item.icon" size="xs" [style.color]="item.color" />
@@ -103,14 +105,37 @@ const DEFAULT_COLORS = [
 
       .n-meter-group__bar {
         display: block;
+        min-width: 3px;
         height: 100%;
         transition:
           width var(--n-transition-slow),
           height var(--n-transition-slow);
       }
 
+      /* Neighbors of similar colors stay apart. */
+      .n-meter-group__bar:not(:last-child) {
+        box-sizing: border-box;
+        border-right: 1px solid var(--n-bg-canvas);
+      }
+
       .n-meter-group--vertical .n-meter-group__bar {
         width: 100%;
+        min-height: 3px;
+        border-right: 0;
+      }
+
+      .n-meter-group--vertical .n-meter-group__bar:not(:last-child) {
+        border-bottom: 1px solid var(--n-bg-canvas);
+      }
+
+      .n-meter-group__bar--empty {
+        display: none;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .n-meter-group__bar {
+          transition: none;
+        }
       }
 
       .n-meter-group__labels {
@@ -170,6 +195,17 @@ export class NMeterGroup {
 
   readonly totalValue = computed(() =>
     this.value().reduce((acc, item) => acc + Math.max(0, item.value), 0),
+  );
+
+  /** A meter cannot go beyond its maximum. */
+  protected readonly clampedTotal = computed(() =>
+    Math.min(this.totalValue(), this.max()),
+  );
+
+  protected readonly valueText = computed(() =>
+    this.segments()
+      .map((item) => `${item.label} ${item.percent}%`)
+      .join(', '),
   );
 
   readonly segments = computed(() => {

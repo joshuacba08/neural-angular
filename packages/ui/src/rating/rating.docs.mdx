@@ -35,9 +35,13 @@ import { NRating } from '@neuralangular/angular-ui';
 
 ### Readonly
 
-Use readonly ratings for review summaries or completed scoring states.
+Use readonly ratings for review summaries or completed scoring states. Screen readers read them as one image, such as “Accuracy: 3 / 5”, and the keyboard skips them.
 
 <Canvas of={RatingStories.Readonly} layout="centered" sourceState="shown" />
+
+### Keyboard and Clearing
+
+Tab moves between the stars, and Enter or Space selects one. Selecting the current score again removes it, unless the rating is `required`.
 
 ### Disabled
 

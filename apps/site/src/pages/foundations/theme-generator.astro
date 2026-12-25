@@ -1,0 +1,1692 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import FoundationsSidebar from '../../components/FoundationsSidebar.astro';
+import SiteFooter from '../../components/SiteFooter.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+---
+
+<SiteLayout
+  title="Theme Generator — Foundations | Neural Angular"
+  description="Interactive Neural Angular Theme Studio with multi-view live previews, harmony generator, undo/redo history, font & density controls, WCAG contrast audit, live dialog/toast demos, shareable #theme URLs, and 1-click export."
+  pathname="/foundations/theme-generator"
+>
+  <div class="ngd-shell" id="top">
+    <FoundationsSidebar activePath="/foundations/theme-generator" />
+
+    <div class="ngd-content-pane ntg-full-pane">
+      <div class="ntg-shell-inner">
+        <!-- Full-width Studio Header -->
+        <header class="ntg-studio-header">
+          <div class="ntg-studio-header-top">
+            <div>
+              <div class="ngd-breadcrumb">
+                <span>Foundations</span>
+                <span>&rsaquo;</span>
+                <span>Theme Generator</span>
+                <span>·</span>
+                <span class="ngd-header-ver">v{ecosystemMeta.ui.version}</span>
+              </div>
+              <h1 class="ntg-studio-title">Neural Theme Studio</h1>
+              <p class="ntg-studio-lede">
+                Interactive theme workbench inspired by Material Theme Builder, daisyUI, and
+                tweakcn. Switch live app views, harmonize surfaces from your brand hue, inspect WCAG
+                ratios, test real dialogs/toasts, and export to CSS, Angular
+                <code>defineNeuralTheme()</code>, Tailwind v4, or JSON.
+              </p>
+            </div>
+
+            <div class="ntg-actions">
+              <button type="button" class="ntg-action-btn" id="ntg-undo" disabled title="Undo (Ctrl+Z)">
+                <i data-lucide="undo-2" style="width:14px;height:14px;"></i>
+                <span>Undo</span>
+              </button>
+              <button type="button" class="ntg-action-btn" id="ntg-redo" disabled title="Redo (Ctrl+Y)">
+                <i data-lucide="redo-2" style="width:14px;height:14px;"></i>
+                <span>Redo</span>
+              </button>
+              <button type="button" class="ntg-action-btn" id="ntg-harmonize" title="Tint surfaces from primary hue">
+                <i data-lucide="wand-sparkles" style="width:14px;height:14px;"></i>
+                <span>Harmonize</span>
+              </button>
+              <button type="button" class="ntg-action-btn" id="ntg-randomize">
+                <i data-lucide="shuffle" style="width:14px;height:14px;"></i>
+                <span>Randomize</span>
+              </button>
+              <button type="button" class="ntg-action-btn ntg-action-btn--primary" id="ntg-share">
+                <i data-lucide="link-2" style="width:14px;height:14px;"></i>
+                <span>Share URL</span>
+              </button>
+              <a class="ntg-action-btn" href="#export-code">
+                <i data-lucide="code-2" style="width:14px;height:14px;"></i>
+                <span>Export</span>
+              </a>
+              <button type="button" class="ntg-action-btn" id="ntg-reset">
+                <i data-lucide="rotate-ccw" style="width:14px;height:14px;"></i>
+                <span>Reset</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="ntg-header-bar-bottom">
+            <div class="ntg-presets" id="ntg-presets" aria-label="Theme presets">
+              <button type="button" class="fnd-seg-btn is-active" data-preset="neural-dark">Neural Dark</button>
+              <button type="button" class="fnd-seg-btn" data-preset="neural-light">Neural Light</button>
+              <button type="button" class="fnd-seg-btn" data-preset="obsidian-violet">Obsidian Violet</button>
+              <button type="button" class="fnd-seg-btn" data-preset="bio-emerald">Bio Emerald</button>
+              <button type="button" class="fnd-seg-btn" data-preset="amber-terminal">Amber Terminal</button>
+              <button type="button" class="fnd-seg-btn" data-preset="rose-studio">Rose Studio</button>
+              <button type="button" class="fnd-seg-btn" data-preset="nordic-light">Nordic Light</button>
+              <button type="button" class="fnd-seg-btn" data-preset="cyber-cobalt">Cyber Cobalt</button>
+            </div>
+
+            <div class="fnd-ctrl-group" id="ntg-harmony-mode" title="Color harmony rule for Randomize">
+              <span class="fnd-ctrl-label">Harmony</span>
+              <button type="button" class="fnd-seg-btn is-active" data-harmony="analogous">Analogous</button>
+              <button type="button" class="fnd-seg-btn" data-harmony="complementary">Complementary</button>
+              <button type="button" class="fnd-seg-btn" data-harmony="triadic">Triadic</button>
+            </div>
+          </div>
+        </header>
+
+        <!-- Full-Width 2-Column Studio (Sticky Inspector + Expansive Multi-View Canvas) -->
+        <div class="ntg-studio ntg-studio--wide">
+          <!-- Sticky Left Controls Rail -->
+          <aside class="ntg-controls ntg-controls--sticky" aria-label="Theme controls">
+            <div class="ntg-group">
+              <div class="ntg-group-title">Identity &amp; Scheme</div>
+              <div class="ntg-field-row">
+                <label class="ntg-label" for="ntg-name">Theme slug</label>
+                <input
+                  type="text"
+                  id="ntg-name"
+                  class="fnd-type-input"
+                  value="neural-dark"
+                  placeholder="my-neural-theme"
+                  spellcheck="false"
+                />
+              </div>
+              <div class="fnd-ctrl-group" id="ntg-scheme">
+                <span class="fnd-ctrl-label">Scheme</span>
+                <button type="button" class="fnd-seg-btn is-active" data-scheme="dark">Dark</button>
+                <button type="button" class="fnd-seg-btn" data-scheme="light">Light</button>
+              </div>
+            </div>
+
+            <div class="ntg-group">
+              <div class="ntg-group-title">Brand Accents</div>
+              <div class="ntg-color-grid">
+                <label class="ntg-color-item">
+                  <input type="color" data-color="primary" value="#4285f4" />
+                  <span><strong>Primary</strong><code data-hex="primary">#4285f4</code></span>
+                </label>
+                <label class="ntg-color-item">
+                  <input type="color" data-color="secondary" value="#7b5cf6" />
+                  <span><strong>Secondary</strong><code data-hex="secondary">#7b5cf6</code></span>
+                </label>
+                <label class="ntg-color-item">
+                  <input type="color" data-color="tertiary" value="#d946ef" />
+                  <span><strong>Tertiary</strong><code data-hex="tertiary">#d946ef</code></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="ntg-group">
+              <div class="ntg-group-title">Surfaces</div>
+              <div class="ntg-color-grid">
+                <label class="ntg-color-item">
+                  <input type="color" data-color="canvas" value="#06060e" />
+                  <span><strong>Canvas</strong><code data-hex="canvas">#06060e</code></span>
+                </label>
+                <label class="ntg-color-item">
+                  <input type="color" data-color="base" value="#0a0a15" />
+                  <span><strong>Base</strong><code data-hex="base">#0a0a15</code></span>
+                </label>
+                <label class="ntg-color-item">
+                  <input type="color" data-color="surface1" value="#0f0f1c" />
+                  <span><strong>Surface 1</strong><code data-hex="surface1">#0f0f1c</code></span>
+                </label>
+                <label class="ntg-color-item">
+                  <input type="color" data-color="surface2" value="#141426" />
+                  <span><strong>Surface 2</strong><code data-hex="surface2">#141426</code></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="ntg-group">
+              <div class="ntg-group-title">Semantic Status</div>
+              <div class="ntg-color-grid">
+                <label class="ntg-color-item">
+                  <input type="color" data-color="success" value="#34a853" />
+                  <span><strong>Success</strong><code data-hex="success">#34a853</code></span>
+                </label>
+                <label class="ntg-color-item">
+                  <input type="color" data-color="warning" value="#fbbc05" />
+                  <span><strong>Warning</strong><code data-hex="warning">#fbbc05</code></span>
+                </label>
+                <label class="ntg-color-item">
+                  <input type="color" data-color="danger" value="#ea4335" />
+                  <span><strong>Danger</strong><code data-hex="danger">#ea4335</code></span>
+                </label>
+                <label class="ntg-color-item">
+                  <input type="color" data-color="info" value="#4285f4" />
+                  <span><strong>Info</strong><code data-hex="info">#4285f4</code></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="ntg-group">
+              <div class="ntg-group-title">Geometry, Typography &amp; Optics</div>
+              <div class="ntg-field-row">
+                <label class="ntg-label" for="ntg-font">Font family</label>
+                <select id="ntg-font" class="fnd-type-input">
+                  <option value='"Plus Jakarta Sans", system-ui, sans-serif'>Plus Jakarta Sans (Default)</option>
+                  <option value='Inter, system-ui, -apple-system, sans-serif'>Inter / System Sans</option>
+                  <option value='"JetBrains Mono", ui-monospace, monospace'>JetBrains Mono (Dev)</option>
+                  <option value='Georgia, "Times New Roman", serif'>Editorial Serif</option>
+                </select>
+              </div>
+              <div class="fnd-ctrl-group" id="ntg-density">
+                <span class="fnd-ctrl-label">Density</span>
+                <button type="button" class="fnd-seg-btn" data-density="compact">Compact</button>
+                <button type="button" class="fnd-seg-btn is-active" data-density="default">Default</button>
+                <button type="button" class="fnd-seg-btn" data-density="comfortable">Airy</button>
+              </div>
+              <label class="ntg-slider-row">
+                <span>Base Radius <code id="ntg-radius-val">10px</code></span>
+                <input type="range" id="ntg-radius" min="0" max="20" step="1" value="10" />
+              </label>
+              <label class="ntg-slider-row">
+                <span>Border Contrast <code id="ntg-border-val">100%</code></span>
+                <input type="range" id="ntg-border" min="50" max="200" step="10" value="100" />
+              </label>
+              <label class="ntg-slider-row">
+                <span>Glow Intensity <code id="ntg-glow-val">100%</code></span>
+                <input type="range" id="ntg-glow" min="0" max="150" step="10" value="100" />
+              </label>
+            </div>
+
+            <div class="ntg-group">
+              <div class="ntg-group-title">Live WCAG Contrast</div>
+              <div class="ntg-contrast-list" id="ntg-contrast">
+                <div class="ntg-contrast-row">
+                  <span>Text / Base</span>
+                  <span class="ntg-contrast-badge" id="ntg-wcag-text">—</span>
+                </div>
+                <div class="ntg-contrast-row">
+                  <span>Primary / Surface 1</span>
+                  <span class="ntg-contrast-badge" id="ntg-wcag-primary">—</span>
+                </div>
+                <div class="ntg-contrast-row">
+                  <span>Secondary / Surface 1</span>
+                  <span class="ntg-contrast-badge" id="ntg-wcag-secondary">—</span>
+                </div>
+                <div class="ntg-contrast-row">
+                  <span>Danger / Surface 1</span>
+                  <span class="ntg-contrast-badge" id="ntg-wcag-danger">—</span>
+                </div>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Expansive Live Multi-View Preview Canvas -->
+          <main class="ntg-preview-shell">
+            <div class="ntg-preview ntg-preview--bento" id="ntg-preview" data-density="default">
+              <!-- Persistent App Top Navigation Bar with Interactive View Switcher -->
+              <header class="ntg-pv-topbar">
+                <div class="ntg-pv-brand">
+                  <span class="ntg-pv-logo"></span>
+                  <strong>Neural Cloud</strong>
+                  <span class="ntg-pv-chip" id="ntg-pv-slug-badge">neural-dark</span>
+                </div>
+
+                <nav class="ntg-pv-nav" id="ntg-pv-views" aria-label="Preview view switcher">
+                  <button type="button" class="ntg-pv-nav-item is-active" data-view="bento">Bento Showcase</button>
+                  <button type="button" class="ntg-pv-nav-item" data-view="dashboard">SaaS Dashboard</button>
+                  <button type="button" class="ntg-pv-nav-item" data-view="auth">Auth &amp; Settings</button>
+                  <button type="button" class="ntg-pv-nav-item" data-view="scales">Color Scales</button>
+                </nav>
+
+                <div class="ntg-pv-top-actions">
+                  <button type="button" class="ntg-pv-btn ntg-pv-btn--ghost" id="ntg-open-dialog">
+                    <i data-lucide="panel-top" style="width:13px;height:13px;"></i>
+                    <span>Test Dialog</span>
+                  </button>
+                  <button type="button" class="ntg-pv-btn ntg-pv-btn--primary" id="ntg-trigger-toast">
+                    <i data-lucide="bell" style="width:13px;height:13px;"></i>
+                    <span>Test Toast</span>
+                  </button>
+                </div>
+              </header>
+
+              <!-- ══ VIEW 1: BENTO SHOWCASE ══ -->
+              <div class="ntg-pv-view" data-view-panel="bento">
+                <!-- Full-Width Hero Editorial Banner -->
+                <section class="ntg-pv-hero">
+                  <img
+                    src="/_block-preview/images/orbital-earth-network.jpg"
+                    alt="Global edge network backdrop"
+                    class="ntg-pv-hero-img"
+                  />
+                  <div class="ntg-pv-hero-scrim"></div>
+                  <div class="ntg-pv-hero-content">
+                    <div class="ntg-pv-hero-pills">
+                      <span class="ntg-pv-glass-pill">
+                        <i data-lucide="zap" style="width:12px;height:12px;"></i>
+                        Edge SSR v22
+                      </span>
+                      <span class="ntg-pv-glass-pill">99.98% Uptime</span>
+                      <span class="ntg-pv-glass-pill">42 Regions</span>
+                    </div>
+                    <h2>Ship Adaptive Angular Interfaces at Edge Speed</h2>
+                    <p>
+                      Every surface, gradient, ring, and semantic badge responds instantly to your
+                      <code>--n-*</code> tokens without rebuilding components.
+                    </p>
+                    <div class="ntg-pv-row">
+                      <button type="button" class="ntg-pv-btn ntg-pv-btn--gradient" data-pv-action="Launched workspace preview">
+                        <i data-lucide="play" style="width:13px;height:13px;"></i>
+                        <span>Launch Workspace</span>
+                      </button>
+                      <button type="button" class="ntg-pv-btn ntg-pv-btn--glass" data-switch-view="scales">
+                        <span>Inspect Color Scales</span>
+                        <i data-lucide="arrow-right" style="width:13px;height:13px;"></i>
+                      </button>
+                    </div>
+                  </div>
+                </section>
+
+                <!-- 4-Column KPI & Sparkline Strip -->
+                <section class="ntg-pv-kpis ntg-pv-kpis--4">
+                  <div class="ntg-pv-card ntg-pv-kpi-card">
+                    <div class="ntg-pv-kpi-head">
+                      <span class="ntg-pv-kicker">SSR Cache Hit</span>
+                      <span class="ntg-pv-tag ntg-pv-tag--success">+2.4%</span>
+                    </div>
+                    <strong class="ntg-pv-metric">99.4%</strong>
+                    <svg class="ntg-pv-spark" viewBox="0 0 120 30" preserveAspectRatio="none">
+                      <path d="M0 24 L20 20 L40 22 L60 13 L80 15 L100 7 L120 4" fill="none" stroke="var(--n-color-success)" stroke-width="2.2" />
+                    </svg>
+                  </div>
+
+                  <div class="ntg-pv-card ntg-pv-kpi-card">
+                    <div class="ntg-pv-kpi-head">
+                      <span class="ntg-pv-kicker">Active Pipelines</span>
+                      <span class="ntg-pv-tag ntg-pv-tag--info">Live</span>
+                    </div>
+                    <strong class="ntg-pv-metric">1,284</strong>
+                    <svg class="ntg-pv-spark" viewBox="0 0 120 30" preserveAspectRatio="none">
+                      <path d="M0 22 L20 18 L40 12 L60 16 L80 9 L100 11 L120 5" fill="none" stroke="var(--n-color-primary)" stroke-width="2.2" />
+                    </svg>
+                  </div>
+
+                  <div class="ntg-pv-card ntg-pv-kpi-card">
+                    <div class="ntg-pv-kpi-head">
+                      <span class="ntg-pv-kicker">AI Token Rate</span>
+                      <span class="ntg-pv-tag ntg-pv-tag--secondary">184 tok/s</span>
+                    </div>
+                    <strong class="ntg-pv-metric">4.8M</strong>
+                    <svg class="ntg-pv-spark" viewBox="0 0 120 30" preserveAspectRatio="none">
+                      <path d="M0 26 L20 23 L40 19 L60 14 L80 12 L100 8 L120 3" fill="none" stroke="var(--n-color-secondary)" stroke-width="2.2" />
+                    </svg>
+                  </div>
+
+                  <div class="ntg-pv-card ntg-pv-kpi-card">
+                    <div class="ntg-pv-kpi-head">
+                      <span class="ntg-pv-kicker">P95 Latency</span>
+                      <span class="ntg-pv-tag ntg-pv-tag--warning">-11ms</span>
+                    </div>
+                    <strong class="ntg-pv-metric">34ms</strong>
+                    <svg class="ntg-pv-spark" viewBox="0 0 120 30" preserveAspectRatio="none">
+                      <path d="M0 8 L20 12 L40 15 L60 14 L80 19 L100 22 L120 24" fill="none" stroke="var(--n-color-tertiary)" stroke-width="2.2" />
+                    </svg>
+                  </div>
+                </section>
+
+                <!-- 3-Column Rich Media Cards -->
+                <section class="ntg-pv-grid-3">
+                  <article class="ntg-pv-media-card">
+                    <div class="ntg-pv-media-cover">
+                      <img src="/_block-preview/images/neural-abstract-glass.jpg" alt="Neural UI Kit cover" />
+                      <span class="ntg-pv-media-badge">Featured Kit</span>
+                    </div>
+                    <div class="ntg-pv-media-body">
+                      <div class="ntg-pv-card-head">
+                        <strong>Neural Spatial UI Pro</strong>
+                        <span class="ntg-pv-price">$49</span>
+                      </div>
+                      <p class="ntg-pv-desc">
+                        160+ Angular v22 standalone components with dark-first tokens and CDK overlays.
+                      </p>
+                      <div class="ntg-pv-rating-row">
+                        <span class="ntg-pv-stars">★★★★★</span>
+                        <span class="ntg-pv-muted">4.9 (320 reviews)</span>
+                      </div>
+                      <div class="ntg-pv-row" style="margin-top:auto;">
+                        <button type="button" class="ntg-pv-btn ntg-pv-btn--primary" style="flex:1;" data-pv-action="Added Neural Spatial UI Pro to cart">Add to Cart</button>
+                        <button type="button" class="ntg-pv-btn ntg-pv-btn--ghost" aria-label="Favorite" data-pv-action="Saved to favorites">
+                          <i data-lucide="heart" style="width:14px;height:14px;"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+
+                  <article class="ntg-pv-media-card">
+                    <div class="ntg-pv-media-cover ntg-pv-media-cover--short">
+                      <img src="/_block-preview/images/aurora-iceland.jpg" alt="Aurora profile banner" />
+                    </div>
+                    <div class="ntg-pv-media-body">
+                      <div class="ntg-pv-profile-head">
+                        <span class="ntg-pv-avatar">EV</span>
+                        <div>
+                          <strong>Elena Vance</strong>
+                          <span class="ntg-pv-muted" style="display:block;">Principal Design Engineer</span>
+                        </div>
+                        <span class="ntg-pv-tag ntg-pv-tag--success" style="margin-left:auto;">Online</span>
+                      </div>
+                      <p class="ntg-pv-desc">
+                        Building token-driven Angular architectures, motion choreography, and edge SSR pipelines.
+                      </p>
+                      <div class="ntg-pv-stats-bar">
+                        <div><strong>48</strong><span>Packages</span></div>
+                        <div><strong>14.2k</strong><span>Followers</span></div>
+                        <div><strong>99%</strong><span>A11y Score</span></div>
+                      </div>
+                      <div class="ntg-pv-row" style="margin-top:auto;">
+                        <button type="button" class="ntg-pv-btn ntg-pv-btn--secondary" style="flex:1;" data-pv-action="Now following Elena Vance">Follow</button>
+                        <button type="button" class="ntg-pv-btn ntg-pv-btn--ghost" style="flex:1;" data-pv-action="Opened message thread">Message</button>
+                      </div>
+                    </div>
+                  </article>
+
+                  <article class="ntg-pv-media-card">
+                    <div class="ntg-pv-media-cover">
+                      <img src="/_block-preview/images/alpine-twilight.jpg" alt="Alpine twilight editorial banner" />
+                      <span class="ntg-pv-media-badge ntg-pv-media-badge--secondary">Case Study</span>
+                    </div>
+                    <div class="ntg-pv-media-body">
+                      <div class="ntg-pv-row">
+                        <span class="ntg-pv-tag ntg-pv-tag--info">SSR</span>
+                        <span class="ntg-pv-tag ntg-pv-tag--secondary">Tokens</span>
+                        <span class="ntg-pv-muted" style="margin-left:auto;">6 min read</span>
+                      </div>
+                      <strong style="font-size:0.95rem;">Zero-FOUT Multi-Tenant Theming</strong>
+                      <p class="ntg-pv-desc">
+                        How scoped <code>[data-n-theme]</code> containers let dashboards mix dark terminals with light analytics.
+                      </p>
+                      <div class="ntg-pv-row" style="margin-top:auto;">
+                        <button type="button" class="ntg-pv-btn ntg-pv-btn--outline" style="flex:1;" data-switch-view="dashboard">
+                          <span>Open Live Dashboard</span>
+                          <i data-lucide="arrow-right" style="width:13px;height:13px;"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                </section>
+
+                <!-- Interactive AI Copilot Chat + Pricing Card -->
+                <section class="ntg-pv-grid-asymmetric">
+                  <div class="ntg-pv-card ntg-pv-chat-card">
+                    <div class="ntg-pv-card-head">
+                      <strong style="display:inline-flex;align-items:center;gap:6px;">
+                        <i data-lucide="sparkles" style="width:15px;height:15px;color:var(--n-color-secondary-bright);"></i>
+                        Neural Copilot Stream (Interactive)
+                      </strong>
+                      <span class="ntg-pv-tag ntg-pv-tag--secondary">Gemini 2.5 · Live</span>
+                    </div>
+
+                    <div class="ntg-pv-chat-thread" id="ntg-chat-thread">
+                      <div class="ntg-pv-bubble ntg-pv-bubble--user">
+                        Generate a hybrid SSR route rule for <code>/products/:id</code> with 5m SWR cache.
+                      </div>
+                      <div class="ntg-pv-bubble ntg-pv-bubble--assistant">
+                        <span class="ntg-pv-muted" style="display:block;margin-bottom:4px;">Assistant · 0.4s</span>
+                        Added <code>render: 'server'</code>, <code>cache: 'swr'</code>, and
+                        <code>revalidate: 300</code> with automatic stale-while-revalidate headers.
+                      </div>
+                    </div>
+
+                    <form class="ntg-pv-prompt-bar" id="ntg-chat-form">
+                      <input
+                        type="text"
+                        id="ntg-chat-input"
+                        class="ntg-pv-input"
+                        placeholder="Type a message and press Enter to test live chat bubbles..."
+                        aria-label="Preview AI prompt"
+                      />
+                      <button type="submit" class="ntg-pv-btn ntg-pv-btn--primary">Send</button>
+                    </form>
+                  </div>
+
+                  <div class="ntg-pv-card ntg-pv-pricing-card">
+                    <div class="ntg-pv-card-head">
+                      <span class="ntg-pv-tag ntg-pv-tag--primary">Most Popular</span>
+                      <span class="ntg-pv-muted">Billed annually</span>
+                    </div>
+                    <div>
+                      <strong style="font-size:1.05rem;display:block;">Enterprise Suite</strong>
+                      <div class="ntg-pv-price-xl">$79<span>/seat</span></div>
+                    </div>
+                    <ul class="ntg-pv-checklist">
+                      <li><i data-lucide="check" style="width:14px;height:14px;"></i> Unlimited custom brand themes</li>
+                      <li><i data-lucide="check" style="width:14px;height:14px;"></i> Edge SSR + Vercel/Cloudflare adapters</li>
+                      <li><i data-lucide="check" style="width:14px;height:14px;"></i> WCAG AAA automated token audits</li>
+                      <li><i data-lucide="check" style="width:14px;height:14px;"></i> Priority architecture support</li>
+                    </ul>
+                    <button type="button" class="ntg-pv-btn ntg-pv-btn--gradient" style="width:100%;" data-pv-action="Started 14-day Enterprise trial">
+                      Start 14-Day Trial
+                    </button>
+                  </div>
+                </section>
+
+                <!-- Buttons Matrix & Alerts -->
+                <section class="ntg-pv-grid">
+                  <div class="ntg-pv-card">
+                    <div class="ntg-pv-card-head">
+                      <strong>Buttons, Badges &amp; States Matrix</strong>
+                      <span class="ntg-pv-muted">NButton · NBadge · NIcon</span>
+                    </div>
+                    <div class="ntg-pv-row">
+                      <button type="button" class="ntg-pv-btn ntg-pv-btn--primary">Primary</button>
+                      <button type="button" class="ntg-pv-btn ntg-pv-btn--secondary">Secondary</button>
+                      <button type="button" class="ntg-pv-btn ntg-pv-btn--tertiary">Tertiary</button>
+                      <button type="button" class="ntg-pv-btn ntg-pv-btn--gradient">Gemini CTA</button>
+                      <button type="button" class="ntg-pv-btn ntg-pv-btn--outline">Outline</button>
+                      <button type="button" class="ntg-pv-btn ntg-pv-btn--ghost">Ghost</button>
+                      <button type="button" class="ntg-pv-btn ntg-pv-btn--danger">Danger</button>
+                      <button type="button" class="ntg-pv-btn ntg-pv-btn--primary">
+                        <i data-lucide="loader-circle" class="fnd-icon-spin" style="width:13px;height:13px;"></i>
+                        <span>Deploying</span>
+                      </button>
+                    </div>
+                    <div class="ntg-pv-row">
+                      <span class="ntg-pv-tag ntg-pv-tag--primary">Primary</span>
+                      <span class="ntg-pv-tag ntg-pv-tag--secondary">Secondary</span>
+                      <span class="ntg-pv-tag ntg-pv-tag--success">Verified</span>
+                      <span class="ntg-pv-tag ntg-pv-tag--warning">Pending</span>
+                      <span class="ntg-pv-tag ntg-pv-tag--danger">Critical</span>
+                      <span class="ntg-pv-tag ntg-pv-tag--info">Hydrated</span>
+                    </div>
+                  </div>
+
+                  <div class="ntg-pv-card">
+                    <div class="ntg-pv-card-head">
+                      <strong>Semantic Alerts &amp; Feedback</strong>
+                      <span class="ntg-pv-muted">NAlert · NMessage</span>
+                    </div>
+                    <div class="ntg-pv-alerts-stack">
+                      <div class="ntg-pv-alert ntg-pv-alert--info">
+                        <i data-lucide="info" style="width:15px;height:15px;flex:none;"></i>
+                        <span><strong>Info:</strong> Tokens cascade into CDK dialogs, menus, and tooltips.</span>
+                      </div>
+                      <div class="ntg-pv-alert ntg-pv-alert--success">
+                        <i data-lucide="circle-check" style="width:15px;height:15px;flex:none;"></i>
+                        <span><strong>Success:</strong> Canary verified with 0 hydration warnings.</span>
+                      </div>
+                      <div class="ntg-pv-alert ntg-pv-alert--warning">
+                        <i data-lucide="alert-circle" style="width:15px;height:15px;flex:none;"></i>
+                        <span><strong>Warning:</strong> Burst rate limit at 85% capacity.</span>
+                      </div>
+                      <div class="ntg-pv-alert ntg-pv-alert--danger">
+                        <i data-lucide="circle-x" style="width:15px;height:15px;flex:none;"></i>
+                        <span><strong>Danger:</strong> Webhook signature mismatch on <code>/api/events</code>.</span>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              </div>
+
+              <!-- ══ VIEW 2: SAAS DASHBOARD ══ -->
+              <div class="ntg-pv-view" data-view-panel="dashboard" hidden>
+                <section class="ntg-pv-grid-asymmetric">
+                  <div class="ntg-pv-card">
+                    <div class="ntg-pv-card-head">
+                      <strong>Regional Edge Throughput (req/s)</strong>
+                      <span class="ntg-pv-tag ntg-pv-tag--primary">Last 7 days</span>
+                    </div>
+                    <div class="ntg-pv-bars">
+                      {[
+                        { day: 'Mon', p: 62, s: 28 },
+                        { day: 'Tue', p: 78, s: 36 },
+                        { day: 'Wed', p: 68, s: 44 },
+                        { day: 'Thu', p: 92, s: 52 },
+                        { day: 'Fri', p: 84, s: 48 },
+                        { day: 'Sat', p: 54, s: 32 },
+                        { day: 'Sun', p: 72, s: 40 },
+                      ].map((bar) => (
+                        <div class="ntg-pv-bar-col">
+                          <div class="ntg-pv-bar-track">
+                            <div class="ntg-pv-bar-fill ntg-pv-bar-fill--secondary" style={`height:${bar.s}%;`}></div>
+                            <div class="ntg-pv-bar-fill ntg-pv-bar-fill--primary" style={`height:${bar.p}%;`}></div>
+                          </div>
+                          <span>{bar.day}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div class="ntg-pv-card">
+                    <div class="ntg-pv-card-head">
+                      <strong>Recent Activity</strong>
+                      <span class="ntg-pv-muted">NTimeline</span>
+                    </div>
+                    <div class="ntg-pv-timeline">
+                      <div class="ntg-pv-tl-item">
+                        <span class="ntg-pv-tl-dot" style="background:var(--n-color-success);"></span>
+                        <div><strong>Production deploy #418</strong><span>us-east-1 · 2m ago</span></div>
+                      </div>
+                      <div class="ntg-pv-tl-item">
+                        <span class="ntg-pv-tl-dot" style="background:var(--n-color-primary);"></span>
+                        <div><strong>Theme preset synced</strong><span>@neuralangular/angular-ui · 14m ago</span></div>
+                      </div>
+                      <div class="ntg-pv-tl-item">
+                        <span class="ntg-pv-tl-dot" style="background:var(--n-color-warning);"></span>
+                        <div><strong>Cache invalidation burst</strong><span>eu-west-1 · 38m ago</span></div>
+                      </div>
+                      <div class="ntg-pv-tl-item">
+                        <span class="ntg-pv-tl-dot" style="background:var(--n-color-secondary);"></span>
+                        <div><strong>AI Copilot v2.5 enabled</strong><span>Workspace default · 1h ago</span></div>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="ntg-pv-grid-asymmetric">
+                  <div class="ntg-pv-card ntg-pv-table-card">
+                    <div class="ntg-pv-card-head">
+                      <strong>Edge Route Telemetry</strong>
+                      <span class="ntg-pv-muted">NTable · NProgress</span>
+                    </div>
+                    <table class="ntg-pv-table">
+                      <thead>
+                        <tr>
+                          <th>Route</th>
+                          <th>Mode</th>
+                          <th>Cache</th>
+                          <th>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td><code>/</code></td>
+                          <td>Prerender</td>
+                          <td><code>public, 3600s</code></td>
+                          <td><span class="ntg-pv-tag ntg-pv-tag--success">Live</span></td>
+                        </tr>
+                        <tr>
+                          <td><code>/agents/:id</code></td>
+                          <td>SSR + SWR</td>
+                          <td><code>swr, 300s</code></td>
+                          <td><span class="ntg-pv-tag ntg-pv-tag--info">Cached</span></td>
+                        </tr>
+                        <tr>
+                          <td><code>/studio/**</code></td>
+                          <td>Client</td>
+                          <td><code>private</code></td>
+                          <td><span class="ntg-pv-tag ntg-pv-tag--warning">Canary</span></td>
+                        </tr>
+                        <tr>
+                          <td><code>/api/webhooks</code></td>
+                          <td>Edge Fn</td>
+                          <td><code>no-store</code></td>
+                          <td><span class="ntg-pv-tag ntg-pv-tag--danger">Alert</span></td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div class="ntg-pv-card">
+                    <div class="ntg-pv-card-head">
+                      <strong>Media Assets</strong>
+                      <span class="ntg-pv-muted">NGallery</span>
+                    </div>
+                    <div class="ntg-pv-gallery-grid">
+                      <figure class="ntg-pv-thumb">
+                        <img src="/_block-preview/images/yosemite-reflection.jpg" alt="Yosemite reflection" />
+                        <figcaption>Yosemite</figcaption>
+                      </figure>
+                      <figure class="ntg-pv-thumb">
+                        <img src="/flow/lighthouse-v1.jpg" alt="Lighthouse V1" />
+                        <figcaption>Coast v1</figcaption>
+                      </figure>
+                      <figure class="ntg-pv-thumb">
+                        <img src="/flow/lighthouse-v2.jpg" alt="Lighthouse V2" />
+                        <figcaption>Coast v2</figcaption>
+                      </figure>
+                      <figure class="ntg-pv-thumb">
+                        <img src="/flow/lighthouse-v3.jpg" alt="Lighthouse V3" />
+                        <figcaption>Coast v3</figcaption>
+                      </figure>
+                    </div>
+                  </div>
+                </section>
+              </div>
+
+              <!-- ══ VIEW 3: AUTH & SETTINGS ══ -->
+              <div class="ntg-pv-view" data-view-panel="auth" hidden>
+                <section class="ntg-pv-grid">
+                  <!-- Split Banner Sign-In Card -->
+                  <div class="ntg-pv-media-card">
+                    <div class="ntg-pv-media-cover">
+                      <img src="/_block-preview/images/aurora-iceland.jpg" alt="Sign in banner" />
+                      <span class="ntg-pv-media-badge">SSO Ready</span>
+                    </div>
+                    <div class="ntg-pv-media-body">
+                      <strong style="font-size:1.05rem;">Sign in to Neural Cloud</strong>
+                      <p class="ntg-pv-desc">Authenticate with workspace SSO or API token.</p>
+                      <label class="ntg-pv-field">
+                        <span>Work email</span>
+                        <input type="email" class="ntg-pv-input" value="elena@neuralangular.dev" />
+                      </label>
+                      <label class="ntg-pv-field">
+                        <span>Password</span>
+                        <input type="password" class="ntg-pv-input" value="••••••••••••" />
+                      </label>
+                      <div class="ntg-pv-row" style="justify-content:space-between;">
+                        <label class="ntg-pv-check">
+                          <input type="checkbox" checked />
+                          <span>Remember device</span>
+                        </label>
+                        <span style="font-size:0.74rem;color:var(--n-color-primary-bright);font-weight:600;">Forgot password?</span>
+                      </div>
+                      <button type="button" class="ntg-pv-btn ntg-pv-btn--primary" style="width:100%;" data-pv-action="Signed in as elena@neuralangular.dev">
+                        Sign In
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Workspace Settings & Danger Zone -->
+                  <div class="ntg-pv-card">
+                    <div class="ntg-pv-card-head">
+                      <strong>Workspace Settings</strong>
+                      <span class="ntg-pv-muted">NInput · NSwitch · NAlert</span>
+                    </div>
+                    <div class="ntg-pv-form-grid">
+                      <label class="ntg-pv-field">
+                        <span>Workspace Name</span>
+                        <input type="text" class="ntg-pv-input" value="Neural Core Labs" />
+                      </label>
+                      <label class="ntg-pv-field">
+                        <span>Default Region</span>
+                        <select class="ntg-pv-input">
+                          <option>us-east-1 (N. Virginia)</option>
+                          <option>eu-west-1 (Dublin)</option>
+                          <option>ap-northeast-1 (Tokyo)</option>
+                        </select>
+                      </label>
+                    </div>
+
+                    <div class="ntg-pv-toggles-row">
+                      <label class="ntg-pv-check">
+                        <input type="checkbox" checked />
+                        <span>Enable hydration replay</span>
+                      </label>
+                      <label class="ntg-pv-check">
+                        <input type="checkbox" checked />
+                        <span>Strict CSP nonces</span>
+                      </label>
+                    </div>
+
+                    <div class="ntg-pv-progress-wrap">
+                      <div class="ntg-pv-progress-meta">
+                        <span>Monthly Edge Quota</span>
+                        <span>74%</span>
+                      </div>
+                      <div class="ntg-pv-progress-track">
+                        <div class="ntg-pv-progress-fill"></div>
+                      </div>
+                    </div>
+
+                    <div class="ntg-pv-alert ntg-pv-alert--danger" style="justify-content:space-between;">
+                      <div>
+                        <strong style="display:block;">Danger Zone</strong>
+                        <span>Permanently purge edge cache and rotate signing keys.</span>
+                      </div>
+                      <button type="button" class="ntg-pv-btn ntg-pv-btn--danger" data-pv-action="Purge confirmation triggered">Purge</button>
+                    </div>
+                  </div>
+                </section>
+              </div>
+
+              <!-- ══ VIEW 4: AUTO-GENERATED COLOR SCALES & SURFACE LADDER ══ -->
+              <div class="ntg-pv-view" data-view-panel="scales" hidden>
+                <section class="ntg-pv-card">
+                  <div class="ntg-pv-card-head">
+                    <strong>Matte Surface Ladder</strong>
+                    <span class="ntg-pv-muted">--n-bg-canvas → --n-surface-4</span>
+                  </div>
+                  <div class="ntg-pv-scale-grid" id="ntg-scale-surfaces">
+                    <div class="ntg-pv-swatch" style="background:var(--n-bg-canvas);"><code>--n-bg-canvas</code></div>
+                    <div class="ntg-pv-swatch" style="background:var(--n-bg-base);"><code>--n-bg-base</code></div>
+                    <div class="ntg-pv-swatch" style="background:var(--n-surface-1);"><code>--n-surface-1</code></div>
+                    <div class="ntg-pv-swatch" style="background:var(--n-surface-2);"><code>--n-surface-2</code></div>
+                    <div class="ntg-pv-swatch" style="background:var(--n-surface-3);"><code>--n-surface-3</code></div>
+                    <div class="ntg-pv-swatch" style="background:var(--n-surface-4);"><code>--n-surface-4</code></div>
+                  </div>
+                </section>
+
+                <section class="ntg-pv-card">
+                  <div class="ntg-pv-card-head">
+                    <strong>Derived Brand Shades &amp; Alpha Tints</strong>
+                    <span class="ntg-pv-muted">Auto-computed by defineNeuralTheme()</span>
+                  </div>
+                  <div class="ntg-pv-scale-grid">
+                    <div class="ntg-pv-swatch ntg-pv-swatch--dark-text" style="background:var(--n-color-primary-light);"><code>primary-light</code></div>
+                    <div class="ntg-pv-swatch ntg-pv-swatch--white" style="background:var(--n-color-primary-bright);"><code>primary-bright</code></div>
+                    <div class="ntg-pv-swatch ntg-pv-swatch--white" style="background:var(--n-color-primary);"><code>primary</code></div>
+                    <div class="ntg-pv-swatch ntg-pv-swatch--white" style="background:var(--n-color-primary-deep);"><code>primary-deep</code></div>
+                    <div class="ntg-pv-swatch" style="background:var(--n-color-primary-alpha-10);color:var(--n-color-primary-bright);"><code>primary-alpha-10</code></div>
+                    <div class="ntg-pv-swatch ntg-pv-swatch--white" style="background:var(--n-color-secondary);"><code>secondary</code></div>
+                    <div class="ntg-pv-swatch ntg-pv-swatch--white" style="background:var(--n-color-tertiary);"><code>tertiary</code></div>
+                    <div class="ntg-pv-swatch ntg-pv-swatch--white" style="background:var(--n-color-success);"><code>success</code></div>
+                    <div class="ntg-pv-swatch ntg-pv-swatch--dark-text" style="background:var(--n-color-warning);"><code>warning</code></div>
+                    <div class="ntg-pv-swatch ntg-pv-swatch--white" style="background:var(--n-color-danger);"><code>danger</code></div>
+                  </div>
+                </section>
+
+                <section class="ntg-pv-card">
+                  <div class="ntg-pv-card-head">
+                    <strong>Radius Scale Preview</strong>
+                    <span class="ntg-pv-muted">--n-radius-xs → --n-radius-xl</span>
+                  </div>
+                  <div class="ntg-pv-radius-row">
+                    <div class="ntg-pv-radius-box" style="border-radius:var(--n-radius-xs);">xs</div>
+                    <div class="ntg-pv-radius-box" style="border-radius:var(--n-radius-sm);">sm</div>
+                    <div class="ntg-pv-radius-box" style="border-radius:var(--n-radius-md);">md</div>
+                    <div class="ntg-pv-radius-box" style="border-radius:var(--n-radius-lg);">lg</div>
+                    <div class="ntg-pv-radius-box" style="border-radius:var(--n-radius-xl);">xl</div>
+                  </div>
+                </section>
+              </div>
+
+              <!-- Live Interactive Dialog Overlay inside Preview -->
+              <div class="ntg-pv-dialog-backdrop" id="ntg-pv-dialog" hidden>
+                <div class="ntg-pv-dialog" role="dialog" aria-modal="true" aria-label="Theme preview dialog">
+                  <div class="ntg-pv-card-head">
+                    <strong style="font-size:0.95rem;">Deploy Custom Theme?</strong>
+                    <button type="button" class="ntg-pv-btn ntg-pv-btn--ghost" id="ntg-close-dialog" style="padding:4px 8px;">✕</button>
+                  </div>
+                  <p class="ntg-pv-desc">
+                    This live modal verifies <code>--n-surface-2</code>, <code>--n-border-2</code>,
+                    <code>--n-glow-primary</code>, and backdrop scrim contrast on your current palette.
+                  </p>
+                  <div class="ntg-pv-row" style="justify-content:flex-end;">
+                    <button type="button" class="ntg-pv-btn ntg-pv-btn--ghost" id="ntg-cancel-dialog">Cancel</button>
+                    <button type="button" class="ntg-pv-btn ntg-pv-btn--primary" id="ntg-confirm-dialog">Confirm Deploy</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Live Interactive Toast inside Preview -->
+              <div class="ntg-pv-toast" id="ntg-pv-toast" aria-live="polite">
+                <i data-lucide="circle-check" style="width:15px;height:15px;color:var(--n-color-success);flex:none;"></i>
+                <span id="ntg-pv-toast-msg">Theme tokens applied</span>
+              </div>
+            </div>
+          </main>
+        </div>
+
+        <!-- Full-Width Export Studio -->
+        <section class="ntg-export-section" id="export-code">
+          <div class="ntg-export-card">
+            <div class="ntg-export-head">
+              <div class="fnd-ctrl-group" id="ntg-export-tabs">
+                <button type="button" class="fnd-seg-btn is-active" data-export="css">CSS</button>
+                <button type="button" class="fnd-seg-btn" data-export="angular">Angular TS</button>
+                <button type="button" class="fnd-seg-btn" data-export="tailwind">Tailwind v4</button>
+                <button type="button" class="fnd-seg-btn" data-export="json">JSON</button>
+              </div>
+
+              <div class="ntg-actions">
+                <button type="button" class="ntg-action-btn" id="ntg-copy-code">
+                  <i data-lucide="copy" style="width:14px;height:14px;"></i>
+                  <span>Copy code</span>
+                </button>
+                <button type="button" class="ntg-action-btn ntg-action-btn--primary" id="ntg-download-css">
+                  <i data-lucide="download" style="width:14px;height:14px;"></i>
+                  <span>Download .css</span>
+                </button>
+              </div>
+            </div>
+
+            <pre class="ntg-export-pre"><code id="ntg-export-output"></code></pre>
+          </div>
+        </section>
+      </div>
+
+      <SiteFooter />
+    </div>
+  </div>
+
+  <script is:inline>
+    (() => {
+      const PRESETS = {
+        'neural-dark': {
+          name: 'neural-dark',
+          colorScheme: 'dark',
+          primary: '#4285f4',
+          secondary: '#7b5cf6',
+          tertiary: '#d946ef',
+          success: '#34a853',
+          warning: '#fbbc05',
+          danger: '#ea4335',
+          info: '#4285f4',
+          canvas: '#06060e',
+          base: '#0a0a15',
+          surface1: '#0f0f1c',
+          surface2: '#141426',
+          radiusMd: 10,
+          borderScale: 100,
+          glow: 100,
+          density: 'default',
+          font: '"Plus Jakarta Sans", system-ui, sans-serif',
+        },
+        'neural-light': {
+          name: 'neural-light',
+          colorScheme: 'light',
+          primary: '#1a5fd0',
+          secondary: '#6741d9',
+          tertiary: '#a21caf',
+          success: '#137333',
+          warning: '#8a5300',
+          danger: '#b3201c',
+          info: '#1a5fd0',
+          canvas: '#f4f5fa',
+          base: '#f8f9fc',
+          surface1: '#ffffff',
+          surface2: '#f1f3f9',
+          radiusMd: 10,
+          borderScale: 100,
+          glow: 40,
+          density: 'default',
+          font: '"Plus Jakarta Sans", system-ui, sans-serif',
+        },
+        'obsidian-violet': {
+          name: 'obsidian-violet',
+          colorScheme: 'dark',
+          primary: '#8b5cf6',
+          secondary: '#ec4899',
+          tertiary: '#38bdf8',
+          success: '#22c55e',
+          warning: '#f59e0b',
+          danger: '#f43f5e',
+          info: '#38bdf8',
+          canvas: '#05040b',
+          base: '#090714',
+          surface1: '#110d24',
+          surface2: '#191333',
+          radiusMd: 12,
+          borderScale: 110,
+          glow: 120,
+          density: 'default',
+          font: '"Plus Jakarta Sans", system-ui, sans-serif',
+        },
+        'bio-emerald': {
+          name: 'bio-emerald',
+          colorScheme: 'dark',
+          primary: '#10b981',
+          secondary: '#06b6d4',
+          tertiary: '#84cc16',
+          success: '#22c55e',
+          warning: '#eab308',
+          danger: '#ef4444',
+          info: '#06b6d4',
+          canvas: '#040b09',
+          base: '#071310',
+          surface1: '#0c1d18',
+          surface2: '#122922',
+          radiusMd: 8,
+          borderScale: 100,
+          glow: 90,
+          density: 'default',
+          font: '"Plus Jakarta Sans", system-ui, sans-serif',
+        },
+        'amber-terminal': {
+          name: 'amber-terminal',
+          colorScheme: 'dark',
+          primary: '#f59e0b',
+          secondary: '#f97316',
+          tertiary: '#eab308',
+          success: '#4ade80',
+          warning: '#fbbf24',
+          danger: '#f87171',
+          info: '#60a5fa',
+          canvas: '#090806',
+          base: '#110f0b',
+          surface1: '#1a1711',
+          surface2: '#242018',
+          radiusMd: 4,
+          borderScale: 130,
+          glow: 70,
+          density: 'compact',
+          font: '"JetBrains Mono", ui-monospace, monospace',
+        },
+        'rose-studio': {
+          name: 'rose-studio',
+          colorScheme: 'dark',
+          primary: '#f43f5e',
+          secondary: '#a855f7',
+          tertiary: '#fb7185',
+          success: '#34d399',
+          warning: '#fbbf24',
+          danger: '#fb7185',
+          info: '#60a5fa',
+          canvas: '#0c0609',
+          base: '#140a0f',
+          surface1: '#1e1017',
+          surface2: '#281620',
+          radiusMd: 14,
+          borderScale: 100,
+          glow: 110,
+          density: 'comfortable',
+          font: '"Plus Jakarta Sans", system-ui, sans-serif',
+        },
+        'nordic-light': {
+          name: 'nordic-light',
+          colorScheme: 'light',
+          primary: '#0284c7',
+          secondary: '#4f46e5',
+          tertiary: '#0d9488',
+          success: '#15803d',
+          warning: '#b45309',
+          danger: '#be123c',
+          info: '#0284c7',
+          canvas: '#eef2f6',
+          base: '#f6f8fb',
+          surface1: '#ffffff',
+          surface2: '#e9eff5',
+          radiusMd: 8,
+          borderScale: 110,
+          glow: 30,
+          density: 'default',
+          font: 'Inter, system-ui, -apple-system, sans-serif',
+        },
+        'cyber-cobalt': {
+          name: 'cyber-cobalt',
+          colorScheme: 'dark',
+          primary: '#00d2ff',
+          secondary: '#3a7bd5',
+          tertiary: '#ff2e93',
+          success: '#00e676',
+          warning: '#ffd600',
+          danger: '#ff1744',
+          info: '#00d2ff',
+          canvas: '#030712',
+          base: '#071124',
+          surface1: '#0c1b36',
+          surface2: '#13274a',
+          radiusMd: 6,
+          borderScale: 140,
+          glow: 140,
+          density: 'compact',
+          font: '"Plus Jakarta Sans", system-ui, sans-serif',
+        },
+      };
+
+      const state = { ...PRESETS['neural-dark'] };
+      let exportTab = 'css';
+      let harmonyMode = 'analogous';
+      const history = [];
+      let historyIndex = -1;
+
+      const preview = document.getElementById('ntg-preview');
+      const nameInput = document.getElementById('ntg-name');
+      const schemeGroup = document.getElementById('ntg-scheme');
+      const presetsGroup = document.getElementById('ntg-presets');
+      const harmonyGroup = document.getElementById('ntg-harmony-mode');
+      const densityGroup = document.getElementById('ntg-density');
+      const fontSelect = document.getElementById('ntg-font');
+      const radiusInput = document.getElementById('ntg-radius');
+      const radiusVal = document.getElementById('ntg-radius-val');
+      const borderInput = document.getElementById('ntg-border');
+      const borderVal = document.getElementById('ntg-border-val');
+      const glowInput = document.getElementById('ntg-glow');
+      const glowVal = document.getElementById('ntg-glow-val');
+      const exportTabs = document.getElementById('ntg-export-tabs');
+      const exportOutput = document.getElementById('ntg-export-output');
+      const slugBadge = document.getElementById('ntg-pv-slug-badge');
+      const undoBtn = document.getElementById('ntg-undo');
+      const redoBtn = document.getElementById('ntg-redo');
+      const pvToast = document.getElementById('ntg-pv-toast');
+      const pvToastMsg = document.getElementById('ntg-pv-toast-msg');
+      const pvDialog = document.getElementById('ntg-pv-dialog');
+
+      if (!preview || !exportOutput) return;
+
+      let pvToastTimer = null;
+      function showPreviewToast(msg) {
+        if (!pvToast || !pvToastMsg) return;
+        pvToastMsg.textContent = msg;
+        pvToast.classList.add('is-open');
+        if (pvToastTimer) window.clearTimeout(pvToastTimer);
+        pvToastTimer = window.setTimeout(() => pvToast.classList.remove('is-open'), 2400);
+      }
+
+      function pushHistory() {
+        const snap = JSON.stringify(state);
+        if (history[historyIndex] === snap) return;
+        history.splice(historyIndex + 1);
+        history.push(snap);
+        if (history.length > 40) history.shift();
+        historyIndex = history.length - 1;
+        updateHistoryButtons();
+      }
+
+      function updateHistoryButtons() {
+        if (undoBtn) undoBtn.disabled = historyIndex <= 0;
+        if (redoBtn) redoBtn.disabled = historyIndex >= history.length - 1;
+      }
+
+      function parseHex(hex) {
+        const clean = (hex || '').replace('#', '').trim();
+        if (clean.length === 3) {
+          return [
+            parseInt(clean[0] + clean[0], 16),
+            parseInt(clean[1] + clean[1], 16),
+            parseInt(clean[2] + clean[2], 16),
+          ];
+        }
+        if (clean.length === 6) {
+          return [
+            parseInt(clean.slice(0, 2), 16),
+            parseInt(clean.slice(2, 4), 16),
+            parseInt(clean.slice(4, 6), 16),
+          ];
+        }
+        return [66, 133, 244];
+      }
+
+      function rgbToHex(rgb) {
+        return (
+          '#' +
+          rgb
+            .map((c) => Math.max(0, Math.min(255, Math.round(c))).toString(16).padStart(2, '0'))
+            .join('')
+        );
+      }
+
+      function rgbToHsl(r, g, b) {
+        r /= 255; g /= 255; b /= 255;
+        const max = Math.max(r, g, b), min = Math.min(r, g, b);
+        let h = 0, s = 0, l = (max + min) / 2;
+        if (max !== min) {
+          const d = max - min;
+          s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+          switch (max) {
+            case r: h = ((g - b) / d + (g < b ? 6 : 0)) * 60; break;
+            case g: h = ((b - r) / d + 2) * 60; break;
+            case b: h = ((r - g) / d + 4) * 60; break;
+          }
+        }
+        return [Math.round(h), Math.round(s * 100), Math.round(l * 100)];
+      }
+
+      function hslToHex(h, s, l) {
+        s /= 100;
+        l /= 100;
+        const a = s * Math.min(l, 1 - l);
+        const f = (n) => {
+          const k = (n + h / 30) % 12;
+          const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+          return Math.round(255 * color).toString(16).padStart(2, '0');
+        };
+        return `#${f(0)}${f(8)}${f(4)}`;
+      }
+
+      function mix(hex, target, w) {
+        const a = parseHex(hex);
+        return rgbToHex([
+          a[0] * (1 - w) + target[0] * w,
+          a[1] * (1 - w) + target[1] * w,
+          a[2] * (1 - w) + target[2] * w,
+        ]);
+      }
+
+      function alpha(hex, a) {
+        const [r, g, b] = parseHex(hex);
+        return `rgba(${r}, ${g}, ${b}, ${a})`;
+      }
+
+      function luminance(hex) {
+        const [r, g, b] = parseHex(hex).map((v) => {
+          const s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      }
+
+      function contrastRatio(hexA, hexB) {
+        const l1 = luminance(hexA);
+        const l2 = luminance(hexB);
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      }
+
+      function setContrastBadge(elId, ratio) {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        const level = ratio >= 7 ? 'AAA' : ratio >= 4.5 ? 'AA' : ratio >= 3 ? 'AA Large' : 'Low';
+        el.textContent = `${ratio.toFixed(1)}:1 · ${level}`;
+        el.setAttribute('data-level', ratio >= 4.5 ? 'pass' : ratio >= 3 ? 'warn' : 'fail');
+      }
+
+      function deriveTokens(s) {
+        const isDark = s.colorScheme === 'dark';
+        const WHITE = [255, 255, 255];
+        const BLACK = [0, 0, 0];
+        const md = Number(s.radiusMd) || 0;
+        const glowScale = (Number(s.glow) || 0) / 100;
+        const borderFactor = (Number(s.borderScale) || 100) / 100;
+        const ink = isDark ? '255 255 255' : '15 18 36';
+        const b1 = Math.min(0.45, (isDark ? 0.09 : 0.12) * borderFactor).toFixed(2);
+        const b2 = Math.min(0.6, (isDark ? 0.17 : 0.2) * borderFactor).toFixed(2);
+
+        return {
+          '--n-font-body': s.font || '"Plus Jakarta Sans", system-ui, sans-serif',
+          '--n-color-primary': s.primary,
+          '--n-color-primary-bright': isDark ? mix(s.primary, WHITE, 0.22) : mix(s.primary, BLACK, 0.12),
+          '--n-color-primary-light': isDark ? mix(s.primary, WHITE, 0.42) : mix(s.primary, BLACK, 0.2),
+          '--n-color-primary-deep': mix(s.primary, BLACK, 0.28),
+          '--n-color-secondary': s.secondary,
+          '--n-color-secondary-bright': isDark ? mix(s.secondary, WHITE, 0.22) : mix(s.secondary, BLACK, 0.12),
+          '--n-color-secondary-deep': mix(s.secondary, BLACK, 0.28),
+          '--n-color-tertiary': s.tertiary,
+          '--n-color-tertiary-bright': isDark ? mix(s.tertiary, WHITE, 0.22) : mix(s.tertiary, BLACK, 0.12),
+          '--n-color-tertiary-deep': mix(s.tertiary, BLACK, 0.28),
+          '--n-color-success': s.success,
+          '--n-color-warning': s.warning,
+          '--n-color-danger': s.danger,
+          '--n-color-info': s.info,
+          '--n-color-primary-alpha-10': alpha(s.primary, 0.14),
+          '--n-color-secondary-alpha-10': alpha(s.secondary, 0.14),
+          '--n-color-tertiary-alpha-10': alpha(s.tertiary, 0.14),
+          '--n-color-success-alpha-10': alpha(s.success, 0.14),
+          '--n-color-warning-alpha-10': alpha(s.warning, 0.14),
+          '--n-color-danger-alpha-10': alpha(s.danger, 0.14),
+          '--n-color-info-alpha-10': alpha(s.info, 0.14),
+          '--n-bg-canvas': s.canvas,
+          '--n-bg-base': s.base,
+          '--n-surface-1': s.surface1,
+          '--n-surface-2': s.surface2,
+          '--n-surface-3': isDark ? mix(s.surface2, WHITE, 0.06) : mix(s.surface2, BLACK, 0.04),
+          '--n-surface-4': isDark ? mix(s.surface2, WHITE, 0.12) : mix(s.surface2, BLACK, 0.08),
+          '--n-ink': ink,
+          '--n-text-1': `rgb(${ink} / 0.92)`,
+          '--n-text-2': `rgb(${ink} / ${isDark ? 0.68 : 0.72})`,
+          '--n-text-3': `rgb(${ink} / ${isDark ? 0.5 : 0.56})`,
+          '--n-border-1': `rgb(${ink} / ${b1})`,
+          '--n-border-2': `rgb(${ink} / ${b2})`,
+          '--n-radius-xs': `${Math.max(0, Math.round(md * 0.4))}px`,
+          '--n-radius-sm': `${Math.max(0, Math.round(md * 0.7))}px`,
+          '--n-radius-md': `${Math.round(md)}px`,
+          '--n-radius-lg': `${Math.round(md * 1.4)}px`,
+          '--n-radius-xl': `${Math.round(md * 1.8)}px`,
+          '--n-focus-ring': `0 0 0 3px ${alpha(s.primary, 0.26)}`,
+          '--n-glow-primary':
+            glowScale > 0
+              ? `0 0 ${Math.round(28 * glowScale)}px ${alpha(s.primary, Number((0.32 * glowScale).toFixed(2)))}`
+              : 'none',
+        };
+      }
+
+      function buildCssOutput(tokens) {
+        const slug = (state.name || 'custom-theme').trim().toLowerCase().replace(/[^a-z0-9-_]+/g, '-');
+        return [
+          `/* Neural Angular Theme: ${slug} */`,
+          `[data-n-theme-preset="${slug}"],`,
+          `.n-theme-${slug} {`,
+          `  color-scheme: ${state.colorScheme};`,
+          ...Object.entries(tokens).map(([k, v]) => `  ${k}: ${v};`),
+          '}',
+        ].join('\n');
+      }
+
+      function buildAngularOutput() {
+        const slug = (state.name || 'custom-theme').trim().toLowerCase().replace(/[^a-z0-9-_]+/g, '-');
+        return `import { ApplicationConfig } from '@angular/core';
+import { defineNeuralTheme, provideNeuralTheme } from '@neuralangular/angular-ui';
+
+export const customTheme = defineNeuralTheme({
+  name: '${slug}',
+  colorScheme: '${state.colorScheme}',
+  colors: {
+    primary: '${state.primary}',
+    secondary: '${state.secondary}',
+    tertiary: '${state.tertiary}',
+    success: '${state.success}',
+    warning: '${state.warning}',
+    danger: '${state.danger}',
+    info: '${state.info}',
+    canvas: '${state.canvas}',
+    base: '${state.base}',
+    surface1: '${state.surface1}',
+    surface2: '${state.surface2}',
+  },
+  radiusMd: ${state.radiusMd},
+  tokens: {
+    '--n-font-body': '${state.font}',
+  },
+});
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideNeuralTheme({
+      defaultTheme: '${slug}',
+      storage: true,
+      themes: [customTheme],
+    }),
+  ],
+};`;
+      }
+
+      function buildTailwindOutput(tokens) {
+        return `/* Tailwind CSS v4 @theme bridge for Neural Angular */
+@import "tailwindcss";
+@import "@neuralangular/angular-ui/styles/tokens";
+@import "@neuralangular/angular-ui/styles/tailwind";
+
+@theme {
+  --font-neural: ${tokens['--n-font-body']};
+  --color-neural-primary: ${tokens['--n-color-primary']};
+  --color-neural-secondary: ${tokens['--n-color-secondary']};
+  --color-neural-tertiary: ${tokens['--n-color-tertiary']};
+  --color-neural-success: ${tokens['--n-color-success']};
+  --color-neural-warning: ${tokens['--n-color-warning']};
+  --color-neural-danger: ${tokens['--n-color-danger']};
+  --color-neural-canvas: ${tokens['--n-bg-canvas']};
+  --color-neural-base: ${tokens['--n-bg-base']};
+  --color-neural-surface-1: ${tokens['--n-surface-1']};
+  --color-neural-surface-2: ${tokens['--n-surface-2']};
+  --radius-neural-md: ${tokens['--n-radius-md']};
+  --radius-neural-lg: ${tokens['--n-radius-lg']};
+}`;
+      }
+
+      function syncInputsFromState() {
+        if (nameInput) nameInput.value = state.name;
+        if (fontSelect) fontSelect.value = state.font;
+        if (radiusInput) radiusInput.value = String(state.radiusMd);
+        if (radiusVal) radiusVal.textContent = `${state.radiusMd}px`;
+        if (borderInput) borderInput.value = String(state.borderScale);
+        if (borderVal) borderVal.textContent = `${state.borderScale}%`;
+        if (glowInput) glowInput.value = String(state.glow);
+        if (glowVal) glowVal.textContent = `${state.glow}%`;
+
+        schemeGroup?.querySelectorAll('.fnd-seg-btn').forEach((btn) => {
+          btn.classList.toggle('is-active', btn.getAttribute('data-scheme') === state.colorScheme);
+        });
+        densityGroup?.querySelectorAll('.fnd-seg-btn').forEach((btn) => {
+          btn.classList.toggle('is-active', btn.getAttribute('data-density') === state.density);
+        });
+
+        document.querySelectorAll('input[data-color]').forEach((input) => {
+          const key = input.getAttribute('data-color');
+          if (key && state[key]) {
+            input.value = state[key];
+            const hexEl = document.querySelector(`[data-hex="${key}"]`);
+            if (hexEl) hexEl.textContent = state[key];
+          }
+        });
+      }
+
+      function render() {
+        const tokens = deriveTokens(state);
+        preview.style.colorScheme = state.colorScheme;
+        preview.style.fontFamily = state.font;
+        preview.setAttribute('data-density', state.density || 'default');
+        for (const [k, v] of Object.entries(tokens)) {
+          preview.style.setProperty(k, v);
+        }
+        if (slugBadge) slugBadge.textContent = state.name || 'custom-theme';
+
+        const textHex = state.colorScheme === 'dark' ? '#ebedf5' : '#14172a';
+        setContrastBadge('ntg-wcag-text', contrastRatio(textHex, state.base));
+        setContrastBadge('ntg-wcag-primary', contrastRatio(state.primary, state.surface1));
+        setContrastBadge('ntg-wcag-secondary', contrastRatio(state.secondary, state.surface1));
+        setContrastBadge('ntg-wcag-danger', contrastRatio(state.danger, state.surface1));
+
+        if (exportTab === 'css') {
+          exportOutput.textContent = buildCssOutput(tokens);
+        } else if (exportTab === 'angular') {
+          exportOutput.textContent = buildAngularOutput();
+        } else if (exportTab === 'tailwind') {
+          exportOutput.textContent = buildTailwindOutput(tokens);
+        } else {
+          exportOutput.textContent = JSON.stringify({ ...state, tokens }, null, 2);
+        }
+      }
+
+      function bytesToBase64Url(bytes) {
+        let binary = '';
+        for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+
+      function base64UrlToBytes(str) {
+        const padded = str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4);
+        const binary = atob(padded);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        return bytes;
+      }
+
+      async function encodeThemeHash(obj) {
+        const raw = new TextEncoder().encode(JSON.stringify(obj));
+        if (typeof CompressionStream === 'function') {
+          const cs = new CompressionStream('deflate-raw');
+          const writer = cs.writable.getWriter();
+          writer.write(raw);
+          writer.close();
+          const buf = await new Response(cs.readable).arrayBuffer();
+          return 'z.' + bytesToBase64Url(new Uint8Array(buf));
+        }
+        return 'b.' + bytesToBase64Url(raw);
+      }
+
+      async function decodeThemeHash(hash) {
+        const match = hash.match(/theme=([^&]+)/);
+        if (!match) return null;
+        const payload = match[1];
+        try {
+          if (payload.startsWith('z.') && typeof DecompressionStream === 'function') {
+            const bytes = base64UrlToBytes(payload.slice(2));
+            const ds = new DecompressionStream('deflate-raw');
+            const writer = ds.writable.getWriter();
+            writer.write(bytes);
+            writer.close();
+            const text = await new Response(ds.readable).text();
+            return JSON.parse(text);
+          }
+          const raw = payload.startsWith('b.') ? payload.slice(2) : payload;
+          return JSON.parse(new TextDecoder().decode(base64UrlToBytes(raw)));
+        } catch {
+          return null;
+        }
+      }
+
+      function harmonizeFromPrimary() {
+        const [r, g, b] = parseHex(state.primary);
+        const [hue] = rgbToHsl(r, g, b);
+        const isDark = state.colorScheme === 'dark';
+        Object.assign(state, {
+          canvas: isDark ? hslToHex(hue, 32, 4) : hslToHex(hue, 24, 95),
+          base: isDark ? hslToHex(hue, 30, 7) : hslToHex(hue, 22, 98),
+          surface1: isDark ? hslToHex(hue, 28, 10) : '#ffffff',
+          surface2: isDark ? hslToHex(hue, 26, 15) : hslToHex(hue, 20, 93),
+        });
+        syncInputsFromState();
+        render();
+        pushHistory();
+        showPreviewToast('Surfaces harmonized with primary hue');
+      }
+
+      function randomizeTheme() {
+        const isDark = state.colorScheme === 'dark';
+        const hue = Math.floor(Math.random() * 360);
+        const offsets =
+          harmonyMode === 'complementary'
+            ? [180, 210]
+            : harmonyMode === 'triadic'
+              ? [120, 240]
+              : [38, 78];
+
+        Object.assign(state, {
+          name: `neural-${harmonyMode.slice(0, 4)}-${hue}`,
+          primary: hslToHex(hue, isDark ? 82 : 76, isDark ? 60 : 42),
+          secondary: hslToHex((hue + offsets[0]) % 360, isDark ? 78 : 70, isDark ? 64 : 46),
+          tertiary: hslToHex((hue + offsets[1]) % 360, isDark ? 78 : 72, isDark ? 62 : 44),
+          canvas: isDark ? hslToHex(hue, 32, 4) : hslToHex(hue, 22, 95),
+          base: isDark ? hslToHex(hue, 30, 7) : hslToHex(hue, 20, 98),
+          surface1: isDark ? hslToHex(hue, 28, 10) : '#ffffff',
+          surface2: isDark ? hslToHex(hue, 26, 14) : hslToHex(hue, 18, 93),
+          radiusMd: [4, 6, 8, 10, 12, 14, 16][Math.floor(Math.random() * 7)],
+        });
+        presetsGroup?.querySelectorAll('.fnd-seg-btn').forEach((b) => b.classList.remove('is-active'));
+        syncInputsFromState();
+        render();
+        pushHistory();
+      }
+
+      function switchView(viewId) {
+        document.querySelectorAll('#ntg-pv-views .ntg-pv-nav-item').forEach((btn) => {
+          btn.classList.toggle('is-active', btn.getAttribute('data-view') === viewId);
+        });
+        document.querySelectorAll('[data-view-panel]').forEach((panel) => {
+          panel.hidden = panel.getAttribute('data-view-panel') !== viewId;
+        });
+      }
+
+      // View switcher
+      document.getElementById('ntg-pv-views')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-view]');
+        if (btn) switchView(btn.getAttribute('data-view'));
+      });
+
+      preview.addEventListener('click', (e) => {
+        const switchBtn = e.target.closest('[data-switch-view]');
+        if (switchBtn) {
+          switchView(switchBtn.getAttribute('data-switch-view'));
+          return;
+        }
+        const actionBtn = e.target.closest('[data-pv-action]');
+        if (actionBtn) {
+          showPreviewToast(actionBtn.getAttribute('data-pv-action') || 'Action triggered');
+        }
+      });
+
+      // Live interactive AI chat
+      document.getElementById('ntg-chat-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('ntg-chat-input');
+        const thread = document.getElementById('ntg-chat-thread');
+        const text = input?.value?.trim();
+        if (!text || !thread) return;
+        const userBubble = document.createElement('div');
+        userBubble.className = 'ntg-pv-bubble ntg-pv-bubble--user';
+        userBubble.textContent = text;
+        thread.appendChild(userBubble);
+        input.value = '';
+        window.setTimeout(() => {
+          const reply = document.createElement('div');
+          reply.className = 'ntg-pv-bubble ntg-pv-bubble--assistant';
+          reply.innerHTML = `<span class="ntg-pv-muted" style="display:block;margin-bottom:4px;">Assistant · live preview</span>Applied <code>${state.name}</code> (${state.colorScheme}) tokens with primary <code>${state.primary}</code>.`;
+          thread.appendChild(reply);
+          thread.scrollTop = thread.scrollHeight;
+        }, 280);
+      });
+
+      // Live Dialog & Toast triggers
+      document.getElementById('ntg-open-dialog')?.addEventListener('click', () => {
+        if (pvDialog) pvDialog.hidden = false;
+      });
+      const closeDialog = () => { if (pvDialog) pvDialog.hidden = true; };
+      document.getElementById('ntg-close-dialog')?.addEventListener('click', closeDialog);
+      document.getElementById('ntg-cancel-dialog')?.addEventListener('click', closeDialog);
+      document.getElementById('ntg-confirm-dialog')?.addEventListener('click', () => {
+        closeDialog();
+        showPreviewToast(`Deployed theme "${state.name}"`);
+      });
+      document.getElementById('ntg-trigger-toast')?.addEventListener('click', () => {
+        showPreviewToast(`Active preset: ${state.name} (${state.primary})`);
+      });
+
+      // Undo / Redo + keyboard shortcuts
+      function applyHistoryAt(idx) {
+        if (idx < 0 || idx >= history.length) return;
+        historyIndex = idx;
+        Object.assign(state, JSON.parse(history[historyIndex]));
+        syncInputsFromState();
+        render();
+        updateHistoryButtons();
+      }
+      undoBtn?.addEventListener('click', () => applyHistoryAt(historyIndex - 1));
+      redoBtn?.addEventListener('click', () => applyHistoryAt(historyIndex + 1));
+      window.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+          if (document.activeElement?.tagName === 'INPUT') return;
+          e.preventDefault();
+          applyHistoryAt(historyIndex - 1);
+        } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) {
+          if (document.activeElement?.tagName === 'INPUT') return;
+          e.preventDefault();
+          applyHistoryAt(historyIndex + 1);
+        }
+      });
+
+      // Controls events
+      presetsGroup?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.fnd-seg-btn');
+        const key = btn?.getAttribute('data-preset');
+        if (!key || !PRESETS[key]) return;
+        presetsGroup.querySelectorAll('.fnd-seg-btn').forEach((b) => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        Object.assign(state, PRESETS[key]);
+        syncInputsFromState();
+        render();
+        pushHistory();
+      });
+
+      harmonyGroup?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.fnd-seg-btn');
+        if (!btn) return;
+        harmonyGroup.querySelectorAll('.fnd-seg-btn').forEach((b) => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        harmonyMode = btn.getAttribute('data-harmony') || 'analogous';
+      });
+
+      densityGroup?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.fnd-seg-btn');
+        if (!btn) return;
+        state.density = btn.getAttribute('data-density') || 'default';
+        syncInputsFromState();
+        render();
+        pushHistory();
+      });
+
+      fontSelect?.addEventListener('change', () => {
+        state.font = fontSelect.value;
+        render();
+        pushHistory();
+      });
+
+      schemeGroup?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.fnd-seg-btn');
+        const nextScheme = btn?.getAttribute('data-scheme');
+        if (nextScheme !== 'dark' && nextScheme !== 'light') return;
+        state.colorScheme = nextScheme;
+        if (nextScheme === 'light' && luminance(state.base) < 0.3) {
+          Object.assign(state, { canvas: '#f4f5fa', base: '#f8f9fc', surface1: '#ffffff', surface2: '#f1f3f9' });
+        } else if (nextScheme === 'dark' && luminance(state.base) > 0.5) {
+          Object.assign(state, { canvas: '#06060e', base: '#0a0a15', surface1: '#0f0f1c', surface2: '#141426' });
+        }
+        syncInputsFromState();
+        render();
+        pushHistory();
+      });
+
+      nameInput?.addEventListener('input', () => {
+        state.name = nameInput.value.trim() || 'custom-theme';
+        render();
+      });
+      nameInput?.addEventListener('change', pushHistory);
+
+      document.querySelectorAll('input[data-color]').forEach((input) => {
+        input.addEventListener('input', () => {
+          const key = input.getAttribute('data-color');
+          if (!key) return;
+          state[key] = input.value;
+          const hexEl = document.querySelector(`[data-hex="${key}"]`);
+          if (hexEl) hexEl.textContent = input.value;
+          presetsGroup?.querySelectorAll('.fnd-seg-btn').forEach((b) => b.classList.remove('is-active'));
+          render();
+        });
+        input.addEventListener('change', pushHistory);
+      });
+
+      radiusInput?.addEventListener('input', () => {
+        state.radiusMd = Number(radiusInput.value);
+        if (radiusVal) radiusVal.textContent = `${state.radiusMd}px`;
+        render();
+      });
+      radiusInput?.addEventListener('change', pushHistory);
+
+      borderInput?.addEventListener('input', () => {
+        state.borderScale = Number(borderInput.value);
+        if (borderVal) borderVal.textContent = `${state.borderScale}%`;
+        render();
+      });
+      borderInput?.addEventListener('change', pushHistory);
+
+      glowInput?.addEventListener('input', () => {
+        state.glow = Number(glowInput.value);
+        if (glowVal) glowVal.textContent = `${state.glow}%`;
+        render();
+      });
+      glowInput?.addEventListener('change', pushHistory);
+
+      exportTabs?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.fnd-seg-btn');
+        if (!btn) return;
+        exportTabs.querySelectorAll('.fnd-seg-btn').forEach((b) => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        exportTab = btn.getAttribute('data-export') || 'css';
+        render();
+      });
+
+      document.getElementById('ntg-harmonize')?.addEventListener('click', harmonizeFromPrimary);
+      document.getElementById('ntg-randomize')?.addEventListener('click', randomizeTheme);
+
+      document.getElementById('ntg-reset')?.addEventListener('click', () => {
+        Object.assign(state, PRESETS['neural-dark']);
+        presetsGroup?.querySelectorAll('.fnd-seg-btn').forEach((b) => {
+          b.classList.toggle('is-active', b.getAttribute('data-preset') === 'neural-dark');
+        });
+        window.history.replaceState(null, '', window.location.pathname);
+        syncInputsFromState();
+        render();
+        pushHistory();
+        window.__neuralShowToast?.('Theme reset to Neural Dark');
+      });
+
+      document.getElementById('ntg-share')?.addEventListener('click', async () => {
+        const encoded = await encodeThemeHash(state);
+        const url = `${window.location.origin}${window.location.pathname}#theme=${encoded}`;
+        window.history.replaceState(null, '', `#theme=${encoded}`);
+        navigator.clipboard?.writeText(url).then(() => {
+          window.__neuralShowToast?.('Shareable theme URL copied!');
+        });
+      });
+
+      document.getElementById('ntg-copy-code')?.addEventListener('click', () => {
+        const code = exportOutput.textContent || '';
+        navigator.clipboard?.writeText(code).then(() => {
+          window.__neuralShowToast?.(`Copied ${exportTab.toUpperCase()} theme snippet`);
+        });
+      });
+
+      document.getElementById('ntg-download-css')?.addEventListener('click', () => {
+        const css = buildCssOutput(deriveTokens(state));
+        const slug = (state.name || 'neural-theme').trim().toLowerCase().replace(/[^a-z0-9-_]+/g, '-');
+        const blob = new Blob([css], { type: 'text/css;charset=utf-8' });
+        const href = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = href;
+        link.download = `${slug}.css`;
+        link.click();
+        URL.revokeObjectURL(href);
+        window.__neuralShowToast?.(`Downloaded ${slug}.css`);
+      });
+
+      (async () => {
+        if (window.location.hash.includes('theme=')) {
+          const restored = await decodeThemeHash(window.location.hash);
+          if (restored && typeof restored === 'object') {
+            Object.assign(state, restored);
+            presetsGroup?.querySelectorAll('.fnd-seg-btn').forEach((b) => b.classList.remove('is-active'));
+          }
+        }
+        syncInputsFromState();
+        render();
+        pushHistory();
+      })();
+    })();
+  </script>
+</SiteLayout>

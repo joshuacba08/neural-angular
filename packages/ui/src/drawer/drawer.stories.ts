@@ -85,6 +85,8 @@ const meta: Meta<NDrawerComponent> = {
     modal: { control: 'boolean', table: { category: 'Inputs' } },
     closable: { control: 'boolean', table: { category: 'Inputs' } },
     dismissableMask: { control: 'boolean', table: { category: 'Inputs' } },
+    closeOnEscape: { control: 'boolean', table: { category: 'Inputs' } },
+    ariaLabel: { control: 'text', table: { category: 'Inputs' } },
   },
   args: {
     header: 'Filters & Route Rules',
@@ -94,6 +96,7 @@ const meta: Meta<NDrawerComponent> = {
     modal: true,
     closable: true,
     dismissableMask: true,
+    closeOnEscape: true,
   },
 };
 
@@ -155,6 +158,8 @@ export const Playground: Story = {
           [modal]="modal"
           [closable]="closable"
           [dismissableMask]="dismissableMask"
+          [closeOnEscape]="closeOnEscape"
+          [ariaLabel]="ariaLabel"
         >
           <p style="margin:0;color:var(--n-text-2);line-height:1.65">
             Project navigation menus, filter panels, or detail inspectors inside <code>&lt;n-drawer&gt;</code>.

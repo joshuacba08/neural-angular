@@ -1,24 +1,30 @@
+import { CdkConnectedOverlay, CdkOverlayOrigin } from '@angular/cdk/overlay';
 import {
   afterNextRender,
-  APP_ID,
+  afterRenderEffect,
   booleanAttribute,
   Component,
   computed,
+  effect,
   ElementRef,
   forwardRef,
   HostListener,
   inject,
-  InjectionToken,
   Injector,
   input,
   model,
-  OnInit,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
-import { NRequiredMark } from '../forms/field-parts.js';
+import {
+  injectFieldId,
+  NFieldMessage,
+  NRequiredMark,
+} from '../forms/field-parts.js';
+import { FIELD_PANEL_POSITIONS } from '../forms/panel-positions.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type {
@@ -26,10 +32,8 @@ import type {
   NCascadeSelectChange,
 } from './cascade-select.types.js';
 
-const CASCADE_SELECT_IDS = new InjectionToken('Neural cascade select IDs', {
-  providedIn: 'root',
-  factory: () => ({ next: 0 }),
-});
+/** Smallest width of a column in pixels, as in the styles. */
+const COLUMN_WIDTH = 184;
 
 /**
  * Selects a value from nested options, one column per level. Works with Angular
@@ -38,7 +42,13 @@ const CASCADE_SELECT_IDS = new InjectionToken('Neural cascade select IDs', {
 @Component({
   selector: 'n-cascade-select',
   standalone: true,
-  imports: [NIcon, NRequiredMark],
+  imports: [
+    CdkConnectedOverlay,
+    CdkOverlayOrigin,
+    NFieldMessage,
+    NIcon,
+    NRequiredMark,
+  ],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -54,6 +64,7 @@ const CASCADE_SELECT_IDS = new InjectionToken('Neural cascade select IDs', {
       [class.n-cascade--invalid]="!!error()"
       [class.n-cascade--sm]="size() === 'sm'"
       [class.n-cascade--lg]="size() === 'lg'"
+      [class.n-cascade--clearable]="canClear()"
     >
       @if (label()) {
         <label class="n-cascade__label" [for]="triggerId">
@@ -61,120 +72,137 @@ const CASCADE_SELECT_IDS = new InjectionToken('Neural cascade select IDs', {
         </label>
       }
 
-      <button
-        type="button"
-        class="n-cascade__trigger"
-        role="combobox"
-        [id]="triggerId"
-        [disabled]="isDisabled()"
-        [attr.aria-expanded]="isOpen()"
-        [attr.aria-haspopup]="'tree'"
-        [attr.aria-controls]="isOpen() ? panelId : null"
-        [attr.aria-required]="required() ? 'true' : null"
-        [attr.aria-invalid]="error() ? 'true' : null"
-        [attr.aria-describedby]="hint() || error() ? messageId : null"
-        (click)="toggleOpen()"
-        (keydown)="onTriggerKeydown($event)"
+      <div
+        class="n-cascade__shell"
+        cdkOverlayOrigin
+        #origin="cdkOverlayOrigin"
       >
-        <span
-          class="n-cascade__value"
-          [class.n-cascade__value--placeholder]="!selectedLabel()"
+        <button
+          type="button"
+          class="n-cascade__trigger"
+          role="combobox"
+          [id]="triggerId"
+          [disabled]="isDisabled()"
+          [attr.aria-expanded]="isOpen()"
+          [attr.aria-haspopup]="'tree'"
+          [attr.aria-controls]="isOpen() ? panelId : null"
+          [attr.aria-required]="required() ? 'true' : null"
+          [attr.aria-invalid]="error() ? 'true' : null"
+          [attr.aria-describedby]="hint() || error() ? messageId : null"
+          [attr.aria-label]="label() ? null : ariaLabel()"
+          (click)="toggleOpen()"
+          (keydown)="onTriggerKeydown($event)"
         >
-          {{ selectedLabel() || placeholder() }}
-        </span>
+          <span
+            class="n-cascade__value"
+            [class.n-cascade__value--placeholder]="!selectedLabel()"
+          >
+            {{ selectedLabel() || placeholder() }}
+          </span>
 
-        <span class="n-cascade__actions">
-          @if (clearable() && hasValue() && !isDisabled()) {
-            <span
-              class="n-cascade__clear"
-              role="button"
-              tabindex="-1"
-              [attr.aria-label]="t.clearSelection"
-              (click)="clear($event)"
-            >
-              <n-icon name="x" size="xs" aria-hidden="true" />
-            </span>
-          }
           <n-icon
             name="chevron-down"
             size="sm"
             class="n-cascade__chevron"
             aria-hidden="true"
           />
-        </span>
-      </button>
+        </button>
+        @if (canClear()) {
+          <button
+            type="button"
+            class="n-cascade__clear"
+            [attr.aria-label]="t.clearSelection"
+            (click)="clear($event)"
+          >
+            <n-icon name="x" size="xs" aria-hidden="true" />
+          </button>
+        }
 
-      @if (isOpen()) {
-        <div
-          class="n-cascade__panel"
-          [id]="panelId"
-          role="tree"
-          [attr.aria-label]="label() || placeholder() || t.cascadingOptions"
-          (keydown)="onPanelKeydown($event)"
+        <ng-template
+          cdkConnectedOverlay
+          [cdkConnectedOverlayOpen]="isOpen()"
+          [cdkConnectedOverlayOrigin]="origin"
+          [cdkConnectedOverlayHasBackdrop]="true"
+          [cdkConnectedOverlayBackdropClass]="'cdk-overlay-transparent-backdrop'"
+          [cdkConnectedOverlayPanelClass]="'n-cascade-overlay-panel'"
+          [cdkConnectedOverlayMinWidth]="fullWidth()"
+          [cdkConnectedOverlayPositions]="overlayPositions"
+          [cdkConnectedOverlayPush]="true"
+          [cdkConnectedOverlayLockPosition]="true"
+          [cdkConnectedOverlayViewportMargin]="8"
+          (backdropClick)="closePanel()"
+          (detach)="onDetach()"
         >
-          @for (level of levels(); track levelIndex; let levelIndex = $index) {
-            <div class="n-cascade__column" role="group">
-              @for (item of level; track item.label + '-' + $index) {
-                @let hasKids = hasChildren(item);
-                @let expanded = isExpandedAt(levelIndex, item);
-                @let selected = !hasKids && isLeafSelected(item);
-                <button
-                  type="button"
-                  class="n-cascade__option"
-                  role="treeitem"
-                  tabindex="-1"
-                  [attr.aria-level]="levelIndex + 1"
-                  [class.n-cascade__option--active]="expanded"
-                  [class.n-cascade__option--selected]="selected"
-                  [class.n-cascade__option--disabled]="!!item.disabled"
-                  [disabled]="!!item.disabled"
-                  [attr.aria-expanded]="hasKids ? expanded : null"
-                  [attr.aria-selected]="selected"
-                  (mouseenter)="onOptionHover(levelIndex, item)"
-                  (click)="onOptionClick(levelIndex, item)"
-                >
-                  <span class="n-cascade__option-main">
-                    @if (item.icon) {
+          <div
+            #panel
+            class="n-cascade__panel"
+            [id]="panelId"
+            role="tree"
+            tabindex="-1"
+            [attr.aria-label]="
+              label() || ariaLabel() || placeholder() || t.cascadingOptions
+            "
+            (keydown)="onPanelKeydown($event)"
+            (focusout)="onFocusOut($event)"
+          >
+            @for (level of levels(); track levelIndex; let levelIndex = $index) {
+              <div class="n-cascade__column" role="group">
+                @for (item of level; track item.label + '-' + $index) {
+                  @let hasKids = hasChildren(item);
+                  @let expanded = isExpandedAt(levelIndex, item);
+                  @let selected = !hasKids && isLeafSelected(item);
+                  <button
+                    type="button"
+                    class="n-cascade__option"
+                    role="treeitem"
+                    tabindex="-1"
+                    [attr.aria-level]="levelIndex + 1"
+                    [class.n-cascade__option--active]="expanded"
+                    [class.n-cascade__option--selected]="selected"
+                    [class.n-cascade__option--disabled]="!!item.disabled"
+                    [disabled]="!!item.disabled"
+                    [attr.aria-expanded]="hasKids ? expanded : null"
+                    [attr.aria-selected]="selected"
+                    (mouseenter)="onOptionHover(levelIndex, item)"
+                    (click)="onOptionClick(levelIndex, item)"
+                  >
+                    <span class="n-cascade__option-main">
+                      @if (item.icon) {
+                        <n-icon
+                          [name]="item.icon"
+                          size="sm"
+                          class="n-cascade__option-ico"
+                          aria-hidden="true"
+                        />
+                      }
+                      <span class="n-cascade__option-label">{{ item.label }}</span>
+                    </span>
+
+                    @if (hasKids) {
                       <n-icon
-                        [name]="item.icon"
-                        size="sm"
-                        class="n-cascade__option-ico"
+                        name="chevron-right"
+                        size="xs"
+                        class="n-cascade__branch-ico"
+                        aria-hidden="true"
+                      />
+                    } @else if (selected) {
+                      <n-icon
+                        name="check"
+                        size="xs"
+                        class="n-cascade__check-ico"
                         aria-hidden="true"
                       />
                     }
-                    <span class="n-cascade__option-label">{{ item.label }}</span>
-                  </span>
-
-                  @if (hasKids) {
-                    <n-icon
-                      name="chevron-right"
-                      size="xs"
-                      class="n-cascade__branch-ico"
-                      aria-hidden="true"
-                    />
-                  } @else if (selected) {
-                    <n-icon
-                      name="check"
-                      size="xs"
-                      class="n-cascade__check-ico"
-                      aria-hidden="true"
-                    />
-                  }
-                </button>
-              }
-            </div>
-          }
-        </div>
-      }
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        </ng-template>
+      </div>
 
       @if (error() || hint()) {
-        <div
-          class="n-cascade__message"
-          [class.n-cascade__message--error]="!!error()"
-          [id]="messageId"
-        >
-          {{ error() || hint() }}
-        </div>
+        <n-field-message [id]="messageId" [hint]="hint()" [error]="error()" />
       }
     </div>
   `,
@@ -194,8 +222,8 @@ const CASCADE_SELECT_IDS = new InjectionToken('Neural cascade select IDs', {
       .n-cascade__label {
         display: block;
         margin-bottom: var(--n-space-2, 8px);
-        color: var(--n-text-2);
-        font-size: var(--n-font-size-14, 0.875rem);
+        color: var(--n-text-1);
+        font-size: var(--n-font-size-13);
         font-weight: var(--n-font-weight-semibold, 600);
       }
 
@@ -213,7 +241,7 @@ const CASCADE_SELECT_IDS = new InjectionToken('Neural cascade select IDs', {
         color: var(--n-text-1);
         font: inherit;
         font-size: var(--n-font-size-14, 0.875rem);
-        text-align: left;
+        text-align: start;
         cursor: pointer;
         outline: none;
         box-sizing: border-box;
@@ -224,8 +252,8 @@ const CASCADE_SELECT_IDS = new InjectionToken('Neural cascade select IDs', {
       }
 
       .n-cascade--sm .n-cascade__trigger {
-        min-height: 36px;
-        padding: 0 10px 0 12px;
+        min-height: max(34px, var(--n-touch-target, 0px));
+        padding: 0 12px;
         font-size: var(--n-font-size-13, 0.8125rem);
       }
 
@@ -250,6 +278,7 @@ const CASCADE_SELECT_IDS = new InjectionToken('Neural cascade select IDs', {
 
       .n-cascade--invalid .n-cascade__trigger {
         border-color: var(--n-color-danger);
+        box-shadow: 0 0 0 3px var(--n-color-danger-alpha-10);
       }
 
       .n-cascade--disabled .n-cascade__trigger {
@@ -265,37 +294,47 @@ const CASCADE_SELECT_IDS = new InjectionToken('Neural cascade select IDs', {
         white-space: nowrap;
       }
 
-      .n-cascade__value--placeholder {
-        color: var(--n-text-3);
+      .n-cascade--clearable .n-cascade__value {
+        padding-inline-end: max(28px, var(--n-touch-target, 0px));
       }
 
-      .n-cascade__actions {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        flex-shrink: 0;
-        color: var(--n-text-3);
+      .n-cascade__value--placeholder {
+        color: var(--n-field-placeholder);
+      }
+
+      .n-cascade__shell {
+        position: relative;
       }
 
       .n-cascade__clear {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 20px;
-        height: 20px;
-        border-radius: var(--n-radius-full, 999px);
-        color: var(--n-text-3);
-        transition: background var(--n-transition-fast), color var(--n-transition-fast);
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: 38px;
+        display: grid;
+        place-items: center;
+        width: max(28px, var(--n-touch-target, 0px));
+        padding: 0;
+        border: 0;
+        border-radius: var(--n-radius-sm);
+        background: transparent;
+        color: var(--n-text-2);
+        cursor: pointer;
+      }
+
+      .n-cascade__clear:focus-visible {
+        outline: 2px solid var(--n-color-primary);
+        outline-offset: -2px;
       }
 
       @media (hover: hover) {
         .n-cascade__clear:hover {
-          background: var(--n-surface-4);
           color: var(--n-text-1);
         }
       }
 
       .n-cascade__chevron {
+        flex-shrink: 0;
+        color: var(--n-text-2);
         transition: transform 160ms ease;
       }
 
@@ -304,14 +343,13 @@ const CASCADE_SELECT_IDS = new InjectionToken('Neural cascade select IDs', {
       }
 
       .n-cascade__panel {
-        position: absolute;
-        top: calc(100% + 6px);
-        left: 0;
-        z-index: var(--n-z-dropdown, 30);
+        box-sizing: border-box;
         display: flex;
         align-items: stretch;
         max-width: min(92vw, 680px);
         overflow-x: auto;
+        outline: none;
+        pointer-events: auto;
         border-radius: var(--n-radius-lg);
         background:
           linear-gradient(var(--n-surface-2), var(--n-surface-2)) padding-box,
@@ -322,7 +360,7 @@ const CASCADE_SELECT_IDS = new InjectionToken('Neural cascade select IDs', {
 
       .n-cascade__column {
         min-width: 184px;
-        max-height: 260px;
+        max-height: min(260px, 40dvh);
         overflow-y: auto;
         padding: 6px;
         display: flex;
@@ -332,7 +370,7 @@ const CASCADE_SELECT_IDS = new InjectionToken('Neural cascade select IDs', {
       }
 
       .n-cascade__column + .n-cascade__column {
-        border-left: 1px solid var(--n-border-0);
+        border-inline-start: 1px solid var(--n-border-0);
         background: var(--n-surface-1);
       }
 
@@ -350,7 +388,7 @@ const CASCADE_SELECT_IDS = new InjectionToken('Neural cascade select IDs', {
         justify-content: space-between;
         gap: 10px;
         cursor: pointer;
-        text-align: left;
+        text-align: start;
         transition: background 120ms ease, color 120ms ease;
         min-height: var(--n-touch-target, auto);
       }
@@ -401,20 +439,10 @@ const CASCADE_SELECT_IDS = new InjectionToken('Neural cascade select IDs', {
         color: var(--n-color-primary-bright);
         flex-shrink: 0;
       }
-
-      .n-cascade__message {
-        margin-top: 6px;
-        font-size: var(--n-font-size-12, 0.75rem);
-        color: var(--n-text-3);
-      }
-
-      .n-cascade__message--error {
-        color: var(--n-color-danger);
-      }
     `,
   ],
 })
-export class NCascadeSelect<T = unknown> implements OnInit, ControlValueAccessor {
+export class NCascadeSelect<T = unknown> implements ControlValueAccessor {
   protected readonly t = injectNeuralMessages();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
@@ -422,6 +450,8 @@ export class NCascadeSelect<T = unknown> implements OnInit, ControlValueAccessor
   readonly options = input<readonly NCascadeOption<T>[]>([]);
   /** Field label. */
   readonly label = input('');
+  /** Accessible name when there is no visible `label`. */
+  readonly ariaLabel = input<string | undefined>(undefined);
   /** Placeholder when no leaf is selected. */
   readonly placeholder = input(this.t.selectOption);
   /** Trigger height density. */
@@ -430,7 +460,7 @@ export class NCascadeSelect<T = unknown> implements OnInit, ControlValueAccessor
   readonly disabled = input(false, { transform: booleanAttribute });
   /** Marks the field as required. Validation stays in your form. */
   readonly required = input(false, { transform: booleanAttribute });
-  /** Shows inline clear action when a value is selected. */
+  /** Shows a button that empties the field. Never shown in required fields. */
   readonly clearable = input(true, { transform: booleanAttribute });
   /** Displays full ancestor breadcrumb path in trigger. */
   readonly showPath = input(true, { transform: booleanAttribute });
@@ -448,10 +478,14 @@ export class NCascadeSelect<T = unknown> implements OnInit, ControlValueAccessor
   /** Emits leaf value, option, and full ancestor path. */
   readonly selectionChange = output<NCascadeSelectChange<T> | null>();
 
-  protected readonly triggerId = `n-cascade-${inject(APP_ID)}-${++inject(CASCADE_SELECT_IDS).next}`;
+  protected readonly triggerId = injectFieldId('cascade');
   protected readonly panelId = `${this.triggerId}-panel`;
   protected readonly messageId = `${this.triggerId}-msg`;
 
+  protected readonly overlayPositions = FIELD_PANEL_POSITIONS;
+
+  private readonly overlay = viewChild(CdkConnectedOverlay);
+  private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
   private readonly injector = inject(Injector);
   private readonly formDisabled = signal(false);
   private readonly formValue = signal<T | null | undefined>(undefined);
@@ -460,7 +494,6 @@ export class NCascadeSelect<T = unknown> implements OnInit, ControlValueAccessor
 
   private onChange: (value: T | null) => void = () => {};
   private onTouched: () => void = () => {};
-  private initializedDefaultOpen = false;
 
   protected readonly isDisabled = computed(
     () => this.disabled() || this.formDisabled(),
@@ -473,6 +506,14 @@ export class NCascadeSelect<T = unknown> implements OnInit, ControlValueAccessor
 
   protected readonly hasValue = computed(
     () => this.currentValue() !== null && this.currentValue() !== undefined,
+  );
+
+  protected readonly canClear = computed(
+    () =>
+      this.clearable() &&
+      !this.required() &&
+      !this.isDisabled() &&
+      this.hasValue(),
   );
 
   protected readonly selectedPath = computed<readonly NCascadeOption<T>[]>(() => {
@@ -505,11 +546,42 @@ export class NCascadeSelect<T = unknown> implements OnInit, ControlValueAccessor
     return cols;
   });
 
-  ngOnInit(): void {
-    if (this.defaultOpen() && !this.initializedDefaultOpen) {
-      this.initializedDefaultOpen = true;
-      this.openPanel();
-    }
+  /**
+   * Width of the panel with every level open. The overlay reserves it, so the
+   * columns never move under the pointer while they open.
+   */
+  protected readonly fullWidth = computed(() => {
+    const depth = (nodes: readonly NCascadeOption<T>[]): number =>
+      1 +
+      Math.max(
+        0,
+        ...nodes.map(({ children }) => (children?.length ? depth(children) : 0)),
+      );
+    // Two pixels for the borders of the panel.
+    return `min(${depth(this.options()) * COLUMN_WIDTH + 2}px, 92vw, 680px)`;
+  });
+
+  constructor() {
+    effect(() => {
+      if (this.isDisabled()) {
+        this.isOpen.set(false);
+      }
+    });
+    // The panel needs the position of the field, which only exists on screen.
+    afterNextRender(() => {
+      if (this.defaultOpen()) {
+        this.openPanel();
+      }
+    });
+    afterRenderEffect({
+      mixedReadWrite: () => {
+        // Long labels and taller columns can change the size of the panel.
+        this.levels();
+        if (this.isOpen()) {
+          this.overlay()?.overlayRef?.updatePosition();
+        }
+      },
+    });
   }
 
   writeValue(value: T | null): void {
@@ -526,9 +598,6 @@ export class NCascadeSelect<T = unknown> implements OnInit, ControlValueAccessor
 
   setDisabledState(disabled: boolean): void {
     this.formDisabled.set(disabled);
-    if (disabled) {
-      this.isOpen.set(false);
-    }
   }
 
   toggleOpen(): void {
@@ -561,14 +630,19 @@ export class NCascadeSelect<T = unknown> implements OnInit, ControlValueAccessor
 
   closePanel(): void {
     // Closing removes the focused option, so return focus to the trigger first.
-    const panel = this.host.nativeElement.querySelector('.n-cascade__panel');
+    const panel = this.panel()?.nativeElement;
     if (panel?.contains(panel.ownerDocument.activeElement)) {
-      this.host.nativeElement
-        .querySelector<HTMLElement>('.n-cascade__trigger')
-        ?.focus();
+      this.focusTrigger();
     }
     this.isOpen.set(false);
     this.onTouched();
+  }
+
+  /** The overlay also closes by itself, for example with Escape. */
+  protected onDetach(): void {
+    if (this.isOpen()) {
+      this.closePanel();
+    }
   }
 
   clear(event: MouseEvent): void {
@@ -576,6 +650,8 @@ export class NCascadeSelect<T = unknown> implements OnInit, ControlValueAccessor
     if (this.isDisabled()) {
       return;
     }
+    // The button goes away with the value, so it cannot keep the focus.
+    this.focusTrigger();
     if (this.formValue() !== undefined) {
       this.formValue.set(null);
       this.onChange(null);
@@ -662,6 +738,11 @@ export class NCascadeSelect<T = unknown> implements OnInit, ControlValueAccessor
       column.some((entry) => entry === option),
     );
     if (level < 0) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        this.closePanel();
+      }
       return;
     }
     const enabled = columns[level].filter((entry) => !entry.disabled);
@@ -696,6 +777,10 @@ export class NCascadeSelect<T = unknown> implements OnInit, ControlValueAccessor
       case 'Escape':
         this.closePanel();
         break;
+      case 'Tab':
+        // The focus goes back to the field, and from there to the next one.
+        this.closePanel();
+        return;
       default:
         return;
     }
@@ -706,14 +791,29 @@ export class NCascadeSelect<T = unknown> implements OnInit, ControlValueAccessor
   @HostListener('focusout', ['$event'])
   protected onFocusOut(event: FocusEvent): void {
     const next = event.relatedTarget as Node | null;
-    if (this.isOpen() && next && !this.host.nativeElement.contains(next)) {
+    if (
+      next &&
+      (this.host.nativeElement.contains(next) ||
+        this.panel()?.nativeElement.contains(next))
+    ) {
+      return;
+    }
+    if (!this.isOpen()) {
+      this.onTouched();
+    } else if (next) {
       this.closePanel();
     }
   }
 
+  private focusTrigger(): void {
+    this.host.nativeElement
+      .querySelector<HTMLElement>('.n-cascade__trigger')
+      ?.focus();
+  }
+
   private columns(): HTMLButtonElement[][] {
     return Array.from(
-      this.host.nativeElement.querySelectorAll('.n-cascade__column'),
+      this.panel()?.nativeElement.querySelectorAll('.n-cascade__column') ?? [],
       (column) =>
         Array.from(column.querySelectorAll<HTMLButtonElement>('[role="treeitem"]')),
     );
@@ -728,16 +828,6 @@ export class NCascadeSelect<T = unknown> implements OnInit, ControlValueAccessor
       },
       { injector: this.injector },
     );
-  }
-
-  @HostListener('document:click', ['$event'])
-  protected onDocumentClick(event: MouseEvent): void {
-    if (
-      this.isOpen() &&
-      !this.host.nativeElement.contains(event.target as Node | null)
-    ) {
-      this.closePanel();
-    }
   }
 
   private optionValue(item: NCascadeOption<T>): T {

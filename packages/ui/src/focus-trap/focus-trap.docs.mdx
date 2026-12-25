@@ -55,7 +55,7 @@ Tab and Shift+Tab move between the controls inside and do not leave the element.
 ### Behavior and accessibility
 
 - When the trap turns on, focus moves to the first control. Set `nFocusTrapAutoFocus` to `false` to avoid it.
-- The directive does not return focus when it turns off. Move focus back to the control that opened the panel.
+- When it turns off, focus returns to the control that had it. Set `nFocusTrapRestore` to `false` to avoid it.
 - It does not stop clicks outside. `n-dialog`, `n-drawer` and `n-popover` already manage focus, so they do not need it.
 - Always give people a way to close the panel with the keyboard.
 

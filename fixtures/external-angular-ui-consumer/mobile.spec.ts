@@ -155,7 +155,7 @@ test('raises small controls to 44px only in the touch density', async ({
     return { width, height };
   };
   expect((await size(button)).height).toBe(40);
-  expect((await size(slider)).height).toBe(3);
+  expect((await size(slider)).height).toBe(20);
   expect(await size(toggle)).toEqual({ width: 36, height: 20 });
 
   await page.evaluate(() =>
@@ -344,7 +344,7 @@ test('navigates with the app bar and the bottom navigation', async ({
   expect(page.url()).not.toContain('/profile');
   await expect(nav.getByRole('button', { name: 'Preferences' })).toBeDisabled();
 
-  const bar = page.locator('n-app-bar');
+  const bar = page.locator('n-app-bar').first();
   await expect(bar).not.toHaveAttribute('title');
   await expect(
     bar.getByRole('heading', { name: 'Inbox', level: 3 }),

@@ -129,11 +129,13 @@ export class WorkflowCanvasComponent {
   <section class="doc-section" id="shortcuts">
     <h2>Viewport &amp; Keyboard Shortcuts</h2>
     <ul class="doc-list">
-      <li><strong>Mouse Wheel / Trackpad Pinch</strong>: Smooth zoom anchored at the cursor position.</li>
+      <li><strong>Mouse Wheel / Trackpad or Two-Finger Pinch</strong>: Zoom at the pointer. With <code>[panOnScroll]="true"</code> the wheel moves the canvas, and <code>Ctrl/Cmd + Wheel</code> zooms.</li>
       <li><strong>Drag Background</strong>: Pan the infinite viewport.</li>
       <li><strong>Shift + Drag Background</strong>: Marquee box multi-selection.</li>
       <li><strong>Shift + Click / Ctrl + Click</strong>: Additive selection for moving multiple nodes in lockstep.</li>
       <li><strong>Delete / Backspace</strong>: Delete selected nodes and their connected edges.</li>
+      <li><strong>Ctrl/Cmd + C · X · V · D</strong>: Copy, cut, paste, or duplicate the selection.</li>
+      <li><strong>Tab · C · E</strong>: Move through the nodes, connect the selected node, or move through the connections. See <a href="/flow/collab-export#a11y">keyboard navigation</a>.</li>
       <li><strong>Ctrl/Cmd + A · + / - / 0 · Escape</strong>: Select all, zoom/fit view, or cancel active connection.</li>
     </ul>
   </section>

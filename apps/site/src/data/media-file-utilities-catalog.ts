@@ -58,7 +58,7 @@ export const mediaFileUtilitiesCatalog: ComponentEntry[] = [
       { key: 'ArrowRight / ArrowDown', action: 'Advances to the next slide page.' },
       { key: 'ArrowLeft / ArrowUp', action: 'Moves to the previous slide page.' },
     ],
-    ariaNotes: 'Follows WAI-ARIA Carousel pattern with role="region", aria-roledescription="carousel", and tablist page dots.',
+    ariaNotes: 'A named region. Slides out of view cannot receive focus, and autoplay has a pause button.',
   },
   {
     slug: 'gallery',
@@ -107,9 +107,9 @@ export const mediaFileUtilitiesCatalog: ComponentEntry[] = [
     a11yUseCases: ['Render fullscreen lightbox as role="dialog" aria-modal="true" with Escape close', 'Label every thumbnail tab cleanly'],
     keyboard: [
       { key: 'ArrowLeft / ArrowRight', action: 'Cycles through gallery items.' },
-      { key: 'Escape', action: 'Closes the fullscreen lightbox.' },
+      { key: 'Escape', action: 'Closes the full view. The back button of the browser also closes it.' },
     ],
-    ariaNotes: 'Thumbnail buttons implement role="tablist"/"tab" with aria-selected; lightbox uses modal dialog semantics.',
+    ariaNotes: 'The thumbnails are a group and the current one has aria-current. The full view is a modal dialog.',
   },
   {
     slug: 'file-upload',
@@ -189,7 +189,7 @@ export class Attachments {
     keyboard: [
       { key: 'Tab / Enter', action: 'Activates Choose, Upload, Clear, Retry, and per-file Remove buttons.' },
     ],
-    ariaNotes: 'Implements ControlValueAccessor (NFileUploadEntry[]) and avoids calling URL.createObjectURL during SSR.',
+    ariaNotes: 'Each upload has a progressbar, and errors are announced. After removing a file, focus stays in the list.',
   },
   {
     slug: 'filter-service',

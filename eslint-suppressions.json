@@ -21,19 +21,11 @@
   "packages/ui/src/badge/badge.directive.ts": {
     "@angular-eslint/no-input-rename": {
       "count": 1
-    },
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
     }
   },
   "packages/ui/src/carousel/carousel.component.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 2
-    }
-  },
-  "packages/ui/src/cascade-select/cascade-select.component.ts": {
-    "@angular-eslint/template/interactive-supports-focus": {
-      "count": 1
     }
   },
   "packages/ui/src/color-picker/color-picker.component.ts": {
@@ -47,11 +39,6 @@
     },
     "@angular-eslint/template/interactive-supports-focus": {
       "count": 1
-    }
-  },
-  "packages/ui/src/command-palette/command-palette.component.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 6
     }
   },
   "packages/ui/src/context-menu/context-menu.component.ts": {
@@ -85,9 +72,6 @@
   "packages/ui/src/dropzone/dropzone.component.ts": {
     "@angular-eslint/template/click-events-have-key-events": {
       "count": 1
-    },
-    "@angular-eslint/template/interactive-supports-focus": {
-      "count": 1
     }
   },
   "packages/ui/src/file-upload/file-upload.component.ts": {
@@ -96,14 +80,6 @@
     },
     "@angular-eslint/template/click-events-have-key-events": {
       "count": 1
-    },
-    "@angular-eslint/template/interactive-supports-focus": {
-      "count": 1
-    }
-  },
-  "packages/ui/src/gallery/gallery.component.ts": {
-    "@angular-eslint/template/click-events-have-key-events": {
-      "count": 2
     },
     "@angular-eslint/template/interactive-supports-focus": {
       "count": 1
@@ -252,9 +228,6 @@
   },
   "packages/ui/src/tree/tree.component.ts": {
     "@angular-eslint/template/interactive-supports-focus": {
-      "count": 1
-    },
-    "@angular-eslint/template/role-has-required-aria": {
       "count": 1
     },
     "@typescript-eslint/no-explicit-any": {

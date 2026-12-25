@@ -95,3 +95,17 @@ export const Playground: Story = {
     `,
   }),
 };
+
+export const Sticky: Story = {
+  render: () => ({
+    template: `
+      <div tabindex="0" aria-label="Document" role="region" style="width:min(560px,94vw);height:220px;overflow:auto;border:1px solid var(--n-border-1);border-radius:14px">
+        <n-toolbar sticky ariaLabel="Document actions">
+          <strong nToolbarStart style="font-size:13px">Release notes</strong>
+          <div nToolbarEnd><n-button size="sm">Save</n-button></div>
+        </n-toolbar>
+        <p style="height:480px;margin:0;padding:16px;color:var(--n-text-2)">Scroll to see the bar stay at the top.</p>
+      </div>
+    `,
+  }),
+};

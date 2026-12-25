@@ -21,6 +21,23 @@ import {
 } from '../forms/field-parts.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 
+const DEFAULT_SWATCHES: readonly string[] = [
+  '#EA4335',
+  '#FBBC05',
+  '#34A853',
+  '#4285F4',
+  '#7B5CF6',
+  '#D946EF',
+  '#F43F5E',
+  '#06B6D4',
+  '#F97316',
+  '#10B981',
+  '#FFFFFF',
+  '#888888',
+  '#222222',
+  '#000000',
+];
+
 /** Picks a color from swatches or a hex code. Works with Angular forms. */
 @Component({
   selector: 'n-color-picker',
@@ -52,7 +69,7 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 
       <!-- Grid of Swatches -->
       <div class="n-color-picker__grid">
-        @for (color of swatches; track color) {
+        @for (color of swatches(); track color) {
           @let isSel = isSelected(color);
           <button
             type="button"
@@ -79,7 +96,10 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
           [disabled]="isDisabled()"
           (input)="onHexInput(hexInput.value)"
           (change)="$event.stopPropagation()"
-          maxlength="6"
+          (blur)="expandShortHex()"
+          maxlength="7"
+          autocomplete="off"
+          spellcheck="false"
           class="n-color-picker__input"
         />
       </div>
@@ -116,11 +136,11 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
       }
 
       .n-color-picker__title {
-        font-size: 10px;
+        font-size: var(--n-font-size-11);
         font-weight: 700;
         letter-spacing: 0.07em;
         text-transform: uppercase;
-        color: var(--n-text-3);
+        color: var(--n-text-2);
         margin-bottom: 10px;
       }
 
@@ -138,6 +158,8 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
         padding: 0;
         border-radius: 6px;
         cursor: pointer;
+        /* Keeps the edge of the swatches with the color of the panel. */
+        box-shadow: inset 0 0 0 1px rgb(var(--n-ink) / 0.14);
         transition: transform 0.15s;
         box-sizing: border-box;
         min-width: var(--n-touch-target, auto);
@@ -176,35 +198,38 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
         align-items: center;
         padding: 0 10px;
         background: var(--n-surface-3);
-        border: 1px solid var(--n-border-1);
-        color: var(--n-text-3);
+        border: 1px solid var(--n-field-border);
+        color: var(--n-text-2);
         font-family: var(--n-font-mono);
-        font-size: 11px;
+        font-size: var(--n-font-size-13);
         flex-shrink: 0;
         white-space: nowrap;
-        border-top-left-radius: var(--n-radius-md);
-        border-bottom-left-radius: var(--n-radius-md);
+        border-start-start-radius: var(--n-radius-md);
+        border-end-start-radius: var(--n-radius-md);
       }
 
       .n-color-picker__input {
         flex: 1;
         min-width: 0;
         border: 1px solid var(--n-field-border);
-        border-left: 0;
-        border-top-right-radius: var(--n-radius-md);
-        border-bottom-right-radius: var(--n-radius-md);
+        /* Shares the border with the addon. */
+        margin-inline-start: -1px;
+        border-radius: 0;
+        border-start-end-radius: var(--n-radius-md);
+        border-end-end-radius: var(--n-radius-md);
         background: var(--n-field-bg);
         color: var(--n-text-1);
         font-family: var(--n-font-mono);
         font-size: 13px;
         letter-spacing: 0.04em;
         outline: none;
-        height: 32px;
+        height: max(34px, var(--n-touch-target, 0px));
         padding: 0 8px;
         box-sizing: border-box;
         transition:
           background var(--n-transition-fast),
-          border-color var(--n-transition-fast);
+          border-color var(--n-transition-fast),
+          box-shadow var(--n-transition-fast);
       }
 
       @media (hover: hover) {
@@ -215,7 +240,9 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
       }
 
       .n-color-picker__input:focus-visible {
+        position: relative;
         border-color: var(--n-field-border-focus);
+        box-shadow: var(--n-focus-ring);
       }
 
       .n-color-picker__preview {
@@ -245,6 +272,8 @@ export class NColorPicker implements ControlValueAccessor {
   readonly disabled = input(false, { transform: booleanAttribute });
   /** Marks the field as required. Validation stays in your form. */
   readonly required = input(false, { transform: booleanAttribute });
+  /** Colors that the user can pick with one press, as hex codes with `#`. */
+  readonly swatches = input<readonly string[]>(DEFAULT_SWATCHES);
   /** Color as a 6-digit hex code, without the `#`. */
   readonly value = model<string>('4285F4');
   /** Emits the sanitized hex value on swatch click or hex typing. */
@@ -266,27 +295,10 @@ export class NColorPicker implements ControlValueAccessor {
     () => this.disabled() || this.formDisabled(),
   );
   protected readonly displayHex = computed(
-    () => this.formValue() ?? (this.value() || '4285F4'),
+    () => this.formValue() ?? this.cleanHex(this.value() ?? ''),
   );
   private onChange: (value: string) => void = () => {};
   private onTouched: () => void = () => {};
-
-  readonly swatches = [
-    '#EA4335',
-    '#FBBC05',
-    '#34A853',
-    '#4285F4',
-    '#7B5CF6',
-    '#D946EF',
-    '#F43F5E',
-    '#06B6D4',
-    '#F97316',
-    '#10B981',
-    '#FFFFFF',
-    '#888888',
-    '#222222',
-    '#000000',
-  ];
 
   writeValue(value: unknown): void {
     const hex = typeof value === 'string' ? this.cleanHex(value) : '';
@@ -323,16 +335,24 @@ export class NColorPicker implements ControlValueAccessor {
       return;
     }
     const cleaned = this.cleanHex(val);
-    if (this.formValue() !== undefined && cleaned !== val) {
+    if (cleaned !== val) {
       this.writeInput(cleaned);
     }
     this.commit(cleaned);
   }
 
+  /** Turns the CSS shorthand `08F` into `0088FF`. */
+  protected expandShortHex(): void {
+    const hex = this.displayHex();
+    if (hex.length === 3 && !this.isDisabled()) {
+      this.commit(hex.replace(/./g, '$&$&'));
+    }
+  }
+
   isSelected(color: string): boolean {
-    const rawColor = color.replace('#', '').toLowerCase();
-    const rawVal = (this.formValue() ?? this.value() ?? '').toLowerCase();
-    return rawColor === rawVal;
+    return (
+      this.cleanHex(color).toLowerCase() === this.displayHex().toLowerCase()
+    );
   }
 
   private cleanHex(value: string): string {

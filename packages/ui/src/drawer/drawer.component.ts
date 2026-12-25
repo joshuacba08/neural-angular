@@ -4,6 +4,7 @@ import {
   Component,
   computed,
   effect,
+  ElementRef,
   inject,
   input,
   model,
@@ -27,6 +28,11 @@ import {
   normalizePanelClass,
 } from '../overlay/overlay-utils.js';
 import type { NOverlayContentContext } from '../overlay/overlay.types.js';
+import { focusPanelOnOpen } from '../overlay/panel-focus.js';
+import {
+  drawerOverlayWidth,
+  resolveDrawerPositionStrategy,
+} from './drawer-position.js';
 import { NDrawerRef } from './drawer-ref.js';
 import { N_DRAWER_CONTAINER_DATA } from './drawer.tokens.js';
 import type { NDrawerPosition, NDrawerSize } from './drawer.types.js';
@@ -52,6 +58,7 @@ let nextDrawerId = 0;
 
     <ng-template #drawerSurface>
       <aside
+        #surface
         class="n-drawer"
         [class.n-drawer--left]="resolvedPosition() === 'left'"
         [class.n-drawer--top]="resolvedPosition() === 'top'"
@@ -61,10 +68,12 @@ let nextDrawerId = 0;
         [class.n-drawer--lg]="resolvedSize() === 'lg'"
         [class.n-drawer--xl]="resolvedSize() === 'xl'"
         role="dialog"
+        tabindex="-1"
         [attr.aria-modal]="resolvedModal() ? 'true' : null"
+        [attr.aria-label]="resolvedHeader() ? null : resolvedAriaLabel()"
         [attr.aria-labelledby]="resolvedHeader() ? titleId : null"
         [attr.aria-describedby]="resolvedDescription() ? descriptionId : null"
-        cdkTrapFocus
+        [cdkTrapFocus]="resolvedModal()"
         [cdkTrapFocusAutoCapture]="resolvedModal()"
       >
         @if (resolvedHeader() || resolvedDescription() || resolvedClosable()) {
@@ -135,6 +144,10 @@ let nextDrawerId = 0;
         box-shadow: var(--n-overlay-panel-shadow);
       }
 
+      .n-drawer:focus {
+        outline: none;
+      }
+
       .n-drawer--left {
         padding: var(--n-safe-top) 0 var(--n-safe-bottom) var(--n-safe-left);
         border-right: 1px solid var(--n-overlay-panel-border);
@@ -142,7 +155,7 @@ let nextDrawerId = 0;
       }
 
       .n-drawer--top {
-        width: 100vw;
+        width: 100%;
         height: min(72dvh, var(--n-drawer-width-lg));
         padding: var(--n-safe-top) var(--n-safe-right) 0 var(--n-safe-left);
         border-left: 0;
@@ -150,7 +163,7 @@ let nextDrawerId = 0;
       }
 
       .n-drawer--bottom {
-        width: 100vw;
+        width: 100%;
         height: min(72dvh, var(--n-drawer-width-lg));
         padding: 0 var(--n-safe-right) var(--n-safe-bottom) var(--n-safe-left);
         border-left: 0;
@@ -158,7 +171,7 @@ let nextDrawerId = 0;
       }
 
       .n-drawer--full {
-        width: 100vw;
+        width: 100%;
         height: 100dvh;
         padding: var(--n-safe-top) var(--n-safe-right) var(--n-safe-bottom)
           var(--n-safe-left);
@@ -188,6 +201,7 @@ let nextDrawerId = 0;
 
       .n-drawer__heading {
         min-width: 0;
+        overflow-wrap: anywhere;
       }
 
       .n-drawer__header h2,
@@ -199,6 +213,7 @@ let nextDrawerId = 0;
         font-family: var(--n-font-display);
         font-size: var(--n-font-size-20);
         font-weight: var(--n-font-weight-semibold);
+        line-height: 1.35;
       }
 
       .n-drawer__header p {
@@ -227,16 +242,14 @@ let nextDrawerId = 0;
       }
 
       .n-drawer__close:focus-visible {
-        border-color: var(--n-border-2);
-        color: var(--n-text-1);
-        outline: none;
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: 2px;
       }
 
       @media (hover: hover) {
         .n-drawer__close:hover {
           border-color: var(--n-border-2);
           color: var(--n-text-1);
-          outline: none;
         }
       }
 
@@ -270,11 +283,13 @@ export class NDrawerComponent implements OnDestroy {
   readonly header = input<string | undefined>(undefined);
   /** Title of the drawer when `header` is not set. */
   readonly title = input<string | undefined>(undefined);
+  /** Accessible name of a drawer without `header`. */
+  readonly ariaLabel = input<string | undefined>(undefined);
   /** Text below the title. */
   readonly description = input<string | undefined>(undefined);
   /** Edge the drawer slides in from, or `full` to cover the viewport. */
   readonly position = input<NDrawerPosition>('right');
-  /** Width of the drawer. */
+  /** Width of a drawer at the left or right edge. */
   readonly size = input<NDrawerSize>('md');
   /** Blocks the page behind the drawer with a backdrop. */
   readonly modal = input(true, { transform: booleanAttribute });
@@ -316,6 +331,9 @@ export class NDrawerComponent implements OnDestroy {
   readonly resolvedHeader = computed(
     () => this.data?.config.header ?? this.data?.config.title ?? this.header() ?? this.title(),
   );
+  readonly resolvedAriaLabel = computed(
+    () => this.data?.config.ariaLabel ?? this.ariaLabel(),
+  );
   readonly resolvedDescription = computed(
     () => this.data?.config.description ?? this.description(),
   );
@@ -331,6 +349,8 @@ export class NDrawerComponent implements OnDestroy {
   );
 
   private readonly declarativePortal = viewChild<TemplateRef<unknown>>('declarativePortal');
+  private readonly trapFocus = viewChild(CdkTrapFocus);
+  private readonly surface = viewChild<ElementRef<HTMLElement>>('surface');
   private readonly overlay = inject(Overlay);
   private readonly viewContainerRef = inject(ViewContainerRef);
   private readonly platformId = inject(PLATFORM_ID);
@@ -340,6 +360,8 @@ export class NDrawerComponent implements OnDestroy {
   private exitSub = new Subscription();
 
   constructor() {
+    focusPanelOnOpen(this.trapFocus, this.surface, this.resolvedModal);
+
     effect(() => {
       if (this.isServiceMode) {
         return;
@@ -387,7 +409,11 @@ export class NDrawerComponent implements OnDestroy {
       hasBackdrop: isModal,
       backdropClass: 'n-overlay-backdrop',
       panelClass: normalizePanelClass('n-drawer-overlay-panel', this.panelClass()),
-      positionStrategy: this.createPositionStrategy(this.position()),
+      width: drawerOverlayWidth(this.position()),
+      positionStrategy: resolveDrawerPositionStrategy(
+        this.overlay,
+        this.position(),
+      ),
       scrollStrategy: isModal
         ? this.overlay.scrollStrategies.block()
         : this.overlay.scrollStrategies.noop(),
@@ -452,27 +478,5 @@ export class NDrawerComponent implements OnDestroy {
     this.exitSub = new Subscription();
     this.exitingOverlayRef?.dispose();
     this.exitingOverlayRef = undefined;
-  }
-
-  private createPositionStrategy(position: NDrawerPosition) {
-    const strategy = this.overlay.position().global();
-
-    if (position === 'left') {
-      return strategy.left('0').top('0').bottom('0');
-    }
-
-    if (position === 'top') {
-      return strategy.top('0').left('0').right('0');
-    }
-
-    if (position === 'bottom') {
-      return strategy.bottom('0').left('0').right('0');
-    }
-
-    if (position === 'full') {
-      return strategy.top('0').bottom('0').left('0').right('0');
-    }
-
-    return strategy.right('0').top('0').bottom('0');
   }
 }

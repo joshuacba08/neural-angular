@@ -1,7 +1,9 @@
 import {
+  afterNextRender,
   Component,
   ElementRef,
   inject,
+  Injector,
   input,
   OnDestroy,
   OnInit,
@@ -28,7 +30,7 @@ export interface NTerminalEntry {
   selector: 'n-terminal',
   standalone: true,
   template: `
-    <div class="n-terminal" data-n-theme="dark" (click)="focusInput()">
+    <div class="n-terminal" data-n-theme="dark" (click)="onPress()">
       <div class="n-terminal__bar" aria-hidden="true">
         <span class="n-terminal__dot n-terminal__dot--red"></span>
         <span class="n-terminal__dot n-terminal__dot--amber"></span>
@@ -143,7 +145,7 @@ export interface NTerminalEntry {
       .n-terminal__line,
       .n-terminal__input-row {
         display: flex;
-        align-items: center;
+        align-items: baseline;
         gap: 8px;
       }
 
@@ -154,12 +156,16 @@ export interface NTerminalEntry {
       }
 
       .n-terminal__cmd {
+        min-width: 0;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
         color: var(--n-text-1);
       }
 
       .n-terminal__response {
         margin-top: 2px;
         color: var(--n-color-success);
+        overflow-wrap: anywhere;
         white-space: pre-wrap;
       }
 
@@ -203,11 +209,15 @@ export class NTerminal implements OnInit, OnDestroy {
   private readonly outputBox = viewChild<ElementRef<HTMLElement>>('outputBox');
   private readonly terminalService = inject(NTerminalService);
   private readonly subs = new Subscription();
+  private readonly injector = inject(Injector);
+  /** Commands sent, also those that "clear" removed from the screen. */
+  private history: string[] = [];
   private historyIndex = -1;
 
   ngOnInit(): void {
     if (this.initialEntries().length > 0) {
       this.entries.set([...this.initialEntries()]);
+      this.history = this.initialEntries().map(({ command }) => command);
     }
 
     this.subs.add(
@@ -230,14 +240,30 @@ export class NTerminal implements OnInit, OnDestroy {
     this.cmdInput()?.nativeElement.focus();
   }
 
+  /** A click writes in the console, unless it ends a text selection. */
+  protected onPress(): void {
+    const host = this.outputBox()?.nativeElement;
+    if (host?.ownerDocument.getSelection()?.isCollapsed !== false) {
+      this.focusInput();
+    }
+  }
+
   protected onKeyDown(event: KeyboardEvent): void {
     if (event.isComposing) {
+      return;
+    }
+    if (event.key.toLowerCase() === 'l' && event.ctrlKey && !event.altKey) {
+      event.preventDefault();
+      this.entries.set([]);
       return;
     }
     if (event.key === 'Enter') {
       event.preventDefault();
       const cmd = this.draft().trim();
       if (!cmd) return;
+      if (this.history.at(-1) !== cmd) {
+        this.history.push(cmd);
+      }
 
       if (cmd === 'clear') {
         this.entries.set([]);
@@ -256,16 +282,16 @@ export class NTerminal implements OnInit, OnDestroy {
     }
 
     if (event.key === 'ArrowUp') {
-      const list = this.entries();
+      const list = this.history;
       if (list.length === 0) return;
       event.preventDefault();
       this.historyIndex =
         this.historyIndex < 0
           ? list.length - 1
           : Math.max(0, this.historyIndex - 1);
-      this.draft.set(list[this.historyIndex]?.command ?? '');
+      this.recall(list[this.historyIndex] ?? '');
     } else if (event.key === 'ArrowDown') {
-      const list = this.entries();
+      const list = this.history;
       if (this.historyIndex < 0) return;
       event.preventDefault();
       if (this.historyIndex >= list.length - 1) {
@@ -273,7 +299,7 @@ export class NTerminal implements OnInit, OnDestroy {
         this.draft.set('');
       } else {
         this.historyIndex += 1;
-        this.draft.set(list[this.historyIndex]?.command ?? '');
+        this.recall(list[this.historyIndex] ?? '');
       }
     }
   }
@@ -282,10 +308,28 @@ export class NTerminal implements OnInit, OnDestroy {
     this.subs.unsubscribe();
   }
 
+  /** Puts a past command in the field, with the caret at its end. */
+  private recall(command: string): void {
+    this.draft.set(command);
+    afterNextRender(
+      () => {
+        const field = this.cmdInput()?.nativeElement;
+        field?.setSelectionRange(command.length, command.length);
+      },
+      { injector: this.injector },
+    );
+  }
+
+  /** The new lines are not on the page until the next render. */
   private scrollBottom(): void {
-    const box = this.outputBox()?.nativeElement;
-    if (box) {
-      box.scrollTop = box.scrollHeight;
-    }
+    afterNextRender(
+      () => {
+        const box = this.outputBox()?.nativeElement;
+        if (box) {
+          box.scrollTop = box.scrollHeight;
+        }
+      },
+      { injector: this.injector },
+    );
   }
 }

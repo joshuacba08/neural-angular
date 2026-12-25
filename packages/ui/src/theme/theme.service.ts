@@ -3,6 +3,7 @@ import {
   DestroyRef,
   Injectable,
   PLATFORM_ID,
+  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -10,53 +11,101 @@ import {
 import { NEURAL_THEME_CONFIG } from './theme-config.js';
 import type {
   NeuralResolvedThemeName,
+  NeuralThemeDefinition,
   NeuralThemeName,
 } from './theme.types.js';
 
-/** Reads and changes the theme: dark mode, light mode or the one of the system. */
+/** Reads and changes the theme: dark mode, light mode, system, or custom registered themes. */
 @Injectable({ providedIn: 'root' })
 export class NeuralThemeService {
   private readonly config = inject(NEURAL_THEME_CONFIG);
   private readonly document = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
+  private readonly customThemesState = signal<readonly NeuralThemeDefinition[]>(
+    this.config.themes,
+  );
   private readonly themeState = signal<NeuralThemeName>(
     this.config.defaultTheme,
   );
   private readonly resolvedThemeState = signal<NeuralResolvedThemeName>(
-    this.config.defaultTheme === 'system' ? 'dark' : this.config.defaultTheme,
+    this.resolveInitialScheme(this.config.defaultTheme, this.config.themes),
   );
   private systemPreference?: MediaQueryList;
+  private appliedTokenKeys: string[] = [];
 
+  /** Currently selected theme name (`'dark'`, `'light'`, `'system'`, or a custom theme slug). */
   readonly theme = this.themeState.asReadonly();
+  /** Resolved `'dark'` or `'light'` color scheme currently active. */
   readonly resolvedTheme = this.resolvedThemeState.asReadonly();
+  /** Custom theme definitions registered via `provideNeuralTheme` or `registerTheme`. */
+  readonly customThemes = this.customThemesState.asReadonly();
+  /** Active custom theme definition when a custom theme is selected, otherwise `null`. */
+  readonly activeCustomTheme = computed<NeuralThemeDefinition | null>(() => {
+    const active = this.themeState();
+    return this.customThemesState().find((item) => item.name === active) ?? null;
+  });
 
   private readonly onSystemPreferenceChange = (
     event: MediaQueryListEvent,
   ): void => {
-    this.applyResolvedTheme(event.matches ? 'light' : 'dark');
+    this.applyResolvedTheme(event.matches ? 'light' : 'dark', null);
   };
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.stopWatchingSystemTheme());
   }
 
+  /** Initializes the theme from storage (if enabled) or the configured default. */
   initialize(): void {
     const storedTheme = this.readStoredTheme();
     this.applyTheme(storedTheme ?? this.config.defaultTheme, false);
   }
 
+  /** Activates a built-in theme mode or a registered custom theme by name. */
   setTheme(theme: NeuralThemeName): void {
     this.applyTheme(theme, true);
   }
 
+  /** Returns the currently selected theme name. */
   getTheme(): NeuralThemeName {
     return this.themeState();
+  }
+
+  /** Registers (or updates) a custom theme definition at runtime and optionally activates it. */
+  registerTheme(theme: NeuralThemeDefinition, activate = false): void {
+    this.customThemesState.update((current) => [
+      ...current.filter((item) => item.name !== theme.name),
+      theme,
+    ]);
+    if (activate || this.themeState() === theme.name) {
+      this.applyTheme(theme.name, activate);
+    }
+  }
+
+  private resolveInitialScheme(
+    theme: NeuralThemeName,
+    customThemes: readonly NeuralThemeDefinition[],
+  ): NeuralResolvedThemeName {
+    const custom = customThemes.find((item) => item.name === theme);
+    if (custom) {
+      return custom.colorScheme;
+    }
+    return theme === 'light' ? 'light' : 'dark';
   }
 
   private applyTheme(theme: NeuralThemeName, persist: boolean): void {
     this.themeState.set(theme);
     this.stopWatchingSystemTheme();
+
+    const custom = this.customThemesState().find((item) => item.name === theme);
+    if (custom) {
+      this.applyResolvedTheme(custom.colorScheme, custom);
+      if (persist && this.isBrowser && this.config.storage) {
+        this.writeStoredTheme(theme);
+      }
+      return;
+    }
 
     if (theme === 'system' && this.isBrowser) {
       this.systemPreference = this.document.defaultView?.matchMedia?.(
@@ -73,7 +122,10 @@ export class NeuralThemeService {
         ? this.systemPreference?.matches
           ? 'light'
           : 'dark'
-        : theme,
+        : theme === 'light'
+          ? 'light'
+          : 'dark',
+      null,
     );
 
     if (persist && this.isBrowser && this.config.storage) {
@@ -81,7 +133,10 @@ export class NeuralThemeService {
     }
   }
 
-  private applyResolvedTheme(theme: NeuralResolvedThemeName): void {
+  private applyResolvedTheme(
+    theme: NeuralResolvedThemeName,
+    custom: NeuralThemeDefinition | null,
+  ): void {
     this.resolvedThemeState.set(theme);
     if (!this.isBrowser) {
       return;
@@ -90,6 +145,21 @@ export class NeuralThemeService {
     root.setAttribute('data-n-theme', theme);
     root.classList.toggle('n-theme-dark', theme === 'dark');
     root.classList.toggle('n-theme-light', theme === 'light');
+
+    for (const key of this.appliedTokenKeys) {
+      root.style.removeProperty(key);
+    }
+    this.appliedTokenKeys = [];
+
+    if (custom) {
+      root.setAttribute('data-n-theme-preset', custom.name);
+      for (const [key, value] of Object.entries(custom.tokens)) {
+        root.style.setProperty(key, value);
+        this.appliedTokenKeys.push(key);
+      }
+    } else {
+      root.removeAttribute('data-n-theme-preset');
+    }
   }
 
   private stopWatchingSystemTheme(): void {
@@ -130,6 +200,12 @@ export class NeuralThemeService {
   private isThemeName(
     value: string | null | undefined,
   ): value is NeuralThemeName {
-    return value === 'dark' || value === 'light' || value === 'system';
+    if (!value) {
+      return false;
+    }
+    if (value === 'dark' || value === 'light' || value === 'system') {
+      return true;
+    }
+    return this.customThemesState().some((item) => item.name === value);
   }
 }

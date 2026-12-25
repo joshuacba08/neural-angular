@@ -11,6 +11,7 @@ import {
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 import { NIcon } from '../icon/icon.component.js';
+import { NRippleDirective } from '../ripple/ripple.directive.js';
 
 /**
  * Button that stays pressed until it is pressed again. Works with Angular
@@ -19,7 +20,7 @@ import { NIcon } from '../icon/icon.component.js';
 @Component({
   selector: 'n-toggle-button',
   standalone: true,
-  imports: [NIcon],
+  imports: [NIcon, NRippleDirective],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -30,8 +31,10 @@ import { NIcon } from '../icon/icon.component.js';
   template: `
     <button
       type="button"
+      nRipple
       [class]="isChecked() ? 'nn-btn nn-btn-gm' : 'nn-btn nn-btn-f'"
       [attr.aria-pressed]="isChecked()"
+      [attr.aria-label]="ariaLabel()"
       [disabled]="isDisabled()"
       (click)="toggle()"
       (blur)="onTouched()"
@@ -40,7 +43,9 @@ import { NIcon } from '../icon/icon.component.js';
       @if (iconName) {
         <n-icon [name]="iconName" size="sm" class="nn-btn-ico" />
       }
-      <span>{{ isChecked() ? onLabel() : offLabel() }}</span>
+      @if (isChecked() ? onLabel() : offLabel(); as text) {
+        <span>{{ text }}</span>
+      }
     </button>
   `,
   styles: [
@@ -63,7 +68,8 @@ import { NIcon } from '../icon/icon.component.js';
         align-items: center;
         justify-content: center;
         gap: 7px;
-        border: none;
+        border: 1px solid transparent;
+        background-origin: border-box;
         transition: all 200ms;
         box-sizing: border-box;
         outline: none;
@@ -87,7 +93,7 @@ import { NIcon } from '../icon/icon.component.js';
 
       .nn-btn-f {
         background: var(--n-surface-3);
-        border: 1px solid var(--n-border-2);
+        border-color: var(--n-border-2);
         color: var(--n-text-2);
       }
 
@@ -123,6 +129,8 @@ export class NToggleButton implements ControlValueAccessor {
   readonly onIcon = input<string | undefined>(undefined);
   /** Icon name while not pressed. */
   readonly offIcon = input<string | undefined>(undefined);
+  /** Accessible name of a button with only an icon. */
+  readonly ariaLabel = input<string | undefined>(undefined);
   /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
 

@@ -1,18 +1,5 @@
-import {
-  LucideEye,
-  LucideCheck,
-  LucideUser,
-  LucideEyeOff,
-  LucideCircleX,
-  provideLucideIcons,
-} from '@lucide/angular';
+import { provideNeuralIcons } from '@neuralangular/angular-ui';
 
 export function provideAuthIcons() {
-  return provideLucideIcons(
-    LucideEye,
-    LucideEyeOff,
-    LucideCircleX,
-    LucideUser,
-    LucideCheck,
-  );
+  return provideNeuralIcons();
 }

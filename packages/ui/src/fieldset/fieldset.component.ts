@@ -77,8 +77,9 @@ let nextFieldsetId = 0;
       }
 
       .n-fieldset {
+        min-width: 0;
         margin: 0;
-        padding: 0 var(--n-space-5) var(--n-space-5);
+        padding: 0 var(--n-space-5) calc(var(--n-space-5) - 6px);
         border: 1px solid var(--n-border-1);
         border-radius: var(--n-radius-lg);
         background: var(--n-surface-1);
@@ -125,14 +126,14 @@ let nextFieldsetId = 0;
       .n-fieldset__toggle:focus-visible {
         border-color: var(--n-color-primary);
         background: color-mix(in srgb, var(--n-color-primary) 12%, var(--n-surface-2));
-        outline: none;
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: 2px;
       }
 
       @media (hover: hover) {
         .n-fieldset__toggle:hover {
           border-color: var(--n-color-primary);
           background: color-mix(in srgb, var(--n-color-primary) 12%, var(--n-surface-2));
-          outline: none;
         }
       }
 
@@ -159,12 +160,15 @@ let nextFieldsetId = 0;
         opacity: 0;
       }
 
+      /* The margin leaves room for the focus ring of the fields. */
       .n-fieldset__inner {
+        min-width: 0;
+        margin: 0 -6px;
         overflow: hidden;
       }
 
       .n-fieldset__content {
-        padding-top: var(--n-space-4);
+        padding: var(--n-space-4) 6px 6px;
         color: var(--n-text-2);
         font-size: var(--n-font-size-14);
         line-height: 1.6;

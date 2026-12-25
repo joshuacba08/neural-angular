@@ -107,7 +107,20 @@ Virtual scrolling has no effect on expandable tables, because their rows vary in
 
 <Canvas of={TableStories.VirtualScroll} layout="padded" sourceState="shown" />
 
-  </section>
+### Loading
+
+`loading` draws placeholder rows while there is no data. With rows on screen, it keeps them and shows a moving line above.
+
+<Canvas of={TableStories.Loading} layout="centered" sourceState="shown" />
+
+### Behavior and accessibility
+
+- The search ignores accents and also finds the text that `format` shows.
+- “Select all” takes the rows that match the search, on every page. The number of selected rows appears in the toolbar.
+- A press on a button, a link or a field inside a row does not select the row.
+- When the data or the search leaves fewer pages, the table goes to the last one that exists.
+
+</section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
 

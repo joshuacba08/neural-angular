@@ -25,8 +25,8 @@ const meta: Meta<NTextarea> = {
     },
   },
   args: {
-    label: 'Descripción',
-    placeholder: 'Describe el propósito…',
+    label: 'Description',
+    placeholder: 'Describe the purpose…',
     rows: 4,
     size: 'md',
     resize: 'vertical',
@@ -36,6 +36,7 @@ const meta: Meta<NTextarea> = {
     disabled: false,
     readonly: false,
     required: false,
+    maxlength: undefined,
   },
 };
 
@@ -60,6 +61,7 @@ export const Playground: Story = {
           [disabled]="disabled"
           [readonly]="readonly"
           [required]="required"
+          [maxlength]="maxlength"
         />
       </div>
     `,
@@ -83,14 +85,30 @@ export const WithHelpers: Story = {
     template: `
       <div class="n-story-grid">
         <n-textarea
-          label="Con hint"
-          placeholder="Describe el propósito…"
-          hint="Máximo 280 caracteres"
+          label="Release notes"
+          placeholder="Describe the changes…"
+          hint="Everyone in the workspace can read them"
         />
         <n-textarea
-          label="Con error"
-          value="x"
-          error="La descripción es demasiado corta"
+          label="Reason"
+          value="Bug"
+          error="Write at least 20 characters"
+        />
+      </div>
+    `,
+  }),
+};
+
+export const CharacterCount: Story = {
+  render: () => ({
+    template: `
+      <div style="width: min(460px, calc(100vw - 48px));">
+        <n-textarea
+          label="Summary"
+          value="Faster builds and a new dashboard."
+          hint="Shown in search results"
+          [rows]="3"
+          [maxlength]="160"
         />
       </div>
     `,

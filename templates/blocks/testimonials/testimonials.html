@@ -1,0 +1,37 @@
+<n-card>
+  <header>
+    <div>
+      <h1>Trusted by Angular engineering teams</h1>
+      <p>Real production outcomes across enterprise, startup and agency stacks.</p>
+    </div>
+    <div class="actions" role="group" aria-label="Filter by segment">
+      @for (seg of model.segments(); track seg) {
+        <n-button
+          size="sm"
+          [variant]="model.segment() === seg ? 'tonal' : 'ghost'"
+          (click)="model.setSegment(seg)"
+          >{{ seg }}</n-button
+        >
+      }
+    </div>
+  </header>
+
+  <div class="quotes">
+    @for (item of model.visible(); track item.id) {
+      <article class="quote-card">
+        <div class="actions" style="justify-content: space-between">
+          <small>{{ item.segment }}</small>
+          <n-badge variant="primary">{{ item.impact }}</n-badge>
+        </div>
+        <blockquote>“{{ item.quote }}”</blockquote>
+        <div class="author">
+          <n-avatar [name]="item.author" [variant]="$even ? 'gemini' : 'blue-violet'" />
+          <div>
+            <strong>{{ item.author }}</strong>
+            <p>{{ item.role }}, {{ item.company }}</p>
+          </div>
+        </div>
+      </article>
+    }
+  </div>
+</n-card>

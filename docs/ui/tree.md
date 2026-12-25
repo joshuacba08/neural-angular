@@ -24,6 +24,8 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 | Input  | Type          | Default | Description      |
 | ------ | ------------- | ------- | ---------------- |
 | `data` | `NTreeNode[]` | `[]`    | Root tree nodes. |
+| `selection` | `NTreeNode \| null` model | `null` | Selected node. |
+| `filter` | `boolean` | `false` | Shows a search box. |
 
 ```ts
 interface NTreeNode<T = any> {

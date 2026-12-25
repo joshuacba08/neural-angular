@@ -14,7 +14,7 @@
 ## Import
 
 ```ts
-import { NTabs, NTabItem } from '@neuralangular/angular-ui';
+import { NTabs, NTabItem, NTabPanel } from '@neuralangular/angular-ui';
 ```
 
 ## API
@@ -26,6 +26,7 @@ import { NTabs, NTabItem } from '@neuralangular/angular-ui';
 | `value`   | `string`           | `''`     | Current selected tab value.    |
 | `variant` | `'line' \| 'pill'` | `'line'` | Visual treatment.              |
 | `size`    | `'sm' \| 'md'`     | `'md'`   | Tab item height and text size. |
+| `ariaLabel` | `string` | `''` | Accessible name of the group of tabs. |
 
 | Output        | Type     | Description                   |
 | ------------- | -------- | ----------------------------- |
@@ -70,8 +71,8 @@ The form value matches the selected item's `value`. A reset to `null` clears the
 
 ## Usage Notes
 
-- `NTabs` controls selection state only. It does not render tab panels.
-- Render panels in the consuming component based on the selected value.
+- An `NTabPanel` inside `NTabs` follows the active tab. Outside, set its `activeValue`.
+- The arrow keys, Home and End move between tabs and select them.
 - Use real routing when tabs represent route-level navigation.
 
 ## Related Components

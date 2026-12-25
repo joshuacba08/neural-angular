@@ -1,0 +1,80 @@
+<n-card>
+  <header>
+    <div>
+      <div class="actions" style="gap: 8px">
+        <n-icon name="shield" size="md" style="color: var(--n-color-primary)" />
+        <h1>Model eval scorecard</h1>
+      </div>
+      <p>Comparing <strong>{{ candidateLabel() }}</strong> against {{ baselineLabel() }}.</p>
+    </div>
+    <div class="actions">
+      @for (f of filters; track f) {
+        <n-button
+          size="sm"
+          [variant]="presenter.filter() === f ? 'tonal' : 'ghost'"
+          (click)="presenter.filter.set(f)"
+          >{{ f }}</n-button
+        >
+      }
+      <n-button size="sm" variant="primary" (click)="approved.emit(candidateLabel())">
+        <n-icon name="check" size="xs" />
+        Promote model
+      </n-button>
+    </div>
+  </header>
+
+  <div class="metrics">
+    <div class="metric-card">
+      <small>Candidate pass rate</small>
+      <strong>{{ presenter.passRate() }}%</strong>
+      <small>vs {{ presenter.baselineRate() }}% baseline</small>
+    </div>
+    <div class="metric-card">
+      <small>Net delta</small>
+      <strong>{{ presenter.delta() >= 0 ? '+' : '' }}{{ presenter.delta() }}%</strong>
+      <small>Across {{ cases().length }} evals</small>
+    </div>
+    <div class="metric-card">
+      <small>Avg latency</small>
+      <strong>{{ presenter.avgLatencyMs() }} ms</strong>
+      <small>Within SLA target</small>
+    </div>
+  </div>
+
+  @for (item of presenter.visible(); track item.id) {
+    <div class="line">
+      <div class="identity">
+        <n-icon
+          [name]="item.candidatePass ? 'circle-check' : 'alert-circle'"
+          size="sm"
+          [style.color]="item.candidatePass ? 'var(--n-color-primary)' : 'var(--n-color-danger, #ef4444)'"
+        />
+        <div>
+          <strong>{{ item.prompt }}</strong>
+          <p>{{ item.category }} · {{ item.latencyMs }} ms</p>
+        </div>
+      </div>
+      <div class="actions">
+        <n-badge variant="primary">
+          {{ item.candidatePass ? 'Passed' : 'Regressed' }}
+        </n-badge>
+        <n-button
+          size="sm"
+          variant="ghost"
+          (click)="presenter.selectedId.set(item.id)"
+          >Inspect</n-button
+        >
+      </div>
+    </div>
+  }
+
+  @if (presenter.activeCase(); as active) {
+    <div class="case-note n-motion-enter">
+      <div class="actions" style="justify-content: space-between">
+        <strong>Grader note · {{ active.id }}</strong>
+        <small>{{ active.category }}</small>
+      </div>
+      <p>{{ active.note }}</p>
+    </div>
+  }
+</n-card>

@@ -35,7 +35,13 @@ import { NInputMaskDirective } from '@neuralangular/angular-ui';
 
 <Canvas of={InputMaskStories.Basic} layout="centered" sourceState="shown" />
 
-  </section>
+### Editing
+
+- Characters that do not fit are left out, and the rest of the text stays.
+- The user can edit in the middle of the text. Backspace and Delete go through the separators.
+- A mask does not check that the text is complete. Add a validator for that.
+
+</section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
 

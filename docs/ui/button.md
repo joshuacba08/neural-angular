@@ -1,6 +1,6 @@
 # NButton
 
-`NButton` is the primary action primitive in `@neuralangular/angular-ui`. It renders a real internal `<button>`, supports projected content, and uses the public `--n-*` token layer for sizing, color, focus, loading, and motion states.
+`NButton` is the primary action primitive in `@neuralangular/angular-ui`. It renders a real internal `<button>`, or a real link with `href`, supports projected content, and uses the public `--n-*` token layer for sizing, color, focus, loading, and motion states.
 
 ## Status
 
@@ -22,16 +22,19 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 
 ## API
 
-| Input       | Type                              | Default     | Description                                                                                   |
-| ----------- | --------------------------------- | ----------- | --------------------------------------------------------------------------------------------- |
-| `variant`   | `NButtonVariant`                  | `'primary'` | Visual treatment and action tone.                                                             |
-| `size`      | `'sm' \| 'md' \| 'lg' \| 'xl'`    | `'md'`      | Button height and horizontal padding.                                                         |
-| `type`      | `'button' \| 'submit' \| 'reset'` | `'button'`  | Native button type.                                                                           |
-| `disabled`  | `boolean`                         | `false`     | Disables the internal button.                                                                 |
-| `loading`   | `boolean`                         | `false`     | Shows a spinner, hides projected content visually, sets `aria-busy`, and disables the button. |
-| `fullWidth` | `boolean`                         | `false`     | Makes the button fill its parent width.                                                       |
-| `iconOnly`  | `boolean`                         | `false`     | Makes the button circular and sized equally on both axes.                                     |
-| `ariaLabel` | `string \| null`                  | `null`      | Accessible name used when `iconOnly` is true.                                                 |
+| Input       | Type                              | Default     | Description                                                                    |
+| ----------- | --------------------------------- | ----------- | ------------------------------------------------------------------------------ |
+| `variant`   | `NButtonVariant`                  | `'primary'` | Look and importance of the button.                                             |
+| `size`      | `'sm' \| 'md' \| 'lg' \| 'xl'`    | `'md'`      | Height and horizontal padding.                                                 |
+| `href`      | `string`                          | `undefined` | Turns the button into a link to this address.                                  |
+| `target`    | `string`                          | `undefined` | Where the link opens, such as `_blank`. Needs `href`.                          |
+| `type`      | `'button' \| 'submit' \| 'reset'` | `'button'`  | Native button type. Use `submit` to send a form.                               |
+| `disabled`  | `boolean`                         | `false`     | Ignores presses and leaves the tab order.                                      |
+| `loading`   | `boolean`                         | `false`     | Shows a spinner instead of the content, sets `aria-busy`, and ignores presses. |
+| `fullWidth` | `boolean`                         | `false`     | Fills the width of the container.                                              |
+| `iconOnly`  | `boolean`                         | `false`     | Makes the button round. Set `ariaLabel` too.                                   |
+| `ripple`    | `boolean`                         | `true`      | Draws a wave where the button is pressed.                                      |
+| `ariaLabel` | `string \| null`                  | `null`      | Accessible name, needed when `iconOnly` is true.                               |
 
 ```ts
 type NButtonVariant =
@@ -44,7 +47,8 @@ type NButtonVariant =
   | 'tonal'
   | 'tonal-violet'
   | 'ghost'
-  | 'secondary';
+  | 'secondary'
+  | 'neutral';
 ```
 
 ## Examples
@@ -71,29 +75,78 @@ type NButtonVariant =
 
 ## Variant Guidance
 
-| Variant          | Use                                                        |
-| ---------------- | ---------------------------------------------------------- |
-| `primary`        | Main action on a screen or surface.                        |
-| `gemini`         | Highest-emphasis generated, AI, or hero action.            |
-| `accent`         | Secondary high-emphasis action with violet/pink treatment. |
-| `danger`         | Destructive action.                                        |
-| `outline`        | Visible but less dominant primary action.                  |
-| `outline-gemini` | High-emphasis outline action.                              |
-| `tonal`          | Low-emphasis primary action.                               |
-| `tonal-violet`   | Low-emphasis violet action.                                |
-| `ghost`          | Lightweight primary action in dense UI.                    |
-| `secondary`      | Muted action beside a stronger primary action.             |
+| Variant          | Look                           | Use                                                                     |
+| ---------------- | ------------------------------ | ----------------------------------------------------------------------- |
+| `primary`        | Blue to violet gradient        | The main action of a screen or dialog. Use one.                         |
+| `gemini`         | Gemini gradient                | An AI action, such as “Generate”, or the main action of a landing page. |
+| `accent`         | Violet to pink gradient        | A second featured action, away from the main one.                       |
+| `danger`         | Solid red                      | An action that deletes or cannot be undone.                             |
+| `outline`        | Gradient border                | A secondary action that must stay visible.                              |
+| `outline-gemini` | Gemini gradient border         | A secondary action beside a `gemini` button.                            |
+| `tonal`          | Soft blue background           | A frequent action that does not compete with the main one.              |
+| `tonal-violet`   | Soft violet background         | The same, for AI or creative actions.                                   |
+| `ghost`          | Thin border, blue text         | Actions in toolbars, tables and cards.                                  |
+| `secondary`      | Thin border, muted text        | “Cancel” or “Back”, beside the main action.                             |
+| `neutral`        | Surface that follows the theme | Actions without emphasis, and buttons with your own colors.             |
+
+## Links
+
+Set `href` to open another page. The button becomes a real link (`<a>`) with the same look, so people can open it in a new tab or copy its address. `target="_blank"` opens a new tab: say so in the text or with an icon.
+
+```html
+<n-button href="/pricing">See the plans</n-button>
+```
+
+With the Angular router, navigate from the click to avoid loading the whole page. Leave the presses with Ctrl, Cmd or Shift to the browser, which opens a new tab or window:
+
+```ts
+@Component({
+  imports: [NButton],
+  template: `
+    <n-button href="/pricing" (click)="open($event)">See the plans</n-button>
+  `,
+})
+export class Home {
+  private readonly router = inject(Router);
+
+  protected open(event: MouseEvent): void {
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    void this.router.navigateByUrl('/pricing');
+  }
+}
+```
+
+A link with `disabled` is a disabled `<button>`, because HTML has no disabled links. With `loading`, the link stays but does not open.
+
+## Your Own Colors
+
+The `neutral` variant reads its colors from CSS variables:
+
+```html
+<n-button
+  variant="neutral"
+  style="--n-button-background: #5865f2; --n-button-color: #fff; --n-button-border-color: transparent"
+>
+  Join the community
+</n-button>
+```
+
+## Ripple
+
+The wave stays while the button is pressed and fades when it is released. `[ripple]="false"` turns it off in one button, and `--n-ripple-opacity: 0` in `:root` turns it off in the whole app. It does not appear with `prefers-reduced-motion: reduce`.
 
 ## Accessibility Notes
 
-- `NButton` uses a native internal `<button>`.
-- `loading` disables the button and sets `aria-busy="true"`.
+- `NButton` uses a native internal `<button>`, or a native `<a>` with `href`.
+- `loading` sets `aria-busy="true"` and `aria-disabled="true"`, and keeps the focus on the button.
 - Provide `ariaLabel` whenever `iconOnly` is true.
 - The focus ring is driven by `:focus-visible`.
 - Motion is reduced when `prefers-reduced-motion: reduce` is active.
 
 ## Related Components
 
+- `NLoginButton` to sign in with Google, GitHub and other accounts.
 - `NIcon` for icon composition.
 - `NSplitButton` for split primary/secondary actions.
 - `NToggleButton` for binary action state.

@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   booleanAttribute,
   Component,
@@ -6,6 +7,7 @@ import {
   forwardRef,
   inject,
   input,
+  linkedSignal,
   numberAttribute,
   output,
   signal,
@@ -23,7 +25,7 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 @Component({
   selector: 'n-rating',
   standalone: true,
-  imports: [NFieldLabel, NFieldMessage],
+  imports: [NFieldLabel, NFieldMessage, NgTemplateOutlet],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -43,32 +45,46 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
     >
       <div
         class="n-rating__stars"
-        role="group"
-        [attr.aria-disabled]="isDisabled() ? 'true' : null"
-        [attr.aria-label]="label() ? null : ariaLabel()"
-        [attr.aria-labelledby]="label() ? labelId : null"
+        [attr.role]="readonly() ? 'img' : 'group'"
+        [attr.aria-disabled]="isDisabled() && !readonly() ? 'true' : null"
+        [attr.aria-label]="
+          readonly() ? readonlyName() : label() ? null : ariaLabel()
+        "
+        [attr.aria-labelledby]="label() && !readonly() ? labelId : null"
         [attr.aria-describedby]="descriptionId()"
         (mouseleave)="clearHover()"
       >
         @for (star of stars(); track $index; let i = $index) {
-          <button
-            type="button"
-            class="n-rating__star"
-            [class.n-rating__star--on]="i < active()"
-            [disabled]="isDisabled() || readonly()"
-            [attr.aria-label]="i + 1 + ' / ' + max()"
-            [attr.aria-pressed]="i + 1 === currentValue()"
-            (click)="rate(i + 1)"
-            (mouseenter)="setHover(i + 1)"
-          >
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path
-                d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
-              />
-            </svg>
-          </button>
+          @if (readonly()) {
+            <span
+              class="n-rating__star n-rating__star--readonly"
+              [class.n-rating__star--on]="i < currentValue()"
+            >
+              <ng-container [ngTemplateOutlet]="starIcon" />
+            </span>
+          } @else {
+            <button
+              type="button"
+              class="n-rating__star"
+              [class.n-rating__star--on]="i < active()"
+              [disabled]="isDisabled()"
+              [attr.aria-label]="i + 1 + ' / ' + max()"
+              [attr.aria-pressed]="i + 1 === currentValue()"
+              (click)="rate(i + 1)"
+              (mouseenter)="setHover(i + 1)"
+            >
+              <ng-container [ngTemplateOutlet]="starIcon" />
+            </button>
+          }
         }
       </div>
+      <ng-template #starIcon>
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path
+            d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
+          />
+        </svg>
+      </ng-template>
 
       @if (showValue()) {
         <span class="n-rating__value">{{ currentValue() }} / {{ max() }}</span>
@@ -100,7 +116,7 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
         padding: 0;
         border: 0;
         background: transparent;
-        color: color-mix(in srgb, var(--n-text-1) 12%, transparent);
+        color: color-mix(in srgb, var(--n-text-1) 24%, transparent);
         cursor: pointer;
         transition:
           color var(--n-transition-fast),
@@ -110,6 +126,12 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
         min-height: var(--n-touch-target, auto);
         align-items: center;
         justify-content: center;
+      }
+
+      .n-rating__star--readonly {
+        min-width: 0;
+        min-height: 0;
+        cursor: default;
       }
 
       .n-rating__star svg {
@@ -141,7 +163,7 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
       }
 
       .n-rating__value {
-        color: var(--n-text-3);
+        color: var(--n-text-2);
         font-family: var(--n-font-mono);
         font-size: var(--n-font-size-11);
       }
@@ -179,7 +201,10 @@ export class NRating implements ControlValueAccessor {
   readonly readonly = input(false, { transform: booleanAttribute });
   /** Disables rating interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
-  /** Marks the field as required. Needs `label`. */
+  /**
+   * Marks the field as required. Needs `label`. The user can then change the
+   * score but not remove it.
+   */
   readonly required = input(false, { transform: booleanAttribute });
   /** Shows the rating as text next to the stars. */
   readonly showValue = input(false, { transform: booleanAttribute });
@@ -204,8 +229,13 @@ export class NRating implements ControlValueAccessor {
   protected readonly isDisabled = computed(
     () => this.disabled() || this.formDisabled(),
   );
+  private readonly standaloneValue = linkedSignal(() => this.value());
   protected readonly currentValue = computed(
-    () => this.formValue() ?? this.value(),
+    () => this.formValue() ?? this.standaloneValue(),
+  );
+  protected readonly readonlyName = computed(
+    () =>
+      `${this.label() || this.ariaLabel()}: ${this.currentValue()} / ${this.max()}`,
   );
 
   readonly stars = computed(() => Array.from({ length: this.max() }));
@@ -244,10 +274,16 @@ export class NRating implements ControlValueAccessor {
       return;
     }
 
-    const rating = next === this.currentValue() ? 0 : next;
+    const isSelected = next === this.currentValue();
+    if (isSelected && this.required()) {
+      return;
+    }
+    const rating = isSelected ? 0 : next;
     if (this.formValue() !== undefined) {
       this.formValue.set(rating);
       this.onChange(rating);
+    } else {
+      this.standaloneValue.set(rating);
     }
     this.valueChange.emit(rating);
   }

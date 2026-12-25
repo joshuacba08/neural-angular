@@ -235,18 +235,41 @@ Defines the input properties of `NIcon`.
 
 ### Provider Setup
 
-Register the curated Neural icon pack once at the app boundary.
+Register the curated Neural icon pack once at the app boundary. You can also append additional `@lucide/angular` icons or SSR-safe custom SVG definitions via `defineNeuralIcon`.
 
 ```ts
-import { provideNeuralIcons, provideNeuralTheme } from '@neuralangular/angular-ui';
+import { LucideRocket } from '@lucide/angular';
+import {
+  defineNeuralIcon,
+  provideNeuralIcons,
+  provideNeuralTheme,
+} from '@neuralangular/angular-ui';
+
+const neuralHex = defineNeuralIcon('neural-hex', [
+  ['polygon', { points: '12 2 21 7 21 17 12 22 3 17 3 7 12 2' }],
+]);
 
 export const appConfig = {
   providers: [
     provideNeuralTheme({ defaultTheme: 'dark' }),
-    provideNeuralIcons(),
+    provideNeuralIcons({
+      extra: [LucideRocket, neuralHex],
+    }),
   ],
 };
 ```
+
+For one-off inline SVGs or third-party glyphs, omit `name` and project the SVG directly inside `<n-icon>`:
+
+```html
+<n-icon size="lg" [decorative]="false" label="Custom emblem">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <circle cx="12" cy="12" r="9" />
+  </svg>
+</n-icon>
+```
+
+Use `[spin]="true"` for continuous rotation on loaders such as `loader-circle` (respects `prefers-reduced-motion`).
 
 ### Styling Contract
 

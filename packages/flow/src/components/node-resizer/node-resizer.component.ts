@@ -10,11 +10,12 @@ import {
   output,
 } from '@angular/core';
 import {
+  clamp,
   getNodeDimensions,
-  snapPositionToGrid,
   type NFlowRect,
 } from '@neuralangular/angular-flow/core';
 
+import { injectNFlowMessages } from '../../i18n/flow-messages.provider.js';
 import { NFlowStore } from '../../store/flow.store.js';
 import { N_FLOW_NODE_CONTEXT, N_FLOW_NODE_HOST } from '../../tokens.js';
 import { keepTouch } from '../../utils/touch.js';
@@ -72,7 +73,8 @@ type ResizeDirection = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
           type="button"
           class="nf-resizer__handle"
           [class]="'nf-resizer__handle nf-resizer__handle--' + corner"
-          [attr.aria-label]="'Resize node ' + corner"
+          [attr.aria-label]="t.resizeNode(corner)"
+          (keydown)="onKeyDown($event, corner)"
           (pointerdown)="onResizeStart($event, corner)"
           (pointermove)="onResizeMove($event)"
           (pointerup)="onResizeEnd($event)"
@@ -84,6 +86,7 @@ type ResizeDirection = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
 })
 export class NFlowNodeResizerComponent {
   private readonly store = inject(NFlowStore);
+  protected readonly t = injectNFlowMessages();
   private readonly nodeCtx = inject(N_FLOW_NODE_CONTEXT, { optional: true });
   private readonly nodeHost = inject(N_FLOW_NODE_HOST, { optional: true });
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -110,12 +113,7 @@ export class NFlowNodeResizerComponent {
   /** Emits the final node bounds when resizing ends. */
   readonly resizeEnd = output<NFlowRect>();
 
-  protected readonly corners: readonly ResizeDirection[] = [
-    'nw',
-    'ne',
-    'se',
-    'sw',
-  ];
+  protected readonly corners = ['nw', 'ne', 'se', 'sw'] as const;
 
   protected readonly visible = computed(() => {
     if (!this.store.interactive()) {
@@ -135,31 +133,137 @@ export class NFlowNodeResizerComponent {
   private startClient = { x: 0, y: 0 };
   private startRect: NFlowRect = { x: 0, y: 0, width: 220, height: 84 };
   private lastRect: NFlowRect = { x: 0, y: 0, width: 220, height: 84 };
+  private hasResized = false;
+
+  private currentRect(): NFlowRect | null {
+    const node = this.nodeCtx?.node();
+    if (!node) {
+      return null;
+    }
+    const { width, height } = getNodeDimensions(
+      node,
+      this.store.nodeMeasurements(),
+    );
+    return { x: node.position.x, y: node.position.y, width, height };
+  }
+
+  /** The arrow keys move the corner that has the focus. */
+  protected onKeyDown(event: KeyboardEvent, direction: ResizeDirection): void {
+    const [x, y] =
+      {
+        ArrowLeft: [-1, 0],
+        ArrowRight: [1, 0],
+        ArrowUp: [0, -1],
+        ArrowDown: [0, 1],
+      }[event.key] ?? [];
+    const start = this.currentRect();
+    if (x === undefined || y === undefined || !start || !this.nodeHost) {
+      return;
+    }
+    event.preventDefault();
+    const [gridX, gridY] = this.store.snapGrid();
+    const step = event.shiftKey ? 4 : 16;
+    const snap = this.store.snapToGrid();
+    // Holding the key is one step to undo.
+    if (!event.repeat) {
+      this.store.recordHistorySnapshot();
+    }
+    this.resizeStart.emit(start);
+    this.resizeTo(
+      direction,
+      start,
+      x * (snap ? gridX : step),
+      y * (snap ? gridY : step),
+      y !== 0,
+    );
+    this.resizeEnd.emit(this.lastRect);
+  }
+
+  private resizeTo(
+    direction: ResizeDirection,
+    start: NFlowRect,
+    dx: number,
+    dy: number,
+    byHeight = direction === 'n' || direction === 's',
+  ): void {
+    const right = start.x + start.width;
+    const bottom = start.y + start.height;
+    const minW = this.minWidth();
+    const maxW = Math.max(minW, this.maxWidth());
+    const minH = this.minHeight();
+    const maxH = Math.max(minH, this.maxHeight());
+    const west = direction.includes('w');
+    const north = direction.includes('n');
+
+    let width = start.width;
+    let height = start.height;
+    if (west || direction.includes('e')) {
+      width += west ? -dx : dx;
+    }
+    if (north || direction.includes('s')) {
+      height += north ? -dy : dy;
+    }
+
+    if (this.store.snapToGrid()) {
+      // Only the side that moves goes to the grid. The other one stays.
+      const [gridX, gridY] = this.store.snapGrid();
+      if (width !== start.width) {
+        width = west
+          ? right - Math.round((right - width) / gridX) * gridX
+          : Math.round((start.x + width) / gridX) * gridX - start.x;
+      }
+      if (height !== start.height) {
+        height = north
+          ? bottom - Math.round((bottom - height) / gridY) * gridY
+          : Math.round((start.y + height) / gridY) * gridY - start.y;
+      }
+    }
+
+    if (this.keepAspectRatio() && start.height > 0) {
+      const ratio = start.width / start.height;
+      const smallest = Math.max(minW, minH * ratio);
+      width = clamp(
+        byHeight ? height * ratio : width,
+        smallest,
+        Math.max(smallest, Math.min(maxW, maxH * ratio)),
+      );
+      height = width / ratio;
+    } else {
+      width = clamp(width, minW, maxW);
+      height = clamp(height, minH, maxH);
+    }
+
+    width = Math.round(width);
+    height = Math.round(height);
+    this.lastRect = {
+      x: west ? right - width : start.x,
+      y: north ? bottom - height : start.y,
+      width,
+      height,
+    };
+    if (this.nodeHost) {
+      this.store.resizeNode(this.nodeHost.nodeId, this.lastRect);
+      this.resize.emit(this.lastRect);
+    }
+  }
 
   protected onResizeStart(
     event: PointerEvent,
     direction: ResizeDirection,
   ): void {
-    if (event.button !== 0 || !this.nodeHost || !this.nodeCtx) {
+    const start = this.currentRect();
+    if (event.button !== 0 || !this.nodeHost || !start) {
       return;
     }
     event.stopPropagation();
     event.preventDefault();
 
-    const node = this.nodeCtx.node();
-    const dims = getNodeDimensions(node, this.store.nodeMeasurements());
-
-    this.store.recordHistorySnapshot();
+    this.hasResized = false;
     this.activePointerId = event.pointerId;
     this.activeDirection = direction;
     this.activeTargetEl = event.currentTarget as HTMLElement;
     this.startClient = { x: event.clientX, y: event.clientY };
-    this.startRect = {
-      x: node.position.x,
-      y: node.position.y,
-      width: dims.width,
-      height: dims.height,
-    };
+    this.startRect = start;
     this.lastRect = { ...this.startRect };
 
     this.activeTargetEl.setPointerCapture?.(event.pointerId);
@@ -180,59 +284,14 @@ export class NFlowNodeResizerComponent {
     const dx = (event.clientX - this.startClient.x) / zoom;
     const dy = (event.clientY - this.startClient.y) / zoom;
 
-    const dir = this.activeDirection;
-    const minW = this.minWidth();
-    const maxW = this.maxWidth();
-    const minH = this.minHeight();
-    const maxH = this.maxHeight();
-
-    let nextX = this.startRect.x;
-    let nextY = this.startRect.y;
-    let nextW = this.startRect.width;
-    let nextH = this.startRect.height;
-
-    if (dir.includes('e')) {
-      nextW = Math.min(maxW, Math.max(minW, this.startRect.width + dx));
-    }
-    if (dir.includes('w')) {
-      const clampedW = Math.min(maxW, Math.max(minW, this.startRect.width - dx));
-      nextX = this.startRect.x + (this.startRect.width - clampedW);
-      nextW = clampedW;
-    }
-    if (dir.includes('s')) {
-      nextH = Math.min(maxH, Math.max(minH, this.startRect.height + dy));
-    }
-    if (dir.includes('n')) {
-      const clampedH = Math.min(
-        maxH,
-        Math.max(minH, this.startRect.height - dy),
-      );
-      nextY = this.startRect.y + (this.startRect.height - clampedH);
-      nextH = clampedH;
-    }
-
-    if (this.keepAspectRatio() && this.startRect.height > 0) {
-      const ratio = this.startRect.width / this.startRect.height;
-      if (dir === 'n' || dir === 's') {
-        nextW = Math.min(maxW, Math.max(minW, nextH * ratio));
-      } else {
-        nextH = Math.min(maxH, Math.max(minH, nextW / ratio));
+    if (!this.hasResized) {
+      if (Math.hypot(dx, dy) * zoom < 2) {
+        return;
       }
+      this.hasResized = true;
+      this.store.recordHistorySnapshot();
     }
-
-    if (this.store.snapToGrid()) {
-      const grid = this.store.snapGrid();
-      const snappedPos = snapPositionToGrid({ x: nextX, y: nextY }, grid);
-      const snappedSize = snapPositionToGrid({ x: nextW, y: nextH }, grid);
-      nextX = snappedPos.x;
-      nextY = snappedPos.y;
-      nextW = Math.max(minW, snappedSize.x);
-      nextH = Math.max(minH, snappedSize.y);
-    }
-
-    this.lastRect = { x: nextX, y: nextY, width: nextW, height: nextH };
-    this.store.resizeNode(this.nodeHost.nodeId, this.lastRect);
-    this.resize.emit(this.lastRect);
+    this.resizeTo(this.activeDirection, this.startRect, dx, dy);
   }
 
   protected onTouchMove(event: TouchEvent): void {

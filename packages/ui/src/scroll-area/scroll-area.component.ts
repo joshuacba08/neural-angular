@@ -1,4 +1,14 @@
-import { booleanAttribute, Component, input } from '@angular/core';
+import {
+  afterNextRender,
+  booleanAttribute,
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import type {
@@ -12,6 +22,7 @@ import type {
   standalone: true,
   template: `
     <div
+      #area
       class="n-scroll-area"
       [class.n-scroll-area--vertical]="orientation() === 'vertical'"
       [class.n-scroll-area--horizontal]="orientation() === 'horizontal'"
@@ -22,11 +33,11 @@ import type {
       [style.height]="height() || null"
       [style.max-height]="maxHeight() || null"
       [style.width]="width() || null"
-      tabindex="0"
-      role="region"
-      [attr.aria-label]="ariaLabel()"
+      [attr.tabindex]="scrollable() ? 0 : null"
+      [attr.role]="scrollable() ? 'region' : null"
+      [attr.aria-label]="scrollable() ? ariaLabel() : null"
     >
-      <div class="n-scroll-area__content">
+      <div #content class="n-scroll-area__content">
         <ng-content />
       </div>
     </div>
@@ -50,10 +61,20 @@ import type {
         border-radius: var(--n-radius-lg);
         background: var(--n-surface-1);
         color: var(--n-text-2);
-        scrollbar-width: thin;
-        scrollbar-color: var(--n-scrollbar-thumb) var(--n-scrollbar-track);
         scroll-behavior: smooth;
         outline: none;
+      }
+
+      /* These properties turn off the ::-webkit-scrollbar styles below. */
+      @supports not selector(::-webkit-scrollbar) {
+        .n-scroll-area {
+          scrollbar-width: thin;
+          scrollbar-color: var(--n-scrollbar-thumb) var(--n-scrollbar-track);
+        }
+
+        .n-scroll-area--md {
+          scrollbar-width: auto;
+        }
       }
 
       .n-scroll-area:focus-visible {
@@ -138,4 +159,27 @@ export class NScrollArea {
   readonly padded = input(true, { transform: booleanAttribute });
   /** Accessible label for role="region". */
   readonly ariaLabel = input(this.t.scrollableContent);
+
+  private readonly area = viewChild.required<ElementRef<HTMLElement>>('area');
+  private readonly content =
+    viewChild.required<ElementRef<HTMLElement>>('content');
+  /** Without overflow, the area leaves the tab order and the landmarks. */
+  protected readonly scrollable = signal(true);
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const area = this.area().nativeElement;
+      const observer = new ResizeObserver(() => {
+        // The width of the content does not tell if its children overflow.
+        this.scrollable.set(
+          this.orientation() !== 'vertical' ||
+            area.scrollHeight > area.clientHeight + 1,
+        );
+      });
+      observer.observe(area);
+      observer.observe(this.content().nativeElement);
+      destroyRef.onDestroy(() => observer.disconnect());
+    });
+  }
 }

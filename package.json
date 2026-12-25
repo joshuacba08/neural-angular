@@ -5,6 +5,7 @@
   "license": "MIT",
   "packageManager": "pnpm@11.6.0",
   "scripts": {
+    "prepare": "husky || true",
     "dev": "nx run-many -t serve",
     "site:dev": "nx run site:dev",
     "site:build": "nx run site:build",
@@ -30,6 +31,7 @@
     "build:storybook": "nx run @neural/angular-ui:build-storybook",
     "test": "nx run-many -t test",
     "lint": "nx run-many -t lint",
+    "verify": "nx affected -t lint typecheck test --base=origin/develop",
     "graph": "nx graph"
   },
   "devDependencies": {
@@ -56,6 +58,7 @@
     "angular-eslint": "^22.8.0",
     "eslint": "^10.17.0",
     "express": "4.22.2",
+    "husky": "9.1.7",
     "ng-packagr": "^22.3.0",
     "nx": "22.7.5",
     "prettier": "^3.8.1",

@@ -41,6 +41,7 @@ import {
         class="n-checkbox__input"
         [checked]="isChecked()"
         [defaultChecked]="isChecked()"
+        [indeterminate]="isIndeterminate()"
         [disabled]="isDisabled()"
         [required]="required()"
         [attr.aria-invalid]="error() ? 'true' : null"
@@ -111,6 +112,11 @@ export class NCheckbox implements ControlValueAccessor {
   readonly error = input<string | undefined>(undefined);
   /** Initial checked state when used standalone. */
   readonly checked = input(false, { transform: booleanAttribute });
+  /**
+   * Shows the mixed state, for a checkbox that selects a list of which only a
+   * part is selected. The next click of the user ends it.
+   */
+  readonly indeterminate = input(false, { transform: booleanAttribute });
   /** Disables interaction and applies muted styling. */
   readonly disabled = input(false, { transform: booleanAttribute });
   /**
@@ -127,6 +133,7 @@ export class NCheckbox implements ControlValueAccessor {
   );
   private readonly disabledByForm = signal(false);
   protected readonly isChecked = linkedSignal(() => this.checked());
+  protected readonly isIndeterminate = linkedSignal(() => this.indeterminate());
   protected readonly isDisabled = computed(
     () => this.disabled() || this.disabledByForm(),
   );
@@ -155,6 +162,7 @@ export class NCheckbox implements ControlValueAccessor {
     }
     const checked = (event.target as HTMLInputElement).checked;
     this.isChecked.set(checked);
+    this.isIndeterminate.set(false);
     this.onChange(checked);
     this.checkedChange.emit(checked);
   }

@@ -1,8 +1,13 @@
 import {
+  afterNextRender,
   booleanAttribute,
   Component,
   computed,
+  ElementRef,
+  inject,
+  Injector,
   input,
+  LOCALE_ID,
   model,
   output,
   signal,
@@ -23,6 +28,7 @@ import type { NPaginatorState } from './paginator.types.js';
     <nav
       class="n-paginator"
       [class.n-paginator--compact]="compact()"
+      [class.n-paginator--disabled]="disabled()"
       [attr.aria-label]="ariaLabel()"
     >
       @if (showCurrentPageReport()) {
@@ -35,10 +41,10 @@ import type { NPaginatorState } from './paginator.types.js';
         @if (showFirstLast()) {
           <button
             type="button"
-            class="n-paginator__btn"
+            class="n-paginator__btn n-paginator__edge"
             [attr.aria-label]="t.firstPage"
-            [attr.aria-disabled]="isFirstPage() ? 'true' : null"
-            (click)="!isFirstPage() && changePage(0)"
+            [attr.aria-disabled]="disabled() || isFirstPage() ? 'true' : null"
+            (click)="goTo(0)"
           >
             <n-icon name="chevrons-left" size="xs" aria-hidden="true" />
           </button>
@@ -48,7 +54,7 @@ import type { NPaginatorState } from './paginator.types.js';
           type="button"
           class="n-paginator__btn"
           [attr.aria-label]="t.previousPage"
-          [attr.aria-disabled]="isFirstPage() ? 'true' : null"
+          [attr.aria-disabled]="disabled() || isFirstPage() ? 'true' : null"
           (click)="step(-1)"
         >
           <n-icon name="chevron-left" size="xs" aria-hidden="true" />
@@ -62,9 +68,11 @@ import type { NPaginatorState } from './paginator.types.js';
               type="button"
               class="n-paginator__btn n-paginator__page"
               [class.n-paginator__page--active]="item === currentPage()"
+              [class.n-paginator__page--far]="isFar(item, $index)"
               [attr.aria-current]="item === currentPage() ? 'page' : null"
               [attr.aria-label]="t.page(item + 1)"
-              (click)="changePage(item)"
+              [attr.aria-disabled]="disabled() ? 'true' : null"
+              (click)="pickPage(item)"
             >
               {{ item + 1 }}
             </button>
@@ -75,7 +83,7 @@ import type { NPaginatorState } from './paginator.types.js';
           type="button"
           class="n-paginator__btn"
           [attr.aria-label]="t.nextPage"
-          [attr.aria-disabled]="isLastPage() ? 'true' : null"
+          [attr.aria-disabled]="disabled() || isLastPage() ? 'true' : null"
           (click)="step(1)"
         >
           <n-icon name="chevron-right" size="xs" aria-hidden="true" />
@@ -84,10 +92,10 @@ import type { NPaginatorState } from './paginator.types.js';
         @if (showFirstLast()) {
           <button
             type="button"
-            class="n-paginator__btn"
+            class="n-paginator__btn n-paginator__edge"
             [attr.aria-label]="t.lastPage"
-            [attr.aria-disabled]="isLastPage() ? 'true' : null"
-            (click)="!isLastPage() && changePage(pageCount() - 1)"
+            [attr.aria-disabled]="disabled() || isLastPage() ? 'true' : null"
+            (click)="goTo(pageCount() - 1)"
           >
             <n-icon name="chevrons-right" size="xs" aria-hidden="true" />
           </button>
@@ -102,6 +110,7 @@ import type { NPaginatorState } from './paginator.types.js';
               <select
                 class="n-paginator__select"
                 [value]="rows()"
+                [disabled]="disabled()"
                 [attr.aria-label]="t.rowsPerPage"
                 (change)="onRowsChange($event)"
               >
@@ -121,6 +130,7 @@ import type { NPaginatorState } from './paginator.types.js';
                 #jumpInput
                 type="number"
                 class="n-paginator__jump-input"
+                [disabled]="disabled()"
                 [min]="1"
                 [max]="Math.max(1, pageCount())"
                 [value]="jumpDraft() || currentPage() + 1"
@@ -220,6 +230,12 @@ import type { NPaginatorState } from './paginator.types.js';
         cursor: not-allowed;
       }
 
+      .n-paginator--disabled .n-paginator__select,
+      .n-paginator--disabled .n-paginator__jump-input {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
       .n-paginator__page--active {
         background: var(
           --n-gradient-primary-secondary,
@@ -234,6 +250,14 @@ import type { NPaginatorState } from './paginator.types.js';
         .n-paginator__page--active:hover {
           color: #fff;
           filter: brightness(1.08);
+        }
+      }
+
+      /* The first and last pages have their own number in the same row. */
+      @media (max-width: 480px) {
+        .n-paginator__edge,
+        .n-paginator__page--far {
+          display: none;
         }
       }
 
@@ -296,6 +320,9 @@ import type { NPaginatorState } from './paginator.types.js';
 export class NPaginator {
   protected readonly t = injectNeuralMessages();
   protected readonly Math = Math;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  private readonly numbers = new Intl.NumberFormat(inject(LOCALE_ID));
 
   /** Total dataset cardinality. */
   readonly totalRecords = input(0);
@@ -313,13 +340,16 @@ export class NPaginator {
   readonly showCurrentPageReport = input(true, { transform: booleanAttribute });
   /**
    * Text of the report. Supports `{first}`, `{last}`, `{totalRecords}`,
-   * `{currentPage}` and `{totalPages}`.
+   * `{currentPage}` and `{totalPages}`, as many times as needed. Numbers
+   * follow `LOCALE_ID`.
    */
   readonly currentPageReportTemplate = input(this.t.pageReport);
   /** Adds direct Go-to-page numeric input. */
   readonly showJumpToPage = input(false, { transform: booleanAttribute });
   /** Reduced padding for embedded panels. */
   readonly compact = input(false, { transform: booleanAttribute });
+  /** Ignores every control, such as while a page loads. */
+  readonly disabled = input(false, { transform: booleanAttribute });
   /** Accessible name for screen readers. */
   readonly ariaLabel = input(this.t.pagination);
 
@@ -359,12 +389,18 @@ export class NPaginator {
       this.first() < total ? this.first() : this.currentPage() * this.rows();
     const firstRecord = total === 0 ? 0 : first + 1;
     const lastRecord = Math.min(total, first + this.rows());
-    return this.currentPageReportTemplate()
-      .replace('{first}', String(firstRecord))
-      .replace('{last}', String(lastRecord))
-      .replace('{totalRecords}', String(total))
-      .replace('{currentPage}', String(this.currentPage() + 1))
-      .replace('{totalPages}', String(this.pageCount()));
+    const values: Record<string, number> = {
+      first: firstRecord,
+      last: lastRecord,
+      totalRecords: total,
+      currentPage: this.currentPage() + 1,
+      totalPages: this.pageCount(),
+    };
+    return this.currentPageReportTemplate().replace(
+      /\{(\w+)\}/g,
+      (placeholder, name: string) =>
+        name in values ? this.numbers.format(values[name]) : placeholder,
+    );
   });
 
   protected readonly pageTokens = computed<Array<number | 'ellipsis'>>(() => {
@@ -395,6 +431,15 @@ export class NPaginator {
     return tokens;
   });
 
+  /** Whether a small screen can leave the page out: an ellipsis covers it. */
+  protected isFar(page: number, index: number): boolean {
+    const tokens = this.pageTokens();
+    const distance = page - this.currentPage();
+    return distance > 0
+      ? distance > 1 && tokens.includes('ellipsis', index)
+      : distance < -1 && tokens.lastIndexOf('ellipsis', index) > 0;
+  }
+
   /** Goes to a page, starting at 0. Does nothing on the current page. */
   changePage(targetPage: number): void {
     const clamped = Math.max(0, Math.min(this.pageCount() - 1, targetPage));
@@ -413,10 +458,25 @@ export class NPaginator {
   }
 
   protected step(offset: 1 | -1): void {
-    const page = this.currentPage() + offset;
-    if (page >= 0 && page < this.pageCount()) {
+    this.goTo(this.currentPage() + offset);
+  }
+
+  protected goTo(page: number): void {
+    if (!this.disabled() && page >= 0 && page < this.pageCount()) {
       this.changePage(page);
     }
+  }
+
+  protected pickPage(page: number): void {
+    this.goTo(page);
+    // The buttons now show other pages, so the focus follows the chosen one.
+    afterNextRender(
+      () =>
+        this.host.nativeElement
+          .querySelector<HTMLElement>('[aria-current="page"]')
+          ?.focus({ preventScroll: true }),
+      { injector: this.injector },
+    );
   }
 
   protected onRowsChange(event: Event): void {

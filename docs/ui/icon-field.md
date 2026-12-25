@@ -45,4 +45,4 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 
 - Prefix icons should clarify the field purpose.
 - Suffix icons should represent actions or state.
-- Keep interactive suffix controls keyboard accessible.
+- For an action, put `nInputIcon` on a `<button>` with an `aria-label`. Other icons do not react to the pointer.

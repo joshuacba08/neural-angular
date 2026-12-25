@@ -4,6 +4,7 @@ import { Directive, input } from '@angular/core';
 @Directive({
   selector: '[nInputIcon]',
   standalone: true,
+  host: { '[class.n-input-icon--suffix]': "position() === 'suffix'" },
 })
 export class NInputIcon {
   /** Side of the field where the icon appears. */

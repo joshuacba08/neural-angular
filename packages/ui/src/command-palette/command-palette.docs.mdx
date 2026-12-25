@@ -6,7 +6,7 @@ import * as CommandPaletteStories from './command-palette.stories';
 
 # Command Palette
 
-`NCommandPalette` (also known as the Command Bar) is an interactive search-and-execute palette activated typically with `⌘K`. It provides fuzzy filtering with grouped results, keyboard navigation, execute actions, and custom shortcut key badges.
+`NCommandPalette` (also known as the Command Bar) is an interactive search-and-execute palette activated typically with `⌘K`. It filters grouped results as the user types, with, keyboard navigation, execute actions, and custom shortcut key badges.
 
 <div className="n-doc-tabs">
   <input
@@ -84,11 +84,15 @@ Define groups and item options with shortcut badges, description, and status ico
 - **Enter**: Triggers execute output on the currently active highlighted item.
 - **Escape**: Triggers the `closed` event to dismiss the command palette.
 
-### Fuzzy Search & Group Hiding
+### Search and Empty State
 
-Typing in the top input filters elements by matching search queries against their label, value, and description. Groups automatically hide themselves when no matching child items exist.
+Typing in the top input filters elements by matching search queries against their label, value, and description. The search ignores case and accents. Groups without results hide, and `emptyText` shows when nothing matches. Commands that arrive later, for example from a server, follow the current search.
 
 <Canvas of={CommandPaletteStories.InteractivePalette} layout="centered" sourceState="hidden" />
+
+### Focus and Pointer
+
+The palette focuses its search field when it appears. Set `[autoFocus]="false"` when it is a fixed part of a page. The pointer moves the same highlight as the arrow keys, and a press keeps the focus in the search field.
 
   </section>
 

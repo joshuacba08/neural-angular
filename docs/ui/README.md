@@ -161,6 +161,7 @@ Standalone Markdown docs (used outside Storybook, e.g. GitHub, external sites):
 - [pick-list.md](./pick-list.md)
 - [job-card.md](./job-card.md)
 - [split-button.md](./split-button.md)
+- [login-button.md](./login-button.md)
 
 ### Media And AI
 

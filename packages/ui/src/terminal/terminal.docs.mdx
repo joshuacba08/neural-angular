@@ -66,10 +66,11 @@ Subscribe to `commandHandler` of `NTerminalService` and answer with `sendRespons
 ### Behavior and accessibility
 
 - Enter sends the command. The up and down arrows move through earlier commands.
-- `clear` empties the screen and does not reach the app.
+- `clear` or Ctrl+L empties the screen and does not reach the app. The earlier commands stay available.
 - `sendResponse()` answers the last command.
 - The whole app shares one `NTerminalService`, so every terminal receives each response. To use several terminals, provide the service in the component that contains each one.
 - The screen is a `log` region, so screen readers announce responses.
+- The text of the screen can be selected and copied.
 
 </section>
 

@@ -1,12 +1,9 @@
 import {
-  APP_ID,
   booleanAttribute,
   Component,
   computed,
   ElementRef,
   forwardRef,
-  inject,
-  InjectionToken,
   input,
   model,
   output,
@@ -15,14 +12,9 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
-import { NRequiredMark } from '../forms/field-parts.js';
+import { injectFieldId, NRequiredMark } from '../forms/field-parts.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
-
-const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
-  providedIn: 'root',
-  factory: () => ({ next: 0 }),
-});
 
 /** Field that turns typed text into tags. Works with Angular forms. */
 @Component({
@@ -80,16 +72,17 @@ const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
             type="text"
             class="n-input-tags__input"
             [id]="inputId"
-            [attr.aria-label]="label() ? null : t.addTag"
+            [attr.aria-label]="label() ? null : ariaLabel()"
             [value]="draft()"
-            [disabled]="isDisabled() || isAtMax()"
+            [disabled]="isDisabled()"
+            [readOnly]="isAtMax()"
             [placeholder]="currentTags().length === 0 ? placeholder() : (isAtMax() ? t.tagLimitReached : t.addTagPlaceholder)"
             [attr.aria-required]="required() ? 'true' : null"
             [attr.aria-invalid]="error() ? 'true' : null"
             [attr.aria-describedby]="hint() || error() ? messageId : null"
             (focus)="focused.set(true)"
             (blur)="onBlur()"
-            (input)="draft.set(textInput.value)"
+            (input)="onDraftInput(textInput, $event)"
             (keydown)="onKeydown($event)"
             (paste)="onPaste($event)"
           />
@@ -139,8 +132,8 @@ const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
       .n-input-tags__label {
         display: block;
         margin-bottom: var(--n-space-2, 8px);
-        color: var(--n-text-2);
-        font-size: var(--n-font-size-14, 0.875rem);
+        color: var(--n-text-1);
+        font-size: var(--n-font-size-13);
         font-weight: var(--n-font-weight-semibold, 600);
       }
 
@@ -162,7 +155,7 @@ const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
       }
 
       @media (hover: hover) {
-        .n-input-tags__box:hover {
+        .n-input-tags:not(.n-input-tags--disabled) .n-input-tags__box:hover {
           background: var(--n-field-bg-hover);
           border-color: var(--n-field-border-hover);
         }
@@ -175,6 +168,7 @@ const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
 
       .n-input-tags--invalid .n-input-tags__box {
         border-color: var(--n-color-danger);
+        box-shadow: 0 0 0 3px var(--n-color-danger-alpha-10);
       }
 
       .n-input-tags--disabled .n-input-tags__box {
@@ -219,7 +213,7 @@ const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
       .n-input-tags__chip-remove {
         border: 0;
         background: transparent;
-        color: var(--n-text-3);
+        color: var(--n-text-2);
         padding: 0;
         width: 16px;
         height: 16px;
@@ -238,6 +232,12 @@ const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
         }
       }
 
+      .n-input-tags__chip-remove:focus-visible,
+      .n-input-tags__clear:focus-visible {
+        outline: 2px solid var(--n-color-primary);
+        outline-offset: 1px;
+      }
+
       .n-input-tags__input {
         flex: 1;
         min-width: 96px;
@@ -251,13 +251,13 @@ const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
       }
 
       .n-input-tags__input::placeholder {
-        color: var(--n-text-3);
+        color: var(--n-field-placeholder);
       }
 
       .n-input-tags__clear {
         border: 0;
         background: transparent;
-        color: var(--n-text-3);
+        color: var(--n-text-2);
         width: 22px;
         height: 22px;
         border-radius: 50%;
@@ -284,7 +284,7 @@ const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
       }
 
       .n-input-tags__footer {
-        margin-top: 6px;
+        margin-top: var(--n-space-2);
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -292,8 +292,9 @@ const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
       }
 
       .n-input-tags__message {
-        font-size: var(--n-font-size-12, 0.75rem);
-        color: var(--n-text-3);
+        font-size: var(--n-font-size-12);
+        line-height: 1.5;
+        color: var(--n-text-2);
       }
 
       .n-input-tags__message--error {
@@ -302,8 +303,8 @@ const INPUT_TAGS_IDS = new InjectionToken('Neural input tags IDs', {
 
       .n-input-tags__count {
         font-family: var(--n-font-mono);
-        font-size: 11px;
-        color: var(--n-text-3);
+        font-size: var(--n-font-size-11);
+        color: var(--n-text-2);
         white-space: nowrap;
         flex-shrink: 0;
       }
@@ -314,6 +315,8 @@ export class NInputTags implements ControlValueAccessor {
   protected readonly t = injectNeuralMessages();
   /** Visible field label. */
   readonly label = input('');
+  /** Accessible name when there is no visible `label`. */
+  readonly ariaLabel = input(this.t.addTag);
   /** Text shown while the field is empty. */
   readonly placeholder = input(this.t.typeAndEnter);
   /** Delimiter character that splits typed or pasted tags. */
@@ -342,7 +345,7 @@ export class NInputTags implements ControlValueAccessor {
   /** Emitted with each tag that is removed. */
   readonly tagRemove = output<string>();
 
-  protected readonly inputId = `n-input-tags-${inject(APP_ID)}-${++inject(INPUT_TAGS_IDS).next}`;
+  protected readonly inputId = injectFieldId('input-tags');
   protected readonly messageId = `${this.inputId}-msg`;
 
   private readonly textInput =
@@ -401,8 +404,18 @@ export class NInputTags implements ControlValueAccessor {
     this.onTouched();
   }
 
+  protected onDraftInput(field: HTMLInputElement, event: Event): void {
+    this.draft.set(field.value);
+    const sep = this.separator();
+    // On-screen keyboards do not say which key was pressed.
+    if (sep && field.value.includes(sep) && !(event as InputEvent).isComposing) {
+      this.commitTokens(field.value);
+      field.value = this.draft();
+    }
+  }
+
   protected onKeydown(event: KeyboardEvent): void {
-    if (this.isDisabled()) {
+    if (this.isDisabled() || event.isComposing) {
       return;
     }
     const sep = this.separator();
@@ -441,6 +454,7 @@ export class NInputTags implements ControlValueAccessor {
     const removed = current[index];
     const next = current.filter((_, idx) => idx !== index);
     this.updateTags(next);
+    this.keepKeyboardFocus(event);
     this.tagRemove.emit(removed);
   }
 
@@ -451,6 +465,14 @@ export class NInputTags implements ControlValueAccessor {
     }
     this.updateTags([]);
     this.draft.set('');
+    this.keepKeyboardFocus(event);
+  }
+
+  /** The pressed button goes away. A pointer must not open the on-screen keyboard. */
+  private keepKeyboardFocus(event?: MouseEvent): void {
+    if (event?.detail === 0) {
+      this.focusInput();
+    }
   }
 
   private commitTokens(raw: string): void {

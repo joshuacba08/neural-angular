@@ -96,6 +96,13 @@ import { Component, input } from '@angular/core';
         z-index: 1;
       }
 
+      @media (prefers-reduced-motion: reduce) {
+        .n-gradient-ring::before,
+        .n-gradient-ring::after {
+          animation: none;
+        }
+      }
+
       @keyframes ring-spin {
         to {
           transform: rotate(360deg);

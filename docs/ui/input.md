@@ -20,19 +20,24 @@ import { NInput } from '@neuralangular/angular-ui';
 
 ## API
 
-| Input         | Type                               | Default     | Description                                  |
-| ------------- | ---------------------------------- | ----------- | -------------------------------------------- |
-| `label`       | `string \| undefined`              | `undefined` | Field label.                                 |
-| `hint`        | `string \| undefined`              | `undefined` | Helper message shown when there is no error. |
-| `error`       | `string \| undefined`              | `undefined` | Error message and invalid state.             |
-| `placeholder` | `string \| undefined`              | `undefined` | Native placeholder text.                     |
-| `type`        | `string`                           | `'text'`    | Native input type.                           |
-| `value`       | `string`                           | `''`        | Current value.                               |
-| `size`        | `'sm' \| 'md' \| 'lg'`             | `'md'`      | Field height and text size.                  |
-| `variant`     | `'default' \| 'filled' \| 'ghost'` | `'default'` | Surface treatment.                           |
-| `disabled`    | `boolean`                          | `false`     | Native disabled state.                       |
-| `readonly`    | `boolean`                          | `false`     | Native readonly state.                       |
-| `required`    | `boolean`                          | `false`     | Native required state.                       |
+| Input          | Type                               | Default     | Description                                  |
+| -------------- | ---------------------------------- | ----------- | -------------------------------------------- |
+| `label`        | `string \| undefined`              | `undefined` | Field label.                                 |
+| `hint`         | `string \| undefined`              | `undefined` | Helper message shown when there is no error. |
+| `error`        | `string \| undefined`              | `undefined` | Error message and invalid state.             |
+| `placeholder`  | `string \| undefined`              | `undefined` | Native placeholder text.                     |
+| `type`         | `string`                           | `'text'`    | Native input type.                           |
+| `value`        | `string`                           | `''`        | Current value.                               |
+| `size`         | `'sm' \| 'md' \| 'lg'`             | `'md'`      | Field height and text size.                  |
+| `variant`      | `'default' \| 'filled' \| 'ghost'` | `'default'` | Surface treatment.                           |
+| `disabled`     | `boolean`                          | `false`     | Native disabled state.                       |
+| `readonly`     | `boolean`                          | `false`     | Native readonly state.                       |
+| `required`     | `boolean`                          | `false`     | Native required state.                       |
+| `ariaLabel`    | `string \| undefined`              | `undefined` | Accessible name without a visible label.     |
+| `name`         | `string \| undefined`              | `undefined` | Native name.                                 |
+| `autocomplete` | `string \| undefined`              | `undefined` | Native autofill hint.                        |
+| `inputmode`    | `string \| undefined`              | `undefined` | On-screen keyboard to show.                  |
+| `maxlength`    | `number \| undefined`              | `undefined` | Most characters that the user can type.      |
 
 | Output        | Type     | Description                                   |
 | ------------- | -------- | --------------------------------------------- |

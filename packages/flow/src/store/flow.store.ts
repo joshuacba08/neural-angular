@@ -129,6 +129,8 @@ import {
   type NFlowViewport,
 } from '@neuralangular/angular-flow/core';
 
+import { injectNFlowMessages } from '../i18n/flow-messages.provider.js';
+
 export interface NFlowResolvedEdge {
   readonly edge: NFlowEdge;
   readonly path: string;
@@ -179,6 +181,9 @@ interface NFlowHistoryEntry {
 }
 
 const MAX_HISTORY_ENTRIES = 50;
+
+/** Keyboard moves closer than this, in milliseconds, are one step to undo. */
+const NUDGE_STEP_MS = 800;
 const COLLAPSED_GROUP_SIZE: Readonly<NFlowDimensions> = {
   width: 248,
   height: 52,
@@ -268,6 +273,12 @@ export interface NFlowStoreSignal<T> extends Signal<T> {
   update(updateFn: (value: T) => T): void;
 }
 
+/** A handle that the keyboard can connect to. */
+interface KeyboardTarget {
+  point: NFlowPoint;
+  snapTarget: NFlowSnapTarget;
+}
+
 /** Options of an `n-flow` that `NFlowStore.configure()` accepts. `<n-flow>` sets them from its inputs. */
 export interface NFlowStoreConfig {
   minZoom: number;
@@ -295,6 +306,7 @@ export interface NFlowStoreConfig {
   isValidConnection: NFlowValidConnectionFn | undefined;
   interactive: boolean;
   autoConnect: boolean;
+  autoPan: boolean;
 }
 
 // Until the next major version the public signal is the private writable one,
@@ -308,6 +320,7 @@ let storeInstanceCounter = 0;
 /** State and actions of an `n-flow`: nodes, edges, selection, viewport, history and execution. Inject it in a child of the flow. */
 @Injectable()
 export class NFlowStore {
+  private readonly t = injectNFlowMessages();
   readonly instanceId = `nf-${++storeInstanceCounter}`;
 
   // Core reactive state
@@ -375,6 +388,8 @@ export class NFlowStore {
   readonly interactive = exposeState(this.interactiveState);
   private readonly autoConnectState = signal(true);
   readonly autoConnect = exposeState(this.autoConnectState);
+  private readonly autoPanState = signal(true);
+  readonly autoPan = exposeState(this.autoPanState);
 
   // Runtime interaction state
   private readonly nodeMeasurementsState = signal<ReadonlyMap<string, NFlowDimensions>>(
@@ -467,6 +482,12 @@ export class NFlowStore {
   private collabAdapter: NFlowCollabAdapter | null = null;
   private collabTick = 0;
   private quickAddCounter = 0;
+  private quickAddHosts = 0;
+  private keyboardTargets: KeyboardTarget[] = [];
+  private keyboardTargetIndex = -1;
+  private edgeFocusNodeId: string | null = null;
+  private lastNudge: { key: string; nodes: NFlowNode[]; time: number } | null =
+    null;
 
   // v0.6.0 Reusable Subflow Library
   private readonly savedSubflowsState = signal<NFlowSubflowDefinition[]>([]);
@@ -587,6 +608,11 @@ export class NFlowStore {
       : 'full',
   );
 
+  /** Node of the current connection, whose handle has the pointer. */
+  private readonly connectingNodeId = computed(
+    () => this.connectionState()?.fromNodeId ?? null,
+  );
+
   readonly renderedNodeIdSet = computed<ReadonlySet<string> | null>(() => {
     if (!this.onlyRenderVisibleElements()) {
       return null;
@@ -602,6 +628,10 @@ export class NFlowStore {
     }
     for (const node of this.selectedNodes()) {
       pinned.add(node.id);
+    }
+    const connectingNodeId = this.connectingNodeId();
+    if (connectingNodeId) {
+      pinned.add(connectingNodeId);
     }
 
     const visibleSet = queryVisibleNodeIds(
@@ -1013,6 +1043,11 @@ export class NFlowStore {
       return { path, candidate };
     });
 
+  /** Id of the element of a node on the page. */
+  nodeDomId(nodeId: string): string {
+    return `${this.instanceId}-node-${encodeURIComponent(nodeId)}`;
+  }
+
   /** @internal */
   bindHostCallbacks(callbacks: {
     onNodesCommit?: (nodes: NFlowNode[]) => void;
@@ -1080,6 +1115,7 @@ export class NFlowStore {
       isValidConnection: this.isValidConnectionState,
       interactive: this.interactiveState,
       autoConnect: this.autoConnectState,
+      autoPan: this.autoPanState,
     };
     for (const key of Object.keys(config) as (keyof NFlowStoreConfig)[]) {
       if (!(key in states)) continue;
@@ -1155,6 +1191,8 @@ export class NFlowStore {
     this.setNodes(previous.nodes);
     this.setEdges(previous.edges);
     this.emitSelection();
+    this.lastNudge = null;
+    this.announce(this.t.undone);
     return true;
   }
 
@@ -1172,6 +1210,8 @@ export class NFlowStore {
     this.setNodes(nextEntry.nodes);
     this.setEdges(nextEntry.edges);
     this.emitSelection();
+    this.lastNudge = null;
+    this.announce(this.t.redone);
     return true;
   }
 
@@ -1414,7 +1454,20 @@ export class NFlowStore {
     );
     this.clipboard.set(cloneGraphState(selected, internalEdges));
     this.pasteCounter = 0;
+    this.announce(this.t.copiedNodes(selected.length));
     return selected.length;
+  }
+
+  /** Copies the selected nodes and removes them. Returns how many. */
+  cutSelected(): number {
+    if (!this.interactive()) {
+      return 0;
+    }
+    const count = this.copySelected();
+    if (count > 0) {
+      this.deleteSelected();
+    }
+    return count;
   }
 
   paste(offsetStep = 40): NFlowNode[] {
@@ -1447,6 +1500,7 @@ export class NFlowStore {
     this.setNodes([...clearedNodes, ...cloned.nodes]);
     this.setEdges([...clearedEdges, ...cloned.edges]);
     this.emitSelection();
+    this.announce(this.t.pastedNodes(cloned.nodes.length));
     return cloned.nodes;
   }
 
@@ -1803,6 +1857,35 @@ export class NFlowStore {
 
   toggleInteractive(): void {
     this.interactiveState.update((value) => !value);
+    this.announce(
+      this.interactive() ? this.t.canvasUnlocked : this.t.canvasLocked,
+    );
+  }
+
+  /** Moves the viewport the least needed to show a node. */
+  revealNode(nodeId: string, margin = 32): void {
+    const node = this.nodesById().get(nodeId);
+    const size = this.containerSize();
+    if (!node || size.width <= 0 || size.height <= 0) {
+      return;
+    }
+    const { x, y, zoom } = this.viewport();
+    const position = this.absolutePositions().get(nodeId) ?? node.position;
+    const dims = this.getEffectiveNodeDimensions(node, this.nodeMeasurements());
+    const shift = (start: number, length: number, room: number): number => {
+      if (start >= margin && start + length <= room - margin) {
+        return 0;
+      }
+      // A node bigger than the canvas shows its start.
+      return start < margin || length > room - margin * 2
+        ? margin - start
+        : room - margin - start - length;
+    };
+    const dx = shift(position.x * zoom + x, dims.width * zoom, size.width);
+    const dy = shift(position.y * zoom + y, dims.height * zoom, size.height);
+    if (dx !== 0 || dy !== 0) {
+      this.setViewport({ x: x + dx, y: y + dy, zoom });
+    }
   }
 
   // Selection operations
@@ -1930,10 +2013,19 @@ export class NFlowStore {
         .filter((n) => n.selected)
         .map((n) => n.id),
     );
-    // Cascade delete children of removed groups
-    for (const node of this.nodes()) {
-      if (node.parentId && removedNodeIds.has(node.parentId)) {
-        removedNodeIds.add(node.id);
+    // Cascade delete the content of removed groups, at any depth and order
+    let found = removedNodeIds.size > 0;
+    while (found) {
+      found = false;
+      for (const node of this.nodes()) {
+        if (
+          node.parentId &&
+          removedNodeIds.has(node.parentId) &&
+          !removedNodeIds.has(node.id)
+        ) {
+          removedNodeIds.add(node.id);
+          found = true;
+        }
       }
     }
 
@@ -1952,6 +2044,7 @@ export class NFlowStore {
     if (removedNodeIds.size > 0) {
       this.setNodes(this.nodes().filter((n) => !removedNodeIds.has(n.id)));
     }
+    const edgesBefore = this.edges().length;
     this.setEdges(
       this.edges().filter(
         (e) =>
@@ -1961,6 +2054,9 @@ export class NFlowStore {
       ),
     );
     this.emitSelection();
+    this.announce(
+      this.t.deleted(removedNodeIds.size, edgesBefore - this.edges().length),
+    );
   }
 
   // Node dragging with Hierarchy Extent/ExpandParent, Helper Lines & Proximity Auto-Connect
@@ -2291,6 +2387,7 @@ export class NFlowStore {
   completeConnection(dropScreenPoint?: NFlowPoint): NFlowConnection | null {
     const current = this.connectionState();
     this.connectionStateState.set(null);
+    this.keyboardTargets = [];
 
     if (!current) {
       return null;
@@ -2367,6 +2464,12 @@ export class NFlowStore {
     if (this.autoConnect()) {
       this.addEdges([connection], true);
     }
+    this.announce(
+      this.t.connected(
+        this.nodeLabel(connection.source),
+        this.nodeLabel(connection.target),
+      ),
+    );
     this.onConnectCommit?.(connection);
     this.onConnectEndCommit?.(connection);
     return connection;
@@ -2375,8 +2478,145 @@ export class NFlowStore {
   cancelConnection(): void {
     if (this.connectionState()) {
       this.connectionStateState.set(null);
+      this.keyboardTargets = [];
       this.onConnectEndCommit?.(null);
     }
+  }
+
+  /** Whether a connection started with the keyboard waits for its target. */
+  get isConnectingWithKeyboard(): boolean {
+    return this.connectionState() !== null && this.keyboardTargets.length > 0;
+  }
+
+  /**
+   * Starts a connection from the selected node, for people who do not use a
+   * pointer. Called again, it starts from the next handle of the node. Returns
+   * whether there is something to connect to.
+   */
+  startKeyboardConnection(): boolean {
+    const node = this.selectedNodes()[0];
+    if (!node || !this.interactive() || node.connectable === false) {
+      return false;
+    }
+    const handles = [...this.handles().values()].filter(
+      (handle) => handle.nodeId === node.id && handle.isConnectable,
+    );
+    const sources = handles.filter((handle) => handle.type === 'source');
+    const origins = sources.length > 0 ? sources : handles;
+    const current = this.isConnectingWithKeyboard ? this.connectionState() : null;
+    const first = current
+      ? origins.findIndex(
+          (handle) =>
+            handle.id === current.fromHandleId &&
+            handle.type === current.fromHandleType,
+        ) + 1
+      : 0;
+    for (let i = 0; i < origins.length; i++) {
+      const origin = origins[(first + i) % origins.length];
+      const targets = this.findKeyboardTargets(origin);
+      if (targets.length > 0) {
+        this.cancelConnection();
+        this.startConnection(
+          node.id,
+          origin.id,
+          origin.type,
+          origin.position,
+          origin.portType,
+        );
+        this.keyboardTargets = targets;
+        this.keyboardTargetIndex = -1;
+        this.moveKeyboardConnection(1);
+        return true;
+      }
+    }
+    this.announce(this.t.noConnectionTargets(getAccessibleNodeLabel(node)));
+    return false;
+  }
+
+  /** Points the keyboard connection at the next or previous handle. */
+  moveKeyboardConnection(step: 1 | -1): void {
+    const current = this.connectionState();
+    const total = this.keyboardTargets.length;
+    if (!current || total === 0) {
+      return;
+    }
+    this.keyboardTargetIndex =
+      this.keyboardTargetIndex < 0
+        ? 0
+        : (this.keyboardTargetIndex + step + total) % total;
+    const { point, snapTarget } = this.keyboardTargets[this.keyboardTargetIndex];
+    this.connectionStateState.set({ ...current, toPoint: point, snapTarget });
+    this.revealNode(snapTarget.nodeId);
+    const handle = snapTarget.handleId ? ` (${snapTarget.handleId})` : '';
+    this.announce(
+      this.t.connectFrom(
+        this.nodeLabel(current.fromNodeId),
+        this.nodeLabel(snapTarget.nodeId) + handle,
+        this.keyboardTargetIndex + 1,
+        total,
+      ),
+    );
+  }
+
+  /**
+   * Selects the next connection of the selected node, or of the whole graph
+   * when no node is selected.
+   */
+  focusNextEdge(reverse = false): NFlowEdge | null {
+    const selectedEdge = this.selectedEdges()[0];
+    const selectedNode = this.selectedNodes()[0];
+    if (selectedNode) {
+      this.edgeFocusNodeId = selectedNode.id;
+    } else if (
+      !selectedEdge ||
+      (selectedEdge.source !== this.edgeFocusNodeId &&
+        selectedEdge.target !== this.edgeFocusNodeId)
+    ) {
+      this.edgeFocusNodeId = null;
+    }
+    const nodeId = this.edgeFocusNodeId;
+    const candidates = this.resolvedEdges()
+      .map((item) => item.edge)
+      .filter(
+        (edge) =>
+          edge.selectable !== false &&
+          (!nodeId || edge.source === nodeId || edge.target === nodeId),
+      );
+    if (candidates.length === 0) {
+      this.announce(this.t.noEdges);
+      return null;
+    }
+    const index = selectedEdge
+      ? candidates.findIndex((edge) => edge.id === selectedEdge.id)
+      : -1;
+    const next =
+      index < 0
+        ? reverse
+          ? candidates.length - 1
+          : 0
+        : (index + (reverse ? -1 : 1) + candidates.length) % candidates.length;
+    const edge = candidates[next];
+    this.selectEdge(edge.id);
+    this.revealNode(edge.source === nodeId ? edge.target : edge.source);
+    this.announce(
+      this.t.selectedEdge(this.edgeLabel(edge), next + 1, candidates.length),
+    );
+    return edge;
+  }
+
+  /** Text that names an edge: its own label, or the nodes that it joins. */
+  edgeLabel(edge: NFlowEdge): string {
+    const nodes = this.t.edge(
+      this.nodeLabel(edge.source),
+      this.nodeLabel(edge.target),
+    );
+    return edge.ariaLabel ?? (edge.label ? `${edge.label}: ${nodes}` : nodes);
+  }
+
+  /** Text that names a node: its accessible name, its title or its id. */
+  nodeLabel(nodeId: string): string {
+    const node = this.nodesById().get(nodeId);
+    return node ? getAccessibleNodeLabel(node) : nodeId;
   }
 
   // =========================================================================
@@ -2559,7 +2799,21 @@ export class NFlowStore {
   // =========================================================================
 
   announce(message: string): void {
-    this.ariaAnnouncementState.set(message);
+    // Screen readers skip a text that does not change, such as a second move.
+    this.ariaAnnouncementState.update((current) =>
+      current === message ? `${message}\u00a0` : message,
+    );
+  }
+
+  /** @internal Tells the store that a component shows the quick add state. */
+  registerQuickAdd(): () => void {
+    this.quickAddHosts++;
+    return () => this.quickAddHosts--;
+  }
+
+  /** @internal */
+  get hasQuickAdd(): boolean {
+    return this.quickAddHosts > 0;
   }
 
   openQuickAdd(
@@ -2567,6 +2821,9 @@ export class NFlowStore {
     screenPosition?: NFlowPoint,
     dropEvent: NFlowConnectionDropEvent | null = null,
   ): void {
+    if (!this.interactive()) {
+      return;
+    }
     const size = this.containerSize();
     const defaultScreen: NFlowPoint = screenPosition ?? {
       x: Math.max(24, (size.width || 640) / 2 - 140),
@@ -2607,6 +2864,7 @@ export class NFlowStore {
     };
 
     this.addNodes([newNode]);
+    this.selectNode(id);
 
     if (dropEvent) {
       const connection: NFlowConnection =
@@ -2626,7 +2884,7 @@ export class NFlowStore {
       this.addEdges([connection], false);
     }
 
-    this.announce(`Added node ${item.label}`);
+    this.announce(this.t.addedNode(item.label));
     this.sendCollabOp({
       type: 'node-add',
       peerId: this.localPeer()?.peerId ?? this.instanceId,
@@ -2636,9 +2894,24 @@ export class NFlowStore {
     return newNode;
   }
 
-  focusNextNode(reverse = false): NFlowNode | null {
+  /**
+   * Selects the next node in reading order. With `wrap` in `false` it returns
+   * `null` after the last one, so the focus can leave the canvas.
+   */
+  focusNextNode(reverse = false, wrap = true): NFlowNode | null {
     const selected = this.selectedNodes();
     const currentId = selected.length > 0 ? selected[0].id : null;
+    if (!wrap) {
+      const end = getKeyboardSelectionCycle(
+        this.visibleNodes(),
+        this.absolutePositions(),
+        null,
+        !reverse,
+      );
+      if (currentId ? currentId === end?.id : reverse) {
+        return null;
+      }
+    }
     const next = getKeyboardSelectionCycle(
       this.visibleNodes(),
       this.absolutePositions(),
@@ -2647,7 +2920,8 @@ export class NFlowStore {
     );
     if (next) {
       this.selectNode(next.id, false);
-      this.announce(`Selected node ${getAccessibleNodeLabel(next)}`);
+      this.revealNode(next.id);
+      this.announce(this.t.selectedNode(getAccessibleNodeLabel(next)));
     }
     return next;
   }
@@ -2665,8 +2939,9 @@ export class NFlowStore {
     );
     if (next) {
       this.selectNode(next.id, false);
+      this.revealNode(next.id);
       this.announce(
-        `Moved focus ${direction} to ${getAccessibleNodeLabel(next)}`,
+        this.t.movedFocus(direction, getAccessibleNodeLabel(next)),
       );
     }
     return next;
@@ -2680,16 +2955,50 @@ export class NFlowStore {
     if (selected.length === 0) {
       return false;
     }
-    this.recordHistorySnapshot();
     const selectedSet = new Set(selected.map((n) => n.id));
+    const nodesMap = this.nodesById();
+    const measured = this.nodeMeasurements();
+    const movesWithParent = (node: NFlowNode): boolean => {
+      const seen = new Set<string>();
+      let parentId = node.parentId;
+      while (parentId && !seen.has(parentId)) {
+        if (selectedSet.has(parentId)) {
+          return true;
+        }
+        seen.add(parentId);
+        parentId = nodesMap.get(parentId)?.parentId;
+      }
+      return false;
+    };
+    // Holding an arrow key is one step to undo, not one for each pixel.
+    const now = Date.now();
+    const key = [...selectedSet].join('\n');
+    const last = this.lastNudge;
+    if (
+      !last ||
+      last.key !== key ||
+      last.nodes !== this.nodes() ||
+      now - last.time > NUDGE_STEP_MS
+    ) {
+      this.recordHistorySnapshot();
+    }
     const nextNodes = this.nodes().map((node) => {
-      if (!selectedSet.has(node.id)) {
+      // The content of a group moves with it.
+      if (!selectedSet.has(node.id) || movesWithParent(node)) {
         return node;
       }
-      const nextPos = {
+      let nextPos: NFlowPoint = {
         x: Math.round(node.position.x + dx),
         y: Math.round(node.position.y + dy),
       };
+      const parent = node.parentId ? nodesMap.get(node.parentId) : undefined;
+      if (parent && node.extent === 'parent') {
+        nextPos = clampChildPositionToParent(
+          nextPos,
+          this.getEffectiveNodeDimensions(node, measured),
+          this.getEffectiveNodeDimensions(parent, measured),
+        );
+      }
       this.sendCollabOp({
         type: 'node-move',
         peerId: this.localPeer()?.peerId ?? this.instanceId,
@@ -2700,11 +3009,13 @@ export class NFlowStore {
       return { ...node, position: nextPos };
     });
     this.setNodes(nextNodes);
+    this.lastNudge = { key, nodes: nextNodes, time: now };
+    this.revealNode(selected[0].id);
     const label =
       selected.length === 1
         ? getAccessibleNodeLabel(selected[0])
-        : `${selected.length} nodes`;
-    this.announce(`Moved ${label} by ${dx}, ${dy}`);
+        : this.t.nodeCount(selected.length);
+    this.announce(this.t.movedBy(label, dx, dy));
     return true;
   }
 
@@ -2788,7 +3099,7 @@ export class NFlowStore {
     this.setNodes(parsed.nodes);
     this.setEdges(parsed.edges);
     this.announce(
-      `Imported Mermaid diagram with ${parsed.nodes.length} nodes and ${parsed.edges.length} edges`,
+      this.t.importedDiagram(parsed.nodes.length, parsed.edges.length),
     );
     return { nodes: parsed.nodes, edges: parsed.edges };
   }
@@ -2810,7 +3121,7 @@ export class NFlowStore {
       n.id === nodeId ? { ...n, pinned } : n,
     );
     this.setNodes(next);
-    this.announce(`${pinned ? 'Pinned' : 'Unpinned'} node ${nodeId}`);
+    this.announce(this.t.pinnedNode(this.nodeLabel(nodeId), pinned));
   }
 
   togglePinNode(nodeId: string): boolean {
@@ -2847,7 +3158,7 @@ export class NFlowStore {
     this.setEdges(result.edges);
     this.selectNode(result.insertedNode.id, false);
     this.announce(
-      `Inserted node ${getAccessibleNodeLabel(result.insertedNode)} on wire`,
+      this.t.insertedNode(getAccessibleNodeLabel(result.insertedNode)),
     );
     return result.insertedNode;
   }
@@ -2866,7 +3177,7 @@ export class NFlowStore {
     this.setEdges(result.edges);
     this.emitSelection();
     this.announce(
-      `Deleted ${ids.length} node(s) and reconnected ${result.reconnectedEdges.length} neighbor link(s)`,
+      this.t.deletedAndReconnected(ids.length, result.reconnectedEdges.length),
     );
     return result.reconnectedEdges;
   }
@@ -2897,7 +3208,7 @@ export class NFlowStore {
       options,
     );
     this.setNodes(nextNodes);
-    this.announce('Rearranged branch while keeping pinned nodes fixed');
+    this.announce(this.t.rearranged);
   }
 
   extractSubflow(options: {
@@ -2941,7 +3252,11 @@ export class NFlowStore {
     this.setEdges(result.edges);
     this.emitSelection();
     this.announce(
-      `Extracted reusable subflow ${options.name} with ${result.definition.inputs.length} input(s) and ${result.definition.outputs.length} output(s)`,
+      this.t.extractedSubflow(
+        options.name,
+        result.definition.inputs.length,
+        result.definition.outputs.length,
+      ),
     );
     return {
       definition: result.definition,
@@ -2981,7 +3296,7 @@ export class NFlowStore {
     );
     this.setNodes([...cleared, instanceNode]);
     this.emitSelection();
-    this.announce(`Instantiated reusable subflow ${def.name} #${nextIdx}`);
+    this.announce(this.t.addedSubflow(def.name, nextIdx));
     return instanceNode;
   }
 
@@ -3061,7 +3376,7 @@ export class NFlowStore {
     this.setNodes([...remainingNodes, ...unpackedNodes]);
     this.setEdges([...rewiredEdges, ...unpackedEdges]);
     this.emitSelection();
-    this.announce(`Unpacked subflow ${def.name} into ${unpackedNodes.length} nodes`);
+    this.announce(this.t.unpackedSubflow(def.name, unpackedNodes.length));
     return true;
   }
 
@@ -3342,7 +3657,7 @@ export class NFlowStore {
         };
       }),
     );
-    this.announce(`Pinned code module ${moduleId}@${version}`);
+    this.announce(this.t.pinnedModule(`${moduleId}@${version}`));
     return pinned;
   }
 
@@ -3381,7 +3696,11 @@ export class NFlowStore {
         : `${suite.failed} of ${suite.total} fixture test(s) failed`,
     });
     this.announce(
-      `Code tests for ${mod.name}@${mod.version}: ${suite.passed}/${suite.total} passed`,
+      this.t.testedModule(
+        `${mod.name}@${mod.version}`,
+        suite.passed,
+        suite.total,
+      ),
     );
     return suite;
   }
@@ -3430,7 +3749,7 @@ export class NFlowStore {
       pin: Boolean(mod.pinned || version),
     });
     this.addNodes([node]);
-    this.announce(`Reused code module ${mod.moduleId}@${mod.version}`);
+    this.announce(this.t.reusedModule(`${mod.moduleId}@${mod.version}`));
     return node;
   }
 
@@ -3496,6 +3815,51 @@ export class NFlowStore {
       return COLLAPSED_GROUP_SIZE;
     }
     return getNodeDimensions(node, measured);
+  }
+
+  /** Handles that accept a connection from `origin`, in reading order. */
+  private findKeyboardTargets(origin: NFlowHandleBounds): KeyboardTarget[] {
+    const positions = this.absolutePositions();
+    const nodes = this.nodesById();
+    const targets: KeyboardTarget[] = [];
+    for (const handle of this.handles().values()) {
+      const node = nodes.get(handle.nodeId);
+      if (!node) {
+        continue;
+      }
+      const position = positions.get(node.id) ?? node.position;
+      const point = {
+        x: position.x + handle.x + handle.width / 2,
+        y: position.y + handle.y + handle.height / 2,
+      };
+      const snapTarget = findNearestMagneticHandle(
+        point,
+        {
+          nodeId: origin.nodeId,
+          handleId: origin.id,
+          handleType: origin.type,
+          portType: origin.portType,
+        },
+        nodes,
+        [handle],
+        {
+          connectionRadius: Number.POSITIVE_INFINITY,
+          allowSelfConnections: this.allowSelfConnections(),
+          connectionMode: this.connectionMode(),
+          isValidConnection: this.isValidConnection(),
+          absolutePositions: positions,
+          hiddenNodeIds: this.effectiveHiddenNodeIds(),
+        },
+      );
+      if (snapTarget?.valid) {
+        targets.push({ point, snapTarget });
+      }
+    }
+    return targets.sort(
+      (a, b) =>
+        Math.round(a.point.y / 40) - Math.round(b.point.y / 40) ||
+        a.point.x - b.point.x,
+    );
   }
 
   private findHandleForEdge(

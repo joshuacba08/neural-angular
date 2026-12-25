@@ -100,7 +100,14 @@ A lazy-loaded, SSR-safe ECharts wrapper that automatically resizes and updates t
 
 <Canvas of={DataCardStories.EChartsGpuHistory} layout="centered" sourceState="shown" />
 
-  </section>
+### Behavior and accessibility
+
+- The dot of each row says its status to screen readers.
+- Set `ariaLabel` in `n-bar-chart` and `n-sparkline` to say what they show. Without it, screen readers skip them.
+- A full bar is 100, or the highest value when it is above 100. Set `max` to change it.
+- The `color` of a donut part accepts any CSS color.
+
+</section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
 

@@ -7,15 +7,18 @@ import {
   inject,
   input,
   numberAttribute,
+  signal,
 } from '@angular/core';
 import {
   getNodeDimensions,
   getShapeGeometry,
   type NFlowNode,
   type NFlowPanelPosition,
+  type NFlowPoint,
   type NFlowRect,
 } from '@neuralangular/angular-flow/core';
 
+import { injectNFlowMessages } from '../../i18n/flow-messages.provider.js';
 import { NFlowStore } from '../../store/flow.store.js';
 import { keepTouch } from '../../utils/touch.js';
 
@@ -28,8 +31,10 @@ import { keepTouch } from '../../utils/touch.js';
     class: 'nf-minimap',
     '[class]': '"nf-minimap nf-panel--" + position()',
     '[class.nf-minimap--interactive]': 'pannable()',
+    '[class.nf-minimap--panning]': 'frozenBounds() !== null',
     'data-nf-nodrag': 'true',
-    'aria-label': 'Workflow minimap',
+    role: 'img',
+    '[attr.aria-label]': 't.minimap',
     '(pointerdown)': 'onPointerDown($event)',
     '(pointermove)': 'onPointerMove($event)',
     '(touchmove)': 'onTouchMove($event)',
@@ -81,6 +86,7 @@ import { keepTouch } from '../../utils/touch.js';
 })
 export class NFlowMiniMapComponent {
   private readonly store = inject(NFlowStore);
+  protected readonly t = injectNFlowMessages();
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /** Anchor point for this panel within the viewport. */
@@ -99,6 +105,10 @@ export class NFlowMiniMapComponent {
   );
 
   private activePointerId: number | null = null;
+  /** The map does not change scale under the pointer that moves the view. */
+  protected readonly frozenBounds = signal<NFlowRect | null>(null);
+  /** From the center of the view to where the pointer took it. */
+  private grabOffset: NFlowPoint = { x: 0, y: 0 };
 
   protected readonly nodeRects = computed(() => {
     const measured = this.store.nodeMeasurements();
@@ -145,6 +155,10 @@ export class NFlowMiniMapComponent {
   });
 
   protected readonly mapBounds = computed<NFlowRect>(() => {
+    const frozen = this.frozenBounds();
+    if (frozen) {
+      return frozen;
+    }
     const nodesBounds = this.store.nodesBounds();
     const vp = this.viewportRect();
 
@@ -184,7 +198,25 @@ export class NFlowMiniMapComponent {
     }
     this.activePointerId = event.pointerId;
     this.elementRef.nativeElement.setPointerCapture?.(event.pointerId);
-    this.centerViewportOnPointer(event);
+    this.frozenBounds.set(this.mapBounds());
+
+    // Taking the view moves it from there. Anywhere else, the view goes there.
+    const point = this.toFlowPoint(event);
+    const view = this.viewportRect();
+    const inside =
+      point &&
+      view &&
+      point.x >= view.x &&
+      point.x <= view.x + view.width &&
+      point.y >= view.y &&
+      point.y <= view.y + view.height;
+    this.grabOffset = inside
+      ? {
+          x: point.x - (view.x + view.width / 2),
+          y: point.y - (view.y + view.height / 2),
+        }
+      : { x: 0, y: 0 };
+    this.moveViewport(event);
   }
 
   protected onPointerMove(event: PointerEvent): void {
@@ -192,7 +224,7 @@ export class NFlowMiniMapComponent {
       return;
     }
     event.stopPropagation();
-    this.centerViewportOnPointer(event);
+    this.moveViewport(event);
   }
 
   protected onTouchMove(event: TouchEvent): void {
@@ -204,6 +236,7 @@ export class NFlowMiniMapComponent {
       return;
     }
     this.activePointerId = null;
+    this.frozenBounds.set(null);
     try {
       this.elementRef.nativeElement.releasePointerCapture?.(event.pointerId);
     } catch {
@@ -211,14 +244,12 @@ export class NFlowMiniMapComponent {
     }
   }
 
-  private centerViewportOnPointer(event: PointerEvent): void {
-    const svg = this.elementRef.nativeElement.querySelector('svg');
-    if (!svg) {
-      return;
-    }
-    const rect = svg.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) {
-      return;
+  private toFlowPoint(event: PointerEvent): NFlowPoint | null {
+    const rect = this.elementRef.nativeElement
+      .querySelector('svg')
+      ?.getBoundingClientRect();
+    if (!rect || rect.width <= 0 || rect.height <= 0) {
+      return null;
     }
 
     const bounds = this.mapBounds();
@@ -231,15 +262,23 @@ export class NFlowMiniMapComponent {
     const offsetX = (rect.width - renderedWidth) / 2;
     const offsetY = (rect.height - renderedHeight) / 2;
 
-    const flowX = bounds.x + (event.clientX - rect.left - offsetX) / scale;
-    const flowY = bounds.y + (event.clientY - rect.top - offsetY) / scale;
+    return {
+      x: bounds.x + (event.clientX - rect.left - offsetX) / scale,
+      y: bounds.y + (event.clientY - rect.top - offsetY) / scale,
+    };
+  }
 
+  private moveViewport(event: PointerEvent): void {
+    const point = this.toFlowPoint(event);
+    if (!point) {
+      return;
+    }
     const container = this.store.containerSize();
     const zoom = this.store.viewport().zoom;
 
     this.store.setViewport({
-      x: container.width / 2 - flowX * zoom,
-      y: container.height / 2 - flowY * zoom,
+      x: container.width / 2 - (point.x - this.grabOffset.x) * zoom,
+      y: container.height / 2 - (point.y - this.grabOffset.y) * zoom,
       zoom,
     });
   }

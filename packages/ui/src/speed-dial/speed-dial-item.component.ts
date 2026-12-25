@@ -1,4 +1,11 @@
-import { Component, input, output, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 
 import { NIcon } from '../icon/icon.component.js';
 
@@ -15,11 +22,15 @@ import { NIcon } from '../icon/icon.component.js';
     '[class.n-speed-dial-item--primary]': `tone() === 'primary'`,
     '[class.n-speed-dial-item--violet]': `tone() === 'violet'`,
     '[attr.title]': 'title()',
-    '[style.transition-delay]': 'delay()',
+    '[attr.role]': 'nativeButton ? null : "button"',
+    '[attr.tabindex]': 'nativeButton ? null : 0',
+    '[style.--n-speed-dial-delay]': 'hovered() ? "0ms" : delay()',
     '[style.transform]': 'resolvedTransform()',
     '(mouseenter)': 'hovered.set(true)',
     '(mouseleave)': 'hovered.set(false)',
     '(click)': 'handleClick($event)',
+    '(keydown.enter)': 'pressWithKey($event)',
+    '(keydown.space)': 'pressWithKey($event)',
   },
   template: `
     <n-icon [name]="icon()" size="sm" />
@@ -38,10 +49,16 @@ import { NIcon } from '../icon/icon.component.js';
         justify-content: center;
         box-shadow: var(--n-elevation-2);
         color: var(--n-text-2);
+        /* Only the entrance waits its turn, not the colors of the hover. */
         transition:
-          all 200ms cubic-bezier(0.4, 0, 0.2, 1),
-          opacity 200ms cubic-bezier(0.4, 0, 0.2, 1),
-          transform 250ms cubic-bezier(0.34, 1.56, 0.64, 1);
+          background-color 200ms cubic-bezier(0.4, 0, 0.2, 1),
+          border-color 200ms cubic-bezier(0.4, 0, 0.2, 1),
+          color 200ms cubic-bezier(0.4, 0, 0.2, 1),
+          visibility 200ms var(--n-speed-dial-delay, 0ms),
+          opacity 200ms cubic-bezier(0.4, 0, 0.2, 1)
+            var(--n-speed-dial-delay, 0ms),
+          transform 250ms cubic-bezier(0.34, 1.56, 0.64, 1)
+            var(--n-speed-dial-delay, 0ms);
         opacity: 0;
         /* Also keeps closed actions out of the tab order. */
         visibility: hidden;
@@ -57,6 +74,22 @@ import { NIcon } from '../icon/icon.component.js';
         visibility: visible;
         transform: none;
         pointer-events: auto;
+      }
+
+      :host(:focus-visible) {
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: 2px;
+      }
+
+      :host(:disabled) {
+        color: var(--n-text-4);
+        cursor: not-allowed;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        :host {
+          transition: none;
+        }
       }
 
       @media (hover: hover) {
@@ -107,6 +140,12 @@ export class NSpeedDialItem {
   /** Emitted when the action is pressed. */
   readonly clickItem = output<Event>();
 
+  /** Set by the speed dial, which closes after each action. */
+  pressed?: () => void;
+  protected readonly nativeButton =
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement.tagName ===
+    'BUTTON';
+
   readonly visible = signal(false);
   readonly radial = signal(false);
   readonly hovered = signal(false);
@@ -132,5 +171,14 @@ export class NSpeedDialItem {
   handleClick(event: Event): void {
     event.stopPropagation();
     this.clickItem.emit(event);
+    this.pressed?.();
+  }
+
+  /** Browsers only turn keys into clicks on native buttons. */
+  protected pressWithKey(event: Event): void {
+    if (!this.nativeButton) {
+      event.preventDefault();
+      this.handleClick(event);
+    }
   }
 }

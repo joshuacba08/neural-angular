@@ -40,6 +40,16 @@ Set `nTooltipEvent="focus"` on form fields so hints appear when users focus the 
 
 <Canvas of={TooltipStories.FocusEvent} layout="centered" sourceState="hidden" />
 
+### Long and Changing Text
+
+A long text uses several lines, up to 320px wide. If the text changes while the tooltip is open, the new one appears at once.
+
+<Canvas of={TooltipStories.LongAndChangingText} layout="centered" sourceState="hidden" />
+
+### Pointer and Keyboard
+
+The tooltip stays open while the pointer is over it, and Escape closes it.
+
   </section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">

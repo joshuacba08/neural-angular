@@ -6,7 +6,7 @@ import * as RippleStories from './ripple.stories';
 
 # Ripple
 
-`nRipple` draws a wave where the element is pressed.
+`nRipple` draws a wave where the element is pressed. `NButton`, `NLoginButton`, `NSplitButton` and `NToggleButton` already have it.
 
 <div className="n-doc-tabs">
   <input
@@ -59,13 +59,19 @@ import { NRippleDirective } from '@neuralangular/angular-ui';
 
 ### Basic
 
-Add it to buttons or other elements that respond to a press. `nRippleColor` changes the color.
+Add it to buttons, cards or other elements that respond to a press. Press and hold to see the whole wave.
+
+The wave has the text color of the element. `nRippleColor` changes it. Use a solid color, because `--n-ripple-opacity` already makes it transparent.
 
 <Canvas of={RippleStories.Basic} layout="padded" sourceState="shown" />
 
 ### Behavior and accessibility
 
 - The wave appears with a mouse, a finger or a pen, but not with the keyboard. Keep a visible focus style.
+- Only the main button of the mouse draws the wave.
+- The wave covers the element, stays while it is pressed, and fades when it is released.
+- The wave does not appear when the system asks for reduced motion. In Windows, this is the “Animation effects” setting.
+- The element needs `position: relative` and `overflow: hidden`, which the directive adds. Content outside its edges is clipped.
 
 </section>
 
@@ -102,9 +108,23 @@ Inputs and outputs of `NRippleDirective`.
         <td><code>.n-ripple-ink</code></td>
         <td>The wave.</td>
       </tr>
+      <tr>
+        <td><code>.n-ripple-ink--out</code></td>
+        <td>Added when the element is released. It fades the wave.</td>
+      </tr>
     </tbody>
   </table>
 </div>
+
+### Design Tokens
+
+`--n-ripple-opacity` sets how strong the wave is. The default is `0.28`. To turn off every wave of the app, set it to `0`:
+
+```css
+:root {
+  --n-ripple-opacity: 0;
+}
+```
 
   </section>
 </div>

@@ -14,6 +14,8 @@ import {
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NBadge } from '../badge/badge.component.js';
 import { NIcon } from '../icon/icon.component.js';
+import { MenuFlyout } from '../menu/menu-flyout.directive.js';
+import { canHover, isMouseClick, menuCurrent } from '../menu/menu-item.js';
 import { handleMenuKeydown, menuTabStop } from '../menu/menu-keyboard.js';
 import type { NMenuItem } from '../menu/menu.types.js';
 
@@ -23,7 +25,7 @@ import type { NMenuItem } from '../menu/menu.types.js';
 @Component({
   selector: 'n-menubar',
   standalone: true,
-  imports: [NgTemplateOutlet, NIcon, NBadge],
+  imports: [MenuFlyout, NgTemplateOutlet, NIcon, NBadge],
   host: {
     '(document:pointerdown)': 'closeOutside($event)',
     '(keydown)': 'onKeydown($event)',
@@ -44,12 +46,17 @@ import type { NMenuItem } from '../menu/menu.types.js';
               aria-orientation="vertical"
             ></li>
           } @else {
-            <li class="n-menubar__item" role="none">
+            <li
+              class="n-menubar__item"
+              role="none"
+              (pointerenter)="onHover($event, item, idx)"
+            >
               @if (item.url && !item.items?.length && !item.disabled) {
                 <a
                   class="n-menubar__trigger"
                   [class.n-menubar__trigger--active]="item.active"
                   [href]="item.url"
+                  [attr.aria-current]="current(item)"
                   [attr.target]="item.target || null"
                   role="menuitem"
                   [attr.tabindex]="item === tabStop() ? 0 : -1"
@@ -77,6 +84,7 @@ import type { NMenuItem } from '../menu/menu.types.js';
                     item.active || openIndex() === idx
                   "
                   [disabled]="item.disabled"
+                  [attr.aria-current]="current(item)"
                   role="menuitem"
                   [attr.tabindex]="item === tabStop() ? 0 : -1"
                   (focus)="focusedItem.set(item)"
@@ -111,6 +119,7 @@ import type { NMenuItem } from '../menu/menu.types.js';
               @if (item.items?.length && openIndex() === idx) {
                 <ul
                   class="n-menubar__dropdown"
+                  nMenuFlyout="below"
                   role="menu"
                   [attr.aria-label]="item.label || null"
                 >
@@ -125,6 +134,7 @@ import type { NMenuItem } from '../menu/menu.types.js';
                             [class.n-menubar__subitem--active]="sub.active"
                             [class.n-menubar__subitem--danger]="sub.danger"
                             [href]="sub.url"
+                            [attr.aria-current]="current(sub)"
                             [attr.target]="sub.target || null"
                             role="menuitem"
                             tabindex="-1"
@@ -142,6 +152,7 @@ import type { NMenuItem } from '../menu/menu.types.js';
                             [class.n-menubar__subitem--active]="sub.active"
                             [class.n-menubar__subitem--danger]="sub.danger"
                             [disabled]="sub.disabled"
+                            [attr.aria-current]="current(sub)"
                             role="menuitem"
                             tabindex="-1"
                             (click)="activateChild($event, sub)"
@@ -260,6 +271,16 @@ import type { NMenuItem } from '../menu/menu.types.js';
         }
       }
 
+      .n-menubar__trigger:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+
+      .n-menubar__subitem:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+
       .n-menubar__caret {
         opacity: 0.7;
       }
@@ -354,6 +375,7 @@ import type { NMenuItem } from '../menu/menu.types.js';
 })
 export class NMenubar implements OnInit {
   protected readonly t = injectNeuralMessages();
+  protected readonly current = menuCurrent;
   /** Top-level links and nested dropdown submenu arrays. */
   readonly model = input<readonly NMenuItem[]>([]);
   /** Optional index of an initially open submenu. */
@@ -365,6 +387,7 @@ export class NMenubar implements OnInit {
   readonly itemSelect = output<NMenuItem>();
 
   protected readonly openIndex = signal<number | null>(null);
+  private openedByHover = false;
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
@@ -397,6 +420,21 @@ export class NMenubar implements OnInit {
     }
   }
 
+  /** With a panel open, the pointer moves to the panel of another entry. */
+  protected onHover(event: Event, item: NMenuItem, idx: number): void {
+    const open = this.openIndex();
+    if (
+      open !== null &&
+      open !== idx &&
+      item.items?.length &&
+      !item.disabled &&
+      canHover(event)
+    ) {
+      this.openIndex.set(idx);
+      this.openedByHover = true;
+    }
+  }
+
   protected activate(event: Event, item: NMenuItem, idx: number): void {
     if (item.disabled) {
       event.preventDefault();
@@ -404,7 +442,9 @@ export class NMenubar implements OnInit {
     }
 
     if (item.items?.length) {
-      this.openIndex.set(this.openIndex() === idx ? null : idx);
+      const keep = this.openedByHover && isMouseClick(event);
+      this.openedByHover = false;
+      this.openIndex.set(this.openIndex() === idx && !keep ? null : idx);
       return;
     }
 

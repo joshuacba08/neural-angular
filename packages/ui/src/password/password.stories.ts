@@ -18,8 +18,8 @@ const meta: Meta<NPassword> = {
     },
   },
   args: {
-    label: 'Contraseña',
-    placeholder: 'Ingresa tu contraseña',
+    label: 'Password',
+    placeholder: 'Enter your password',
     value: 'Neural$2026',
     size: 'md',
     showStrength: true,
@@ -73,12 +73,26 @@ export const Strengths: Story = {
   }),
 };
 
+export const SignIn: Story = {
+  render: () => ({
+    template: `
+      <div style="width: min(320px, calc(100vw - 48px));">
+        <n-password
+          label="Password"
+          autocomplete="current-password"
+          [showStrength]="false"
+        />
+      </div>
+    `,
+  }),
+};
+
 export const States: Story = {
   render: () => ({
     template: `
       <div style="display: grid; gap: var(--n-space-5); width: min(320px, calc(100vw - 48px));">
-        <n-password label="Con hint" [showStrength]="false" hint="Mínimo 12 caracteres" />
-        <n-password label="Con error" value="abc" error="La contraseña es demasiado débil" />
+        <n-password label="Hint" [showStrength]="false" hint="Use at least 12 characters" />
+        <n-password label="Invalid" value="abc" error="Use at least 12 characters" />
         <n-password label="Disabled" value="Neural$2026" [disabled]="true" />
       </div>
     `,

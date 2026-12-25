@@ -1,0 +1,62 @@
+<n-card>
+  <header>
+    <div class="actions" role="tablist" aria-label="Collections">
+      @let active = controller.activeCollection();
+      @for (col of collections(); track col.id) {
+        <n-button
+          size="sm"
+          role="tab"
+          [attr.aria-selected]="active?.id === col.id"
+          [variant]="active?.id === col.id ? 'tonal' : 'ghost'"
+          (click)="controller.selectCollection(col.id)"
+          >{{ col.label }}</n-button
+        >
+      }
+    </div>
+    <n-badge variant="primary">Free global shipping</n-badge>
+  </header>
+
+  @if (controller.activeCollection(); as col) {
+    <div class="sf-grid n-motion-enter">
+      <div class="copy">
+        <small>Editorial collection · {{ col.label }}</small>
+        <h1>{{ col.headline }}</h1>
+        <p>{{ col.description }}</p>
+      </div>
+
+      <div class="drop-card">
+        @if (col.image) {
+          <div class="drop-media">
+            <img [src]="col.image" [alt]="col.featuredName" />
+          </div>
+        }
+        <div class="drop-body">
+          <div>
+            <small>Featured drop</small>
+            <h2>{{ col.featuredName }}</h2>
+          </div>
+
+          <div class="actions" role="group" aria-label="Finish">
+            @for (finish of col.finishes; track finish) {
+              <n-button
+                size="sm"
+                [variant]="controller.activeFinish() === finish ? 'tonal' : 'outline'"
+                (click)="controller.selectFinish(finish)"
+                >{{ finish }}</n-button
+              >
+            }
+          </div>
+
+          <div class="actions" style="justify-content: space-between">
+            <span class="drop-price">
+              {{ col.price | currency: currency() : 'symbol' : '1.0-0' }}
+            </span>
+            <n-button size="sm" variant="primary" (click)="quickAdd()"
+              >Quick add</n-button
+            >
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</n-card>

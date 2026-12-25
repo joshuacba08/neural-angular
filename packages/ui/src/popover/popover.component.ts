@@ -20,12 +20,14 @@ import { Subscription } from 'rxjs';
 
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
+import { interactiveTarget } from '../overlay/interactive-target.js';
 import {
   connectedPositions,
   disposeOverlayWithAnimation,
   N_OVERLAY_EXIT_FAST_MS,
   normalizePanelClass,
 } from '../overlay/overlay-utils.js';
+import { focusPanel } from '../overlay/panel-focus.js';
 import { N_POPOVER_DATA } from './popover.tokens.js';
 import type { NPopoverPosition } from './popover.types.js';
 
@@ -53,7 +55,12 @@ import type { NPopoverPosition } from './popover.types.js';
       </section>
     } @else {
       <ng-template #declarativePortal>
-        <section class="n-popover n-popover--declarative" role="dialog">
+        <section
+          class="n-popover n-popover--declarative"
+          role="dialog"
+          tabindex="-1"
+          [attr.aria-label]="ariaLabel()"
+        >
           @if (showCloseIcon()) {
             <button
               type="button"
@@ -78,9 +85,11 @@ import type { NPopoverPosition } from './popover.types.js';
       }
 
       .n-popover {
-        position: relative;
+        box-sizing: border-box;
         min-width: 180px;
         max-width: min(360px, calc(100vw - 32px));
+        max-height: calc(100dvh - 32px);
+        overflow: auto;
         padding: 16px;
         border: 1px solid var(--n-overlay-panel-border);
         border-radius: 14px;
@@ -88,6 +97,13 @@ import type { NPopoverPosition } from './popover.types.js';
         backdrop-filter: blur(16px);
         color: var(--n-text-1);
         box-shadow: var(--n-overlay-panel-shadow);
+      }
+
+      .n-popover--declarative {
+        display: flex;
+        flex-direction: row-reverse;
+        gap: var(--n-space-2);
+        overflow: hidden;
       }
 
       .n-popover:focus {
@@ -102,14 +118,13 @@ import type { NPopoverPosition } from './popover.types.js';
       }
 
       .n-popover__close {
-        position: absolute;
-        top: 10px;
-        right: 10px;
         display: inline-flex;
+        flex: none;
         align-items: center;
         justify-content: center;
         width: 26px;
         height: 26px;
+        margin: -6px -6px 0 0;
         border: 1px solid var(--n-border-1);
         border-radius: var(--n-radius-full);
         background: transparent;
@@ -120,27 +135,29 @@ import type { NPopoverPosition } from './popover.types.js';
       }
 
       .n-popover__close:focus-visible {
-        border-color: var(--n-border-2);
-        color: var(--n-text-1);
-        outline: none;
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: 2px;
       }
 
       @media (hover: hover) {
         .n-popover__close:hover {
           border-color: var(--n-border-2);
           color: var(--n-text-1);
-          outline: none;
         }
       }
 
       .n-popover__body {
+        flex: 1;
         min-width: 0;
+        overflow: auto;
       }
     `,
   ],
 })
 export class NPopoverComponent implements OnDestroy {
   protected readonly t = injectNeuralMessages();
+  /** Accessible name of the panel. */
+  readonly ariaLabel = input<string | undefined>(undefined);
   /** Preferred side of the anchor. Flips when there is no room. */
   readonly position = input<NPopoverPosition>('bottom');
   /** Closes the panel on a click outside. */
@@ -177,6 +194,7 @@ export class NPopoverComponent implements OnDestroy {
   private overlaySubs = new Subscription();
   private exitSub = new Subscription();
   private lastTarget: ElementRef<HTMLElement> | HTMLElement | null = null;
+  private announced: HTMLElement | undefined;
 
   /** Opens or closes the panel next to the element that triggered the event. */
   toggle(
@@ -229,7 +247,9 @@ export class NPopoverComponent implements OnDestroy {
     this.focusTrap = this.focusTrapFactory.create(
       this.overlayRef.overlayElement,
     );
-    void this.focusTrap.focusFirstTabbableElementWhenReady();
+    const pane = this.overlayRef.overlayElement;
+    focusPanel(this.focusTrap, () => pane.querySelector('.n-popover'));
+    this.announce(resolvedTarget);
 
     // The browser history can also remove the overlay.
     this.overlaySubs.add(
@@ -266,6 +286,8 @@ export class NPopoverComponent implements OnDestroy {
       const target = this.lastTarget;
       (target instanceof ElementRef ? target.nativeElement : target)?.focus();
     }
+    this.announced?.setAttribute('aria-expanded', 'false');
+    this.announced = undefined;
     this.focusTrap?.destroy();
     this.focusTrap = undefined;
     this.overlayRef = undefined;
@@ -300,6 +322,18 @@ export class NPopoverComponent implements OnDestroy {
   ngOnDestroy(): void {
     this.flushExitingOverlay();
     this.hide(false, false);
+  }
+
+  /** Tells screen readers that the button next to the panel has opened it. */
+  private announce(target: ElementRef<HTMLElement> | HTMLElement): void {
+    const control = interactiveTarget(
+      target instanceof ElementRef ? target.nativeElement : target,
+    );
+    if (control.matches('button, a[href], [role="button"]')) {
+      control.setAttribute('aria-haspopup', 'dialog');
+      control.setAttribute('aria-expanded', 'true');
+      this.announced = control;
+    }
   }
 
   private flushExitingOverlay(): void {

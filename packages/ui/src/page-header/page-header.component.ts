@@ -8,6 +8,7 @@ import { NIcon } from '../icon/icon.component.js';
   standalone: true,
   imports: [NIcon],
   template: `
+    <ng-content select="[pageHeaderBreadcrumb]" />
     <header class="n-page-header">
       @if (icon()) {
         <span class="n-page-header__icon" aria-hidden="true">
@@ -38,14 +39,14 @@ import { NIcon } from '../icon/icon.component.js';
       }
 
       .n-page-header {
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr) auto;
+        display: flex;
         gap: var(--n-page-header-gap);
         align-items: center;
       }
 
       .n-page-header__icon {
         display: inline-flex;
+        flex: none;
         align-items: center;
         justify-content: center;
         width: 52px;
@@ -58,7 +59,9 @@ import { NIcon } from '../icon/icon.component.js';
       }
 
       .n-page-header__body {
+        flex: 1;
         min-width: 0;
+        overflow-wrap: anywhere;
       }
 
       .n-page-header__eyebrow,
@@ -95,14 +98,25 @@ import { NIcon } from '../icon/icon.component.js';
         flex-wrap: wrap;
         justify-content: flex-end;
         gap: var(--n-space-3);
+        max-width: 60%;
+      }
+
+      .n-page-header__actions:empty {
+        display: none;
       }
 
       @media (max-width: 760px) {
         .n-page-header {
-          grid-template-columns: 1fr;
+          flex-direction: column;
+          align-items: stretch;
+        }
+
+        .n-page-header__icon {
+          align-self: flex-start;
         }
 
         .n-page-header__actions {
+          max-width: none;
           justify-content: flex-start;
         }
       }

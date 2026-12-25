@@ -1,0 +1,113 @@
+<n-card>
+  <header>
+    <div>
+      <div class="actions" style="gap: 8px">
+        <n-icon name="zap" size="md" style="color: var(--n-color-primary)" />
+        <h1>Why teams choose Neural Angular</h1>
+      </div>
+      <p>
+        Compare SSR safety, design tokens and DX against legacy kits and DIY setups.
+      </p>
+    </div>
+    <n-badge variant="primary">
+      {{ presenter.neuralWins() }} unique advantages
+    </n-badge>
+  </header>
+
+  <div class="matrix-controls">
+    <div class="actions" role="tablist" aria-label="Capability category" style="gap: 6px">
+      @for (cat of presenter.categories(); track cat) {
+        <n-button
+          size="sm"
+          [variant]="presenter.category() === cat ? 'tonal' : 'ghost'"
+          (click)="presenter.selectCategory(cat)"
+        >
+          {{ cat }}
+        </n-button>
+      }
+    </div>
+
+    <label class="diff-toggle">
+      <n-switch
+        [checked]="presenter.differencesOnly()"
+        (checkedChange)="presenter.setDifferencesOnly($event)"
+      />
+      <span>Differences only</span>
+    </label>
+  </div>
+
+  <div class="matrix-wrap">
+    <table class="matrix">
+      <thead>
+        <tr>
+          <th scope="col">Capability</th>
+          <th scope="col" class="col-center col-neural">
+            <n-icon name="sparkles" size="xs" />
+            Neural Angular
+          </th>
+          <th scope="col" class="col-center">Legacy UI Kit</th>
+          <th scope="col" class="col-center">Headless DIY</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of presenter.visibleRows(); track row.id) {
+          <tr>
+            <td>
+              <span class="feat-name">{{ row.feature }}</span>
+              @if (row.note) {
+                <span class="feat-note">{{ row.note }}</span>
+              }
+            </td>
+            <td class="col-center col-neural">
+              @if (isBool(row.neural)) {
+                <span
+                  [class]="row.neural ? 'cell-ok' : 'cell-no'"
+                  [attr.aria-label]="row.neural ? 'Included' : 'Not included'"
+                >
+                  <n-icon [name]="row.neural ? 'check' : 'x'" size="sm" />
+                </span>
+              } @else {
+                <span class="cell-text">{{ row.neural }}</span>
+              }
+            </td>
+            <td class="col-center">
+              @if (isBool(row.legacy)) {
+                <span
+                  [class]="row.legacy ? 'cell-ok' : 'cell-no'"
+                  [attr.aria-label]="row.legacy ? 'Included' : 'Not included'"
+                >
+                  <n-icon [name]="row.legacy ? 'check' : 'x'" size="sm" />
+                </span>
+              } @else {
+                <span class="cell-text">{{ row.legacy }}</span>
+              }
+            </td>
+            <td class="col-center">
+              @if (isBool(row.diy)) {
+                <span
+                  [class]="row.diy ? 'cell-ok' : 'cell-no'"
+                  [attr.aria-label]="row.diy ? 'Included' : 'Not included'"
+                >
+                  <n-icon [name]="row.diy ? 'check' : 'x'" size="sm" />
+                </span>
+              } @else {
+                <span class="cell-text">{{ row.diy }}</span>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <footer>
+    <span class="matrix-summary">
+      Showing <strong>{{ presenter.visibleRows().length }}</strong> of
+      {{ presenter.rows().length }} capabilities
+    </span>
+    <n-button variant="primary" size="sm" (click)="ctaClicked.emit()">
+      Start migrating
+      <n-icon name="arrow-right" size="xs" />
+    </n-button>
+  </footer>
+</n-card>

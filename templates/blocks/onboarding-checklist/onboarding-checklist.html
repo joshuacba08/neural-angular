@@ -1,0 +1,47 @@
+<n-card>
+  <header>
+    <div>
+      <h1>Workspace setup</h1>
+      <p>Complete these steps to ship your first SSR-enabled deployment.</p>
+    </div>
+    <n-badge variant="primary">
+      {{ store.completedCount() }} / {{ store.steps().length }} done ({{ store.progressPercent() }}%)
+    </n-badge>
+  </header>
+
+  <div class="progress-bar" role="progressbar" [attr.aria-valuenow]="store.progressPercent()" aria-valuemin="0" aria-valuemax="100">
+    <div class="progress-fill" [style.width.%]="store.progressPercent()"></div>
+  </div>
+
+  @if (store.allDone()) {
+    <n-message
+      severity="success"
+      [showIcon]="false"
+      text="Setup complete! Your workspace is ready for production traffic."
+    />
+  }
+
+  @for (step of store.steps(); track step.id) {
+    <div class="line">
+      <div class="identity">
+        <n-icon
+          [name]="step.done ? 'circle-check' : 'clock'"
+          size="md"
+          [style.color]="step.done ? 'var(--n-color-primary)' : 'var(--n-text-2)'"
+        />
+        <div>
+          <strong [class.done-title]="step.done">{{ step.title }}</strong>
+          <p>{{ step.description }}</p>
+        </div>
+      </div>
+      <n-button
+        size="sm"
+        [variant]="step.done ? 'ghost' : 'outline'"
+        (click)="toggle(step)"
+      >
+        {{ step.done ? 'Completed' : step.cta }}
+        <n-icon [name]="step.done ? 'check' : 'arrow-right'" size="xs" />
+      </n-button>
+    </div>
+  }
+</n-card>

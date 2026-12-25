@@ -46,7 +46,7 @@ export class NVirtualItemTemplate {
   template: `
     <div class="n-vscroll">
       @if (showStats()) {
-        <div class="n-vscroll__hud" aria-live="polite">
+        <div class="n-vscroll__hud">
           <span>
             {{ t.renderedRows }} <strong>{{ visibleSlice().length }}</strong> /
             {{ t.totalRows(itemCount()) }}
@@ -75,6 +75,9 @@ export class NVirtualItemTemplate {
               <div
                 class="n-vscroll__row"
                 role="listitem"
+                [attr.data-index]="entry.index"
+                [attr.aria-setsize]="items().length"
+                [attr.aria-posinset]="entry.index + 1"
                 [style.height.px]="itemSize()"
               >
                 @if (loading()) {
@@ -150,6 +153,11 @@ export class NVirtualItemTemplate {
         overflow-y: auto;
         overflow-x: hidden;
         contain: strict;
+      }
+
+      .n-vscroll__viewport:focus-visible {
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: -2px;
       }
 
       .n-vscroll__spacer {
@@ -294,13 +302,30 @@ export class NVirtualScroller<T = any> {
     const el = this.viewport()?.nativeElement;
     if (!el) return;
     const clamped = Math.max(0, Math.min(this.items().length - 1, index));
-    el.scrollTo({ top: clamped * this.itemSize(), behavior });
+    const reduced =
+      el.ownerDocument.defaultView?.matchMedia(
+        '(prefers-reduced-motion: reduce)',
+      ).matches ?? false;
+    el.scrollTo({
+      top: clamped * this.itemSize(),
+      behavior: reduced ? 'auto' : behavior,
+    });
   }
 
   protected onScroll(event: Event): void {
     const el = event.target as HTMLElement;
     this.scrollTop.set(el.scrollTop);
     const { start, end } = this.range();
+    // A focused control whose row leaves the DOM would drop focus on the page.
+    const focused = el.ownerDocument.activeElement;
+    const row = Number(
+      el.contains(focused)
+        ? focused?.closest('.n-vscroll__row')?.getAttribute('data-index')
+        : NaN,
+    );
+    if (focused !== el && (row < start || row >= end)) {
+      el.focus({ preventScroll: true });
+    }
     const key = `${start}:${end}`;
     if (key !== this.lastEmittedRange) {
       this.lastEmittedRange = key;

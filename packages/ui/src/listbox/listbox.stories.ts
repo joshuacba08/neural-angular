@@ -56,8 +56,8 @@ export const SingleAndMultiple: Story = {
       multi: ['Vercel Edge (V8)', 'Node.js 22 LTS (SSR)'],
     },
     template: `
-      <div style="display: grid; grid-template-columns: repeat(2, 240px); gap: 18px;">
-        <n-listbox label="Single Select" [options]="options" [multiple]="false" [(value)]="single" />
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; width: min(500px, calc(100vw - 48px));">
+        <n-listbox label="Single Select" [options]="options" [multiple]="false" required [(value)]="single" />
         <n-listbox label="Multi Select" [options]="options" [multiple]="true" [(value)]="multi" />
       </div>
     `,

@@ -32,6 +32,13 @@ export type NScrollTopTarget = 'window' | 'parent';
         [attr.aria-label]="ariaLabel()"
         (click)="scrollToTop()"
       >
+        @if (showProgress()) {
+          <span
+            class="n-scroll-top__ring"
+            aria-hidden="true"
+            [style.--n-scroll-progress]="progress() + '%'"
+          ></span>
+        }
         <n-icon [name]="icon()" size="sm" />
       </button>
     }
@@ -72,6 +79,25 @@ export type NScrollTopTarget = 'window' | 'parent';
         bottom: 12px;
       }
 
+      .n-scroll-top__ring {
+        position: absolute;
+        inset: -5px;
+        border-radius: inherit;
+        background: conic-gradient(
+          var(--n-color-primary-bright) var(--n-scroll-progress, 0%),
+          rgb(var(--n-ink) / 0.12) 0
+        );
+        mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+        pointer-events: none;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .n-scroll-top {
+          animation: none;
+          transition: none;
+        }
+      }
+
       @media (hover: hover) {
         .n-scroll-top:hover {
           filter: brightness(1.1);
@@ -94,14 +120,17 @@ export class NScrollTop implements OnDestroy {
   readonly target = input<NScrollTopTarget>('window');
   /** Lucide icon displayed inside the floating button. */
   readonly icon = input<NIconName>('arrow-up');
-  /** Native scrollTo behavior. */
+  /** Native scrollTo behavior. Reduced motion turns `smooth` off. */
   readonly behavior = input<ScrollBehavior>('smooth');
   /** Keeps the button rendered regardless of scroll offset. */
   readonly alwaysVisible = input(false, { transform: booleanAttribute });
+  /** Draws around the button how much of the content has been scrolled. */
+  readonly showProgress = input(false, { transform: booleanAttribute });
   /** Accessible name for screen readers. */
   readonly ariaLabel = input(this.t.scrollToTop);
 
   readonly visible = signal(false);
+  protected readonly progress = signal(0);
 
   private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly doc = inject(DOCUMENT);
@@ -117,7 +146,7 @@ export class NScrollTop implements OnDestroy {
       if (this.target() === 'parent') {
         const parent = this.el.nativeElement.parentElement;
         if (!parent) return;
-        const onScroll = () => this.visible.set(parent.scrollTop > this.threshold());
+        const onScroll = () => this.update(parent);
         parent.addEventListener('scroll', onScroll, { passive: true });
         onScroll();
         this.unlisten = () => parent.removeEventListener('scroll', onScroll);
@@ -126,7 +155,7 @@ export class NScrollTop implements OnDestroy {
 
       const view = this.doc.defaultView;
       if (!view) return;
-      const onScroll = () => this.visible.set(view.scrollY > this.threshold());
+      const onScroll = () => this.update(this.doc.documentElement, view.scrollY);
       view.addEventListener('scroll', onScroll, { passive: true });
       onScroll();
       this.unlisten = () => view.removeEventListener('scroll', onScroll);
@@ -138,12 +167,24 @@ export class NScrollTop implements OnDestroy {
       return;
     }
 
-    if (this.target() === 'parent') {
-      this.el.nativeElement.parentElement?.scrollTo({ top: 0, behavior: this.behavior() });
-      return;
-    }
+    const view = this.doc.defaultView;
+    const reduced =
+      view?.matchMedia('(prefers-reduced-motion: reduce)').matches ?? false;
+    const behavior =
+      reduced && this.behavior() === 'smooth' ? 'auto' : this.behavior();
+    const scroller =
+      this.target() === 'parent' ? this.el.nativeElement.parentElement : view;
+    scroller?.scrollTo({ top: 0, behavior });
+  }
 
-    this.doc.defaultView?.scrollTo({ top: 0, behavior: this.behavior() });
+  private update(content: HTMLElement, scrolled = content.scrollTop): void {
+    this.visible.set(scrolled > this.threshold());
+    const distance = content.scrollHeight - content.clientHeight;
+    this.progress.set(
+      distance > 0
+        ? Math.min(100, Math.max(0, Math.round((scrolled / distance) * 100)))
+        : 0,
+    );
   }
 
   ngOnDestroy(): void {

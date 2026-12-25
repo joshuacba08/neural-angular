@@ -24,6 +24,9 @@ type NKeyboardEventLike = {
   key?: string;
   ctrlKey?: boolean;
   metaKey?: boolean;
+  shiftKey?: boolean;
+  altKey?: boolean;
+  isComposing?: boolean;
   preventDefault?: () => void;
 };
 
@@ -63,6 +66,7 @@ let nextPromptInputId = 0;
       [class.n-prompt-input--gradient]="variant() === 'gradient'"
       [class.n-prompt-input--disabled]="isDisabled()"
       [class.n-prompt-input--loading]="loading()"
+      [class.n-prompt-input--stoppable]="canStop()"
       [attr.aria-busy]="loading() ? 'true' : null"
     >
       @if (label()) {
@@ -81,6 +85,7 @@ let nextPromptInputId = 0;
           [placeholder]="placeholder()"
           [disabled]="isDisabled()"
           [attr.maxlength]="maxLength() ?? null"
+          [attr.enterkeyhint]="submitOnEnter() ? 'send' : null"
           [attr.aria-label]="label() ? null : placeholder()"
           [style.--n-prompt-min-rows]="minRows()"
           [style.--n-prompt-max-rows]="maxRows()"
@@ -108,7 +113,10 @@ let nextPromptInputId = 0;
           <div class="n-prompt-input__trailing">
             <ng-content select="[nPromptTrailing]" />
             @if (showCounter()) {
-              <span class="n-prompt-input__counter">
+              <span
+                class="n-prompt-input__counter"
+                [class.n-prompt-input__counter--near]="nearLimit()"
+              >
                 {{ currentLength() }}
                 @if (maxLength(); as maxLengthValue) {
                   / {{ maxLengthValue }}
@@ -119,17 +127,18 @@ let nextPromptInputId = 0;
             <button
               type="button"
               class="n-prompt-input__submit"
-              [disabled]="submitDisabled()"
-              [attr.aria-label]="submitLabel()"
-              (click)="submit()"
+              [disabled]="canStop() ? false : submitDisabled()"
+              [attr.aria-label]="canStop() ? t.stop : submitLabel()"
+              (click)="canStop() ? stopped.emit() : submit()"
             >
-              @if (loading()) {
+              @if (canStop()) {
+                <span class="n-prompt-input__stop" aria-hidden="true"></span>
+              } @else if (loading()) {
                 <span class="n-prompt-input__loader" aria-hidden="true"></span>
               } @else {
                 <n-icon [name]="submitIcon()" size="sm" />
               }
 
-              <span class="n-prompt-input__sr-only">{{ submitLabel() }}</span>
             </button>
           </div>
         </div>
@@ -197,7 +206,7 @@ let nextPromptInputId = 0;
       }
 
       .n-prompt-input--disabled .n-prompt-input__surface,
-      .n-prompt-input--loading .n-prompt-input__surface {
+      .n-prompt-input--loading:not(.n-prompt-input--stoppable) .n-prompt-input__surface {
         opacity: 0.72;
       }
 
@@ -294,6 +303,17 @@ let nextPromptInputId = 0;
         font-size: var(--n-font-size-11);
       }
 
+      .n-prompt-input__counter--near {
+        color: var(--n-color-warning);
+      }
+
+      .n-prompt-input__stop {
+        width: 14px;
+        height: 14px;
+        border-radius: 3px;
+        background: currentColor;
+      }
+
       .n-prompt-input__submit {
         display: inline-flex;
         align-items: center;
@@ -357,18 +377,6 @@ let nextPromptInputId = 0;
         animation: n-prompt-input-spin 700ms linear infinite;
       }
 
-      .n-prompt-input__sr-only {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        padding: 0;
-        margin: -1px;
-        overflow: hidden;
-        clip: rect(0, 0, 0, 0);
-        white-space: nowrap;
-        border: 0;
-      }
-
       @media (prefers-reduced-motion: reduce) {
         .n-prompt-input__surface,
         .n-prompt-input__clear,
@@ -417,6 +425,15 @@ export class NPromptInput implements ControlValueAccessor {
   readonly submitLabel = input(this.t.send);
   /** Icon name of the send button. */
   readonly submitIcon = input('arrow-right');
+  /**
+   * Sends with Enter and adds a line with Shift+Enter, as chats do. Without it,
+   * Enter adds a line and Ctrl+Enter or Cmd+Enter sends.
+   */
+  readonly submitOnEnter = input(false, { transform: booleanAttribute });
+  /** Empties the field after sending. */
+  readonly clearOnSubmit = input(false, { transform: booleanAttribute });
+  /** While `loading`, turns the send button into one that stops the response. */
+  readonly stoppable = input(false, { transform: booleanAttribute });
   /** Shows a button that clears the text. */
   readonly clearable = input(true, { transform: booleanAttribute });
   /** Shows the number of characters. */
@@ -430,6 +447,8 @@ export class NPromptInput implements ControlValueAccessor {
   readonly valueChange = output<string>();
   /** Emitted with the text when the user sends the prompt. */
   readonly submitted = output<string>();
+  /** Emitted when the user stops the response. */
+  readonly stopped = output<void>();
   /** Emitted when the user clears the text. */
   readonly cleared = output<void>();
 
@@ -452,6 +471,14 @@ export class NPromptInput implements ControlValueAccessor {
     () =>
       this.isDisabled() || this.loading() || this.trimmedValue().length === 0,
   );
+
+  protected readonly canStop = computed(
+    () => this.stoppable() && this.loading() && !this.isDisabled(),
+  );
+  protected readonly nearLimit = computed(() => {
+    const max = this.maxLength();
+    return !!max && this.currentLength() >= max * 0.9;
+  });
 
   writeValue(value: unknown): void {
     this.form.writeValue(value);
@@ -480,7 +507,14 @@ export class NPromptInput implements ControlValueAccessor {
   }
 
   handleKeydown(event: NKeyboardEventLike): void {
-    if (event.key !== 'Enter' || (!event.ctrlKey && !event.metaKey)) {
+    const withCommand = event.ctrlKey || event.metaKey;
+    const alone = !event.shiftKey && !event.altKey;
+    // An Enter that chooses a Japanese or Chinese word does not send.
+    if (
+      event.key !== 'Enter' ||
+      event.isComposing ||
+      !(withCommand || (this.submitOnEnter() && alone))
+    ) {
       return;
     }
 
@@ -494,6 +528,11 @@ export class NPromptInput implements ControlValueAccessor {
     }
 
     this.submitted.emit(this.displayValue());
+    if (this.clearOnSubmit()) {
+      this.form.clear();
+      this.valueChange.emit('');
+      this.nativeTextarea()?.nativeElement.focus();
+    }
   }
 
   clear(): void {

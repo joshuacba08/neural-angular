@@ -123,3 +123,17 @@ export const ObjectField: Story = {
     `,
   }),
 };
+
+export const InScrollContainer: Story = {
+  render: () => ({
+    props: { models: MODELS },
+    template: `
+      <div style="width: 340px; height: 130px; overflow: auto; padding: 16px; box-sizing: border-box; border: 1px solid var(--n-border-1); border-radius: var(--n-radius-md);">
+        <n-autocomplete label="Model endpoint" [suggestions]="models" />
+        <p style="margin: 24px 0 0; height: 160px; font-size: 13px; color: var(--n-text-2);">
+          Scroll this box: the panel is not part of it.
+        </p>
+      </div>
+    `,
+  }),
+};

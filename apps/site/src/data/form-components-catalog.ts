@@ -19,6 +19,7 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
     liveStories: [
       { label: 'Basic', id: 'forms-autocomplete--basic' },
       { label: 'Object Field', id: 'forms-autocomplete--object-field' },
+      { label: 'In Scroll Container', id: 'forms-autocomplete--in-scroll-container' },
       { label: 'Playground', id: 'forms-autocomplete--playground' },
     ],
     sourceDir: 'packages/ui/src/autocomplete',
@@ -68,7 +69,7 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
     ],
     tokens: ['--n-field-bg', '--n-field-border', '--n-field-border-focus', '--n-surface-3', '--n-color-primary-bright', '--n-elevation-3'],
     classes: ['.n-autocomplete', '.nn-input', '.nn-ac-drop', '.nn-ac-item', '.nn-ac-hl'],
-    dos: ['Highlight the matched substring for fast visual confirmation.', 'Support both Enter selection and Escape dismissal.'],
+    dos: ['Highlight the matched substring for fast visual confirmation.', 'Support both Enter selection and Escape dismissal.', 'Use it freely inside dialogs and scroll containers: the suggestions open in an overlay that follows the field.'],
     donts: ['Do not use AutoComplete for fewer than 5 static options; prefer NSelect or NSelectButton.'],
     a11yUseCases: ['Keep input focus stable while announcing active suggestions via aria-activedescendant', 'Close popup cleanly on Escape without losing typed query'],
     keyboard: [
@@ -92,6 +93,7 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
     liveHeight: 360,
     liveStories: [
       { label: 'Preview Open', id: 'forms-cascadeselect--preview-open' },
+      { label: 'In Scroll Container', id: 'forms-cascadeselect--in-scroll-container' },
       { label: 'States', id: 'forms-cascadeselect--states' },
       { label: 'Playground', id: 'forms-cascadeselect--playground' },
     ],
@@ -141,12 +143,16 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
     ],
     tokens: ['--n-field-bg', '--n-field-border', '--n-surface-1', '--n-surface-2', '--n-elevation-4', '--n-color-primary-bright'],
     classes: ['.n-cascade', '.n-cascade__trigger', '.n-cascade__panel', '.n-cascade__column', '.n-cascade__option'],
-    dos: ['Use clear leaf labels and optional branch icons.', 'Provide clearable reset for optional filters.'],
+    dos: ['Use clear leaf labels and optional branch icons.', 'Provide clearable reset for optional filters.', 'Use it freely inside dialogs and scroll containers: the columns open in an overlay.'],
     donts: ['Avoid deep >4 level hierarchies; prefer NTreeSelect with live filtering.'],
     a11yUseCases: ['Announce tree popup state via aria-haspopup="tree" and aria-expanded', 'Dismiss cascade columns immediately with Escape or outside click'],
     keyboard: [
       { key: 'Enter / Space / ArrowDown', action: 'Opens the cascading columns panel.' },
-      { key: 'Escape', action: 'Closes the panel and marks the control touched.' },
+      { key: 'ArrowUp / ArrowDown / Home / End', action: 'Moves between the options of a column.' },
+      { key: 'ArrowRight / ArrowLeft', action: 'Opens the next column or goes back to the previous one.' },
+      { key: 'Enter / Space', action: 'Selects the active option.' },
+      { key: 'Escape', action: 'Closes the panel and returns focus to the field.' },
+      { key: 'Tab', action: 'Closes the panel and moves to the next field.' },
     ],
     ariaNotes: 'Trigger implements role="combobox" with aria-haspopup="tree"; leaf selection commits cleanly and returns focus.',
   },
@@ -162,6 +168,7 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
     liveHeight: 260,
     liveStories: [
       { label: 'Basic', id: 'forms-floatlabel--basic' },
+      { label: 'States', id: 'forms-floatlabel--states' },
       { label: 'Playground', id: 'forms-floatlabel--playground' },
     ],
     sourceDir: 'packages/ui/src/float-label',
@@ -173,7 +180,7 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
 </n-float-label>`,
     tokens: ['--n-field-bg', '--n-field-border', '--n-field-border-focus', '--n-focus-ring', '--n-color-primary-bright'],
     classes: ['.n-float-label'],
-    dos: ['Always add placeholder=" " (single space) on the native input so :not(:placeholder-shown) works identically in SSR and CSR.'],
+    dos: ['Always give the input or textarea a placeholder, because CSS uses it to find out if the field is empty. Use a single space, or an example that appears when the label floats.'],
     donts: ['Do not place <label> before <input> inside NFloatLabel—the sibling combinator (~) requires input before label.'],
     a11yUseCases: ['Preserve explicit label-to-input for/id pairing for screen readers', 'Maintain readable contrast in both resting and floated states'],
     keyboard: [
@@ -193,6 +200,7 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
     liveHeight: 260,
     liveStories: [
       { label: 'Basic', id: 'forms-iconfield--basic' },
+      { label: 'Suffix Button', id: 'forms-iconfield--suffix-button' },
       { label: 'Playground', id: 'forms-iconfield--playground' },
     ],
     sourceDir: 'packages/ui/src/icon-field',
@@ -204,15 +212,15 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
   </span>
   <input type="text" placeholder="Search deployments..." />
 </n-icon-field>`,
-    tokens: ['--n-field-bg', '--n-field-border', '--n-field-border-focus', '--n-focus-ring', '--n-text-3'],
+    tokens: ['--n-field-bg', '--n-field-border', '--n-field-border-focus', '--n-focus-ring', '--n-text-2'],
     classes: ['.n-icon-field', '.n-icon-field--prefix', '.n-icon-field--suffix'],
     dos: ['Mark decorative field icons aria-hidden="true" and provide an explicit label on the input.'],
-    donts: ['Avoid placing interactive buttons inside pointer-events: none icon slots; use NInputGroup for interactive trailing actions.'],
+    donts: ['Do not add a click handler to an icon. Put nInputIcon on a <button> with an aria-label, so that the keyboard reaches it too.'],
     a11yUseCases: ['Prevent icons from overlapping input text at any viewport width', 'Hide decorative icons from assistive technologies'],
     keyboard: [
       { key: 'Tab', action: 'Moves directly to the wrapped input control.' },
     ],
-    ariaNotes: 'Automatically computes prefix/suffix inset classes via ContentChildren(NInputIcon) with zero layout shift.',
+    ariaNotes: 'Icons do not react to the pointer. A <button nInputIcon> does, and Tab reaches it.',
   },
   {
     slug: 'ifta-label',
@@ -260,12 +268,13 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
     liveHeight: 340,
     liveStories: [
       { label: 'Swatch & Hex', id: 'forms-inputcolor--swatch-and-hex' },
+      { label: 'Custom Swatches', id: 'forms-inputcolor--custom-swatches' },
       { label: 'Playground', id: 'forms-inputcolor--playground' },
     ],
     sourceDir: 'packages/ui/src/color-picker',
     usageCode: `import { NColorPicker } from '@neuralangular/angular-ui';
 
-<n-color-picker [(value)]="brandAccentHex" />`,
+<n-color-picker label="Brand color" [swatches]="brandColors" [(value)]="brandAccentHex" />`,
     tokens: ['--n-surface-2', '--n-surface-3', '--n-field-bg', '--n-field-border', '--n-elevation-3', '--n-font-mono'],
     classes: ['.n-color-picker', '.n-color-picker__grid', '.cp-sw', '.n-color-picker__preview'],
     dos: ['Display the active hex string alongside the swatch preview for precision design-token workflows.'],
@@ -275,7 +284,7 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
       { key: 'Tab', action: 'Moves across swatches and the hex text input.' },
       { key: 'Enter / Space', action: 'Selects the focused color swatch.' },
     ],
-    ariaNotes: 'Sanitizes pasted/typed hex characters strictly to [0-9a-fA-F]{0,6}.',
+    ariaNotes: 'The hex field accepts a pasted #4285F4 and expands the short form 08F to 0088FF when the user leaves it.',
   },
   {
     slug: 'input-group',
@@ -289,6 +298,7 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
     liveHeight: 260,
     liveStories: [
       { label: 'Basic', id: 'forms-inputgroup--basic' },
+      { label: 'With Select', id: 'forms-inputgroup--with-select' },
       { label: 'Playground', id: 'forms-inputgroup--playground' },
     ],
     sourceDir: 'packages/ui/src/input-group',
@@ -296,10 +306,10 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
 
 <n-input-group>
   <n-input-group-addon>https://</n-input-group-addon>
-  <n-input placeholder="edge.neuralangular.dev" />
+  <n-input ariaLabel="Domain" placeholder="edge.neuralangular.dev" />
   <n-button variant="primary">Verify</n-button>
 </n-input-group>`,
-    tokens: ['--n-surface-3', '--n-border-1', '--n-text-3', '--n-radius-md', '--n-space-3'],
+    tokens: ['--n-surface-3', '--n-field-border', '--n-text-2', '--n-radius-md', '--n-space-3'],
     classes: ['.n-input-group', '.n-input-group-addon'],
     dos: ['Use InputGroup for protocol prefixes (https://), currency symbols, and inline submit/verify actions.'],
     donts: ['Avoid stacking more than 3 segments inside narrow mobile containers without wrapping.'],
@@ -334,14 +344,14 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
   formControlName="phone"
   placeholder="(999) 999-9999"
 />`,
-    tokens: ['--n-field-bg', '--n-field-border', '--n-font-mono', '--n-radius-md'],
+    tokens: [],
     classes: ['input[nInputMask]'],
     dos: ['Pair every masked input with a matching placeholder showing the expected format (e.g. YYYY-MM-DD).'],
     donts: ['Do not use rigid fixed-length masks for international phone numbers or variable-length postal codes.'],
     a11yUseCases: ['Preserve caret position when inserting separator characters', 'Display the expected pattern in label or helper hint'],
     keyboard: [
       { key: 'Any allowed char', action: 'Advances through mask slots and inserts literal separators automatically.' },
-      { key: 'Backspace', action: 'Removes previous characters cleanly.' },
+      { key: 'Backspace / Delete', action: 'Removes a character, also in the middle of the text, and goes through the separators.' },
     ],
     ariaNotes: 'Implements ControlValueAccessor directly on the native <input> element for seamless Reactive Forms integration.',
   },
@@ -359,6 +369,7 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
     liveHeight: 320,
     liveStories: [
       { label: 'Bounded', id: 'forms-input-number--bounded' },
+      { label: 'Decimals', id: 'forms-input-number--decimals' },
       { label: 'Sizes', id: 'forms-input-number--sizes' },
       { label: 'States', id: 'forms-input-number--states' },
       { label: 'Playground', id: 'forms-input-number--playground' },
@@ -373,15 +384,17 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
   [stepValue]="1"
   formControlName="workers"
 />`,
-    tokens: ['--n-surface-2', '--n-surface-3', '--n-field-border', '--n-field-border-focus', '--n-font-mono'],
+    tokens: ['--n-field-bg', '--n-ink', '--n-field-border', '--n-field-border-focus', '--n-font-mono'],
     classes: ['.n-number', '.n-number__wrap', '.n-number__btn', '.n-number__input', '.n-number--invalid'],
     dos: ['Use InputNumber for discrete numeric quotas, worker counts, and retry budgets.'],
     donts: ['Avoid InputNumber for credit cards or postal codes where leading zeros matter; use NInputMaskDirective instead.'],
     a11yUseCases: ['Expose spinbutton boundaries via min/max', 'Support direct typing as well as step buttons'],
     keyboard: [
       { key: 'ArrowUp / ArrowDown', action: 'Increments or decrements by stepValue within min/max bounds.' },
+      { key: 'PageUp / PageDown', action: 'Increments or decrements by ten steps.' },
+      { key: 'Enter', action: 'Applies the limits to the typed number.' },
     ],
-    ariaNotes: 'Enforces numeric clamping deterministically across both pointer clicks and form programmatic writes.',
+    ariaNotes: 'While the user types, a number that can still grow into the range stays as it is. The limits apply on leaving the field.',
   },
   {
     slug: 'input-otp',
@@ -405,7 +418,7 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
 
 <n-input-otp [length]="6" formControlName="verificationCode" />`,
     tokens: ['--n-field-bg', '--n-field-border', '--n-field-border-focus', '--n-focus-ring', '--n-font-mono'],
-    classes: ['.n-otp', '.n-otp__slot'],
+    classes: ['.n-otp', '.n-otp__box', '.n-otp__box--filled'],
     dos: ['Support full clipboard paste of 6-digit codes so MFA flows never force manual digit-by-digit entry.'],
     donts: ['Avoid masking OTP codes unless required by a high-shoulder-surfing environment.'],
     a11yUseCases: ['Allow Backspace to step backward through slots', 'Distribute pasted strings cleanly across slots'],
@@ -421,7 +434,7 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
     symbol: 'NPassword',
     selector: 'n-password',
     category: 'Selection & Forms',
-    summary: 'Password field (also exported as NPassword) with visibility toggle, entropy strength meter, and Reactive Forms CVA.',
+    summary: 'Password field (also exported as NPassword) with visibility toggle, strength estimate, and Angular forms support.',
     heroTone: 'rose',
     badge: 'CVA',
     cvaSupported: true,
@@ -429,6 +442,7 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
     liveHeight: 340,
     liveStories: [
       { label: 'Strengths', id: 'forms-password--strengths' },
+      { label: 'Sign In', id: 'forms-password--sign-in' },
       { label: 'States', id: 'forms-password--states' },
       { label: 'Playground', id: 'forms-password--playground' },
     ],
@@ -441,8 +455,8 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
   formControlName="secret"
 />`,
     tokens: ['--n-field-bg', '--n-field-border', '--n-color-danger', '--n-color-warning', '--n-color-success'],
-    classes: ['.n-password', '.n-password__toggle', '.n-password__meter'],
-    dos: ['Enable the strength meter on account creation and key rotation forms, and keep it off on login screens.'],
+    classes: ['.n-password', '.n-password__toggle', '.n-password__strength'],
+    dos: ['Enable the strength meter on account creation and key rotation forms, and keep it off on login screens.', 'Set autocomplete="current-password" on login screens, so that password managers fill the saved password.'],
     donts: ['Never disable paste on password inputs—it breaks password managers and degrades security.'],
     a11yUseCases: ['Toggle masked/visible text via an accessible button with clear aria-label', 'Never announce password characters aloud when toggling'],
     keyboard: [
@@ -544,7 +558,7 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
         },
       ],
     },
-    tokens: ['--n-field-border', '--n-color-danger'],
+    tokens: [],
     classes: ['input[nKeyFilter]', 'textarea[nKeyFilter]'],
     dos: ['Use [validateOnly]="true" when you want assistive error feedback instead of silently dropping keystrokes.'],
     donts: ['Do not use KeyFilter alone as server-side validation—always validate payloads on the backend.'],
@@ -568,20 +582,22 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
     liveHeight: 280,
     liveStories: [
       { label: 'Telemetry Dials', id: 'forms-knob--telemetry-dials' },
+      { label: 'Steps', id: 'forms-knob--steps' },
       { label: 'Playground', id: 'forms-knob--playground' },
     ],
     sourceDir: 'packages/ui/src/knob',
     usageCode: `import { NKnob } from '@neuralangular/angular-ui';
 
 <n-knob label="Temp %" [min]="0" [max]="100" [(value)]="temperature" />`,
-    tokens: ['--n-font-mono', '--n-text-1', '--n-text-4', '--n-color-primary'],
+    tokens: ['--n-font-mono', '--n-text-1', '--n-ink', '--n-color-primary'],
     classes: ['.n-knob', '.n-knob__svg', '.n-knob__arc', '.n-knob__text'],
     dos: ['Use Knob in audio, AI inference hyperparameter, or telemetry dashboards where compact rotary visualizers shine.'],
     donts: ['Avoid Knob when users must enter exact multi-decimal values; prefer NInputNumber.'],
     a11yUseCases: ['Expose role="slider" with aria-valuemin, aria-valuemax, and aria-valuenow', 'Support full keyboard control without requiring mouse drag'],
     keyboard: [
-      { key: 'ArrowUp / ArrowRight', action: 'Increases value by 1.' },
-      { key: 'ArrowDown / ArrowLeft', action: 'Decreases value by 1.' },
+      { key: 'ArrowUp / ArrowRight', action: 'Increases the value by one step.' },
+      { key: 'ArrowDown / ArrowLeft', action: 'Decreases the value by one step.' },
+      { key: 'PageUp / PageDown', action: 'Changes the value by ten steps.' },
       { key: 'Home / End', action: 'Jumps to min or max.' },
     ],
     ariaNotes: 'SVG host implements WAI-ARIA Slider semantics with keyboard focus ring and CVA disabled propagation.',
@@ -608,7 +624,7 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
   Production Namespace
 </n-label>
 <input id="ns-input" type="text" />`,
-    tokens: ['--n-text-2', '--n-text-3', '--n-color-danger', '--n-surface-3', '--n-border-1'],
+    tokens: ['--n-text-1', '--n-text-2', '--n-color-danger', '--n-surface-3', '--n-border-1'],
     classes: ['.n-label', '.n-label--sm', '.n-label--lg', '.n-label--invalid', '.n-label--disabled'],
     dos: ['Always bind [forId] to the paired control ID so clicking the label focuses the input.'],
     donts: ['Avoid marking both required and optional simultaneously; required takes precedence.'],
@@ -643,7 +659,7 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
   [multiple]="true"
   formControlName="selectedRuntimes"
 />`,
-    tokens: ['--n-surface-2', '--n-field-border', '--n-color-primary-bright', '--n-gradient-primary-secondary'],
+    tokens: ['--n-surface-2', '--n-field-border', '--n-color-primary-bright', '--n-listbox-max-height'],
     classes: ['.nn-listbox', '.nn-lb-item', '.nn-lb-check', '.nn-lb-item--active'],
     dos: ['Use Listbox when users benefit from seeing all available options simultaneously without opening a dropdown.'],
     donts: ['Avoid Listbox inside cramped horizontal toolbars; use NSelect instead.'],
@@ -677,16 +693,16 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
     usageCode: `import { NRating } from '@neuralangular/angular-ui';
 
 <n-rating ariaLabel="Model quality" [max]="5" formControlName="score" />`,
-    tokens: ['--n-color-warning', '--n-text-4', '--n-focus-ring'],
-    classes: ['.n-rating', '.n-rating__star', '.n-rating__star--active'],
+    tokens: ['--n-color-warning', '--n-color-primary-bright', '--n-text-1', '--n-text-2'],
+    classes: ['.n-rating', '.n-rating__star', '.n-rating__star--on'],
     dos: ['Use Rating for qualitative 1–5 feedback scores or model evaluation benchmarks.'],
     donts: ['Avoid Rating for precise numeric percentages; use NSlider or NInputNumber.'],
     a11yUseCases: ['Announce current star count cleanly to screen readers', 'Support keyboard navigation across star controls'],
     keyboard: [
-      { key: 'ArrowRight / ArrowLeft', action: 'Moves between star ratings.' },
-      { key: 'Enter / Space', action: 'Commits the focused rating.' },
+      { key: 'Tab / Shift+Tab', action: 'Moves between the stars.' },
+      { key: 'Enter / Space', action: 'Selects the focused score, or removes it if it was selected and the rating is optional.' },
     ],
-    ariaNotes: 'Integrates cleanly with Angular Reactive Forms via NG_VALUE_ACCESSOR.',
+    ariaNotes: 'A read-only rating is one image with the score in its name, and the keyboard skips it.',
   },
   {
     slug: 'select-button',
@@ -711,16 +727,16 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
   [options]="['Prerender', 'SSR', 'Client']"
   formControlName="renderMode"
 />`,
-    tokens: ['--n-surface-2', '--n-field-border', '--n-color-primary', '--n-radius-md'],
-    classes: ['.n-select-button', '.n-select-button__item'],
+    tokens: ['--n-well-bg', '--n-surface-2', '--n-gradient-border-primary', '--n-color-primary-bright'],
+    classes: ['.nn-selbtn', '.nn-selbtn-item'],
     dos: ['Limit SelectButton to 2–5 short mutually exclusive or toggleable options.'],
     donts: ['Do not put 10+ long labels inside SelectButton; use NSelect or NListbox.'],
     a11yUseCases: ['Communicate active pressed state for every segment', 'Support keyboard traversal across buttons'],
     keyboard: [
-      { key: 'Tab / Arrow keys', action: 'Moves focus between segments.' },
+      { key: 'Tab / Shift+Tab', action: 'Moves focus between segments.' },
       { key: 'Space / Enter', action: 'Selects or toggles the focused segment.' },
     ],
-    ariaNotes: 'Implements ControlValueAccessor and exposes pressed/checked state clearly.',
+    ariaNotes: 'Each segment says if it is pressed. Name the group with label or ariaLabel.',
   },
   {
     slug: 'slider',
@@ -749,8 +765,8 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
   [value]="35"
   (valueChange)="setSplit($event)"
 />`,
-    tokens: ['--n-color-primary', '--n-color-secondary', '--n-surface-3', '--n-focus-ring', '--n-font-mono'],
-    classes: ['.n-slider', '.n-slider__track', '.n-slider__value'],
+    tokens: ['--n-color-primary', '--n-color-secondary', '--n-color-tertiary', '--n-ink', '--n-font-mono'],
+    classes: ['.n-slider', '.n-slider__input', '.n-slider__value'],
     dos: ['Enable [showValue]="true" so users can see the exact value while dragging or stepping via keyboard.'],
     donts: ['Avoid sliders without numeric readouts when exact thresholds matter (e.g. canary rollouts).'],
     a11yUseCases: ['Leverage native range input keyboard stepping (Arrows, PageUp/Down, Home/End)', 'Associate visible label directly with range input'],
@@ -775,6 +791,7 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
     liveHeight: 320,
     liveStories: [
       { label: 'With Helpers', id: 'forms-textarea--with-helpers' },
+      { label: 'Character Count', id: 'forms-textarea--character-count' },
       { label: 'Sizes', id: 'forms-textarea--sizes' },
       { label: 'States', id: 'forms-textarea--states' },
       { label: 'Playground', id: 'forms-textarea--playground' },
@@ -785,11 +802,12 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
 <n-textarea
   label="System Prompt"
   [rows]="4"
+  [maxlength]="2000"
   placeholder="Describe assistant behavior..."
   formControlName="systemPrompt"
 />`,
     tokens: ['--n-field-bg', '--n-field-border', '--n-field-border-focus', '--n-focus-ring', '--n-color-danger'],
-    classes: ['.n-textarea', '.n-textarea__control', '.n-textarea--invalid', '.n-textarea--disabled'],
+    classes: ['.n-textarea-field', '.n-textarea-field__control', '.n-textarea-field__counter', '.n-textarea-field--invalid'],
     dos: ['Set [rows] proportional to the expected message length so users do not scroll inside a 2-line box.'],
     donts: ['Do not use NTextarea for single-line identifiers; use NInput instead.'],
     a11yUseCases: ['Wire error and hint IDs through aria-describedby', 'Set aria-invalid when error copy is present'],
@@ -825,8 +843,8 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
   offIcon="sparkles"
   formControlName="aiGuard"
 />`,
-    tokens: ['--n-surface-2', '--n-field-border', '--n-color-primary', '--n-focus-ring'],
-    classes: ['.n-toggle-button', '.n-toggle-button--active'],
+    tokens: ['--n-surface-3', '--n-surface-4', '--n-border-2', '--n-color-primary'],
+    classes: ['.nn-btn', '.nn-btn-gm', '.nn-btn-f'],
     dos: ['Use ToggleButton in toolbars or filter bars where a button footprint communicates mode activation clearly.'],
     donts: ['Avoid changing button width wildly between onLabel and offLabel inside fixed-width toolbars.'],
     a11yUseCases: ['Expose aria-pressed state accurately to assistive technologies', 'Provide clear text labels alongside icons'],
@@ -850,6 +868,7 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
     liveStories: [
       { label: 'Preview Open', id: 'forms-treeselect--preview-open' },
       { label: 'Single Selection', id: 'forms-treeselect--single-selection' },
+      { label: 'In Scroll Container', id: 'forms-treeselect--in-scroll-container' },
       { label: 'Playground', id: 'forms-treeselect--playground' },
     ],
     sourceDir: 'packages/ui/src/tree-select',
@@ -900,12 +919,16 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
     ],
     tokens: ['--n-field-bg', '--n-field-border', '--n-surface-2', '--n-elevation-4', '--n-color-primary-bright'],
     classes: ['.n-tree-select', '.n-tree-select__trigger', '.n-tree-select__panel', '.n-tree-select__row', '.n-tree-select__chip'],
-    dos: ['Use unique stable keys (e.g. "packages/ui") so form values survive label renames.'],
+    dos: ['Use unique stable keys (e.g. "packages/ui") so form values survive label renames.', 'Use it freely inside dialogs and scroll containers: the tree opens in an overlay.'],
     donts: ['Do not use TreeSelect for flat option lists; NSelect or NAutoComplete is simpler and lighter.'],
     a11yUseCases: ['Expose role="tree" and aria-multiselectable on the dropdown panel', 'Provide explicit Expand/Collapse aria-labels on branch chevrons'],
     keyboard: [
       { key: 'Enter / Space / ArrowDown', action: 'Opens the tree dropdown panel.' },
-      { key: 'Escape', action: 'Closes the panel and marks control touched.' },
+      { key: 'ArrowUp / ArrowDown / Home / End', action: 'Moves between the visible nodes.' },
+      { key: 'ArrowRight / ArrowLeft', action: 'Expands or collapses the active node.' },
+      { key: 'Enter', action: 'Selects the active node.' },
+      { key: 'Escape', action: 'Closes the panel and returns focus to the field.' },
+      { key: 'Tab', action: 'Closes the panel and moves to the next field.' },
     ],
     ariaNotes: 'Implements role="combobox" trigger with aria-haspopup="tree", per-node aria-expanded/aria-selected, and SSR-safe APP_ID identifiers.',
   },

@@ -1,38 +1,16 @@
 import { Injectable, Injector, TemplateRef, inject } from '@angular/core';
-import { Overlay, type GlobalPositionStrategy } from '@angular/cdk/overlay';
+import { Overlay } from '@angular/cdk/overlay';
 import { ComponentPortal, type ComponentType } from '@angular/cdk/portal';
 
 import { normalizePanelClass } from '../overlay/overlay-utils.js';
 import { NDrawerComponent } from './drawer.component.js';
+import {
+  drawerOverlayWidth,
+  resolveDrawerPositionStrategy,
+} from './drawer-position.js';
 import { NDrawerRef } from './drawer-ref.js';
 import { N_DRAWER_CONTAINER_DATA, N_DRAWER_DATA } from './drawer.tokens.js';
-import type { NDrawerConfig, NDrawerContainerData, NDrawerPosition } from './drawer.types.js';
-
-/** Returns the CDK position strategy of a drawer. */
-export function resolveDrawerPositionStrategy(
-  overlay: Overlay,
-  position: NDrawerPosition,
-): GlobalPositionStrategy {
-  const strategy = overlay.position().global();
-
-  if (position === 'left') {
-    return strategy.left('0').top('0').bottom('0');
-  }
-
-  if (position === 'top') {
-    return strategy.top('0').left('0').right('0');
-  }
-
-  if (position === 'bottom') {
-    return strategy.bottom('0').left('0').right('0');
-  }
-
-  if (position === 'full') {
-    return strategy.top('0').bottom('0').left('0').right('0');
-  }
-
-  return strategy.right('0').top('0').bottom('0');
-}
+import type { NDrawerConfig, NDrawerContainerData } from './drawer.types.js';
 
 /** Opens a component or template in a panel at an edge of the screen. */
 @Injectable({ providedIn: 'root' })
@@ -47,6 +25,7 @@ export class NDrawerService {
     const drawerConfig = {
       title: config.header ?? config.title,
       header: config.header ?? config.title,
+      ariaLabel: config.ariaLabel,
       description: config.description,
       data: config.data,
       position: config.position ?? 'right',
@@ -62,6 +41,7 @@ export class NDrawerService {
       hasBackdrop: drawerConfig.modal,
       backdropClass: 'n-overlay-backdrop',
       panelClass: normalizePanelClass('n-drawer-overlay-panel', drawerConfig.panelClass),
+      width: drawerOverlayWidth(drawerConfig.position),
       positionStrategy: resolveDrawerPositionStrategy(this.overlay, drawerConfig.position),
       scrollStrategy: drawerConfig.modal
         ? this.overlay.scrollStrategies.block()

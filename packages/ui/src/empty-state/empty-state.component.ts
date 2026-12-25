@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, numberAttribute } from '@angular/core';
 
 import { NIcon } from '../icon/icon.component.js';
 import type { NEmptyStateOrientation, NEmptyStateVariant } from './empty-state.types.js';
@@ -28,7 +28,13 @@ import type { NEmptyStateOrientation, NEmptyStateVariant } from './empty-state.t
 
       <div class="n-empty-state__body">
         @if (title()) {
-          <h3 class="n-empty-state__title">{{ title() }}</h3>
+          <div
+            class="n-empty-state__title"
+            role="heading"
+            [attr.aria-level]="headingLevel()"
+          >
+            {{ title() }}
+          </div>
         }
         @if (description()) {
           <p class="n-empty-state__description">{{ description() }}</p>
@@ -112,6 +118,7 @@ import type { NEmptyStateOrientation, NEmptyStateVariant } from './empty-state.t
         display: grid;
         gap: var(--n-space-3);
         max-width: 520px;
+        overflow-wrap: anywhere;
       }
 
       .n-empty-state__title,
@@ -144,6 +151,10 @@ import type { NEmptyStateOrientation, NEmptyStateVariant } from './empty-state.t
         justify-content: flex-start;
       }
 
+      .n-empty-state__actions:empty {
+        display: none;
+      }
+
       @media (max-width: 640px) {
         .n-empty-state--horizontal {
           grid-template-columns: 1fr;
@@ -163,6 +174,8 @@ export class NEmptyState {
   readonly icon = input<string | undefined>(undefined);
   /** Primary empty-state heading. */
   readonly title = input<string | undefined>(undefined);
+  /** Level of the heading in the outline of the page, from 1 to 6. */
+  readonly headingLevel = input(3, { transform: numberAttribute });
   /** Supporting copy that explains the state and suggested next step. */
   readonly description = input<string | undefined>(undefined);
   /**

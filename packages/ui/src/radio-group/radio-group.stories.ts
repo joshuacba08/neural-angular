@@ -15,6 +15,12 @@ const cacheOptions: readonly NRadioOption<string>[] = [
   { value: 'immutable-asset', label: 'Immutable asset (HTML restricted)', disabled: true },
 ];
 
+const planOptions: readonly NRadioOption<string>[] = [
+  { value: 'hobby', label: 'Hobby', description: 'One project and community support' },
+  { value: 'team', label: 'Team', description: 'Shared projects for up to 10 people' },
+  { value: 'enterprise', label: 'Enterprise', description: 'Single sign-on and audit logs', disabled: true },
+];
+
 const meta: Meta<NRadioGroup<string>> = {
   title: 'Forms/RadioGroup',
   component: NRadioGroup,
@@ -29,6 +35,11 @@ const meta: Meta<NRadioGroup<string>> = {
       control: 'text',
       description: 'Legend label for the radio fieldset.',
     },
+    orientation: {
+      control: 'inline-radio',
+      options: ['vertical', 'horizontal'],
+      description: 'Whether the options go one below the other or side by side.',
+    },
     value: {
       control: 'select',
       options: ['nodejs22.x', 'nodejs24.x', 'nodejs26.x'],
@@ -42,6 +53,7 @@ const meta: Meta<NRadioGroup<string>> = {
   args: {
     label: 'Vercel Node.js Runtime',
     options: runtimeOptions,
+    orientation: 'vertical',
     value: 'nodejs22.x',
     disabled: false,
   },
@@ -58,6 +70,7 @@ export const Playground: Story = {
       <n-radio-group
         [label]="label"
         [options]="options"
+        [orientation]="orientation"
         [value]="value"
         [disabled]="disabled"
       />
@@ -73,6 +86,29 @@ export const Basic: Story = {
         label="Vercel Node.js Runtime"
         [options]="runtimeOptions"
         value="nodejs22.x"
+      />
+    `,
+  }),
+};
+
+export const Descriptions: Story = {
+  render: () => ({
+    props: { planOptions },
+    template: `
+      <n-radio-group label="Plan" [options]="planOptions" value="team" />
+    `,
+  }),
+};
+
+export const Horizontal: Story = {
+  render: () => ({
+    props: { runtimeOptions },
+    template: `
+      <n-radio-group
+        label="Vercel Node.js Runtime"
+        orientation="horizontal"
+        [options]="runtimeOptions"
+        value="nodejs24.x"
       />
     `,
   }),

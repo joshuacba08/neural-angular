@@ -28,6 +28,7 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 | `options`     | `any[]`               | `[]`        | Available options.                         |
 | `field`       | `string \| undefined` | `undefined` | Object property used as the display label. |
 | `value`       | `any[]` model         | `[]`        | Selected values.                           |
+| `maxSelected` | `number`              | `0`         | Most options to choose. `0` has no limit.  |
 
 | Output   | Payload | Description                 |
 | -------- | ------- | --------------------------- |

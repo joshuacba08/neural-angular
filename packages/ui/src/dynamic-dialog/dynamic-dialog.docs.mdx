@@ -47,6 +47,10 @@ ref.afterClosed().subscribe((result) => console.log(result));
 
 <Canvas of={DynamicDialogStories.Basic} layout="centered" sourceState="shown" />
 
+### Focus and Name
+
+The focus goes to the first control of your component, or to the dialog when it only has text. Set `ariaLabel` in the config of a dialog without `header`.
+
   </section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">

@@ -92,12 +92,20 @@ For objects, `field` is the property with the text. The value contains the objec
 
 The component takes its type from `options`, so `value`, `select`, `field`, and `groupField` are checked when you build your app.
 
+### Limit
+
+`maxSelected` is the most options that people can choose. The others stay in the list, dimmed.
+
+<Canvas of={MultiSelectStories.Limit} layout="centered" sourceState="shown" />
+
 ### Behavior and accessibility
 
 - The up and down arrows open the list and move between options, Home and End go to the ends, and typing finds an option. Enter and Space select it without closing the list. Escape closes the list and returns focus.
 - With a search box, the list opens with the focus in it. The down arrow goes to the first option, and the up arrow returns to the search box.
 - Each chip has a remove button with the name of its option.
 - It works with Angular forms. Set `label` so the field has a name.
+- Backspace in the closed field removes the last chip.
+- The list opens in an overlay, so dialogs and containers with scroll do not cut it. Styles for `.nn-msel-drop` with a parent selector do not reach it.
 
 </section>
 

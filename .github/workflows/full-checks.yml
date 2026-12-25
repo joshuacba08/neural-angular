@@ -1,0 +1,74 @@
+name: Full checks
+
+# Slow checks that need a browser or build a separate app. They run once a day
+# when develop has new commits, and by hand before a release.
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: full-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # GitHub starts scheduled runs on main, but new work is on develop.
+  CHECKED_REF: ${{ github.event_name == 'schedule' && 'develop' || github.ref }}
+
+jobs:
+  changes:
+    name: Look for new commits
+    runs-on: ubuntu-latest
+    outputs:
+      found: ${{ steps.commits.outputs.found }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CHECKED_REF }}
+
+      - id: commits
+        run: |
+          AGE=$(( $(date +%s) - $(git log -1 --format=%ct) ))
+          if [ "$GITHUB_EVENT_NAME" != "schedule" ] || [ "$AGE" -lt 90000 ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  check:
+    name: ${{ matrix.name }}
+    needs: changes
+    if: needs.changes.outputs.found == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: UI accessibility
+            run: pnpm nx run @neural/angular-ui:test-a11y
+          - name: UI npm consumer
+            run: pnpm nx run @neural/angular-ui:test-consumer
+          - name: Mobile consumer & starter
+            run: pnpm nx run-many -t test-consumer,test-starter --projects @neural/angular-mobile --parallel=1
+          - name: MCP npm consumer
+            run: pnpm nx run @neural/mcp:external-check
+          - name: SSR example
+            run: |
+              NEURAL_API_SECRET=NEURAL_CI_SENTINEL pnpm nx run angular-ssr:vercel-check
+              pnpm nx run angular-ssr:verify
+              pnpm nx run angular-ssr:e2e
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CHECKED_REF }}
+
+      - uses: ./.github/actions/setup-workspace
+        with:
+          install-chromium: 'true'
+
+      - name: ${{ matrix.name }}
+        run: ${{ matrix.run }}

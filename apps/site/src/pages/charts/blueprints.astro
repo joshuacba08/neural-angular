@@ -1,0 +1,352 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import ChartsSidebar from '../../components/ChartsSidebar.astro';
+import SiteFooter from '../../components/SiteFooter.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+import '../../styles/charts-hub.css';
+---
+
+<SiteLayout
+  title="Dashboard Blueprints & 3D Gallery — Neural Charts"
+  description="Dashboard blueprints with sample data for Angular 22, and a preview of the experimental 3D charts. Filter by workload, launch full presets in the workbench, or copy Angular templates."
+  pathname="/charts/blueprints"
+>
+  <div class="ngd-shell">
+    <ChartsSidebar activePath="/charts/blueprints" />
+
+    <div class="ngd-content-pane">
+      <main class="nc-wrap">
+        <!-- Production Workloads & Dashboard Blueprints -->
+        <section class="nc-visual-cases" id="nc-workloads" aria-label="Production visualization blueprints">
+          <div class="nc-workloads-head">
+            <div class="nc-3d-head">
+              <span class="nc-eyebrow">
+                @neuralangular/angular-charts · v{ecosystemMeta.charts.version} · PRODUCTION BLUEPRINTS
+              </span>
+              <h1>Dashboard Blueprints</h1>
+              <p>
+                Blueprints with sample data that combine ECharts 6 and Neural UI surfaces. Three of them
+                also show <code>&lt;n-chart-3d&gt;</code>, which is experimental and does not take your data yet. Launch any preset directly in the interactive workbench or
+                copy its Angular 22 template.
+              </p>
+            </div>
+
+            <div class="nc-wl-filters" id="nc-wl-filters" role="tablist" aria-label="Filter workload blueprints">
+              <button type="button" class="nc-wl-filter is-active" data-wl-filter="all">All (6)</button>
+              <button type="button" class="nc-wl-filter" data-wl-filter="edge">Edge &amp; Cloud</button>
+              <button type="button" class="nc-wl-filter" data-wl-filter="ai">AI &amp; ML Ops</button>
+              <button type="button" class="nc-wl-filter" data-wl-filter="finance">Finance &amp; BI</button>
+              <button type="button" class="nc-wl-filter" data-wl-filter="devtools">DevTools</button>
+            </div>
+          </div>
+
+          <div class="nc-cases-grid" id="nc-cases-grid">
+            <!-- 1. Edge Observability -->
+            <article class="nc-case-card" data-wl-cat="edge">
+              <img src="/_block-preview/images/aurora-iceland.jpg" alt="Global edge telemetry" class="nc-case-img" />
+              <div class="nc-case-scrim"></div>
+              <div class="nc-case-body">
+                <div class="nc-case-top">
+                  <span class="nc-case-pill">Edge Observability</span>
+                  <span class="nc-case-kpi">99.98% SLA</span>
+                </div>
+                <strong>Global POP &amp; Synced Latency</strong>
+                <p>Correlate P95 latency and requests with locked crosshairs, next to a sample 3D globe.</p>
+                <svg class="nc-case-spark" viewBox="0 0 180 28" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M0 22 L25 18 L50 20 L75 11 L105 14 L135 6 L160 8 L180 4" fill="none" stroke="#38bdf8" stroke-width="2" />
+                </svg>
+                <div class="nc-case-tags">
+                  <a class="nc-case-chip" href="/charts?scenario=3d-globe&palette=neural&renderer=canvas&stream=true">3D Globe</a>
+                  <a class="nc-case-chip" href="/charts?scenario=synced&palette=neural&renderer=svg&stream=true">Synced Charts</a>
+                  <a class="nc-case-chip" href="/charts?scenario=polar&palette=neural&renderer=svg">24h Polar</a>
+                </div>
+                <div class="nc-case-actions">
+                  <a class="nc-case-btn nc-case-btn--primary" href="/charts?scenario=3d-globe&palette=neural&renderer=canvas&stream=true">
+                    Launch Preset &rarr;
+                  </a>
+                  <button
+                    type="button"
+                    class="nc-case-btn"
+                    data-wl-copy={`<n-chart-3d type="globe" palette="neural" [streaming]="true" height="420px" />\n<n-synced-charts group="edge">\n  <n-chart title="Edge P95 Latency" [options]="latencyOption()" />\n  <n-chart title="Requests / sec" [options]="rpsOption()" />\n</n-synced-charts>`}
+                  >
+                    Copy Angular
+                  </button>
+                </div>
+              </div>
+            </article>
+
+            <!-- 2. AI & ML Ops -->
+            <article class="nc-case-card" data-wl-cat="ai">
+              <img src="/_block-preview/images/neural-abstract-glass.jpg" alt="AI training and inference" class="nc-case-img" />
+              <div class="nc-case-scrim"></div>
+              <div class="nc-case-body">
+                <div class="nc-case-top">
+                  <span class="nc-case-pill">AI &amp; ML Ops</span>
+                  <span class="nc-case-kpi">184 tok/s</span>
+                </div>
+                <strong>Latency Envelopes &amp; Confidence Bands</strong>
+                <p>Inspect P50–P95 latency envelopes and token workloads, next to a sample 3D surface.</p>
+                <svg class="nc-case-spark" viewBox="0 0 180 28" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M0 6 L30 12 L60 10 L90 16 L120 19 L150 22 L180 24" fill="none" stroke="#c084fc" stroke-width="2" />
+                </svg>
+                <div class="nc-case-tags">
+                  <a class="nc-case-chip" href="/charts?scenario=3d-surface&palette=sunset&renderer=canvas&stream=true">3D Surface</a>
+                  <a class="nc-case-chip" href="/charts?scenario=range-area&palette=neural&renderer=svg&stream=true">Range Area</a>
+                  <a class="nc-case-chip" href="/charts?scenario=scatter&palette=neural&renderer=svg">Pareto Scatter</a>
+                </div>
+                <div class="nc-case-actions">
+                  <a class="nc-case-btn nc-case-btn--primary" href="/charts?scenario=3d-surface&palette=sunset&renderer=canvas&stream=true">
+                    Launch Preset &rarr;
+                  </a>
+                  <button
+                    type="button"
+                    class="nc-case-btn"
+                    data-wl-copy={`<n-chart-3d type="surface" palette="sunset" [streaming]="true" height="420px" />\n<n-chart title="Model latency P50–P95" [options]="rangeAreaOption()" height="320px" />`}
+                  >
+                    Copy Angular
+                  </button>
+                </div>
+              </div>
+            </article>
+
+            <!-- 3. Quant & FinTech -->
+            <article class="nc-case-card" data-wl-cat="finance">
+              <img src="/_block-preview/images/alpine-twilight.jpg" alt="Compute spot and finance" class="nc-case-img" />
+              <div class="nc-case-scrim"></div>
+              <div class="nc-case-body">
+                <div class="nc-case-top">
+                  <span class="nc-case-pill">Quant &amp; FinTech</span>
+                  <span class="nc-case-kpi">100k pts · LTTB</span>
+                </div>
+                <strong>OHLC Candlesticks &amp; ARR Bridges</strong>
+                <p>Switch seamlessly to Canvas mode for dense financial series, DataZoom sliders, and waterfalls.</p>
+                <svg class="nc-case-spark" viewBox="0 0 180 28" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M0 20 L25 14 L55 17 L85 9 L115 12 L145 5 L180 7" fill="none" stroke="#34d399" stroke-width="2" />
+                </svg>
+                <div class="nc-case-tags">
+                  <a class="nc-case-chip" href="/charts?scenario=candlestick&palette=emerald&renderer=canvas">Candlestick</a>
+                  <a class="nc-case-chip" href="/charts?scenario=waterfall&palette=emerald&renderer=svg">ARR Waterfall</a>
+                  <a class="nc-case-chip" href="/charts?scenario=combo&palette=neural&renderer=svg">Dual Combo</a>
+                </div>
+                <div class="nc-case-actions">
+                  <a class="nc-case-btn nc-case-btn--primary" href="/charts?scenario=candlestick&palette=emerald&renderer=canvas">
+                    Launch Preset &rarr;
+                  </a>
+                  <button
+                    type="button"
+                    class="nc-case-btn"
+                    data-wl-copy={`<n-chart title="Compute Spot Index (OHLC)" [options]="candlestickOption()" renderer="canvas" height="420px" />\n<n-chart title="Quarterly ARR Bridge" [options]="waterfallOption()" renderer="svg" height="320px" />`}
+                  >
+                    Copy Angular
+                  </button>
+                </div>
+              </div>
+            </article>
+
+            <!-- 4. Regional Latency Matrix -->
+            <article class="nc-case-card" data-wl-cat="edge">
+              <img src="/_block-preview/images/orbital-earth-network.jpg" alt="Regional latency matrix" class="nc-case-img" />
+              <div class="nc-case-scrim"></div>
+              <div class="nc-case-body">
+                <div class="nc-case-top">
+                  <span class="nc-case-pill">Multi-Region SRE</span>
+                  <span class="nc-case-kpi">18ms P95</span>
+                </div>
+                <strong>Region Bars &amp; Canary Heatmaps</strong>
+                <p>Spot regional anomalies in heatmaps and bars, next to sample 3D columns.</p>
+                <svg class="nc-case-spark" viewBox="0 0 180 28" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M0 15 L30 14 L60 19 L90 7 L120 15 L150 12 L180 10" fill="none" stroke="#10b981" stroke-width="2" />
+                </svg>
+                <div class="nc-case-tags">
+                  <a class="nc-case-chip" href="/charts?scenario=3d-bar&palette=emerald&renderer=canvas&stream=true">3D Bar</a>
+                  <a class="nc-case-chip" href="/charts?scenario=heatmap&palette=emerald&renderer=canvas">Heatmap</a>
+                  <a class="nc-case-chip" href="/charts?scenario=bar&palette=emerald&renderer=svg">Region Bar</a>
+                </div>
+                <div class="nc-case-actions">
+                  <a class="nc-case-btn nc-case-btn--primary" href="/charts?scenario=3d-bar&palette=emerald&renderer=canvas&stream=true">
+                    Launch Preset &rarr;
+                  </a>
+                  <button
+                    type="button"
+                    class="nc-case-btn"
+                    data-wl-copy={`<n-chart-3d type="bar" palette="emerald" [streaming]="true" height="420px" />\n<n-chart title="Canary Probe Heatmap" [options]="heatmapOption()" renderer="canvas" height="320px" />`}
+                  >
+                    Copy Angular
+                  </button>
+                </div>
+              </div>
+            </article>
+
+            <!-- 5. Live Cluster SLO -->
+            <article class="nc-case-card" data-wl-cat="ai">
+              <img src="/_block-preview/images/yosemite-reflection.jpg" alt="Cluster SLO saturation" class="nc-case-img" />
+              <div class="nc-case-scrim"></div>
+              <div class="nc-case-body">
+                <div class="nc-case-top">
+                  <span class="nc-case-pill">GPU Fleet Telemetry</span>
+                  <span class="nc-case-kpi">94.2% GPU</span>
+                </div>
+                <strong>Live SLO Gauges &amp; Token Mix</strong>
+                <p>Stream real-time cluster saturation dials, workload donut splits, and release rollout bands.</p>
+                <svg class="nc-case-spark" viewBox="0 0 180 28" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M0 24 L30 19 L60 16 L90 12 L120 9 L150 7 L180 5" fill="none" stroke="#f59e0b" stroke-width="2" />
+                </svg>
+                <div class="nc-case-tags">
+                  <a class="nc-case-chip" href="/charts?scenario=gauge&palette=sunset&renderer=svg&stream=true">Live Gauge</a>
+                  <a class="nc-case-chip" href="/charts?scenario=pie&palette=sunset&renderer=svg">Token Donut</a>
+                  <a class="nc-case-chip" href="/charts?scenario=line&palette=neural&renderer=svg&stream=true">Rollout Bands</a>
+                </div>
+                <div class="nc-case-actions">
+                  <a class="nc-case-btn nc-case-btn--primary" href="/charts?scenario=gauge&palette=sunset&renderer=svg&stream=true">
+                    Launch Preset &rarr;
+                  </a>
+                  <button
+                    type="button"
+                    class="nc-case-btn"
+                    data-wl-copy={`<n-chart title="Cluster SLO & GPU Saturation" [options]="gaugeOption()" renderer="svg" height="360px" />\n<n-chart title="Inference Token Mix" [options]="donutOption()" renderer="svg" height="360px" />`}
+                  >
+                    Copy Angular
+                  </button>
+                </div>
+              </div>
+            </article>
+
+            <!-- 6. DevTools & Bundle Audit -->
+            <article class="nc-case-card" data-wl-cat="devtools">
+              <img src="/flow/lighthouse-v2.jpg" alt="Bundle footprint and benchmark" class="nc-case-img" />
+              <div class="nc-case-scrim"></div>
+              <div class="nc-case-body">
+                <div class="nc-case-top">
+                  <span class="nc-case-pill">DevTools &amp; CI</span>
+                  <span class="nc-case-kpi">14.2 KB gz</span>
+                </div>
+                <strong>Bundle Treemaps &amp; Radar Scorecards</strong>
+                <p>Drill into tree-shaken Angular chunk footprints and compare 6-axis Lighthouse benchmarks.</p>
+                <svg class="nc-case-spark" viewBox="0 0 180 28" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M0 10 L35 12 L70 11 L105 16 L140 18 L180 22" fill="none" stroke="#818cf8" stroke-width="2" />
+                </svg>
+                <div class="nc-case-tags">
+                  <a class="nc-case-chip" href="/charts?scenario=treemap&palette=mono&renderer=svg">Treemap</a>
+                  <a class="nc-case-chip" href="/charts?scenario=radar&palette=neural&renderer=svg">Radar Score</a>
+                  <a class="nc-case-chip" href="/charts?scenario=bar&palette=mono&renderer=svg">CI Diff</a>
+                </div>
+                <div class="nc-case-actions">
+                  <a class="nc-case-btn nc-case-btn--primary" href="/charts?scenario=treemap&palette=mono&renderer=svg">
+                    Launch Preset &rarr;
+                  </a>
+                  <button
+                    type="button"
+                    class="nc-case-btn"
+                    data-wl-copy={`<n-chart title="Production Bundle Footprint" [options]="treemapOption()" renderer="svg" height="420px" />\n<n-chart title="Framework Benchmark Radar" [options]="radarOption()" renderer="svg" height="360px" />`}
+                  >
+                    Copy Angular
+                  </button>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- Live WebGL2 3D Spatial Gallery -->
+        <section class="nc-3d-showcase" aria-label="Interactive WebGL2 3D charts gallery">
+          <div class="nc-3d-head">
+            <span class="nc-eyebrow">EXPERIMENTAL · WEBGL2</span>
+            <h2>3D Gallery</h2>
+            <p>
+              <code>&lt;n-chart-3d&gt;</code> shows sample shapes and does not take your data yet. Drag a
+              card to turn it, or open it in the workbench.
+            </p>
+          </div>
+
+          <div class="nc-3d-grid">
+            <article class="nc-3d-card">
+              <div class="nc-3d-stage" data-nc-3d-stage="3d-surface"></div>
+              <div class="nc-3d-meta">
+                <div>
+                  <strong>3D Surface</strong>
+                  <span>Sample 48×48 elevation mesh</span>
+                </div>
+                <a class="nc-3d-open-btn" href="/charts?scenario=3d-surface&palette=neural&renderer=canvas&stream=true">
+                  Inspect &rarr;
+                </a>
+              </div>
+            </article>
+
+            <article class="nc-3d-card">
+              <div class="nc-3d-stage" data-nc-3d-stage="3d-bar"></div>
+              <div class="nc-3d-meta">
+                <div>
+                  <strong>3D Bars</strong>
+                  <span>Sample 7×7 columns</span>
+                </div>
+                <a class="nc-3d-open-btn" href="/charts?scenario=3d-bar&palette=emerald&renderer=canvas&stream=true">
+                  Inspect &rarr;
+                </a>
+              </div>
+            </article>
+
+            <article class="nc-3d-card">
+              <div class="nc-3d-stage" data-nc-3d-stage="3d-globe"></div>
+              <div class="nc-3d-meta">
+                <div>
+                  <strong>3D Globe</strong>
+                  <span>Sample sphere with animated arcs</span>
+                </div>
+                <a class="nc-3d-open-btn" href="/charts?scenario=3d-globe&palette=neural&renderer=canvas&stream=true">
+                  Inspect &rarr;
+                </a>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      <SiteFooter />
+    </div>
+  </div>
+
+  <script>
+    import { mountChart3D, type Chart3DController, type Chart3DTheme, type Chart3DType } from '../../lib/charts-3d-engine';
+
+    const filtersEl = document.getElementById('nc-wl-filters');
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('#nc-cases-grid .nc-case-card'));
+    filtersEl?.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement)?.closest<HTMLButtonElement>('[data-wl-filter]');
+      if (!btn) return;
+      const filter = btn.getAttribute('data-wl-filter') || 'all';
+      filtersEl.querySelectorAll('.nc-wl-filter').forEach((b) => b.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      cards.forEach((card) => {
+        card.hidden = !(filter === 'all' || card.getAttribute('data-wl-cat') === filter);
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-wl-copy]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const snippet = btn.getAttribute('data-wl-copy') || '';
+        navigator.clipboard?.writeText(snippet).then(() => {
+          (window as unknown as { __neuralShowToast?: (m: string) => void }).__neuralShowToast?.(
+            'Copied Angular dashboard blueprint!',
+          );
+        });
+      });
+    });
+
+    const getTheme = (): Chart3DTheme =>
+      document.documentElement.getAttribute('data-site-theme') === 'light' ? 'light' : 'dark';
+    const controllers: Chart3DController[] = [];
+    document.querySelectorAll<HTMLElement>('[data-nc-3d-stage]').forEach((stageEl) => {
+      const type = stageEl.getAttribute('data-nc-3d-stage') as Chart3DType | null;
+      if (type) {
+        controllers.push(mountChart3D(stageEl, type, getTheme(), { compact: true, autoRotate: true }));
+      }
+    });
+
+    if (controllers.length) {
+      new MutationObserver(() => {
+        const t = getTheme();
+        controllers.forEach((c) => c.setTheme(t));
+      }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-site-theme'] });
+    }
+  </script>
+</SiteLayout>

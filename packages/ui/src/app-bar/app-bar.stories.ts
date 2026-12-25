@@ -11,6 +11,7 @@ const meta: Meta<NAppBar> = {
   tags: ['!autodocs'],
   argTypes: {
     title: { control: 'text', table: { category: 'Inputs' } },
+    subtitle: { control: 'text', table: { category: 'Inputs' } },
     headingLevel: { control: 'number', table: { category: 'Inputs' } },
     align: {
       control: 'select',
@@ -24,6 +25,7 @@ const meta: Meta<NAppBar> = {
   },
   args: {
     title: 'Route details',
+    subtitle: '',
     headingLevel: 1,
     align: 'start',
     showBack: true,
@@ -70,6 +72,20 @@ export const Centered: Story = {
   }),
 };
 
+export const Subtitle: Story = {
+  render: () => ({
+    template: `
+      <div style="${phone}">
+        <n-app-bar title="Release pipeline" subtitle="Updated 2 minutes ago" showBack>
+          <div nAppBarEnd>
+            <n-button variant="ghost" iconOnly ariaLabel="More"><n-icon name="more-horizontal" /></n-button>
+          </div>
+        </n-app-bar>
+      </div>
+    `,
+  }),
+};
+
 export const Sticky: Story = {
   render: () => ({
     template: `
@@ -98,6 +114,7 @@ export const Playground: Story = {
       <div style="${phone}">
         <n-app-bar
           [title]="title"
+          [subtitle]="subtitle"
           [headingLevel]="headingLevel"
           [align]="align"
           [showBack]="showBack"

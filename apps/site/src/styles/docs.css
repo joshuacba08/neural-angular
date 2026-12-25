@@ -738,6 +738,10 @@
   font-weight: 600;
 }
 
+.doc-table td:first-child code {
+  white-space: nowrap;
+}
+
 .doc-card-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

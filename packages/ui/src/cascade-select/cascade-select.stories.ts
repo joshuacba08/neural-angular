@@ -97,6 +97,8 @@ export const Playground: Story = {
 };
 
 export const PreviewOpen: Story = {
+  // The open panel covers the page to close with a click, so the docs isolate it.
+  parameters: { docs: { story: { inline: false, height: '360px' } } },
   render: () => ({
     props: {
       options: DEPLOY_REGIONS,
@@ -124,6 +126,20 @@ export const States: Story = {
       <div style="display: grid; gap: 14px; width: 320px;">
         <n-cascade-select label="Disabled" [options]="options" [disabled]="true" value="fra1" />
         <n-cascade-select label="Validation error" [options]="options" error="Select a compliance region" />
+      </div>
+    `,
+  }),
+};
+
+export const InScrollContainer: Story = {
+  render: () => ({
+    props: { options: DEPLOY_REGIONS },
+    template: `
+      <div style="width: 340px; height: 130px; overflow: auto; padding: 16px; box-sizing: border-box; border: 1px solid var(--n-border-1); border-radius: var(--n-radius-md);">
+        <n-cascade-select label="Edge region" [options]="options" />
+        <p style="margin: 24px 0 0; height: 160px; font-size: 13px; color: var(--n-text-2);">
+          Scroll this box: the panel is not part of it.
+        </p>
       </div>
     `,
   }),

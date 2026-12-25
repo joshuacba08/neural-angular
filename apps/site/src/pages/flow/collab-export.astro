@@ -108,10 +108,18 @@ const schema = flow.exportJsonSchema();`;
       region and complete spatial keyboard navigation out of the box:
     </p>
     <ul class="doc-list">
-      <li><code>Tab</code> / <code>Shift + Tab</code>: Cycle node selection in reading order (top-left &rarr; bottom-right).</li>
+      <li><code>Tab</code> / <code>Shift + Tab</code>: Move through the nodes in reading order (top-left &rarr; bottom-right). At the last or first node, the focus leaves the canvas.</li>
+      <li><code>Enter</code>: Go into the controls of the selected node. <code>Escape</code> goes back to the canvas.</li>
+      <li><code>C</code>: Start a connection from the selected node. The arrow keys choose the target, <code>Enter</code> connects, and <code>Escape</code> cancels.</li>
+      <li><code>E</code> / <code>Shift + E</code>: Move through the connections. <code>Delete</code> removes the selected one.</li>
       <li><code>Alt + Arrow Keys</code>: Jump focus spatially to the nearest neighbor node in that direction.</li>
       <li><code>Arrow Keys</code> (<code>Shift + Arrow</code> for fine 4px steps): Nudge selected nodes with undo checkpoints and ARIA announcements.</li>
       <li><code>Ctrl/Cmd + K</code> or <code>/</code>: Open the <code>&lt;n-flow-quick-add&gt;</code> palette.</li>
     </ul>
+    <p>
+      The keys only act when the focus is on the canvas, so fields and buttons inside a node keep their own. The canvas
+      moves to show a node that receives the focus out of view. The announcements{' '}
+      <a href="/flow/reference#texts">can be translated</a>.
+    </p>
   </section>
 </DocPageLayout>

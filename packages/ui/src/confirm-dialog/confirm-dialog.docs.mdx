@@ -40,6 +40,16 @@ Anchor confirmations to any of 9 viewport coordinates (`center`, `top`, `bottom`
 
 <Canvas of={ConfirmDialogStories.Positions} layout="centered" sourceState="hidden" />
 
+### Initial Focus
+
+The focus starts in the reject button, so Enter does not confirm by accident. Set `defaultFocus` to `accept` for an action without risk, or to `none` to start in the text.
+
+<Canvas of={ConfirmDialogStories.InitialFocus} layout="centered" sourceState="hidden" />
+
+### One Request at a Time
+
+Each request gets one answer. A new request with the same `key` takes the place of the open one, whose `reject` receives `dismiss`. A long message scrolls, and the buttons stay on the screen.
+
   </section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">

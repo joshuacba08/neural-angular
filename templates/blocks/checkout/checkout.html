@@ -1,0 +1,131 @@
+<n-card>
+  <header>
+    <div>
+      <h1>Express checkout</h1>
+      <p>Two-step shipping and payment confirmation with live totals.</p>
+    </div>
+    <n-badge variant="primary">
+      {{ machine.total() | currency: currency() }}
+    </n-badge>
+  </header>
+
+  <div class="steps">
+    <n-badge [variant]="machine.step() === 'shipping' ? 'primary' : 'neutral'"
+      >1. Shipping</n-badge
+    >
+    <n-badge [variant]="machine.step() === 'payment' ? 'primary' : 'neutral'"
+      >2. Review &amp; Pay</n-badge
+    >
+    <n-badge [variant]="machine.step() === 'confirmed' ? 'primary' : 'neutral'"
+      >3. Confirmed</n-badge
+    >
+  </div>
+
+  @switch (machine.step()) {
+    @case ('shipping') {
+      <div class="grid-2">
+        <div class="box">
+          <h2>Shipping address</h2>
+          <n-input
+            label="Full name"
+            [value]="machine.fullName()"
+            (valueChange)="machine.fullName.set($event)"
+          />
+          <n-input
+            label="Street address"
+            [value]="machine.address()"
+            (valueChange)="machine.address.set($event)"
+          />
+          <n-input
+            label="City &amp; state"
+            [value]="machine.city()"
+            (valueChange)="machine.city.set($event)"
+          />
+        </div>
+        <div class="box">
+          <h2>Delivery speed</h2>
+          <div class="actions">
+            <n-button
+              size="sm"
+              [variant]="machine.delivery() === 'standard' ? 'tonal' : 'outline'"
+              (click)="machine.delivery.set('standard')"
+              >Standard · Free</n-button
+            >
+            <n-button
+              size="sm"
+              [variant]="machine.delivery() === 'express' ? 'tonal' : 'outline'"
+              (click)="machine.delivery.set('express')"
+              >Express · $18</n-button
+            >
+          </div>
+          <div class="row">
+            <span>Subtotal</span>
+            <span>{{ machine.subtotal() | currency: currency() }}</span>
+          </div>
+          <div class="row">
+            <span>Shipping</span>
+            <span>
+              {{
+                machine.shippingCost() === 0
+                  ? 'Free'
+                  : (machine.shippingCost() | currency: currency())
+              }}
+            </span>
+          </div>
+          <div class="row total">
+            <span>Total</span>
+            <span>{{ machine.total() | currency: currency() }}</span>
+          </div>
+        </div>
+      </div>
+      <footer>
+        <small>All fields required before continuing.</small>
+        <n-button
+          variant="primary"
+          [disabled]="!machine.shippingValid()"
+          (click)="machine.continueToPayment()"
+          >Continue to review</n-button
+        >
+      </footer>
+    }
+    @case ('payment') {
+      <div class="box">
+        <h2>Confirm order</h2>
+        <p>
+          Delivering to <strong>{{ machine.fullName() }}</strong> ·
+          {{ machine.address() }}, {{ machine.city() }}
+        </p>
+        <p>
+          Method:
+          <strong>
+            {{ machine.delivery() === 'express' ? 'Express (2 days)' : 'Standard (4–6 days)' }}
+          </strong>
+          · Card Visa •••• 4242
+        </p>
+        <div class="row total">
+          <span>Amount due</span>
+          <span>{{ machine.total() | currency: currency() }}</span>
+        </div>
+      </div>
+      <footer>
+        <n-button variant="ghost" (click)="machine.backToShipping()"
+          >← Edit shipping</n-button
+        >
+        <n-button variant="primary" (click)="confirm()">Place order</n-button>
+      </footer>
+    }
+    @case ('confirmed') {
+      <n-message
+        severity="success"
+        [showIcon]="false"
+        [text]="'Order confirmed for ' + machine.fullName() + '!'"
+      />
+      <footer>
+        <small>Confirmation receipt sent to your workspace email.</small>
+        <n-button size="sm" variant="outline" (click)="machine.reset()"
+          >Start new checkout</n-button
+        >
+      </footer>
+    }
+  }
+</n-card>

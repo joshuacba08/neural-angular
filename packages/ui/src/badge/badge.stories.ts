@@ -2,6 +2,7 @@ import { moduleMetadata, type Meta, type StoryObj } from '@storybook/angular';
 
 import { NBadge } from './badge.component.js';
 import { NBadgeDirective } from './badge.directive.js';
+import { NButton } from '../button/button.component.js';
 import { NIcon } from '../icon/icon.component.js';
 
 const meta: Meta<NBadge> = {
@@ -10,7 +11,7 @@ const meta: Meta<NBadge> = {
   tags: ['!autodocs'],
   decorators: [
     moduleMetadata({
-      imports: [NBadge, NBadgeDirective, NIcon],
+      imports: [NBadge, NBadgeDirective, NButton, NIcon],
     }),
   ],
   argTypes: {
@@ -234,3 +235,10 @@ export const NotificationBadges: Story = {
   }),
 };
 
+export const LimitedCount: Story = {
+  render: () => ({
+    template: `
+      <n-button variant="secondary" [nBadge]="128" [nBadgeMax]="99" nBadgeLabel="128 unread messages">Inbox</n-button>
+    `,
+  }),
+};

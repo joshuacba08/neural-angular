@@ -19,6 +19,8 @@ export interface NDialogConfig<TData = unknown> {
   title?: string;
   /** Dialog heading (PrimeNG-compatible alias for `title`). */
   header?: string;
+  /** Accessible name of a dialog without `header`. */
+  ariaLabel?: string;
   description?: string;
   data?: TData;
   size?: NDialogSize;

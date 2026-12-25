@@ -46,7 +46,7 @@ export const Playground: Story = {
           type="text"
           value="neural-prod-eu"
           [disabled]="disabled"
-          style="height: 42px; padding: 0 12px; border-radius: var(--n-radius-md); border: 1px solid var(--n-field-border); background: var(--n-field-bg); color: var(--n-text-1);"
+          style="height: 44px; padding: 0 12px; border-radius: var(--n-radius-md); border: 1px solid var(--n-field-border); background: var(--n-field-bg); color: var(--n-text-1);"
         />
       </div>
     `,

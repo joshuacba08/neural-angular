@@ -35,6 +35,8 @@ import {
 | `compact`          | `boolean`               | `false`                               |
 | `loading`          | `boolean`               | `false`                               |
 | `surface`          | `'card' \| 'inline'`    | `'card'`                              |
+| `maxHeight`        | `string`                | `''`                                  |
+| `ariaLabel`        | `string`                | `'Conversation'`                      |
 
 ### `NChatMessage`
 
@@ -61,4 +63,6 @@ import {
 
 ## Limitations
 
-The chat UI does not implement autoscroll, markdown rendering, syntax highlighting, tool calls, persistence, or network streaming.
+With `maxHeight`, the log follows the new messages unless the user reads older ones.
+
+The chat UI does not implement markdown rendering, syntax highlighting, tool calls, persistence, or network streaming.

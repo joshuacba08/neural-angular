@@ -1,0 +1,42 @@
+<n-card>
+  <header>
+    <div>
+      <h1>Built for modern Angular teams</h1>
+      <p>Filter capabilities by discipline to explore the architecture.</p>
+    </div>
+    <div class="actions" role="group" aria-label="Feature categories">
+      @for (cat of model.categories(); track cat) {
+        <n-button
+          size="sm"
+          [variant]="model.activeCategory() === cat ? 'tonal' : 'ghost'"
+          (click)="model.setCategory(cat)"
+          >{{ cat }}</n-button
+        >
+      }
+    </div>
+  </header>
+
+  <div class="bento">
+    @for (item of model.visible(); track item.id) {
+      <button
+        type="button"
+        class="feature-card"
+        [class.is-selected]="model.selectedId() === item.id"
+        (click)="choose(item)"
+      >
+        <div class="card-top">
+          @if (item.icon) {
+            <span class="icon-tile">
+              <n-icon [name]="item.icon" size="sm" />
+            </span>
+          } @else {
+            <small>{{ item.category }}</small>
+          }
+          <n-badge variant="primary">{{ item.badge }}</n-badge>
+        </div>
+        <h2>{{ item.title }}</h2>
+        <p>{{ item.description }}</p>
+      </button>
+    }
+  </div>
+</n-card>

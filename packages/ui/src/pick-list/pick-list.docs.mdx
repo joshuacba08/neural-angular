@@ -85,7 +85,13 @@ Represents the exact specifications of the Design System transfer list.
   <li><strong>Design System Layout</strong> — grid with <code>540px</code> max width, <code>10px</code> column gap, and <code>30px</code> transfer buttons.</li>
 </ul>
 
-  </section>
+### Behavior and accessibility
+
+- “Move all” moves the items that match the search, and each move is announced.
+- Each list scrolls after 320px. Set `--n-pick-list-max-height` to change it.
+- The lists stack on phones. Hold an item to drag it.
+
+</section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
 

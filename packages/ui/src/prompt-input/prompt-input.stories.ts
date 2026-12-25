@@ -17,7 +17,7 @@ type Story = StoryObj<NPromptInput>;
 export const Basic: Story = {
   render: () => ({
     template: `
-      <n-prompt-input style="display:block;width:600px;max-width:92vw" label="Prompt" hint="Press Enter to send and Shift+Enter for a new line." showCounter [maxLength]="400" value="Summarize the last deployment">
+      <n-prompt-input style="display:block;width:600px;max-width:92vw" label="Prompt" hint="Press Ctrl+Enter to send." showCounter [maxLength]="400" value="Summarize the last deployment">
         <n-badge nPromptMeta variant="neutral">Claude</n-badge>
       </n-prompt-input>
     `,
@@ -38,3 +38,14 @@ export const States: Story = {
 };
 
 export const Playground: Story = {};
+
+export const ChatStyle: Story = {
+  render: () => ({
+    template: `
+      <div style="display:grid;gap:16px;width:600px;max-width:92vw">
+        <n-prompt-input label="Message" submitOnEnter clearOnSubmit hint="Press Enter to send and Shift+Enter for a new line." />
+        <n-prompt-input label="Waiting for the answer" loading stoppable />
+      </div>
+    `,
+  }),
+};

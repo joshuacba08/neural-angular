@@ -15,6 +15,7 @@ const meta: Meta<NSelectButton> = {
     options: ['Prerender', 'SSR', 'Client'],
     value: 'SSR',
     multiple: false,
+    ariaLabel: 'Render mode',
   },
 };
 
@@ -28,6 +29,7 @@ export const Default: Story = {
       <n-select-button
         [options]="options"
         [multiple]="multiple"
+        [ariaLabel]="ariaLabel"
         [(value)]="value"
       />
     `,
@@ -44,6 +46,7 @@ export const Multiple: Story = {
       <n-select-button
         [options]="options"
         [multiple]="true"
+        ariaLabel="Security headers"
         [(value)]="selected"
       />
     `,

@@ -26,7 +26,7 @@ export const Basic: Story = {
         <button
           type="button"
           nRipple
-          nRippleColor="rgba(139, 92, 246, 0.36)"
+          nRippleColor="var(--n-color-primary)"
           style="padding:26px 16px;border:1px solid color-mix(in srgb,var(--n-color-primary) 35%,transparent);border-radius:14px;background:color-mix(in srgb,var(--n-color-primary) 10%,var(--n-surface-1));color:var(--n-color-primary-bright);font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-align:center"
         >
           Primary Wave
@@ -34,7 +34,7 @@ export const Basic: Story = {
         <button
           type="button"
           nRipple
-          nRippleColor="rgba(34, 197, 94, 0.34)"
+          nRippleColor="var(--n-color-success)"
           style="padding:26px 16px;border:1px solid color-mix(in srgb,var(--n-color-success) 35%,transparent);border-radius:14px;background:color-mix(in srgb,var(--n-color-success) 10%,var(--n-surface-1));color:var(--n-color-success);font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-align:center"
         >
           Success Wave

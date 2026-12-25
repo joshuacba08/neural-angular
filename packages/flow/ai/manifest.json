@@ -50,7 +50,14 @@
       "description": "Paints edges on a shared canvas to reduce SVG element count in large graphs.",
       "source": "src/components/canvas-edge-layer/canvas-edge-layer.component.ts",
       "inputs": [],
-      "outputs": []
+      "outputs": [],
+      "methods": [
+        {
+          "name": "edgeAt",
+          "signature": "(point: NFlowPoint): NFlowEdge | null",
+          "description": "Returns the edge at a point of the graph, if any. The last one is on top."
+        }
+      ]
     },
     {
       "name": "NFlowCodeNodeComponent",
@@ -271,6 +278,27 @@
           "description": "Zooms the viewport with the mouse wheel."
         },
         {
+          "name": "panOnScroll",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Pans the viewport with the mouse wheel or two fingers on a trackpad. Pinch, or the wheel with Ctrl, zooms."
+        },
+        {
+          "name": "zoomOnPinch",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Zooms the viewport with two fingers on a touch screen."
+        },
+        {
+          "name": "autoPan",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Pans the viewport while a node or a connection is dragged next to a side."
+        },
+        {
           "name": "selectionOnDrag",
           "type": "boolean",
           "default": "false",
@@ -300,7 +328,7 @@
         {
           "name": "ariaLabel",
           "type": "string",
-          "default": "'Interactive workflow canvas'",
+          "default": "this.t.canvas",
           "description": "Accessible name announced for the workflow canvas."
         }
       ],
@@ -369,6 +397,18 @@
           "name": "selectionChange",
           "type": "{ nodes: NFlowNode[]; edges: NFlowEdge[]; }",
           "description": "Emits the current node and edge selection."
+        }
+      ],
+      "methods": [
+        {
+          "name": "revealNode",
+          "signature": "(nodeId: string): void",
+          "description": "Moves the viewport the least needed to show a node."
+        },
+        {
+          "name": "cutSelected",
+          "signature": "(): number",
+          "description": "Copies the selected nodes and removes them. Returns how many."
         }
       ],
       "slots": [
@@ -469,6 +509,7 @@
           "name": "stepIntervalMs",
           "type": "number",
           "default": "650",
+          "transform": "numberAttribute",
           "description": "Milliseconds between consecutive events during automatic playback."
         }
       ],
@@ -828,7 +869,7 @@
         {
           "name": "placeholder",
           "type": "string",
-          "default": "'Search nodes (Agent, Tool, Router...)'",
+          "default": "this.t.searchNodesPlaceholder",
           "description": "Hint shown in the empty node search field."
         }
       ],
@@ -876,7 +917,19 @@
       "name": "NFlowStore",
       "description": "State and actions of an `n-flow`: nodes, edges, selection, viewport, history and execution. Inject it in a child of the flow.",
       "source": "src/store/flow.store.ts",
+      "properties": [
+        {
+          "name": "isConnectingWithKeyboard",
+          "type": "boolean",
+          "description": "Whether a connection started with the keyboard waits for its target."
+        }
+      ],
       "methods": [
+        {
+          "name": "nodeDomId",
+          "signature": "(nodeId: string): string",
+          "description": "Id of the element of a node on the page."
+        },
         {
           "name": "configure",
           "signature": "(config: Partial<NFlowStoreConfig>): void",
@@ -934,6 +987,11 @@
         {
           "name": "copySelected",
           "signature": "(): number"
+        },
+        {
+          "name": "cutSelected",
+          "signature": "(): number",
+          "description": "Copies the selected nodes and removes them. Returns how many."
         },
         {
           "name": "paste",
@@ -1040,6 +1098,11 @@
           "signature": "(): void"
         },
         {
+          "name": "revealNode",
+          "signature": "(nodeId: string, margin?: number): void",
+          "description": "Moves the viewport the least needed to show a node."
+        },
+        {
           "name": "selectNode",
           "signature": "(nodeId: string, additive?: boolean): void"
         },
@@ -1098,6 +1161,31 @@
         {
           "name": "cancelConnection",
           "signature": "(): void"
+        },
+        {
+          "name": "startKeyboardConnection",
+          "signature": "(): boolean",
+          "description": "Starts a connection from the selected node, for people who do not use a pointer. Called again, it starts from the next handle of the node. Returns whether there is something to connect to."
+        },
+        {
+          "name": "moveKeyboardConnection",
+          "signature": "(step: 1 | -1): void",
+          "description": "Points the keyboard connection at the next or previous handle."
+        },
+        {
+          "name": "focusNextEdge",
+          "signature": "(reverse?: boolean): NFlowEdge | null",
+          "description": "Selects the next connection of the selected node, or of the whole graph when no node is selected."
+        },
+        {
+          "name": "edgeLabel",
+          "signature": "(edge: NFlowEdge): string",
+          "description": "Text that names an edge: its own label, or the nodes that it joins."
+        },
+        {
+          "name": "nodeLabel",
+          "signature": "(nodeId: string): string",
+          "description": "Text that names a node: its accessible name, its title or its id."
         },
         {
           "name": "getNodeExecution",
@@ -1189,7 +1277,8 @@
         },
         {
           "name": "focusNextNode",
-          "signature": "(reverse?: boolean): NFlowNode | null"
+          "signature": "(reverse?: boolean, wrap?: boolean): NFlowNode | null",
+          "description": "Selects the next node in reading order. With `wrap` in `false` it returns `null` after the last one, so the focus can leave the canvas."
         },
         {
           "name": "focusDirectionalNode",
@@ -1680,6 +1769,12 @@
       "definition": "interface NFlowMermaidExportOptions {\n  direction?: NFlowLayoutDirection;\n  includeSubgraphs?: boolean;\n}"
     },
     {
+      "name": "NFlowMessages",
+      "description": "Texts of the flow components and of what they tell screen readers.",
+      "source": "src/i18n/flow-messages.ts",
+      "definition": "interface NFlowMessages {\n  // Canvas\n  canvas: string;\n  /** Keyboard help that screen readers read on the canvas. */\n  canvasHelp: string;\n  node: string;\n  connections: string;\n  /** Status of a node or an edge. */\n  status: Record<NFlowExecutionStatus, string>;\n  pinned: string;\n  pinnedHint: string;\n  added: string;\n  modified: string;\n  removed: string;\n  changedFields: (fields: string) => string;\n  deletedSinceBaseline: string;\n  inspectNode: (node: string) => string;\n  inspectEdge: (edge: string) => string;\n\n  // Edges and handles\n  edge: (from: string, to: string) => string;\n  addWaypoint: string;\n  moveWaypoint: string;\n  reconnectSource: string;\n  reconnectTarget: string;\n  sourceHandle: (id: string | null) => string;\n  targetHandle: (id: string | null) => string;\n  inputPort: (name: string) => string;\n  outputPort: (name: string) => string;\n  port: (type: string) => string;\n\n  // Controls and minimap\n  controls: string;\n  zoomIn: string;\n  zoomOut: string;\n  resetZoom: string;\n  fitView: string;\n  undo: string;\n  redo: string;\n  autoLayout: string;\n  lockCanvas: string;\n  unlockCanvas: string;\n  minimap: string;\n\n  // Quick add\n  quickAdd: string;\n  searchNodes: string;\n  searchNodesPlaceholder: string;\n  closeQuickAdd: string;\n  noMatchingNodes: string;\n  quickAddHint: string;\n\n  // Payload inspector\n  inspector: string;\n  closeInspector: string;\n  nodeTelemetry: string;\n  edgePayload: string;\n  latency: string;\n  tokens: string;\n  payload: string;\n  cost: string;\n  error: string;\n  inputPayload: string;\n  outputPayload: string;\n  transferredPayload: string;\n  copy: string;\n  copied: string;\n  copyFailed: string;\n  noNodePayload: string;\n  noEdgePayload: string;\n\n  // Execution bar\n  replay: string;\n  replaying: string;\n  previousStep: string;\n  nextStep: string;\n  playReplay: string;\n  pauseReplay: string;\n  executionStep: string;\n  playbackSpeed: (speed: number) => string;\n  clearExecution: string;\n  totalLatency: string;\n  totalTokens: string;\n  estimatedCost: string;\n  executionTrace: string;\n  nodeStep: (node: string, status: string) => string;\n  edgeStep: (edge: string) => string;\n\n  // Built-in nodes\n  resizeNode: (corner: 'nw' | 'ne' | 'se' | 'sw') => string;\n  nodeActions: string;\n  nodeAppearance: string;\n  nodeColor: string;\n  shapes: Record<'rectangle' | 'circle' | 'diamond' | 'hexagon', string>;\n  group: string;\n  expandGroup: string;\n  collapseGroup: string;\n  nodeCount: (count: number) => string;\n  reusableSubflow: string;\n  reuseCopy: string;\n  reuseCopyHint: string;\n  unpack: string;\n  unpackHint: string;\n  notConfigured: string;\n  triggerOutput: string;\n  deduplicationHint: string;\n  requestInput: string;\n  responseOutput: string;\n  credentialHint: string;\n  mappedFields: (count: number) => string;\n  retries: (count: number) => string;\n  idempotent: string;\n  pinnedModuleHint: string;\n  testsPassed: (passed: number, total: number) => string;\n  networkAllowed: string;\n  networkBlocked: string;\n\n  // What the canvas tells screen readers\n  selectedNode: (node: string) => string;\n  movedFocus: (direction: NFlowDirection, node: string) => string;\n  selectedEdge: (edge: string, index: number, total: number) => string;\n  noEdges: string;\n  movedBy: (what: string, x: number, y: number) => string;\n  addedNode: (node: string) => string;\n  insertedNode: (node: string) => string;\n  deleted: (nodes: number, edges: number) => string;\n  deletedAndReconnected: (nodes: number, edges: number) => string;\n  copiedNodes: (count: number) => string;\n  pastedNodes: (count: number) => string;\n  undone: string;\n  redone: string;\n  connectFrom: (\n    from: string,\n    target: string,\n    index: number,\n    total: number,\n  ) => string;\n  noConnectionTargets: (node: string) => string;\n  connected: (from: string, to: string) => string;\n  connectionCancelled: string;\n  canvasLocked: string;\n  canvasUnlocked: string;\n  pinnedNode: (node: string, pinned: boolean) => string;\n  rearranged: string;\n  extractedSubflow: (name: string, inputs: number, outputs: number) => string;\n  addedSubflow: (name: string, copy: number) => string;\n  unpackedSubflow: (name: string, nodes: number) => string;\n  importedDiagram: (nodes: number, edges: number) => string;\n  pinnedModule: (module: string) => string;\n  testedModule: (module: string, passed: number, total: number) => string;\n  reusedModule: (module: string) => string;\n}"
+    },
+    {
       "name": "NFlowNode",
       "source": "core/src/types.ts",
       "definition": "interface NFlowNode<TData = Record<string, unknown>> {\n  id: string;\n  type?: string;\n  position: NFlowPoint;\n  data: TData;\n  /** Outline and accent for the shape renderer. */\n  appearance?: NFlowNodeAppearance;\n  /** Ordered left inputs and right outputs for the shape renderer. */\n  shapePorts?: NFlowShapePort[];\n  width?: number;\n  height?: number;\n  /** Optional parent group node ID. When set, `position` is relative to the parent's top-left corner. */\n  parentId?: string;\n  /** Clamps child movement inside its parent container bounds when set to `'parent'`. */\n  extent?: 'parent' | null;\n  /** Automatically expands the parent group when a child moves beyond its inner padding. */\n  expandParent?: boolean;\n  /** Collapses a group node, hiding its descendants and re-anchoring external edges to the group. */\n  collapsed?: boolean;\n  /** Prevents auto-layout and branch rearrangement from moving this node. */\n  pinned?: boolean;\n  selected?: boolean;\n  draggable?: boolean;\n  selectable?: boolean;\n  connectable?: boolean;\n  resizable?: boolean;\n  hidden?: boolean;\n  zIndex?: number;\n  status?: NFlowExecutionStatus;\n  sourcePosition?: NFlowPosition;\n  targetPosition?: NFlowPosition;\n  className?: string;\n  ariaLabel?: string;\n}"
@@ -1838,7 +1933,7 @@
       "name": "NFlowStoreConfig",
       "description": "Options of an `n-flow` that `NFlowStore.configure()` accepts. `<n-flow>` sets them from its inputs.",
       "source": "src/store/flow.store.ts",
-      "definition": "interface NFlowStoreConfig {\n  minZoom: number;\n  maxZoom: number;\n  snapToGrid: boolean;\n  snapGrid: readonly [number, number];\n  enableHelperLines: boolean;\n  helperLineThreshold: number;\n  connectionRadius: number;\n  connectionLineType: NFlowEdgeType;\n  connectionMode: 'strict' | 'loose';\n  allowSelfConnections: boolean;\n  reconnectableEdges: boolean;\n  deleteEdgeOnReconnectDrop: boolean;\n  editableWaypoints: boolean;\n  proximityConnect: boolean;\n  proximityRadius: number;\n  onlyRenderVisibleElements: boolean;\n  viewportOverscan: number;\n  lodEnabled: boolean;\n  lodThresholds: NFlowLodThresholds;\n  canvasEdgeLayer: boolean;\n  showExecutionTelemetry: boolean;\n  defaultEdgeOptions: NFlowDefaultEdgeOptions;\n  isValidConnection: NFlowValidConnectionFn | undefined;\n  interactive: boolean;\n  autoConnect: boolean;\n}"
+      "definition": "interface NFlowStoreConfig {\n  minZoom: number;\n  maxZoom: number;\n  snapToGrid: boolean;\n  snapGrid: readonly [number, number];\n  enableHelperLines: boolean;\n  helperLineThreshold: number;\n  connectionRadius: number;\n  connectionLineType: NFlowEdgeType;\n  connectionMode: 'strict' | 'loose';\n  allowSelfConnections: boolean;\n  reconnectableEdges: boolean;\n  deleteEdgeOnReconnectDrop: boolean;\n  editableWaypoints: boolean;\n  proximityConnect: boolean;\n  proximityRadius: number;\n  onlyRenderVisibleElements: boolean;\n  viewportOverscan: number;\n  lodEnabled: boolean;\n  lodThresholds: NFlowLodThresholds;\n  canvasEdgeLayer: boolean;\n  showExecutionTelemetry: boolean;\n  defaultEdgeOptions: NFlowDefaultEdgeOptions;\n  isValidConnection: NFlowValidConnectionFn | undefined;\n  interactive: boolean;\n  autoConnect: boolean;\n  autoPan: boolean;\n}"
     },
     {
       "name": "NFlowStoreSignal",
@@ -1923,6 +2018,24 @@
       "kind": "class",
       "description": "Zero-dependency Quadtree spatial index for O(log n + k) viewport culling, marquee box queries, and magnetic handle radius lookups at 5,000+ nodes.",
       "source": "core/src/spatial-index.ts"
+    },
+    {
+      "name": "N_FLOW_MESSAGES",
+      "kind": "constant",
+      "description": "Texts that the flow components use.",
+      "source": "src/i18n/flow-messages.provider.ts"
+    },
+    {
+      "name": "N_FLOW_MESSAGES_EN",
+      "kind": "constant",
+      "description": "Default texts, in English.",
+      "source": "src/i18n/flow-messages.ts"
+    },
+    {
+      "name": "N_FLOW_MESSAGES_ES",
+      "kind": "constant",
+      "description": "Texts in Spanish, to use with `provideNFlowMessages`.",
+      "source": "src/i18n/flow-messages.es.ts"
     },
     {
       "name": "N_FLOW_NODE_CONTEXT",
@@ -2406,6 +2519,13 @@
       "source": "src/store/flow.store.ts"
     },
     {
+      "name": "injectNFlowMessages",
+      "kind": "function",
+      "type": "(): NFlowMessages",
+      "description": "Reads the flow texts in an injection context.",
+      "source": "src/i18n/flow-messages.provider.ts"
+    },
+    {
       "name": "injectNFlowNode",
       "kind": "function",
       "type": "<TData = Record<string, unknown>>(): NFlowNodeContext<TData>",
@@ -2460,6 +2580,13 @@
       "type": "(config: NFlowHttpIntegrationConfig, samplePayload: unknown): NFlowHttpRequestPreview",
       "description": "Produces a 100% safe preview of the outgoing HTTP API request using a sample payload and symbolic `<secret:refName>` credential placeholders.",
       "source": "core/src/integrations.ts"
+    },
+    {
+      "name": "provideNFlowMessages",
+      "kind": "function",
+      "type": "(messages: Partial<NFlowMessages>): EnvironmentProviders",
+      "description": "Sets the texts of the flow components. Texts that are left out stay in English.",
+      "source": "src/i18n/flow-messages.provider.ts"
     },
     {
       "name": "queryVisibleNodeIds",

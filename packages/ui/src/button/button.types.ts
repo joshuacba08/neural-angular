@@ -8,7 +8,8 @@ export type NButtonVariant =
   | 'tonal'
   | 'tonal-violet'
   | 'ghost'
-  | 'secondary';
+  | 'secondary'
+  | 'neutral';
 
 export type NButtonSize = 'sm' | 'md' | 'lg' | 'xl';
 export type NButtonType = 'button' | 'submit' | 'reset';

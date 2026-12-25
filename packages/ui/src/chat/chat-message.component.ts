@@ -40,7 +40,9 @@ const roleIcons: Record<NAIMessageRole, string> = {
       [class.n-chat-message--compact]="compact()"
     >
       <div class="n-chat-message__bubble">
-        @if (showHeader()) {
+        @if (!showHeader()) {
+          <span class="n-chat-message__sr">{{ resolvedAuthor() }}: </span>
+        } @else {
           <div class="n-chat-message__header">
             @if (showAvatarForRole()) {
               <span class="n-chat-message__avatar" aria-hidden="true">
@@ -59,18 +61,18 @@ const roleIcons: Record<NAIMessageRole, string> = {
             }
 
             @if (showTimestamp() && resolvedTimestamp()) {
-              <time>{{ formattedTimestamp() }}</time>
+              <time [attr.datetime]="isoTimestamp()">{{ formattedTimestamp() }}</time>
             }
 
             @if (resolvedStatus()) {
               <n-badge [variant]="statusVariant()" size="sm">
-                {{ resolvedStatus() }}
+                {{ statusText() }}
               </n-badge>
             }
           </div>
         }
 
-        <p class="n-chat-message__content">{{ resolvedContent() }}</p>
+        <p class="n-chat-message__content">{{ resolvedContent() }}@if (resolvedStatus() === 'streaming') {<span class="n-chat-message__cursor" aria-hidden="true"></span>}</p>
       </div>
     </article>
   `,
@@ -81,6 +83,7 @@ const roleIcons: Record<NAIMessageRole, string> = {
       }
 
       .n-chat-message {
+        position: relative;
         display: block;
         width: fit-content;
         max-width: 88%;
@@ -213,7 +216,39 @@ const roleIcons: Record<NAIMessageRole, string> = {
         color: var(--n-text-1);
         font-size: inherit;
         line-height: inherit;
+        overflow-wrap: anywhere;
         white-space: pre-wrap;
+      }
+
+      .n-chat-message__cursor {
+        display: inline-block;
+        width: 2px;
+        height: 1.1em;
+        margin-left: 2px;
+        background: var(--n-color-secondary-bright);
+        vertical-align: text-bottom;
+        animation: n-chat-message-blink 1s step-end infinite;
+      }
+
+      .n-chat-message__sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .n-chat-message__cursor {
+          animation: none;
+        }
+      }
+
+      @keyframes n-chat-message-blink {
+        50% {
+          opacity: 0;
+        }
       }
 
       .n-chat-message--tool .n-chat-message__content {
@@ -293,7 +328,8 @@ export class NChatMessage {
       value.startsWith('http://') ||
       value.startsWith('https://') ||
       value.startsWith('data:') ||
-      value.startsWith('/')
+      value.startsWith('blob:') ||
+      value.includes('/')
     );
   });
   readonly avatarText = computed(() => {
@@ -329,6 +365,27 @@ export class NChatMessage {
       (this.showTimestamp() && !!this.resolvedTimestamp()) ||
       !!this.resolvedStatus()
     );
+  });
+
+  protected readonly isoTimestamp = computed(() => {
+    const value = this.resolvedTimestamp();
+    return value instanceof Date && !Number.isNaN(value.getTime())
+      ? value.toISOString()
+      : null;
+  });
+
+  protected readonly statusText = computed(() => {
+    const status = this.resolvedStatus();
+    const texts: Record<NAIStatus, string> = {
+      idle: this.t.statusIdle,
+      thinking: this.t.voiceThinking,
+      running: this.t.statusRunning,
+      streaming: this.t.streaming,
+      success: this.t.statusSuccess,
+      warning: this.t.statusWarning,
+      error: this.t.statusError,
+    };
+    return status ? texts[status] : '';
   });
 
   roleIcon(): string {

@@ -4,6 +4,7 @@ import {
   computed,
   forwardRef,
   input,
+  linkedSignal,
   output,
   signal,
 } from '@angular/core';
@@ -78,7 +79,7 @@ import {
         border-radius: 99px;
         border: none;
         cursor: pointer;
-        background: rgb(var(--n-ink) / 0.1);
+        background: rgb(var(--n-ink) / 0.32);
         transition: background var(--n-transition-fast, 200ms);
         padding: 0;
         outline: none;
@@ -94,7 +95,7 @@ import {
 
       @media (hover: hover) {
         .n-switch:hover:not(:disabled) {
-          background: rgb(var(--n-ink) / 0.15);
+          background: rgb(var(--n-ink) / 0.4);
         }
       }
 
@@ -120,8 +121,7 @@ import {
         background: #ffffff;
         top: 3px;
         left: 3px;
-        transition: transform var(--n-transition-fast, 200ms)
-          cubic-bezier(0.2, 0, 0, 1);
+        transition: transform var(--n-transition-fast, 200ms);
         display: block;
       }
 
@@ -194,19 +194,16 @@ export class NSwitch implements ControlValueAccessor {
   protected readonly descriptionId = computed(() =>
     this.error() || this.hint() ? this.messageId : null,
   );
-  private readonly formChecked = signal<boolean | undefined>(undefined);
   private readonly formDisabled = signal(false);
   private onChange: (checked: boolean) => void = () => {};
   protected onTouched: () => void = () => {};
-  protected readonly isChecked = computed(
-    () => this.formChecked() ?? this.checked(),
-  );
+  protected readonly isChecked = linkedSignal(() => this.checked());
   protected readonly isDisabled = computed(
     () => this.disabled() || this.formDisabled(),
   );
 
   writeValue(value: unknown): void {
-    this.formChecked.set(value === true);
+    this.isChecked.set(value === true);
   }
 
   registerOnChange(onChange: (checked: boolean) => void): void {
@@ -227,10 +224,8 @@ export class NSwitch implements ControlValueAccessor {
     }
 
     const checked = !this.isChecked();
-    if (this.formChecked() !== undefined) {
-      this.formChecked.set(checked);
-      this.onChange(checked);
-    }
+    this.isChecked.set(checked);
+    this.onChange(checked);
     this.checkedChange.emit(checked);
   }
 }

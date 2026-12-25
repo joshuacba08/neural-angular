@@ -6,6 +6,8 @@ export * from './option-builders.js';
 export * from './components/chart-directives.js';
 export * from './components/synced-charts.component.js';
 export * from './components/chart.component.js';
+export * from './components/chart-3d.component.js';
+export * from './webgl3d-engine.js';
 export * from './widgets/chart-card.component.js';
 export * from './widgets/kpi-chart-card.component.js';
 export * from './widgets/capsule-bar-card.component.js';

@@ -19,7 +19,8 @@ import type { NStatusDotStatus } from './status-dot.types.js';
       [class.n-status-dot--danger]="status() === 'danger'"
       [class.n-status-dot--info]="status() === 'info'"
       [class.n-status-dot--pulse]="pulse()"
-      [attr.role]="label() ? 'status' : null"
+      [attr.role]="label() ? 'img' : null"
+      [attr.title]="label() || null"
       [attr.aria-label]="label() || null"
       [attr.aria-hidden]="label() ? null : 'true'"
     ></span>
@@ -104,6 +105,6 @@ export class NStatusDot {
   readonly status = input<NStatusDotStatus>('neutral');
   /** Animates the dot. */
   readonly pulse = input(false, { transform: booleanAttribute });
-  /** Text next to the dot. */
+  /** Meaning of the dot, for screen readers and as a tooltip. */
   readonly label = input<string | undefined>(undefined);
 }

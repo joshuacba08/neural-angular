@@ -37,3 +37,14 @@ export const Interactive: Story = {
     `,
   }),
 };
+
+export const Level: Story = {
+  render: () => ({
+    template: `
+      <div style="display:flex;gap:48px;padding:24px">
+        <n-voice-orb state="listening" label="Quiet" [level]="0.1" />
+        <n-voice-orb state="listening" label="Loud" [level]="1" />
+      </div>
+    `,
+  }),
+};

@@ -21,6 +21,7 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
       class="n-split-view"
       [class.n-split-view--vertical]="direction() === 'vertical'"
       [class.n-split-view--horizontal]="direction() === 'horizontal'"
+      [class.n-split-view--dragging]="dragging()"
       #container
     >
       <div
@@ -69,6 +70,9 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
         width: 100%;
         height: 100%;
         overflow: hidden;
+      }
+
+      .n-split-view--dragging {
         user-select: none;
       }
 
@@ -89,20 +93,16 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
         flex-shrink: 0;
       }
 
-      .n-split-view--horizontal .n-split-view__panel--first,
-      .n-split-view--horizontal .n-split-view__panel--second {
+      .n-split-view--horizontal > .n-split-view__panel {
         min-width: 80px;
       }
 
-      .n-split-view--vertical .n-split-view__panel--first,
-      .n-split-view--vertical .n-split-view__panel--second {
+      .n-split-view--vertical > .n-split-view__panel {
         min-height: 80px;
       }
 
       .n-split-view__panel--second {
         flex: 1;
-        min-width: 0;
-        min-height: 0;
       }
 
       .n-split-view__gutter {
@@ -134,6 +134,11 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
         cursor: row-resize;
       }
 
+      .n-split-view__gutter:focus-visible {
+        background: var(--n-color-primary-bright);
+        outline: none;
+      }
+
       .n-split-view__gutter--active {
         background: rgba(66, 133, 244, 0.35) !important;
       }
@@ -150,12 +155,12 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
         pointer-events: none;
       }
 
-      .n-split-view--horizontal .n-split-view__gutter-handle {
+      .n-split-view--horizontal > .n-split-view__gutter > .n-split-view__gutter-handle {
         width: 4px;
         height: 24px;
       }
 
-      .n-split-view--vertical .n-split-view__gutter-handle {
+      .n-split-view--vertical > .n-split-view__gutter > .n-split-view__gutter-handle {
         width: 24px;
         height: 4px;
       }

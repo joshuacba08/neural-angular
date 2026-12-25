@@ -1,0 +1,67 @@
+<n-card>
+  <header>
+    <div>
+      <div class="actions" style="gap: 8px">
+        <n-icon name="hard-drive" size="md" style="color: var(--n-color-primary)" />
+        <h1>Knowledge base RAG</h1>
+      </div>
+      <p>Toggle indexed sources and test semantic chunk retrieval in real time.</p>
+    </div>
+    <n-badge variant="primary">
+      {{ store.activeCount() }} active · {{ store.totalChunks() }} chunks
+    </n-badge>
+  </header>
+
+  <div class="rag-grid">
+    <div class="panel">
+      <h2>Indexed sources</h2>
+      @for (src of store.sources(); track src.id) {
+        <div class="line">
+          <div class="identity">
+            <n-icon name="file-text" size="sm" style="color: var(--n-color-primary)" />
+            <div>
+              <strong>{{ src.name }}</strong>
+              <p>{{ src.type }} · {{ src.chunks }} chunks · {{ src.status }}</p>
+            </div>
+          </div>
+          <div class="actions">
+            <n-button
+              size="sm"
+              variant="ghost"
+              [disabled]="src.status === 'Syncing'"
+              (click)="sync(src)"
+            >
+              <n-icon name="rotate-ccw" size="xs" />
+            </n-button>
+            <n-switch
+              [checked]="src.enabled"
+              (checkedChange)="store.toggleSource(src.id)"
+            />
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="panel">
+      <h2>Retrieval tester</h2>
+      <n-input
+        placeholder="Test semantic query..."
+        [value]="store.query()"
+        (valueChange)="store.query.set($event)"
+      />
+      @for (hit of store.matches(); track hit.source.id) {
+        <article class="chunk-card n-motion-enter">
+          <div class="actions" style="justify-content: space-between">
+            <strong>{{ hit.source.name }}</strong>
+            <n-badge variant="primary">
+              {{ hit.score | number: '1.2-2' }} sim
+            </n-badge>
+          </div>
+          <p>{{ hit.source.snippet }}</p>
+        </article>
+      } @empty {
+        <n-empty-state title="Enable at least one source to retrieve chunks" />
+      }
+    </div>
+  </div>
+</n-card>

@@ -5,6 +5,8 @@ import {
   input,
 } from '@angular/core';
 
+let barChartId = 0;
+
 /** Compact bar chart for use inside a card. */
 @Component({
   selector: 'n-bar-chart',
@@ -17,10 +19,12 @@ import {
         viewBox="0 0 320 64"
         preserveAspectRatio="none"
         style="display: block; overflow: visible;"
-        aria-hidden="true"
+        [attr.role]="ariaLabel() ? 'img' : null"
+        [attr.aria-label]="ariaLabel() || null"
+        [attr.aria-hidden]="ariaLabel() ? null : 'true'"
       >
         <defs>
-          <linearGradient id="n-dc-b" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient [attr.id]="gradientId" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="#4285F4" stop-opacity="0.9" />
             <stop offset="100%" stop-color="#4285F4" stop-opacity="0.2" />
           </linearGradient>
@@ -39,9 +43,11 @@ import {
             [attr.width]="bar.width"
             [attr.height]="bar.height"
             [attr.rx]="bar.rx"
-            fill="url(#n-dc-b)"
+            [attr.fill]="'url(#' + gradientId + ')'"
             [attr.opacity]="bar.opacity"
-          />
+          >
+            <svg:title>{{ bar.value }}</svg:title>
+          </rect>
         }
       </svg>
 
@@ -82,6 +88,12 @@ import {
   ],
 })
 export class NBarChart {
+  protected readonly gradientId = `n-bar-chart-${++barChartId}`;
+
+  /** What the chart shows. Without it, screen readers skip the chart. */
+  readonly ariaLabel = input('');
+  /** Value of a full bar. Defaults to 100, or to the highest value above it. */
+  readonly max = input<number | undefined>(undefined);
   /** Value of each bar, from left to right. */
   readonly data = input<readonly number[]>([]);
   /** Height of the chart in pixels. */
@@ -99,18 +111,20 @@ export class NBarChart {
 
     if (n === 0) return [];
 
+    const max = Math.max(1, this.max() ?? Math.max(100, ...vals));
     const step = svgWidth / n;
     const barWidth = Math.max(2, step * 0.8);
     const rx = Math.min(3, barWidth / 4);
 
     return vals.map((val, i) => {
-      const heightVal = Math.max(2, (val / 100) * svgHeight);
+      const heightVal = Math.min(svgHeight, Math.max(2, (val / max) * svgHeight));
       const y = svgHeight - heightVal;
       const x = i * step + (step - barWidth) / 2;
 
       const opacity = n > 1 ? 0.55 + 0.45 * (i / (n - 1)) : 1.0;
 
       return {
+        value: val,
         x,
         y,
         width: barWidth,

@@ -18,7 +18,7 @@ const meta: Meta<NInputNumber> = {
     },
   },
   args: {
-    label: 'Cantidad',
+    label: 'Quantity',
     value: 8,
     stepValue: 1,
     size: 'md',
@@ -71,8 +71,25 @@ export const Bounded: Story = {
           [value]="current"
           [min]="0"
           [max]="8"
-          hint="Máximo 8 workers GPU"
+          hint="Up to 8 GPU workers"
           (valueChange)="onChange($event)"
+        />
+      </div>
+    `,
+  }),
+};
+
+export const Decimals: Story = {
+  render: () => ({
+    template: `
+      <div style="width: 200px;">
+        <n-input-number
+          label="Temperature"
+          [value]="0.7"
+          [min]="0"
+          [max]="2"
+          [stepValue]="0.1"
+          hint="From 0 to 2"
         />
       </div>
     `,
@@ -96,7 +113,7 @@ export const States: Story = {
     template: `
       <div style="display: grid; gap: var(--n-space-4); width: 200px;">
         <n-input-number label="Disabled" [value]="8" [disabled]="true" />
-        <n-input-number label="Con error" [value]="0" error="Valor fuera de rango" />
+        <n-input-number label="Invalid" [value]="0" error="Enter at least 1" />
       </div>
     `,
   }),

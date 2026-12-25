@@ -1,28 +1,37 @@
 ---
+import CodeBlock from '../../components/CodeBlock.astro';
 import DocPageLayout, { type TocItem } from '../../components/DocPageLayout.astro';
 import { ecosystemMeta } from '../../lib/library-meta';
 
 const toc: TocItem[] = [
   { id: 'components', label: 'Angular Components' },
   { id: 'flow-inputs', label: '<n-flow> Inputs & Outputs' },
+  { id: 'texts', label: 'Texts & Languages' },
   { id: 'store-api', label: 'NFlowStore Imperative API' },
   { id: 'core-exports', label: '@neuralangular/angular-flow/core' },
 ];
+
+const messagesCode = `import { N_FLOW_MESSAGES_ES, provideNFlowMessages } from '@neuralangular/angular-flow';
+
+export const appConfig: ApplicationConfig = {
+  providers: [provideNFlowMessages(N_FLOW_MESSAGES_ES)],
+};`;
 
 const componentRows = [
   { selector: '<n-flow>', symbol: 'NFlowComponent', role: 'Root interactive workflow canvas with per-instance NFlowStore, GPU viewport transform, pan/zoom, marquee selection, and keyboard handling.' },
   { selector: '<n-flow-handle>', symbol: 'NFlowHandleComponent', role: 'Named source/target port placed on any node border (top, right, bottom, left) with ResizeObserver anchor tracking and magnetic snapping.' },
   { selector: '<n-flow-background>', symbol: 'NFlowBackgroundComponent', role: 'Infinite zoom-synced SVG grid background (dots, lines, cross).' },
-  { selector: '<n-flow-controls>', symbol: 'NFlowControlsComponent', role: 'Floating glassmorphic toolbar with Zoom In, Zoom Out, Zoom %, Fit View, and Lock/Unlock.' },
-  { selector: '<n-flow-minimap>', symbol: 'NFlowMiniMapComponent', role: 'Interactive SVG overview showing scaled nodes and a clickable/draggable viewport frame.' },
+  { selector: '<n-flow-controls>', symbol: 'NFlowControlsComponent', role: 'Floating glassmorphic toolbar with Zoom In, Zoom Out, Zoom % (press it to go back to 100%), Fit View, and Lock/Unlock. The arrow keys move between its buttons.' },
+  { selector: '<n-flow-minimap>', symbol: 'NFlowMiniMapComponent', role: 'Overview of the nodes with a viewport frame to press or drag. Its scale stays still during a drag.' },
   { selector: '<n-flow-panel>', symbol: 'NFlowPanelComponent', role: 'Overlay slot positioned in any corner or edge center (top-left, top-right, bottom-left, etc.).' },
-  { selector: '<n-flow-node-resizer>', symbol: 'NFlowNodeResizerComponent', role: '8-handle node resizer with min/max bounds, aspect ratio lock, snap-to-grid, and automatic undo checkpoints.' },
+  { selector: '<n-flow-node-resizer>', symbol: 'NFlowNodeResizerComponent', role: '8-handle node resizer with min/max bounds, aspect ratio lock, snap-to-grid, and automatic undo checkpoints. The corners also work with the arrow keys.' },
   { selector: '<n-flow-node-toolbar>', symbol: 'NFlowNodeToolbarComponent', role: 'Contextual floating action bar anchored to top, bottom, left, or right of selected nodes.' },
   { selector: '<n-flow-group-node>', symbol: 'NFlowGroupNodeComponent', role: 'Built-in collapsible subflow container with auto-expand parent bounds, child counter, and automatic edge re-anchoring on collapse.' },
   { selector: '<n-flow-canvas-edge-layer>', symbol: 'NFlowCanvasEdgeLayerComponent', role: 'High-scale DPR-aware HTML5 2D Canvas edge renderer activated via [canvasEdgeLayer]="true".' },
   { selector: '<n-flow-execution-bar>', symbol: 'NFlowExecutionBarComponent', role: 'Floating Time-Travel Execution Replay scrubber with Play/Pause, step controls, and latency/token/cost summary.' },
   { selector: '<n-flow-payload-inspector>', symbol: 'NFlowPayloadInspectorComponent', role: 'Interactive JSON payload, latency, token, cost, and error inspector for clicked nodes and edge payload chips.' },
   { selector: '<n-flow-quick-add>', symbol: 'NFlowQuickAddComponent', role: 'Searchable Blueprint Command Palette (Ctrl+K / Drop-to-Add) with keyboard navigation and automatic wire connection.' },
+  { selector: '<n-flow-shape-node>', symbol: 'NFlowShapeNodeComponent', role: 'Editable rectangle, circle, diamond, or hexagon with named ports, optional media, and projected Angular actions.' },
   { selector: '<n-flow-presence-layer>', symbol: 'NFlowPresenceLayerComponent', role: 'Multiplayer presence overlay rendering live remote collaborator cursors inside the flow viewport.' },
   { selector: '<n-flow-subflow-node>', symbol: 'NFlowSubflowNodeComponent', role: 'Reusable subflow instance node displaying named input/output handles, internal node count, Reuse Copy, and Unpack actions.' },
   { selector: '<n-flow-trigger-node>', symbol: 'NFlowTriggerNodeComponent', role: 'Workflow trigger node supporting schedule, webhook, and event sources with deduplication key path display.' },
@@ -47,6 +56,9 @@ const inputRows = [
   { prop: '[lodEnabled] / [lodThresholds]', type: 'boolean / { simplified, minimal }', desc: 'Automatic zoom Level-of-Detail switching between full, simplified, and minimal node views.' },
   { prop: '[canvasEdgeLayer]', type: 'boolean (default: false)', desc: 'Switches edge rendering to the hybrid HTML5 2D Canvas layer for 5,000+ edge graphs.' },
   { prop: '[showExecutionTelemetry]', type: 'boolean (default: true)', desc: 'Shows node execution telemetry pills and clickable edge payload chips when trace data is loaded.' },
+  { prop: '[panOnScroll]', type: 'boolean (default: false)', desc: 'The wheel moves the canvas instead of zooming. Ctrl or Cmd with the wheel zooms.' },
+  { prop: '[zoomOnPinch]', type: 'boolean (default: true)', desc: 'Zooms with two fingers on touch screens.' },
+  { prop: '[autoPan]', type: 'boolean (default: true)', desc: 'Moves the canvas when a drag of a node, connection, or waypoint reaches its edge.' },
   { prop: '[fitViewOnInit]', type: 'boolean', desc: 'Automatically centers and fits the graph when container dimensions are measured.' },
   { prop: '(connect) / (edgeReconnect) / (connectDropOnPane)', type: 'OutputEmitterRef', desc: 'Typed events for connections, edge rewiring, and Drop-to-Add wire releases on open canvas.' },
 ];
@@ -114,6 +126,16 @@ const inputRows = [
         </tbody>
       </table>
     </div>
+  </section>
+
+  <section class="doc-section" id="texts">
+    <h2>Texts &amp; Languages</h2>
+    <p>
+      The controls, panels, nodes, and screen reader announcements are in English by default. Pass your own texts to{' '}
+      <code>provideNFlowMessages()</code>, or use <code>N_FLOW_MESSAGES_ES</code> for Spanish. Texts that you leave out
+      stay in English. Times, sizes, and costs follow Angular's <code>LOCALE_ID</code>.
+    </p>
+    <CodeBlock title="app.config.ts" lang="typescript" code={messagesCode} />
   </section>
 
   <section class="doc-section" id="store-api">

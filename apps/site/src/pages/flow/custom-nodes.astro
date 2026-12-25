@@ -101,7 +101,9 @@ const templateNodeCode = `<n-flow [(nodes)]="nodes" [(edges)]="edges">
     <p>
       For fast prototypes or domain-specific layouts, project an <code>ng-template</code> with the{' '}
       <code>nFlowNodeTemplate</code> directive directly inside <code>&lt;n-flow&gt;</code>. Use <code>'*'</code> as a
-      wildcard fallback template for all node types.
+      wildcard fallback template for all node types. <code>&lt;n-flow-handle&gt;</code>,{' '}
+      <code>&lt;n-flow-node-resizer&gt;</code> and <code>&lt;n-flow-node-toolbar&gt;</code> work inside the template
+      without a <code>nodeId</code>.
     </p>
     <CodeBlock title="Inline template node" lang="html" code={templateNodeCode} />
   </section>
@@ -113,6 +115,10 @@ const templateNodeCode = `<n-flow [(nodes)]="nodes" [(edges)]="edges">
       elements (<code>input</code>, <code>textarea</code>, <code>select</code>, <code>button</code>, <code>a</code>,{' '}
       <code>[contenteditable="true"]</code>, and <code>.nf-handle</code>). For custom interactive regions (like sliders
       or drag-to-scrub widgets), simply add <code>data-nf-nodrag="true"</code>.
+    </p>
+    <p>
+      The wheel scrolls a list inside a node until it reaches its end. With the keyboard, <code>Enter</code> goes into
+      the controls of the selected node and <code>Escape</code> goes back to the canvas.
     </p>
   </section>
 

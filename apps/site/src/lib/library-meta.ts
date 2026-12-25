@@ -132,6 +132,8 @@ export const ecosystemMeta = {
   mobile: {
     name: mobilePkg.name,
     version: mobilePkg.version,
+    angularRange: mobilePkg.peerDependencies?.['@angular/core'] ?? '^22.0.0',
+    nodeRange: mobilePkg.engines?.node ?? '>=20',
   },
   mcp: {
     name: mcpPkg.name,

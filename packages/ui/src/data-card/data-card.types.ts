@@ -12,6 +12,7 @@ export interface NDonutSegment {
   label: string;
   value: number;
   displayValue?: string;
+  /** One of the gradients of the library, or any CSS color. */
   color?: 'blue-violet' | 'violet-pink' | 'neutral' | string;
 }
 

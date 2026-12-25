@@ -1,5 +1,6 @@
 import { booleanAttribute, Component, computed, input, numberAttribute } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import type { NProgressRingSize, NProgressRingVariant } from './progress.types.js';
 
 let progressRingId = 0;
@@ -18,7 +19,7 @@ let progressRingId = 0;
       [class.n-progress-ring--success]="isSuccess()"
       [class.n-progress-ring--spinning]="indeterminate()"
       role="progressbar"
-      [attr.aria-label]="label() || metric() || null"
+      [attr.aria-label]="label() || metric() || caption() || t.progress"
       [attr.aria-valuemin]="indeterminate() ? null : 0"
       [attr.aria-valuemax]="indeterminate() ? null : 100"
       [attr.aria-valuenow]="indeterminate() ? null : percent()"
@@ -66,7 +67,7 @@ let progressRingId = 0;
 
       @if (usesOverlay()) {
         <div class="n-progress-ring__overlay">
-          <span class="n-progress-ring__metric-value">{{ percent() }}%</span>
+          <span class="n-progress-ring__metric-value">{{ indeterminate() ? '—' : percent() + '%' }}</span>
           @if (metric()) {
             <span class="n-progress-ring__metric-label">{{ metric() }}</span>
           }
@@ -193,6 +194,7 @@ let progressRingId = 0;
   ],
 })
 export class NProgressRing {
+  protected readonly t = injectNeuralMessages();
   private readonly instanceId = `n-progress-ring-${++progressRingId}`;
 
   /** Percentage from 0 to 100. */

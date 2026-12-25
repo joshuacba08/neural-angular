@@ -153,26 +153,30 @@ export const componentsCatalog: ComponentEntry[] = [
     symbol: 'NButton',
     selector: 'n-button',
     category: 'Actions',
-    summary: 'Buttons prompt actions with gradient fills, tonal surfaces, ghost styles, and loading states.',
+    summary: 'Runs an action, or opens a page with href. It has 11 variants, 4 sizes, icons, a loading state and a ripple.',
     heroTone: 'violet',
     storybookPath: sb('/docs/components-button--docs'),
     liveHeight: 300,
     liveStories: [
-      { label: 'Gradient Filled', id: 'components-button--gradient-filled' },
-      { label: 'Outlined & Tonal', id: 'components-button--outlined-tonal-ghost' },
+      { label: 'Filled', id: 'components-button--gradient-filled' },
+      { label: 'Outlined, tonal & quiet', id: 'components-button--outlined-tonal-ghost' },
+      { label: 'Ripple', id: 'components-button--ripple' },
       { label: 'Sizes', id: 'components-button--sizes' },
+      { label: 'With icon', id: 'components-button--with-icon' },
       { label: 'States', id: 'components-button--states' },
+      { label: 'Links', id: 'components-button--links' },
+      { label: 'Your own colors', id: 'components-button--custom-colors' },
     ],
     sourceDir: 'packages/ui/src/button',
     usageCode: `import { NButton } from '@neuralangular/angular-ui';
 
 <n-button variant="primary" size="md">Save changes</n-button>
-<n-button variant="outline">Preview</n-button>
-<n-button variant="primary" [loading]="isSaving">Deploying</n-button>`,
-    tokens: ['--n-gradient-primary-secondary', '--n-gradient-gemini', '--n-color-primary', '--n-radius-full', '--n-duration-base'],
+<n-button variant="outline" href="/preview">Preview</n-button>
+<n-button variant="primary" [loading]="isSaving()">Deploying</n-button>`,
+    tokens: ['--n-button-background', '--n-button-color', '--n-button-border-color', '--n-ripple-opacity', '--n-gradient-primary-secondary', '--n-gradient-gemini', '--n-color-primary', '--n-radius-full', '--n-duration-base'],
     classes: ['.n-button', '.n-button--primary', '.n-button--outline', '.n-button--loading', '.n-button--ico'],
-    dos: ['Use one primary or gemini CTA per screen section to keep visual hierarchy clear.', 'Always supply ariaLabel when iconOnly is enabled.'],
-    donts: ['Avoid nesting interactive elements inside projected button content.', 'Do not use danger buttons for non-destructive secondary actions.'],
+    dos: ['Use one primary or gemini CTA per screen section to keep visual hierarchy clear.', 'Always supply ariaLabel when iconOnly is enabled.', 'Use loading while the work runs. The button ignores presses and keeps the keyboard focus.'],
+    donts: ['Do not open another page from (click) alone. Set href, so that people can open it in a new tab.', 'Avoid nesting interactive elements inside projected button content.', 'Do not use danger buttons for non-destructive secondary actions.'],
     useCases: [
       {
         id: 'uc-btn-async-submit',
@@ -208,10 +212,45 @@ export const componentsCatalog: ComponentEntry[] = [
     ],
     a11yUseCases: ['Navigate to and activate the button via keyboard or assistive technology', 'Announce busy progress while loading is true', 'Identify icon-only actions through an accessible label'],
     keyboard: [
-      { key: 'Tab', action: 'Moves focus to the internal native <button>.' },
+      { key: 'Tab', action: 'Moves focus to the internal native <button>. A loading button stays in the tab order, and a disabled one does not.' },
       { key: 'Enter / Space', action: 'Activates the button unless disabled or loading.' },
     ],
-    ariaNotes: 'Renders a real native <button> element, sets aria-busy during loading, and preserves high-contrast focus-visible rings.',
+    ariaNotes: 'Renders a real native <button> element, or a native link with href, sets aria-busy during loading, and preserves high-contrast focus-visible rings.',
+  },
+  {
+    slug: 'login-button',
+    name: 'Login button',
+    symbol: 'NLoginButton',
+    selector: 'n-login-button',
+    category: 'Actions',
+    summary: 'Signs people in with Google, GitHub, Apple, Claude and other accounts, with the logo, the colors and the text of each one.',
+    heroTone: 'blue',
+    badge: 'New',
+    storybookPath: sb('/docs/components-login-button--docs'),
+    liveHeight: 380,
+    liveStories: [
+      { label: 'Providers', id: 'components-login-button--providers' },
+      { label: 'Neutral', id: 'components-login-button--neutral' },
+      { label: 'Claude', id: 'components-login-button--claude' },
+      { label: 'Sign-in form', id: 'components-login-button--sign-in-form' },
+      { label: 'Icon only', id: 'components-login-button--icon-only' },
+    ],
+    sourceDir: 'packages/ui/src/login-button',
+    usageCode: `import { NLoginButton } from '@neuralangular/angular-ui';
+
+<n-login-button provider="google" (click)="signIn('google')" />
+<n-login-button provider="github" variant="neutral" />
+<n-login-button provider="apple" iconOnly />`,
+    tokens: ['--n-button-background', '--n-button-color', '--n-button-border-color', '--n-icon-size-sm'],
+    classes: ['.n-login-button__logo', '.n-login-button--full'],
+    dos: ['Show loading in the button that was pressed and disable the others until the provider answers.', 'Use variant="neutral" when there are many providers together.'],
+    donts: ['Do not offer providers that your app does not support yet.', 'Do not publish without reading the brand rules of each provider.'],
+    a11yUseCases: ['Read the name of the provider, also when only the logo is visible', 'Announce that the sign-in is in progress'],
+    keyboard: [
+      { key: 'Tab', action: 'Moves the focus to the button.' },
+      { key: 'Enter / Space', action: 'Starts the sign-in unless the button is disabled or loading.' },
+    ],
+    ariaNotes: 'The logo is decorative. With iconOnly, the text becomes the accessible name.',
   },
   {
     slug: 'split-button',
@@ -227,6 +266,7 @@ export const componentsCatalog: ComponentEntry[] = [
       { label: 'Variants', id: 'components-split-button--variants' },
       { label: 'With Icon', id: 'components-split-button--with-icon' },
       { label: 'Menu Model', id: 'components-split-button--menu-model' },
+      { label: 'Disabled', id: 'components-split-button--disabled-states' },
     ],
     sourceDir: 'packages/ui/src/split-button',
     usageCode: `import { NSplitButton } from '@neuralangular/angular-ui';
@@ -238,13 +278,13 @@ export const componentsCatalog: ComponentEntry[] = [
   (click)="deploy()"
 />`,
     tokens: ['--n-color-primary', '--n-surface-2', '--n-border-1', '--n-radius-full'],
-    classes: ['.n-split-button', '.n-split-button__primary', '.n-split-button__trigger', '.n-split-button__menu'],
+    classes: ['.nn-split-wrap', '.nn-split-main', '.nn-split-caret', '.nn-split-menu'],
     dos: ['Place the most frequent action on the main segment and infrequent variants in the menu.'],
     donts: ['Do not hide unrelated navigation links inside a split action menu.'],
     a11yUseCases: ['Activate the primary action independently from the dropdown trigger', 'Open, traverse, and dismiss the menu with keyboard arrows and Escape'],
     keyboard: [
       { key: 'Tab', action: 'Moves independently between primary button and menu trigger.' },
-      { key: 'ArrowDown / ArrowUp', action: 'Moves focus across menu items when open.' },
+      { key: 'ArrowDown / ArrowUp', action: 'Opens the menu from its button, and moves focus across the items when open.' },
       { key: 'Escape', action: 'Closes the menu and restores focus to the trigger.' },
     ],
     ariaNotes: 'Exposes aria-haspopup="menu" and aria-expanded on the dropdown trigger button.',
@@ -278,7 +318,7 @@ export const componentsCatalog: ComponentEntry[] = [
     a11yUseCases: ['Toggle the action list with keyboard activation', 'Read clear labels for every icon action'],
     keyboard: [
       { key: 'Enter / Space', action: 'Expands or collapses the action cluster.' },
-      { key: 'Escape', action: 'Collapses the cluster and returns focus to the FAB.' },
+      { key: 'Escape', action: 'Collapses the cluster and returns focus to the FAB. Pressing an action does the same.' },
     ],
     ariaNotes: 'Each expanded button carries an explicit label and honors prefers-reduced-motion transitions.',
   },
@@ -306,13 +346,14 @@ export const componentsCatalog: ComponentEntry[] = [
 <n-input
   label="Canonical Origin"
   type="url"
-  placeholder="https://tienda.example"
+  placeholder="https://shop.example"
+  autocomplete="url"
   hint="Used by provideNeuralServerRuntime"
   formControlName="origin"
 />`,
     tokens: ['--n-field-bg', '--n-field-border', '--n-field-border-focus', '--n-focus-ring', '--n-color-danger'],
     classes: ['.n-field', '.n-field__label', '.n-field__control', '.n-field--invalid', '.n-field--disabled'],
-    dos: ['Pair formControlName with clear error messages below the field.', 'Use native input types (email, url, search) for mobile keyboard hints.'],
+    dos: ['Pair formControlName with clear error messages below the field.', 'Use native input types (email, url, search) for mobile keyboard hints.', 'Set autocomplete in fields about the user, so that the browser can fill them.'],
     donts: ['Do not rely on placeholder text alone in place of a visible label.'],
     a11yUseCases: ['Announce label, hint, and validation error via programmatic associations', 'Reflect required, readonly, and disabled states natively'],
     keyboard: [
@@ -348,7 +389,7 @@ export const componentsCatalog: ComponentEntry[] = [
   [options]="cachePresets"
   formControlName="cache"
 />`,
-    tokens: ['--n-field-bg', '--n-surface-3', '--n-overlay-panel-shadow', '--n-color-primary'],
+    tokens: ['--n-field-bg', '--n-field-border', '--n-field-border-focus', '--n-elevation-4', '--n-color-primary'],
     classes: ['.n-select-field', '.n-select-field__control', '.n-select-field__panel', '.n-select-field__option'],
     dos: ['Use NSelect for 5–15 mutually exclusive choices; use NRadioGroup for 2–4 visible options.'],
     donts: ['Avoid truncating critical option labels without clear wording.'],
@@ -374,6 +415,7 @@ export const componentsCatalog: ComponentEntry[] = [
     liveHeight: 260,
     liveStories: [
       { label: 'Reactive Form', id: 'forms-checkbox--reactive-form' },
+      { label: 'Select All', id: 'forms-checkbox--select-all' },
       { label: 'Basic', id: 'forms-checkbox--basic' },
       { label: 'States', id: 'forms-checkbox--states' },
     ],
@@ -386,7 +428,7 @@ export const componentsCatalog: ComponentEntry[] = [
 />`,
     tokens: ['--n-color-primary', '--n-text-1', '--n-text-2', '--n-space-2', '--n-font-size-14'],
     classes: ['.n-checkbox', '.n-checkbox__input', '.n-checkbox--disabled'],
-    dos: ['Use checkboxes for independent boolean settings or multi-select option lists.'],
+    dos: ['Use checkboxes for independent boolean settings or multi-select option lists.', 'Set indeterminate on a “select all” checkbox when only some options are checked.'],
     donts: ['Do not use checkboxes for mutually exclusive choices—use NRadioGroup instead.'],
     a11yUseCases: ['Toggle state cleanly using Space while preserving native focus rings', 'Click anywhere on the label text to toggle the control'],
     keyboard: [
@@ -409,6 +451,8 @@ export const componentsCatalog: ComponentEntry[] = [
     liveHeight: 280,
     liveStories: [
       { label: 'Reactive Form', id: 'forms-radiogroup--reactive-form' },
+      { label: 'Descriptions', id: 'forms-radiogroup--descriptions' },
+      { label: 'Horizontal', id: 'forms-radiogroup--horizontal' },
       { label: 'Basic', id: 'forms-radiogroup--basic' },
       { label: 'Disabled Options', id: 'forms-radiogroup--disabled-options' },
     ],
@@ -419,7 +463,7 @@ export const componentsCatalog: ComponentEntry[] = [
   label="Vercel Node.js Runtime"
   [options]="[
     { value: 'nodejs22.x', label: 'Node.js 22 (Default)' },
-    { value: 'nodejs24.x', label: 'Node.js 24' }
+    { value: 'nodejs24.x', label: 'Node.js 24', description: 'Active support' }
   ]"
   formControlName="runtime"
 />`,
@@ -453,8 +497,8 @@ export const componentsCatalog: ComponentEntry[] = [
     sourceDir: 'packages/ui/src/switch',
     usageCode: `import { NSwitch } from '@neuralangular/angular-ui';
 
-<n-switch formControlName="incrementalHydration" />`,
-    tokens: ['--n-gradient-primary-secondary', '--n-surface-3', '--n-transition-fast'],
+<n-switch label="Incremental hydration" formControlName="incrementalHydration" />`,
+    tokens: ['--n-color-primary', '--n-ink', '--n-surface-1', '--n-focus-ring'],
     classes: ['.n-switch', '.n-switch--checked', '.n-switch--disabled'],
     dos: ['Use switches for settings that take effect immediately without a submit button.'],
     donts: ['Prefer NCheckbox when confirmation happens only on form submission.'],
@@ -492,7 +536,7 @@ export const componentsCatalog: ComponentEntry[] = [
   [min]="today"
   formControlName="releaseDate"
 />`,
-    tokens: ['--n-color-primary', '--n-surface-2', '--n-radius-md', '--n-border-1'],
+    tokens: ['--n-color-primary', '--n-surface-2', '--n-radius-md', '--n-field-border'],
     classes: ['.n-datepicker', '.n-datepicker__trigger', '.n-datepicker__grid', '.dp-day--blocked', '.dp-range'],
     dos: ['Clearly distinguish today and active range endpoints inside dense scheduling views.'],
     donts: ['Avoid forcing calendar browsing for distant birth dates when direct typing is faster.'],
@@ -520,6 +564,7 @@ export const componentsCatalog: ComponentEntry[] = [
       { label: 'Preview Open', id: 'overlay-confirm-dialog--preview-open' },
       { label: 'Interactive Service', id: 'overlay-confirm-dialog--basic' },
       { label: '9 Positions', id: 'overlay-confirm-dialog--positions' },
+      { label: 'Initial Focus', id: 'overlay-confirm-dialog--initial-focus' },
     ],
     sourceDir: 'packages/ui/src/confirm-dialog',
     usageCode: `import { NConfirmDialog, NConfirmationService } from '@neuralangular/angular-ui';
@@ -537,14 +582,15 @@ this.confirmationService.confirm({
 });`,
     tokens: ['--n-overlay-panel-bg', '--n-overlay-panel-border', '--n-overlay-backdrop-bg', '--n-color-danger', '--n-z-modal'],
     classes: ['.n-confirm-dialog', '.n-confirm-dialog--danger', '.n-confirm-dialog__badge', '.n-confirm-dialog__footer'],
-    dos: ['Use severity="danger" for irreversible actions so the accept button uses destructive contrast.', 'Keep confirmation messages concise and explicit about consequences.'],
+    dos: ['Use severity="danger" for irreversible actions so the accept button uses destructive contrast.', 'Keep confirmation messages concise and explicit about consequences.', 'Leave the focus in the reject button for risky actions, and use defaultFocus="accept" only when a mistake costs nothing.'],
     donts: ['Do not use ConfirmDialog for multi-field forms—use NDialogComponent instead.'],
     a11yUseCases: ['Announce urgent confirmation prompts via role="alertdialog" and aria-modal="true"', 'Trap focus cleanly and dismiss via Escape or Cancel'],
     keyboard: [
       { key: 'Tab / Shift+Tab', action: 'Cycles focus strictly within the confirmation dialog.' },
+      { key: 'Enter / Space', action: 'Presses the focused button, which is the reject button at the start.' },
       { key: 'Escape', action: 'Dismisses the prompt and invokes reject("dismiss").' },
     ],
-    ariaNotes: 'Uses role="alertdialog", aria-labelledby, aria-describedby, CdkTrapFocus, and SSR-safe browser-only CDK portal mounting.',
+    ariaNotes: 'Uses role="alertdialog", aria-labelledby, aria-describedby, CdkTrapFocus, and SSR-safe browser-only CDK portal mounting. Each request gets one answer: a new one with the same key dismisses the open one.',
   },
   {
     slug: 'confirm-popup',
@@ -585,7 +631,7 @@ this.confirmationService.confirm({
       { key: 'Tab / Shift+Tab', action: 'Moves focus between Cancel and Confirm actions.' },
       { key: 'Escape', action: 'Dismisses the popup and calls reject("dismiss").' },
     ],
-    ariaNotes: 'Resolves target elements SSR-safely without touching browser globals during server rendering.',
+    ariaNotes: 'The title names the popup, or the message when there is no title. The focus starts in the reject button unless defaultFocus says otherwise.',
   },
   {
     slug: 'dialog',
@@ -601,6 +647,7 @@ this.confirmationService.confirm({
       { label: 'Preview Open', id: 'overlay-dialog--preview-open' },
       { label: 'Declarative Modal', id: 'overlay-dialog--basic' },
       { label: '9 Positions', id: 'overlay-dialog--positions' },
+      { label: 'Non-Modal', id: 'overlay-dialog--non-modal' },
     ],
     sourceDir: 'packages/ui/src/dialog',
     usageCode: `import { NDialogComponent, NButton } from '@neuralangular/angular-ui';
@@ -620,7 +667,7 @@ this.confirmationService.confirm({
 </n-dialog>`,
     tokens: ['--n-overlay-panel-bg', '--n-overlay-backdrop-bg', '--n-dialog-width-md', '--n-z-modal'],
     classes: ['.n-dialog', '.n-dialog--fullscreen', '.n-dialog__header', '.n-dialog__content', '.n-dialog__footer-slot'],
-    dos: ['Use declarative <n-dialog [(visible)]> when modal state belongs directly to the parent template.'],
+    dos: ['Use declarative <n-dialog [(visible)]> when modal state belongs directly to the parent template.', 'Set ariaLabel when the dialog has no header, so screen readers can announce it.'],
     donts: ['Do not stack multiple dialogs on top of each other; prefer NDrawerComponent or multi-step flows inside one dialog.'],
     useCases: [
       {
@@ -645,10 +692,10 @@ this.confirmationService.confirm({
     ],
     a11yUseCases: ['Trap keyboard focus inside the modal while open', 'Support Escape dismissal and accessible aria-labelledby/aria-describedby links'],
     keyboard: [
-      { key: 'Tab / Shift+Tab', action: 'Cycles focus within dialog controls via CdkTrapFocus.' },
+      { key: 'Tab / Shift+Tab', action: 'Cycles focus within a modal dialog. With [modal]="false" it also moves to the page.' },
       { key: 'Escape', action: 'Closes the dialog when closeOnEscape is enabled.' },
     ],
-    ariaNotes: 'Supports both declarative <n-dialog [(visible)]> and imperative NDialogService.open(...) with single-emit afterClosed() completion.',
+    ariaNotes: 'The focus goes to the first control, or to the dialog when it only has text, and returns to the trigger. Supports both declarative <n-dialog [(visible)]> and imperative NDialogService.open(...) with single-emit afterClosed() completion.',
   },
   {
     slug: 'drawer',
@@ -681,13 +728,13 @@ this.confirmationService.confirm({
     tokens: ['--n-overlay-panel-bg', '--n-drawer-width-md', '--n-z-modal', '--n-elevation-5'],
     classes: ['.n-drawer', '.n-drawer--left', '.n-drawer--top', '.n-drawer--bottom', '.n-drawer--full'],
     dos: ['Use drawers for secondary inspection, multi-field filters, or navigation without losing page context.'],
-    donts: ['Avoid using wide drawers for simple yes/no confirmations—use NConfirmDialog or NConfirmPopup.'],
+    donts: ['Do not leave a drawer without a header unless it has an ariaLabel.', 'Avoid using wide drawers for simple yes/no confirmations—use NConfirmDialog or NConfirmPopup.'],
     a11yUseCases: ['Trap focus while modal drawer is open', 'Close with Escape and restore focus cleanly'],
     keyboard: [
       { key: 'Tab / Shift+Tab', action: 'Cycles focus within the open drawer surface.' },
       { key: 'Escape', action: 'Closes the drawer and emits hide / completes afterClosed().' },
     ],
-    ariaNotes: 'Built on provideNeuralOverlay() with Angular CDK focus trapping and SSR-safe portal mounting.',
+    ariaNotes: 'The focus goes to the first control, or to the drawer when it only has text, and returns to the trigger. Built on provideNeuralOverlay() with Angular CDK focus trapping and SSR-safe portal mounting.',
   },
   {
     slug: 'bottom-sheet',
@@ -759,7 +806,7 @@ ref.afterClosed().subscribe((choice) => { /* strongly typed result */ });`,
         { prop: 'open(component, config)', type: 'NDynamicDialogRef<TResult>', defaultVal: '—', description: 'Mounts a standalone Angular component or TemplateRef into CDK Overlay.' },
         { prop: 'N_DYNAMIC_DIALOG_DATA', type: 'InjectionToken<TData>', defaultVal: '—', description: 'Injected inside the dynamic component to read typed config.data.' },
         { prop: 'NDynamicDialogRef', type: 'Class<TResult>', defaultVal: '—', description: 'Provides close(result?) and single-emit afterClosed() Observable.' },
-        { prop: 'config', type: 'NDynamicDialogConfig<TData>', defaultVal: '{}', description: 'Supports header, description, size, position, modal, maximizable, closable.' },
+        { prop: 'config', type: 'NDynamicDialogConfig<TData>', defaultVal: '{}', description: 'Supports header, ariaLabel, description, size, position, modal, maximizable, closable.' },
       ],
     },
     tokens: ['--n-dialog-width-md', '--n-overlay-panel-bg', '--n-overlay-panel-border', '--n-overlay-backdrop-bg'],
@@ -793,7 +840,7 @@ ref.afterClosed().subscribe((choice) => { /* strongly typed result */ });`,
     usageCode: `import { NPopoverComponent, NButton } from '@neuralangular/angular-ui';
 
 <n-button (click)="op.toggle($event)">Inspect Edge Node</n-button>
-<n-popover #op position="bottom" [showCloseIcon]="true">
+<n-popover #op ariaLabel="Edge node" position="bottom" [showCloseIcon]="true">
   <p>Streaming SSR · SWR 300s · Strict CSP Nonce</p>
 </n-popover>`,
     tokens: ['--n-popover-bg', '--n-overlay-panel-border', '--n-overlay-panel-shadow', '--n-text-1'],
@@ -802,9 +849,11 @@ ref.afterClosed().subscribe((choice) => { /* strongly typed result */ });`,
     donts: ['Use Tooltip instead for short non-interactive text hints.'],
     a11yUseCases: ['Render with role="dialog" and close cleanly on Escape or outside click', 'Keep trigger focus predictable when dismissing'],
     keyboard: [
-      { key: 'Escape', action: 'Closes the open popover immediately.' },
+      { key: 'Enter / Space', action: 'Opens a click popover and moves the focus inside.' },
+      { key: 'Tab', action: 'Focus on the trigger also opens a popover with nPopoverTrigger="hover" or "focus".' },
+      { key: 'Escape', action: 'Closes the open popover and returns the focus to the trigger.' },
     ],
-    ariaNotes: 'Guarded by isPlatformBrowser() so server-side renders produce zero DOM side effects.',
+    ariaNotes: 'The trigger gets aria-haspopup and aria-expanded. Name an <n-popover> with ariaLabel. A hover popover stays open while the pointer is over it.',
   },
   {
     slug: 'tooltip',
@@ -820,6 +869,7 @@ ref.afterClosed().subscribe((choice) => { /* strongly typed result */ });`,
       { label: 'Preview Open', id: 'overlay-tooltip--preview-open' },
       { label: '4 Directions', id: 'overlay-tooltip--positions' },
       { label: 'Focus Trigger', id: 'overlay-tooltip--focus-event' },
+      { label: 'Long & Changing Text', id: 'overlay-tooltip--long-and-changing-text' },
     ],
     sourceDir: 'packages/ui/src/tooltip',
     usageCode: `import { NTooltipDirective, NButton } from '@neuralangular/angular-ui';
@@ -840,7 +890,7 @@ ref.afterClosed().subscribe((choice) => { /* strongly typed result */ });`,
       { key: 'Tab', action: 'Reveals tooltip on focus when nTooltipEvent is "both" or "focus".' },
       { key: 'Escape', action: 'Dismisses the visible tooltip without moving focus.' },
     ],
-    ariaNotes: 'Attaches role="tooltip" in Angular CDK Overlay only in the browser, keeping SSR HTML deterministic.',
+    ariaNotes: 'Attaches role="tooltip" in Angular CDK Overlay only in the browser, keeping SSR HTML deterministic. The tooltip stays open while the pointer is over it (WCAG 1.4.13).',
   },
   {
     slug: 'message',
@@ -1157,15 +1207,15 @@ toast.error('Rate limit exceeded on /api/chat.', {
       },
     ],
     tokens: ['--n-surface-1', '--n-border-subtle', '--n-radius-lg', '--n-text-1', '--n-text-2'],
-    classes: ['.n-accordion', '.n-accordion-tab', '.n-accordion-tab--selected'],
+    classes: ['.n-accordion', '.n-accordion-tab', '.n-accordion-tab--active'],
     dos: ['Use Accordions to progressively disclose dense documentation, FAQs, or inspector groups.'],
-    donts: ['Avoid nesting accordions inside other accordions—use NTree or NPanel instead.'],
+    donts: ['Avoid more than two levels of accordions. Use NTree for deep hierarchies.'],
     a11yUseCases: ['Expand and collapse sections using Enter or Space', 'Communicate expanded state clearly with aria-expanded'],
     keyboard: [
       { key: 'Tab', action: 'Moves focus between accordion tab headers.' },
       { key: 'Enter / Space', action: 'Toggles the focused section open or closed.' },
     ],
-    ariaNotes: 'Renders deterministic SSR markup with pure component state and accessible button triggers.',
+    ariaNotes: 'Each header is a button with aria-expanded and aria-controls. Closed content cannot receive focus.',
   },
   {
     slug: 'card',
@@ -1197,7 +1247,7 @@ toast.error('Rate limit exceeded on /api/chat.', {
     tokens: ['--n-surface-1', '--n-surface-2', '--n-border-1', '--n-gradient-border', '--n-radius-lg'],
     classes: ['.n-card', '.n-card--interactive', '.n-card__header', '.n-card__content', '.n-card__footer'],
     dos: ['Group related metadata, status, and actions into one scannable card surface.'],
-    donts: ['Do not nest multiple clickable controls inside an interactive link card.'],
+    donts: ['interactive only adds the hover effect. Put a link or a button inside the card so it works with the keyboard.'],
     a11yUseCases: ['Preserve logical heading order inside NCardTitle', 'Maintain contrast across dark and light surfaces'],
     keyboard: [
       { key: 'Tab', action: 'Traverses interactive buttons or links within card actions.' },
@@ -1248,7 +1298,7 @@ toast.error('Rate limit exceeded on /api/chat.', {
     keyboard: [
       { key: 'None', action: 'Purely presentational/structural separator; skipped during keyboard tabbing.' },
     ],
-    ariaNotes: '100% SSR-safe pure CSS component with role="separator" and dynamic aria-orientation.',
+    ariaNotes: 'The line is a separator with its orientation. Screen readers also read its text.',
   },
   {
     slug: 'fieldset',
@@ -1295,7 +1345,7 @@ toast.error('Rate limit exceeded on /api/chat.', {
       { key: 'Tab', action: 'Focuses the legend toggle button when [toggleable]="true".' },
       { key: 'Enter / Space', action: 'Smoothly collapses or expands the fieldset body.' },
     ],
-    ariaNotes: 'Uses pure CSS grid-template-rows animation that collapses cleanly under prefers-reduced-motion: reduce.',
+    ariaNotes: 'A native fieldset, so screen readers say its legend with each field. The toggle reports its state with aria-expanded.',
   },
   {
     slug: 'panel',
@@ -1344,7 +1394,7 @@ toast.error('Rate limit exceeded on /api/chat.', {
       { key: 'Tab', action: 'Moves focus across [nPanelIcons] controls and the collapse button.' },
       { key: 'Enter / Space', action: 'Toggles collapsed state when the collapse button has focus.' },
     ],
-    ariaNotes: 'Zero browser globals; smooth GPU-friendly grid-row collapse with automatic reduced-motion fallback.',
+    ariaNotes: 'The title is a heading. Set headingLevel to fit the outline of the page. The collapse button takes its name from the title.',
   },
   {
     slug: 'scroll-area',
@@ -1388,10 +1438,10 @@ toast.error('Rate limit exceeded on /api/chat.', {
     donts: ['Avoid nesting multiple vertical scroll areas inside one another to prevent scroll trapping.'],
     a11yUseCases: ['Focus the scroll container via Tab (tabindex="0") and scroll using Arrow / PageUp / PageDown keys'],
     keyboard: [
-      { key: 'Tab', action: 'Focuses the scrollable region with a visible focus ring.' },
+      { key: 'Tab', action: 'Focuses the region when its content does not fit.' },
       { key: 'Arrow keys / PageUp / PageDown', action: 'Scrolls content smoothly along enabled axes.' },
     ],
-    ariaNotes: '100% CSS-driven with zero ResizeObserver or DOM measurement hacks, making it completely deterministic under SSR.',
+    ariaNotes: 'The area is a tab stop only when its content does not fit. ariaLabel says what it holds.',
   },
   {
     slug: 'splitter',
@@ -1443,7 +1493,7 @@ toast.error('Rate limit exceeded on /api/chat.', {
       { key: 'ArrowUp / ArrowDown', action: 'Adjusts vertical split percentage by step (5%).' },
       { key: 'Home / End', action: 'Snaps split directly to minSize or maxSize.' },
     ],
-    ariaNotes: 'Uses Pointer Capture directly on the gutter handle with zero global document listeners (0 SSR audit warnings). Also complements NSplitView.',
+    ariaNotes: 'The divider is a separator with its orientation and value. Set ariaLabel to say what it resizes.',
   },
   {
     slug: 'stepper',
@@ -1499,19 +1549,20 @@ toast.error('Rate limit exceeded on /api/chat.', {
     liveStories: [
       { label: 'Line Variant', id: 'panel-tabs--basic' },
       { label: 'Pill Variant', id: 'panel-tabs--pill-variant' },
+      { label: 'Panels inside', id: 'panel-tabs--panels-inside' },
     ],
     sourceDir: 'packages/ui/src/tabs',
     usageCode: `import { NTabs, NTabItem, NTabPanel } from '@neuralangular/angular-ui';
 
-<n-tabs [value]="tab()" (valueChange)="tab.set($event)" variant="line">
+<n-tabs value="overview" ariaLabel="Project">
   <n-tab-item value="overview" label="Overview" icon="info" />
   <n-tab-item value="routes" label="Routes" icon="link" badge="14" />
   <n-tab-item value="security" label="Security" icon="shield" />
-</n-tabs>
 
-<n-tab-panel value="overview" [activeValue]="tab()">Overview content…</n-tab-panel>
-<n-tab-panel value="routes" [activeValue]="tab()">Routes content…</n-tab-panel>
-<n-tab-panel value="security" [activeValue]="tab()">Security content…</n-tab-panel>`,
+  <n-tab-panel value="overview">Overview content…</n-tab-panel>
+  <n-tab-panel value="routes">Routes content…</n-tab-panel>
+  <n-tab-panel value="security">Security content…</n-tab-panel>
+</n-tabs>`,
     examples: [
       {
         id: 'tabs-pill-cva',
@@ -1531,10 +1582,12 @@ toast.error('Rate limit exceeded on /api/chat.', {
     donts: ['Do not use tabs for sequential multi-step wizards—use NStepper instead.'],
     a11yUseCases: ['Expose role="tablist", role="tab", aria-selected, and role="tabpanel"', 'Preserve high-contrast focus-visible rings on every tab button'],
     keyboard: [
-      { key: 'Tab', action: 'Moves focus between enabled tab items.' },
+      { key: 'Tab', action: 'Goes to the active tab, and then to its content.' },
+      { key: 'ArrowLeft / ArrowRight', action: 'Moves to the previous or next tab and selects it.' },
+      { key: 'Home / End', action: 'Selects the first or last tab.' },
       { key: 'Enter / Space', action: 'Activates the focused tab and reveals its NTabPanel.' },
     ],
-    ariaNotes: 'Implements ControlValueAccessor with automatic touched tracking on focusout and smooth n-fade-in panel transitions.',
+    ariaNotes: 'The active tab is the only tab stop. Panels inside n-tabs are linked to their tab. Set ariaLabel to name the group.',
   },
   {
     slug: 'toolbar',
@@ -1549,6 +1602,7 @@ toast.error('Rate limit exceeded on /api/chat.', {
     liveStories: [
       { label: 'Start / Center / End', id: 'panel-toolbar--basic' },
       { label: 'Compact Density', id: 'panel-toolbar--compact' },
+      { label: 'Sticky', id: 'panel-toolbar--sticky' },
     ],
     sourceDir: 'packages/ui/src/toolbar',
     usageCode: `import { NToolbar, NButton, NBadge, NIcon } from '@neuralangular/angular-ui';
@@ -1573,7 +1627,7 @@ toast.error('Rate limit exceeded on /api/chat.', {
     keyboard: [
       { key: 'Tab', action: 'Moves cleanly across projected buttons and controls from start to end.' },
     ],
-    ariaNotes: '100% SSR-safe layout primitive using native <header role="toolbar"> and responsive CSS Grid.',
+    ariaNotes: 'The bar has role="toolbar". Set ariaLabel when the page has more than one. Each control is a tab stop.',
   },
   {
     slug: 'breadcrumb',
@@ -1595,7 +1649,7 @@ toast.error('Rate limit exceeded on /api/chat.', {
     usageCode: `import { NBreadcrumb, type NBreadcrumbItem } from '@neuralangular/angular-ui';
 
 items: NBreadcrumbItem[] = [
-  { icon: 'home', url: '/' },
+  { icon: 'home', ariaLabel: 'Home', url: '/' },
   { label: 'Projects', url: '/projects' },
   { label: 'Edge Deployment' },
 ];
@@ -1645,7 +1699,7 @@ items: NBreadcrumbItem[] = [
       { key: 'Enter', action: 'Executes the highlighted command item.' },
       { key: 'Escape', action: 'Emits close / clears focus.' },
     ],
-    ariaNotes: 'The search field is a combobox that announces the active option.',
+    ariaNotes: 'The search field is a combobox that announces the active option and says when nothing matches. The pointer and the arrow keys share one highlight.',
   },
   {
     slug: 'context-menu',
@@ -1673,10 +1727,12 @@ items: NBreadcrumbItem[] = [
     donts: ['Never hide the only way to reach a critical action inside a right-click menu; provide a visible button too.'],
     a11yUseCases: ['Render with role="menu" and role="menuitem" plus aria-haspopup/aria-expanded on submenus', 'Dismiss cleanly with Escape or clicking outside'],
     keyboard: [
-      { key: 'Escape', action: 'Closes the open context menu immediately with animated exit.' },
-      { key: 'Tab / Enter', action: 'Focuses and executes items inside the menu.' },
+      { key: 'ArrowDown / ArrowUp', action: 'Moves through the entries.' },
+      { key: 'ArrowRight / ArrowLeft', action: 'Opens and closes a submenu.' },
+      { key: 'Enter / Space', action: 'Runs the focused entry or opens its submenu.' },
+      { key: 'Escape', action: 'Closes the submenu, and then the menu.' },
     ],
-    ariaNotes: 'Uses Angular CDK FlexibleConnectedPositionStrategy({ x, y }) guarded by isPlatformBrowser() for full SSR safety.',
+    ariaNotes: 'The menu and its submenus stay on the screen. The active entry has aria-current. Safe with SSR.',
   },
   {
     slug: 'dock',
@@ -1691,6 +1747,7 @@ items: NBreadcrumbItem[] = [
     liveHeight: 280,
     liveStories: [
       { label: 'Bottom Dock', id: 'menu-dock--basic' },
+      { label: 'Left Dock', id: 'menu-dock--left' },
     ],
     sourceDir: 'packages/ui/src/dock',
     usageCode: `import { NDock, type NDockItem } from '@neuralangular/angular-ui';
@@ -1708,7 +1765,8 @@ items: NDockItem[] = [
     donts: ['Avoid placing 15+ icons in one dock—group secondary tools inside a submenu or command menu.'],
     a11yUseCases: ['Supply descriptive aria-label on every icon-only dock launcher', 'Disable magnification transforms automatically under prefers-reduced-motion: reduce'],
     keyboard: [
-      { key: 'Tab', action: 'Moves focus across dock items and reveals each item tooltip.' },
+      { key: 'Tab', action: 'Moves focus into the dock and out of it.' },
+      { key: 'Arrow keys / Home / End', action: 'Move across the items and show the name of each one.' },
       { key: 'Enter / Space', action: 'Launches the focused dock item.' },
     ],
     ariaNotes: 'Pure CSS spring magnification with zero browser globals; 100% SSR-safe.',
@@ -1741,6 +1799,7 @@ items: NDockItem[] = [
     donts: ['Use NMenubar instead for simple single-column dropdowns.'],
     a11yUseCases: ['Expose role="menubar", aria-haspopup="menu", and aria-expanded on root triggers', 'Close active mega panel cleanly via Escape'],
     keyboard: [
+      { key: 'ArrowLeft / ArrowRight', action: 'Moves across the categories. An open panel follows the focus.' },
       { key: 'Enter / Space', action: 'Opens or toggles the focused root category panel.' },
       { key: 'Escape', action: 'Closes the open mega dropdown panel.' },
     ],
@@ -1776,10 +1835,11 @@ items: NDockItem[] = [
     donts: ['Use NTieredMenu when you need multi-level nested flyout submenus.'],
     a11yUseCases: ['Render semantic role="menu", role="group", role="separator", and role="menuitem"', 'Dismiss popup mode cleanly via Escape or outside click'],
     keyboard: [
-      { key: 'Tab / Enter', action: 'Navigates and activates menu items.' },
+      { key: 'ArrowDown / ArrowUp / Home / End', action: 'Moves through the items. A letter jumps to the next item that starts with it.' },
+      { key: 'Enter / Space', action: 'Activates the focused item.' },
       { key: 'Escape', action: 'Closes popup menu with animated exit.' },
     ],
-    ariaNotes: 'Shares the unified NMenuItem interface across NMenu, NContextMenu, NMenubar, and NTieredMenu.',
+    ariaNotes: 'The button that opens the popup gets aria-haspopup and aria-expanded. The active item has aria-current. All the menus share NMenuItem.',
   },
   {
     slug: 'menubar',
@@ -1808,6 +1868,7 @@ items: NDockItem[] = [
     donts: ['Use NSidebar instead when an application has deep multi-section navigation hierarchies.'],
     a11yUseCases: ['Expose role="menubar", role="menu", and aria-expanded on dropdown triggers', 'Close open dropdowns via Escape'],
     keyboard: [
+      { key: 'ArrowLeft / ArrowRight', action: 'Moves across the bar. An open dropdown follows the focus.' },
       { key: 'Enter / Space', action: 'Toggles the focused top-level dropdown or activates a direct link.' },
       { key: 'Escape', action: 'Closes any open dropdown menu.' },
     ],
@@ -1826,13 +1887,14 @@ items: NDockItem[] = [
     liveHeight: 240,
     liveStories: [
       { label: 'Back and Actions', id: 'menu-app-bar--basic' },
+      { label: 'Subtitle', id: 'menu-app-bar--subtitle' },
       { label: 'Centered Title', id: 'menu-app-bar--centered' },
       { label: 'Sticky', id: 'menu-app-bar--sticky' },
     ],
     sourceDir: 'packages/ui/src/app-bar',
     usageCode: `import { NAppBar, NButton, NIcon } from '@neuralangular/angular-ui';
 
-<n-app-bar title="Deployments" showBack (back)="goBack()">
+<n-app-bar title="Deployments" subtitle="3 running" showBack (back)="goBack()">
   <div nAppBarEnd>
     <n-button variant="ghost" iconOnly ariaLabel="Search">
       <n-icon name="search" />
@@ -1840,7 +1902,7 @@ items: NDockItem[] = [
   </div>
 </n-app-bar>`,
     tokens: ['--n-app-bar-height', '--n-safe-top', '--n-surface-1', '--n-border-1'],
-    classes: ['.n-app-bar', '.n-app-bar--bordered', '.n-app-bar__title', '.n-app-bar__back'],
+    classes: ['.n-app-bar', '.n-app-bar--bordered', '.n-app-bar__title', '.n-app-bar__subtitle', '.n-app-bar__back'],
     dos: ['Keep one or two actions in the bar and move the rest to a menu or a bottom sheet.'],
     donts: ['Do not use it for desktop action rows. Use NToolbar, which can wrap.'],
     a11yUseCases: ['Expose the screen title as a heading', 'Give the back button an accessible name'],
@@ -1862,6 +1924,7 @@ items: NDockItem[] = [
     liveHeight: 360,
     liveStories: [
       { label: 'Buttons and Badge', id: 'menu-bottom-nav--basic' },
+      { label: 'Badges', id: 'menu-bottom-nav--badges' },
       { label: 'Links', id: 'menu-bottom-nav--links' },
     ],
     sourceDir: 'packages/ui/src/bottom-nav',
@@ -1869,7 +1932,7 @@ items: NDockItem[] = [
 
 <n-bottom-nav>
   <n-bottom-nav-item icon="home" label="Home" [active]="true" />
-  <n-bottom-nav-item icon="message-square" label="Chat" [badge]="3" />
+  <n-bottom-nav-item icon="message-square" label="Chat" [badge]="3" badgeLabel="3 unread messages" />
   <n-bottom-nav-item icon="user" label="Profile" />
 </n-bottom-nav>`,
     tokens: ['--n-bottom-nav-height', '--n-safe-bottom', '--n-color-primary-bright', '--n-surface-1'],
@@ -1881,7 +1944,7 @@ items: NDockItem[] = [
       { key: 'Tab', action: 'Moves through the items.' },
       { key: 'Enter', action: 'Opens the focused item.' },
     ],
-    ariaNotes: 'Each item is a link with href, or a button without it.',
+    ariaNotes: 'Each item is a link with href, or a button without it. badgeLabel says what the number or the dot means.',
   },
   {
     slug: 'sidebar',
@@ -1895,6 +1958,7 @@ items: NDockItem[] = [
     liveHeight: 400,
     liveStories: [
       { label: 'App Shell Sidebar', id: 'menu-sidebar--basic' },
+      { label: 'Collapsed', id: 'menu-sidebar--collapsed' },
     ],
     sourceDir: 'packages/ui/src/sidebar',
     usageCode: `import { NSidebar, NSidebarSection, NSidebarItem } from '@neuralangular/angular-ui';
@@ -1915,7 +1979,7 @@ items: NDockItem[] = [
       { key: 'Tab', action: 'Traverses sidebar links and buttons sequentially.' },
       { key: 'Enter', action: 'Navigates to or activates the focused sidebar item.' },
     ],
-    ariaNotes: '100% SSR-safe layout landmark with responsive stacking below 860px.',
+    ariaNotes: 'In the collapsed rail the labels become tooltips, and screen readers still read them. Below 860px the sidebar takes the whole row.',
   },
   {
     slug: 'tiered-menu',
@@ -1947,6 +2011,7 @@ items: NDockItem[] = [
     donts: ['Avoid nesting deeper than 3 levels to keep pointer hover ergonomics comfortable.'],
     a11yUseCases: ['Expose aria-haspopup="menu" and aria-expanded on every parent node', 'Dismiss popup mode cleanly with Escape or outside click'],
     keyboard: [
+      { key: 'ArrowRight / ArrowLeft', action: 'Opens and closes a submenu.' },
       { key: 'Enter / Space', action: 'Opens nested flyout submenus or executes leaf commands.' },
       { key: 'Escape', action: 'Closes the popup tiered menu.' },
     ],
@@ -2230,6 +2295,7 @@ items: NDockItem[] = [
       { label: 'Sizes & Variants', id: 'components-avatar--sizes-and-variants' },
       { label: 'With Status', id: 'components-avatar--with-status' },
       { label: 'Stacked Group', id: 'components-avatar--stacked-group' },
+      { label: 'Group With Limit', id: 'components-avatar--group-with-limit' },
     ],
     sourceDir: 'packages/ui/src/avatar',
     usageCode: `import { NAvatar, NAvatarGroup } from '@neuralangular/angular-ui';
@@ -2247,7 +2313,7 @@ items: NDockItem[] = [
     donts: ['Avoid cramming more than 2–3 characters into initials.'],
     a11yUseCases: ['Render descriptive alt text for portraits and aria-label for initials-only avatars'],
     keyboard: [{ key: '—', action: 'Decorative or identity display element unless wrapped in a button.' }],
-    ariaNotes: 'Gracefully falls back to initials or icon on image load error without breaking layout.',
+    ariaNotes: 'The accessible name includes the status. When the image cannot load, the initials appear.',
   },
   {
     slug: 'badge',
@@ -2263,6 +2329,7 @@ items: NDockItem[] = [
       { label: 'Variants', id: 'components-badge--variants' },
       { label: 'With Dot', id: 'components-badge--with-dot' },
       { label: 'Notification Badges', id: 'components-badge--notification-badges' },
+      { label: 'Limited Count', id: 'components-badge--limited-count' },
     ],
     sourceDir: 'packages/ui/src/badge',
     usageCode: `import { NBadge } from '@neuralangular/angular-ui';
@@ -2276,7 +2343,7 @@ items: NDockItem[] = [
     donts: ['Never rely on color alone without clear status text.'],
     a11yUseCases: ['Ensure sufficient text contrast on tinted semantic surfaces'],
     keyboard: [{ key: '—', action: 'Non-interactive status indicator.' }],
-    ariaNotes: 'Renders inline semantic text readable directly by screen readers.',
+    ariaNotes: 'Screen readers read the text. For nBadge, nBadgeLabel says what the number or the dot means.',
   },
   {
     slug: 'bind',
@@ -2284,30 +2351,34 @@ items: NDockItem[] = [
     symbol: 'NBindDirective',
     selector: '[nBind]',
     category: 'Misc',
-    summary: 'Dynamic attribute, class, inline style, and DOM event binder directive powered by Angular Renderer2.',
+    summary: 'Adds attributes, classes, styles, and event listeners from one object, and takes them back when the object changes.',
     heroTone: 'cyan',
     badge: 'New',
     storybookPath: sb('/docs/misc-bind--docs'),
     liveHeight: 300,
-    liveStories: [{ label: 'Dynamic Binding', id: 'misc-bind--basic' }],
+    liveStories: [
+      { label: 'Dynamic Binding', id: 'misc-bind--basic' },
+      { label: 'Event Listeners', id: 'misc-bind--listeners' },
+    ],
     sourceDir: 'packages/ui/src/bind',
     usageCode: `import { NBindDirective, type NBindValue } from '@neuralangular/angular-ui';
 
 readonly attrs: NBindValue = {
-  attrs: { 'data-region': 'eu-west-1', 'aria-live': 'polite' },
-  class: ['n-surface-card', 'n-hover-lift'],
-  style: { borderColor: 'var(--n-color-primary-bright)' },
-  on: { click: () => this.inspect() },
+  'data-region': 'eu-west-1',
+  'aria-busy': false,
+  class: ['card', { 'n-hover-lift': true }],
+  style: { borderColor: 'var(--n-color-primary-bright)', '--card-gap': '12px' },
+  onClick: () => this.inspect(),
 };
 
 <div [nBind]="attrs">Bound host element</div>`,
     tokens: ['--n-border-2', '--n-surface-1'],
     classes: ['(dynamic user-supplied classes)'],
     dos: ['Use when forwarding dynamic pass-through attributes, telemetry data-* flags, or headless hook bindings onto host elements.'],
-    donts: ['Prefer standard Angular template bindings for static single-property bindings.'],
-    a11yUseCases: ['Cleanly removes stale ARIA attributes and unregisters event listeners when inputs update or destroy'],
-    keyboard: [{ key: '—', action: 'Supports any keyboard event via the `on` listener map.' }],
-    ariaNotes: 'Uses Angular Renderer2 so attributes, classes, and styles serialize cleanly during SSR.',
+    donts: ['Do not use it for one fixed attribute. An Angular binding is shorter.', 'Do not pass an object that a user or a server can write freely.'],
+    a11yUseCases: ['Write ARIA states as "true" or "false", and remove them when the object no longer has them'],
+    keyboard: [{ key: '—', action: 'Listens to keyboard events with keys such as onKeydown.' }],
+    ariaNotes: 'Text cannot run code: inline handlers, srcdoc, and javascript: URLs are ignored.',
   },
   {
     slug: 'block-ui',
@@ -2335,7 +2406,7 @@ readonly attrs: NBindValue = {
     donts: ['Avoid full-screen blocking for background refreshes that do not prevent navigation.'],
     a11yUseCases: ['Apply aria-busy="true" and native inert on blocked content so focus cannot enter disabled fields'],
     keyboard: [{ key: 'Tab', action: 'Skips all controls inside blocked content via the HTML inert attribute.' }],
-    ariaNotes: 'Exposes role="status" and aria-live="polite" on the blocking mask for screen-reader feedback.',
+    ariaNotes: 'The mask is a status region that says the label, or “Loading”. When the block ends, focus returns to the control that had it.',
   },
   {
     slug: 'chip',
@@ -2362,8 +2433,8 @@ readonly attrs: NBindValue = {
     dos: ['Use chips for scannable facet filters and active query tokens.'],
     donts: ['Avoid replacing primary submit buttons with chips.'],
     a11yUseCases: ['Toggle selected state via keyboard', 'Remove tags with an explicitly labeled dismiss control'],
-    keyboard: [{ key: 'Enter / Space', action: 'Toggles filter selection or activates remove control.' }],
-    ariaNotes: 'Exposes aria-pressed on toggleable filter chips.',
+    keyboard: [{ key: 'Enter / Space', action: 'Toggles filter selection or activates remove control.' }, { key: 'Delete / Backspace', action: 'Removes a removable filter chip.' }],
+    ariaNotes: 'Filter chips are buttons with aria-pressed. Each remove button is named after its chip.',
   },
   {
     slug: 'class-names',
@@ -2393,7 +2464,7 @@ readonly attrs: NBindValue = {
     classes: ['.n-hover-lift', '.n-anim-pulse-subtle', '(any custom utility class)'],
     dos: ['Use when combining static classes, conditional object maps, and consumer-provided class arrays cleanly in one binding.'],
     donts: ['Avoid mutating the same class object in place—pass a fresh expression or signal value so change detection diffs cleanly.'],
-    a11yUseCases: ['Diffs only managed classes without clobbering host accessibility or component-owned classes'],
+    a11yUseCases: ['Keep the classes that the template already has, also when a condition turns the same class off'],
     keyboard: [{ key: '—', action: 'Pure styling utility directive.' }],
     ariaNotes: 'Fully SSR-safe via Angular Renderer2 class diffing.',
   },
@@ -2452,7 +2523,90 @@ readonly attrs: NBindValue = {
       { key: 'Tab', action: 'Wraps focus from the last focusable child back to the first.' },
       { key: 'Shift + Tab', action: 'Wraps focus from the first focusable child back to the last.' },
     ],
-    ariaNotes: 'Browser-guarded keydown listener; safe to render during SSR with zero hydration drift.',
+    ariaNotes: 'When the trap turns off, focus returns to the control that had it. Set nFocusTrapRestore to false to avoid it.',
+  },
+  {
+    slug: 'icon',
+    name: 'Icon',
+    symbol: 'NIcon',
+    selector: 'n-icon',
+    category: 'Misc',
+    summary: 'SSR-safe SVG icon primitive powered by @lucide/angular with 74 curated icons, tokenized sizes (xs–xl), strokeWidth, spin animation, and custom SVG registration.',
+    heroTone: 'blue',
+    badge: 'New',
+    storybookPath: sb('/docs/components-icon--docs'),
+    liveHeight: 320,
+    liveStories: [
+      { label: 'Basic', id: 'components-icon--basic' },
+      { label: 'Size Scale', id: 'components-icon--size-scale' },
+      { label: 'Stroke Weights', id: 'components-icon--stroke-weights' },
+      { label: 'Semantic Colors', id: 'components-icon--semantic-colors' },
+      { label: 'Registry Gallery', id: 'components-icon--registry-gallery' },
+      { label: 'Playground', id: 'components-icon--playground' },
+    ],
+    sourceDir: 'packages/ui/src/icon',
+    usageCode: `import { NIcon } from '@neuralangular/angular-ui';
+
+<n-icon name="sparkles" size="md" />
+<n-icon name="loader-circle" size="sm" [spin]="true" />
+<n-icon name="shield" size="lg" [strokeWidth]="1.75" [decorative]="false" label="Verified" />`,
+    examples: [
+      {
+        id: 'provider-extra',
+        title: 'Extend with extra Lucide or custom SVG icons',
+        description: 'Register additional @lucide/angular glyphs or SSR-safe custom SVG definitions via defineNeuralIcon() at app startup. Browse all 74 built-in glyphs in Foundations → Icons (/foundations/icons).',
+        lang: 'typescript',
+        code: `import { LucideRocket } from '@lucide/angular';
+import { defineNeuralIcon, provideNeuralIcons } from '@neuralangular/angular-ui';
+
+const neuralHex = defineNeuralIcon('neural-hex', [
+  ['polygon', { points: '12 2 21 7 21 17 12 22 3 17 3 7 12 2' }],
+]);
+
+export const appConfig = {
+  providers: [
+    provideNeuralIcons({ extra: [LucideRocket, neuralHex] }),
+  ],
+};`,
+      },
+      {
+        id: 'inline-svg',
+        title: 'Project a one-off inline SVG',
+        description: 'Omit the [name] input to project any custom SVG inside <n-icon> while keeping tokenized sizing, currentColor, spin, and accessibility attributes.',
+        lang: 'html',
+        code: `<n-icon size="lg" [decorative]="false" label="Custom emblem">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <circle cx="12" cy="12" r="9" />
+  </svg>
+</n-icon>`,
+      },
+    ],
+    tokens: [
+      '--n-icon-size-xs',
+      '--n-icon-size-sm',
+      '--n-icon-size-md',
+      '--n-icon-size-lg',
+      '--n-icon-size-xl',
+      '--n-transition-fast',
+    ],
+    classes: ['.n-icon', '.n-icon--custom'],
+    dos: [
+      'Register provideNeuralIcons() once in app.config.ts and use the Foundations Icons explorer (/foundations/icons) to copy verified icon names.',
+      'Set [decorative]="false" and a clear label whenever an icon conveys meaning without visible adjacent text.',
+    ],
+    donts: [
+      'Do not import entire icon-font CSS bundles when inline SVG glyphs via <n-icon> avoid FOUT and hydration mismatch.',
+      'Avoid setting [spin]="true" on non-loading status icons; reserve continuous rotation for active progress indicators.',
+    ],
+    a11yUseCases: [
+      'Decorative icons next to button text automatically emit aria-hidden="true"',
+      'Standalone semantic icons emit role="img" with explicit or derived aria-label',
+      'Spin animation slows automatically under prefers-reduced-motion: reduce',
+    ],
+    keyboard: [
+      { key: 'Non-interactive', action: 'Icons are non-focusable glyphs (focusable="false"); wrap in <n-button> or <button> for interactive triggers.' },
+    ],
+    ariaNotes: 'Defaults to decorative=true (aria-hidden="true"). Setting decorative=false applies role="img" and resolves aria-label from label or a humanized icon name.',
   },
   {
     slug: 'inplace',
@@ -2486,6 +2640,7 @@ readonly attrs: NBindValue = {
     keyboard: [
       { key: 'Enter / Space', action: 'Activates the inline editor from the display trigger.' },
       { key: 'Tab', action: 'Moves between projected editor inputs and the optional close button.' },
+      { key: 'Escape', action: 'Closes the editor when closable is set.' },
     ],
     ariaNotes: 'Uses content projection slots ([nInplaceDisplay] and [nInplaceContent]) and animates cleanly via n-scale-in.',
   },
@@ -2520,7 +2675,7 @@ readonly quota: NMeterItem[] = [
     donts: ['Use NProgress instead when tracking a single linear completion percentage.'],
     a11yUseCases: ['Expose role="meter" with aria-valuemin, aria-valuemax, and computed aria-valuenow plus ordered legend labels'],
     keyboard: [{ key: '—', action: 'Read-only scalar data visualization.' }],
-    ariaNotes: 'Pairs color segments with explicit text labels, icons, and monospace percentages for colorblind accessibility.',
+    ariaNotes: 'The bar is a meter with a text for its value. The legend gives each part as text, so color is never the only clue.',
   },
   {
     slug: 'progress',
@@ -2548,7 +2703,7 @@ readonly quota: NMeterItem[] = [
     donts: ['Avoid spinning indicators for sub-150ms local state changes.'],
     a11yUseCases: ['Communicate current percentage via aria-valuenow, aria-valuemin, and aria-valuemax'],
     keyboard: [{ key: '—', action: 'Read-only status meter.' }],
-    ariaNotes: 'Renders role="progressbar" and respects prefers-reduced-motion.',
+    ariaNotes: 'A progressbar with a name and a value. Segmented bars say their steps. With less motion, moving bars fade instead.',
   },
   {
     slug: 'progress-spinner',
@@ -2584,7 +2739,7 @@ readonly quota: NMeterItem[] = [
     symbol: 'NRippleDirective',
     selector: '[nRipple]',
     category: 'Misc',
-    summary: 'Tactile pointer-origin ink wave directive built with Renderer2 and CSS keyframes for cards, tiles, and custom triggers.',
+    summary: 'Draws a wave where an element is pressed. The buttons of the library already have it.',
     heroTone: 'blue',
     badge: 'New',
     storybookPath: sb('/docs/misc-ripple--docs'),
@@ -2593,11 +2748,11 @@ readonly quota: NMeterItem[] = [
     sourceDir: 'packages/ui/src/ripple',
     usageCode: `import { NRippleDirective } from '@neuralangular/angular-ui';
 
-<button type="button" nRipple nRippleColor="rgba(139, 92, 246, 0.36)">
+<button type="button" nRipple nRippleColor="var(--n-color-primary)">
   Deploy to Edge
 </button>`,
-    tokens: ['--n-ease-decelerate'],
-    classes: ['.n-ripple-host', '.n-ripple-ink'],
+    tokens: ['--n-ripple-opacity', '--n-ease-standard'],
+    classes: ['.n-ripple-host', '.n-ripple-ink', '.n-ripple-ink--out'],
     dos: ['Apply to clickable cards, toolbar tiles, and custom buttons to give crisp tactile confirmation at pointer coordinates.'],
     donts: ['Avoid adding ripple waves to non-interactive containers.'],
     a11yUseCases: ['Automatically suppressed under prefers-reduced-motion: reduce via neural-motion.css'],
@@ -2636,7 +2791,7 @@ readonly quota: NMeterItem[] = [
     donts: ['Avoid placing multiple window-level ScrollTop controls on the same route.'],
     a11yUseCases: ['Render a native <button type="button"> with customizable ariaLabel ("Scroll back to top")'],
     keyboard: [{ key: 'Enter / Space', action: 'Scrolls the target container smoothly back to the top.' }],
-    ariaNotes: 'Attaches passive scroll listeners inside afterNextRender and cleans them up on destroy.',
+    ariaNotes: 'A button with a name. showProgress adds a ring with the part already read. With less motion, the page jumps.',
   },
   {
     slug: 'skeleton',
@@ -2652,6 +2807,7 @@ readonly quota: NMeterItem[] = [
       { label: 'Composite Layout', id: 'components-skeleton--composite-layout' },
       { label: 'Shapes', id: 'components-skeleton--shapes' },
       { label: 'Basic', id: 'components-skeleton--basic' },
+      { label: 'Text Lines', id: 'components-skeleton--text-lines' },
     ],
     sourceDir: 'packages/ui/src/skeleton',
     usageCode: `import { NSkeleton } from '@neuralangular/angular-ui';
@@ -2669,7 +2825,7 @@ readonly quota: NMeterItem[] = [
     donts: ['Avoid showing skeletons for cached or instant local transitions under 150ms.'],
     a11yUseCases: ['Mark decorative skeleton blocks aria-hidden="true" while pairing the container with aria-busy="true"'],
     keyboard: [{ key: '—', action: 'Non-interactive loading placeholder.' }],
-    ariaNotes: 'Disables shimmer movement automatically under prefers-reduced-motion: reduce.',
+    ariaNotes: 'Screen readers skip it. Set aria-busy in the region that loads. The shimmer stops with less motion.',
   },
   {
     slug: 'style-class',
@@ -2697,16 +2853,16 @@ readonly quota: NMeterItem[] = [
 </n-button>
 
 <div id="details-panel">Animated target content</div>`,
-    tokens: ['--n-ease-decelerate', '--n-ease-accelerate'],
+    tokens: ['--n-ease-decelerate', '--n-ease-standard'],
     classes: ['.n-hidden', '.n-anim-scale-in', '.n-anim-scale-out', '.n-hover-lift'],
     dos: ['Use for lightweight disclosure toggles, utility class switches, and micro-interactions without boilerplate signals.'],
     donts: ['Use NDialogComponent, NDrawerComponent, or NPopoverComponent when focus trapping, backdrop dismissal, or overlay positioning is needed.'],
     a11yUseCases: ['Supports Escape dismissal via [hideOnEscape]="true" and clean DOM hiding via .n-hidden'],
     keyboard: [
       { key: 'Enter / Space', action: 'Triggers click toggling when attached to a native button.' },
-      { key: 'Escape', action: 'Hides the target with leaveActiveClass when hideOnEscape is enabled.' },
+      { key: 'Escape', action: 'With hideOnEscape, hides the element from the host or from inside it, and returns focus to the host.' },
     ],
-    ariaNotes: 'Uses Angular DOCUMENT DI and Renderer2 with RxJS timers—zero raw browser globals.',
+    ariaNotes: 'The host has aria-expanded when it shows and hides an element. hideOnOutsideClick also hides it with a press anywhere else.',
   },
   {
     slug: 'tag',
@@ -2735,7 +2891,7 @@ readonly quota: NMeterItem[] = [
     donts: ['Use NChip when users need to select, toggle, or remove tags interactively.'],
     a11yUseCases: ['Maintains high-contrast text on translucent semantic fills across dark and light modes'],
     keyboard: [{ key: '—', action: 'Non-interactive semantic label.' }],
-    ariaNotes: 'Renders inline readable text; icons are decorative alongside explicit value copy.',
+    ariaNotes: 'Plain text for screen readers; the icon is decorative. A text that does not fit ends with an ellipsis.',
   },
   {
     slug: 'terminal',
@@ -2781,7 +2937,8 @@ this.terminalService.commandHandler.subscribe((cmd) => {
     a11yUseCases: ['Announce new command responses politely via role="log" and aria-live="polite"', 'Navigate previous commands with Up/Down arrows'],
     keyboard: [
       { key: 'Enter', action: 'Submits the current command (built-in "clear" resets the output buffer).' },
-      { key: 'ArrowUp / ArrowDown', action: 'Cycles backward and forward through previous command history.' },
+      { key: 'ArrowUp / ArrowDown', action: 'Moves through the earlier commands, also after clear.' },
+      { key: 'Ctrl + L', action: 'Empties the screen.' },
     ],
     ariaNotes: 'Output log uses role="log" with aria-live="polite", and the text input carries a configurable ariaLabel.',
   },
@@ -2814,7 +2971,7 @@ this.terminalService.commandHandler.subscribe((cmd) => {
     donts: ['Do not stack more than two alerts at the top of a page.'],
     a11yUseCases: ['Announce urgent error alerts via role="alert" without stealing focus'],
     keyboard: [{ key: 'Tab', action: 'Moves focus to optional dismiss or action buttons inside the banner.' }],
-    ariaNotes: 'Uses appropriate ARIA live semantics (status vs alert) based on severity.',
+    ariaNotes: 'info and success are status messages. warning and danger are alerts, which interrupt screen readers.',
   },
   {
     slug: 'ai-pipeline',
@@ -2840,7 +2997,7 @@ this.terminalService.commandHandler.subscribe((cmd) => {
     donts: ['Avoid overloading each step with multi-paragraph logs—link to details instead.'],
     a11yUseCases: ['Read ordered stage status (completed, active, pending) linearly with screen readers'],
     keyboard: [{ key: 'Tab', action: 'Moves across any interactive retry or inspect controls.' }],
-    ariaNotes: 'Renders semantic ordered list structure with text status badges alongside color indicators.',
+    ariaNotes: 'Each step says its status as text. The running step has aria-current="step".',
   },
   {
     slug: 'image-compare',
@@ -2898,6 +3055,7 @@ this.terminalService.commandHandler.subscribe((cmd) => {
       { label: 'Sortable', id: 'components-table--sortable' },
       { label: 'Selectable', id: 'components-table--selectable' },
       { label: 'Paged', id: 'components-table--paged' },
+      { label: 'Loading', id: 'components-table--loading' },
     ],
     sourceDir: 'packages/ui/src/table',
     usageCode: `import { NTable, NTemplate } from '@neuralangular/angular-ui';
@@ -2931,6 +3089,6 @@ this.terminalService.commandHandler.subscribe((cmd) => {
     keyboard: [
       { key: 'Tab', action: 'Moves across sortable headers, selection checkboxes, and row actions.' },
     ],
-    ariaNotes: 'Uses native <table>, <thead>, <th scope="col">, and ControlValueAccessor selection binding.',
+    ariaNotes: 'A native table. Sortable headers report their order, the pages use aria-current, and loading sets aria-busy.',
   },
 ];

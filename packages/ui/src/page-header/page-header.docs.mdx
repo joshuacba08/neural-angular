@@ -80,10 +80,17 @@ Content with the `pageHeaderAction` attribute goes first, followed by the rest.
 
 <Canvas of={PageHeaderStories.WithActions} layout="padded" sourceState="hidden" />
 
+### With a breadcrumb
+
+Content with the `pageHeaderBreadcrumb` attribute goes above the title.
+
+<Canvas of={PageHeaderStories.WithBreadcrumb} layout="centered" sourceState="shown" />
+
 ### Behavior and accessibility
 
 - `title` is the level 1 heading of the page, so use one `n-page-header` per page.
 - The icon is decorative and hidden from screen readers.
+- The actions go below the text on phones.
 
 </section>
 

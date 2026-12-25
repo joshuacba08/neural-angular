@@ -54,6 +54,13 @@ export const Basic: Story = {
   render: () => ({ template: `<n-dock-demo />` }),
 };
 
+export const Left: Story = {
+  render: () => ({
+    props: { items: DOCK_ITEMS },
+    template: `<div style="padding:20px 120px 20px 20px"><n-dock [model]="items" position="left" /></div>`,
+  }),
+};
+
 export const Playground: Story = {
   render: (args) => ({
     props: args,

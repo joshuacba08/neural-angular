@@ -8,6 +8,7 @@ import * as DockStories from './dock.stories';
 **NDock** (`<n-dock>`) renders a frosted-glass application dock with spring magnification across hovered and adjacent icons, floating tooltips, active indicators, and `bottom` / `top` / `left` / `right` orientations.
 
 <Canvas of={DockStories.Basic} layout="centered" sourceState="shown" />
+<Canvas of={DockStories.Left} layout="centered" sourceState="shown" />
 <ArgTypes of={DockStories.Playground} sort="requiredFirst" />
 <Controls of={DockStories.Playground} />
 
@@ -16,3 +17,5 @@ import * as DockStories from './dock.stories';
 - Set `url` to make an item a link, and `target` to choose where it opens. An item with `command` runs your code, and `itemSelect` emits the item in both cases.
 - `icon`, `badge`, `shortcut`, `danger`, `active`, `disabled`, and `separator` work the same in all the menus. `shortcut` only shows the keys: your app has to listen to them.
 - It has no submenus, so it ignores `items`.
+- In a dock at the left or right, the names show beside the icons.
+- `active` also tells screen readers which entry is the current one.

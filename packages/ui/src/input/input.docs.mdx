@@ -35,7 +35,7 @@ import { NInput } from '@neuralangular/angular-ui';
 
 ### Text Inputs
 
-Use `label`, `placeholder`, `hint`, and `error` for the common field states.
+Use `label`, `placeholder`, `hint`, and `error` for the common field states. Set `autocomplete` in fields about the user, so that the browser can fill them.
 
 <Canvas of={InputStories.TextInputs} layout="padded" sourceState="shown" />
 
@@ -53,7 +53,7 @@ Choose `default`, `filled`, or `ghost` depending on the density and surrounding 
 
 ### Search
 
-Native input types stay available for specialized fields like search, email, and URL.
+Native input types stay available for specialized fields like search, email, and URL. A field without a visible `label` needs an `ariaLabel`.
 
 <Canvas of={InputStories.Search} layout="centered" sourceState="hidden" />
 
@@ -94,6 +94,11 @@ Defines the input properties of `NInput`.
       <tr><td><code>value</code></td><td><code>string</code></td><td><code>''</code></td><td>Current input value.</td></tr>
       <tr><td><code>hint</code></td><td><code>string</code></td><td><code>undefined</code></td><td>Helper text below the field.</td></tr>
       <tr><td><code>error</code></td><td><code>string</code></td><td><code>undefined</code></td><td>Error text and invalid visual state.</td></tr>
+      <tr><td><code>ariaLabel</code></td><td><code>string</code></td><td><code>undefined</code></td><td>Accessible name when there is no visible label.</td></tr>
+      <tr><td><code>name</code></td><td><code>string</code></td><td><code>undefined</code></td><td>Native name, used by password managers and autofill.</td></tr>
+      <tr><td><code>autocomplete</code></td><td><code>string</code></td><td><code>undefined</code></td><td>Native autofill hint, such as <code>email</code>.</td></tr>
+      <tr><td><code>inputmode</code></td><td><code>string</code></td><td><code>undefined</code></td><td>On-screen keyboard to show, such as <code>numeric</code>.</td></tr>
+      <tr><td><code>maxlength</code></td><td><code>number</code></td><td><code>undefined</code></td><td>Most characters that the user can type.</td></tr>
       <tr><td><code>valueChange</code></td><td><code>EventEmitter&lt;string&gt;</code></td><td>-</td><td>Emits when the native input changes.</td></tr>
     </tbody>
   </table>

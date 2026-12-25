@@ -28,12 +28,28 @@ readonly methods: readonly NRadioOption<number>[] = [
 
 Use `[formControl]` or `formControlName`. The control receives the selected option's original value, preserving `string`, `number`, or `boolean` types. Use unique values within each group. A reset to `null` clears the selection. With `updateOn: 'blur'`, the change commits when focus leaves the group. Programmatic writes update the selection without emitting `valueChange`.
 
+## Descriptions and direction
+
+Each option accepts a `description`, which screen readers read after the label. `orientation="horizontal"` puts the options side by side.
+
+```html
+<n-radio-group
+  label="Plan"
+  orientation="horizontal"
+  [options]="[
+    { value: 'hobby', label: 'Hobby', description: 'One project' },
+    { value: 'team', label: 'Team', description: 'Up to 10 people' }
+  ]"
+/>
+```
+
 ## API
 
 | Name          | Kind   | Type                         | Description                                                                                  |
 | ------------- | ------ | ---------------------------- | -------------------------------------------------------------------------------------------- |
 | `label`       | Input  | `string`                     | Required visible legend.                                                                     |
-| `options`     | Input  | `readonly NRadioOption<T>[]` | Options with a `value`, a `label`, and optional `disabled`.                                  |
+| `options`     | Input  | `readonly NRadioOption<T>[]` | Options with a `value`, a `label`, and optional `description` and `disabled`.                |
+| `orientation` | Input  | `'vertical' \| 'horizontal'` | Direction of the options. Defaults to `'vertical'`.                                          |
 | `value`       | Input  | `T \| null`                  | Selected value for standalone use. Defaults to `null`.                                       |
 | `disabled`    | Input  | `boolean`                    | Disables every option. Defaults to `false`. A disabled form control also disables the group. |
 | `valueChange` | Output | `T`                          | Emits on a user selection. Supports `[(value)]`.                                             |

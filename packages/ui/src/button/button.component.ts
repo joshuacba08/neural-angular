@@ -1,53 +1,77 @@
-import { booleanAttribute, Component, computed, input } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import {
+  booleanAttribute,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  Renderer2,
+} from '@angular/core';
 
+import { NRippleDirective } from '../ripple/ripple.directive.js';
 import type {
   NButtonSize,
   NButtonType,
   NButtonVariant,
 } from './button.types.js';
 
-/** Button with several levels of emphasis, sizes and a loading state. */
+/** Button, or link with `href`, with levels of emphasis and a loading state. */
 @Component({
   selector: 'n-button',
   standalone: true,
+  imports: [NgTemplateOutlet, NRippleDirective],
   template: `
-    <button
-      class="n-button"
-      [class.n-button--primary]="variant() === 'primary'"
-      [class.n-button--gemini]="variant() === 'gemini'"
-      [class.n-button--accent]="variant() === 'accent'"
-      [class.n-button--danger]="variant() === 'danger'"
-      [class.n-button--outline]="variant() === 'outline'"
-      [class.n-button--outline-gemini]="variant() === 'outline-gemini'"
-      [class.n-button--tonal]="variant() === 'tonal'"
-      [class.n-button--tonal-violet]="variant() === 'tonal-violet'"
-      [class.n-button--ghost]="variant() === 'ghost'"
-      [class.n-button--secondary]="variant() === 'secondary'"
-      [class.n-button--sm]="size() === 'sm'"
-      [class.n-button--md]="size() === 'md'"
-      [class.n-button--lg]="size() === 'lg'"
-      [class.n-button--xl]="size() === 'xl'"
-      [class.n-button--full]="fullWidth()"
-      [class.n-button--ico]="iconOnly()"
-      [class.n-button--loading]="loading()"
-      [type]="type()"
-      [disabled]="isDisabled()"
-      [attr.aria-busy]="loading() ? 'true' : null"
-      [attr.aria-label]="iconOnly() ? ariaLabel() : null"
-    >
+    @if (href() !== undefined && !disabled()) {
+      <a
+        nRipple
+        [class]="classes()"
+        [nRippleDisabled]="!ripple() || loading()"
+        [href]="href()"
+        [attr.target]="target()"
+        [attr.aria-disabled]="loading() ? 'true' : null"
+        [attr.aria-busy]="loading() ? 'true' : null"
+        [attr.aria-label]="ariaLabel()"
+      >
+        <ng-container [ngTemplateOutlet]="content" />
+      </a>
+    } @else {
+      <button
+        nRipple
+        [class]="classes()"
+        [nRippleDisabled]="!ripple() || isDisabled()"
+        [type]="type()"
+        [disabled]="disabled()"
+        [attr.aria-disabled]="loading() ? 'true' : null"
+        [attr.aria-busy]="loading() ? 'true' : null"
+        [attr.aria-label]="ariaLabel()"
+      >
+        <ng-container [ngTemplateOutlet]="content" />
+      </button>
+    }
+
+    <ng-template #content>
       @if (loading()) {
         <span class="n-button__loader" aria-hidden="true"></span>
       }
       <span class="n-button__content" [class.n-button__content--hidden]="loading()">
         <ng-content />
       </span>
-    </button>
+    </ng-template>
   `,
   styles: [
     `
       :host {
         display: inline-block;
         max-width: 100%;
+      }
+
+      :host:has(.n-button:disabled) {
+        cursor: not-allowed;
+      }
+
+      :host:has(.n-button--loading) {
+        cursor: progress;
       }
 
       :host:has(.n-button--full) {
@@ -57,6 +81,7 @@ import type {
 
       .n-button {
         position: relative;
+        box-sizing: border-box;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -72,6 +97,7 @@ import type {
         font-weight: var(--n-font-weight-semibold);
         letter-spacing: 0.01em;
         line-height: 1;
+        text-decoration: none;
         white-space: nowrap;
         cursor: pointer;
         user-select: none;
@@ -176,35 +202,44 @@ import type {
         }
       }
 
+      /* A gradient border around a transparent button. */
+      .n-button--outline::before,
+      .n-button--outline-gemini::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        padding: 1px;
+        border-radius: inherit;
+        background: var(--n-gradient-primary-secondary);
+        mask:
+          linear-gradient(#000 0 0) content-box exclude,
+          linear-gradient(#000 0 0);
+        pointer-events: none;
+      }
+
+      .n-button--outline-gemini::before {
+        background: var(--n-gradient-gemini);
+      }
+
       .n-button--outline {
-        border: 1px solid transparent;
-        background:
-          transparent padding-box,
-          var(--n-gradient-primary-secondary) border-box;
+        background: transparent;
         color: var(--n-color-primary);
       }
 
       @media (hover: hover) {
         .n-button--outline:hover:not(:disabled) {
-          background:
-            rgba(66, 133, 244, 0.08) padding-box,
-            var(--n-gradient-primary-secondary) border-box;
+          background: rgba(66, 133, 244, 0.08);
         }
       }
 
       .n-button--outline-gemini {
-        border: 1px solid transparent;
-        background:
-          transparent padding-box,
-          var(--n-gradient-gemini) border-box;
+        background: transparent;
         color: var(--n-text-1);
       }
 
       @media (hover: hover) {
         .n-button--outline-gemini:hover:not(:disabled) {
-          background:
-            var(--n-gradient-surface-strong) padding-box,
-            var(--n-gradient-gemini) border-box;
+          background: var(--n-gradient-surface-strong);
         }
       }
 
@@ -224,7 +259,7 @@ import type {
       .n-button--tonal-violet {
         border: 1px solid rgba(123, 92, 246, 0.18);
         background: var(--n-color-secondary-alpha-10);
-        color: var(--n-color-secondary);
+        color: var(--n-color-secondary-bright);
       }
 
       @media (hover: hover) {
@@ -260,6 +295,19 @@ import type {
         }
       }
 
+      .n-button--neutral {
+        border: 1px solid var(--n-button-border-color, var(--n-border-2));
+        background: var(--n-button-background, var(--n-surface-2));
+        color: var(--n-button-color, var(--n-text-1));
+      }
+
+      @media (hover: hover) {
+        /* A veil of the text color works over any background. */
+        .n-button--neutral:hover:not(:disabled) {
+          box-shadow: inset 0 0 0 100vmax color-mix(in srgb, currentColor 8%, transparent);
+        }
+      }
+
       .n-button:not(:disabled):active {
         transform: scale(0.96);
       }
@@ -270,19 +318,24 @@ import type {
       }
 
       .n-button:disabled {
-        cursor: not-allowed;
         opacity: 0.3;
+        pointer-events: none;
+      }
+
+      .n-button--loading {
+        opacity: 0.7;
         pointer-events: none;
       }
 
       .n-button__content {
         display: inline-flex;
         align-items: center;
-        justify-content: center;
+        justify-content: safe center;
         gap: var(--n-space-2);
         min-width: 0;
+        /* Leaves room for letters such as g and p, which the line cuts. */
+        padding-block: 0.25em;
         overflow: hidden;
-        text-overflow: ellipsis;
       }
 
       .n-button__content--hidden {
@@ -291,8 +344,9 @@ import type {
 
       .n-button__loader {
         position: absolute;
-        width: 13px;
-        height: 13px;
+        box-sizing: border-box;
+        width: 17px;
+        height: 17px;
         border: 2px solid color-mix(in srgb, currentColor 28%, transparent);
         border-top-color: currentColor;
         border-radius: var(--n-radius-full);
@@ -322,18 +376,55 @@ export class NButton {
   readonly variant = input<NButtonVariant>('primary');
   /** Button height and horizontal padding. */
   readonly size = input<NButtonSize>('md');
-  /** Native button type attribute. */
+  /**
+   * Turns the button into a link to this address. With the Angular router, call
+   * `preventDefault()` on the click and navigate from the app.
+   */
+  readonly href = input<string | undefined>(undefined);
+  /** Where the link opens, such as `_blank` for a new tab. Needs `href`. */
+  readonly target = input<string | undefined>(undefined);
+  /** Native button type attribute. Links ignore it. */
   readonly type = input<NButtonType>('button');
   /** Disables user interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
-  /** Shows a spinner, disables the button, and sets aria-busy. */
+  /** Shows a spinner and ignores presses. The button keeps the focus. */
   readonly loading = input(false, { transform: booleanAttribute });
   /** Expands the button to the full container width. */
   readonly fullWidth = input(false, { transform: booleanAttribute });
   /** Renders a circular icon button. Pair with ariaLabel. */
   readonly iconOnly = input(false, { transform: booleanAttribute });
-  /** Accessible label when iconOnly is true. */
+  /** Draws a wave where the button is pressed. */
+  readonly ripple = input(true, { transform: booleanAttribute });
+  /** Accessible name, needed when the button only has an icon. */
   readonly ariaLabel = input<string | null>(null);
 
   readonly isDisabled = computed(() => this.disabled() || this.loading());
+
+  protected readonly classes = computed(() =>
+    [
+      'n-button',
+      `n-button--${this.variant()}`,
+      `n-button--${this.size()}`,
+      this.fullWidth() ? 'n-button--full' : '',
+      this.iconOnly() ? 'n-button--ico' : '',
+      this.loading() ? 'n-button--loading' : '',
+    ]
+      .filter(Boolean)
+      .join(' '),
+  );
+
+  constructor() {
+    // A press on an inactive button reaches the host, so `(click)` would run.
+    inject(Renderer2).listen(
+      inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,
+      'click',
+      (event: Event) => {
+        if (this.isDisabled()) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+        }
+      },
+      { capture: true },
+    );
+  }
 }

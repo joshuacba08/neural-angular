@@ -24,7 +24,7 @@ const metricRow = (label: string, value: string, valueStyle = '') => `
       <n-button variant="primary" size="sm" (click)="op.toggle($event)">
         Share deployment
       </n-button>
-      <n-popover #op position="bottom" [showCloseIcon]="true">
+      <n-popover #op position="bottom" ariaLabel="Deployment details" [showCloseIcon]="true">
         <div style="min-width:230px;display:grid;gap:10px">
           <div style="display:flex;align-items:center;gap:8px">
             <n-icon name="info" size="sm" style="color:var(--n-color-primary-light)" />
@@ -49,8 +49,8 @@ class PopoverDeclarativeDemo {}
       <n-button #trigger variant="secondary" size="sm" (click)="op.toggle($event)">
         Inspect Edge Node
       </n-button>
-      <n-popover #op position="bottom" [showCloseIcon]="true">
-        <div style="min-width:250px;display:grid;gap:8px;padding-right:18px">
+      <n-popover #op position="bottom" ariaLabel="Deployment details" [showCloseIcon]="true">
+        <div style="min-width:250px;display:grid;gap:8px">
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px">
             <n-icon name="info" size="sm" style="color:var(--n-color-primary-light)" />
             <span style="font-size:12.5px;font-weight:600">Edge Node · iad1</span>

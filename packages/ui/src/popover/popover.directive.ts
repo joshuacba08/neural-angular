@@ -1,7 +1,9 @@
 import { isPlatformBrowser } from '@angular/common';
 import {
   afterNextRender,
+  booleanAttribute,
   Directive,
+  effect,
   ElementRef,
   HostListener,
   Injector,
@@ -10,6 +12,7 @@ import {
   ViewContainerRef,
   inject,
   input,
+  untracked,
 } from '@angular/core';
 import {
   addAriaReferencedId,
@@ -19,7 +22,7 @@ import {
 } from '@angular/cdk/a11y';
 import { Overlay, OverlayRef } from '@angular/cdk/overlay';
 import { ComponentPortal } from '@angular/cdk/portal';
-import { Subscription } from 'rxjs';
+import { fromEvent, Subscription, timer } from 'rxjs';
 
 import { interactiveTarget } from '../overlay/interactive-target.js';
 import {
@@ -27,6 +30,7 @@ import {
   disposeOverlayWithAnimation,
   N_OVERLAY_EXIT_FAST_MS,
 } from '../overlay/overlay-utils.js';
+import { focusPanel } from '../overlay/panel-focus.js';
 import { NPopoverComponent } from './popover.component.js';
 import { N_POPOVER_DATA } from './popover.tokens.js';
 import type {
@@ -35,6 +39,9 @@ import type {
   NPopoverPosition,
   NPopoverTrigger,
 } from './popover.types.js';
+
+/** Time to move the pointer from the element to the popover. */
+const LEAVE_DELAY_MS = 150;
 
 let nextPopoverId = 0;
 
@@ -49,8 +56,11 @@ export class NPopoverDirective implements OnDestroy {
   /** Preferred side of the element. */
   readonly position = input<NPopoverPosition>('bottom', { alias: 'nPopoverPosition' });
   /** Prevents the popover from opening. */
-  readonly disabled = input(false, { alias: 'nPopoverDisabled' });
-  /** Interaction that opens the popover. */
+  readonly disabled = input(false, {
+    alias: 'nPopoverDisabled',
+    transform: booleanAttribute,
+  });
+  /** Interaction that opens the popover. With `hover`, focus opens it too. */
   readonly trigger = input<NPopoverTrigger>('click', { alias: 'nPopoverTrigger' });
 
   private readonly overlay = inject(Overlay);
@@ -66,8 +76,14 @@ export class NPopoverDirective implements OnDestroy {
   private exitingOverlayRef: OverlayRef | undefined;
   private subscriptions = new Subscription();
   private exitSub = new Subscription();
+  private leaveTimer = Subscription.EMPTY;
 
   constructor() {
+    effect(() => {
+      if (this.disabled()) untracked(() => this.close());
+    });
+
+
     afterNextRender(() => {
       if (this.trigger() === 'click') {
         const target = interactiveTarget(this.elementRef.nativeElement);
@@ -94,20 +110,20 @@ export class NPopoverDirective implements OnDestroy {
   @HostListener('mouseleave')
   handleMouseLeave(): void {
     if (this.trigger() === 'hover') {
-      this.close();
+      this.closeSoon();
     }
   }
 
   @HostListener('focusin')
   handleFocusIn(): void {
-    if (this.trigger() === 'focus') {
+    if (this.trigger() !== 'click') {
       this.open();
     }
   }
 
   @HostListener('focusout')
   handleFocusOut(): void {
-    if (this.trigger() === 'focus') {
+    if (this.trigger() !== 'click') {
       this.close();
     }
   }
@@ -118,6 +134,7 @@ export class NPopoverDirective implements OnDestroy {
   }
 
   open(): void {
+    this.leaveTimer.unsubscribe();
     if (
       !isPlatformBrowser(this.platformId) ||
       this.disabled() ||
@@ -141,6 +158,7 @@ export class NPopoverDirective implements OnDestroy {
         .withPositions(connectedPositions(this.position()))
         .withPush(true),
       scrollStrategy: this.overlay.scrollStrategies.reposition(),
+      disposeOnNavigation: true,
     });
     const takesFocus = this.trigger() === 'click';
     const data: NPopoverData = {
@@ -164,6 +182,21 @@ export class NPopoverDirective implements OnDestroy {
     } else {
       addAriaReferencedId(target, 'aria-describedby', this.popoverId);
     }
+    // The browser history can also remove the overlay.
+    this.subscriptions.add(
+      this.overlayRef.detachments().subscribe(() => this.close()),
+    );
+    if (this.trigger() === 'hover') {
+      const panel = this.overlayRef.overlayElement;
+      this.subscriptions.add(
+        fromEvent(panel, 'mouseenter').subscribe(() =>
+          this.leaveTimer.unsubscribe(),
+        ),
+      );
+      this.subscriptions.add(
+        fromEvent(panel, 'mouseleave').subscribe(() => this.closeSoon()),
+      );
+    }
     this.subscriptions.add(this.overlayRef.backdropClick().subscribe(() => this.close()));
     this.subscriptions.add(
       this.overlayRef.keydownEvents().subscribe((event) => {
@@ -175,6 +208,7 @@ export class NPopoverDirective implements OnDestroy {
   }
 
   close(animate = true): void {
+    this.leaveTimer.unsubscribe();
     const activeRef = this.overlayRef;
     this.overlayRef = undefined;
     this.subscriptions.unsubscribe();
@@ -199,15 +233,14 @@ export class NPopoverDirective implements OnDestroy {
     }
   }
 
-  /** Focuses the first control of the panel, or the panel when it has none. */
-  private moveFocusInside(panel: HTMLElement): void {
-    const trap = this.focusTrapFactory.create(panel);
-    this.focusTrap = trap;
-    void trap.focusFirstTabbableElementWhenReady().then((focused) => {
-      if (!focused && this.focusTrap === trap) {
-        panel.querySelector<HTMLElement>('.n-popover')?.focus();
-      }
-    });
+  private closeSoon(): void {
+    this.leaveTimer.unsubscribe();
+    this.leaveTimer = timer(LEAVE_DELAY_MS).subscribe(() => this.close());
+  }
+
+  private moveFocusInside(pane: HTMLElement): void {
+    this.focusTrap = this.focusTrapFactory.create(pane);
+    focusPanel(this.focusTrap, () => pane.querySelector('.n-popover'));
   }
 
   private releaseTarget(activeRef: OverlayRef | undefined): void {

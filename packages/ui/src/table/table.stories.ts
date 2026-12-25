@@ -343,3 +343,15 @@ export const VirtualScroll: Story = {
     `,
   }),
 };
+
+export const Loading: Story = {
+  render: () => ({
+    props: { columns: dummyColumns, data: dummyData.slice(0, 3) },
+    template: `
+      <div style="display:grid;gap:24px;width:min(720px,92vw)">
+        <n-table ariaLabel="First load" loading [columns]="columns" [data]="[]" />
+        <n-table ariaLabel="Refresh" loading [columns]="columns" [data]="data" />
+      </div>
+    `,
+  }),
+};

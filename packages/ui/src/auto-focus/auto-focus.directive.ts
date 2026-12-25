@@ -31,10 +31,10 @@ export class NAutoFocusDirective {
 
       const host = this.el.nativeElement;
       const focusable =
-        host.matches('input, textarea, select, button, [tabindex]')
+        host.matches('input, textarea, select, button, a[href], [contenteditable], [tabindex]')
           ? host
           : (host.querySelector<HTMLElement>(
-              'input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+              'input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), a[href], [contenteditable], [tabindex]:not([tabindex="-1"])',
             ) ?? host);
 
       focusable.focus({ preventScroll: false });

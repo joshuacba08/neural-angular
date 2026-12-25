@@ -1,5 +1,6 @@
 import { booleanAttribute, Component, input } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import { NStatusDot } from '../status-dot/status-dot.component.js';
 import type { NDataCardDensity, NDataCardItem, NDataCardVariant } from './data-card.types.js';
@@ -17,6 +18,7 @@ import type { NDataCardDensity, NDataCardItem, NDataCardVariant } from './data-c
       [class.n-data-card--compact]="density() === 'compact'"
       [class.n-data-card--interactive]="interactive()"
     >
+      @if (icon() || title() || description()) {
       <header class="n-data-card__header">
         @if (icon()) {
           <span class="n-data-card__icon" aria-hidden="true">
@@ -32,10 +34,11 @@ import type { NDataCardDensity, NDataCardItem, NDataCardVariant } from './data-c
           }
         </div>
       </header>
+      }
 
       @if (items().length) {
         <dl class="n-data-card__items">
-          @for (item of items(); track item.label) {
+          @for (item of items(); track $index) {
             <div class="n-data-card__item">
               <dt>
                 @if (item.icon) {
@@ -45,7 +48,7 @@ import type { NDataCardDensity, NDataCardItem, NDataCardVariant } from './data-c
               </dt>
               <dd>
                 @if (item.status) {
-                  <n-status-dot [status]="statusDot(item.status)" />
+                  <n-status-dot [status]="statusDot(item.status)" [label]="statusText(item.status)" />
                 }
                 <span>{{ item.value }}</span>
               </dd>
@@ -173,6 +176,7 @@ import type { NDataCardDensity, NDataCardItem, NDataCardVariant } from './data-c
         gap: var(--n-space-2);
         min-width: 0;
         margin: 0;
+        overflow-wrap: anywhere;
       }
 
       .n-data-card__item dt {
@@ -218,7 +222,23 @@ export class NDataCard {
   /** Adds hover feedback to the card. */
   readonly interactive = input(false, { transform: booleanAttribute });
 
-  statusDot(status: NonNullable<NDataCardItem['status']>): 'online' | 'away' | 'busy' | 'offline' | 'danger' {
+  private readonly t = injectNeuralMessages();
+
+  /** The dot says with words what its color means. */
+  protected statusText(status: NonNullable<NDataCardItem['status']>): string {
+    const texts = {
+      neutral: '',
+      info: this.t.statusInfo,
+      success: this.t.statusSuccess,
+      warning: this.t.statusWarning,
+      danger: this.t.statusError,
+    };
+    return texts[status];
+  }
+
+  statusDot(
+    status: NonNullable<NDataCardItem['status']>,
+  ): 'online' | 'away' | 'busy' | 'offline' | 'danger' | 'info' {
     if (status === 'success') {
       return 'online';
     }
@@ -232,7 +252,7 @@ export class NDataCard {
     }
 
     if (status === 'info') {
-      return 'busy';
+      return 'info';
     }
 
     return 'offline';

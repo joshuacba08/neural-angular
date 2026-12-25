@@ -394,6 +394,101 @@
       ]
     },
     {
+      "name": "NChart3D",
+      "kind": "component",
+      "selector": "n-chart-3d",
+      "description": "SSR-safe interactive 3D chart component powered by native WebGL2 GLSL shaders with automatic Canvas 2D fallback, 360° orbit drag, and live Dark/Light theming.",
+      "source": "src/components/chart-3d.component.ts",
+      "inputs": [
+        {
+          "name": "type",
+          "type": "NeuralChart3DType",
+          "values": [
+            "surface",
+            "bar",
+            "globe"
+          ],
+          "default": "'surface'",
+          "description": "3D visualization family: `'surface'`, `'bar'`, or `'globe'`."
+        },
+        {
+          "name": "palette",
+          "type": "NeuralChart3DPalette",
+          "values": [
+            "neural",
+            "emerald",
+            "sunset",
+            "mono"
+          ],
+          "default": "'neural'",
+          "description": "Color ramp palette applied to the 3D shaders."
+        },
+        {
+          "name": "theme",
+          "type": "'auto' | 'dark' | 'light'",
+          "values": [
+            "auto",
+            "dark",
+            "light"
+          ],
+          "default": "'auto'",
+          "description": "Color scheme (`'auto'` tracks `data-n-theme` / `data-site-theme`)."
+        },
+        {
+          "name": "streaming",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Enables continuous wave/telemetry animation."
+        },
+        {
+          "name": "autoRotate",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Slowly orbits the camera when the user is not dragging."
+        },
+        {
+          "name": "height",
+          "type": "string",
+          "default": "'420px'",
+          "description": "CSS height of the 3D viewport container."
+        },
+        {
+          "name": "title",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Optional overlay title displayed inside the top-left corner."
+        },
+        {
+          "name": "subtitle",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Optional overlay subtitle displayed below the title."
+        }
+      ],
+      "outputs": [],
+      "methods": [
+        {
+          "name": "resetCamera",
+          "signature": "(): void",
+          "description": "Resets the 3D orbit camera yaw, pitch, and zoom to defaults."
+        },
+        {
+          "name": "exportPng",
+          "signature": "(): string | null",
+          "description": "Returns a PNG data URL snapshot of the current 3D frame, or `null` during SSR."
+        }
+      ],
+      "tokens": [
+        "--n-border-1",
+        "--n-radius-lg",
+        "--n-surface-1",
+        "--n-text-1",
+        "--n-text-2"
+      ]
+    },
+    {
       "name": "NChartAnnotation",
       "kind": "directive",
       "selector": "n-chart-annotation",
@@ -1102,6 +1197,42 @@
       "definition": "interface NRingQuotaSegment {\n  label: string;\n  value: number;\n  color: string;\n}"
     },
     {
+      "name": "NeuralChart3DBackend",
+      "description": "Active rendering backend selected at runtime.",
+      "source": "src/webgl3d-engine.ts",
+      "definition": "type NeuralChart3DBackend = 'webgl2' | 'canvas2d';"
+    },
+    {
+      "name": "NeuralChart3DController",
+      "description": "Imperative controller returned by `mountNeuralChart3D`.",
+      "source": "src/webgl3d-engine.ts",
+      "definition": "interface NeuralChart3DController {\n  readonly backend: NeuralChart3DBackend;\n  setType(type: NeuralChart3DType): void;\n  setTheme(theme: NeuralChart3DTheme): void;\n  setPalette(palette: NeuralChart3DPalette): void;\n  setStreaming(streaming: boolean): void;\n  setAutoRotate(autoRotate: boolean): void;\n  resetCamera(): void;\n  getCanvas(): HTMLCanvasElement;\n  resize(): void;\n  dispose(): void;\n}"
+    },
+    {
+      "name": "NeuralChart3DMountOptions",
+      "description": "Options accepted when mounting a 3D chart canvas.",
+      "source": "src/webgl3d-engine.ts",
+      "definition": "interface NeuralChart3DMountOptions {\n  readonly compact?: boolean;\n  readonly autoRotate?: boolean;\n  readonly streaming?: boolean;\n  readonly palette?: NeuralChart3DPalette;\n}"
+    },
+    {
+      "name": "NeuralChart3DPalette",
+      "description": "Supported color palettes for 3D charts.",
+      "source": "src/webgl3d-engine.ts",
+      "definition": "type NeuralChart3DPalette = 'neural' | 'emerald' | 'sunset' | 'mono';"
+    },
+    {
+      "name": "NeuralChart3DTheme",
+      "description": "Resolved color scheme for 3D rendering.",
+      "source": "src/webgl3d-engine.ts",
+      "definition": "type NeuralChart3DTheme = 'dark' | 'light';"
+    },
+    {
+      "name": "NeuralChart3DType",
+      "description": "Supported 3D chart scene types rendered by `<n-chart-3d>` and the WebGL2 engine.",
+      "source": "src/webgl3d-engine.ts",
+      "definition": "type NeuralChart3DType = 'surface' | 'bar' | 'globe';"
+    },
+    {
       "name": "NeuralChartsConfig",
       "source": "src/types.ts",
       "definition": "interface NeuralChartsConfig {\n  /** Default rendering engine. Both SVG and Canvas share the exact same API. */\n  renderer: NChartRenderer;\n  /** Default theme behavior ('auto' tracks data-n-theme / data-site-theme / OS). */\n  theme: NChartThemeMode;\n  /** Default series color palette preset ('neural', 'ocean', or 'emerald'). */\n  palette: NChartPalettePreset;\n  /** Enables smooth enter and update transitions (automatically respects reduced motion). */\n  animations: boolean;\n}"
@@ -1173,6 +1304,13 @@
       "type": "(base: Record<string, unknown>, overrides?: Record<string, unknown> | null): NChartOption",
       "description": "Deeply merges user option overrides onto a base Neural chart option without mutating either object.",
       "source": "src/option-builders.ts"
+    },
+    {
+      "name": "mountNeuralChart3D",
+      "kind": "function",
+      "type": "(container: HTMLElement, initialType: NeuralChart3DType, initialTheme: NeuralChart3DTheme, options?: NeuralChart3DMountOptions): NeuralChart3DController",
+      "description": "Mounts an interactive GPU-accelerated WebGL2 3D chart (with automatic Canvas 2D fallback) into the given container element. Browser-only; call inside `afterNextRender`.",
+      "source": "src/webgl3d-engine.ts"
     },
     {
       "name": "provideNeuralCharts",

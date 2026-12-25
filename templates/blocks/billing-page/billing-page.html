@@ -1,0 +1,65 @@
+<n-card>
+  @let data = store.account();
+  <header>
+    <div>
+      <h1>Billing &amp; subscription</h1>
+      <p>Manage your workspace plan, seat capacity and invoice history.</p>
+    </div>
+    <div class="actions" role="group" aria-label="Plan tier">
+      @for (tier of store.plans; track tier) {
+        <n-button
+          size="sm"
+          [variant]="data.plan === tier ? 'tonal' : 'ghost'"
+          (click)="selectPlan(tier)"
+          >{{ tier }}</n-button
+        >
+      }
+    </div>
+  </header>
+
+  <div class="overview">
+    <div class="panel">
+      <small>Current plan</small>
+      <div class="actions" style="justify-content: space-between">
+        <h2>{{ data.plan }}</h2>
+        <n-badge variant="primary">
+          {{ data.monthlyCost | currency: currency() : 'symbol' : '1.0-0' }}/mo
+        </n-badge>
+      </div>
+      <small>Renews on {{ data.renewalDate }}</small>
+    </div>
+
+    <div class="panel">
+      <small>Seat usage</small>
+      <h2>{{ data.seatsUsed }} / {{ data.seatLimit }} seats</h2>
+      <div class="bar" role="progressbar" [attr.aria-valuenow]="store.seatPercent()" aria-valuemin="0" aria-valuemax="100">
+        <div class="bar-fill" [style.width.%]="store.seatPercent()"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <small>Payment method</small>
+      <h2>Visa •••• {{ data.cardLast4 }}</h2>
+      <small>Default billing card</small>
+    </div>
+  </div>
+
+  <h2 class="section-title">Recent invoices</h2>
+  @for (inv of data.invoices; track inv.id) {
+    <div class="line">
+      <div class="identity">
+        <div>
+          <strong>{{ inv.id }}</strong>
+          <p>{{ inv.date }}</p>
+        </div>
+      </div>
+      <div class="actions">
+        <n-badge variant="primary">{{ inv.status }}</n-badge>
+        <strong>{{ inv.amount | currency: currency() }}</strong>
+        <n-button size="sm" variant="outline" (click)="invoiceDownloaded.emit(inv)"
+          >PDF</n-button
+        >
+      </div>
+    </div>
+  }
+</n-card>

@@ -63,7 +63,13 @@ Validation errors use the same surface and action model, with semantic error fee
 
 <Canvas of={DropzoneStories.Error} layout="centered" sourceState="hidden" />
 
-  </section>
+### Behavior and accessibility
+
+- The area is one tab stop, and Enter opens the file picker.
+- Without `multiple`, dropping several files shows an error.
+- The name of the file and the errors are announced.
+
+</section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
 

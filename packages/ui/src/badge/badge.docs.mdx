@@ -112,7 +112,18 @@ Use the standalone `[nBadge]` directive to easily anchor absolute-positioned not
 
 <Canvas of={BadgeStories.NotificationBadges} layout="centered" sourceState="shown" />
 
-  </section>
+### Limit and label
+
+With `nBadgeMax`, a higher number reads “99+”. `nBadgeLabel` is what screen readers say.
+
+<Canvas of={BadgeStories.LimitedCount} layout="centered" sourceState="shown" />
+
+### Behavior and accessibility
+
+- A dot says nothing to screen readers without `nBadgeLabel`.
+- The directive keeps the `position` that the element already has.
+
+</section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
 

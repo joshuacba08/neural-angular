@@ -6,7 +6,7 @@ import * as ButtonStories from './button.stories';
 
 # Button
 
-`NButton` is a standalone Angular component that renders a real internal `<button>`. It supports Gemini gradient fills, tonal and ghost treatments, four sizes, icon-only mode, loading state, and full-width CTAs.
+`NButton` runs an action, such as saving a form, or opens a page with `href`. It has 11 variants, 4 sizes, icons, a loading state and a ripple.
 
 <div className="n-doc-tabs">
   <input
@@ -68,177 +68,270 @@ import * as ButtonStories from './button.stories';
 import { NButton } from '@neuralangular/angular-ui';
 ```
 
-> **v0.2.x** — Import from the root entry `@neuralangular/angular-ui`. Per-component subpath imports are planned for a future release.
-
 ### Basic
 
-The default variant is `primary`. Project content via `ng-content`.
+Write the text inside the button. The default variant is `primary` and the default size is `md`.
 
 <Canvas of={ButtonStories.Basic} layout="centered" sourceState="shown" />
 
-### Gradient Filled
+### Choose a variant
 
-Filled buttons use directional gradients and soft glow shadows.
-
-<Canvas of={ButtonStories.GradientFilled} layout="padded" sourceState="hidden" />
-
-### Outlined, Tonal & Ghost
-
-Lower-emphasis actions use gradient borders, tonal surfaces, or ghost treatments.
-
-<Canvas of={ButtonStories.OutlinedTonalGhost} layout="padded" sourceState="hidden" />
-
-### Sizes
-
-Four pill heights: 32px, 40px, 48px, and 56px.
-
-<Canvas of={ButtonStories.Sizes} layout="centered" sourceState="hidden" />
-
-### With Icon
-
-Project `NIcon` or any inline content before the label.
-
-<Canvas of={ButtonStories.WithIcon} layout="centered" sourceState="shown" />
-
-### Icon Only
-
-Set `iconOnly` and provide `ariaLabel` for accessible naming.
-
-<Canvas of={ButtonStories.IconButtons} layout="centered" sourceState="shown" />
-
-### Full Width
-
-Use `fullWidth` for page-level CTAs.
-
-<Canvas of={ButtonStories.FullWidthCtas} layout="padded" sourceState="shown" />
-
-### States
-
-`loading` disables the control, sets `aria-busy`, and shows a centered spinner.
-
-<Canvas of={ButtonStories.States} layout="centered" sourceState="hidden" />
-
-  </section>
-
-  <section className="n-doc-tabs__panel" data-tab="api" id="api">
-
-## API
-
-Defines the input properties of `NButton`.
-
-<ArgTypes of={ButtonStories} sort="requiredFirst" />
-
-### Variants
+Start with the importance of the action. A screen works best with one filled button and quieter ones around it.
 
 <div className="n-doc-table-wrap">
   <table>
     <thead>
       <tr>
-        <th>Name</th>
-        <th>Design reference</th>
-        <th>Description</th>
+        <th>Variant</th>
+        <th>Look</th>
+        <th>When to use it</th>
       </tr>
     </thead>
     <tbody>
       <tr>
         <td><code>primary</code></td>
-        <td><code>.nn-btn-f</code></td>
-        <td>Blue → violet gradient fill</td>
+        <td>Blue to violet gradient</td>
+        <td>The main action of a screen or dialog. Use one.</td>
       </tr>
       <tr>
         <td><code>gemini</code></td>
-        <td><code>.nn-btn-fg</code></td>
-        <td>Full Gemini gradient CTA</td>
+        <td>Gemini gradient</td>
+        <td>An AI action, such as “Generate”, or the main action of a landing page.</td>
       </tr>
       <tr>
         <td><code>accent</code></td>
-        <td><code>.nn-btn-fv</code></td>
-        <td>Violet → pink gradient fill</td>
+        <td>Violet to pink gradient</td>
+        <td>A second featured action, away from the main one.</td>
       </tr>
       <tr>
         <td><code>danger</code></td>
-        <td><code>.nn-btn-fd</code></td>
-        <td>Destructive solid action</td>
+        <td>Solid red</td>
+        <td>An action that deletes or cannot be undone.</td>
       </tr>
       <tr>
         <td><code>outline</code></td>
-        <td><code>.nn-btn-o</code></td>
-        <td>Gradient border, transparent fill</td>
+        <td>Gradient border</td>
+        <td>A secondary action that must stay visible.</td>
       </tr>
       <tr>
         <td><code>outline-gemini</code></td>
-        <td><code>.nn-btn-og</code></td>
         <td>Gemini gradient border</td>
+        <td>A secondary action beside a <code>gemini</code> button.</td>
       </tr>
       <tr>
         <td><code>tonal</code></td>
-        <td><code>.nn-btn-t</code></td>
-        <td>Blue tonal surface</td>
+        <td>Soft blue background</td>
+        <td>A frequent action that does not compete with the main one.</td>
       </tr>
       <tr>
         <td><code>tonal-violet</code></td>
-        <td><code>.nn-btn-tv</code></td>
-        <td>Violet tonal surface</td>
+        <td>Soft violet background</td>
+        <td>The same, for AI or creative actions.</td>
       </tr>
       <tr>
         <td><code>ghost</code></td>
-        <td><code>.nn-btn-g</code></td>
-        <td>Primary ghost action</td>
+        <td>Thin border, blue text</td>
+        <td>Actions in toolbars, tables and cards.</td>
       </tr>
       <tr>
         <td><code>secondary</code></td>
-        <td><code>.nn-btn-gm</code></td>
-        <td>Muted ghost action</td>
+        <td>Thin border, muted text</td>
+        <td>“Cancel” or “Back”, beside the main action.</td>
+      </tr>
+      <tr>
+        <td><code>neutral</code></td>
+        <td>Surface that follows the theme</td>
+        <td>Actions without emphasis, and buttons with your own colors.</td>
       </tr>
     </tbody>
   </table>
 </div>
+
+### Filled
+
+For the most important action. Each button shows the name of its variant.
+
+<Canvas of={ButtonStories.GradientFilled} layout="padded" sourceState="shown" />
+
+### Outlined, tonal and quiet
+
+For the actions around the main one.
+
+<Canvas of={ButtonStories.OutlinedTonalGhost} layout="padded" sourceState="shown" />
+
+### Ripple
+
+A wave starts where the button is pressed, stays while it is pressed, and fades when it is released. Set `[ripple]="false"` to turn it off in one button, or `--n-ripple-opacity: 0` in `:root` to turn it off in the whole app.
+
+The wave does not appear when the system asks for reduced motion. In Windows, this is the “Animation effects” setting.
+
+<Canvas of={ButtonStories.Ripple} layout="centered" sourceState="shown" />
 
 ### Sizes
 
-<div className="n-doc-table-wrap">
-  <table>
-    <thead>
-      <tr>
-        <th>Name</th>
-        <th>Height</th>
-        <th>Design reference</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td><code>sm</code></td>
-        <td>32px</td>
-        <td><code>.nn-btn-sm</code></td>
-      </tr>
-      <tr>
-        <td><code>md</code></td>
-        <td>40px</td>
-        <td>default <code>.nn-btn</code></td>
-      </tr>
-      <tr>
-        <td><code>lg</code></td>
-        <td>48px</td>
-        <td><code>.nn-btn-lg</code></td>
-      </tr>
-      <tr>
-        <td><code>xl</code></td>
-        <td>56px</td>
-        <td><code>.nn-btn-xl</code></td>
-      </tr>
-    </tbody>
-  </table>
-</div>
+The heights are 32px, 40px, 48px and 56px.
 
-  </section>
+<Canvas of={ButtonStories.Sizes} layout="centered" sourceState="shown" />
+
+### With icon
+
+Put an `NIcon` before or after the text.
+
+<Canvas of={ButtonStories.WithIcon} layout="centered" sourceState="shown" />
+
+### Icon only
+
+`iconOnly` makes the button round. Set `ariaLabel` to say what it does, because screen readers cannot read the icon.
+
+<Canvas of={ButtonStories.IconButtons} layout="centered" sourceState="shown" />
+
+### Full width
+
+`fullWidth` fills the container. It works well in forms and on phones.
+
+<Canvas of={ButtonStories.FullWidthCtas} layout="padded" sourceState="shown" />
+
+### States
+
+`disabled` takes the button out of the tab order. `loading` shows a spinner, ignores presses and keeps the keyboard focus. In both states `(click)` does not run.
+
+<Canvas of={ButtonStories.States} layout="centered" sourceState="shown" />
+
+### Save with loading
+
+Turn on `loading` while the work runs, so that a second press does not send it twice. The button keeps its width. Press it to try.
+
+<Canvas of={ButtonStories.SaveWithLoading} layout="centered" sourceState="hidden" />
+
+```ts
+@Component({
+  imports: [NButton],
+  template: `
+    <n-button [loading]="saving()" (click)="save()">Save changes</n-button>
+  `,
+})
+export class ProfileForm {
+  protected readonly saving = signal(false);
+
+  protected async save(): Promise<void> {
+    this.saving.set(true);
+    try {
+      await this.profile.save();
+    } finally {
+      this.saving.set(false);
+    }
+  }
+}
+```
+
+### Submit a form
+
+The default `type` is `button`, which does not send the form. Use `type="submit"` in the button that sends it. Enter in a field also presses that button.
+
+```html
+<form [formGroup]="form" (ngSubmit)="save()">
+  <n-input label="Name" formControlName="name" />
+  <n-button type="submit" [loading]="saving()">Save changes</n-button>
+</form>
+```
+
+### Links
+
+Set `href` to open another page. The button becomes a real link (`<a>`) with the same look, so people can open it in a new tab or copy its address. `target="_blank"` opens a new tab: say so in the text or with an icon.
+
+<Canvas of={ButtonStories.Links} layout="centered" sourceState="shown" />
+
+```html
+<n-button href="/pricing">See the plans</n-button>
+```
+
+With the Angular router, navigate from the click to avoid loading the whole page. Leave the presses with Ctrl, Cmd or Shift to the browser, which opens a new tab or window:
+
+```ts
+@Component({
+  imports: [NButton],
+  template: `
+    <n-button href="/pricing" (click)="open($event)">See the plans</n-button>
+  `,
+})
+export class Home {
+  private readonly router = inject(Router);
+
+  protected open(event: MouseEvent): void {
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    void this.router.navigateByUrl('/pricing');
+  }
+}
+```
+
+A link with `disabled` is a disabled `<button>`, because HTML has no disabled links. With `loading`, the link stays but does not open.
+
+### Your own colors
+
+The `neutral` variant reads its colors from CSS variables. Choose a text color with a contrast of at least 4.5:1 over the background. The hover and the ripple use the text color.
+
+<Canvas of={ButtonStories.CustomColors} layout="centered" sourceState="shown" />
+
+To sign in with Google, GitHub and other services, use [`NLoginButton`](?path=/docs/components-login-button--docs), which has the logos and the colors.
+
+### Accessibility
+
+- It is a native `<button>`, so Enter and Space press it. With `href`, it is a native link, which opens with Enter.
+- Use `href` to open a page and `(click)` to run an action. Screen readers announce “link” or “button”, so people know what to expect.
+- While it loads, it has `aria-busy` and `aria-disabled`.
+- `ariaLabel` also works in a button with text, to say more than the text does. Include the visible text in it, for people who control the page with their voice.
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Inputs of `NButton`. Listen to `(click)` for presses.
+
+<ArgTypes of={ButtonStories} sort="requiredFirst" />
+
+</section>
 
   <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
 
 ## Theming
 
-### CSS Classes
+### Colors of one button
 
-List of class names applied by `NButton`.
+These variables change the `neutral` variant. Set them on the button, or on a container to change all the ones inside.
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Variable</th>
+        <th>Used for</th>
+        <th>Default</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>--n-button-background</code></td>
+        <td>Background</td>
+        <td><code>--n-surface-2</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-button-color</code></td>
+        <td>Text, icons, hover and ripple</td>
+        <td><code>--n-text-1</code></td>
+      </tr>
+      <tr>
+        <td><code>--n-button-border-color</code></td>
+        <td>Border</td>
+        <td><code>--n-border-2</code></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+### CSS Classes
 
 <div className="n-doc-table-wrap">
   <table>
@@ -251,83 +344,35 @@ List of class names applied by `NButton`.
     <tbody>
       <tr>
         <td><code>.n-button</code></td>
-        <td>Root button element</td>
+        <td>The button or the link.</td>
       </tr>
       <tr>
         <td><code>.n-button__content</code></td>
-        <td>Label and projected content wrapper</td>
+        <td>The text and the icons.</td>
       </tr>
       <tr>
         <td><code>.n-button__loader</code></td>
-        <td>Loading spinner</td>
+        <td>The spinner.</td>
       </tr>
       <tr>
-        <td><code>.n-button--primary</code></td>
-        <td>Blue → violet gradient variant</td>
+        <td><code>.n-button--[variant]</code></td>
+        <td>The variant, such as <code>.n-button--primary</code>.</td>
       </tr>
       <tr>
-        <td><code>.n-button--gemini</code></td>
-        <td>Gemini gradient variant</td>
-      </tr>
-      <tr>
-        <td><code>.n-button--accent</code></td>
-        <td>Violet → pink gradient variant</td>
-      </tr>
-      <tr>
-        <td><code>.n-button--danger</code></td>
-        <td>Danger solid variant</td>
-      </tr>
-      <tr>
-        <td><code>.n-button--outline</code></td>
-        <td>Gradient border variant</td>
-      </tr>
-      <tr>
-        <td><code>.n-button--outline-gemini</code></td>
-        <td>Gemini border variant</td>
-      </tr>
-      <tr>
-        <td><code>.n-button--tonal</code></td>
-        <td>Blue tonal variant</td>
-      </tr>
-      <tr>
-        <td><code>.n-button--tonal-violet</code></td>
-        <td>Violet tonal variant</td>
-      </tr>
-      <tr>
-        <td><code>.n-button--ghost</code></td>
-        <td>Primary ghost variant</td>
-      </tr>
-      <tr>
-        <td><code>.n-button--secondary</code></td>
-        <td>Muted ghost variant</td>
-      </tr>
-      <tr>
-        <td><code>.n-button--sm</code></td>
-        <td>32px size modifier</td>
-      </tr>
-      <tr>
-        <td><code>.n-button--md</code></td>
-        <td>40px size modifier</td>
-      </tr>
-      <tr>
-        <td><code>.n-button--lg</code></td>
-        <td>48px size modifier</td>
-      </tr>
-      <tr>
-        <td><code>.n-button--xl</code></td>
-        <td>56px size modifier</td>
+        <td><code>.n-button--sm</code>, <code>--md</code>, <code>--lg</code>, <code>--xl</code></td>
+        <td>The size.</td>
       </tr>
       <tr>
         <td><code>.n-button--ico</code></td>
-        <td>Circular icon-only modifier</td>
+        <td>Added by <code>iconOnly</code>.</td>
       </tr>
       <tr>
         <td><code>.n-button--full</code></td>
-        <td>Full-width modifier</td>
+        <td>Added by <code>fullWidth</code>.</td>
       </tr>
       <tr>
         <td><code>.n-button--loading</code></td>
-        <td>Loading state modifier</td>
+        <td>Added by <code>loading</code>.</td>
       </tr>
     </tbody>
   </table>
@@ -335,7 +380,7 @@ List of class names applied by `NButton`.
 
 ### Design Tokens
 
-Public `--n-*` tokens consumed by the button styles.
+Tokens of the theme that the button uses.
 
 <div className="n-doc-table-wrap">
   <table>
@@ -347,8 +392,12 @@ Public `--n-*` tokens consumed by the button styles.
     </thead>
     <tbody>
       <tr>
+        <td><code>--n-ripple-opacity</code></td>
+        <td>Strength of the ripple. <code>0</code> turns it off.</td>
+      </tr>
+      <tr>
         <td><code>--n-gradient-primary-secondary</code></td>
-        <td><code>primary</code> background</td>
+        <td><code>primary</code> background and <code>outline</code> border</td>
       </tr>
       <tr>
         <td><code>--n-gradient-gemini</code></td>
@@ -360,7 +409,7 @@ Public `--n-*` tokens consumed by the button styles.
       </tr>
       <tr>
         <td><code>--n-gradient-surface-strong</code></td>
-        <td><code>outline-gemini</code> hover fill</td>
+        <td><code>outline-gemini</code> hover</td>
       </tr>
       <tr>
         <td><code>--n-color-danger</code></td>
@@ -368,90 +417,78 @@ Public `--n-*` tokens consumed by the button styles.
       </tr>
       <tr>
         <td><code>--n-color-primary</code></td>
-        <td><code>outline</code> label color</td>
+        <td><code>outline</code> and <code>tonal</code> text, and the focus ring</td>
       </tr>
       <tr>
         <td><code>--n-color-primary-bright</code></td>
-        <td><code>ghost</code> label color</td>
+        <td><code>ghost</code> text</td>
       </tr>
       <tr>
         <td><code>--n-color-primary-alpha-10</code></td>
-        <td><code>tonal</code> and <code>ghost</code> surfaces</td>
+        <td><code>tonal</code> background and <code>ghost</code> hover</td>
       </tr>
       <tr>
-        <td><code>--n-color-secondary</code></td>
-        <td><code>tonal-violet</code> label color</td>
+        <td><code>--n-color-secondary-bright</code></td>
+        <td><code>tonal-violet</code> text</td>
       </tr>
       <tr>
         <td><code>--n-color-secondary-alpha-10</code></td>
-        <td><code>tonal-violet</code> surface</td>
+        <td><code>tonal-violet</code> background</td>
       </tr>
       <tr>
         <td><code>--n-text-1</code></td>
-        <td><code>outline-gemini</code> label color</td>
+        <td><code>outline-gemini</code> and <code>neutral</code> text</td>
       </tr>
       <tr>
         <td><code>--n-text-2</code></td>
-        <td><code>secondary</code> label color</td>
+        <td><code>secondary</code> text</td>
       </tr>
       <tr>
         <td><code>--n-border-1</code></td>
-        <td>Ghost borders</td>
+        <td><code>ghost</code> and <code>secondary</code> border</td>
       </tr>
       <tr>
-        <td><code>--n-glow-primary-xs</code></td>
-        <td><code>primary</code> / <code>tonal</code> glow</td>
-      </tr>
-      <tr>
-        <td><code>--n-glow-primary-md</code></td>
-        <td><code>primary</code> hover glow</td>
+        <td><code>--n-glow-primary-xs</code>, <code>--n-glow-primary-md</code></td>
+        <td><code>tonal</code> and <code>primary</code> hover</td>
       </tr>
       <tr>
         <td><code>--n-glow-gradient-sm</code></td>
         <td><code>gemini</code> glow</td>
       </tr>
       <tr>
-        <td><code>--n-glow-secondary-sm</code></td>
-        <td><code>accent</code> / <code>tonal-violet</code> glow</td>
+        <td><code>--n-glow-secondary-sm</code>, <code>--n-glow-secondary-md</code></td>
+        <td><code>tonal-violet</code> and <code>accent</code> hover</td>
       </tr>
       <tr>
         <td><code>--n-glow-danger-sm</code></td>
-        <td><code>danger</code> hover glow</td>
+        <td><code>danger</code> hover</td>
       </tr>
       <tr>
         <td><code>--n-radius-full</code></td>
-        <td>Pill radius</td>
+        <td>Corners</td>
       </tr>
       <tr>
-        <td><code>--n-font-body</code></td>
-        <td>Button typeface</td>
+        <td><code>--n-font-body</code>, <code>--n-font-weight-semibold</code></td>
+        <td>Font</td>
       </tr>
       <tr>
-        <td><code>--n-font-weight-semibold</code></td>
-        <td>Button weight</td>
-      </tr>
-      <tr>
-        <td><code>--n-duration-base</code></td>
-        <td>Transition duration</td>
-      </tr>
-      <tr>
-        <td><code>--n-ease-standard</code></td>
-        <td>Transition easing</td>
+        <td><code>--n-duration-base</code>, <code>--n-ease-standard</code></td>
+        <td>Transitions</td>
       </tr>
     </tbody>
   </table>
 </div>
 
-  </section>
+</section>
 
   <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
 
 ## Playground
 
-Interact with the component controls below to see options change in real-time. Use the **Show code** button to toggle the raw template code.
+Change the options to see the button change.
 
 <Canvas of={ButtonStories.Playground} layout="centered" sourceState="hidden" />
 <Controls of={ButtonStories.Playground} />
 
-  </section>
+</section>
 </div>

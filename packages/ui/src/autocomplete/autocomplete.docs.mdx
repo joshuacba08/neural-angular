@@ -43,7 +43,18 @@ Bind `[field]` to extract the display property when suggestions are objects.
 
 <Canvas of={AutoCompleteStories.ObjectField} layout="centered" sourceState="hidden" />
 
-  </section>
+### Inside Dialogs and Scroll Containers
+
+The suggestions open in an overlay, so the container of the field does not clip them. They follow the field while the container scrolls, close when the field scrolls out of view, and open above it when there is no room below.
+
+<Canvas of={AutoCompleteStories.InScrollContainer} layout="centered" sourceState="hidden" />
+
+### Keyboard
+
+- The up and down arrows open the list and move between suggestions. A long list scrolls to the active one.
+- Enter accepts the active suggestion. Escape closes the list and keeps the text.
+
+</section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
 
@@ -58,6 +69,8 @@ Bind `[field]` to extract the display property when suggestions are objects.
 ## Theming
 
 `NAutoComplete` consumes `--n-field-bg`, `--n-field-border`, `--n-field-border-focus`, `--n-focus-ring`, `--n-surface-3`, `--n-color-primary-bright`, `--n-elevation-3`, and `--n-radius-md`.
+
+The panel is not inside the field in the page. To change its tokens, set them on `:root` or on the theme, and to style it use `.nn-ac-drop` without a parent selector.
 
   </section>
 

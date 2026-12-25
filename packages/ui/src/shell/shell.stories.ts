@@ -32,7 +32,7 @@ export const ContentOnly: Story = {
 export const WithSidebar: Story = {
   render: () => ({
     template: `
-      <n-shell style="display:block;width:920px;max-width:92vw">
+      <n-shell skipLink style="display:block;width:920px;max-width:92vw">
         <n-sidebar size="sm">
           <n-sidebar-section label="Workspace">
             <n-sidebar-item icon="home" label="Overview" [active]="true" />

@@ -73,6 +73,12 @@ Typing supplies a string. Choosing a suggestion supplies the original item and u
 
 Use `label` to give the field a visible name. The combobox exposes the suggestion list and its active option while focus stays on the text input. Arrow keys open or navigate the suggestions, Enter accepts the active option, and Escape dismisses the list while keeping the typed value. See the [WAI-ARIA combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/).
 
+## Inside dialogs and scroll containers
+
+The suggestions open in a CDK overlay, so dialogs, cards and containers with scroll do not clip them. They follow the field while its container scrolls, and close when the field scrolls out of view.
+
+The list is not inside the field in the page. Set its tokens on `:root` or on the theme, and style `.nn-ac-drop` without a parent selector.
+
 ## Notes
 
 - Pass `field` when suggestions are objects.

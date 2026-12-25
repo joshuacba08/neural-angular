@@ -1,0 +1,56 @@
+<n-card>
+  <header>
+    <div>
+      <h1>Order history</h1>
+      <p>Track active shipments, inspect line items and reorder past purchases.</p>
+    </div>
+    <div class="actions" role="group" aria-label="Filter by status">
+      @for (status of model.statuses; track status) {
+        <n-button
+          size="sm"
+          [variant]="model.statusFilter() === status ? 'tonal' : 'ghost'"
+          (click)="model.setFilter(status)"
+          >{{ status }}</n-button
+        >
+      }
+    </div>
+  </header>
+
+  @for (order of model.visible(); track order.id) {
+    <div class="line">
+      <div class="identity">
+        <div>
+          <strong>{{ order.id }}</strong>
+          <p>{{ order.date }} · {{ order.items.length }} items</p>
+        </div>
+      </div>
+      <div class="actions">
+        <n-badge variant="primary">{{ order.status }}</n-badge>
+        <strong>{{ order.total | currency: currency() }}</strong>
+        <n-button
+          size="sm"
+          variant="ghost"
+          (click)="model.toggleDetails(order.id)"
+        >
+          {{ model.expandedId() === order.id ? 'Hide' : 'Details' }}
+        </n-button>
+        <n-button size="sm" variant="outline" (click)="reordered.emit(order)">
+          <n-icon name="rotate-ccw" size="xs" />
+          Reorder
+        </n-button>
+      </div>
+    </div>
+    @if (model.expandedId() === order.id) {
+      <div class="order-details">
+        <small>Tracking · <strong>{{ order.tracking }}</strong></small>
+        <ul class="order-items">
+          @for (item of order.items; track item) {
+            <li>{{ item }}</li>
+          }
+        </ul>
+      </div>
+    }
+  } @empty {
+    <n-empty-state title="No orders match this status" />
+  }
+</n-card>

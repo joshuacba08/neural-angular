@@ -42,6 +42,7 @@ import {
 | `rows`               | `number`                               | `10`                                 |
 | `first`              | `number`                               | `0`                                  |
 | `totalRecords`       | `number \| null`                       | `null`                               |
+| `loading`            | `boolean`                              | `false`                              |
 | `rowsPerPageOptions` | `number[]`                             | `[10, 25, 50]`                       |
 
 | Output | Type              |
@@ -73,7 +74,7 @@ interface NTableColumn<T = Record<string, unknown>> {
 
 ## Reactive Forms
 
-Import `ReactiveFormsModule` and use `[formControl]` or `formControlName` to bind row selection. In `single` mode the value is the selected row or `null`. In `multiple` mode selection changes yield an array of rows. The header checkbox selects all supplied rows, including those on other pages.
+Import `ReactiveFormsModule` and use `[formControl]` or `formControlName` to bind row selection. In `single` mode the value is the selected row or `null`. In `multiple` mode selection changes yield an array of rows. The header checkbox selects the rows that match the search, including those on other pages.
 
 ```ts
 readonly selectedRows = new FormControl<AssetRow[]>([], { nonNullable: true });
@@ -92,4 +93,4 @@ Programmatic selection matches rows by `dataKey`, and a reset to `null` clears t
 
 ## Limitations
 
-`NTable` is not a full data grid. Advanced filtering, column resizing, virtual scroll, and server orchestration belong in the consuming app or a future table-focused iteration.
+`NTable` is not a full data grid. Advanced filtering, column resizing, and server orchestration belong in the consuming app or a future table-focused iteration.

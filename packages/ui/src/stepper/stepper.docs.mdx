@@ -81,7 +81,12 @@ Navigate between steps with Back / Next controls.
 
 <Canvas of={StepperStories.PipelineSteps} layout="padded" sourceState="shown" />
 
-  </section>
+### Behavior and accessibility
+
+- The active step has `aria-current="step"`, and the finished ones say “Completed”.
+- Long labels wrap.
+
+</section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
 

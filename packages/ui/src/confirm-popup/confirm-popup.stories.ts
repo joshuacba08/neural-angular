@@ -122,6 +122,11 @@ const meta: Meta<NConfirmPopup> = {
     },
     acceptLabel: { control: 'text', table: { category: 'Inputs' } },
     rejectLabel: { control: 'text', table: { category: 'Inputs' } },
+    defaultFocus: {
+      control: 'select',
+      options: ['reject', 'accept', 'none'],
+      table: { category: 'Inputs' },
+    },
     dismissable: { control: 'boolean', table: { category: 'Inputs' } },
   },
   args: {
@@ -129,6 +134,7 @@ const meta: Meta<NConfirmPopup> = {
     severity: 'warning',
     acceptLabel: 'Confirm',
     rejectLabel: 'Cancel',
+    defaultFocus: 'reject',
     dismissable: true,
   },
 };
@@ -166,6 +172,7 @@ export const Playground: Story = {
           [severity]="severity"
           [acceptLabel]="acceptLabel"
           [rejectLabel]="rejectLabel"
+          [defaultFocus]="defaultFocus"
           [dismissable]="dismissable"
         />
       </div>

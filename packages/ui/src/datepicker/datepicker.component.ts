@@ -2,7 +2,6 @@ import { CdkTrapFocus } from '@angular/cdk/a11y';
 import {
   CdkConnectedOverlay,
   CdkOverlayOrigin,
-  type ConnectedPosition,
 } from '@angular/cdk/overlay';
 import { NgTemplateOutlet } from '@angular/common';
 import {
@@ -31,6 +30,7 @@ import {
   NFieldMessage,
   NRequiredMark,
 } from '../forms/field-parts.js';
+import { FIELD_PANEL_POSITIONS } from '../forms/panel-positions.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type { NDatePickerDisplay, NDisabledDates } from './datepicker.types.js';
@@ -432,7 +432,7 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
         display: block;
         margin-bottom: var(--n-space-2);
         color: var(--n-text-1);
-        font-size: var(--n-font-size-14);
+        font-size: var(--n-font-size-13);
         font-weight: var(--n-font-weight-semibold);
       }
 
@@ -635,22 +635,7 @@ export class NDatePicker implements ControlValueAccessor {
   private readonly trigger =
     viewChild<ElementRef<HTMLButtonElement>>('trigger');
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
-  protected readonly overlayPositions: ConnectedPosition[] = [
-    {
-      originX: 'start',
-      originY: 'bottom',
-      overlayX: 'start',
-      overlayY: 'top',
-      offsetY: 8,
-    },
-    {
-      originX: 'start',
-      originY: 'top',
-      overlayX: 'start',
-      overlayY: 'bottom',
-      offsetY: -8,
-    },
-  ];
+  protected readonly overlayPositions = FIELD_PANEL_POSITIONS;
 
   /** Visible field label. */
   readonly label = input('');
@@ -1203,7 +1188,8 @@ export class NDatePicker implements ControlValueAccessor {
     if (this.selectionMode() !== 'range' || !Array.isArray(val)) return false;
     const [start, end] = val;
     if (!start || !end) return false;
-    return date > start && date < end;
+    // The ends can have a time, which does not make their day part of the inside.
+    return date > startOfDay(start) && date < startOfDay(end);
   }
 
   selectToday(): void {

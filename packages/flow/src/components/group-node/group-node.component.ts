@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
 
+import { injectNFlowMessages } from '../../i18n/flow-messages.provider.js';
 import { injectNFlow } from '../../store/flow.store.js';
 import { injectNFlowNode } from '../../tokens.js';
 import { NFlowNodeResizerComponent } from '../node-resizer/node-resizer.component.js';
@@ -33,7 +34,11 @@ export interface NFlowGroupNodeData extends Record<string, unknown> {
           class="nf-group-node__toggle"
           data-nf-nodrag="true"
           [attr.aria-expanded]="!isCollapsed()"
-          [attr.aria-label]="isCollapsed() ? 'Expand group' : 'Collapse group'"
+          [attr.aria-label]="
+            (isCollapsed() ? t.expandGroup : t.collapseGroup) +
+            ': ' +
+            (ctx.data().label ?? t.group)
+          "
           (click)="toggleCollapse($event)"
         >
           <svg
@@ -56,7 +61,7 @@ export interface NFlowGroupNodeData extends Record<string, unknown> {
 
         <div class="nf-group-node__titles">
           <strong class="nf-group-node__title">
-            {{ ctx.data().label ?? 'Subflow Group' }}
+            {{ ctx.data().label ?? t.group }}
           </strong>
           @if (ctx.data().subtitle && !isCollapsed()) {
             <span class="nf-group-node__subtitle">{{ ctx.data().subtitle }}</span>
@@ -64,7 +69,7 @@ export interface NFlowGroupNodeData extends Record<string, unknown> {
         </div>
 
         <span class="nf-group-node__count">
-          {{ childCount() }} {{ childCount() === 1 ? 'node' : 'nodes' }}
+          {{ t.nodeCount(childCount()) }}
         </span>
       </div>
     </div>
@@ -73,6 +78,7 @@ export interface NFlowGroupNodeData extends Record<string, unknown> {
 export class NFlowGroupNodeComponent {
   protected readonly ctx = injectNFlowNode<NFlowGroupNodeData>();
   private readonly store = injectNFlow();
+  protected readonly t = injectNFlowMessages();
 
   protected readonly isCollapsed = computed(() =>
     Boolean(this.ctx.node().collapsed),

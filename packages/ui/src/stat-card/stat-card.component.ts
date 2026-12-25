@@ -77,11 +77,11 @@ import type {
             class="n-stat-card__progress"
             role="progressbar"
             [attr.aria-label]="label() || t.progress"
-            [attr.aria-valuenow]="progress()"
+            [attr.aria-valuenow]="clampedProgress()"
             aria-valuemin="0"
             aria-valuemax="100"
           >
-            <div class="n-stat-card__progress-fill" [style.width.%]="progress()"></div>
+            <div class="n-stat-card__progress-fill" [style.width.%]="clampedProgress()"></div>
           </div>
         } @else if (sparkline().length >= 2) {
           <n-sparkline [points]="sparkline()" [variant]="sparklineVariant()" />
@@ -450,6 +450,10 @@ export class NStatCard {
   readonly progress = input<number | undefined>(undefined);
   /** Adds hover feedback to the card. */
   readonly interactive = input(false, { transform: booleanAttribute });
+
+  protected readonly clampedProgress = computed(() =>
+    Math.min(100, Math.max(0, this.progress() ?? 0)),
+  );
 
   readonly isKpiLayout = computed(() => this.layout() === 'kpi' && this.size() === 'default');
 

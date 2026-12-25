@@ -6,6 +6,7 @@ import type { NToolbarDensity } from './toolbar.types.js';
 @Component({
   selector: 'n-toolbar',
   standalone: true,
+  host: { '[class.n-toolbar-host--sticky]': 'sticky()' },
   template: `
     <header
       class="n-toolbar"
@@ -13,6 +14,7 @@ import type { NToolbarDensity } from './toolbar.types.js';
       [class.n-toolbar--bordered]="bordered()"
       [class.n-toolbar--sticky]="sticky()"
       role="toolbar"
+      [attr.aria-label]="ariaLabel()"
     >
       <div class="n-toolbar__start">
         <ng-content select="[nToolbarStart]" />
@@ -30,6 +32,12 @@ import type { NToolbarDensity } from './toolbar.types.js';
     `
       :host {
         display: block;
+      }
+
+      :host(.n-toolbar-host--sticky) {
+        position: sticky;
+        top: var(--n-space-3);
+        z-index: var(--n-z-sticky);
       }
 
       .n-toolbar {
@@ -51,12 +59,6 @@ import type { NToolbarDensity } from './toolbar.types.js';
         border-bottom: 1px solid var(--n-toolbar-border);
       }
 
-      .n-toolbar--sticky {
-        position: sticky;
-        top: var(--n-space-3);
-        z-index: var(--n-z-sticky);
-      }
-
       .n-toolbar__start,
       .n-toolbar__center,
       .n-toolbar__end {
@@ -68,6 +70,20 @@ import type { NToolbarDensity } from './toolbar.types.js';
 
       .n-toolbar__center {
         justify-content: center;
+      }
+
+      /* Without the three areas, the content is a simple row. */
+      .n-toolbar:has(
+          > .n-toolbar__start:empty + .n-toolbar__center:empty + .n-toolbar__end:empty
+        ) {
+        display: flex;
+        flex-wrap: wrap;
+      }
+
+      .n-toolbar__start:empty + .n-toolbar__center:empty + .n-toolbar__end:empty,
+      .n-toolbar__start:empty:has(+ .n-toolbar__center:empty + .n-toolbar__end:empty),
+      .n-toolbar__start:empty + .n-toolbar__center:empty:has(+ .n-toolbar__end:empty) {
+        display: none;
       }
 
       .n-toolbar__end {
@@ -86,6 +102,12 @@ import type { NToolbarDensity } from './toolbar.types.js';
         .n-toolbar__end {
           justify-content: flex-start;
         }
+
+        .n-toolbar__start:empty,
+        .n-toolbar__center:empty,
+        .n-toolbar__end:empty {
+          display: none;
+        }
       }
     `,
   ],
@@ -95,6 +117,8 @@ export class NToolbar {
   readonly density = input<NToolbarDensity>('comfortable');
   /** Displays a subtle bottom hairline divider. */
   readonly bordered = input(true, { transform: booleanAttribute });
+  /** Accessible name of the bar. Set it when a page has more than one. */
+  readonly ariaLabel = input<string | undefined>(undefined);
   /** Sticks the toolbar to the viewport top using --n-z-sticky. */
   readonly sticky = input(false, { transform: booleanAttribute });
 }

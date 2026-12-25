@@ -27,9 +27,11 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 
 ### `NCommandPalette`
 
-| Input         | Type     | Default                         | Description               |
-| ------------- | -------- | ------------------------------- | ------------------------- |
-| `placeholder` | `string` | `'Type a command or search...'` | Search input placeholder. |
+| Input         | Type      | Default                         | Description                               |
+| ------------- | --------- | ------------------------------- | ----------------------------------------- |
+| `placeholder` | `string`  | `'Type a command or search...'` | Search input placeholder.                 |
+| `emptyText`   | `string`  | `'No matching items'`           | Text shown when nothing matches.          |
+| `autoFocus`   | `boolean` | `true`                          | Focuses the search field when it appears. |
 
 | Output     | Payload                         | Description                       |
 | ---------- | ------------------------------- | --------------------------------- |

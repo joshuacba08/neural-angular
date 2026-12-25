@@ -48,15 +48,21 @@ import { NBindDirective } from '@neuralangular/angular-ui';
 
 ### Basic
 
-Each key is an attribute. `class` takes a string and `style` takes an object.
+Each key is an attribute. `class` takes the same values as `nClassNames`: a string, an array or a map of conditions. `style` takes an object, also with custom properties such as `--app-gap`.
 
 <Canvas of={BindStories.Basic} layout="padded" sourceState="shown" />
 
+### Event listeners
+
+A function under a name such as `onClick` or `onkeydown` listens to that event. The directive removes it when the object no longer has it.
+
+<Canvas of={BindStories.Listeners} layout="centered" sourceState="shown" />
+
 ### Behavior and accessibility
 
-- `null`, `undefined` and `false` leave the attribute out. `true` adds it without a value.
-- When the object changes, the directive first removes what it added before. Attributes from the template stay, unless the object has the same key.
-- It does not add event listeners. Use Angular event bindings for those.
+- `null`, `undefined` and `false` leave the attribute out. `true` adds it without a value. Attributes that start with `aria-` get the text `true` or `false` instead, because screen readers need it.
+- When the object changes, the directive only writes the differences. An attribute, class or style from the template comes back when the object no longer sets it.
+- Text cannot run code: `onclick="…"`, `srcdoc` and `javascript:` URLs are ignored. Even so, do not pass an object that a user or a server can write freely.
 
 </section>
 

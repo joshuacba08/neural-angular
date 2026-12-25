@@ -1,6 +1,5 @@
-import { DOCUMENT, isPlatformBrowser, NgTemplateOutlet } from '@angular/common';
+import { isPlatformBrowser, NgTemplateOutlet } from '@angular/common';
 import {
-  afterNextRender,
   booleanAttribute,
   Component,
   computed,
@@ -14,28 +13,15 @@ import {
   signal,
   TemplateRef,
   viewChild,
-  ViewContainerRef,
 } from '@angular/core';
-import { Overlay, type OverlayRef } from '@angular/cdk/overlay';
-import { TemplatePortal } from '@angular/cdk/portal';
-import { Subscription } from 'rxjs';
 
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NBadge } from '../badge/badge.component.js';
 import { NIcon } from '../icon/icon.component.js';
-import {
-  connectedPositions,
-  disposeOverlayWithAnimation,
-  N_OVERLAY_EXIT_FAST_MS,
-  normalizePanelClass,
-} from '../overlay/overlay-utils.js';
 import type { NOverlayPosition } from '../overlay/overlay.types.js';
-import {
-  focusMenuItem,
-  handleMenuKeydown,
-  menuTabStop,
-  restoreMenuFocus,
-} from './menu-keyboard.js';
+import { menuCurrent } from './menu-item.js';
+import { handleMenuKeydown, menuTabStop } from './menu-keyboard.js';
+import { MenuPopup } from './menu-popup.js';
 import type { NMenuItem } from './menu.types.js';
 
 /**
@@ -117,6 +103,7 @@ import type { NMenuItem } from './menu.types.js';
           [class.n-menu__item--active]="item.active"
           [class.n-menu__item--danger]="item.danger"
           [href]="item.url"
+          [attr.aria-current]="current(item)"
           [attr.target]="item.target || null"
           role="menuitem"
           [attr.tabindex]="item === tabStop() ? 0 : -1"
@@ -141,6 +128,7 @@ import type { NMenuItem } from './menu.types.js';
           [class.n-menu__item--active]="item.active"
           [class.n-menu__item--danger]="item.danger"
           [disabled]="item.disabled"
+          [attr.aria-current]="current(item)"
           role="menuitem"
           [attr.tabindex]="item === tabStop() ? 0 : -1"
           (focus)="focusedItem.set(item)"
@@ -181,6 +169,12 @@ import type { NMenuItem } from './menu.types.js';
         background: var(--n-overlay-panel-bg);
         box-shadow: var(--n-overlay-panel-shadow);
         backdrop-filter: blur(14px);
+      }
+
+      .n-menu--popup {
+        max-height: calc(100vh - 48px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
       }
 
       .n-menu__list,
@@ -232,14 +226,14 @@ import type { NMenuItem } from './menu.types.js';
       .n-menu__item:focus-visible {
         background: rgb(var(--n-ink) / 0.055);
         color: var(--n-text-1);
-        outline: none;
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: -2px;
       }
 
       @media (hover: hover) {
         .n-menu__item:hover:not(:disabled) {
           background: rgb(var(--n-ink) / 0.055);
           color: var(--n-text-1);
-          outline: none;
         }
       }
 
@@ -307,6 +301,7 @@ import type { NMenuItem } from './menu.types.js';
 })
 export class NMenu implements OnDestroy {
   protected readonly t = injectNeuralMessages();
+  protected readonly current = menuCurrent;
   /**
    * Flat or grouped menu items with icon, badge, shortcut, danger, and
    * separator.
@@ -330,10 +325,6 @@ export class NMenu implements OnDestroy {
   /** Emitted when the popup closes. */
   readonly closed = output<void>();
 
-  private readonly visibleState = signal(false);
-  /** Whether the popup is open. */
-  readonly visible = this.visibleState.asReadonly();
-
   protected readonly focusedItem = signal<NMenuItem | null>(null);
   protected readonly tabStop = computed(() =>
     menuTabStop(
@@ -345,16 +336,15 @@ export class NMenu implements OnDestroy {
   );
 
   private readonly popupPortal = viewChild<TemplateRef<unknown>>('popupPortal');
-  private readonly overlay = inject(Overlay);
-  private readonly viewContainerRef = inject(ViewContainerRef);
   private readonly platformId = inject(PLATFORM_ID);
-  private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
-  private overlayRef: OverlayRef | undefined;
-  private exitingOverlayRef: OverlayRef | undefined;
-  private overlaySubs = new Subscription();
-  private trigger: HTMLElement | null = null;
-  private exitSub = new Subscription();
+  private readonly popupPanel = new MenuPopup({
+    opened: this.opened,
+    closed: this.closed,
+    panelClass: this.panelClass,
+  });
+  /** Whether the popup is open. */
+  readonly visible = this.popupPanel.visible.asReadonly();
 
   /** Opens or closes the popup next to the element that triggered the event. */
   toggle(
@@ -373,98 +363,18 @@ export class NMenu implements OnDestroy {
     event: Event | EventTarget | ElementRef<HTMLElement> | HTMLElement,
     target?: ElementRef<HTMLElement> | HTMLElement,
   ): void {
-    if (!this.popup() || !isPlatformBrowser(this.platformId)) {
-      return;
+    if (this.popup() && isPlatformBrowser(this.platformId)) {
+      this.popupPanel.openNextTo(
+        target ?? event,
+        this.position(),
+        this.popupPortal(),
+      );
     }
-
-    const resolved = this.resolveTarget(target ?? event);
-    const tpl = this.popupPortal();
-    if (!resolved || !tpl) {
-      return;
-    }
-
-    this.flushExiting();
-    this.close(false, false);
-
-    this.overlayRef = this.overlay.create({
-      hasBackdrop: true,
-      backdropClass: 'n-overlay-transparent-backdrop',
-      panelClass: normalizePanelClass(
-        'n-popover-overlay-panel',
-        this.panelClass(),
-      ),
-      positionStrategy: this.overlay
-        .position()
-        .flexibleConnectedTo(resolved)
-        .withPositions(connectedPositions(this.position()))
-        .withPush(true),
-      scrollStrategy: this.overlay.scrollStrategies.reposition(),
-      disposeOnNavigation: true,
-    });
-
-    const overlayRef = this.overlayRef;
-    this.trigger = this.document.activeElement as HTMLElement | null;
-    overlayRef.attach(new TemplatePortal(tpl, this.viewContainerRef));
-    this.visibleState.set(true);
-    afterNextRender(() => focusMenuItem(overlayRef.overlayElement), {
-      injector: this.injector,
-    });
-    this.opened.emit();
-
-    // The browser history can also remove the overlay.
-    this.overlaySubs.add(
-      this.overlayRef.detachments().subscribe(() => this.hide()),
-    );
-    this.overlaySubs.add(
-      this.overlayRef.backdropClick().subscribe(() => this.hide()),
-    );
-    this.overlaySubs.add(
-      this.overlayRef.keydownEvents().subscribe((keyEvent) => {
-        if (keyEvent.key === 'Escape' || keyEvent.key === 'Tab') {
-          this.hide();
-        }
-      }),
-    );
   }
 
   /** Closes the popup. */
   hide(): void {
-    this.close();
-  }
-
-  private close(emitEvent = true, animate = true): void {
-    const wasVisible = this.visible();
-    const activeRef = this.overlayRef;
-    this.overlayRef = undefined;
-    this.overlaySubs.unsubscribe();
-    this.overlaySubs = new Subscription();
-    this.visibleState.set(false);
-
-    if (activeRef) {
-      if (activeRef.hasAttached()) {
-        restoreMenuFocus(activeRef.overlayElement, this.trigger);
-      }
-      this.trigger = null;
-      if (animate) {
-        this.flushExiting();
-        this.exitingOverlayRef = activeRef;
-        this.exitSub = disposeOverlayWithAnimation(
-          activeRef,
-          N_OVERLAY_EXIT_FAST_MS,
-          () => {
-            if (this.exitingOverlayRef === activeRef) {
-              this.exitingOverlayRef = undefined;
-            }
-          },
-        );
-      } else {
-        activeRef.dispose();
-      }
-    }
-
-    if (wasVisible && emitEvent) {
-      this.closed.emit();
-    }
+    this.popupPanel.close();
   }
 
   protected onKeydown(event: KeyboardEvent): void {
@@ -485,41 +395,6 @@ export class NMenu implements OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.flushExiting();
-    this.close(false, false);
-  }
-
-  private flushExiting(): void {
-    this.exitSub.unsubscribe();
-    this.exitSub = new Subscription();
-    this.exitingOverlayRef?.dispose();
-    this.exitingOverlayRef = undefined;
-  }
-
-  private resolveTarget(
-    target:
-      | Event
-      | EventTarget
-      | ElementRef<HTMLElement>
-      | HTMLElement
-      | null
-      | undefined,
-  ): ElementRef<HTMLElement> | HTMLElement | null {
-    if (!target) return null;
-    if (target instanceof ElementRef) return target;
-    if (
-      typeof target === 'object' &&
-      'currentTarget' in target &&
-      target.currentTarget
-    ) {
-      return target.currentTarget as HTMLElement;
-    }
-    if (typeof target === 'object' && 'target' in target && target.target) {
-      return target.target as HTMLElement;
-    }
-    if (typeof target === 'object' && 'nodeType' in target) {
-      return target as HTMLElement;
-    }
-    return null;
+    this.popupPanel.destroy();
   }
 }

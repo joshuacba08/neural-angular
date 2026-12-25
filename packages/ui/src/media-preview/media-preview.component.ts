@@ -1,4 +1,10 @@
-import { booleanAttribute, Component, computed, input } from '@angular/core';
+import {
+  booleanAttribute,
+  Component,
+  computed,
+  input,
+  linkedSignal,
+} from '@angular/core';
 
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NEmptyState } from '../empty-state/empty-state.component.js';
@@ -26,19 +32,21 @@ import type { NMediaPreviewFit, NMediaPreviewKind, NMediaPreviewRatio } from './
             [title]="emptyTitle()"
             [description]="emptyDescription()"
           />
-        } @else if (resolvedKind() === 'image') {
+        } @else if (resolvedKind() === 'image' && !failed()) {
           <img
             class="n-media-preview__asset"
             [class.n-media-preview__asset--cover]="fit() === 'cover'"
             [src]="src()"
             [alt]="alt() || title() || t.mediaPreview"
+            (error)="failed.set(true)"
           />
         } @else if (resolvedKind() === 'video') {
           <video
             class="n-media-preview__asset"
             [class.n-media-preview__asset--cover]="fit() === 'cover'"
             [src]="src()"
-            [poster]="poster() || null"
+            [attr.aria-label]="title() || t.mediaPreview"
+            [poster]="poster() || ''"
             [controls]="controls()"
             [muted]="muted()"
             [autoplay]="autoplay()"
@@ -49,7 +57,7 @@ import type { NMediaPreviewFit, NMediaPreviewKind, NMediaPreviewRatio } from './
             <span class="n-media-preview__audio-icon" aria-hidden="true">
               <n-icon name="file-audio" size="xl" />
             </span>
-            <audio [src]="src()" [controls]="controls()" [autoplay]="autoplay()" [loop]="loop()"></audio>
+            <audio [src]="src()" [attr.aria-label]="title() || t.mediaPreview" [controls]="controls()" [autoplay]="autoplay()" [loop]="loop()"></audio>
           </div>
         } @else {
           <div class="n-media-preview__file">
@@ -62,7 +70,8 @@ import type { NMediaPreviewFit, NMediaPreviewKind, NMediaPreviewRatio } from './
         }
       </div>
 
-      @if (title() || description()) {
+      <!-- A file already shows them in the frame. -->
+      @if ((title() || description()) && !showsFile()) {
         <figcaption class="n-media-preview__caption">
           @if (title()) {
             <strong>{{ title() }}</strong>
@@ -132,6 +141,8 @@ import type { NMediaPreviewFit, NMediaPreviewKind, NMediaPreviewRatio } from './
         gap: var(--n-space-4);
         width: min(100%, 520px);
         padding: var(--n-space-6);
+        box-sizing: border-box;
+        overflow-wrap: anywhere;
         text-align: center;
       }
 
@@ -208,12 +219,30 @@ export class NMediaPreview {
   /** Text shown below the heading when there is no file. */
   readonly emptyDescription = input(this.t.noPreviewDescription);
 
+  /** Whether the image did not load. */
+  protected readonly failed = linkedSignal({
+    source: this.src,
+    computation: () => false,
+  });
+  protected readonly showsFile = computed(
+    () =>
+      !!this.src() &&
+      (this.resolvedKind() === 'file' ||
+        (this.resolvedKind() === 'image' && this.failed())),
+  );
+
   readonly resolvedKind = computed<Exclude<NMediaPreviewKind, 'auto'>>(() => {
     if (this.kind() !== 'auto') {
       return this.kind() as Exclude<NMediaPreviewKind, 'auto'>;
     }
 
-    const kind = getMediaKindFromFile({ name: this.src(), type: undefined });
+    const src = this.src() ?? '';
+    const kind = getMediaKindFromFile(
+      src.startsWith('data:')
+        ? { type: src.slice(5) }
+        : // Signed URLs have a query after the name of the file.
+          { name: src.split(/[?#]/)[0] },
+    );
 
     if (kind === 'image' || kind === 'video' || kind === 'audio') {
       return kind;

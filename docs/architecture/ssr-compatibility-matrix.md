@@ -78,6 +78,7 @@ The static audit target scans `packages/ui/src`, `packages/ssr/src` and `example
 | `knob` | progressive | Document pointer listeners must run only after user interaction. |
 | `label` | universal | Static label markup. |
 | `listbox` | universal | ARIA listbox shell with deterministic options. |
+| `login-button` | universal | Native button with an inline SVG logo. |
 | `media` | client-only | Native media APIs require browser activation. |
 | `media-preview` | progressive | Stable SSR preview; rich preview behavior hydrates. |
 | `mega-menu` | progressive | Static navigation bar renders on server; multi-column panels hydrate on client. |
@@ -100,7 +101,7 @@ The static audit target scans `packages/ui/src`, `packages/ssr/src` and `example
 | `prompt-input` | progressive | Prompt editing hydrates on client; SSR shell is stable. |
 | `radio-group` | universal | Native radios render their selected state with application-scoped group names. |
 | `rating` | progressive | Static value renders on server; pointer/keyboard changes hydrate. |
-| `ripple` | progressive | Pointerdown ink wave guarded by `isPlatformBrowser`. |
+| `ripple` | progressive | The wave starts from a pointer listener, after hydration. |
 | `scroll-top` | progressive | Scroll threshold listener attaches inside `afterNextRender`. |
 | `scroll-area` | universal | Pure CSS custom scrollbar container, SSR-safe. |
 | `select` | progressive | Overlay/list interaction hydrates on client. |

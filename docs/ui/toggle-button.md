@@ -21,13 +21,14 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 
 ## API
 
-| Input      | Type                  | Default     | Description                 |
-| ---------- | --------------------- | ----------- | --------------------------- |
-| `onLabel`  | `string`              | `''`        | Label shown when checked.   |
-| `offLabel` | `string`              | `''`        | Label shown when unchecked. |
-| `onIcon`   | `string \| undefined` | `undefined` | Icon shown when checked.    |
-| `offIcon`  | `string \| undefined` | `undefined` | Icon shown when unchecked.  |
-| `checked`  | `boolean` model       | `false`     | Current toggle state.       |
+| Input       | Type                  | Default     | Description                              |
+| ----------- | --------------------- | ----------- | ---------------------------------------- |
+| `onLabel`   | `string`              | `''`        | Label shown when checked.                |
+| `offLabel`  | `string`              | `''`        | Label shown when unchecked.              |
+| `onIcon`    | `string \| undefined` | `undefined` | Icon shown when checked.                 |
+| `offIcon`   | `string \| undefined` | `undefined` | Icon shown when unchecked.               |
+| `checked`   | `boolean` model       | `false`     | Current toggle state.                    |
+| `ariaLabel` | `string \| undefined` | `undefined` | Accessible name without a visible label. |
 
 | Output   | Payload   | Description                     |
 | -------- | --------- | ------------------------------- |

@@ -1,0 +1,372 @@
+---
+import SiteLayout from '../../../../layouts/SiteLayout.astro';
+import CodeBlock from '../../../../components/CodeBlock.astro';
+import { blocks, families } from '../../../../data/blocks';
+import { blockFiles, readSource } from '../../../../lib/block-files';
+import '../../../../styles/blocks.css';
+
+export function getStaticPaths() {
+  return blocks.map((block, index) => ({
+    params: { family: block.family, category: block.path, slug: block.slug },
+    props: {
+      block,
+      prev: blocks[(index - 1 + blocks.length) % blocks.length],
+      next: blocks[(index + 1) % blocks.length],
+    },
+  }));
+}
+
+const { block, prev, next } = Astro.props;
+const familyName =
+  families.find((f) => f.id === block.family)?.name ?? 'Application UI';
+const preview = '/_block-preview/index.html?block=' + block.slug;
+const signup = block.slug === 'sign-up';
+const provider = signup ? 'provideSignUp' : 'provideSignIn';
+const files = blockFiles(block).map((file) => ({
+  path: file,
+  name: file.split('/').pop() ?? file,
+  lang: file.endsWith('.css')
+    ? 'css'
+    : file.endsWith('.html')
+      ? 'html'
+      : 'typescript',
+  code: readSource(file),
+}));
+
+const example =
+  'component' in block
+    ? `import { ${block.component} } from './${block.slug}';
+
+// Add ${block.component} to the host component's imports.
+${block.markup}`
+    : `import { ${signup ? 'SignUp, StoriesPanel' : 'SignIn, ActivityPanel'}, ${provider} } from './${block.slug}';
+
+// Application or route providers. AuthService implements ${block.contract}.
+providers: [AuthService, ${provider}(AuthService)]
+
+// Import ${signup ? 'SignUp, StoriesPanel' : 'SignIn, ActivityPanel'} in the host component.
+<n-${block.slug}${signup ? ' termsUrl="/terms"' : ''} (${block.event})="${signup ? 'showConfirmation($event)' : 'openWorkspace()'}">
+  <${signup ? 'n-stories-panel' : 'n-activity-panel'} feature />
+</n-${block.slug}>`;
+---
+<SiteLayout
+  title={block.title + ' · Blocks · Neural Angular'}
+  description={block.description}
+  pathname={'/blocks/' + block.family + '/' + block.path + '/' + block.slug}
+>
+  <main class="blocks-page detail-page">
+    <div class="detail-topbar">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="/blocks">Blocks</a>
+        <span aria-hidden="true">/</span>
+        <span>{familyName}</span>
+        <span aria-hidden="true">/</span>
+        <a href={'/blocks#' + block.path}>{block.group}</a>
+      </nav>
+      <div class="detail-pager">
+        <a href="/blocks/documentation">Setup docs</a>
+        <a href={'/blocks/' + prev.family + '/' + prev.path + '/' + prev.slug} title={'Previous: ' + prev.title}>
+          ← {prev.title}
+        </a>
+        <a href={'/blocks/' + next.family + '/' + next.path + '/' + next.slug} title={'Next: ' + next.title}>
+          {next.title} →
+        </a>
+      </div>
+    </div>
+
+    <header class="detail-header">
+      <div class="detail-badges">
+        <span class="badge-free">Free</span>
+        <span class="badge-pattern">{block.pattern}</span>
+        <code class="badge-file">{block.manager}</code>
+      </div>
+      <h1>{block.title}</h1>
+      <p>{block.description}</p>
+    </header>
+
+    <section class="block-stage" aria-label={block.title + ' workbench'}>
+      <div class="stage-toolbar">
+        <div class="stage-segmented" role="group" aria-label="View mode">
+          <button type="button" data-mode="preview" aria-pressed="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            Preview
+          </button>
+          <button type="button" data-mode="source" aria-pressed="false">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="16 18 22 12 16 6" />
+              <polyline points="8 6 2 12 8 18" />
+            </svg>
+            Code <span class="tab-count">{files.length}</span>
+          </button>
+        </div>
+
+        <div class="stage-viewports" id="stage-viewports" role="group" aria-label="Viewport size">
+          <button type="button" data-viewport="desktop" aria-pressed="true" title="Desktop (100%)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="20" height="14" x="2" y="3" rx="2" />
+              <line x1="8" x2="16" y1="21" y2="21" />
+              <line x1="12" x2="12" y1="17" y2="21" />
+            </svg>
+            <span class="sr-only">Desktop</span>
+          </button>
+          <button type="button" data-viewport="tablet" aria-pressed="false" title="Tablet (768px)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="16" height="20" x="4" y="2" rx="2" ry="2" />
+              <line x1="12" x2="12.01" y1="18" y2="18" />
+            </svg>
+            <span class="sr-only">Tablet</span>
+          </button>
+          <button type="button" data-viewport="mobile" aria-pressed="false" title="Mobile (375px)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+              <path d="M12 18h.01" />
+            </svg>
+            <span class="sr-only">Mobile</span>
+          </button>
+          <span class="viewport-readout" id="viewport-readout">100%</span>
+        </div>
+
+        <div class="stage-actions">
+          <button
+            type="button"
+            class="stage-icon-btn"
+            data-theme-toggle-btn
+            title="Toggle light / dark preview theme"
+            aria-label="Toggle light or dark theme"
+          >
+            <svg data-theme-icon="light" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2" /><path d="M12 20v2" />
+              <path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" />
+              <path d="M2 12h2" /><path d="M20 12h2" />
+              <path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />
+            </svg>
+            <svg data-theme-icon="dark" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+          </button>
+          <a class="stage-icon-btn" href={preview} target="_blank" rel="noopener" title="Open standalone preview">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 3h6v6" />
+              <path d="M10 14 21 3" />
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+            </svg>
+            <span class="sr-only">Open preview</span>
+          </a>
+          <a class="stage-download" href={'/blocks/' + block.slug + '.tar.gz'} download>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" x2="12" y1="15" y2="3" />
+            </svg>
+            Download
+          </a>
+        </div>
+      </div>
+
+      <div id="preview" class="stage-body">
+        <div class="stage-canvas" id="stage-canvas">
+          <div class="stage-frame-wrap" id="stage-frame-wrap">
+            <iframe title={block.title + ' interactive demo'} src={preview}></iframe>
+            <div
+              class="stage-resizer"
+              id="stage-resizer"
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Drag to resize preview width. Double-click to reset."
+              title="Drag to resize · Double-click to reset"
+              tabindex="0"
+            >
+              <span></span>
+            </div>
+          </div>
+        </div>
+        <p class="stage-tip">
+          <strong>Interactive demo</strong> · {block.trial}
+          {block.path === 'forms' && ' Use test data only. No emails are sent.'}
+        </p>
+      </div>
+
+      <div id="source" class="stage-source" hidden>
+        <div class="code-tabs" role="tablist" aria-label="Block source files">
+          {files.map((file, index) => (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={index === 0 ? 'true' : 'false'}
+              data-file-tab={index}
+              title={file.path}
+            >
+              {file.name}
+            </button>
+          ))}
+        </div>
+        <div class="block-code-panels">
+          {files.map((file, index) => (
+            <div class="block-code-panel" role="tabpanel" data-file-panel={index} hidden={index !== 0}>
+              <CodeBlock title={file.path} code={file.code} lang={file.lang} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="integration">
+      <h2>{block.pattern} <span>· Integration</span></h2>
+      <p>{block.flow}</p>
+      <p>
+        Extract into your Angular 22 app, keeping both folders together. Install
+        <code>@neuralangular/angular-ui</code> and <code>@lucide/angular</code>. Import
+        <code>@neuralangular/angular-ui/styles</code> in global CSS.
+        {block.path === 'forms' &&
+          ' Register your adapter and handle the success event. The optional feature panel accepts a background image via the --panel-art CSS variable.'}
+        {' '}Need full setup instructions? Read the <a class="inline-doc-link" href="/blocks/documentation">Blocks Documentation →</a>
+      </p>
+      <CodeBlock title="Host wiring" code={example} />
+      {signup && (
+        <p id="demo-terms">
+          Demo terms · Use fictitious details. Registration is simulated locally and creates no account.
+        </p>
+      )}
+    </section>
+
+    <nav class="detail-footer-nav" aria-label="Adjacent blocks">
+      <a class="footer-nav-card" href={'/blocks/' + prev.family + '/' + prev.path + '/' + prev.slug}>
+        <small>← Previous block</small>
+        <strong>{prev.title}</strong>
+        <span>{prev.group} · {prev.pattern}</span>
+      </a>
+      <a class="footer-nav-card is-next" href={'/blocks/' + next.family + '/' + next.path + '/' + next.slug}>
+        <small>Next block →</small>
+        <strong>{next.title}</strong>
+        <span>{next.group} · {next.pattern}</span>
+      </a>
+    </nav>
+  </main>
+</SiteLayout>
+
+<script>
+  const preview = document.querySelector<HTMLElement>('#preview')!;
+  const source = document.querySelector<HTMLElement>('#source')!;
+  const canvas = document.querySelector<HTMLElement>('#stage-canvas')!;
+  const frameWrap = document.querySelector<HTMLElement>('#stage-frame-wrap')!;
+  const frame = preview.querySelector('iframe')!;
+  const resizer = document.querySelector<HTMLElement>('#stage-resizer')!;
+  const viewportsBar = document.querySelector<HTMLElement>('#stage-viewports')!;
+  const readout = document.querySelector<HTMLElement>('#viewport-readout')!;
+
+  const modeButtons = document.querySelectorAll<HTMLButtonElement>('[data-mode]');
+  const viewportButtons = document.querySelectorAll<HTMLButtonElement>('[data-viewport]');
+  const fileTabs = document.querySelectorAll<HTMLButtonElement>('[data-file-tab]');
+  const filePanels = document.querySelectorAll<HTMLElement>('[data-file-panel]');
+
+  const PRESETS: Record<string, number | null> = {
+    desktop: null,
+    tablet: 768,
+    mobile: 375,
+  };
+
+  function setViewportWidth(px: number | null, activePreset?: string) {
+    if (px === null) {
+      frameWrap.style.width = '100%';
+      readout.textContent = '100%';
+    } else {
+      const clamped = Math.max(320, Math.min(px, canvas.clientWidth - 16));
+      frameWrap.style.width = Math.round(clamped) + 'px';
+      readout.textContent = Math.round(clamped) + 'px';
+    }
+    viewportButtons.forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.viewport === activePreset));
+    });
+  }
+
+  modeButtons.forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const isSource = btn.dataset.mode === 'source';
+      modeButtons.forEach((item) => item.setAttribute('aria-pressed', String(item === btn)));
+      preview.hidden = isSource;
+      source.hidden = !isSource;
+      viewportsBar.classList.toggle('is-disabled', isSource);
+      viewportButtons.forEach((vb) => (vb.disabled = isSource));
+    }),
+  );
+
+  viewportButtons.forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.viewport ?? 'desktop';
+      setViewportWidth(PRESETS[key] ?? null, key);
+    }),
+  );
+
+  let dragging = false;
+  let startX = 0;
+  let startWidth = 0;
+
+  resizer.addEventListener('pointerdown', (e) => {
+    dragging = true;
+    startX = e.clientX;
+    startWidth = frameWrap.getBoundingClientRect().width;
+    resizer.setPointerCapture(e.pointerId);
+    frameWrap.classList.add('is-resizing');
+    document.body.style.userSelect = 'none';
+  });
+
+  resizer.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const nextWidth = startWidth + (e.clientX - startX) * 2;
+    const maxW = canvas.clientWidth - 16;
+    if (nextWidth >= maxW - 12) {
+      setViewportWidth(null, 'desktop');
+    } else {
+      const preset =
+        Math.abs(nextWidth - 768) < 16
+          ? 'tablet'
+          : Math.abs(nextWidth - 375) < 16
+            ? 'mobile'
+            : undefined;
+      setViewportWidth(nextWidth, preset);
+    }
+  });
+
+  function stopDrag() {
+    if (!dragging) return;
+    dragging = false;
+    frameWrap.classList.remove('is-resizing');
+    document.body.style.userSelect = '';
+  }
+
+  resizer.addEventListener('pointerup', stopDrag);
+  resizer.addEventListener('pointercancel', stopDrag);
+  resizer.addEventListener('dblclick', () => setViewportWidth(null, 'desktop'));
+
+  fileTabs.forEach((tab) =>
+    tab.addEventListener('click', () => {
+      const idx = tab.dataset.fileTab;
+      fileTabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+      filePanels.forEach((p) => {
+        p.hidden = p.dataset.filePanel !== idx;
+      });
+    }),
+  );
+
+  frame.addEventListener('load', () => {
+    const body = frame.contentDocument?.body;
+    if (!body) return;
+    let lastHeight = 0;
+    let raf = 0;
+    new ResizeObserver(() => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const next = body.offsetHeight;
+        if (next && Math.abs(next - lastHeight) > 1) {
+          lastHeight = next;
+          frame.style.height = next + 'px';
+        }
+      });
+    }).observe(body);
+  });
+</script>

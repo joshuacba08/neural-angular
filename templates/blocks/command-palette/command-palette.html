@@ -1,0 +1,160 @@
+<section class="cmd-window" (keydown)="onKeydown($event)" aria-label="Command palette">
+  <div class="cmd-searchbar">
+    <n-icon class="cmd-search-icon" name="search" size="sm" />
+    @if (model.currentPage(); as page) {
+      <button type="button" class="cmd-crumb" (click)="model.popPage()">
+        <n-icon name="chevron-left" size="xs" />
+        {{ page.label }}
+      </button>
+    }
+    <input
+      class="cmd-input"
+      type="text"
+      [value]="model.rawQuery()"
+      (input)="model.setQuery($any($event.target).value)"
+      [placeholder]="
+        model.currentPage()
+          ? 'Filter ' + model.currentPage()!.label.toLowerCase() + '...'
+          : 'Type a command or prefix (> actions, # navigate, @ team)...'
+      "
+      aria-label="Search commands"
+      autocomplete="off"
+    />
+    @if (model.rawQuery()) {
+      <button
+        type="button"
+        class="cmd-clear"
+        aria-label="Clear query"
+        (click)="model.setQuery('')"
+      >
+        <n-icon name="x" size="sm" />
+      </button>
+    }
+    <kbd>ESC</kbd>
+  </div>
+
+  @if (!model.currentPage()) {
+    <div class="cmd-scopes">
+      <div class="scope-pills" role="tablist" aria-label="Command scope">
+        @for (sc of scopes; track sc.id) {
+          <button
+            type="button"
+            role="tab"
+            class="scope-pill"
+            [class.is-active]="model.effectiveScope() === sc.id"
+            [attr.aria-selected]="model.effectiveScope() === sc.id"
+            (click)="model.setScope(sc.id)"
+          >
+            @if (sc.prefix) {
+              <code>{{ sc.prefix }}</code>
+            }
+            {{ sc.label }}
+          </button>
+        }
+      </div>
+      <small>{{ model.grouped().ordered.length }} results</small>
+    </div>
+  }
+
+  <div class="cmd-body">
+    <div class="cmd-list" role="listbox" aria-label="Matching commands">
+      @for (section of model.grouped().sections; track section.group) {
+        <div>
+          <div class="cmd-group-title">{{ section.group }}</div>
+          @for (entry of section.entries; track entry.item.id) {
+            <button
+              type="button"
+              role="option"
+              class="cmd-row"
+              [class.is-active]="model.activeIndex() === entry.flatIndex"
+              [attr.aria-selected]="model.activeIndex() === entry.flatIndex"
+              (mouseenter)="model.activeIndex.set(entry.flatIndex)"
+              (click)="trigger(entry.item)"
+            >
+              <span class="cmd-icon-box">
+                <n-icon [name]="entry.item.icon" size="sm" />
+              </span>
+              <span class="cmd-row-copy">
+                <span class="cmd-row-title">
+                  @for (part of model.highlight(entry.item.label); track $index) {
+                    @if (part.match) {
+                      <mark>{{ part.text }}</mark>
+                    } @else {
+                      {{ part.text }}
+                    }
+                  }
+                </span>
+                <span class="cmd-row-desc">{{ entry.item.description }}</span>
+              </span>
+              @if (entry.item.children?.length) {
+                <n-icon name="chevron-right" size="xs" />
+              } @else if (entry.item.shortcut?.length) {
+                <span class="cmd-keys">
+                  @for (key of entry.item.shortcut!; track key) {
+                    <kbd>{{ key }}</kbd>
+                  }
+                </span>
+              }
+            </button>
+          }
+        </div>
+      } @empty {
+        <n-empty-state title="No matching commands" />
+      }
+    </div>
+
+    <aside class="cmd-inspector" aria-label="Selected command details">
+      @if (model.activeCommand(); as active) {
+        <div class="inspector-head n-motion-enter">
+          <div class="actions" style="justify-content: space-between">
+            <span class="inspector-icon">
+              <n-icon [name]="active.icon" size="md" />
+            </span>
+            <n-badge variant="primary">{{ active.group }}</n-badge>
+          </div>
+          <h2>{{ active.label }}</h2>
+          <p>{{ active.description }}</p>
+          @if (active.shortcut?.length) {
+            <div class="actions">
+              <small>Shortcut</small>
+              <span class="cmd-keys">
+                @for (key of active.shortcut!; track key) {
+                  <kbd>{{ key }}</kbd>
+                }
+              </span>
+            </div>
+          }
+        </div>
+
+        <div class="actions" style="justify-content: space-between">
+          <n-button
+            size="sm"
+            variant="ghost"
+            (click)="model.togglePin(active.id)"
+          >
+            <n-icon name="star" size="xs" />
+            {{ model.isPinned(active.id) ? 'Pinned' : 'Pin' }}
+          </n-button>
+          <n-button size="sm" variant="primary" (click)="trigger(active)">
+            {{ active.children?.length ? 'Open sub-menu' : 'Run command' }}
+            <n-icon name="arrow-right" size="xs" />
+          </n-button>
+        </div>
+      } @else {
+        <p>Select a command to inspect shortcuts and actions.</p>
+      }
+    </aside>
+  </div>
+
+  <div class="cmd-footer">
+    <div class="cmd-hints">
+      <span><kbd>↑</kbd> <kbd>↓</kbd> Navigate</span>
+      <span><kbd>↵</kbd> Run / Open</span>
+      <span><kbd>⌫</kbd> Back</span>
+    </div>
+    <div class="actions">
+      <n-icon name="command" size="xs" />
+      <span>Neural Command</span>
+    </div>
+  </div>
+</section>

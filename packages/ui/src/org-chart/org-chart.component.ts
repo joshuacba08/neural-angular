@@ -79,7 +79,7 @@ export interface NOrgChartNode {
       @if (node.children?.length && isExpanded()) {
         @if (effectiveLayout === 'horizontal') {
           <ul class="n-org-node__children n-org-node__children--horizontal">
-            @for (child of node.children; track child.label) {
+            @for (child of node.children; track child) {
               <li class="n-org-node__branch">
                 <n-org-chart-node
                   [node]="child"
@@ -93,7 +93,7 @@ export interface NOrgChartNode {
           </ul>
         } @else {
           <div class="n-org-node__children n-org-node__children--vertical">
-            @for (child of node.children; track child.label) {
+            @for (child of node.children; track child) {
               <div class="n-org-node__vertical-link" aria-hidden="true"></div>
               <n-org-chart-node
                 [node]="child"
@@ -165,14 +165,15 @@ export class NOrgChartNodeComponent implements OnInit {
           <button type="button" class="n-org-zoom-btn" (click)="adjustZoom(0.1)" [attr.aria-label]="t.zoomIn">+</button>
         </div>
       }
+      <div class="n-org-viewport">
       <div
         class="n-org-chart"
-        [style.transform]="zoom() !== 1 ? 'scale(' + zoom() + ')' : null"
+        [style.zoom]="zoom() !== 1 ? zoom() : null"
         [style.--n-org-box-spacing.px]="boxSpacing()"
         [style.--n-org-level-gap.px]="levelGap()"
         [style.--n-org-child-gap.px]="childGap()"
       >
-        @for (node of data; track node.label) {
+        @for (node of data; track node) {
           <n-org-chart-node
             [node]="node"
             [collapsible]="collapsible()"
@@ -181,6 +182,7 @@ export class NOrgChartNodeComponent implements OnInit {
             (nodeSelected)="handleSelect($event)"
           />
         }
+      </div>
       </div>
     </div>
   `,
@@ -192,7 +194,16 @@ export class NOrgChartNodeComponent implements OnInit {
         display: flex;
         flex-direction: column;
         align-items: center;
-        min-width: 480px;
+        width: max-content;
+        min-width: 100%;
+      }
+
+      /* A wide chart scrolls. The space is for the buttons at its edge. */
+      .n-org-viewport {
+        box-sizing: border-box;
+        width: 100%;
+        padding: 6px 6px 14px;
+        overflow-x: auto;
       }
 
       .n-org-node {
@@ -346,6 +357,18 @@ export class NOrgChartNodeComponent implements OnInit {
         .n-org-zoom-btn:hover {
           background: rgb(var(--n-ink) / 0.07);
           color: var(--n-text-1);
+        }
+      }
+
+      .n-org-zoom-btn:focus-visible,
+      .nn-org-toggle:focus-visible {
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: 2px;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .nn-org-box--selectable {
+          transition: none !important;
         }
       }
 

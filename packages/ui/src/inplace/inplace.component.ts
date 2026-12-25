@@ -17,6 +17,7 @@ import { NIcon } from '../icon/icon.component.js';
 /** Shows a value that turns into an editor when pressed. */
 @Component({
   selector: 'n-inplace',
+  host: { '(keydown.escape)': 'onEscape($event)' },
   standalone: true,
   imports: [NIcon],
   template: `
@@ -76,7 +77,8 @@ import { NIcon } from '../icon/icon.component.js';
       .n-inplace__display:focus-visible {
         border-color: var(--n-color-primary-bright);
         background: color-mix(in srgb, var(--n-color-primary) 8%, var(--n-surface-1));
-        outline: none;
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: 2px;
       }
 
       @media (hover: hover) {
@@ -126,7 +128,8 @@ import { NIcon } from '../icon/icon.component.js';
       .n-inplace__close:focus-visible {
         border-color: var(--n-border-2);
         color: var(--n-text-1);
-        outline: none;
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: 2px;
       }
 
       @media (hover: hover) {
@@ -143,7 +146,10 @@ export class NInplace {
   protected readonly t = injectNeuralMessages();
   /** Two-way signal controlling display vs editor view. */
   readonly active = model(false);
-  /** Renders a circular close button next to the active editor. */
+  /**
+   * Shows a close button next to the active editor, which the Escape key also
+   * closes.
+   */
   readonly closable = input(false, { transform: booleanAttribute });
   /** Prevents activating the inline editor. */
   readonly disabled = input(false, { transform: booleanAttribute });
@@ -175,6 +181,15 @@ export class NInplace {
     this.active.set(false);
     this.closed.emit();
     this.focusNext();
+  }
+
+  /** Closes the editor, unless a control inside it used the key. */
+  protected onEscape(event: Event): void {
+    if (this.active() && this.closable() && !event.defaultPrevented) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.close();
+    }
   }
 
   /** The control that was used disappears, so focus moves to what replaces it. */

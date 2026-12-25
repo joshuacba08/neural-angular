@@ -2,58 +2,358 @@
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import { blocks, families } from '../../data/blocks';
 import '../../styles/blocks.css';
-const groups = Array.from(new Map(blocks.map(block => [block.path,block.group])));
+
+const groupDescriptions: Record<string, string> = {
+  'application-shells': 'Collapsible navigation rails, workspace topbars and responsive app layouts.',
+  headings: 'Page headers, breadcrumbs, status badges, metadata and subsection tabs.',
+  navigation: 'Breadcrumbs, album explorers and hierarchical selection flows.',
+  'data-display': 'KPI summaries, period comparisons and interactive analytics views.',
+  lists: 'Searchable directories, multi-select rosters and team pickers.',
+  feedback: 'Actionable activity feeds, unread states and undoable archive flows.',
+  forms: 'Validated authentication, multi-step onboarding and recovery flows.',
+  overlays: 'Destructive confirmations, modal workflows and focus-safe dialogs.',
+  layout: 'Split panels, settings layouts and dirty-state form containers.',
+  pages: 'End-to-end application pages combining metrics, controls and tables.',
+  'page-sections': 'High-converting marketing sections with reactive state and clear hierarchy.',
+  'landing-pages': 'Complete launch and conversion page compositions with waitlist and FAQ.',
+  'product-discovery': 'Filterable product grids with sorting, stock guards and quick-add flows.',
+  'shopping-cart': 'Interactive cart reducers with quantities, promo codes, tax and shipping.',
+  checkout: 'Multi-step shipping, delivery and order confirmation state machines.',
+  orders: 'Fulfillment status filtering, tracking details and one-click reorders.',
+  storefronts: 'Editorial collection showcases with variant selectors and quick-add.',
+  'chat-copilots': 'Conversational AI workspaces with model pickers, reasoning traces and citations.',
+  'agent-workflows': 'Multi-step agent execution timelines, tool-call inspectors and replay controls.',
+  'prompt-engineering': 'Interactive prompt templates with auto-detected variables and parameter tuning.',
+  'knowledge-rag': 'Document indexing toggles, sync status and live semantic chunk retrieval.',
+  'safety-evals': 'Model benchmark scorecards, regression filters and grader diff notes.',
+};
+
+type BlockItem = (typeof blocks)[number];
+
+const familyViews = families.map((family) => {
+  const familyBlocks = blocks.filter((b) => b.family === family.id);
+  const grouped = Array.from(
+    familyBlocks.reduce((acc, block) => {
+      const existing = acc.get(block.path);
+      if (existing) {
+        existing.items.push(block);
+      } else {
+        acc.set(block.path, {
+          path: block.path,
+          label: block.group,
+          description:
+            groupDescriptions[block.path] ?? 'Portable Angular workflow blocks.',
+          items: [block],
+        });
+      }
+      return acc;
+    }, new Map<string, { path: string; label: string; description: string; items: BlockItem[] }>()),
+  ).map(([, value]) => value);
+
+  const activeGroupLabels = new Set(grouped.map((g) => g.label.toLowerCase()));
+  const plannedGroups = family.groups.filter(
+    (g) => !activeGroupLabels.has(g.toLowerCase()),
+  );
+
+  return {
+    ...family,
+    blocks: familyBlocks,
+    grouped,
+    plannedGroups,
+  };
+});
+
+const totalCategories = new Set(blocks.map((b) => b.family + ':' + b.path)).size;
 ---
 <SiteLayout title="Blocks · Neural Angular" description="Portable Angular workflows with state management, typed contracts and live examples." pathname="/blocks">
   <main class="blocks-page catalog">
-    <header>
-      <h1>Blocks</h1>
-      <p>Angular workflows with live previews, state managers and source code.</p>
-    </header>
-    <nav class="families" aria-label="Block families">
-      {families.map((family,index) => <button aria-pressed={index === 0} data-family={index}>{family.name}</button>)}
-    </nav>
-    <section data-section="0">
-      <nav class="filters" aria-label="Application UI categories">
-        <a href="#all" data-group="all" aria-current="true">All <span>{blocks.length}</span></a>
-        {groups.map(([path,label]) => <a href={'#'+path} data-group={path}>{label}</a>)}
-      </nav>
-      <div class="block-grid">
-        {blocks.map(block => (
-          <a class="block-card" data-path={block.path} href={'/blocks/application/' + block.path + '/' + block.slug}>
-            <div class="mini" aria-hidden="true">
-              <iframe inert tabindex="-1" loading="lazy" title={block.title} style={'--height:'+block.height+'px'} src={'/_block-preview/index.html?block=' + block.slug}></iframe>
-            </div>
-            <div class="caption">
-              <small>{block.group} <span> / </span> {block.pattern}</small>
-              <h3>{block.title} <span aria-hidden="true">↗</span></h3>
-              <p>{block.description}</p>
-            </div>
-          </a>
-        ))}
+    <header class="catalog-hero">
+      <div class="catalog-hero-copy">
+        <span class="catalog-eyebrow">Angular 22 · Standalone · SSR-Safe</span>
+        <h1>Blocks</h1>
+        <p>Production-ready Angular workflows with live previews, typed state managers and downloadable source code.</p>
       </div>
-    </section>
-    {families.slice(1).map((family,index) => <section data-section={index+1} hidden>
-      <h2>Planned categories</h2><p>{family.groups.join(' · ')}</p>
-    </section>)}
+      <div class="catalog-hero-aside">
+        <div class="catalog-stats" aria-label="Catalog summary">
+          <div class="stat-pill">
+            <strong>{blocks.length}</strong>
+            <span>Live blocks</span>
+          </div>
+          <div class="stat-pill">
+            <strong>{totalCategories}</strong>
+            <span>Categories</span>
+          </div>
+          <div class="stat-pill is-free">
+            <strong>Free</strong>
+            <span>Open source</span>
+          </div>
+        </div>
+        <label class="catalog-search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <input
+            id="blocks-search"
+            type="search"
+            placeholder="Filter by name, category or pattern..."
+            autocomplete="off"
+          />
+        </label>
+      </div>
+    </header>
+
+    <div class="catalog-sticky-bar">
+      <div class="catalog-sticky-inner">
+        <nav class="families" aria-label="Block families">
+          {familyViews.map((family, index) => (
+            <button type="button" aria-pressed={index === 0} data-family={family.id}>
+              <span>{family.name}</span>
+              <span class={'family-count' + (family.blocks.length > 0 ? ' is-live' : '')}>
+                {family.blocks.length > 0 ? family.blocks.length : 'Soon'}
+              </span>
+            </button>
+          ))}
+        </nav>
+        <a class="sticky-docs-link" href="/blocks/documentation">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" />
+          </svg>
+          Documentation
+        </a>
+      </div>
+    </div>
+
+    {familyViews.map((family, index) => (
+      <section data-section={family.id} hidden={index !== 0}>
+        {family.grouped.length > 0 && (
+          <>
+            <nav class="filters" aria-label={family.name + ' categories'}>
+              <a href={'#' + family.id + '-all'} data-family-filter={family.id} data-group="all" aria-current="true">
+                All <span>{family.blocks.length}</span>
+              </a>
+              {family.grouped.map((group) => (
+                <a href={'#' + group.path} data-family-filter={family.id} data-group={group.path}>
+                  {group.label} <span>{group.items.length}</span>
+                </a>
+              ))}
+            </nav>
+
+            <div class="group-panels">
+              {family.grouped.map((group) => (
+                <section class="group-panel" data-group-panel={group.path}>
+                  <div class="group-panel-head">
+                    <div>
+                      <h2>{group.label}</h2>
+                      <p>{group.description}</p>
+                    </div>
+                    <div class="group-panel-meta">
+                      <span class="meta-count">{group.items.length} {group.items.length === 1 ? 'block' : 'blocks'}</span>
+                      <span class="meta-free">{group.items.length} Free</span>
+                    </div>
+                  </div>
+                  <div class="block-grid">
+                    {group.items.map((block) => (
+                      <a
+                        class="block-card"
+                        data-path={block.path}
+                        data-search={[block.title, block.group, block.pattern, block.description, block.manager].join(' ').toLowerCase()}
+                        href={'/blocks/' + block.family + '/' + block.path + '/' + block.slug}
+                      >
+                        <div class="mini" aria-hidden="true">
+                          <iframe
+                            inert
+                            tabindex="-1"
+                            loading="lazy"
+                            title={block.title}
+                            style={'--height:' + block.height + 'px'}
+                            src={'/_block-preview/index.html?block=' + block.slug}
+                          ></iframe>
+                        </div>
+                        <div class="caption">
+                          <div class="caption-top">
+                            <small>{block.group} <span>/</span> {block.pattern}</small>
+                            <span class="badge-free">Free</span>
+                          </div>
+                          <h3>{block.title} <span aria-hidden="true">↗</span></h3>
+                          <p>{block.description}</p>
+                          <div class="caption-foot">
+                            <code>{block.manager}</code>
+                          </div>
+                        </div>
+                      </a>
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          </>
+        )}
+
+        <p class="catalog-empty" data-empty-for={family.id} hidden>
+          No blocks match your filter in {family.name}. <button type="button" data-reset-filter>Clear search</button>
+        </p>
+
+        {family.plannedGroups.length > 0 && (
+          <section class="group-panel is-planned" data-planned-for={family.id}>
+            <div class="group-panel-head">
+              <div>
+                <h2>Upcoming in {family.name}</h2>
+                <p>Next categories on the roadmap following the same standalone + state manager architecture.</p>
+              </div>
+              <span class="meta-count">{family.plannedGroups.length} planned</span>
+            </div>
+            <div class="planned-grid">
+              {family.plannedGroups.map((name) => (
+                <div class="planned-card">
+                  <div class="planned-wireframe" aria-hidden="true">
+                    <span class="wf-bar"></span>
+                    <span class="wf-row">
+                      <span class="wf-box"></span>
+                      <span class="wf-box"></span>
+                    </span>
+                  </div>
+                  <div class="planned-caption">
+                    <strong>{name}</strong>
+                    <span class="badge-soon">Planned</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+      </section>
+    ))}
   </main>
 </SiteLayout>
+
 <script>
-  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-family]');
-  buttons.forEach(button => button.addEventListener('click', () => {
-    buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
-    document.querySelectorAll<HTMLElement>('[data-section]').forEach(section => {
-      section.hidden = section.dataset.section !== button.dataset.family;
+  const familyButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-family]'));
+  const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-section]'));
+  const allFilterLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-group]'));
+  const searchInput = document.querySelector<HTMLInputElement>('#blocks-search');
+
+  let activeFamily = 'application';
+  const activeGroupByFamily: Record<string, string> = {
+    application: 'all',
+    ai: 'all',
+    marketing: 'all',
+    ecommerce: 'all',
+  };
+
+  function setFamily(familyId: string) {
+    activeFamily = familyId;
+    familyButtons.forEach((item) =>
+      item.setAttribute('aria-pressed', String(item.dataset.family === familyId)),
+    );
+    sections.forEach((section) => {
+      section.hidden = section.dataset.section !== familyId;
     });
-  }));
-  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-group]'));
-  function filter() {
-    const group = links.find(link=>link.hash===location.hash)?.dataset.group ?? 'all';
-    links.forEach(link=>link.setAttribute('aria-current',String(link.dataset.group===group)));
-    document.querySelectorAll<HTMLElement>('[data-path]').forEach(card=>{
-      card.hidden = group!=='all' && card.dataset.path!==group;
-    });
+    applyFilters();
   }
-  window.addEventListener('hashchange',filter);
-  filter();
+
+  familyButtons.forEach((button) =>
+    button.addEventListener('click', () => {
+      const id = button.dataset.family ?? 'application';
+      setFamily(id);
+    }),
+  );
+
+  function syncFromHash() {
+    if (!location.hash) return;
+    const match = allFilterLinks.find((link) => link.hash === location.hash);
+    if (match) {
+      const fam = match.dataset.familyFilter ?? 'application';
+      activeGroupByFamily[fam] = match.dataset.group ?? 'all';
+      activeFamily = fam;
+      familyButtons.forEach((item) =>
+        item.setAttribute('aria-pressed', String(item.dataset.family === fam)),
+      );
+      sections.forEach((section) => {
+        section.hidden = section.dataset.section !== fam;
+      });
+    }
+  }
+
+  function applyFilters() {
+    const query = (searchInput?.value ?? '').trim().toLowerCase();
+    const matchCounts: Record<string, number> = {};
+
+    // Evaluate matches across all families so search works globally
+    sections.forEach((section) => {
+      const fam = section.dataset.section ?? 'application';
+      const activeGroup = query ? 'all' : (activeGroupByFamily[fam] ?? 'all');
+      section.querySelectorAll<HTMLAnchorElement>('[data-group]').forEach((link) => {
+        link.setAttribute('aria-current', String(link.dataset.group === activeGroup));
+      });
+
+      let famVisible = 0;
+      section.querySelectorAll<HTMLElement>('[data-group-panel]').forEach((panel) => {
+        const groupMatch = activeGroup === 'all' || panel.dataset.groupPanel === activeGroup;
+        let panelVisible = 0;
+
+        panel.querySelectorAll<HTMLElement>('.block-card[data-path]').forEach((card) => {
+          const hay = card.dataset.search ?? '';
+          const visible = groupMatch && (!query || hay.includes(query));
+          card.hidden = !visible;
+          if (visible) {
+            panelVisible++;
+            famVisible++;
+          }
+        });
+
+        panel.hidden = panelVisible === 0;
+      });
+
+      matchCounts[fam] = famVisible;
+      const emptyState = section.querySelector<HTMLElement>('[data-empty-for]');
+      const plannedSection = section.querySelector<HTMLElement>('[data-planned-for]');
+      if (emptyState) emptyState.hidden = famVisible > 0;
+      if (plannedSection) plannedSection.hidden = activeGroup !== 'all' || query.length > 0;
+    });
+
+    // Update live match counts on every family tab
+    familyButtons.forEach((btn) => {
+      const fam = btn.dataset.family ?? 'application';
+      const badge = btn.querySelector<HTMLElement>('.family-count');
+      if (badge) {
+        badge.textContent = String(matchCounts[fam] ?? 0);
+        badge.classList.toggle('is-live', (matchCounts[fam] ?? 0) > 0);
+      }
+    });
+
+    // If searching and active family has 0 matches, auto-switch to first family with matches
+    if (query && (matchCounts[activeFamily] ?? 0) === 0) {
+      const firstMatch = Object.keys(matchCounts).find((fam) => matchCounts[fam] > 0);
+      if (firstMatch) {
+        activeFamily = firstMatch;
+        familyButtons.forEach((item) =>
+          item.setAttribute('aria-pressed', String(item.dataset.family === activeFamily)),
+        );
+        sections.forEach((section) => {
+          section.hidden = section.dataset.section !== activeFamily;
+        });
+      }
+    }
+  }
+
+  window.addEventListener('hashchange', () => {
+    syncFromHash();
+    applyFilters();
+  });
+
+  searchInput?.addEventListener('input', applyFilters);
+
+  document.querySelectorAll<HTMLButtonElement>('[data-reset-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (searchInput) searchInput.value = '';
+      activeGroupByFamily[activeFamily] = 'all';
+      history.replaceState(null, '', '#' + activeFamily + '-all');
+      applyFilters();
+      searchInput?.focus();
+    });
+  });
+
+  syncFromHash();
+  applyFilters();
 </script>

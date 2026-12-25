@@ -1,12 +1,10 @@
 import {
-  APP_ID,
   booleanAttribute,
   Component,
   computed,
   ElementRef,
   forwardRef,
   inject,
-  InjectionToken,
   input,
   model,
   output,
@@ -15,20 +13,20 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
-import { NFieldMessage, NRequiredMark } from '../forms/field-parts.js';
+import {
+  injectFieldId,
+  NFieldMessage,
+  NRequiredMark,
+} from '../forms/field-parts.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
+import { NIcon } from '../icon/icon.component.js';
 import { OptionTypeahead } from '../forms/option-typeahead.js';
-
-const LISTBOX_IDS = new InjectionToken('Neural listbox IDs', {
-  providedIn: 'root',
-  factory: () => ({ next: 0 }),
-});
 
 /** List of options that stays visible. Works with Angular forms. */
 @Component({
   selector: 'n-listbox',
   standalone: true,
-  imports: [NFieldMessage, NRequiredMark],
+  imports: [NFieldMessage, NIcon, NRequiredMark],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -53,7 +51,7 @@ const LISTBOX_IDS = new InjectionToken('Neural listbox IDs', {
       role="listbox"
       [tabIndex]="isDisabled() || options().length === 0 ? -1 : 0"
       [attr.aria-labelledby]="label() ? labelId : null"
-      [attr.aria-label]="label() ? null : t.options"
+      [attr.aria-label]="label() ? null : ariaLabel()"
       [attr.aria-multiselectable]="multiple() ? 'true' : null"
       [attr.aria-required]="required() ? 'true' : null"
       [attr.aria-invalid]="error() ? 'true' : null"
@@ -76,12 +74,17 @@ const LISTBOX_IDS = new InjectionToken('Neural listbox IDs', {
           (mousedown)="$event.preventDefault()"
           (click)="activateOption($index, option, list)"
         >
-          <span class="nn-lb-check" aria-hidden="true">
-            @if (isSel) {
-              <span class="nn-lb-check-mark">✓</span>
-            }
-          </span>
-          <span>{{ getLabel(option) }}</span>
+          @if (multiple()) {
+            <span class="nn-lb-check" aria-hidden="true">
+              @if (isSel) {
+                <n-icon name="check" size="xs" />
+              }
+            </span>
+          }
+          <span class="nn-lb-label">{{ getLabel(option) }}</span>
+          @if (!multiple() && isSel) {
+            <n-icon name="check" size="xs" aria-hidden="true" />
+          }
         </div>
       }
     </div>
@@ -100,7 +103,8 @@ const LISTBOX_IDS = new InjectionToken('Neural listbox IDs', {
         border-radius: var(--n-radius-md);
         border: 1px solid var(--n-field-border);
         background: var(--n-surface-2);
-        overflow: hidden;
+        max-height: var(--n-listbox-max-height, 320px);
+        overflow-y: auto;
         display: flex;
         flex-direction: column;
         box-sizing: border-box;
@@ -108,8 +112,8 @@ const LISTBOX_IDS = new InjectionToken('Neural listbox IDs', {
 
       .nn-listbox__label {
         margin-bottom: var(--n-space-2);
-        color: var(--n-text-2);
-        font-size: var(--n-font-size-14);
+        color: var(--n-text-1);
+        font-size: var(--n-font-size-13);
         font-weight: var(--n-font-weight-semibold);
       }
 
@@ -128,6 +132,7 @@ const LISTBOX_IDS = new InjectionToken('Neural listbox IDs', {
         border-bottom: 1px solid var(--n-border-0);
         box-sizing: border-box;
         text-align: start;
+        flex-shrink: 0;
         min-height: var(--n-touch-target, auto);
       }
 
@@ -140,6 +145,12 @@ const LISTBOX_IDS = new InjectionToken('Neural listbox IDs', {
           background: rgb(var(--n-ink) / 0.04);
           color: var(--n-text-1);
         }
+      }
+
+      .nn-listbox:focus-visible {
+        border-color: var(--n-field-border-focus);
+        outline: none;
+        box-shadow: var(--n-focus-ring);
       }
 
       .nn-listbox:focus-visible .nn-lb-item--active {
@@ -168,6 +179,13 @@ const LISTBOX_IDS = new InjectionToken('Neural listbox IDs', {
         justify-content: center;
         transition: all 150ms;
         box-sizing: border-box;
+        color: #fff;
+      }
+
+      .nn-lb-label {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
       }
 
       .nn-lb-item.on .nn-lb-check {
@@ -176,13 +194,6 @@ const LISTBOX_IDS = new InjectionToken('Neural listbox IDs', {
           linear-gradient(135deg, #4285f4 0%, #7b5cf6 100%)
         );
         border-color: transparent;
-      }
-
-      .nn-lb-check-mark {
-        font-size: 9px;
-        color: #fff;
-        font-weight: 700;
-        line-height: 1;
       }
 
       .nn-listbox--invalid {
@@ -196,6 +207,8 @@ export class NListbox implements ControlValueAccessor {
   protected readonly t = injectNeuralMessages();
   /** Visible heading bound via aria-labelledby. */
   readonly label = input('');
+  /** Accessible name when there is no visible `label`. */
+  readonly ariaLabel = input(this.t.options);
   /** Help text below the field. */
   readonly hint = input<string | undefined>(undefined);
   /** Error message. Replaces the hint and marks the field as invalid. */
@@ -208,7 +221,10 @@ export class NListbox implements ControlValueAccessor {
   readonly multiple = input(false, { transform: booleanAttribute });
   /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
-  /** Marks the field as required. Validation stays in your form. */
+  /**
+   * Marks the field as required. Validation stays in your form. The user can
+   * then change the option of a single selection but not remove it.
+   */
   readonly required = input(false, { transform: booleanAttribute });
 
   /** Selected option, or options when `multiple` is set. */
@@ -219,7 +235,7 @@ export class NListbox implements ControlValueAccessor {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly optionRows =
     viewChildren<ElementRef<HTMLElement>>('optionRow');
-  private readonly controlId = `n-listbox-${inject(APP_ID)}-${++inject(LISTBOX_IDS).next}`;
+  private readonly controlId = injectFieldId('listbox');
   protected readonly labelId = `${this.controlId}-label`;
   private readonly messageId = `${this.controlId}-message`;
   protected readonly descriptionId = computed(() =>
@@ -365,7 +381,11 @@ export class NListbox implements ControlValueAccessor {
       return;
     }
 
-    this.commit(this.isEqual(value, option) ? null : option);
+    const isSelected = this.isEqual(value, option);
+    if (isSelected && this.required()) {
+      return;
+    }
+    this.commit(isSelected ? null : option);
   }
 
   isSelected(option: any): boolean {

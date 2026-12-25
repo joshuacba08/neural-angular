@@ -3,6 +3,7 @@ import {
   Component,
   input,
   model,
+  numberAttribute,
   output,
 } from '@angular/core';
 
@@ -32,10 +33,17 @@ let nextPanelId = 0;
               <n-icon [name]="icon()!" size="sm" />
             </span>
           }
-          <div class="n-panel__titles">
+          <div class="n-panel__titles" [id]="titlesId">
             <ng-content select="[nPanelHeader]" />
             @if (header()) {
-              <h3 class="n-panel__title">{{ header() }}</h3>
+              <div
+                class="n-panel__title"
+                role="heading"
+                [id]="titleId"
+                [attr.aria-level]="headingLevel()"
+              >
+                {{ header() }}
+              </div>
             }
             @if (subheader()) {
               <p class="n-panel__subheader">{{ subheader() }}</p>
@@ -49,6 +57,8 @@ let nextPanelId = 0;
             <button
               type="button"
               class="n-panel__toggle"
+              [id]="toggleId"
+              [attr.aria-labelledby]="toggleId + ' ' + (header() ? titleId : titlesId)"
               [attr.aria-expanded]="!collapsed()"
               [attr.aria-controls]="contentId"
               [attr.aria-label]="collapsed() ? t.expandPanel : t.collapsePanel"
@@ -140,6 +150,7 @@ let nextPanelId = 0;
 
       .n-panel__titles {
         min-width: 0;
+        overflow-wrap: anywhere;
       }
 
       .n-panel__title {
@@ -187,7 +198,8 @@ let nextPanelId = 0;
         border-color: var(--n-border-2);
         color: var(--n-text-1);
         background: rgb(var(--n-ink) / 0.04);
-        outline: none;
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: 2px;
       }
 
       @media (hover: hover) {
@@ -195,7 +207,6 @@ let nextPanelId = 0;
           border-color: var(--n-border-2);
           color: var(--n-text-1);
           background: rgb(var(--n-ink) / 0.04);
-          outline: none;
         }
       }
 
@@ -239,6 +250,7 @@ let nextPanelId = 0;
 
       .n-panel__footer {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
         gap: var(--n-space-3);
@@ -262,6 +274,8 @@ export class NPanel {
   protected readonly t = injectNeuralMessages();
   /** Title of the panel. */
   readonly header = input<string | undefined>(undefined);
+  /** Level of the title in the page, from 1 to 6. */
+  readonly headingLevel = input(3, { transform: numberAttribute });
   /** Text below the title. */
   readonly subheader = input<string | undefined>(undefined);
   /** Optional leading Lucide icon rendered in a tinted badge. */
@@ -277,6 +291,9 @@ export class NPanel {
   readonly afterToggle = output<boolean>();
 
   readonly contentId = `n-panel-content-${++nextPanelId}`;
+  protected readonly titleId = `${this.contentId}-title`;
+  protected readonly titlesId = `${this.contentId}-titles`;
+  protected readonly toggleId = `${this.contentId}-toggle`;
 
   toggle(): void {
     if (!this.toggleable()) {

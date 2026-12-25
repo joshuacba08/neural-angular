@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   computed,
   inject,
   input,
@@ -8,7 +9,9 @@ import {
 } from '@angular/core';
 import type { NFlowPosition } from '@neuralangular/angular-flow/core';
 
+import { injectNFlowMessages } from '../../i18n/flow-messages.provider.js';
 import { N_FLOW_NODE_CONTEXT } from '../../tokens.js';
+import { moveToolbarFocus } from '../../utils/focus.js';
 
 export type NFlowToolbarAlign = 'start' | 'center' | 'end';
 
@@ -24,6 +27,7 @@ export type NFlowToolbarAlign = 'start' | 'center' | 'end';
     'data-nf-nodrag': 'true',
     role: 'toolbar',
     '(pointerdown)': '$event.stopPropagation()',
+    '(keydown)': 'moveFocus($event)',
   },
   template: `
     @if (visible()) {
@@ -35,6 +39,7 @@ export type NFlowToolbarAlign = 'start' | 'center' | 'end';
 })
 export class NFlowNodeToolbarComponent {
   private readonly nodeCtx = inject(N_FLOW_NODE_CONTEXT, { optional: true });
+  protected readonly moveFocus = moveToolbarFocus;
 
   /** Side of the node on which to display the toolbar. */
   readonly position = input<NFlowPosition>('top');
@@ -44,6 +49,14 @@ export class NFlowNodeToolbarComponent {
   readonly offset = input(10, { transform: numberAttribute });
   /** Overrides visibility. When omitted, visibility follows node selection. */
   readonly isVisible = input<boolean | undefined>(undefined);
+
+  constructor() {
+    const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const { nodeActions } = injectNFlowMessages();
+    if (!element.hasAttribute('aria-label')) {
+      element.setAttribute('aria-label', nodeActions);
+    }
+  }
 
   protected readonly visible = computed(() => {
     const explicit = this.isVisible();

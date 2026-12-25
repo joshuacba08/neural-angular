@@ -169,25 +169,25 @@ export const editorNavGroups: EditorNavGroup[] = [
   {
     title: 'Editor Docs',
     items: [
-      { label: 'Live Studio (Typora + Notion)', href: '/editor', icon: 'pen-tool', badge: 'v0.4', badgeTone: 'new' },
-      { label: 'Setup, AI, Collab & Export', href: '/editor/setup', icon: 'book-open' },
+      { label: 'Live Studio', href: '/editor', icon: 'pen-tool', badge: 'v0.5', badgeTone: 'new' },
+      { label: 'Setup & AI API', href: '/editor/setup', icon: 'book-open' },
     ],
   },
   {
     title: 'Interactive Presets',
     items: [
-      { label: 'AI-Native + Chart + Flow', href: '/editor?preset=spec', icon: 'sparkles', presetId: 'spec' },
-      { label: 'Notion Hub (Columns + Chart)', href: '/editor?preset=notion-hub', icon: 'blocks', presetId: 'notion-hub' },
-      { label: 'Classic Toolbar (CMS)', href: '/editor?preset=release-notes', icon: 'align-left', presetId: 'release-notes' },
+      { label: 'AI Spec + Flow', href: '/editor?preset=spec', icon: 'sparkles', presetId: 'spec' },
+      { label: 'Notion Hub', href: '/editor?preset=notion-hub', icon: 'blocks', presetId: 'notion-hub' },
+      { label: 'Classic CMS', href: '/editor?preset=release-notes', icon: 'align-left', presetId: 'release-notes' },
     ],
   },
   {
-    title: 'All 4 Phases Live',
+    title: 'Capabilities',
     items: [
-      { label: 'Phase 1: Core & Markdown', href: '/editor/setup#roadmap', icon: 'check-circle-2', badge: 'Live', badgeTone: 'updated' },
-      { label: 'Phase 2: Drag, Toggles & Math', href: '/editor/setup#roadmap', icon: 'grip-vertical', badge: 'Live', badgeTone: 'updated' },
-      { label: 'Phase 3: Inline /ai & Live Blocks', href: '/editor/setup#roadmap', icon: 'sparkles', badge: 'Live', badgeTone: 'updated' },
-      { label: 'Phase 4: Collab, Comments & Export', href: '/editor/setup#roadmap', icon: 'users', badge: 'Live', badgeTone: 'new' },
+      { label: 'Core & Markdown', href: '/editor/setup#roadmap', icon: 'check-circle-2', badge: 'Live', badgeTone: 'updated' },
+      { label: 'Blocks & Math', href: '/editor/setup#roadmap', icon: 'grip-vertical', badge: 'Live', badgeTone: 'updated' },
+      { label: 'Inline /ai & Embeds', href: '/editor/setup#roadmap', icon: 'sparkles', badge: 'Live', badgeTone: 'updated' },
+      { label: 'Collab & Export', href: '/editor/setup#roadmap', icon: 'users', badge: 'Live', badgeTone: 'new' },
     ],
   },
 ];

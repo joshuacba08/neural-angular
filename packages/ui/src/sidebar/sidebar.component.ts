@@ -1,5 +1,12 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { booleanAttribute, Component, input, output } from '@angular/core';
+import {
+  booleanAttribute,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+} from '@angular/core';
 
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NBadge } from '../badge/badge.component.js';
@@ -121,6 +128,26 @@ import type { NSidebarSize, NSidebarVariant } from './sidebar.types.js';
         border-top: 1px solid var(--n-border-1);
       }
 
+      /* Below this width the sidebar takes the whole row, with its labels. */
+      @media (min-width: 861px) {
+        :host ::ng-deep .n-sidebar--collapsed .n-sidebar-item {
+          justify-content: center;
+          padding-inline: 8px;
+        }
+
+        :host ::ng-deep .n-sidebar--collapsed .n-sidebar-section__label,
+        :host ::ng-deep .n-sidebar--collapsed n-icon ~ .n-sidebar-item__label,
+        :host ::ng-deep .n-sidebar--collapsed n-icon ~ n-badge {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          padding: 0;
+          overflow: hidden;
+          clip-path: inset(50%);
+          white-space: nowrap;
+        }
+      }
+
       @media (max-width: 860px) {
         .n-sidebar {
           width: 100%;
@@ -137,7 +164,7 @@ export class NSidebar {
   readonly variant = input<NSidebarVariant>('default');
   /** Width of the sidebar. */
   readonly size = input<NSidebarSize>('md');
-  /** Shrinks the sidebar to a rail of icons. */
+  /** Shrinks the sidebar to a rail of icons, with the labels as tooltips. */
   readonly collapsed = input(false, { transform: booleanAttribute });
   /** Accessible label for the outer <nav> landmark. */
   readonly ariaLabel = input(this.t.mainNavigation);
@@ -164,6 +191,7 @@ export class NSidebar {
       }
 
       .n-sidebar-section {
+        position: relative;
         display: grid;
         gap: var(--n-space-2);
       }
@@ -201,6 +229,7 @@ export class NSidebarSection {
         class="n-sidebar-item"
         [class.n-sidebar-item--active]="active()"
         [href]="href()"
+        [attr.title]="tooltip()"
         [attr.aria-current]="active() ? 'page' : null"
         (click)="handleClick($event)"
       >
@@ -212,6 +241,7 @@ export class NSidebarSection {
         class="n-sidebar-item"
         [class.n-sidebar-item--active]="active()"
         [disabled]="disabled()"
+        [attr.title]="tooltip()"
         [attr.aria-current]="active() ? 'page' : null"
         (click)="handleClick($event)"
       >
@@ -237,6 +267,7 @@ export class NSidebarSection {
 
       .n-sidebar-item {
         position: relative;
+        box-sizing: border-box;
         display: flex;
         align-items: center;
         gap: 9px;
@@ -289,7 +320,7 @@ export class NSidebarSection {
 
       .n-sidebar-item:focus-visible {
         outline: 2px solid var(--n-color-primary-bright);
-        outline-offset: 2px;
+        outline-offset: -2px;
       }
 
       .n-sidebar-item:disabled {
@@ -335,15 +366,23 @@ export class NSidebarItem {
   readonly disabled = input(false, { transform: booleanAttribute });
   /** URL of the item. Without it the item is a button. */
   readonly href = input<string | undefined>(undefined);
-  /** Emitted when the item is pressed. */
-  readonly itemClick = output<void>();
+  /**
+   * Emitted when the item is pressed. With `href`, call `preventDefault()` on
+   * the event to navigate with the Angular router instead.
+   */
+  readonly itemClick = output<MouseEvent>();
 
-  handleClick(event: Event): void {
+  private readonly sidebar = inject(NSidebar, { optional: true });
+  protected readonly tooltip = computed(() =>
+    this.sidebar?.collapsed() ? this.label() : null,
+  );
+
+  handleClick(event: MouseEvent): void {
     if (this.disabled()) {
-      (event as unknown as { preventDefault?: () => void }).preventDefault?.();
+      event.preventDefault();
       return;
     }
 
-    this.itemClick.emit();
+    this.itemClick.emit(event);
   }
 }

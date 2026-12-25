@@ -106,7 +106,18 @@ Use `NAvatarGroup` to overlap multiple participants inside a shared row.
 
 <Canvas of={AvatarStories.StackedGroup} layout="centered" sourceState="shown" />
 
-  </section>
+### Group with a limit
+
+`max` limits the avatars of a group and counts the rest. The count says the hidden names.
+
+<Canvas of={AvatarStories.GroupWithLimit} layout="centered" sourceState="shown" />
+
+### Behavior and accessibility
+
+- The accessible name includes the status, such as “Ana Gil, Away”.
+- When the image cannot load, the initials appear.
+
+</section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
 

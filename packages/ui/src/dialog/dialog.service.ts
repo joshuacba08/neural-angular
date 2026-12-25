@@ -1,46 +1,13 @@
 import { Injectable, Injector, TemplateRef, inject } from '@angular/core';
-import { Overlay, type GlobalPositionStrategy } from '@angular/cdk/overlay';
+import { Overlay } from '@angular/cdk/overlay';
 import { ComponentPortal, type ComponentType } from '@angular/cdk/portal';
 
 import { normalizePanelClass } from '../overlay/overlay-utils.js';
-import { safeAreaGap } from '../overlay/safe-area.js';
 import { N_DIALOG_CONTAINER_DATA, N_DIALOG_DATA } from './dialog.tokens.js';
 import { NDialogComponent } from './dialog.component.js';
+import { resolveDialogPositionStrategy } from './dialog-position.js';
 import { NDialogRef } from './dialog-ref.js';
-import type {
-  NDialogConfig,
-  NDialogContainerData,
-  NDialogPosition,
-} from './dialog.types.js';
-
-/** Returns the CDK position strategy of a dialog. */
-export function resolveDialogPositionStrategy(
-  overlay: Overlay,
-  position: NDialogPosition,
-): GlobalPositionStrategy {
-  const strategy = overlay.position().global();
-
-  switch (position) {
-    case 'top':
-      return strategy.top(safeAreaGap('top', 24)).centerHorizontally();
-    case 'bottom':
-      return strategy.bottom(safeAreaGap('bottom', 24)).centerHorizontally();
-    case 'left':
-      return strategy.left(safeAreaGap('left', 24)).centerVertically();
-    case 'right':
-      return strategy.right(safeAreaGap('right', 24)).centerVertically();
-    case 'topleft':
-      return strategy.top(safeAreaGap('top', 24)).left(safeAreaGap('left', 24));
-    case 'topright':
-      return strategy.top(safeAreaGap('top', 24)).right(safeAreaGap('right', 24));
-    case 'bottomleft':
-      return strategy.bottom(safeAreaGap('bottom', 24)).left(safeAreaGap('left', 24));
-    case 'bottomright':
-      return strategy.bottom(safeAreaGap('bottom', 24)).right(safeAreaGap('right', 24));
-    default:
-      return strategy.centerHorizontally().centerVertically();
-  }
-}
+import type { NDialogConfig, NDialogContainerData } from './dialog.types.js';
 
 /** Opens a component or template as a modal dialog. */
 @Injectable({ providedIn: 'root' })
@@ -55,6 +22,7 @@ export class NDialogService {
     const dialogConfig = {
       title: config.header ?? config.title,
       header: config.header ?? config.title,
+      ariaLabel: config.ariaLabel,
       description: config.description,
       data: config.data,
       size: config.size ?? 'md',

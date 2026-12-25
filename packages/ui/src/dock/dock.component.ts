@@ -12,6 +12,7 @@ import {
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NBadge } from '../badge/badge.component.js';
 import { NIcon } from '../icon/icon.component.js';
+import { canHover, menuCurrent } from '../menu/menu-item.js';
 import { handleMenuKeydown, menuTabStop } from '../menu/menu-keyboard.js';
 import type { NDockItem, NDockPosition } from './dock.types.js';
 
@@ -36,7 +37,7 @@ import type { NDockItem, NDockPosition } from './dock.types.js';
         role="menubar"
         [attr.aria-orientation]="vertical() ? 'vertical' : 'horizontal'"
         (keydown)="onKeydown($event)"
-        (mouseleave)="hoveredIndex.set(null)"
+        (pointerleave)="hoveredIndex.set(null)"
       >
         @for (item of model(); track $index; let idx = $index) {
           @if (item.separator) {
@@ -52,12 +53,13 @@ import type { NDockItem, NDockPosition } from './dock.types.js';
               [class.n-dock__item--hovered]="hoveredIndex() === idx"
               [class.n-dock__item--neighbor]="isNeighbor(idx)"
               role="none"
-              (mouseenter)="hoveredIndex.set(idx)"
+              (pointerenter)="canHover($event) && hoveredIndex.set(idx)"
             >
               @if (item.url && !item.disabled) {
                 <a
                   class="n-dock__btn"
                   [href]="item.url"
+                  [attr.aria-current]="current(item)"
                   [attr.target]="item.target || null"
                   [attr.aria-label]="itemName(item)"
                   role="menuitem"
@@ -75,6 +77,7 @@ import type { NDockItem, NDockPosition } from './dock.types.js';
                   type="button"
                   class="n-dock__btn"
                   [disabled]="item.disabled"
+                  [attr.aria-current]="current(item)"
                   [attr.aria-label]="itemName(item)"
                   role="menuitem"
                   [attr.tabindex]="item === tabStop() ? 0 : -1"
@@ -241,7 +244,7 @@ import type { NDockItem, NDockPosition } from './dock.types.js';
         position: absolute;
         bottom: calc(100% + 10px);
         left: 50%;
-        transform: translateX(-50%) translateY(4px);
+        transform: translate(-50%, 4px);
         padding: 4px 8px;
         border: 1px solid var(--n-border-2);
         border-radius: 7px;
@@ -262,15 +265,36 @@ import type { NDockItem, NDockPosition } from './dock.types.js';
         top: calc(100% + 10px);
       }
 
+      .n-dock--left .n-dock__tooltip,
+      .n-dock--right .n-dock__tooltip {
+        top: 50%;
+        bottom: auto;
+        left: calc(100% + 10px);
+        transform: translateY(-50%);
+      }
+
+      .n-dock--right .n-dock__tooltip {
+        right: calc(100% + 10px);
+        left: auto;
+      }
+
       .n-dock__btn:focus-visible .n-dock__tooltip {
         opacity: 1;
-        transform: translateX(-50%) translateY(0);
+      }
+
+      .n-dock--top .n-dock__btn:focus-visible .n-dock__tooltip,
+      .n-dock--bottom .n-dock__btn:focus-visible .n-dock__tooltip {
+        transform: translate(-50%, 0);
       }
 
       @media (hover: hover) {
         .n-dock__btn:hover .n-dock__tooltip {
           opacity: 1;
-          transform: translateX(-50%) translateY(0);
+        }
+
+        .n-dock--top .n-dock__btn:hover .n-dock__tooltip,
+        .n-dock--bottom .n-dock__btn:hover .n-dock__tooltip {
+          transform: translate(-50%, 0);
         }
       }
 
@@ -297,6 +321,8 @@ import type { NDockItem, NDockPosition } from './dock.types.js';
 })
 export class NDock {
   protected readonly t = injectNeuralMessages();
+  protected readonly canHover = canHover;
+  protected readonly current = menuCurrent;
   /** Dock entries with label, icon, active dot, disabled, and command. */
   readonly model = input<readonly NDockItem[]>([]);
   /**

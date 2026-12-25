@@ -51,7 +51,12 @@ Vertical orientation supports stacked comparison surfaces and alternate preview 
 
 <Canvas of={ImageCompareStories.Vertical} layout="padded" sourceState="hidden" />
 
-  </section>
+### Behavior and accessibility
+
+- The divider is a slider that works with the arrow keys. Set `ariaLabel` to say what it compares.
+- On touch screens, a tap moves the divider and the page can still scroll.
+
+</section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
 

@@ -2,6 +2,7 @@
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import EditorSidebar from '../../components/EditorSidebar.astro';
 import SiteFooter from '../../components/SiteFooter.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
 import { editorPresetDocs } from '../../data/editor';
 import { ecosystemMeta } from '../../lib/library-meta';
 import '../../styles/editor-showcase.css';
@@ -42,347 +43,391 @@ export class AiSpecDocumentComponent {
     <div class="ngd-content-pane">
       <main class="ned-wrap">
         <header class="ned-hero">
-          <span class="ned-eyebrow">
-            @neuralangular/angular-editor · v{ecosystemMeta.editor.version} · ALL 4 PHASES COMPLETE
-          </span>
-          <h1>Neural Editor.</h1>
-          <p>
-            Complete <strong>Typora + Notion + AI-Native</strong> editor for Angular 22 on
-            <strong>Tiptap v3 (ProseMirror)</strong> and <strong>Signals</strong>—with inline
-            <code>/ai</code> streaming, live embedded <code>&lt;n-chart&gt;</code> &amp;
-            <code>&lt;n-flow&gt;</code> blocks, multi-tab real-time sync (<code>BroadcastChannel</code>
-            &amp; <strong>Yjs</strong> bridge), inline comments, and 1-click <code>.md / .html / PDF</code> export.
-          </p>
+          <div class="ned-hero-copy">
+            <span class="ned-eyebrow">
+              @neuralangular/angular-editor · v{ecosystemMeta.editor.version}
+            </span>
+            <h1>Neural Editor</h1>
+            <p>
+              AI-native <strong>Typora + Notion</strong> studio for Angular 22 on
+              <strong>Tiptap v3</strong> and <strong>Signals</strong> — with inline
+              <code>/ai</code> streaming, embedded <code>&lt;n-chart&gt;</code> &amp;
+              <code>&lt;n-flow&gt;</code> blocks, live multi-tab sync
+              (<code>BroadcastChannel</code> &amp; <strong>Yjs</strong>), inline comments, and
+              1-click <code>.md / .html / PDF</code> export.
+            </p>
+          </div>
           <div class="ned-hero-actions">
             <button type="button" class="ned-btn-primary" id="ned-trigger-ai">
-              ✦ Ask Neural AI (/ai)
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" />
+              </svg>
+              Ask Neural AI
             </button>
-            <a class="ned-btn-secondary" href="/editor/setup">Setup &amp; AI Provider API →</a>
-            <button type="button" class="ned-btn-secondary" id="ned-trigger-slash">
-              Try "/" (23 Blocks)
-            </button>
-            <button type="button" class="ned-btn-secondary" id="ned-trigger-mention">
-              Try "@"
-            </button>
-            <button type="button" class="ned-btn-secondary" id="ned-trigger-image">
-              Upload Image
-            </button>
-            <button type="button" class="ned-btn-secondary" id="ned-copy-md">
-              Copy Markdown
-            </button>
+            <a class="ned-btn-secondary" href="/editor/setup">
+              Setup &amp; AI API
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+              </svg>
+            </a>
             <input type="file" id="ned-image-upload-input" accept="image/*" hidden />
           </div>
         </header>
 
-        <!-- Interactive Live Studio -->
+        <!-- Unified Interactive Live Studio Window -->
         <section class="ned-studio-shell" aria-label="Live interactive Neural Editor studio">
-          <div class="ned-control-bar">
-            <div class="ned-control-group">
-              <div class="ned-seg" role="group" aria-label="Editor preset mode">
-                <button type="button" class="ned-seg-btn is-active" data-ned-mode="typora" aria-pressed="true">
-                  Typora
-                </button>
-                <button type="button" class="ned-seg-btn" data-ned-mode="notion" aria-pressed="false">
-                  Notion
-                </button>
-                <button type="button" class="ned-seg-btn" data-ned-mode="classic" aria-pressed="false">
-                  Classic
-                </button>
-              </div>
-
-              <div class="ned-seg" role="group" aria-label="Editorial theme">
-                <button type="button" class="ned-seg-btn is-active" data-ned-theme="auto" aria-pressed="true">Auto</button>
-                <button type="button" class="ned-seg-btn" data-ned-theme="neural" aria-pressed="false">
-                  <span class="ned-theme-dot" style="background:#7b5cf6;"></span>Neural
-                </button>
-                <button type="button" class="ned-seg-btn" data-ned-theme="paper" aria-pressed="false">
-                  <span class="ned-theme-dot" style="background:#ffffff;"></span>Paper
-                </button>
-                <button type="button" class="ned-seg-btn" data-ned-theme="sepia" aria-pressed="false">
-                  <span class="ned-theme-dot" style="background:#f3ead8;"></span>Sepia
-                </button>
-                <button type="button" class="ned-seg-btn" data-ned-theme="nord" aria-pressed="false">
-                  <span class="ned-theme-dot" style="background:#88c0d0;"></span>Nord
-                </button>
-                <button type="button" class="ned-seg-btn" data-ned-theme="obsidian" aria-pressed="false">
-                  <span class="ned-theme-dot" style="background:#050507;"></span>Obsidian
-                </button>
-              </div>
-            </div>
-
-            <div class="ned-control-group">
-              <label for="ned-preset-select" class="ned-preset-label">Document</label>
-              <select id="ned-preset-select" class="ned-preset-select" aria-label="Choose demo document">
-                {editorPresetDocs.map((doc) => (
-                  <option value={doc.id}>{doc.label}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <!-- Real Tiptap v3 Editor Shell matching <n-editor-root> DOM & styles -->
-          <div class="n-ed-root" id="ned-editor-root" data-editor-mode="typora" data-editor-theme="auto" data-editor-width="standard">
-            <!-- Phase 4 Collaboration Presence, Comments & Export Bar -->
-            <div class="n-ed-presence" aria-label="Collaboration and export bar">
-              <div class="n-ed-presence-left">
-                <span class="n-ed-presence-status" id="ned-presence-status" data-status="synced">
-                  <span class="n-ed-presence-dot" aria-hidden="true"></span>Live Sync (Multi-Tab)
-                </span>
-                <div class="n-ed-peer-stack" id="ned-peer-stack" aria-label="Collaborators"></div>
-              </div>
-              <div class="n-ed-presence-right">
-                <button type="button" class="n-ed-presence-btn" id="ned-toggle-comments">
-                  💬 Comments <span class="n-ed-presence-badge" id="ned-comments-badge">2</span>
-                </button>
-                <button type="button" class="n-ed-presence-btn" id="ned-export-md" title="Download Markdown (.md)">.MD</button>
-                <button type="button" class="n-ed-presence-btn" id="ned-export-html" title="Download Standalone HTML (.html)">.HTML</button>
-                <button type="button" class="n-ed-presence-btn" id="ned-export-pdf" title="Print / Save as PDF">PDF</button>
-              </div>
-            </div>
-
-            <!-- Classic Toolbar (visible in classic mode) -->
-            <div class="n-ed-toolbar" id="ned-toolbar" role="toolbar" aria-label="Formatting toolbar" hidden>
-              <div class="n-ed-tb-group">
-                <button type="button" class="n-ed-tb-btn" data-ned-action="h1" title="Heading 1">H1</button>
-                <button type="button" class="n-ed-tb-btn" data-ned-action="h2" title="Heading 2">H2</button>
-                <button type="button" class="n-ed-tb-btn" data-ned-action="h3" title="Heading 3">H3</button>
-              </div>
-              <span class="n-ed-tb-sep" aria-hidden="true"></span>
-              <div class="n-ed-tb-group">
-                <button type="button" class="n-ed-tb-btn" data-ned-action="bold" title="Bold"><strong>B</strong></button>
-                <button type="button" class="n-ed-tb-btn" data-ned-action="italic" title="Italic"><em>I</em></button>
-                <button type="button" class="n-ed-tb-btn" data-ned-action="underline" title="Underline"><u>U</u></button>
-                <button type="button" class="n-ed-tb-btn" data-ned-action="code" title="Inline code">&lt;/&gt;</button>
-                <button type="button" class="n-ed-tb-btn" data-ned-action="highlight" title="Highlight">HL</button>
-              </div>
-              <span class="n-ed-tb-sep" aria-hidden="true"></span>
-              <div class="n-ed-tb-group">
-                <button type="button" class="n-ed-tb-btn" data-ned-action="task" title="Task checklist">☑ Tasks</button>
-                <button type="button" class="n-ed-tb-btn" data-ned-action="toggle" title="Toggle section">▸ Toggle</button>
-                <button type="button" class="n-ed-tb-btn" data-ned-action="columns" title="2 Columns">▥ Cols</button>
-              </div>
-              <span class="n-ed-tb-sep" aria-hidden="true"></span>
-              <div class="n-ed-tb-group">
-                <button type="button" class="n-ed-tb-btn" data-ned-action="chart" title="Live <n-chart>">Chart</button>
-                <button type="button" class="n-ed-tb-btn" data-ned-action="flow" title="Live <n-flow>">Flow</button>
-                <button type="button" class="n-ed-tb-btn" data-ned-action="math" title="KaTeX Math">∑ Math</button>
-                <button type="button" class="n-ed-tb-btn" data-ned-action="mermaid" title="Mermaid Diagram">◇ Mermaid</button>
-              </div>
-              <div class="n-ed-tb-spacer"></div>
-              <div class="n-ed-tb-group">
-                <button type="button" class="n-ed-tb-btn" data-ned-action="undo" title="Undo">↶</button>
-                <button type="button" class="n-ed-tb-btn" data-ned-action="redo" title="Redo">↷</button>
-              </div>
-            </div>
-
-            <!-- Contextual Table Editing Bar (auto-appears when cursor is inside a table) -->
-            <div class="n-ed-table-bar" id="ned-table-bar" role="toolbar" aria-label="Table controls" hidden>
-              <span class="n-ed-rich-tag">TABLE</span>
-              <button type="button" class="n-ed-rich-btn" data-ned-table="addRowAfter">+ Row</button>
-              <button type="button" class="n-ed-rich-btn" data-ned-table="addColumnAfter">+ Col</button>
-              <button type="button" class="n-ed-rich-btn" data-ned-table="deleteRow">- Row</button>
-              <button type="button" class="n-ed-rich-btn" data-ned-table="deleteColumn">- Col</button>
-              <button type="button" class="n-ed-rich-btn" data-ned-table="toggleHeaderRow">Header</button>
-              <button type="button" class="n-ed-rich-btn n-ed-rich-btn--danger" data-ned-table="deleteTable">Delete table</button>
-            </div>
-
-            <!-- Built-In Find & Replace Bar -->
-            <div class="n-ed-findbar" id="ned-find-bar" role="search" aria-label="Find and replace" hidden>
-              <div class="n-ed-find-row">
-                <input type="text" id="ned-find-query" class="n-ed-find-input" placeholder="Find in document…" />
-                <span class="n-ed-find-count" id="ned-find-count">0 / 0</span>
-                <button type="button" class="n-ed-rich-btn" id="ned-find-prev" title="Previous match">↑</button>
-                <button type="button" class="n-ed-rich-btn" id="ned-find-next" title="Next match">↓</button>
-              </div>
-              <div class="n-ed-find-row">
-                <input type="text" id="ned-find-replace" class="n-ed-find-input" placeholder="Replace with…" />
-                <button type="button" class="n-ed-rich-btn" id="ned-find-do-one">Replace</button>
-                <button type="button" class="n-ed-rich-btn" id="ned-find-do-all">All</button>
-                <button type="button" class="n-ed-ai-close" id="ned-find-close" aria-label="Close find">✕</button>
-              </div>
-            </div>
-
-            <!-- Main Workspace (Typora Outline + ProseMirror / Source Canvas) -->
-            <div class="n-ed-workspace">
-              <aside class="n-ed-outline" id="ned-outline" aria-label="Document outline">
-                <div class="n-ed-outline-head">
-                  <span>OUTLINE</span>
-                  <span class="n-ed-outline-count" id="ned-outline-count">0</span>
+          <div class="ned-window-chrome">
+            <div class="ned-control-bar">
+              <div class="ned-control-group">
+                <div class="ned-seg" role="group" aria-label="Editor preset mode">
+                  <button type="button" class="ned-seg-btn is-active" data-ned-mode="typora" aria-pressed="true">
+                    Typora
+                  </button>
+                  <button type="button" class="ned-seg-btn" data-ned-mode="notion" aria-pressed="false">
+                    Notion
+                  </button>
+                  <button type="button" class="ned-seg-btn" data-ned-mode="classic" aria-pressed="false">
+                    Classic
+                  </button>
                 </div>
-                <nav class="n-ed-outline-nav" id="ned-outline-nav"></nav>
-              </aside>
 
-              <div class="n-ed-content-host">
-                <div class="n-ed-canvas">
-                  <div class="n-ed-wysiwyg" id="ned-prose-host"></div>
+                <div class="ned-seg" role="group" aria-label="Editorial theme">
+                  <button type="button" class="ned-seg-btn is-active" data-ned-theme="auto" aria-pressed="true">Auto</button>
+                  <button type="button" class="ned-seg-btn" data-ned-theme="neural" aria-pressed="false">
+                    <span class="ned-theme-dot" style="background:#7b5cf6;"></span>Neural
+                  </button>
+                  <button type="button" class="ned-seg-btn" data-ned-theme="paper" aria-pressed="false">
+                    <span class="ned-theme-dot" style="background:#ffffff;"></span>Paper
+                  </button>
+                  <button type="button" class="ned-seg-btn" data-ned-theme="sepia" aria-pressed="false">
+                    <span class="ned-theme-dot" style="background:#e9dcc3;"></span>Sepia
+                  </button>
+                  <button type="button" class="ned-seg-btn" data-ned-theme="nord" aria-pressed="false">
+                    <span class="ned-theme-dot" style="background:#88c0d0;"></span>Nord
+                  </button>
+                  <button type="button" class="ned-seg-btn" data-ned-theme="obsidian" aria-pressed="false">
+                    <span class="ned-theme-dot" style="background:#18181f;"></span>Obsidian
+                  </button>
+                </div>
+              </div>
 
-                  <div class="n-ed-source-wrap" id="ned-source-wrap" hidden>
-                    <div class="n-ed-source-banner">
-                      <span>MARKDOWN SOURCE · BIDIRECTIONAL SYNC</span>
-                      <span>Supports :::chart, :::flow, :::toggle, :::columns, $$ KaTeX &amp; ```mermaid</span>
+              <div class="ned-control-group">
+                <label for="ned-preset-select" class="ned-preset-label">Doc</label>
+                <select id="ned-preset-select" class="ned-preset-select" aria-label="Choose demo document">
+                  {editorPresetDocs.map((doc) => (
+                    <option value={doc.id}>{doc.label}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <!-- Real Tiptap v3 Editor Shell matching <n-editor-root> DOM & styles -->
+            <div class="n-ed-root" id="ned-editor-root" data-editor-mode="typora" data-editor-theme="auto" data-editor-width="standard">
+              <!-- Collaboration Presence, Quick Triggers, Comments & Export Bar -->
+              <div class="n-ed-presence" aria-label="Collaboration and export bar">
+                <div class="n-ed-presence-left">
+                  <span class="n-ed-presence-status" id="ned-presence-status" data-status="synced">
+                    <span class="n-ed-presence-dot" aria-hidden="true"></span>Live Sync
+                  </span>
+                  <div class="n-ed-peer-stack" id="ned-peer-stack" aria-label="Collaborators"></div>
+                  <div class="ned-quick-actions" aria-label="Quick insert demos">
+                    <button type="button" class="n-ed-presence-btn" id="ned-trigger-slash" title="Insert block (/)">
+                      / Blocks
+                    </button>
+                    <button type="button" class="n-ed-presence-btn" id="ned-trigger-mention" title="Mention teammate (@)">
+                      @ Mention
+                    </button>
+                    <button type="button" class="n-ed-presence-btn" id="ned-trigger-image" title="Upload image">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+                        <circle cx="9" cy="9" r="2" />
+                        <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+                      </svg>
+                      Image
+                    </button>
+                    <button type="button" class="n-ed-presence-btn" id="ned-copy-md" title="Copy Markdown">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                        <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                      </svg>
+                      Copy MD
+                    </button>
+                  </div>
+                </div>
+                <div class="n-ed-presence-right">
+                  <button type="button" class="n-ed-presence-btn" id="ned-toggle-comments">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                    </svg>
+                    Comments <span class="n-ed-presence-badge" id="ned-comments-badge">2</span>
+                  </button>
+                  <button type="button" class="n-ed-presence-btn" id="ned-export-md" title="Download Markdown (.md)">.MD</button>
+                  <button type="button" class="n-ed-presence-btn" id="ned-export-html" title="Download Standalone HTML (.html)">.HTML</button>
+                  <button type="button" class="n-ed-presence-btn" id="ned-export-pdf" title="Print / Save as PDF">PDF</button>
+                </div>
+              </div>
+
+              <!-- Classic Toolbar (visible in classic mode) -->
+              <div class="n-ed-toolbar" id="ned-toolbar" role="toolbar" aria-label="Formatting toolbar" hidden>
+                <div class="n-ed-tb-group">
+                  <button type="button" class="n-ed-tb-btn" data-ned-action="h1" title="Heading 1">H1</button>
+                  <button type="button" class="n-ed-tb-btn" data-ned-action="h2" title="Heading 2">H2</button>
+                  <button type="button" class="n-ed-tb-btn" data-ned-action="h3" title="Heading 3">H3</button>
+                </div>
+                <span class="n-ed-tb-sep" aria-hidden="true"></span>
+                <div class="n-ed-tb-group">
+                  <button type="button" class="n-ed-tb-btn" data-ned-action="bold" title="Bold"><strong>B</strong></button>
+                  <button type="button" class="n-ed-tb-btn" data-ned-action="italic" title="Italic"><em>I</em></button>
+                  <button type="button" class="n-ed-tb-btn" data-ned-action="underline" title="Underline"><u>U</u></button>
+                  <button type="button" class="n-ed-tb-btn" data-ned-action="code" title="Inline code">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6" /><polyline points="8 6 2 12 8 18" /></svg>
+                  </button>
+                  <button type="button" class="n-ed-tb-btn" data-ned-action="highlight" title="Highlight">HL</button>
+                </div>
+                <span class="n-ed-tb-sep" aria-hidden="true"></span>
+                <div class="n-ed-tb-group">
+                  <button type="button" class="n-ed-tb-btn" data-ned-action="task" title="Task checklist">Tasks</button>
+                  <button type="button" class="n-ed-tb-btn" data-ned-action="toggle" title="Toggle section">Toggle</button>
+                  <button type="button" class="n-ed-tb-btn" data-ned-action="columns" title="2 Columns">Columns</button>
+                </div>
+                <span class="n-ed-tb-sep" aria-hidden="true"></span>
+                <div class="n-ed-tb-group">
+                  <button type="button" class="n-ed-tb-btn" data-ned-action="chart" title="Live <n-chart>">Chart</button>
+                  <button type="button" class="n-ed-tb-btn" data-ned-action="flow" title="Live <n-flow>">Flow</button>
+                  <button type="button" class="n-ed-tb-btn" data-ned-action="math" title="KaTeX Math">Math</button>
+                  <button type="button" class="n-ed-tb-btn" data-ned-action="mermaid" title="Mermaid Diagram">Mermaid</button>
+                </div>
+                <div class="n-ed-tb-spacer"></div>
+                <div class="n-ed-tb-group">
+                  <button type="button" class="n-ed-tb-btn" data-ned-action="undo" title="Undo" aria-label="Undo">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6" /><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" /></svg>
+                  </button>
+                  <button type="button" class="n-ed-tb-btn" data-ned-action="redo" title="Redo" aria-label="Redo">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 7v6h-6" /><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7" /></svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Contextual Table Editing Bar -->
+              <div class="n-ed-table-bar" id="ned-table-bar" role="toolbar" aria-label="Table controls" hidden>
+                <span class="n-ed-rich-tag">TABLE</span>
+                <button type="button" class="n-ed-rich-btn" data-ned-table="addRowAfter">+ Row</button>
+                <button type="button" class="n-ed-rich-btn" data-ned-table="addColumnAfter">+ Col</button>
+                <button type="button" class="n-ed-rich-btn" data-ned-table="deleteRow">- Row</button>
+                <button type="button" class="n-ed-rich-btn" data-ned-table="deleteColumn">- Col</button>
+                <button type="button" class="n-ed-rich-btn" data-ned-table="toggleHeaderRow">Header</button>
+                <button type="button" class="n-ed-rich-btn n-ed-rich-btn--danger" data-ned-table="deleteTable">Delete table</button>
+              </div>
+
+              <!-- Built-In Find & Replace Bar -->
+              <div class="n-ed-findbar" id="ned-find-bar" role="search" aria-label="Find and replace" hidden>
+                <div class="n-ed-find-row">
+                  <input type="text" id="ned-find-query" class="n-ed-find-input" placeholder="Find in document…" />
+                  <span class="n-ed-find-count" id="ned-find-count">0 / 0</span>
+                  <button type="button" class="n-ed-rich-btn" id="ned-find-prev" title="Previous match">↑</button>
+                  <button type="button" class="n-ed-rich-btn" id="ned-find-next" title="Next match">↓</button>
+                </div>
+                <div class="n-ed-find-row">
+                  <input type="text" id="ned-find-replace" class="n-ed-find-input" placeholder="Replace with…" />
+                  <button type="button" class="n-ed-rich-btn" id="ned-find-do-one">Replace</button>
+                  <button type="button" class="n-ed-rich-btn" id="ned-find-do-all">All</button>
+                  <button type="button" class="n-ed-ai-close" id="ned-find-close" aria-label="Close find">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Main Bounded Workspace (Outline + Scrollable Canvas + Comments) -->
+              <div class="n-ed-workspace">
+                <aside class="n-ed-outline" id="ned-outline" aria-label="Document outline">
+                  <div class="n-ed-outline-head">
+                    <span>OUTLINE</span>
+                    <span class="n-ed-outline-count" id="ned-outline-count">0</span>
+                  </div>
+                  <nav class="n-ed-outline-nav" id="ned-outline-nav"></nav>
+                </aside>
+
+                <div class="n-ed-content-host">
+                  <div class="n-ed-canvas">
+                    <div class="n-ed-wysiwyg" id="ned-prose-host"></div>
+
+                    <div class="n-ed-source-wrap" id="ned-source-wrap" hidden>
+                      <div class="n-ed-source-banner">
+                        <span>MARKDOWN SOURCE · BIDIRECTIONAL SYNC</span>
+                        <span>Supports :::chart, :::flow, :::toggle, :::columns, $$ KaTeX &amp; ```mermaid</span>
+                      </div>
+                      <textarea
+                        id="ned-source-textarea"
+                        class="n-ed-source-textarea"
+                        aria-label="Markdown source editor"
+                        spellcheck="false"
+                      ></textarea>
                     </div>
+                  </div>
+                </div>
+
+                <!-- Inline Comments & Threads Sidebar -->
+                <aside class="n-ed-comments" id="ned-comments-sidebar" aria-label="Inline comments" hidden>
+                  <div class="n-ed-comments-head">
+                    <span>COMMENTS</span>
+                    <span class="n-ed-outline-count" id="ned-comments-count">2</span>
+                  </div>
+                  <form class="n-ed-comment-composer" id="ned-comment-composer" hidden>
+                    <div class="n-ed-comment-quote" id="ned-comment-quote"></div>
                     <textarea
-                      id="ned-source-textarea"
-                      class="n-ed-source-textarea"
-                      aria-label="Markdown source editor"
-                      spellcheck="false"
+                      id="ned-comment-input"
+                      rows="2"
+                      class="n-ed-comment-input"
+                      placeholder="Write an inline comment…"
                     ></textarea>
-                  </div>
+                    <div class="n-ed-comment-actions">
+                      <button type="submit" class="n-ed-ai-commit">Comment</button>
+                      <button type="button" class="n-ed-ai-secondary" id="ned-comment-cancel">Cancel</button>
+                    </div>
+                  </form>
+                  <div class="n-ed-comment-list" id="ned-comments-list"></div>
+                </aside>
+              </div>
+
+              <!-- Notion Left Block Handle (+ ⋮⋮) -->
+              <div class="n-ed-block-handle" id="ned-block-handle" hidden>
+                <button type="button" class="n-ed-bh-btn" id="ned-bh-add" title="Add block below (/)" aria-label="Add block below">+</button>
+                <button type="button" class="n-ed-bh-btn n-ed-bh-drag" id="ned-bh-drag" draggable="true" title="Drag to reorder, or click for block actions" aria-label="Block actions">⋮⋮</button>
+                <div class="n-ed-block-menu" id="ned-block-menu" role="menu" aria-label="Block actions" hidden>
+                  <button type="button" role="menuitem" class="n-ed-bm-item" id="ned-bm-up">Move up</button>
+                  <button type="button" role="menuitem" class="n-ed-bm-item" id="ned-bm-down">Move down</button>
+                  <button type="button" role="menuitem" class="n-ed-bm-item" id="ned-bm-dup">Duplicate</button>
+                  <button type="button" role="menuitem" class="n-ed-bm-item n-ed-bm-item--danger" id="ned-bm-del">Delete</button>
                 </div>
               </div>
 
-              <!-- Phase 4 Inline Comments & Threads Sidebar -->
-              <aside class="n-ed-comments" id="ned-comments-sidebar" aria-label="Inline comments" hidden>
-                <div class="n-ed-comments-head">
-                  <span>COMMENTS</span>
-                  <span class="n-ed-outline-count" id="ned-comments-count">2</span>
+              <!-- Notion Floating Bubble Menu -->
+              <div class="n-ed-bubble" id="ned-bubble" role="toolbar" aria-label="Selection formatting" hidden>
+                <button type="button" class="n-ed-bubble-btn n-ed-bubble-btn--ai" id="ned-bubble-ai" title="Ask Neural AI">
+                  ✦ Ask AI
+                </button>
+                <button type="button" class="n-ed-bubble-btn" id="ned-bubble-comment" title="Add inline comment" aria-label="Add inline comment">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                  </svg>
+                </button>
+                <span class="n-ed-bubble-sep" aria-hidden="true"></span>
+                <button type="button" class="n-ed-bubble-btn" data-ned-action="bold" title="Bold"><strong>B</strong></button>
+                <button type="button" class="n-ed-bubble-btn" data-ned-action="italic" title="Italic"><em>I</em></button>
+                <button type="button" class="n-ed-bubble-btn" data-ned-action="underline" title="Underline"><u>U</u></button>
+                <button type="button" class="n-ed-bubble-btn" data-ned-action="code" title="Inline code">&lt;/&gt;</button>
+                <button type="button" class="n-ed-bubble-btn" data-ned-action="highlight" title="Highlight">HL</button>
+                <span class="n-ed-bubble-sep" aria-hidden="true"></span>
+                <button type="button" class="n-ed-bubble-btn" data-ned-action="h2" title="Heading 2">H2</button>
+              </div>
+
+              <!-- Notion `/` Slash Command Palette (23 blocks) -->
+              <div class="n-ed-slash" id="ned-slash" role="listbox" aria-label="Slash commands" hidden>
+                <div class="n-ed-slash-head">
+                  <span>INSERT BLOCK</span>
+                  <span class="n-ed-slash-query" id="ned-slash-query">/</span>
                 </div>
-                <form class="n-ed-comment-composer" id="ned-comment-composer" hidden>
-                  <div class="n-ed-comment-quote" id="ned-comment-quote"></div>
-                  <textarea
-                    id="ned-comment-input"
-                    rows="2"
-                    class="n-ed-comment-input"
-                    placeholder="Write an inline comment…"
-                  ></textarea>
-                  <div class="n-ed-comment-actions">
-                    <button type="submit" class="n-ed-ai-commit">Comment</button>
-                    <button type="button" class="n-ed-ai-secondary" id="ned-comment-cancel">Cancel</button>
-                  </div>
+                <div class="n-ed-slash-list" id="ned-slash-list"></div>
+              </div>
+
+              <!-- `@` Mention Autocomplete Popover -->
+              <div class="n-ed-slash n-ed-mention-menu" id="ned-mention" role="listbox" aria-label="Mention teammate" hidden>
+                <div class="n-ed-slash-head">
+                  <span>MENTION</span>
+                  <span class="n-ed-slash-query" id="ned-mention-query">@</span>
+                </div>
+                <div class="n-ed-slash-list" id="ned-mention-list"></div>
+              </div>
+
+              <!-- Inline `/ai` Streaming Assistant Panel -->
+              <div class="n-ed-ai-panel" id="ned-ai-panel" role="dialog" aria-label="Neural AI writing assistant" hidden>
+                <div class="n-ed-ai-head">
+                  <span class="n-ed-ai-title">✦ Neural AI</span>
+                  <button type="button" class="n-ed-ai-close" id="ned-ai-close" aria-label="Close AI panel">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+                  </button>
+                </div>
+
+                <form class="n-ed-ai-form" id="ned-ai-form">
+                  <input
+                    type="text"
+                    id="ned-ai-input"
+                    class="n-ed-ai-input"
+                    placeholder="Ask AI to draft, refine, summarize, or translate…"
+                  />
+                  <button type="submit" class="n-ed-ai-send" id="ned-ai-send">Run ↵</button>
+                  <button type="button" class="n-ed-ai-stop" id="ned-ai-stop" hidden>Stop</button>
                 </form>
-                <div class="n-ed-comment-list" id="ned-comments-list"></div>
-              </aside>
-            </div>
 
-            <!-- Notion Left Block Handle (+ ⋮⋮) -->
-            <div class="n-ed-block-handle" id="ned-block-handle" hidden>
-              <button type="button" class="n-ed-bh-btn" id="ned-bh-add" title="Add block below (/)" aria-label="Add block below">+</button>
-              <button type="button" class="n-ed-bh-btn n-ed-bh-drag" id="ned-bh-drag" draggable="true" title="Drag to reorder, or click for block actions" aria-label="Block actions">⋮⋮</button>
-              <div class="n-ed-block-menu" id="ned-block-menu" role="menu" aria-label="Block actions" hidden>
-                <button type="button" role="menuitem" class="n-ed-bm-item" id="ned-bm-up">↑ Move up</button>
-                <button type="button" role="menuitem" class="n-ed-bm-item" id="ned-bm-down">↓ Move down</button>
-                <button type="button" role="menuitem" class="n-ed-bm-item" id="ned-bm-dup">⧉ Duplicate</button>
-                <button type="button" role="menuitem" class="n-ed-bm-item n-ed-bm-item--danger" id="ned-bm-del">✕ Delete</button>
-              </div>
-            </div>
+                <div class="n-ed-ai-presets">
+                  <button type="button" class="n-ed-ai-chip" data-ned-ai-action="improve">Improve writing</button>
+                  <button type="button" class="n-ed-ai-chip" data-ned-ai-action="summarize">Summarize</button>
+                  <button type="button" class="n-ed-ai-chip" data-ned-ai-action="continue">Continue</button>
+                  <button type="button" class="n-ed-ai-chip" data-ned-ai-action="translate">Translate ES</button>
+                  <button type="button" class="n-ed-ai-chip" data-ned-ai-action="explain">Explain</button>
+                </div>
 
-            <!-- Notion Floating Bubble Menu (with ✦ Ask AI & 💬 Comment) -->
-            <div class="n-ed-bubble" id="ned-bubble" role="toolbar" aria-label="Selection formatting" hidden>
-              <button type="button" class="n-ed-bubble-btn n-ed-bubble-btn--ai" id="ned-bubble-ai" title="Ask Neural AI">✦ Ask AI</button>
-              <button type="button" class="n-ed-bubble-btn" id="ned-bubble-comment" title="Add inline comment">💬</button>
-              <span class="n-ed-bubble-sep" aria-hidden="true"></span>
-              <button type="button" class="n-ed-bubble-btn" data-ned-action="bold" title="Bold"><strong>B</strong></button>
-              <button type="button" class="n-ed-bubble-btn" data-ned-action="italic" title="Italic"><em>I</em></button>
-              <button type="button" class="n-ed-bubble-btn" data-ned-action="underline" title="Underline"><u>U</u></button>
-              <button type="button" class="n-ed-bubble-btn" data-ned-action="code" title="Inline code">&lt;/&gt;</button>
-              <button type="button" class="n-ed-bubble-btn" data-ned-action="highlight" title="Highlight">HL</button>
-              <span class="n-ed-bubble-sep" aria-hidden="true"></span>
-              <button type="button" class="n-ed-bubble-btn" data-ned-action="h2" title="Heading 2">H2</button>
-            </div>
+                <div class="n-ed-ai-output" id="ned-ai-output-wrap" aria-live="polite" hidden>
+                  <pre id="ned-ai-output-pre"></pre>
+                </div>
 
-            <!-- Notion `/` Slash Command Palette (23 blocks) -->
-            <div class="n-ed-slash" id="ned-slash" role="listbox" aria-label="Slash commands" hidden>
-              <div class="n-ed-slash-head">
-                <span>INSERT BLOCK</span>
-                <span class="n-ed-slash-query" id="ned-slash-query">/</span>
-              </div>
-              <div class="n-ed-slash-list" id="ned-slash-list"></div>
-            </div>
-
-            <!-- `@` Mention Autocomplete Popover -->
-            <div class="n-ed-slash n-ed-mention-menu" id="ned-mention" role="listbox" aria-label="Mention teammate" hidden>
-              <div class="n-ed-slash-head">
-                <span>MENTION</span>
-                <span class="n-ed-slash-query" id="ned-mention-query">@</span>
-              </div>
-              <div class="n-ed-slash-list" id="ned-mention-list"></div>
-            </div>
-
-            <!-- Phase 3 Inline `/ai` Streaming Assistant Panel -->
-            <div class="n-ed-ai-panel" id="ned-ai-panel" role="dialog" aria-label="Neural AI writing assistant" hidden>
-              <div class="n-ed-ai-head">
-                <span class="n-ed-ai-title">✦ NEURAL AI · STREAMING</span>
-                <button type="button" class="n-ed-ai-close" id="ned-ai-close" aria-label="Close AI panel">✕</button>
+                <div class="n-ed-ai-actions" id="ned-ai-actions" hidden>
+                  <button type="button" class="n-ed-ai-commit" id="ned-ai-insert">Insert below</button>
+                  <button type="button" class="n-ed-ai-secondary" id="ned-ai-replace" hidden>Replace selection</button>
+                  <button type="button" class="n-ed-ai-secondary" id="ned-ai-discard">Discard</button>
+                </div>
               </div>
 
-              <form class="n-ed-ai-form" id="ned-ai-form">
-                <input
-                  type="text"
-                  id="ned-ai-input"
-                  class="n-ed-ai-input"
-                  placeholder="Ask AI to draft, refine, summarize, or translate…"
-                />
-                <button type="submit" class="n-ed-ai-send" id="ned-ai-send">Run ↵</button>
-                <button type="button" class="n-ed-ai-stop" id="ned-ai-stop" hidden>Stop</button>
-              </form>
-
-              <div class="n-ed-ai-presets">
-                <button type="button" class="n-ed-ai-chip" data-ned-ai-action="improve">Improve writing</button>
-                <button type="button" class="n-ed-ai-chip" data-ned-ai-action="summarize">Summarize</button>
-                <button type="button" class="n-ed-ai-chip" data-ned-ai-action="continue">Continue</button>
-                <button type="button" class="n-ed-ai-chip" data-ned-ai-action="translate">Translate ES</button>
-                <button type="button" class="n-ed-ai-chip" data-ned-ai-action="explain">Explain</button>
+              <!-- Always-Visible Bottom Status Bar -->
+              <div class="n-ed-status">
+                <div class="n-ed-status-left">
+                  <button type="button" class="n-ed-status-btn is-active" id="ned-toggle-outline">
+                    Outline
+                  </button>
+                  <button type="button" class="n-ed-status-btn" id="ned-toggle-focus">
+                    Focus
+                  </button>
+                  <button type="button" class="n-ed-status-btn" id="ned-toggle-typewriter">
+                    Typewriter
+                  </button>
+                  <button type="button" class="n-ed-status-btn" id="ned-cycle-width">
+                    Width: standard
+                  </button>
+                  <button type="button" class="n-ed-status-btn" id="ned-toggle-find">
+                    Find
+                  </button>
+                  <button type="button" class="n-ed-status-btn" id="ned-toggle-source">
+                    Markdown Source
+                  </button>
+                </div>
+                <div class="n-ed-status-right" id="ned-stats">0 words · 0 chars · 1 min read</div>
               </div>
-
-              <div class="n-ed-ai-output" id="ned-ai-output-wrap" aria-live="polite" hidden>
-                <pre id="ned-ai-output-pre"></pre>
-              </div>
-
-              <div class="n-ed-ai-actions" id="ned-ai-actions" hidden>
-                <button type="button" class="n-ed-ai-commit" id="ned-ai-insert">Insert below</button>
-                <button type="button" class="n-ed-ai-secondary" id="ned-ai-replace" hidden>Replace selection</button>
-                <button type="button" class="n-ed-ai-secondary" id="ned-ai-discard">Discard</button>
-              </div>
-            </div>
-
-            <!-- Typora Bottom Status Bar -->
-            <div class="n-ed-status">
-              <div class="n-ed-status-left">
-                <button type="button" class="n-ed-status-btn is-active" id="ned-toggle-outline">
-                  Outline
-                </button>
-                <button type="button" class="n-ed-status-btn" id="ned-toggle-focus">
-                  Focus
-                </button>
-                <button type="button" class="n-ed-status-btn" id="ned-toggle-typewriter">
-                  Typewriter
-                </button>
-                <button type="button" class="n-ed-status-btn" id="ned-cycle-width">
-                  Width: standard
-                </button>
-                <button type="button" class="n-ed-status-btn" id="ned-toggle-find">
-                  Find
-                </button>
-                <button type="button" class="n-ed-status-btn" id="ned-toggle-source">
-                  Markdown Source
-                </button>
-              </div>
-              <div class="n-ed-status-right" id="ned-stats">0 words · 0 chars · 1 min read</div>
             </div>
           </div>
 
           <div class="ned-hint-bar">
             <span>
-              Shortcuts: type <kbd>/ai</kbd> for AI streaming · <kbd>/chart</kbd> or <kbd>/flow</kbd> for live
-              ecosystem blocks · hover left margin for <kbd>+ ⋮⋮</kbd> drag handle · <kbd>@</kbd> for mentions.
+              Shortcuts: <kbd>/ai</kbd> AI streaming · <kbd>/chart</kbd> or <kbd>/flow</kbd> live
+              blocks · hover left margin for <kbd>+ ⋮⋮</kbd> drag handle · <kbd>@</kbd> mentions.
             </span>
           </div>
         </section>
 
         <!-- Angular 22 Code Preview -->
-        <section class="ned-code-card" aria-label="Angular 22 usage snippet">
-          <div class="ned-code-head">
-            <span>Angular 22 Standalone + Signals — Drop-in &lt;n-editor&gt; with SSE AI Streaming</span>
-            <a href="/editor/setup" style="color:var(--ed-accent);text-decoration:none;font-weight:700;">
-              Full AI &amp; Compound API →
-            </a>
-          </div>
-          <pre><code>{angularSnippet}</code></pre>
-        </section>
+        <CodeBlock
+          title="ai-spec-document.component.ts · Angular 22 Standalone + Signals"
+          lang="typescript"
+          code={angularSnippet}
+        />
 
         <!-- Capability Highlights -->
-        <section class="ned-cap-grid" aria-label="Neural Editor Phase 3 highlights">
+        <section class="ned-cap-grid" aria-label="Neural Editor highlights">
           <article class="ned-cap-card">
+            <span class="ned-cap-icon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" />
+              </svg>
+            </span>
             <h3>Provider-Agnostic /ai Streaming</h3>
             <p>
               Stream tokens from <strong>Gemini</strong>, <strong>OpenAI</strong>, or your own
@@ -391,17 +436,28 @@ export class AiSpecDocumentComponent {
             </p>
           </article>
           <article class="ned-cap-card">
+            <span class="ned-cap-icon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 3v18h18" /><path d="m19 9-5 5-4-4-3 3" />
+              </svg>
+            </span>
             <h3>Live Embedded &lt;n-chart&gt; &amp; &lt;n-flow&gt;</h3>
             <p>
               Embed interactive ECharts SVG analytics (<code>:::chart</code>) and Bezier AI workflow
-              pipelines (<code>:::flow</code>) directly inside specs and docs—editable live in JSON.
+              pipelines (<code>:::flow</code>) directly inside specs and docs — editable live in JSON.
             </p>
           </article>
           <article class="ned-cap-card">
+            <span class="ned-cap-icon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+                <polyline points="14 2 14 8 20 8" />
+              </svg>
+            </span>
             <h3>Typora + Notion, Zero Lock-In</h3>
             <p>
-              Every rich block—including Charts, Flows, KaTeX, Mermaid, Toggles, and Columns—serializes
-              cleanly back to portable Markdown Source.
+              Every rich block — including Charts, Flows, KaTeX, Mermaid, Toggles, and Columns —
+              serializes cleanly back to portable Markdown Source.
             </p>
           </article>
         </section>

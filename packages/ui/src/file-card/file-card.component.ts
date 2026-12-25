@@ -28,7 +28,7 @@ import type { NFileCardStatus, NFileCardVariant, NFileLike } from './file-card.t
       <div class="n-file-card__body">
         <div class="n-file-card__header">
           <div class="n-file-card__title-group">
-            <h3>{{ resolvedName() }}</h3>
+            <h3 [attr.title]="resolvedName()">{{ resolvedName() }}</h3>
             <p>{{ fileMeta() }}</p>
           </div>
 
@@ -48,12 +48,12 @@ import type { NFileCardStatus, NFileCardVariant, NFileLike } from './file-card.t
         }
 
         @if (resolvedError()) {
-          <p class="n-file-card__error">{{ resolvedError() }}</p>
+          <p class="n-file-card__error" role="alert">{{ resolvedError() }}</p>
         }
       </div>
 
       @if (hasActions()) {
-        <div class="n-file-card__actions" role="group" [attr.aria-label]="t.fileActions">
+        <div class="n-file-card__actions" role="group" [attr.aria-label]="t.fileActions + ': ' + resolvedName()">
           @if (previewable()) {
             <n-button variant="ghost" size="sm" (click)="preview.emit()">
               <n-icon name="eye" size="sm" />
@@ -165,6 +165,7 @@ import type { NFileCardStatus, NFileCardVariant, NFileLike } from './file-card.t
 
       .n-file-card__title-group p,
       .n-file-card__error {
+        overflow-wrap: anywhere;
         color: var(--n-text-2);
         font-size: var(--n-font-size-12);
         line-height: 1.5;
@@ -184,6 +185,17 @@ import type { NFileCardStatus, NFileCardVariant, NFileLike } from './file-card.t
       .n-file-card--detailed .n-file-card__actions {
         grid-column: auto;
         justify-content: flex-end;
+      }
+
+      @media (max-width: 480px) {
+        .n-file-card__header {
+          flex-direction: column;
+          gap: var(--n-space-2);
+        }
+
+        .n-file-card__title-group {
+          max-width: 100%;
+        }
       }
 
       @media (max-width: 760px) {

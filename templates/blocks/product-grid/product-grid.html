@@ -1,0 +1,71 @@
+<n-card>
+  <header>
+    <div>
+      <h1>Hardware catalog</h1>
+      <p>{{ catalog.visible().length }} products available</p>
+    </div>
+    <n-badge variant="primary">Bag · {{ catalog.totalInBag() }}</n-badge>
+  </header>
+
+  <div class="controls">
+    <div class="actions" role="group" aria-label="Product category">
+      @for (cat of catalog.categories(); track cat) {
+        <n-button
+          size="sm"
+          [variant]="catalog.category() === cat ? 'tonal' : 'ghost'"
+          (click)="catalog.setCategory(cat)"
+          >{{ cat }}</n-button
+        >
+      }
+    </div>
+    <div class="actions" role="group" aria-label="Sort products">
+      @for (opt of sortOptions; track opt.id) {
+        <n-button
+          size="sm"
+          [variant]="catalog.sort() === opt.id ? 'outline' : 'ghost'"
+          (click)="catalog.setSort(opt.id)"
+          >{{ opt.label }}</n-button
+        >
+      }
+    </div>
+  </div>
+
+  <div class="products">
+    @for (product of catalog.visible(); track product.id) {
+      <article class="product-card">
+        <div class="thumb">
+          @if (product.image) {
+            <img [src]="product.image" [alt]="product.name" />
+          }
+          <small>{{ product.category }}</small>
+          @if (product.badge) {
+            <n-badge variant="primary">{{ product.badge }}</n-badge>
+          }
+        </div>
+        <div>
+          <h2>{{ product.name }}</h2>
+          <small>★ {{ product.rating }} · {{ product.inStock ? 'In stock' : 'Sold out' }}</small>
+        </div>
+        <div class="price-line">
+          <strong>{{ product.price | currency: currency() : 'symbol' : '1.0-0' }}</strong>
+          <n-button
+            size="sm"
+            [variant]="catalog.quantityFor(product.id) ? 'tonal' : 'primary'"
+            [disabled]="!product.inStock"
+            (click)="add(product)"
+          >
+            @if (!product.inStock) {
+              Sold out
+            } @else if (catalog.quantityFor(product.id)) {
+              In bag ({{ catalog.quantityFor(product.id) }})
+            } @else {
+              Add to bag
+            }
+          </n-button>
+        </div>
+      </article>
+    } @empty {
+      <n-empty-state title="No products in this category" />
+    }
+  </div>
+</n-card>

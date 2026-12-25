@@ -117,3 +117,8 @@ export const CompositeLayout: Story = {
   }),
 };
 
+export const TextLines: Story = {
+  render: () => ({
+    template: `<div style="width:320px"><n-skeleton shape="text" [lines]="4" /></div>`,
+  }),
+};

@@ -1,6 +1,43 @@
+export type BlockFamilyId = 'application' | 'ai' | 'marketing' | 'ecommerce';
+
 export const blocks = [
   {
+    slug: 'app-shell',
+    family: 'application' as const,
+    group: 'Application shells',
+    path: 'application-shells',
+    title: 'Workspace shell',
+    pattern: 'Controller',
+    manager: 'app-shell.controller.ts',
+    description:
+      'Collapsible navigation rail, grouped sections, topbar and live workspace view.',
+    flow: 'ShellController manages sidebar collapse state, grouped navigation items and the active view with Angular Signals. The host subscribes to navigated events to integrate with the Angular Router.',
+    trial: 'Collapse or expand the sidebar rail and switch between workspace views.',
+    component: 'WorkspaceShell',
+    markup:
+      '<n-workspace-shell workspaceName="Neural Cloud" [items]="navItems" (navigated)="openRoute($event)" />',
+    height: 460,
+  },
+  {
+    slug: 'page-header',
+    family: 'application' as const,
+    group: 'Headings',
+    path: 'headings',
+    title: 'Page header',
+    pattern: 'Controller',
+    manager: 'page-header.controller.ts',
+    description:
+      'Display breadcrumbs, status badges, metadata, actions and subsection tabs.',
+    flow: 'PageHeaderController tracks the active subsection tab using Angular Signals and falls back safely to the first available tab. The host handles tab navigation and action triggers.',
+    trial: 'Switch between subsection tabs or trigger Share, Export and Publish actions.',
+    component: 'WorkspacePageHeader',
+    markup:
+      '<n-workspace-page-header title="Release v2.4" [meta]="meta" [tabs]="tabs" (tabChanged)="openTab($event)" />',
+    height: 310,
+  },
+  {
     slug: 'library',
+    family: 'application' as const,
     group: 'Navigation',
     path: 'navigation',
     title: 'Asset library',
@@ -15,7 +52,25 @@ export const blocks = [
     height: 510,
   },
   {
+    slug: 'api-keys',
+    family: 'application' as const,
+    group: 'Navigation',
+    path: 'navigation',
+    title: 'API keys manager',
+    pattern: 'Store',
+    manager: 'api-keys.store.ts',
+    description:
+      'Generate scoped deployment tokens, reveal secrets once and revoke compromised keys.',
+    flow: 'ApiKeysStore manages scoped token creation, one-time secret reveal and instant revocation using Angular Signals, emitting created and revoked events to the host.',
+    trial: 'Enter a token label, pick a scope, generate a new key or revoke an existing one.',
+    component: 'ApiKeysManager',
+    markup:
+      '<n-api-keys [keys]="apiKeys" (created)="saveKey($event)" (revoked)="revokeKey($event)" />',
+    height: 560,
+  },
+  {
     slug: 'analytics',
+    family: 'application' as const,
     group: 'Data display',
     path: 'data-display',
     title: 'Sales overview',
@@ -30,7 +85,25 @@ export const blocks = [
     height: 465,
   },
   {
+    slug: 'data-table',
+    family: 'application' as const,
+    group: 'Data display',
+    path: 'data-display',
+    title: 'Data table',
+    pattern: 'Table model',
+    manager: 'data-table.model.ts',
+    description:
+      'Filterable, sortable service table with multi-row selection and bulk actions.',
+    flow: 'ServiceTableModel combines live search, status filtering, sorting and row selection in Signals, surfacing a contextual bulk-action bar when rows are selected.',
+    trial: 'Filter by status, sort by Latency or Traffic and select rows to trigger bulk actions.',
+    component: 'ServiceTable',
+    markup:
+      '<n-service-table [rows]="services" (bulkAction)="runBulk($event)" />',
+    height: 510,
+  },
+  {
     slug: 'directory',
+    family: 'application' as const,
     group: 'Lists',
     path: 'lists',
     title: 'Team picker',
@@ -45,7 +118,25 @@ export const blocks = [
     height: 630,
   },
   {
+    slug: 'kanban-board',
+    family: 'application' as const,
+    group: 'Lists',
+    path: 'lists',
+    title: 'Sprint kanban board',
+    pattern: 'Store',
+    manager: 'kanban-board.store.ts',
+    description:
+      'Three-column sprint board with priority filtering, inline task creation and stage moves.',
+    flow: 'KanbanBoardStore manages Backlog, In Progress and Done columns with priority filters and immutable stage transitions in Signals.',
+    trial: 'Filter by priority, add a new task or shift cards across Backlog, In Progress and Done.',
+    component: 'KanbanBoard',
+    markup:
+      '<n-kanban-board [tasks]="sprintTasks" (moved)="persistTask($event)" />',
+    height: 560,
+  },
+  {
     slug: 'inbox',
+    family: 'application' as const,
     group: 'Feedback',
     path: 'feedback',
     title: 'Activity inbox',
@@ -61,7 +152,25 @@ export const blocks = [
     height: 465,
   },
   {
+    slug: 'onboarding-checklist',
+    family: 'application' as const,
+    group: 'Feedback',
+    path: 'feedback',
+    title: 'Onboarding checklist',
+    pattern: 'Progress store',
+    manager: 'onboarding-checklist.store.ts',
+    description:
+      'Interactive workspace setup checklist with live completion progress and banner.',
+    flow: 'OnboardingStore tracks completed steps, calculates completion percentage reactively and triggers a completion state when all milestones are checked.',
+    trial: 'Check off the remaining setup steps to reach 100% completion.',
+    component: 'OnboardingChecklist',
+    markup:
+      '<n-onboarding-checklist [steps]="steps" (stepTriggered)="saveStep($event)" />',
+    height: 490,
+  },
+  {
     slug: 'sign-in',
+    family: 'application' as const,
     group: 'Forms',
     path: 'forms',
     height: 700,
@@ -78,6 +187,7 @@ export const blocks = [
   },
   {
     slug: 'sign-up',
+    family: 'application' as const,
     group: 'Forms',
     path: 'forms',
     height: 730,
@@ -92,10 +202,424 @@ export const blocks = [
     trial:
       'Try alex@example.com with a sample password of eight or more characters. Use demo@example.com to test a conflict.',
   },
+  {
+    slug: 'command-palette',
+    family: 'application' as const,
+    group: 'Overlays',
+    path: 'overlays',
+    title: 'Command palette',
+    pattern: 'Search model',
+    manager: 'command-palette.model.ts',
+    description:
+      'Raycast-style command launcher with prefix scopes, sub-menus, match highlights, pins and inspector.',
+    flow: 'CommandPaletteModel supports >/#/@ prefix scoping, nested sub-page drill-down with Backspace navigation, substring match highlighting, pinned & recent commands, and a live inspector pane.',
+    trial: 'Type > or #, open "Switch color theme…" sub-menu, pin a command or navigate with ↑ ↓ ↵ ⌫.',
+    component: 'CommandPalette',
+    markup:
+      '<n-command-palette [commands]="commands" (executed)="runCommand($event)" />',
+    height: 540,
+  },
+  {
+    slug: 'confirm-modal',
+    family: 'application' as const,
+    group: 'Overlays',
+    path: 'overlays',
+    title: 'Confirm delete modal',
+    pattern: 'State machine',
+    manager: 'confirm-modal.machine.ts',
+    description:
+      'Destructive confirmation dialog with typed verification and async submission.',
+    flow: 'ConfirmModalMachine enforces explicit typed verification before unlocking deletion, transitions through idle, confirming, submitting and deleted phases, and keeps irreversible actions safe.',
+    trial: 'Type neural-prod to unlock the delete button and run the confirmation flow.',
+    component: 'ConfirmDeleteModal',
+    markup:
+      '<n-confirm-delete-modal resourceName="neural-prod" (confirmed)="deleteCluster($event)" />',
+    height: 470,
+  },
+  {
+    slug: 'settings',
+    family: 'application' as const,
+    group: 'Layout',
+    path: 'layout',
+    title: 'Settings panel',
+    pattern: 'Form store',
+    manager: 'settings.store.ts',
+    description:
+      'Split settings layout with section tabs, dirty-state tracking and save/discard bar.',
+    flow: 'SettingsFormStore compares the live draft against the loaded baseline to derive dirty state. Switching sections preserves edits until the host saves or discards.',
+    trial: 'Edit a field or toggle a switch across sections to activate the Save/Discard bar.',
+    component: 'SettingsPanel',
+    markup:
+      '<n-settings-panel [settings]="workspaceSettings" (saved)="persistSettings($event)" />',
+    height: 530,
+  },
+  {
+    slug: 'billing-page',
+    family: 'application' as const,
+    group: 'Pages',
+    path: 'pages',
+    title: 'Billing & plan',
+    pattern: 'Store',
+    manager: 'billing-page.store.ts',
+    description:
+      'Complete billing page with plan switcher, seat usage bar and invoice history.',
+    flow: 'BillingStore manages active subscription tier, seat utilization percentage and invoice list with Signals, emitting plan changes and invoice download events to the host.',
+    trial: 'Switch between Starter, Pro and Enterprise tiers or download an invoice PDF.',
+    component: 'BillingPage',
+    markup:
+      '<n-billing-page [account]="billingAccount" (planChanged)="updatePlan($event)" />',
+    height: 520,
+  },
+  {
+    slug: 'hero',
+    family: 'marketing' as const,
+    group: 'Page sections',
+    path: 'page-sections',
+    title: 'Hero section',
+    pattern: 'Controller',
+    manager: 'hero.controller.ts',
+    description:
+      'Split marketing hero with dual CTAs, social proof metrics and interactive highlights.',
+    flow: 'HeroController drives the interactive capability spotlight on the right panel while keeping CTA actions decoupled via Angular outputs.',
+    trial: 'Switch between highlight tabs or trigger the primary and secondary CTAs.',
+    component: 'HeroSection',
+    markup:
+      '<n-hero-section [highlights]="highlights" (primaryAction)="start()" />',
+    height: 430,
+  },
+  {
+    slug: 'features',
+    family: 'marketing' as const,
+    group: 'Page sections',
+    path: 'page-sections',
+    title: 'Feature bento',
+    pattern: 'Filter model',
+    manager: 'features.filter.ts',
+    description:
+      'Filterable capability grid with category pills, badges and interactive selection.',
+    flow: 'FeatureFilterModel derives unique categories from the feature array and filters visible cards reactively with zero manual subscriptions.',
+    trial: 'Filter capabilities by Performance, DX or Security and click a card to highlight it.',
+    component: 'FeatureBento',
+    markup:
+      '<n-feature-bento [features]="features" (selected)="inspectFeature($event)" />',
+    height: 560,
+  },
+  {
+    slug: 'pricing',
+    family: 'marketing' as const,
+    group: 'Page sections',
+    path: 'page-sections',
+    title: 'Pricing tiers',
+    pattern: 'Presenter',
+    manager: 'pricing.presenter.ts',
+    description:
+      'Compare subscription tiers with interactive monthly and annual billing.',
+    flow: 'PricingPresenter derives unit prices, annual savings percentages and selected state from the plan list. Choosing a tier emits the selected plan, billing cycle and effective unit price.',
+    trial:
+      'Toggle between Monthly and Annual billing and select a plan to inspect the emitted selection.',
+    component: 'PricingTiers',
+    markup:
+      '<n-pricing-tiers [plans]="plans" currency="USD" (selected)="startCheckout($event)" />',
+    height: 520,
+  },
+  {
+    slug: 'testimonials',
+    family: 'marketing' as const,
+    group: 'Page sections',
+    path: 'page-sections',
+    title: 'Testimonials grid',
+    pattern: 'Filter model',
+    manager: 'testimonials.filter.ts',
+    description:
+      'Customer social proof grid with segment filters, avatars and impact badges.',
+    flow: 'TestimonialsFilterModel derives audience segments dynamically from the testimonial list and filters quotes cleanly with Angular Signals.',
+    trial: 'Filter testimonials by Enterprise, Startups or Agencies.',
+    component: 'TestimonialsGrid',
+    markup: '<n-testimonials-grid [items]="testimonials" />',
+    height: 490,
+  },
+  {
+    slug: 'comparison-table',
+    family: 'marketing' as const,
+    group: 'Page sections',
+    path: 'page-sections',
+    title: 'Comparison matrix',
+    pattern: 'Presenter',
+    manager: 'comparison-table.presenter.ts',
+    description:
+      'Feature comparison table with category filters, differences-only toggle and highlighted column.',
+    flow: 'ComparisonPresenter filters capability rows by category and toggles differences-only mode reactively with zero manual subscriptions.',
+    trial: 'Filter by Architecture or DX and toggle Differences only to focus on key differentiators.',
+    component: 'ComparisonMatrix',
+    markup:
+      '<n-comparison-matrix [rows]="comparisonRows" (ctaClicked)="startMigration()" />',
+    height: 560,
+  },
+  {
+    slug: 'launch-landing',
+    family: 'marketing' as const,
+    group: 'Landing pages',
+    path: 'landing-pages',
+    title: 'Launch landing',
+    pattern: 'Controller',
+    manager: 'launch-landing.controller.ts',
+    description:
+      'Complete launch page with waitlist email validation, value pillars and FAQ accordion.',
+    flow: 'LaunchLandingController validates waitlist submissions and controls accordion expansion state without external dependencies.',
+    trial: 'Submit an email address to join the waitlist and expand the FAQ items.',
+    component: 'LaunchLanding',
+    markup:
+      '<n-launch-landing [faqs]="faqs" (joined)="registerWaitlist($event)" />',
+    height: 760,
+  },
+  {
+    slug: 'product-grid',
+    family: 'ecommerce' as const,
+    group: 'Product discovery',
+    path: 'product-discovery',
+    title: 'Product grid',
+    pattern: 'Filter & sort model',
+    manager: 'product-grid.model.ts',
+    description:
+      'Filterable storefront grid with price sorting, stock guards and live bag counters.',
+    flow: 'ProductCatalogModel combines category filtering, price sorting and per-product bag quantities in pure Signals while guarding sold-out items.',
+    trial: 'Filter by category, sort by price ascending/descending and add products to the bag.',
+    component: 'ProductGrid',
+    markup:
+      '<n-product-grid [products]="products" currency="USD" (added)="addToCart($event)" />',
+    height: 540,
+  },
+  {
+    slug: 'product-detail',
+    family: 'ecommerce' as const,
+    group: 'Product discovery',
+    path: 'product-discovery',
+    title: 'Product detail',
+    pattern: 'Variant store',
+    manager: 'product-detail.store.ts',
+    description:
+      'Interactive PDP with gallery switcher, finish/edition variants, stock and wishlist.',
+    flow: 'ProductDetailStore resolves the active SKU variant from finish and edition selections, clamps quantity to available stock and computes live line totals.',
+    trial: 'Switch gallery views, pick a finish and edition, adjust quantity and add to cart.',
+    component: 'ProductDetail',
+    markup:
+      '<n-product-detail [product]="product" currency="USD" (addedToCart)="addItem($event)" />',
+    height: 490,
+  },
+  {
+    slug: 'cart',
+    family: 'ecommerce' as const,
+    group: 'Shopping cart',
+    path: 'shopping-cart',
+    title: 'Cart summary',
+    pattern: 'Reducer',
+    manager: 'cart.reducer.ts',
+    description:
+      'Adjust item quantities, validate promo codes and compute totals in real time.',
+    flow: 'CartStore runs a pure reducer over line items and promo codes, deriving subtotal, discount, free-shipping threshold, tax and grand total. Every mutation emits an immutable CartSnapshot.',
+    trial:
+      'Change quantities, remove an item, or apply promo code NEURAL20 to recalculate totals.',
+    component: 'CartSummary',
+    markup:
+      '<n-cart-summary [items]="cartItems" currency="USD" (checkout)="submitOrder($event)" />',
+    height: 660,
+  },
+  {
+    slug: 'checkout',
+    family: 'ecommerce' as const,
+    group: 'Checkout',
+    path: 'checkout',
+    title: 'Express checkout',
+    pattern: 'State machine',
+    manager: 'checkout.machine.ts',
+    description:
+      'Multi-step shipping, delivery speed and payment confirmation workflow.',
+    flow: 'CheckoutMachine validates shipping fields, computes live delivery cost and transitions cleanly across shipping, payment and confirmed states.',
+    trial: 'Choose Standard or Express delivery, continue to review and place the order.',
+    component: 'ExpressCheckout',
+    markup:
+      '<n-express-checkout [subtotal]="205" currency="USD" (completed)="createOrder($event)" />',
+    height: 620,
+  },
+  {
+    slug: 'subscription-builder',
+    family: 'ecommerce' as const,
+    group: 'Checkout',
+    path: 'checkout',
+    title: 'Subscription builder',
+    pattern: 'Store',
+    manager: 'subscription-builder.store.ts',
+    description:
+      'Interactive seat stepper, annual/monthly cadence toggle and add-on bundle configurator.',
+    flow: 'SubscriptionBuilderStore derives seat unit pricing, annual discount savings and itemized add-on totals in pure Angular Signals.',
+    trial: 'Adjust seat count, switch between Monthly and Annual billing and toggle enterprise add-ons.',
+    component: 'SubscriptionBuilder',
+    markup:
+      '<n-subscription-builder [addons]="addons" (configured)="checkoutPlan($event)" />',
+    height: 540,
+  },
+  {
+    slug: 'order-history',
+    family: 'ecommerce' as const,
+    group: 'Orders',
+    path: 'orders',
+    title: 'Order history',
+    pattern: 'Filter model',
+    manager: 'order-history.model.ts',
+    description:
+      'Filter orders by fulfillment status, inspect tracking details and reorder items.',
+    flow: 'OrderHistoryModel filters shipments by status and tracks expanded detail panels in Signals while delegating reorder actions to the host.',
+    trial: 'Filter by In transit or Delivered, expand order details and click Reorder.',
+    component: 'OrderHistory',
+    markup:
+      '<n-order-history [orders]="orders" currency="USD" (reordered)="repeatOrder($event)" />',
+    height: 500,
+  },
+  {
+    slug: 'storefront',
+    family: 'ecommerce' as const,
+    group: 'Storefronts',
+    path: 'storefronts',
+    title: 'Storefront hero',
+    pattern: 'Controller',
+    manager: 'storefront.controller.ts',
+    description:
+      'Editorial storefront showcase with collection switcher, finish picker and quick-add.',
+    flow: 'StorefrontController synchronizes active collection tabs with per-collection finish options and emits quick-add payloads to the host cart.',
+    trial: 'Switch collections, pick a finish variant and trigger Quick add.',
+    component: 'StorefrontHero',
+    markup:
+      '<n-storefront-hero [collections]="collections" (quickAdded)="addToBag($event)" />',
+    height: 410,
+  },
+  {
+    slug: 'ai-chat',
+    family: 'ai' as const,
+    group: 'Chat & Copilots',
+    path: 'chat-copilots',
+    title: 'AI chat workspace',
+    pattern: 'Conversation store',
+    manager: 'ai-chat.store.ts',
+    description:
+      'Copilot chat with model switcher, collapsible reasoning trace, tool badges and citations.',
+    flow: 'AiChatStore manages conversation turns, active model selection, expandable reasoning traces, simulated streaming responses and token totals with Signals.',
+    trial: 'Click a starter chip or type a prompt, switch models, and expand or collapse the reasoning trace.',
+    component: 'AiChatWorkspace',
+    markup:
+      '<n-ai-chat (promptSent)="streamResponse($event)" />',
+    height: 620,
+  },
+  {
+    slug: 'voice-composer',
+    family: 'ai' as const,
+    group: 'Chat & Copilots',
+    path: 'chat-copilots',
+    title: 'Voice prompt composer',
+    pattern: 'State machine',
+    manager: 'voice-composer.machine.ts',
+    description:
+      'Multimodal voice dictation stage with live waveform, reasoning modes and context file chips.',
+    flow: 'VoiceSessionMachine orchestrates idle and listening phases, context attachment token budgets and reasoning mode selection without browser-global dependencies.',
+    trial: 'Tap the microphone to simulate voice dictation, toggle attached files and switch reasoning modes.',
+    component: 'VoiceComposer',
+    markup:
+      '<n-voice-composer (submitted)="dispatchPrompt($event)" />',
+    height: 500,
+  },
+  {
+    slug: 'agent-trace',
+    family: 'ai' as const,
+    group: 'Agent workflows',
+    path: 'agent-workflows',
+    title: 'Agent run trace',
+    pattern: 'Execution store',
+    manager: 'agent-trace.store.ts',
+    description:
+      'Span timeline and JSON payload inspector for multi-step AI agent executions.',
+    flow: 'AgentTraceStore computes total latency, token usage and relative latency bars across plan, tool and LLM spans, with live replay animation.',
+    trial: 'Inspect individual spans on the timeline or click Replay trace to step through the run.',
+    component: 'AgentRunTrace',
+    markup:
+      '<n-agent-trace runId="run_8f2a9c" [steps]="traceSteps" />',
+    height: 540,
+  },
+  {
+    slug: 'mcp-tools',
+    family: 'ai' as const,
+    group: 'Agent workflows',
+    path: 'agent-workflows',
+    title: 'MCP tool registry',
+    pattern: 'Store',
+    manager: 'mcp-tools.store.ts',
+    description:
+      'Enable Model Context Protocol servers, inspect tool schemas and enforce approval policies.',
+    flow: 'McpRegistryStore tracks active MCP servers, total exposed tools and per-server execution policies (Auto, Ask, Blocked) with live JSON schema inspection.',
+    trial: 'Toggle MCP servers on/off, inspect tool JSON schemas and change execution approval policies.',
+    component: 'McpToolRegistry',
+    markup:
+      '<n-mcp-tools [servers]="mcpServers" (policyChanged)="savePolicy($event)" />',
+    height: 540,
+  },
+  {
+    slug: 'prompt-playground',
+    family: 'ai' as const,
+    group: 'Prompt engineering',
+    path: 'prompt-engineering',
+    title: 'Prompt playground',
+    pattern: 'Evaluation store',
+    manager: 'prompt-playground.store.ts',
+    description:
+      'System instructions, auto-detected {{variables}}, temperature controls and live response preview.',
+    flow: 'PromptPlaygroundStore parses {{variable}} placeholders from the prompt template, renders live inputs and computes interpolated prompts before execution.',
+    trial: 'Edit a {{variable}} value or add a new {{placeholder}} in the template, then click Run prompt.',
+    component: 'PromptPlayground',
+    markup:
+      '<n-prompt-playground (completed)="logRun($event)" />',
+    height: 540,
+  },
+  {
+    slug: 'rag-sources',
+    family: 'ai' as const,
+    group: 'Knowledge & RAG',
+    path: 'knowledge-rag',
+    title: 'Knowledge base RAG',
+    pattern: 'Index store',
+    manager: 'rag-sources.store.ts',
+    description:
+      'Manage indexed documents, re-index sources and test semantic chunk retrieval scores.',
+    flow: 'RagIndexStore tracks active sources and chunk totals while scoring retrieved passages live against the semantic test query.',
+    trial: 'Toggle sources on/off, trigger re-indexing and edit the retrieval query to see live similarity scores.',
+    component: 'KnowledgeRagSources',
+    markup:
+      '<n-rag-sources [sources]="knowledgeSources" (reindexed)="syncSource($event)" />',
+    height: 550,
+  },
+  {
+    slug: 'eval-scorecard',
+    family: 'ai' as const,
+    group: 'Safety & Evals',
+    path: 'safety-evals',
+    title: 'Model eval scorecard',
+    pattern: 'Benchmark presenter',
+    manager: 'eval-scorecard.presenter.ts',
+    description:
+      'Compare candidate vs baseline pass rates, latency, regressions and grader notes.',
+    flow: 'EvalScorecardPresenter derives candidate pass rate, baseline delta and average latency while filtering passed or regressed benchmark cases.',
+    trial: 'Filter by Regressed or Passed, inspect grader notes and click Promote model.',
+    component: 'ModelEvalScorecard',
+    markup:
+      '<n-eval-scorecard [cases]="evalCases" (approved)="promoteModel($event)" />',
+    height: 560,
+  },
 ] as const;
 
-export const families = [
+export const families: readonly {
+  id: BlockFamilyId;
+  name: string;
+  groups: readonly string[];
+}[] = [
   {
+    id: 'application',
     name: 'Application UI',
     groups: [
       'Application shells',
@@ -110,8 +634,24 @@ export const families = [
       'Layout',
     ],
   },
-  { name: 'Marketing', groups: ['Page sections', 'Landing pages'] },
   {
+    id: 'ai',
+    name: 'AI & Agents',
+    groups: [
+      'Chat & Copilots',
+      'Agent workflows',
+      'Prompt engineering',
+      'Knowledge & RAG',
+      'Safety & Evals',
+    ],
+  },
+  {
+    id: 'marketing',
+    name: 'Marketing',
+    groups: ['Page sections', 'Landing pages'],
+  },
+  {
+    id: 'ecommerce',
     name: 'E-Commerce',
     groups: [
       'Product discovery',

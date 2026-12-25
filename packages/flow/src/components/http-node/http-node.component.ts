@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
 import type { NFlowHttpIntegrationConfig } from '@neuralangular/angular-flow/core';
 
+import { injectNFlowMessages } from '../../i18n/flow-messages.provider.js';
 import { injectNFlowNode } from '../../tokens.js';
 import { NFlowHandleComponent } from '../handle/handle.component.js';
 
@@ -23,7 +24,7 @@ import { NFlowHandleComponent } from '../handle/handle.component.js';
         position="left"
         id="in"
         portType="json"
-        ariaLabel="Integration payload input"
+        [label]="t.requestInput"
       />
 
       <header class="nf-http-node__head">
@@ -31,23 +32,27 @@ import { NFlowHandleComponent } from '../handle/handle.component.js';
           {{ data().method || 'POST' }}
         </span>
         @if (data().credentialRef; as cred) {
-          <span class="nf-http-node__cred" title="Named secret resolved by host application">
+          <span class="nf-http-node__cred" [title]="t.credentialHint">
             key: {{ cred.refName }}
           </span>
         }
       </header>
 
       <div class="nf-http-node__body">
-        <strong class="nf-http-node__title">{{ data().name }}</strong>
-        <code class="nf-http-node__url">{{ data().url }}</code>
+        <strong class="nf-http-node__title">{{ data().name || ctx.id }}</strong>
+        <code class="nf-http-node__url" [title]="data().url">{{
+          data().url || t.notConfigured
+        }}</code>
 
         <div class="nf-http-node__meta">
-          <span>{{ (data().fieldMappings || []).length }} mapped field(s)</span>
+          @if (data().fieldMappings?.length; as count) {
+            <span>{{ t.mappedFields(count) }}</span>
+          }
           @if (data().retryPolicy; as retry) {
-            <span>retry &times;{{ retry.maxAttempts }}</span>
+            <span>{{ t.retries(retry.maxAttempts) }}</span>
           }
           @if (data().deduplicationKeyPath) {
-            <span>idempotent</span>
+            <span>{{ t.idempotent }}</span>
           }
         </div>
       </div>
@@ -57,12 +62,13 @@ import { NFlowHandleComponent } from '../handle/handle.component.js';
         position="right"
         id="out"
         portType="json"
-        ariaLabel="HTTP response output"
+        [label]="t.responseOutput"
       />
     </div>
   `,
 })
 export class NFlowHttpNodeComponent {
   protected readonly ctx = injectNFlowNode<NFlowHttpIntegrationConfig>();
+  protected readonly t = injectNFlowMessages();
   protected readonly data = computed(() => this.ctx.data());
 }

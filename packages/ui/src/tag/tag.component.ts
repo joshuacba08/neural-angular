@@ -37,10 +37,13 @@ import type { NTagSeverity } from './tag.types.js';
     `
       :host {
         display: inline-flex;
+        max-width: 100%;
       }
 
       .n-tag {
+        box-sizing: border-box;
         display: inline-flex;
+        max-width: 100%;
         align-items: center;
         gap: 5px;
         padding: 4px 9px;
@@ -53,6 +56,12 @@ import type { NTagSeverity } from './tag.types.js';
         font-weight: var(--n-font-weight-semibold);
         line-height: 1.2;
         white-space: nowrap;
+      }
+
+      .n-tag__label {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
 
       .n-tag--rounded {

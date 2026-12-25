@@ -1,0 +1,68 @@
+<n-card>
+  <header>
+    <div>
+      <div class="actions" style="gap: 8px">
+        <n-icon name="cpu" size="md" style="color: var(--n-color-primary)" />
+        <h1>MCP tool registry</h1>
+      </div>
+      <p>Control connected Model Context Protocol servers and approval policies.</p>
+    </div>
+    <n-badge variant="primary">
+      {{ store.activeCount() }} servers · {{ store.totalTools() }} tools
+    </n-badge>
+  </header>
+
+  <div class="mcp-grid">
+    <div class="server-list">
+      @let active = store.selectedServer();
+      @for (srv of store.servers(); track srv.id) {
+        <div
+          class="server-row"
+          [class.is-selected]="active?.id === srv.id"
+          (click)="store.selectedId.set(srv.id)"
+        >
+          <div class="identity">
+            <n-icon [name]="srv.icon" size="sm" style="color: var(--n-color-primary)" />
+            <div>
+              <strong>{{ srv.name }}</strong>
+              <p>{{ srv.transport.toUpperCase() }} · {{ srv.toolsCount }} tools · {{ srv.permission }}</p>
+            </div>
+          </div>
+          <n-switch
+            [checked]="srv.enabled"
+            (click)="$event.stopPropagation()"
+            (checkedChange)="store.toggleEnabled(srv.id)"
+          />
+        </div>
+      }
+    </div>
+
+    @if (store.selectedServer(); as srv) {
+      <aside class="schema-panel n-motion-enter" aria-label="Tool policy & schema">
+        <div class="actions" style="justify-content: space-between">
+          <h2>{{ srv.name }}</h2>
+          <n-badge variant="primary">{{ srv.enabled ? 'Connected' : 'Disabled' }}</n-badge>
+        </div>
+
+        <div>
+          <small>Execution approval policy</small>
+          <div class="actions" style="margin-top: 6px" role="group" aria-label="Approval policy">
+            @for (perm of permissions; track perm.id) {
+              <n-button
+                size="sm"
+                [variant]="srv.permission === perm.id ? 'tonal' : 'outline'"
+                (click)="updatePolicy(srv.id, perm.id)"
+                >{{ perm.label }}</n-button
+              >
+            }
+          </div>
+        </div>
+
+        <div>
+          <small>Sample JSON tool schema</small>
+          <pre>{{ srv.schemaPreview }}</pre>
+        </div>
+      </aside>
+    }
+  </div>
+</n-card>

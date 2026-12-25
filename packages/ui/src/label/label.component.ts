@@ -44,8 +44,8 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
         display: inline-flex;
         flex-direction: column;
         gap: 3px;
-        color: var(--n-text-2);
-        font-size: var(--n-font-size-14, 0.875rem);
+        color: var(--n-text-1);
+        font-size: var(--n-font-size-13);
         font-weight: var(--n-font-weight-semibold, 600);
         line-height: 1.35;
         cursor: pointer;
@@ -82,7 +82,7 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
       }
 
       .n-label__optional {
-        font-size: 10.5px;
+        font-size: var(--n-font-size-11);
         font-weight: 600;
         text-transform: uppercase;
         letter-spacing: 0.05em;
@@ -90,13 +90,13 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
         border-radius: var(--n-radius-full, 999px);
         background: var(--n-surface-3);
         border: 1px solid var(--n-border-1);
-        color: var(--n-text-3);
+        color: var(--n-text-2);
       }
 
       .n-label__hint {
         font-size: var(--n-font-size-12, 0.75rem);
         font-weight: 400;
-        color: var(--n-text-3);
+        color: var(--n-text-2);
       }
     `,
   ],

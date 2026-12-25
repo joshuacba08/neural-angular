@@ -278,6 +278,12 @@ export class NTimeline {
         animation: n-timeline-node-glow 1.5s ease-in-out infinite;
       }
 
+      @media (prefers-reduced-motion: reduce) {
+        .n-timeline-item--running .n-timeline-item__dot {
+          animation: none;
+        }
+      }
+
       .n-timeline-item--active:not(.n-timeline-item--running) .n-timeline-item__dot {
         box-shadow: 0 0 0 6px color-mix(in srgb, var(--n-timeline-status) 12%, transparent);
       }

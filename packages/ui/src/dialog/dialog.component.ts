@@ -4,6 +4,7 @@ import {
   Component,
   computed,
   effect,
+  ElementRef,
   inject,
   input,
   model,
@@ -27,8 +28,9 @@ import {
   N_OVERLAY_EXIT_BASE_MS,
   normalizePanelClass,
 } from '../overlay/overlay-utils.js';
-import { safeAreaGap } from '../overlay/safe-area.js';
 import type { NOverlayContentContext } from '../overlay/overlay.types.js';
+import { focusPanelOnOpen } from '../overlay/panel-focus.js';
+import { resolveDialogPositionStrategy } from './dialog-position.js';
 import { N_DIALOG_CONTAINER_DATA } from './dialog.tokens.js';
 import { NDialogRef } from './dialog-ref.js';
 import type { NDialogPosition, NDialogSize } from './dialog.types.js';
@@ -54,16 +56,19 @@ let nextDialogId = 0;
 
     <ng-template #dialogSurface>
       <section
+        #surface
         class="n-dialog"
         [class.n-dialog--sm]="resolvedSize() === 'sm' && !maximized()"
         [class.n-dialog--lg]="resolvedSize() === 'lg' && !maximized()"
         [class.n-dialog--xl]="resolvedSize() === 'xl' && !maximized()"
         [class.n-dialog--fullscreen]="resolvedSize() === 'fullscreen' || maximized()"
         role="dialog"
+        tabindex="-1"
         [attr.aria-modal]="resolvedModal() ? 'true' : null"
+        [attr.aria-label]="resolvedHeader() ? null : resolvedAriaLabel()"
         [attr.aria-labelledby]="resolvedHeader() ? titleId : null"
         [attr.aria-describedby]="resolvedDescription() ? descriptionId : null"
-        cdkTrapFocus
+        [cdkTrapFocus]="resolvedModal()"
         [cdkTrapFocusAutoCapture]="resolvedModal()"
       >
         @if (resolvedHeader() || resolvedDescription() || resolvedClosable() || resolvedMaximizable()) {
@@ -152,6 +157,7 @@ let nextDialogId = 0;
       .n-dialog {
         display: grid;
         grid-template-rows: auto minmax(0, 1fr) auto;
+        box-sizing: border-box;
         width: min(calc(100vw - 32px), var(--n-dialog-width-md));
         max-height: calc(
           100dvh - 32px - var(--n-safe-top) - var(--n-safe-bottom)
@@ -166,6 +172,10 @@ let nextDialogId = 0;
           width var(--n-transition-base),
           height var(--n-transition-base),
           border-radius var(--n-transition-base);
+      }
+
+      .n-dialog:focus {
+        outline: none;
       }
 
       .n-dialog--sm {
@@ -196,6 +206,7 @@ let nextDialogId = 0;
 
       .n-dialog__heading {
         min-width: 0;
+        overflow-wrap: anywhere;
       }
 
       .n-dialog__header h2,
@@ -207,6 +218,7 @@ let nextDialogId = 0;
         font-family: var(--n-font-display);
         font-size: var(--n-font-size-20);
         font-weight: var(--n-font-weight-semibold);
+        line-height: 1.35;
       }
 
       .n-dialog__header p {
@@ -243,9 +255,8 @@ let nextDialogId = 0;
 
       .n-dialog__close:focus-visible,
       .n-dialog__action:focus-visible {
-        border-color: var(--n-border-2);
-        color: var(--n-text-1);
-        outline: none;
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: 2px;
       }
 
       @media (hover: hover) {
@@ -253,7 +264,6 @@ let nextDialogId = 0;
         .n-dialog__action:hover {
           border-color: var(--n-border-2);
           color: var(--n-text-1);
-          outline: none;
         }
       }
 
@@ -276,6 +286,12 @@ let nextDialogId = 0;
         border-top: 1px solid var(--n-border-1);
         background: color-mix(in srgb, var(--n-surface-1) 60%, transparent);
       }
+
+      @media (prefers-reduced-motion: reduce) {
+        .n-dialog {
+          transition: none;
+        }
+      }
     `,
   ],
 })
@@ -287,6 +303,8 @@ export class NDialogComponent implements OnDestroy {
   readonly header = input<string | undefined>(undefined);
   /** Title of the dialog when `header` is not set. */
   readonly title = input<string | undefined>(undefined);
+  /** Accessible name of a dialog without `header`. */
+  readonly ariaLabel = input<string | undefined>(undefined);
   /** Text below the title. */
   readonly description = input<string | undefined>(undefined);
   /** Width of the dialog. */
@@ -342,6 +360,9 @@ export class NDialogComponent implements OnDestroy {
   readonly resolvedHeader = computed(
     () => this.data?.config.header ?? this.data?.config.title ?? this.header() ?? this.title(),
   );
+  readonly resolvedAriaLabel = computed(
+    () => this.data?.config.ariaLabel ?? this.ariaLabel(),
+  );
   readonly resolvedDescription = computed(
     () => this.data?.config.description ?? this.description(),
   );
@@ -357,6 +378,8 @@ export class NDialogComponent implements OnDestroy {
   );
 
   private readonly declarativePortal = viewChild<TemplateRef<unknown>>('declarativePortal');
+  private readonly trapFocus = viewChild(CdkTrapFocus);
+  private readonly surface = viewChild<ElementRef<HTMLElement>>('surface');
   private readonly overlay = inject(Overlay);
   private readonly viewContainerRef = inject(ViewContainerRef);
   private readonly platformId = inject(PLATFORM_ID);
@@ -366,6 +389,8 @@ export class NDialogComponent implements OnDestroy {
   private exitSub = new Subscription();
 
   constructor() {
+    focusPanelOnOpen(this.trapFocus, this.surface, this.resolvedModal);
+
     effect(() => {
       if (this.isServiceMode) {
         return;
@@ -413,13 +438,17 @@ export class NDialogComponent implements OnDestroy {
     this.flushExitingOverlay();
     this.overlaySubs.unsubscribe();
     this.overlaySubs = new Subscription();
+    this.maximized.set(false);
 
     const isModal = this.modal();
     this.overlayRef = this.overlay.create({
       hasBackdrop: isModal,
       backdropClass: 'n-overlay-backdrop',
       panelClass: normalizePanelClass('n-dialog-overlay-panel', this.panelClass()),
-      positionStrategy: this.createPositionStrategy(this.position()),
+      positionStrategy: resolveDialogPositionStrategy(
+        this.overlay,
+        this.position(),
+      ),
       scrollStrategy: isModal
         ? this.overlay.scrollStrategies.block()
         : this.overlay.scrollStrategies.noop(),
@@ -456,7 +485,6 @@ export class NDialogComponent implements OnDestroy {
     this.overlayRef = undefined;
     this.overlaySubs.unsubscribe();
     this.overlaySubs = new Subscription();
-    this.maximized.set(false);
 
     if (activeRef) {
       if (animate) {
@@ -485,30 +513,5 @@ export class NDialogComponent implements OnDestroy {
     this.exitSub = new Subscription();
     this.exitingOverlayRef?.dispose();
     this.exitingOverlayRef = undefined;
-  }
-
-  private createPositionStrategy(position: NDialogPosition) {
-    const strategy = this.overlay.position().global();
-
-    switch (position) {
-      case 'top':
-        return strategy.top(safeAreaGap('top', 24)).centerHorizontally();
-      case 'bottom':
-        return strategy.bottom(safeAreaGap('bottom', 24)).centerHorizontally();
-      case 'left':
-        return strategy.left(safeAreaGap('left', 24)).centerVertically();
-      case 'right':
-        return strategy.right(safeAreaGap('right', 24)).centerVertically();
-      case 'topleft':
-        return strategy.top(safeAreaGap('top', 24)).left(safeAreaGap('left', 24));
-      case 'topright':
-        return strategy.top(safeAreaGap('top', 24)).right(safeAreaGap('right', 24));
-      case 'bottomleft':
-        return strategy.bottom(safeAreaGap('bottom', 24)).left(safeAreaGap('left', 24));
-      case 'bottomright':
-        return strategy.bottom(safeAreaGap('bottom', 24)).right(safeAreaGap('right', 24));
-      default:
-        return strategy.centerHorizontally().centerVertically();
-    }
   }
 }

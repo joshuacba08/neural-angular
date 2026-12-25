@@ -80,6 +80,15 @@ const meta: Meta<NSpeedDial> = {
         defaultValue: { summary: '80' },
       },
     },
+    dismissable: {
+      description: 'Closes the actions when the user presses outside of them.',
+      control: 'boolean',
+      table: {
+        category: 'Inputs',
+        type: { summary: 'boolean' },
+        defaultValue: { summary: 'true' },
+      },
+    },
     open: {
       description: 'Whether the speed dial action list is open.',
       control: 'boolean',
@@ -98,6 +107,7 @@ const meta: Meta<NSpeedDial> = {
     direction: 'up',
     radius: 80,
     stagger: 80,
+    dismissable: true,
     open: true,
   },
 };
@@ -118,6 +128,7 @@ export const Playground: Story = {
           [direction]="direction"
           [radius]="radius"
           [stagger]="stagger"
+          [dismissable]="dismissable"
           [(open)]="open"
         >
           <button n-speed-dial-item icon="trash-2" tone="danger" title="Delete"></button>

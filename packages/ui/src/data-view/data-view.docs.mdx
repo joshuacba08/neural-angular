@@ -81,7 +81,13 @@ Display items in a compact, full-width vertical list stack. Uses the `nListItem`
 
 <Canvas of={DataViewStories.ListView} layout="padded" sourceState="shown" />
 
-  </section>
+### Behavior and accessibility
+
+- Names with numbers sort as people expect: “Item 2” goes before “Item 10”.
+- The search looks at the values of each item, not at the names of its properties, and ignores accents.
+- With `loading`, the list has `aria-busy`. The number of results is announced.
+
+</section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
 

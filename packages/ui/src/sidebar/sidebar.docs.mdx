@@ -9,6 +9,20 @@ import * as SidebarStories from './sidebar.stories';
 
 <Canvas of={SidebarStories.Basic} layout="centered" sourceState="shown" />
 
+### Collapsed
+
+`collapsed` leaves only the icons. The labels become tooltips, and screen readers still read them. An item without icon keeps its label. Below 860px the sidebar takes the whole row and shows its labels.
+
+<Canvas of={SidebarStories.Collapsed} layout="centered" sourceState="shown" />
+
+### Angular Router
+
+With `href`, call `preventDefault()` on the event of `itemClick` to navigate without a page load:
+
+```html
+<n-sidebar-item icon="home" label="Home" href="/home" (itemClick)="go($event, '/home')" />
+```
+
 ### API
 
 <ArgTypes of={SidebarStories} sort="requiredFirst" />

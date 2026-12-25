@@ -88,7 +88,17 @@ A complex dashboard preview using side-by-side cards (text/media preview) and li
 
 <Canvas of={SkeletonStories.CompositeLayout} layout="centered" sourceState="hidden" />
 
-  </section>
+### Several lines
+
+With `shape="text"`, `lines` draws a paragraph.
+
+<Canvas of={SkeletonStories.TextLines} layout="centered" sourceState="shown" />
+
+### Behavior and accessibility
+
+- Screen readers skip it. Set `aria-busy` in the region that loads.
+
+</section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
 

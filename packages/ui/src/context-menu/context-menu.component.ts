@@ -1,6 +1,5 @@
-import { DOCUMENT, isPlatformBrowser, NgTemplateOutlet } from '@angular/common';
+import { isPlatformBrowser, NgTemplateOutlet } from '@angular/common';
 import {
-  afterNextRender,
   Component,
   inject,
   Injector,
@@ -11,26 +10,21 @@ import {
   signal,
   TemplateRef,
   viewChild,
-  ViewContainerRef,
 } from '@angular/core';
-import { Overlay, type OverlayRef } from '@angular/cdk/overlay';
-import { TemplatePortal } from '@angular/cdk/portal';
-import { Subscription } from 'rxjs';
 
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NBadge } from '../badge/badge.component.js';
 import { NIcon } from '../icon/icon.component.js';
+import { MenuFlyout } from '../menu/menu-flyout.directive.js';
 import {
-  focusMenuItem,
-  handleMenuKeydown,
-  restoreMenuFocus,
-} from '../menu/menu-keyboard.js';
+  canHover,
+  isMouseClick,
+  menuCurrent,
+  menuScrolls,
+} from '../menu/menu-item.js';
+import { handleMenuKeydown } from '../menu/menu-keyboard.js';
+import { MenuPopup } from '../menu/menu-popup.js';
 import type { NMenuItem } from '../menu/menu.types.js';
-import {
-  disposeOverlayWithAnimation,
-  N_OVERLAY_EXIT_FAST_MS,
-  normalizePanelClass,
-} from '../overlay/overlay-utils.js';
 
 /**
  * Menu that opens at the pointer on right click.
@@ -38,10 +32,13 @@ import {
 @Component({
   selector: 'n-context-menu',
   standalone: true,
-  imports: [NgTemplateOutlet, NBadge, NIcon],
+  imports: [MenuFlyout, NgTemplateOutlet, NBadge, NIcon],
   template: `
     <ng-template #contextPortal>
-      <div class="n-context-menu">
+      <div
+        class="n-context-menu"
+        [class.n-context-menu--scroll]="scrolls(model())"
+      >
         <ul
           class="n-context-menu__list"
           role="menu"
@@ -55,10 +52,9 @@ import {
               <li
                 class="n-context-menu__entry"
                 role="none"
-                (mouseenter)="
-                  activeSubmenu.set(item.items?.length ? idx : null)
-                "
-                (mouseleave)="activeSubmenu.set(null)"
+                [class.n-context-menu__entry--open]="activeSubmenu() === idx"
+                (pointerenter)="onHover($event, item.items?.length ? idx : null)"
+                (pointerleave)="onHover($event, null)"
               >
                 <ng-container
                   [ngTemplateOutlet]="itemTpl"
@@ -68,6 +64,7 @@ import {
                 @if (item.items?.length && activeSubmenu() === idx) {
                   <ul
                     class="n-context-menu__submenu"
+                    nMenuFlyout="beside"
                     role="menu"
                     [attr.aria-label]="item.label || null"
                   >
@@ -103,6 +100,7 @@ import {
           [class.n-context-menu__item--active]="item.active"
           [class.n-context-menu__item--danger]="item.danger"
           [href]="item.url"
+          [attr.aria-current]="current(item)"
           [attr.target]="item.target || null"
           role="menuitem"
           tabindex="-1"
@@ -120,6 +118,7 @@ import {
           [class.n-context-menu__item--active]="item.active"
           [class.n-context-menu__item--danger]="item.danger"
           [disabled]="item.disabled"
+          [attr.aria-current]="current(item)"
           role="menuitem"
           tabindex="-1"
           [attr.aria-haspopup]="parent ? 'menu' : null"
@@ -181,6 +180,21 @@ import {
         position: relative;
       }
 
+      /* Keeps the submenu open while the pointer crosses the gap beside it. */
+      .n-context-menu__entry--open::before {
+        position: absolute;
+        inset: 0 -8px;
+        z-index: -1;
+        content: '';
+      }
+
+      .n-context-menu--scroll,
+      .n-context-menu__submenu {
+        max-height: calc(100vh - 48px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+
       .n-context-menu__submenu {
         position: absolute;
         top: -5px;
@@ -227,14 +241,17 @@ import {
       .n-context-menu__item:focus-visible {
         background: rgb(var(--n-ink) / 0.06);
         color: var(--n-text-1);
-        outline: none;
+      }
+
+      .n-context-menu__item:focus-visible {
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: -2px;
       }
 
       @media (hover: hover) {
         .n-context-menu__item:hover:not(:disabled) {
           background: rgb(var(--n-ink) / 0.06);
           color: var(--n-text-1);
-          outline: none;
         }
       }
 
@@ -272,6 +289,8 @@ import {
 })
 export class NContextMenu implements OnDestroy {
   protected readonly t = injectNeuralMessages();
+  protected readonly current = menuCurrent;
+  protected readonly scrolls = menuScrolls;
   /**
    * Tree of items with label, icon, shortcut, danger, separator, and nested
    * items.
@@ -289,23 +308,20 @@ export class NContextMenu implements OnDestroy {
   /** Emitted when the menu closes. */
   readonly closed = output<void>();
 
-  private readonly visibleState = signal(false);
-  /** Whether the popup is open. */
-  readonly visible = this.visibleState.asReadonly();
   protected readonly activeSubmenu = signal<number | null>(null);
 
   private readonly contextPortal =
     viewChild<TemplateRef<unknown>>('contextPortal');
-  private readonly overlay = inject(Overlay);
-  private readonly viewContainerRef = inject(ViewContainerRef);
   private readonly platformId = inject(PLATFORM_ID);
-  private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
-  private overlayRef: OverlayRef | undefined;
-  private exitingOverlayRef: OverlayRef | undefined;
-  private overlaySubs = new Subscription();
-  private trigger: HTMLElement | null = null;
-  private exitSub = new Subscription();
+  private readonly popupPanel = new MenuPopup({
+    opened: this.opened,
+    closed: this.closed,
+    panelClass: this.panelClass,
+    reset: () => this.activeSubmenu.set(null),
+  });
+  /** Whether the popup is open. */
+  readonly visible = this.popupPanel.visible.asReadonly();
 
   /** Opens the menu at the pointer. Call it from a `contextmenu` event. */
   show(event: MouseEvent): void {
@@ -319,112 +335,35 @@ export class NContextMenu implements OnDestroy {
       return;
     }
 
-    const tpl = this.contextPortal();
-    if (!tpl) {
-      return;
-    }
-
-    this.flushExiting();
-    this.close(false, false);
-
-    this.overlayRef = this.overlay.create({
-      hasBackdrop: true,
-      backdropClass: 'n-overlay-transparent-backdrop',
-      panelClass: normalizePanelClass(
-        'n-popover-overlay-panel',
-        this.panelClass(),
-      ),
-      positionStrategy: this.overlay
+    const { overlay } = this.popupPanel;
+    this.popupPanel.open(this.contextPortal(), {
+      positionStrategy: overlay
         .position()
         .flexibleConnectedTo({ x, y })
-        .withPositions([
-          {
-            originX: 'start',
-            originY: 'top',
-            overlayX: 'start',
-            overlayY: 'top',
-          },
-          {
-            originX: 'start',
-            originY: 'top',
-            overlayX: 'end',
-            overlayY: 'top',
-          },
-          {
-            originX: 'start',
-            originY: 'top',
-            overlayX: 'start',
-            overlayY: 'bottom',
-          },
-        ])
+        .withPositions(
+          (['top', 'bottom'] as const).flatMap((overlayY) =>
+            (['start', 'end'] as const).map((overlayX) => ({
+              originX: 'start' as const,
+              originY: 'top' as const,
+              overlayX,
+              overlayY,
+            })),
+          ),
+        )
         .withPush(true),
-      scrollStrategy: this.overlay.scrollStrategies.close(),
-      disposeOnNavigation: true,
+      scrollStrategy: overlay.scrollStrategies.close(),
     });
-
-    const overlayRef = this.overlayRef;
-    this.trigger = this.document.activeElement as HTMLElement | null;
-    overlayRef.attach(new TemplatePortal(tpl, this.viewContainerRef));
-    this.visibleState.set(true);
-    afterNextRender(() => focusMenuItem(overlayRef.overlayElement), {
-      injector: this.injector,
-    });
-    this.opened.emit();
-
-    // Scrolling and the browser history can also remove the overlay.
-    this.overlaySubs.add(
-      this.overlayRef.detachments().subscribe(() => this.hide()),
-    );
-    this.overlaySubs.add(
-      this.overlayRef.backdropClick().subscribe(() => this.hide()),
-    );
-    this.overlaySubs.add(
-      this.overlayRef.keydownEvents().subscribe((keyEvent) => {
-        if (keyEvent.key === 'Escape' || keyEvent.key === 'Tab') {
-          this.hide();
-        }
-      }),
-    );
   }
 
   /** Closes the menu. */
   hide(): void {
-    this.close();
+    this.popupPanel.close();
   }
 
-  private close(emitEvent = true, animate = true): void {
-    const wasVisible = this.visible();
-    const activeRef = this.overlayRef;
-    this.overlayRef = undefined;
-    this.overlaySubs.unsubscribe();
-    this.overlaySubs = new Subscription();
-    this.activeSubmenu.set(null);
-    this.visibleState.set(false);
-
-    if (activeRef) {
-      if (activeRef.hasAttached()) {
-        restoreMenuFocus(activeRef.overlayElement, this.trigger);
-      }
-      this.trigger = null;
-      if (animate) {
-        this.flushExiting();
-        this.exitingOverlayRef = activeRef;
-        this.exitSub = disposeOverlayWithAnimation(
-          activeRef,
-          N_OVERLAY_EXIT_FAST_MS,
-          () => {
-            if (this.exitingOverlayRef === activeRef) {
-              this.exitingOverlayRef = undefined;
-            }
-          },
-        );
-      } else {
-        activeRef.dispose();
-      }
-    }
-
-    if (wasVisible && emitEvent) {
-      this.closed.emit();
+  /** Opens the submenu of the entry under the pointer, or closes the open one. */
+  protected onHover(event: Event, idx: number | null): void {
+    if (canHover(event)) {
+      this.activeSubmenu.set(idx);
     }
   }
 
@@ -438,7 +377,10 @@ export class NContextMenu implements OnDestroy {
     }
 
     if (idx >= 0 && item.items?.length) {
-      this.activeSubmenu.set(this.activeSubmenu() === idx ? null : idx);
+      // The pointer already opened it, so its click must not close it.
+      this.activeSubmenu.set(
+        this.activeSubmenu() === idx && !isMouseClick(event) ? null : idx,
+      );
       return;
     }
 
@@ -448,14 +390,6 @@ export class NContextMenu implements OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.flushExiting();
-    this.close(false, false);
-  }
-
-  private flushExiting(): void {
-    this.exitSub.unsubscribe();
-    this.exitSub = new Subscription();
-    this.exitingOverlayRef?.dispose();
-    this.exitingOverlayRef = undefined;
+    this.popupPanel.destroy();
   }
 }

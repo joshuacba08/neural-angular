@@ -28,6 +28,12 @@
   ],
   "analytics": false,
   "targetDefaults": {
+    "lint": {
+      "inputs": ["default", "^default", "{workspaceRoot}/tools/scripts/**/*"]
+    },
+    "test": {
+      "inputs": ["default", "^default", "{workspaceRoot}/tools/scripts/**/*"]
+    },
     "@angular/build:application": {
       "cache": true,
       "dependsOn": ["^build"],

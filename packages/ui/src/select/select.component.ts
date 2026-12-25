@@ -6,29 +6,30 @@ import {
 import {
   afterNextRender,
   afterRenderEffect,
-  APP_ID,
   booleanAttribute,
   Component,
   computed,
   ElementRef,
   forwardRef,
   inject,
-  InjectionToken,
   Injector,
   input,
+  linkedSignal,
   output,
   signal,
   viewChild,
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
-import { NRequiredMark } from '../forms/field-parts.js';
+import { injectFieldId, NRequiredMark } from '../forms/field-parts.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import {
   OptionTypeahead,
   type OptionTypeaheadEvent,
 } from '../forms/option-typeahead.js';
+import { NMatchText } from '../forms/match-text.component.js';
 import { groupOptions, matchesQuery } from '../forms/option-groups.js';
+import { FIELD_PANEL_POSITIONS } from '../forms/panel-positions.js';
 import { NIcon } from '../icon/icon.component.js';
 import type { NSelectOption, NSelectSize } from './select.types.js';
 
@@ -48,16 +49,11 @@ type NSelectKeyboardEventLike = OptionTypeaheadEvent & {
   stopPropagation?: () => void;
 };
 
-const SELECT_IDS = new InjectionToken('Neural select IDs', {
-  providedIn: 'root',
-  factory: () => ({ next: 0 }),
-});
-
 /** Dropdown that selects one option. Works with Angular forms. */
 @Component({
   selector: 'n-select',
   standalone: true,
-  imports: [CdkConnectedOverlay, CdkOverlayOrigin, NIcon, NRequiredMark],
+  imports: [CdkConnectedOverlay, CdkOverlayOrigin, NIcon, NMatchText, NRequiredMark],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -106,7 +102,9 @@ const SELECT_IDS = new InjectionToken('Neural select IDs', {
           [attr.aria-invalid]="error() ? 'true' : null"
           [attr.aria-labelledby]="label() ? labelId : null"
           [attr.aria-label]="
-            !label() && !displayLabel() ? t.selectOption : null
+            label()
+              ? null
+              : ariaLabel() || (displayLabel() ? null : t.selectOption)
           "
           [attr.aria-required]="required() ? 'true' : null"
           [attr.aria-activedescendant]="
@@ -161,7 +159,9 @@ const SELECT_IDS = new InjectionToken('Neural select IDs', {
           [id]="panelId"
           [attr.role]="filter() ? 'dialog' : null"
           [attr.aria-label]="
-            filter() ? label() || placeholder() || t.options : null
+            filter()
+              ? label() || ariaLabel() || placeholder() || t.options
+              : null
           "
           [style.width.px]="panelWidth()"
           (mousedown)="keepFocus($event)"
@@ -200,7 +200,9 @@ const SELECT_IDS = new InjectionToken('Neural select IDs', {
             [id]="listboxId"
             role="listbox"
             [attr.aria-labelledby]="label() ? labelId : null"
-            [attr.aria-label]="label() ? null : placeholder() || t.options"
+            [attr.aria-label]="
+              label() ? null : ariaLabel() || placeholder() || t.options
+            "
           >
             @for (group of visibleGroups(); track group.label) {
               @let headingId = listboxId + '-group-' + $index;
@@ -236,7 +238,7 @@ const SELECT_IDS = new InjectionToken('Neural select IDs', {
                     (click)="selectOption(option)"
                     (pointermove)="setActiveIndex(item.index)"
                   >
-                    <span>{{ option.label }}</span>
+                    <span><n-match-text [text]="option.label" [query]="option.placeholder ? '' : query()" /></span>
                     @if (isSelected(option) && !option.placeholder) {
                       <n-icon name="check" size="xs" aria-hidden="true" />
                     }
@@ -297,11 +299,11 @@ const SELECT_IDS = new InjectionToken('Neural select IDs', {
         min-width: 0;
         border: 1px solid var(--n-field-border);
         border-radius: var(--n-radius-md);
-        background: var(--n-surface-2);
+        background: var(--n-field-bg);
         color: var(--n-text-1);
         font: inherit;
         letter-spacing: 0;
-        text-align: left;
+        text-align: start;
         cursor: pointer;
         outline: none;
         transition:
@@ -320,22 +322,19 @@ const SELECT_IDS = new InjectionToken('Neural select IDs', {
 
       .n-select-field--open .n-select-field__control,
       .n-select-field__control:focus-visible {
-        border: 1.5px solid transparent;
-        background:
-          linear-gradient(var(--n-surface-2), var(--n-surface-2)) padding-box,
-          var(--n-gradient-border) border-box;
+        border-color: var(--n-field-border-focus);
         box-shadow: var(--n-focus-ring);
       }
 
       .n-select-field--sm .n-select-field__control {
-        min-height: 34px;
+        min-height: max(34px, var(--n-touch-target, 0px));
         padding: 0 var(--n-space-3);
         font-size: var(--n-font-size-13);
       }
 
       .n-select-field--md .n-select-field__control {
         min-height: 44px;
-        padding: 0 14px;
+        padding: 0 var(--n-space-4);
         font-size: var(--n-font-size-14);
       }
 
@@ -493,7 +492,7 @@ const SELECT_IDS = new InjectionToken('Neural select IDs', {
         color: var(--n-text-1);
         font: inherit;
         font-size: var(--n-font-size-13);
-        text-align: left;
+        text-align: start;
         cursor: pointer;
         transition:
           background var(--n-transition-fast),
@@ -535,22 +534,6 @@ const SELECT_IDS = new InjectionToken('Neural select IDs', {
         box-shadow: 0 0 0 3px var(--n-color-danger-alpha-10);
       }
 
-      .n-select-field--invalid.n-select-field--open .n-select-field__control,
-      .n-select-field--invalid .n-select-field__control:focus-visible {
-        background:
-          linear-gradient(var(--n-surface-2), var(--n-surface-2)) padding-box,
-          linear-gradient(
-              135deg,
-              color-mix(in srgb, var(--n-color-danger) 70%, transparent),
-              color-mix(
-                in srgb,
-                var(--n-color-danger) 30%,
-                var(--n-color-primary)
-              )
-            )
-            border-box;
-      }
-
       .n-select-field--disabled > :not(.n-select-field__message) {
         opacity: 0.58;
       }
@@ -570,28 +553,13 @@ const SELECT_IDS = new InjectionToken('Neural select IDs', {
 })
 export class NSelect implements ControlValueAccessor {
   protected readonly t = injectNeuralMessages();
-  readonly selectId = `n-select-${inject(APP_ID)}-${++inject(SELECT_IDS).next}`;
+  readonly selectId = injectFieldId('select');
   readonly triggerId = `${this.selectId}-trigger`;
   readonly labelId = `${this.selectId}-label`;
   readonly listboxId = `${this.selectId}-listbox`;
   protected readonly panelId = `${this.selectId}-panel`;
   readonly messageId = `${this.selectId}-message`;
-  readonly overlayPositions: ConnectedPosition[] = [
-    {
-      originX: 'start',
-      originY: 'bottom',
-      overlayX: 'start',
-      overlayY: 'top',
-      offsetY: 8,
-    },
-    {
-      originX: 'start',
-      originY: 'top',
-      overlayX: 'start',
-      overlayY: 'bottom',
-      offsetY: -8,
-    },
-  ];
+  readonly overlayPositions: ConnectedPosition[] = FIELD_PANEL_POSITIONS;
 
   /** Visible label above the trigger. */
   readonly label = input<string | undefined>(undefined);
@@ -601,6 +569,8 @@ export class NSelect implements ControlValueAccessor {
   readonly error = input<string | undefined>(undefined);
   /** Text displayed when no value is chosen. */
   readonly placeholder = input<string | undefined>(undefined);
+  /** Accessible name when there is no visible `label`. */
+  readonly ariaLabel = input<string | undefined>(undefined);
   /** Value of the selected option. */
   readonly value = input('');
   /** Selectable label/value entries. `group` puts them under a heading. */
@@ -637,9 +607,10 @@ export class NSelect implements ControlValueAccessor {
   private readonly panelWidthState = signal(0);
   private readonly formValue = signal<string | null | undefined>(undefined);
   private readonly formDisabled = signal(false);
+  private readonly standaloneValue = linkedSignal(() => this.value());
   private readonly currentValue = computed(() => {
     const formValue = this.formValue();
-    return formValue === undefined ? this.value() : formValue;
+    return formValue === undefined ? this.standaloneValue() : formValue;
   });
   private onChange: (value: string) => void = () => {};
   protected onTouched: () => void = () => {};
@@ -846,6 +817,8 @@ export class NSelect implements ControlValueAccessor {
     if (this.formValue() !== undefined) {
       this.formValue.set(value);
       this.onChange(value);
+    } else {
+      this.standaloneValue.set(value);
     }
     this.valueChange.emit(value);
   }

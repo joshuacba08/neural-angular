@@ -74,3 +74,14 @@ export const FilterAndGroups: Story = {
 };
 
 export const Playground: Story = {};
+
+export const Limit: Story = {
+  render: () => ({
+    props: { options: REGIONS, value: ['Frankfurt', 'Tokyo'] },
+    template: `
+      <div style="width:360px;min-height:260px">
+        <n-multi-select label="Regions" hint="Choose up to 2." [maxSelected]="2" [options]="options" [(value)]="value" />
+      </div>
+    `,
+  }),
+};

@@ -1,9 +1,11 @@
 import {
   Component,
   AfterContentInit,
+  booleanAttribute,
   contentChildren,
   effect,
   ElementRef,
+  inject,
   input,
   model,
   numberAttribute,
@@ -22,6 +24,7 @@ import { NSpeedDialItem } from './speed-dial-item.component.js';
   selector: 'n-speed-dial',
   standalone: true,
   imports: [NIcon],
+  host: { '(document:pointerdown)': 'closeOutside($event)' },
   template: `
     <div
       class="n-speed-dial"
@@ -87,6 +90,17 @@ import { NSpeedDialItem } from './speed-dial-item.component.js';
         flex-shrink: 0;
         color: #fff;
         box-sizing: border-box;
+      }
+
+      .n-speed-dial__btn:focus-visible {
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: 3px;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .n-speed-dial__btn {
+          transition: none;
+        }
       }
 
       @media (hover: hover) {
@@ -203,6 +217,9 @@ export class NSpeedDial implements AfterContentInit {
   /** Stagger transition delay step in milliseconds. */
   readonly stagger = input(80, { transform: numberAttribute });
 
+  /** Closes the actions when the user presses outside of them. */
+  readonly dismissable = input(true, { transform: booleanAttribute });
+
   /** Accessible name for screen readers. */
   readonly ariaLabel = input(this.t.quickActions);
 
@@ -210,6 +227,7 @@ export class NSpeedDial implements AfterContentInit {
   readonly open = model(false);
 
   readonly items = contentChildren(NSpeedDialItem);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly trigger =
     viewChild<ElementRef<HTMLButtonElement>>('trigger');
 
@@ -236,9 +254,24 @@ export class NSpeedDial implements AfterContentInit {
   protected closeFromKeyboard(event: Event): void {
     if (this.open()) {
       event.stopPropagation();
-      this.open.set(false);
-      this.trigger()?.nativeElement.focus();
+      this.close();
     }
+  }
+
+  protected closeOutside(event: Event): void {
+    if (
+      this.dismissable() &&
+      this.open() &&
+      !this.host.nativeElement.contains(event.target as Node | null)
+    ) {
+      this.open.set(false);
+    }
+  }
+
+  /** Closes the actions. The focused one hides, so its focus must move. */
+  private close(): void {
+    this.open.set(false);
+    this.trigger()?.nativeElement.focus();
   }
 
   private updateChildren(): void {
@@ -255,6 +288,7 @@ export class NSpeedDial implements AfterContentInit {
 
     list.forEach((item, index) => {
       item.radial.set(isRadial);
+      item.pressed = () => this.close();
 
       // Set visibility state
       item.visible.set(isOpen);

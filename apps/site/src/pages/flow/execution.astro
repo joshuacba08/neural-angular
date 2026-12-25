@@ -126,7 +126,8 @@ const ciDiff = diffWorkflowGraphs(prBaseSnapshot, prHeadSnapshot);`;
       <code>&lt;n-flow-execution-bar position="bottom-center" /&gt;</code> inside <code>&lt;n-flow&gt;</code> to get
       Play/Pause playback, Step Back/Forward controls, a timeline range scrubber, and live totals for latency, tokens,
       and estimated USD cost. Under the hood, <code>reconstructExecutionStateAt(trace, stepIndex)</code> deterministically
-      rebuilds the exact node and edge state at any step.
+      rebuilds the exact node and edge state at any step. The speed button changes between 1&times;, 2&times;, 4&times;
+      and 0.5&times;, and the replay stops at the last step.
     </p>
   </section>
 
@@ -135,7 +136,7 @@ const ciDiff = diffWorkflowGraphs(prBaseSnapshot, prHeadSnapshot);`;
     <p>
       Add <code>&lt;n-flow-payload-inspector position="top-right" /&gt;</code> inside <code>&lt;n-flow&gt;</code>.
       Clicking any node telemetry pill or edge payload chip opens the inspector with formatted input/output JSON, byte
-      size, token count, latency, error details, and one-click copy—synchronized live with the current Time-Travel Replay step.
+      size, token count, latency, error details, and one-click copy—synchronized live with the current Time-Travel Replay step. <code>Escape</code> closes it and returns the focus.
     </p>
     <CodeBlock title="ai-trace-canvas.component.ts" lang="typescript" code={executionCode} />
   </section>

@@ -24,6 +24,7 @@ import { NToolbar } from '@neuralangular/angular-ui';
 | `density`  | `'comfortable' \| 'compact'` | `'comfortable'` | Toolbar height.             |
 | `bordered` | `boolean`                    | `true`          | Adds a bottom border.       |
 | `sticky`   | `boolean`                    | `false`         | Applies sticky positioning. |
+| `ariaLabel` | `string` | `''` | Accessible name of the toolbar. |
 
 ## Example
 

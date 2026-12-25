@@ -39,6 +39,7 @@ interface NSelectOption {
 | `size`        | `'sm' \| 'md' \| 'lg'`     | `'md'`      | Trigger height and text size.                                      |
 | `disabled`    | `boolean`                  | `false`     | Disables the trigger.                                              |
 | `required`    | `boolean`                  | `false`     | Marks the control as required and disables the placeholder option. |
+| `ariaLabel` | `string \| undefined` | `undefined` | Accessible name without a visible label. |
 
 | Output        | Type     | Description                      |
 | ------------- | -------- | -------------------------------- |

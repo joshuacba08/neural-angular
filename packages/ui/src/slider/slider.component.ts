@@ -6,6 +6,7 @@ import {
   forwardRef,
   inject,
   input,
+  linkedSignal,
   numberAttribute,
   output,
   Renderer2,
@@ -39,7 +40,7 @@ import type { NSliderColor } from './slider.types.js';
       @if (label() || showValue()) {
         <div class="n-slider__header">
           @if (label()) {
-            <span class="n-slider__label">{{ label() }}</span>
+            <label class="n-slider__label" [for]="inputId">{{ label() }}</label>
           }
           @if (showValue()) {
             <span class="n-slider__value">{{ currentValue() }}</span>
@@ -49,6 +50,7 @@ import type { NSliderColor } from './slider.types.js';
 
       <input
         #nativeInput
+        [id]="inputId"
         type="range"
         class="n-slider__input"
         [min]="min()"
@@ -56,7 +58,7 @@ import type { NSliderColor } from './slider.types.js';
         [step]="step()"
         [value]="currentValue()"
         [disabled]="isDisabled()"
-        [attr.aria-label]="label() || null"
+        [attr.aria-label]="label() ? null : ariaLabel()"
         [attr.aria-invalid]="error() ? 'true' : null"
         [attr.aria-describedby]="descriptionId()"
         [style.background-image]="trackGradient()"
@@ -84,18 +86,20 @@ import type { NSliderColor } from './slider.types.js';
       .n-slider__header {
         display: flex;
         justify-content: space-between;
+        gap: var(--n-space-3);
         margin-bottom: 6px;
       }
 
       .n-slider__label {
-        font-size: var(--n-font-size-12, 12px);
-        color: var(--n-text-2);
-        font-weight: var(--n-font-weight-medium, 500);
+        font-size: var(--n-font-size-13);
+        color: var(--n-text-1);
+        font-weight: var(--n-font-weight-semibold);
       }
 
       .n-slider__value {
         font-family: var(--n-font-mono);
-        font-size: var(--n-font-size-11, 11px);
+        margin-inline-start: auto;
+        font-size: var(--n-font-size-12);
         color: var(--n-text-1);
         font-weight: var(--n-font-weight-semibold, 600);
       }
@@ -103,16 +107,16 @@ import type { NSliderColor } from './slider.types.js';
       .n-slider__input {
         box-sizing: border-box;
         width: 100%;
-        /* The track stays 3px high: the padding only makes the touch area taller. */
-        height: var(--n-touch-target, 3px);
-        padding: calc((var(--n-touch-target, 3px) - 3px) / 2) 0;
+        /* The track stays 4px high: the padding only makes the area to press taller. */
+        height: var(--n-touch-target, 20px);
+        padding: calc((var(--n-touch-target, 20px) - 4px) / 2) 0;
         background: transparent content-box;
         border-radius: 99px;
         appearance: none;
         -webkit-appearance: none;
         cursor: pointer;
         outline: none;
-        margin: 8px 0;
+        margin: 0;
         transition: opacity var(--n-transition-fast);
       }
 
@@ -120,8 +124,8 @@ import type { NSliderColor } from './slider.types.js';
       .n-slider__input::-webkit-slider-thumb {
         -webkit-appearance: none;
         appearance: none;
-        width: 12px;
-        height: 12px;
+        width: 16px;
+        height: 16px;
         border-radius: 50%;
         background: #ffffff;
         border: none;
@@ -137,8 +141,8 @@ import type { NSliderColor } from './slider.types.js';
 
       /* Firefox */
       .n-slider__input::-moz-range-thumb {
-        width: 12px;
-        height: 12px;
+        width: 16px;
+        height: 16px;
         border-radius: 50%;
         background: #ffffff;
         border: none;
@@ -192,6 +196,8 @@ export class NSlider implements ControlValueAccessor {
   readonly hint = input<string | undefined>(undefined);
   /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
+  /** Accessible name when there is no visible `label`. */
+  readonly ariaLabel = input<string | undefined>(undefined);
   /** Current numeric value. */
   readonly value = input(0, { transform: numberAttribute });
   /** Lowest value. */
@@ -210,7 +216,8 @@ export class NSlider implements ControlValueAccessor {
   /** Emitted with the new value when the user changes it. */
   readonly valueChange = output<number>();
 
-  private readonly messageId = `${injectFieldId('slider')}-message`;
+  protected readonly inputId = injectFieldId('slider');
+  private readonly messageId = `${this.inputId}-message`;
   protected readonly descriptionId = computed(() =>
     this.error() || this.hint() ? this.messageId : null,
   );
@@ -225,10 +232,11 @@ export class NSlider implements ControlValueAccessor {
   protected readonly isDisabled = computed(
     () => this.disabled() || this.formDisabled(),
   );
+  private readonly standaloneValue = linkedSignal(() => this.value());
   protected readonly currentValue = computed(() => {
     const formValue = this.formValue();
     return formValue === undefined
-      ? this.value()
+      ? this.standaloneValue()
       : this.normalizeFormValue(formValue);
   });
 
@@ -246,7 +254,7 @@ export class NSlider implements ControlValueAccessor {
       colorStr = 'var(--n-color-tertiary)';
     }
 
-    return `linear-gradient(90deg, ${colorStr} ${pct}%, rgb(var(--n-ink) / 0.08) ${pct}%)`;
+    return `linear-gradient(90deg, ${colorStr} ${pct}%, rgb(var(--n-ink) / 0.14) ${pct}%)`;
   });
 
   writeValue(value: unknown): void {
@@ -284,6 +292,8 @@ export class NSlider implements ControlValueAccessor {
     if (this.formValue() !== undefined) {
       this.formValue.set(val);
       this.onChange(val);
+    } else {
+      this.standaloneValue.set(val);
     }
     this.valueChange.emit(val);
   }

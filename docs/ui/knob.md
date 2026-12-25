@@ -21,12 +21,13 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 
 ## API
 
-| Input   | Type                  | Default     | Description     |
-| ------- | --------------------- | ----------- | --------------- |
-| `label` | `string \| undefined` | `undefined` | Optional label. |
-| `min`   | `number`              | `0`         | Minimum value.  |
-| `max`   | `number`              | `100`       | Maximum value.  |
-| `value` | `number` model        | `60`        | Current value.  |
+| Input   | Type                  | Default     | Description              |
+| ------- | --------------------- | ----------- | ------------------------ |
+| `label` | `string \| undefined` | `undefined` | Optional label.          |
+| `min`   | `number`              | `0`         | Minimum value.           |
+| `max`   | `number`              | `100`       | Maximum value.           |
+| `value` | `number` model        | `60`        | Current value.           |
+| `step`  | `number`              | `1`         | Distance between values. |
 
 | Output   | Payload  | Description                     |
 | -------- | -------- | ------------------------------- |
@@ -39,6 +40,7 @@ Per-component subpath imports are not part of the published export map in `0.1.2
   label="Temperature"
   [min]="0"
   [max]="1"
+  [step]="0.05"
   [(value)]="temperature"
   (change)="previewTemperature($event)"
 />
@@ -56,7 +58,7 @@ readonly gain = new FormControl<number | null>(30);
 <n-knob label="Gain" [min]="10" [max]="80" [formControl]="gain" />
 ```
 
-Dragging or using the arrow keys changes the value. Home and End select the bounds. A reset to `null` displays `min`. A programmatic value outside the bounds displays at the nearest bound while preserving the original form value. Programmatic writes leave `valueChange` and `change` for user interaction. Standalone consumers can continue using `[(value)]` and `(change)`.
+Dragging or using the arrow keys changes the value. Page Up and Page Down move ten steps, and Home and End select the bounds. A reset to `null` displays `min`. A programmatic value outside the bounds displays at the nearest bound while preserving the original form value. Programmatic writes leave `valueChange` and `change` for user interaction. Standalone consumers can continue using `[(value)]` and `(change)`.
 
 ## Notes
 

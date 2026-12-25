@@ -129,6 +129,9 @@
       "@neural/angular-ui/toggle-button": [
         "packages/ui/src/toggle-button/index.ts"
       ],
+      "@neural/angular-ui/login-button": [
+        "packages/ui/src/login-button/index.ts"
+      ],
       "@neural/angular-ui/split-button": [
         "packages/ui/src/split-button/index.ts"
       ]

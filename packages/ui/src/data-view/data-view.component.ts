@@ -3,21 +3,39 @@ import {
   Component,
   computed,
   ContentChild,
+  inject,
   input,
+  LOCALE_ID,
   model,
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
+import { matchesQuery } from '../forms/option-groups.js';
 import { NIcon } from '../icon/icon.component.js';
 import { NPaginator } from '../paginator/paginator.component.js';
+import { compareValues } from '../table/compare-values.js';
 import { NGridItem, NListItem } from './data-view-item.directive.js';
 
 export interface NDataViewSortOption {
   label: string;
   field: string;
   order?: 'asc' | 'desc';
+}
+
+/** Searches the values of an item, and of the objects inside it. */
+function matchesItem(value: unknown, query: string, depth = 0): boolean {
+  if (value === null || value === undefined) {
+    return false;
+  }
+  if (typeof value === 'object' && !(value instanceof Date)) {
+    return (
+      depth < 5 &&
+      Object.values(value).some((inner) => matchesItem(inner, query, depth + 1))
+    );
+  }
+  return matchesQuery(String(value), query);
 }
 
 /**
@@ -63,7 +81,7 @@ export interface NDataViewSortOption {
           </div>
 
           <div class="n-dv-toolbar__right">
-            <span class="n-dv-count">{{ t.itemCount(filteredData().length) }}</span>
+            <span class="n-dv-count" role="status">{{ t.itemCount(filteredData().length) }}</span>
             <div class="n-dv-switcher" role="group" [attr.aria-label]="t.layoutMode">
               <button
                 type="button"
@@ -93,6 +111,7 @@ export interface NDataViewSortOption {
       @if (loading()) {
         <div
           class="n-data-view"
+          aria-busy="true"
           [class.n-data-view--grid]="layout() === 'grid'"
           [class.n-data-view--list]="layout() === 'list'"
         >
@@ -194,6 +213,17 @@ export interface NDataViewSortOption {
         font-size: 12.5px;
         outline: none;
         box-sizing: border-box;
+      }
+
+      .n-dv-search__input:focus,
+      .n-dv-sort:focus {
+        border-color: var(--n-field-border-focus);
+        box-shadow: var(--n-focus-ring);
+      }
+
+      .n-dv-sw-btn:focus-visible {
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: 1px;
       }
 
       .n-dv-search__input {
@@ -360,6 +390,9 @@ export class NDataView {
   @ContentChild(NGridItem) gridItemTemplate?: NGridItem;
   @ContentChild(NListItem) listItemTemplate?: NListItem;
 
+  private readonly collator = new Intl.Collator(inject(LOCALE_ID), {
+    numeric: true,
+  });
   protected readonly filterQuery = signal('');
   protected readonly activeSort = signal<NDataViewSortOption | null>(null);
   protected readonly skeletonSlots = computed(() =>
@@ -368,31 +401,26 @@ export class NDataView {
 
   protected readonly filteredData = computed(() => {
     let list = [...this.data()];
-    const q = this.filterQuery().trim().toLowerCase();
+    const q = this.filterQuery().trim();
     if (q) {
       const fields = this.filterFields();
       list = list.filter((item) => {
         if (fields.length > 0 && item && typeof item === 'object') {
-          return fields.some((f) =>
-            String(item[f] ?? '')
-              .toLowerCase()
-              .includes(q),
-          );
+          return fields.some((f) => matchesItem(item[f], q));
         }
-        return JSON.stringify(item).toLowerCase().includes(q);
+        return matchesItem(item, q);
       });
     }
     const sort = this.activeSort();
     if (sort) {
-      const dir = sort.order === 'desc' ? -1 : 1;
-      list.sort((a, b) => {
-        const av = a?.[sort.field];
-        const bv = b?.[sort.field];
-        if (av === bv) return 0;
-        return typeof av === 'number' && typeof bv === 'number'
-          ? (av - bv) * dir
-          : String(av ?? '').localeCompare(String(bv ?? '')) * dir;
-      });
+      list.sort((a, b) =>
+        compareValues(
+          a?.[sort.field],
+          b?.[sort.field],
+          sort.order ?? 'asc',
+          this.collator,
+        ),
+      );
     }
     return list;
   });
@@ -400,7 +428,10 @@ export class NDataView {
   protected readonly pagedData = computed(() => {
     const list = this.filteredData();
     if (!this.paginator()) return list;
-    return list.slice(this.first(), this.first() + this.rows());
+    // The items can get fewer than the position of the page.
+    const lastPage = Math.max(0, Math.ceil(list.length / this.rows()) - 1);
+    const start = Math.min(this.first(), lastPage * this.rows());
+    return list.slice(start, start + this.rows());
   });
 
   protected onFilterInput(val: string): void {

@@ -22,13 +22,14 @@ import {
 
 ## API
 
-| Input alias         | Type                                     | Default | Description                 |
-| ------------------- | ---------------------------------------- | ------- | --------------------------- |
-| `nTooltip`          | `string`                                 | `''`    | Tooltip text.               |
-| `nTooltipPosition`  | `'top' \| 'bottom' \| 'left' \| 'right'` | `'top'` | Preferred position.         |
-| `nTooltipDisabled`  | `boolean`                                | `false` | Disables tooltip behavior.  |
-| `nTooltipShowDelay` | `number`                                 | `120`   | Show delay in milliseconds. |
-| `nTooltipHideDelay` | `number`                                 | `80`    | Hide delay in milliseconds. |
+| Input alias         | Type                                     | Default  | Description                 |
+| ------------------- | ---------------------------------------- | -------- | --------------------------- |
+| `nTooltip`          | `string`                                 | `''`     | Tooltip text.               |
+| `nTooltipPosition`  | `'top' \| 'bottom' \| 'left' \| 'right'` | `'top'`  | Preferred position.         |
+| `nTooltipEvent`     | `'both' \| 'hover' \| 'focus'`           | `'both'` | Interaction that shows it.  |
+| `nTooltipDisabled`  | `boolean`                                | `false`  | Disables tooltip behavior.  |
+| `nTooltipShowDelay` | `number`                                 | `120`    | Show delay in milliseconds. |
+| `nTooltipHideDelay` | `number`                                 | `80`     | Hide delay in milliseconds. |
 
 ## Example
 
@@ -40,7 +41,9 @@ import {
 
 ## Usage Notes
 
-- Tooltips are plain text only.
+- Tooltips are plain text only. A long text uses several lines.
+- If the text changes while the tooltip is open, the new one appears at once.
+- The tooltip stays open while the pointer is over it. Escape closes it.
 - Use `NPopoverDirective` for richer or interactive content.
 - Register `provideNeuralOverlay()` once in the application providers.
 

@@ -24,6 +24,7 @@ import { NShell } from '@neuralangular/angular-ui';
 | `variant`         | `'default' \| 'compact'`        | `'default'` | Controls sidebar column width.                        |
 | `sidebarMode`     | `'fixed' \| 'inline' \| 'none'` | `'fixed'`   | Controls whether the shell reserves a sidebar column. |
 | `contentMaxWidth` | `string`                        | `'none'`    | CSS max-width applied to shell content slots.         |
+| `skipLink`        | `boolean`                       | `false`     | Adds a button that jumps over the sidebar.            |
 
 ## Example
 

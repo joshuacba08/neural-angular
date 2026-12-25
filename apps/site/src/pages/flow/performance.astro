@@ -139,7 +139,8 @@ const visibleIds = queryVisibleNodeIds(tree, visibleRect);`;
       Enable <code>[canvasEdgeLayer]="true"</code> to paint all static connectors on a single device-pixel-ratio scaled
       HTML5 2D <code>&lt;canvas&gt;</code> coalesced with <code>requestAnimationFrame</code>, eliminating thousands of
       SVG DOM elements while keeping interactive overlays (magnetic connection line, helper lines, and proximity ghost
-      wires) crisp in SVG.
+      wires) crisp in SVG. Connections can still be pressed, and the selected ones are drawn in SVG so that their
+      waypoints and ends can be dragged. Their colors follow the CSS variables of the theme.
     </p>
   </section>
 

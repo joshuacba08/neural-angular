@@ -29,10 +29,11 @@ import * as SwitchStories from './switch.stories';
 
 ```ts
 import { NSwitch } from '@neuralangular/angular-ui';
-// or NSwitch
 ```
 
 ### States
+
+Set `label` to show a name next to the switch, or `ariaLabel` when the name is somewhere else on the page. Use a switch for changes that apply at once, and a checkbox for those that wait for a submit button.
 
 <Canvas of={SwitchStories.States} layout="centered" sourceState="shown" />
 
@@ -50,7 +51,7 @@ import { NSwitch } from '@neuralangular/angular-ui';
 
 ## Theming
 
-Consumes `--n-surface-3`, `--n-border-2`, `--n-gradient-primary-secondary`, and `--n-focus-ring`.
+Consumes `--n-color-primary`, `--n-color-primary-hover`, `--n-ink`, `--n-surface-1`, and `--n-focus-ring`.
 
   </section>
 

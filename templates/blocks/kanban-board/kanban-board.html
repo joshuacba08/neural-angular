@@ -1,0 +1,85 @@
+<n-card>
+  <header>
+    <div>
+      <div class="actions" style="gap: 8px">
+        <n-icon name="component" size="md" style="color: var(--n-color-primary)" />
+        <h1>Sprint board</h1>
+      </div>
+      <p>Filter by priority, add tasks and move cards across stages.</p>
+    </div>
+    <div class="actions" role="group" aria-label="Priority filter">
+      @for (p of store.priorities; track p) {
+        <n-button
+          size="sm"
+          [variant]="store.priorityFilter() === p ? 'tonal' : 'ghost'"
+          (click)="store.priorityFilter.set(p)"
+          >{{ p }}</n-button
+        >
+      }
+    </div>
+  </header>
+
+  <div class="add-row">
+    <n-input
+      placeholder="Add a sprint task to Backlog..."
+      [value]="store.draftTitle()"
+      (valueChange)="store.draftTitle.set($event)"
+    />
+    <n-button
+      size="sm"
+      variant="primary"
+      [disabled]="!store.draftTitle().trim()"
+      (click)="store.addTask()"
+    >
+      <n-icon name="plus" size="xs" />
+      Add task
+    </n-button>
+  </div>
+
+  <div class="board">
+    @for (col of store.columns; track col.id) {
+      @let colTasks = store.tasksIn(col.id);
+      <section class="col" [attr.aria-label]="col.label">
+        <div class="col-head">
+          <h2>{{ col.label }}</h2>
+          <n-badge variant="primary">{{ colTasks.length }}</n-badge>
+        </div>
+
+        @for (task of colTasks; track task.id) {
+          <article class="task-card n-motion-enter">
+            <div class="actions" style="justify-content: space-between">
+              <small>{{ task.tag }}</small>
+              <n-badge variant="primary">{{ task.priority }}</n-badge>
+            </div>
+            <strong>{{ task.title }}</strong>
+            <div class="task-foot">
+              <n-avatar [name]="task.assignee" size="sm" variant="gemini" />
+              <div class="actions" style="gap: 4px">
+                @if (col.id !== 'backlog') {
+                  <n-button
+                    size="sm"
+                    variant="ghost"
+                    aria-label="Move left"
+                    (click)="shift(task, -1)"
+                  >
+                    <n-icon name="chevron-left" size="xs" />
+                  </n-button>
+                }
+                @if (col.id !== 'done') {
+                  <n-button
+                    size="sm"
+                    variant="ghost"
+                    aria-label="Move right"
+                    (click)="shift(task, 1)"
+                  >
+                    <n-icon name="chevron-right" size="xs" />
+                  </n-button>
+                }
+              </div>
+            </div>
+          </article>
+        }
+      </section>
+    }
+  </div>
+</n-card>

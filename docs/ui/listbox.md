@@ -28,6 +28,7 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 | `field`    | `string \| undefined` | `undefined` | Object property used as the display label. |
 | `multiple` | `boolean`             | `false`     | Enables multi-selection behavior.          |
 | `value`    | `any` model           | `null`      | Selected value or values.                  |
+| `ariaLabel` | `string` | `'Options'` | Accessible name without a visible label. |
 
 | Output   | Payload | Description                     |
 | -------- | ------- | ------------------------------- |
@@ -74,6 +75,9 @@ Give each list a `label` that describes its choices. The list exposes its select
 Moving the active option preserves the selection in both modes. With `updateOn: 'blur'`, changes commit when focus leaves the list.
 
 ## Notes
+
+- The list scrolls after 320px. Set `--n-listbox-max-height` to change it.
+- When a single selection is `required`, the user can change it but not remove it.
 
 - Use `NSelect` when screen space is limited.
 - Use `multiple` only when selected state remains easy to scan.

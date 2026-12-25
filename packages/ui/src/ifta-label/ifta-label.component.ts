@@ -60,6 +60,11 @@ import {
         resize: vertical;
       }
 
+      :host ::ng-deep input::placeholder,
+      :host ::ng-deep textarea::placeholder {
+        color: var(--n-field-placeholder);
+      }
+
       @media (hover: hover) {
         :host ::ng-deep input:hover:not(:disabled),
         :host ::ng-deep textarea:hover:not(:disabled),
@@ -78,12 +83,12 @@ import {
 
       :host ::ng-deep label {
         position: absolute;
-        left: 14px;
-        top: 8px;
-        font-size: 11px;
+        inset-inline-start: 14px;
+        top: 9px;
+        font-size: var(--n-font-size-11);
         font-weight: var(--n-font-weight-semibold, 600);
         letter-spacing: 0.02em;
-        color: var(--n-text-3);
+        color: var(--n-text-2);
         pointer-events: none;
         line-height: 1.1;
         z-index: 1;
@@ -98,6 +103,7 @@ import {
       .n-ifta-label--invalid ::ng-deep textarea,
       .n-ifta-label--invalid ::ng-deep select {
         border-color: var(--n-color-danger);
+        box-shadow: 0 0 0 3px var(--n-color-danger-alpha-10);
       }
 
       .n-ifta-label--invalid ::ng-deep label {
@@ -105,7 +111,7 @@ import {
       }
 
       .n-ifta-label--disabled {
-        opacity: 0.56;
+        opacity: 0.58;
       }
 
       .n-ifta-label--disabled ::ng-deep input,

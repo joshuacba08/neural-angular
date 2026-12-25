@@ -16,9 +16,11 @@ import {
   model,
   numberAttribute,
   output,
+  viewChild,
 } from '@angular/core';
 import {
   DEFAULT_LOD_THRESHOLDS,
+  clamp,
   normalizeRect,
   type NFlowCollabAdapter,
   type NFlowCodeExecutionResult,
@@ -57,6 +59,7 @@ import {
   type NFlowViewport,
 } from '@neuralangular/angular-flow/core';
 
+import { injectNFlowMessages } from '../../i18n/flow-messages.provider.js';
 import { NFlowNodeTemplateDirective } from '../../directives/node-template.directive.js';
 import { NFlowStore } from '../../store/flow.store.js';
 import type { NFlowNodeTemplateContext, NFlowNodeTypes } from '../../tokens.js';
@@ -68,6 +71,21 @@ import {
   NO_DRAG_SELECTOR,
 } from '../node-wrapper/node-wrapper.component.js';
 import { NFlowPresenceLayerComponent } from '../presence-layer/presence-layer.component.js';
+
+const TEXT_FIELD_SELECTOR =
+  'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+const CONTROL_SELECTOR =
+  'button, a[href], summary, [tabindex]:not(n-flow), [role="button"]';
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled], [tabindex="-1"]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]';
+const DIRECTIONS: Readonly<
+  Record<string, 'up' | 'down' | 'left' | 'right' | undefined>
+> = {
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+};
 
 /** Edits a graph of nodes and edges and provides a store scoped to this canvas. */
 @Component({
@@ -89,12 +107,15 @@ import { NFlowPresenceLayerComponent } from '../presence-layer/presence-layer.co
     tabindex: '0',
     role: 'application',
     '[attr.aria-label]': 'ariaLabel()',
+    '[attr.aria-describedby]': 'helpId',
+    '[attr.aria-activedescendant]': 'activeNodeId()',
     '(pointerdown)': 'onPanePointerDown($event)',
     '(pointermove)': 'onPanePointerMove($event)',
     '(touchstart)': 'onTouchStart($event)',
     '(touchmove)': 'onTouchMove($event)',
     '(pointerup)': 'onPanePointerUp($event)',
     '(pointercancel)': 'onPanePointerUp($event)',
+    '(mousedown)': 'onMouseDown($event)',
     '(keydown)': 'onKeyDown($event)',
   },
   template: `
@@ -139,11 +160,11 @@ import { NFlowPresenceLayerComponent } from '../presence-layer/presence-layer.co
               aria-hidden="true"
             >
               <span class="nf-node-diff-badge nf-node-diff-badge--removed">
-                - Removed
+                - {{ t.removed }}
               </span>
               <div class="nf-node-ghost-removed__body">
                 <strong>{{ removedNodeLabel(removed) }}</strong>
-                <span>Deleted since baseline snapshot</span>
+                <span>{{ t.deletedSinceBaseline }}</span>
               </div>
             </div>
           }
@@ -172,6 +193,7 @@ import { NFlowPresenceLayerComponent } from '../presence-layer/presence-layer.co
       />
     </div>
 
+    <div class="nf-sr-only" [id]="helpId">{{ t.canvasHelp }}</div>
     <div
       class="nf-sr-only"
       role="status"
@@ -184,6 +206,7 @@ import { NFlowPresenceLayerComponent } from '../presence-layer/presence-layer.co
 })
 export class NFlowComponent {
   readonly store = inject(NFlowStore);
+  protected readonly t = injectNFlowMessages();
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
@@ -253,6 +276,15 @@ export class NFlowComponent {
   readonly panOnDrag = input(true, { transform: booleanAttribute });
   /** Zooms the viewport with the mouse wheel. */
   readonly zoomOnScroll = input(true, { transform: booleanAttribute });
+  /**
+   * Pans the viewport with the mouse wheel or two fingers on a trackpad. Pinch,
+   * or the wheel with Ctrl, zooms.
+   */
+  readonly panOnScroll = input(false, { transform: booleanAttribute });
+  /** Zooms the viewport with two fingers on a touch screen. */
+  readonly zoomOnPinch = input(true, { transform: booleanAttribute });
+  /** Pans the viewport while a node or a connection is dragged next to a side. */
+  readonly autoPan = input(true, { transform: booleanAttribute });
   /** Starts a selection rectangle when dragging the background. */
   readonly selectionOnDrag = input(false, { transform: booleanAttribute });
   /** Fits the graph into the viewport when the canvas initializes. */
@@ -264,7 +296,7 @@ export class NFlowComponent {
     undefined,
   );
   /** Accessible name announced for the workflow canvas. */
-  readonly ariaLabel = input('Interactive workflow canvas');
+  readonly ariaLabel = input(this.t.canvas);
 
   // Events
   /** Emits the accepted source and target endpoints of a new connection. */
@@ -321,6 +353,21 @@ export class NFlowComponent {
     return `translate3d(${vp.x}px, ${vp.y}px, 0) scale(${vp.zoom})`;
   });
 
+  /** Id of the only selected node, which is where the keyboard acts. */
+  protected readonly activeNodeId = computed(() => {
+    const selected = this.store.selectedNodes();
+    return selected.length === 1 ? this.store.nodeDomId(selected[0].id) : null;
+  });
+  protected readonly helpId = `${this.store.instanceId}-help`;
+  private readonly canvasEdges = viewChild(NFlowCanvasEdgeLayerComponent);
+
+  private readonly touches = new Map<number, NFlowPoint>();
+  private pinch: {
+    distance: number;
+    zoom: number;
+    /** Point of the graph between the fingers. */
+    anchor: NFlowPoint;
+  } | null = null;
   private activePointerId: number | null = null;
   private ownsTouch = false;
   private interactionMode: 'pan' | 'marquee' | null = null;
@@ -386,6 +433,7 @@ export class NFlowComponent {
         lodThresholds: this.lodThresholds(),
         canvasEdgeLayer: this.canvasEdgeLayer(),
         showExecutionTelemetry: this.showExecutionTelemetry(),
+        autoPan: this.autoPan(),
         defaultEdgeOptions: this.defaultEdgeOptions(),
         isValidConnection: this.isValidConnection(),
       });
@@ -664,6 +712,12 @@ export class NFlowComponent {
     this.store.setViewport(viewport);
   }
 
+  /** Moves the viewport the least needed to show a node. */
+  revealNode(nodeId: string): void {
+    this.updateContainerBounds();
+    this.store.revealNode(nodeId);
+  }
+
   deleteSelected(): void {
     this.store.deleteSelected();
   }
@@ -678,6 +732,11 @@ export class NFlowComponent {
 
   copySelected(): number {
     return this.store.copySelected();
+  }
+
+  /** Copies the selected nodes and removes them. Returns how many. */
+  cutSelected(): number {
+    return this.store.cutSelected();
   }
 
   paste(): NFlowNode[] {
@@ -832,147 +891,277 @@ export class NFlowComponent {
       // Ignore if pointer capture already released.
     }
 
-    if (!dragged) {
+    if (!dragged && event.type === 'pointerup') {
       this.store.closeQuickAdd();
+      // The edges on the shared canvas are not elements that get the pointer.
+      const edge = this.canvasEdges()?.edgeAt(
+        this.store.screenToFlowPosition({ x: event.clientX, y: event.clientY }),
+      );
+      if (edge) {
+        this.store.selectEdge(
+          edge.id,
+          event.shiftKey || event.metaKey || event.ctrlKey,
+        );
+        this.edgeClick.emit({ edge, event });
+        return;
+      }
       this.store.clearSelection();
       this.paneClick.emit(event);
     }
   }
 
-  protected onKeyDown(event: KeyboardEvent): void {
-    const target = event.target as HTMLElement | null;
-    if (
-      target &&
-      (target.tagName === 'INPUT' ||
-        target.tagName === 'TEXTAREA' ||
-        target.tagName === 'SELECT' ||
-        target.isContentEditable)
-    ) {
+  /** The middle button pans, so it must not start the scroll of the browser. */
+  protected onMouseDown(event: MouseEvent): void {
+    if (event.button === 1) {
+      event.preventDefault();
+    }
+  }
+
+  private startPinch(): void {
+    const [a, b] = [...this.touches.values()];
+    const { zoom } = this.store.viewport();
+    this.pinch = {
+      distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+      zoom,
+      anchor: this.store.screenToFlowPosition({
+        x: (a.x + b.x) / 2,
+        y: (a.y + b.y) / 2,
+      }),
+    };
+    // The first finger was panning, or drawing the selection.
+    this.activePointerId = null;
+    this.interactionMode = null;
+    this.store.setPanning(false);
+    this.store.setSelectionBox(null);
+    this.store.cancelConnection();
+  }
+
+  private movePinch(): void {
+    const pinch = this.pinch;
+    const [a, b] = [...this.touches.values()];
+    if (!pinch || !a || !b) {
       return;
     }
+    const zoom = clamp(
+      (pinch.zoom * Math.hypot(a.x - b.x, a.y - b.y)) / pinch.distance,
+      this.minZoom(),
+      this.maxZoom(),
+    );
+    const origin = this.store.containerOrigin();
+    this.store.setViewport({
+      x: (a.x + b.x) / 2 - origin.x - pinch.anchor.x * zoom,
+      y: (a.y + b.y) / 2 - origin.y - pinch.anchor.y * zoom,
+      zoom,
+    });
+  }
 
-    if (event.key === 'Delete' || event.key === 'Backspace') {
-      event.preventDefault();
-      if (event.shiftKey) {
-        this.store.deleteSelectedAndReconnect();
-      } else {
-        this.store.deleteSelected();
+  protected onKeyDown(event: KeyboardEvent): void {
+    const target = event.target as HTMLElement;
+    if (event.defaultPrevented || target.closest(TEXT_FIELD_SELECTOR)) {
+      return;
+    }
+    if (event.key === 'Escape') {
+      if (this.leaveWithEscape(target)) {
+        // A dialog around the canvas must not close too.
+        event.preventDefault();
+        event.stopPropagation();
       }
       return;
     }
+    const handled =
+      event.ctrlKey || event.metaKey
+        ? this.runShortcut(event)
+        : this.runKey(event, target);
+    if (handled) {
+      event.preventDefault();
+    }
+  }
 
-    if (event.key === 'Escape') {
-      this.store.closeQuickAdd();
-      this.store.cancelConnection();
-      this.store.clearSelection();
-      return;
+  /** Closes or cancels only what is on top. Returns whether there was anything. */
+  private leaveWithEscape(target: HTMLElement): boolean {
+    const host = this.elementRef.nativeElement;
+    const store = this.store;
+    if (store.connectionState()) {
+      store.cancelConnection();
+      store.announce(this.t.connectionCancelled);
+      return true;
+    }
+    if (store.quickAddState()) {
+      store.closeQuickAdd();
+      if (store.hasQuickAdd) {
+        return true;
+      }
+    }
+    if (target !== host && target.closest('.nf-node')) {
+      host.focus({ preventScroll: true });
+      return true;
+    }
+    if (store.inspectedTarget()) {
+      store.clearInspection();
+      return true;
+    }
+    if (store.selectedNodes().length > 0 || store.selectedEdges().length > 0) {
+      store.clearSelection();
+      return true;
+    }
+    return false;
+  }
+
+  private runShortcut(event: KeyboardEvent): boolean {
+    const store = this.store;
+    switch (event.key.toLowerCase()) {
+      case 'k':
+        store.openQuickAdd();
+        return true;
+      case 'a':
+        store.selectAll();
+        return true;
+      case 'z':
+        if (store.interactive()) {
+          if (event.shiftKey) {
+            store.redo();
+          } else {
+            store.undo();
+          }
+        }
+        return true;
+      case 'y':
+        if (store.interactive()) {
+          store.redo();
+        }
+        return true;
+      case 'c':
+        // Text selected in a panel is what the user wants to copy.
+        return !getSelection()?.toString() && store.copySelected() > 0;
+      case 'x':
+        return !getSelection()?.toString() && store.cutSelected() > 0;
+      case 'v':
+        return store.hasClipboard() && store.paste().length > 0;
+      case 'd':
+        if (store.selectedNodes().length === 0) {
+          return false;
+        }
+        store.duplicateSelected();
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  private runKey(event: KeyboardEvent, target: HTMLElement): boolean {
+    const store = this.store;
+    const inControl =
+      target !== this.elementRef.nativeElement &&
+      target.closest(CONTROL_SELECTOR) !== null;
+    const direction = DIRECTIONS[event.key];
+
+    if (store.isConnectingWithKeyboard && !inControl) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        store.completeConnection();
+        return true;
+      }
+      if (event.key === 'Tab' || direction) {
+        const back = direction
+          ? direction === 'up' || direction === 'left'
+          : event.shiftKey;
+        store.moveKeyboardConnection(back ? -1 : 1);
+        return true;
+      }
     }
 
+    // These keys belong to the button that has the focus.
     if (
-      ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') ||
-      event.key === '/'
+      inControl &&
+      (event.key === 'Tab' ||
+        event.key === 'Enter' ||
+        event.key === ' ' ||
+        direction ||
+        ((event.key === 'Delete' || event.key === 'Backspace') &&
+          target.closest('.nf-overlays')))
     ) {
-      event.preventDefault();
-      this.store.openQuickAdd();
-      return;
+      return false;
     }
 
     if (event.key === 'Tab') {
-      event.preventDefault();
-      this.store.focusNextNode(event.shiftKey);
-      return;
+      return store.focusNextNode(event.shiftKey, false) !== null;
+    }
+    if (direction) {
+      this.moveWithArrow(direction, event);
+      return true;
     }
 
-    if (
-      event.key === 'ArrowUp' ||
-      event.key === 'ArrowDown' ||
-      event.key === 'ArrowLeft' ||
-      event.key === 'ArrowRight'
-    ) {
-      event.preventDefault();
-      const dirMap = {
-        ArrowUp: 'up',
-        ArrowDown: 'down',
-        ArrowLeft: 'left',
-        ArrowRight: 'right',
-      } as const;
-      if (event.altKey) {
-        this.store.focusDirectionalNode(dirMap[event.key]);
-      } else {
-        const step = event.shiftKey ? 4 : 16;
-        const dx =
-          event.key === 'ArrowRight' ? step : event.key === 'ArrowLeft' ? -step : 0;
-        const dy =
-          event.key === 'ArrowDown' ? step : event.key === 'ArrowUp' ? -step : 0;
-        if (!this.store.nudgeSelectedNodes(dx, dy)) {
-          this.store.focusDirectionalNode(dirMap[event.key]);
+    switch (event.key) {
+      case 'Delete':
+      case 'Backspace':
+        if (event.shiftKey) {
+          store.deleteSelectedAndReconnect();
+        } else {
+          store.deleteSelected();
         }
+        return true;
+      case 'Enter':
+        return this.focusNodeControl();
+      case '/':
+        store.openQuickAdd();
+        return true;
+      case 'c':
+      case 'C':
+        return !event.altKey && store.startKeyboardConnection();
+      case 'e':
+      case 'E':
+        if (event.altKey) {
+          return false;
+        }
+        store.focusNextEdge(event.shiftKey);
+        return true;
+      case '+':
+      case '=':
+        store.zoomIn();
+        return true;
+      case '-':
+        store.zoomOut();
+        return true;
+      case '0':
+        this.fitView();
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  private moveWithArrow(
+    direction: 'up' | 'down' | 'left' | 'right',
+    event: KeyboardEvent,
+  ): void {
+    if (!event.altKey) {
+      const [gridX, gridY] = this.snapGrid();
+      const step = event.shiftKey ? 4 : 16;
+      const stepX = this.snapToGrid() ? gridX : step;
+      const stepY = this.snapToGrid() ? gridY : step;
+      const dx =
+        direction === 'right' ? stepX : direction === 'left' ? -stepX : 0;
+      const dy = direction === 'down' ? stepY : direction === 'up' ? -stepY : 0;
+      if (this.store.nudgeSelectedNodes(dx, dy)) {
+        return;
       }
-      return;
     }
+    this.store.focusDirectionalNode(direction);
+  }
 
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
-      event.preventDefault();
-      this.store.selectAll();
-      return;
-    }
-
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
-      event.preventDefault();
-      if (event.shiftKey) {
-        this.store.redo();
-      } else {
-        this.store.undo();
-      }
-      return;
-    }
-
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'y') {
-      event.preventDefault();
-      this.store.redo();
-      return;
-    }
-
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'c') {
-      if (this.store.selectedNodes().length > 0) {
-        event.preventDefault();
-        this.store.copySelected();
-      }
-      return;
-    }
-
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'v') {
-      if (this.store.hasClipboard()) {
-        event.preventDefault();
-        this.store.paste();
-      }
-      return;
-    }
-
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'd') {
-      if (this.store.selectedNodes().length > 0) {
-        event.preventDefault();
-        this.store.duplicateSelected();
-      }
-      return;
-    }
-
-    if (event.key === '+' || event.key === '=') {
-      event.preventDefault();
-      this.store.zoomIn();
-      return;
-    }
-
-    if (event.key === '-') {
-      event.preventDefault();
-      this.store.zoomOut();
-      return;
-    }
-
-    if (event.key === '0') {
-      event.preventDefault();
-      this.fitView();
-    }
+  /** Moves the focus to the first control of the selected node. */
+  private focusNodeControl(): boolean {
+    const id = this.activeNodeId();
+    const node = id
+      ? this.elementRef.nativeElement.ownerDocument.getElementById(id)
+      : null;
+    const controls = [
+      ...(node?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? []),
+    ];
+    // The corners that resize come last, wherever they are in the node.
+    const control =
+      controls.find((item) => !item.closest('.nf-resizer')) ?? controls[0];
+    control?.focus({ preventScroll: true });
+    return !!control;
   }
 
   private setupBrowserListeners(): void {
@@ -984,21 +1173,86 @@ export class NFlowComponent {
     this.updateContainerBounds();
 
     const onWheel = (event: WheelEvent) => {
-      if (!this.zoomOnScroll()) {
+      const target = event.target as Element;
+      // Pinching a trackpad arrives as a wheel with Ctrl.
+      const pinching = event.ctrlKey;
+      if (
+        event.defaultPrevented ||
+        (!this.zoomOnScroll() && !this.panOnScroll()) ||
+        (!pinching && scrollsInside(target, host))
+      ) {
         return;
       }
       event.preventDefault();
       this.updateContainerBounds();
 
+      // Firefox counts lines instead of pixels.
+      const unit = event.deltaMode === 0 ? 1 : event.deltaMode === 1 ? 16 : 400;
+      if (this.panOnScroll() && !pinching) {
+        const sideways = event.shiftKey && event.deltaX === 0;
+        this.store.panBy(
+          -(sideways ? event.deltaY : event.deltaX) * unit,
+          sideways ? 0 : -event.deltaY * unit,
+        );
+        return;
+      }
+
       const origin = this.store.containerOrigin();
-      const anchorLocal: NFlowPoint = {
-        x: event.clientX - origin.x,
-        y: event.clientY - origin.y,
-      };
-      const intensity = event.ctrlKey ? 0.008 : 0.0018;
-      const factor = Math.exp(-event.deltaY * intensity);
+      // Over a panel, such as the minimap, the zoom keeps the center.
+      const anchorLocal: NFlowPoint | undefined = target.closest('.nf-overlays')
+        ? undefined
+        : { x: event.clientX - origin.x, y: event.clientY - origin.y };
+      const delta = event.deltaY * unit;
+      const factor = pinching
+        ? Math.exp(-clamp(delta, -30, 30) * 0.008)
+        : Math.exp(-delta * 0.0018);
       this.store.zoomTo(this.store.viewport().zoom * factor, anchorLocal);
     };
+
+    // Capture sees the fingers that are on a node too, before the node does.
+    const onTouchPointer = (event: PointerEvent) => {
+      if (event.pointerType !== 'touch') {
+        return;
+      }
+      const point = { x: event.clientX, y: event.clientY };
+      if (event.type === 'pointerdown') {
+        const target = event.target as Element;
+        if (
+          !this.zoomOnPinch() ||
+          this.touches.size >= 2 ||
+          target.closest('.nf-overlays')
+        ) {
+          return;
+        }
+        this.touches.set(event.pointerId, point);
+        if (this.touches.size === 2) {
+          this.updateContainerBounds();
+          this.startPinch();
+          event.stopPropagation();
+        }
+      } else if (event.type === 'pointermove') {
+        if (this.touches.has(event.pointerId)) {
+          this.touches.set(event.pointerId, point);
+          if (this.pinch) {
+            this.movePinch();
+            event.stopPropagation();
+          }
+        }
+      } else if (this.touches.delete(event.pointerId)) {
+        this.pinch = null;
+      }
+    };
+    for (const type of [
+      'pointerdown',
+      'pointermove',
+      'pointerup',
+      'pointercancel',
+    ] as const) {
+      host.addEventListener(type, onTouchPointer, { capture: true });
+      this.destroyRef.onDestroy(() =>
+        host.removeEventListener(type, onTouchPointer, { capture: true }),
+      );
+    }
 
     host.addEventListener('wheel', onWheel, { passive: false });
     this.destroyRef.onDestroy(() => host.removeEventListener('wheel', onWheel));

@@ -88,13 +88,15 @@ const compoundCode = `<n-editor-root [(markdown)]="doc" mode="notion" [aiProvide
   <n-editor-slash-menu />      <!-- Notion "/" 23-block command palette -->
   <n-editor-mention-menu />    <!-- Inline "@" mention autocomplete -->
   <n-editor-ai-panel />        <!-- Phase 3 streaming /ai assistant -->
+  <n-editor-table-menu />      <!-- Row and column actions inside a table -->
+  <n-editor-find-bar />        <!-- Find & Replace (Ctrl/Cmd+Shift+H) -->
   <n-editor-status-bar />      <!-- Word count, Focus Mode & Source toggle -->
 </n-editor-root>`;
 ---
 
 <SiteLayout
   title="Setup, AI Streaming API & Roadmap — Neural Editor | Neural Angular"
-  description="Install @neuralangular/angular-editor v0.3.0, connect Gemini/OpenAI SSE streaming via NEditorAiProvider, embed live <n-chart> & <n-flow> blocks, and view the roadmap."
+  description="Install @neuralangular/angular-editor, connect Gemini/OpenAI SSE streaming via NEditorAiProvider, embed live <n-chart> & <n-flow> blocks, and view the roadmap."
   pathname="/editor/setup"
 >
   <div class="ngd-shell">

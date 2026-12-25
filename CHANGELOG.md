@@ -7,21 +7,174 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 ### Added
 
 - **Mobile starter:** `templates/mobile-starter` is an Angular app with tabs, a list, a detail screen, a form, theme settings, and Capacitor for Android. The site has new guides to use it and to release an app on Android.
+- **Angular Flow keyboard:** Press C to connect the selected node and E to move through the connections. Enter goes into the controls of a node, and the arrow keys resize it from its corners. Ctrl+X cuts.
+- **Angular Flow pointer and touch:** Two fingers zoom the canvas. `panOnScroll` moves it with the wheel. A drag that reaches the edge moves the canvas, which `autoPan` turns off.
+- **Angular Flow languages:** `provideNFlowMessages()` changes every text and announcement, and `N_FLOW_MESSAGES_ES` has them in Spanish. Times, sizes and costs follow `LOCALE_ID`.
+- `revealNode()` and `cutSelected()` in `NFlowComponent`, and a speed button in `NFlowExecutionBarComponent`.
 
 ### Security
 
 - The workspace builds and tests with Angular 22.3.3 and Astro 7.5. Angular 22.0.1 has published vulnerabilities in server rendering. Apps that use Angular SSR or Adapters need Angular 22.2.1 or later, or 21.2.25 or later on Angular 21.
+
+### Changed
+
+- **Angular Flow:** Tab leaves the canvas after the last node, instead of starting again. A node is a labelled group, without `aria-selected`, and a handle is an image instead of a button. The canvas says which node is active with `aria-activedescendant`.
+- The labels and payload chips of the connections, and the telemetry of the nodes, react to `click` instead of `pointerdown`. The buttons of `NFlowControlsComponent` use `aria-disabled` instead of `disabled`, so they keep the focus.
+- A locked canvas of Angular Flow also ignores undo, layout and quick add.
 
 ### Improved
 
 - Added release workflows with npm Trusted Publishing (OIDC) for Angular Mobile, Flow, Charts, Editor, and MCP.
 - A manual run of any release workflow no longer publishes by default. Set `dry_run` to `false` to publish. Release tags still publish.
 - **Blocks:** The block templates keep their state private and change it through methods. The views call `selection.search()`, `report.selectPeriod()` and `store.showArchived()` instead of writing a signal, and `SignInFacade` and `RegistrationStore` expose `state`, `pending` and `error` as read-only signals. `docs/architecture/state.md` describes the state pattern and when to use each block's variant.
+- **Angular Flow:** The canvas moves to show the node that receives the focus. The wheel scrolls the content of a node before it zooms. The minimap keeps its scale during a drag.
+- `NFlowQuickAddComponent` takes the focus when it opens and returns it when it closes. `NFlowPayloadInspectorComponent` closes with Escape and says when it cannot copy.
+- With `canvasEdgeLayer`, connections can be selected and edited, and follow the colors of the theme.
 
 ### Fixed
 
+- **Angular Flow:** Connections can be moved to another node. Before, the handle of the node covered the grip.
+- Handles, resizers and toolbars inside `nFlowNodeTemplate` know their node.
+- The keys that people press in a field or button inside a node no longer move or delete the node.
+- Deleting a group also deletes the groups inside it and their nodes. Moving a node with the keyboard respects its group, and several presses are one undo step.
+- The replay of `NFlowExecutionBarComponent` stops at the last step. The bar no longer covers the controls and the minimap.
+- The status texts of the replay bar, the inspector and the graph diff can be read in the light theme.
+- `NFlowTriggerNodeComponent` says that it is not configured, instead of showing an invented schedule or path.
+
+## Angular UI 0.4.0
+
+### Added
+
+- **Your own themes:** `defineNeuralTheme` creates a theme from a few colors. Pass it in `themes` of `provideNeuralTheme`, or add it later with `registerTheme()` of `NeuralThemeService`. `customThemes` and `activeCustomTheme` say which ones exist and which one is on, and `serializeNeuralThemeToCss` writes a theme as CSS.
+- **Your own icons:** `provideNeuralIcons` accepts more Lucide icons and your own SVG icons in `extra`, which `defineNeuralIcon` creates. Set `includeDefaults` to `false` to leave out the icons of the library. `NIcon` has `spin`, and accepts an SVG as its content.
+- **Angular UI forms:** `ariaLabel` in `NInput`, `NTextarea`, `NSelect`, `NInputNumber`, `NSlider`, `NPassword`, `NCascadeSelect`, `NTreeSelect`, `NInputTags`, `NListbox`, `NSelectButton` and `NToggleButton`, for fields without a visible label.
+- `NInput` accepts `name`, `autocomplete`, `inputmode` and `maxlength`. `NTextarea` accepts `name` and `maxlength`, which shows a counter. `NPassword` accepts `autocomplete`, for sign-in forms.
+- `NCheckbox` has `indeterminate`, `NKnob` has `step`, and `NColorPicker` has `swatches`.
+- `NFloatLabel` works with a `<textarea>`, `NIconField` accepts a `<button nInputIcon>`, and `NInputGroup` accepts selects and the other fields.
+- **Angular UI overlays:** `ariaLabel` in `NDialogComponent`, `NDrawerComponent` and `NPopoverComponent`, and in the config of `NDialogService`, `NDynamicDialogService` and `NDrawerService`, for panels without a title.
+- `NConfirmDialog` and `NConfirmPopup` have `defaultFocus`, which chooses the button that has the focus at the start. `NToastRef` has `pause()` and `resume()`.
+- **Angular UI actions and menus:** `disabled` in `NSplitButton` and in each of its actions, `dismissable` in `NSpeedDial`, `emptyText` and `autoFocus` in `NCommandPalette`, and `ariaLabel` in `NBreadcrumb`.
+- **Angular UI panels:** An `NTabPanel` inside `NTabs` follows the active tab without `activeValue`. `ariaLabel` in `NTabs`, `NToolbar` and `NSplitter`, and `headingLevel` in `NPanel`.
+- **Angular UI data:** `loading` in `NTable`, with placeholder rows on the first load. `[(selection)]` in `NTree`. The searches of `NTree`, `NTreeSelect`, `NPickList`, `NOrderList`, `NSelect`, `NMultiSelect` and `NCommandPalette` mark the text that matches.
+- **Angular UI media:** A pause button in `NCarousel` with autoplay. `NGallery` changes images with a swipe and has previous and next buttons in the full view. `ariaLabel` in `NGallery` and `NImageCompare`, and `errorMessage` in `NFileUpload`.
+- `NAvatarGroup` has `max` and `ariaLabel`. `[nBadge]` has `nBadgeMax` and `nBadgeLabel`. `NChip` works with `[(selected)]`.
+- `lines` in `NSkeleton`, `showProgress` in `NScrollTop`, `delay` in `nAnimateOnScroll`, and `hideOnOutsideClick` in `nStyleClass`.
+- **Angular UI apps and AI:** `NChat` has `maxHeight`, and follows new messages unless the user reads older ones. `NPromptInput` has `submitOnEnter`, `clearOnSubmit` and `stoppable` with the `stopped` output. `NVoiceOrb` has `level`.
+- `maxSelected` in `NMultiSelect`, `skipLink` in `NShell`, `headingLevel` in `NEmptyState`, `ariaLabel` in `NCommandBar`, `NBarChart`, `NSparkline` and `NChat`, and a place for a breadcrumb in `NPageHeader`.
+- `subtitle` in `NAppBar`, `badgeMax` and `badgeLabel` in `NBottomNavItem`, whose `badge` can be a dot, `disabled` in `NPaginator`, and `orientation` and a `description` per option in `NRadioGroup`.
+- `nBind` adds event listeners, custom properties, and classes from arrays and maps.
+- `max` in `NBarChart`. The parts of `NDonutChart` accept any CSS color.
+- **Angular UI buttons:** `NLoginButton` signs people in with Google, GitHub, Apple, Microsoft, Facebook, X, LinkedIn, Slack, Amazon, Claude or email. `NButton` has a `neutral` variant, whose colors change with `--n-button-background`, `--n-button-color` and `--n-button-border-color`. With `href`, `NButton` is a real link, and `target` chooses where it opens.
+
+### Changed
+
+- `NButton`, `NSplitButton` and `NToggleButton` show a ripple when they are pressed. Set `[ripple]="false"` in an `NButton`, or `--n-ripple-opacity: 0` in `:root`, to turn it off.
+- `nRippleColor` takes a solid color, because `--n-ripple-opacity` makes the wave transparent.
+- A `required` single selection in `NListbox` and `NSelectButton`, and a `required` `NRating`, can be changed but not removed. `NCascadeSelect` and `NTreeSelect` hide the clear button when they are `required`.
+- The panels of `NAutoComplete`, `NCascadeSelect` and `NTreeSelect` open in a CDK overlay, like the one of `NSelect`, so they are no longer inside the field in the page. Styles for `.nn-ac-drop`, `.n-cascade__panel` or `.n-tree-select__panel` with a parent selector stop working, and tokens for the panel go on `:root` or on the theme. With `defaultOpen`, the panel opens in the browser and is not part of the server HTML.
+- `NListbox` scrolls after 320px. Set `--n-listbox-max-height` to change it. A single selection shows a check instead of checkboxes.
+- A read-only `NRating` is one image for screen readers, instead of a group of disabled buttons.
+- `NInput`, `NPassword` and the parts of `NInputGroup` are 44px high in the medium size, like the other fields.
+- `NPassword` rates long passphrases as strong, and long passwords with few different characters as weak.
+- `NConfirmDialog` starts with the focus in the reject button instead of the close button. Use `defaultFocus="accept"` to start in the confirm button.
+- A confirmation request that replaces an open one with the same `key` calls `reject('dismiss')` of the first.
+- A dialog or drawer with `[modal]="false"` no longer keeps the Tab key inside.
+- A popover with `nPopoverTrigger="hover"` also opens with the keyboard focus.
+- Tooltips and popovers at the left or right try the opposite side before the bottom.
+- An `NButton` with `loading` keeps the focus and has `aria-disabled` instead of `disabled`. It still ignores presses and does not submit its form.
+- `NSpeedDial` closes after each action and with a press outside. Set `[dismissable]="false"` to ignore the presses outside.
+- `itemClick` of `NSidebarItem` emits the event, so an app can navigate with the Angular router.
+- The arrow keys, Home and End move between the tabs of `NTabs`, which is one tab stop.
+- The panel of `NMultiSelect` opens in a CDK overlay, so styles for `.nn-msel-drop` with a parent selector no longer reach it.
+- “Select all” in `NTable` and “Move all” in `NPickList` only take the rows that match the search.
+- `.nn-tr-row.on` marks the selected node of `NTree`. Before, it marked the open branches.
+- `NOrderList` is one tab stop. `NOrderList` and `NPickList` start a drag after holding the item on touch screens. The lists of `NPickList` scroll after 320px, which `--n-pick-list-max-height` changes.
+- `NAlert` with `info` or `success` no longer interrupts screen readers.
+- `nFocusTrap` returns the focus when it turns off. Set `nFocusTrapRestore` to `false` to avoid it.
+- The remove button of `NChip` is named after the chip, such as “Remove chip Beta”. Filter chips are buttons.
+- `NStatusDot` with a `label` is an image with a name and a tooltip, instead of a status region.
+- Screen readers read the text of `NStreamingText` when it ends, instead of each part.
+- `NAIPipelineStep` shows the status in the language of the app, such as “Success” instead of `success`.
+- `NeuralThemeName` accepts the names of your own themes, so it is any string. Use `NeuralBuiltInThemeName` for `dark`, `light` and `system`, and `resolvedTheme` for the color scheme on the screen.
+
+### Improved
+
+- Dialogs, drawers, sheets and popovers that only have text take the focus when they open. Before, it stayed on the page behind.
+- `NTooltipDirective` and hover popovers stay open while the pointer is over them. Toasts stop their time while the pointer or the focus is on them.
+- The trigger of an `NPopoverComponent` announces if the panel is open. `NConfirmPopup` is announced by its title.
+- The close buttons of dialogs, drawers, popovers, messages and toasts show a clear focus outline.
+- The button that opens an `NMenu` or `NTieredMenu` popup announces that it has a menu, and whether it is open. The `active` entry of every menu has `aria-current`.
+- With a panel open, `NMenubar` and `NMegaMenu` follow the pointer to the panels of the other entries.
+- `NCommandPalette` ignores accents in the search, says when nothing matches, and shares one highlight between the pointer and the arrow keys.
+- `NSplitButton` shows a focus outline and opens its menu with the arrow keys.
+- The form fields share label size, colors, focus ring and error style, with more contrast in secondary text.
+- The form fields change on screen when the app does not bind their value.
+- `NInputNumber` steps with the arrow keys, Page Up and Page Down, and uses the decimal separator of `LOCALE_ID`.
+- `NTreeSelect` focuses the search box when it opens and ignores accents.
+- `NChat` says who wrote each message. A message that is still arriving shows a cursor.
+- `NBlockUI` and the buttons of `NCarousel` and `NFileUpload` keep the focus in place.
+- `NAccordion`, `NStepper`, `NTree`, `NTimeline`, `NProgress`, `NSpinner`, `NJobCard` and the rings of Glow & FX respect the reduced motion setting.
+- The searches of the data components ignore accents. `NDataView` sorts names with numbers as people expect.
+- `NTerminal` keeps its history after `clear`, clears with Ctrl+L, and lets people select its text.
+- `NPaginator` keeps the focus on the page that the user chooses, and writes its numbers in the format of `LOCALE_ID`. On phones it shows fewer pages, so the buttons stay in one row.
+- `NInplace` with `closable` closes with Escape. `nStyleClass` sets `aria-expanded`.
+
+### Fixed
+
+- The text of the `tonal-violet` `NButton` has enough contrast in the dark theme.
+- The spinner of `NButton` has the same size with and without Tailwind.
+- The wave of `nRipple` is visible. Before, it faded before it covered the element. Now it stays while the element is pressed.
+- `NTooltipDirective` wraps a long text inside its bubble, updates an open tooltip when its text changes, points the arrow at the trigger, and no longer stays open after a quick pass of the pointer.
+- `NToastService` places toasts by their height and moves the others when one closes, so they no longer overlap. Toasts in the center stack instead of covering each other.
+- The `initialMessages` of `NToastComponent` no longer come back after they close.
+- `NConfirmDialog` with a long message scrolls and keeps its buttons on the screen. The text of a confirmation no longer changes while it closes, and pressing a button twice gives one answer. The `defaultFocus` of a request works.
+- `NConfirmDialog` emits `hide` when the app closes it through `visible`, and no longer when it was not open.
+- The close button of `NPopoverComponent` no longer covers the text, and a popover taller than the screen scrolls.
+- A maximized `NDialogComponent` keeps its size while it closes.
+- A disabled `NButton` no longer runs `(click)`, and its text no longer loses the bottom of letters such as g and p.
+- The submenus of `NContextMenu` stay open while the pointer moves to them, and those of `NContextMenu` and `NTieredMenu` open with a tap.
+- The panels of `NContextMenu`, `NTieredMenu`, `NMenubar`, `NMegaMenu` and `NSplitButton` stay on the screen. Long `NMenu` popups scroll.
+- `NTieredMenu`, `NMenubar` and `NMegaMenu` dim their disabled entries. `NDock` shows the names beside the icons at the left and right.
+- The first click after closing a menu reaches the page.
+- A collapsed `NSidebar` hides its labels instead of cutting them.
+- `NCommandPalette` scrolls to the active command, filters the commands that arrive later, and does not run a command with the Enter of an input method.
+- `NInputNumber` no longer changes the number while the user types, and steps such as 0.1 no longer give 0.30000000000000004.
+- `NInputMaskDirective` keeps the text and the caret when the user edits in the middle. Backspace and Delete go through the separators.
+- `NInputOtp` spreads a code from autofill over the boxes, and clears them when the app resets `value`.
+- `NColorPicker` accepts a pasted `#4285F4`, and can be emptied.
+- `NKeyFilterDirective` works with on-screen keyboards and with global regular expressions, and respects `maxlength` when the user pastes.
+- `NInputTags` keeps the focus at the limit of tags and after removing one with the keyboard.
+- `NAutoComplete` scrolls a long list to the active suggestion.
+- Dialogs, cards and containers with scroll no longer clip the panels of `NAutoComplete`, `NCascadeSelect` and `NTreeSelect`. The panels open above the field when there is no room below.
+- `NCascadeSelect` and `NTreeSelect` open next to the field instead of below its hint, close when they are disabled, and have a clear button that the keyboard reaches.
+- `NDatePicker` no longer draws the last day of a range as part of its inside when the dates have a time.
+- `NIconField` places a prefix and a suffix icon each on its side. `NInputGroup` gives all its parts the same height.
+- `[nBadge]` no longer shows its number twice in apps with server rendering, and keeps the `position` of the element.
+- The gradient border of the `outline` buttons of `NButton` appears again. `NSwitch` animates its thumb, and links in `NSidebar` have the same width as buttons.
+- `sticky` in `NToolbar` and `scrollbarSize` in `NScrollArea` take effect.
+- Nested `NAccordion`, `NTabs` and `NSplitter` no longer change each other.
+- `NTable` stays in a page that exists when the data or the search changes, finds the formatted text, and does not select a row after a press on a control inside.
+- `NTree` no longer cuts long branches. `NTreeTable` lets people close branches while searching. A wide `NOrgChart` scrolls from its first box.
+- The full view of `NGallery` covers the page inside dialogs and containers with scroll.
+- `NMediaPreview` shows its empty state when an image cannot load. `NAvatar` shows the initials.
+- `NDropzone` no longer flickers while dragging. `NFileUpload` shows its errors in basic mode.
+- The numbers of `[nBadge]` have more contrast in the dark theme. On phones, the sidebar of `NShell` only takes the height that it needs.
+- `NPageHeader` without an icon uses all its width. The content of `NShell` no longer goes past its edge.
+- Several `NBarChart`, `NSparkline` or `NDonutChart` on a page no longer share the ids of their gradients. High values of `NBarChart` stay inside the chart.
+- Dialogs and containers with scroll no longer clip the panel of `NMultiSelect`.
+- `nBind` writes `true` and `false` in ARIA attributes, and gives back the attributes and styles of the template. It ignores inline handlers and `javascript:` URLs.
+- `nClassNames` no longer removes the classes that the template of the element has.
+- The report of `NPaginator` fills a placeholder that appears more than once.
+- `NMetricCard` hides its bar when `progress` is `undefined`. `NJobCard` and `NStatCard` keep the progress between 0 and 100.
 - Added the MIT license file to the repository and to all publishable packages.
 - Updated the UI, SSR, and Adapters release workflows to authenticate to npm with GitHub OIDC through Trusted Publishing.
+
+## Angular Charts 0.2.0
+
+### Added
+
+- **Experimental:** `NChart3D` (`<n-chart-3d>`) draws a surface, bars or a globe with WebGL2, which people turn by dragging. It has `type`, `palette`, `theme`, `streaming`, `autoRotate`, `resetCamera()` and `exportPng()`. It shows sample shapes and does not take your data yet. Without WebGL2, it shows a short text instead of the chart.
+- `mountNeuralChart3D` mounts the same chart without Angular.
 
 ## Angular UI 0.3.1
 

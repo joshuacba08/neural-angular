@@ -11,6 +11,7 @@ export const NEURAL_MESSAGES_ES: NeuralMessages = {
   expandAll: 'Expandir todo',
   filterItems: 'Filtrar elementos',
   filterItemsPlaceholder: 'Filtrar elementos...',
+  loading: 'Cargando',
   noMatchingItems: 'No hay elementos que coincidan',
   noMatchingRows: 'No hay filas que coincidan',
   optional: 'Opcional',
@@ -29,6 +30,10 @@ export const NEURAL_MESSAGES_ES: NeuralMessages = {
   expandItem: (label) => `Expandir ${label}`,
   removeItem: (label) => `Quitar ${label}`,
   selectItem: (label) => `Seleccionar ${label}`,
+
+  // Sign in
+  continueWithEmail: 'Continuar con el correo',
+  continueWith: (provider) => `Continuar con ${provider}`,
 
   // Pagination
   pagination: 'Paginación',
@@ -88,6 +93,7 @@ export const NEURAL_MESSAGES_ES: NeuralMessages = {
     count === 1
       ? '1 elemento movido al principio de la lista'
       : `${count} elementos movidos al principio de la lista`,
+  movedToList: (count, list) => `Elementos movidos a ${list}: ${count}`,
   movedToBottom: (count) =>
     count === 1
       ? '1 elemento movido al final de la lista'
@@ -210,6 +216,8 @@ export const NEURAL_MESSAGES_ES: NeuralMessages = {
   previousSlide: 'Diapositiva anterior',
   nextSlide: 'Diapositiva siguiente',
   paused: 'en pausa',
+  pauseSlides: 'Pausar las diapositivas',
+  playSlides: 'Reproducir las diapositivas',
   goToPage: (page) => `Ir a la página ${page}`,
   slideOf: (position, total) => `Diapositiva ${position} de ${total}`,
   previousImage: 'Imagen anterior',
@@ -217,6 +225,7 @@ export const NEURAL_MESSAGES_ES: NeuralMessages = {
   toggleZoom: 'Cambiar el zoom',
   openFullscreen: 'Abrir vista a pantalla completa',
   closeFullscreen: 'Cerrar vista a pantalla completa',
+  gallery: 'Galería de imágenes',
   thumbnails: 'Miniaturas de la galería',
   viewImage: (name) => `Ver ${name}`,
   anyFileType: 'Cualquier tipo de archivo',
@@ -257,6 +266,16 @@ export const NEURAL_MESSAGES_ES: NeuralMessages = {
   replaceFiles: 'Reemplazar archivos',
   retry: 'Reintentar',
   selectedFile: 'Archivo elegido',
+  statusActive: 'Activo',
+  statusAway: 'Ausente',
+  statusInfo: 'Información',
+  statusOffline: 'Desconectado',
+  statusOnline: 'En línea',
+  statusRunning: 'En curso',
+  statusSkipped: 'Omitido',
+  statusSuccess: 'Correcto',
+  moreCount: (count: number) => `${count} más`,
+  stepOf: (step: number, total: number) => `${step} de ${total}`,
   statusError: 'Error',
   statusIdle: 'En espera',
   statusProcessing: 'Procesando',
@@ -277,6 +296,10 @@ export const NEURAL_MESSAGES_ES: NeuralMessages = {
   emptyChat: 'Aún no hay mensajes',
   emptyChatDescription: 'Inicia una conversación con Neural.',
   promptPlaceholder: 'Pregunta a Neural...',
+  conversation: 'Conversación',
+  scrollToLatest: 'Ir al último mensaje',
+  skipToContent: 'Saltar al contenido',
+  stop: 'Detener',
   roleAssistant: 'Neural',
   roleSystem: 'Sistema',
   roleTool: 'Herramienta',

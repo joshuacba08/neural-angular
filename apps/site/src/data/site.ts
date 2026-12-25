@@ -13,9 +13,11 @@ export interface NavDestination {
 export interface DocsTreeItem {
   label: string;
   href: string;
+  icon?: string;
   badge?: string;
   badgeTone?: 'new' | 'updated';
   external?: boolean;
+  hub?: boolean;
 }
 
 export interface DocsTreeGroup {
@@ -73,6 +75,9 @@ export const siteConfig = {
   npmChartsUrl:
     import.meta.env.PUBLIC_NPM_CHARTS_URL ??
     'https://www.npmjs.com/package/@neuralangular/angular-charts',
+  npmEditorUrl: 'https://www.npmjs.com/package/@neuralangular/angular-editor',
+  npmMobileUrl: 'https://www.npmjs.com/package/@neuralangular/angular-mobile',
+  npmMcpUrl: 'https://www.npmjs.com/package/@neuralangular/mcp',
   githubUrl:
     import.meta.env.PUBLIC_GITHUB_URL ??
     'https://github.com/joshuacba08/neural-angular',
@@ -84,8 +89,8 @@ export const siteConfig = {
       label: 'Docs',
       shortLabel: 'Docs',
       icon: 'file-text',
-      summary: 'Guides for SSR Core, Security, Vercel Adapters, and UI System',
-      matchPrefixes: ['/get-started', '/ssr', '/security', '/vercel', '/ui', '/mcp'],
+      summary: 'Guides for SSR Core, Security, Vercel Adapters, MCP Server, and UI System',
+      matchPrefixes: ['/get-started', '/tutorials', '/ssr', '/security', '/vercel', '/mcp', '/ui'],
     },
     {
       href: '/foundations',
@@ -149,7 +154,7 @@ export const siteConfig = {
       shortLabel: 'IDE',
       icon: 'flask-conical',
       summary: 'Interactive Monaco IDE with live UI preview, --n-* token editing, Vercel SSR simulator & Canary T1–T14 lab',
-      matchPrefixes: ['/playground', '/tutorials'],
+      matchPrefixes: ['/playground'],
     },
     {
       href:
@@ -166,87 +171,46 @@ export const siteConfig = {
 
 export const docsSidebarGroups: DocsTreeGroup[] = [
   {
-    title: 'Introduction',
+    title: 'Start Here',
     items: [
-      { label: 'Get Started', href: '/get-started' },
-      { label: 'Version Matrix', href: '/get-started#compatibility' },
-      { label: 'Package Boundaries', href: '/get-started#boundaries' },
+      { label: 'Get Started', href: '/get-started', icon: 'rocket' },
+      { label: 'Guided Tutorials', href: '/tutorials', icon: 'graduation-cap' },
     ],
   },
   {
-    title: 'Core Guides',
+    title: 'Core Platform',
     items: [
-      { label: 'SSR & Hybrid Routing', href: '/ssr', badge: 'v0.3', badgeTone: 'updated' },
-      { label: 'Multi-Domain & Locales', href: '/ssr#domains-locales', badge: 'New', badgeTone: 'new' },
-      { label: 'Cache Policies & ETags', href: '/ssr#cache-policies' },
-      { label: 'Security Model', href: '/security', badge: 'T1–T14', badgeTone: 'updated' },
-      { label: 'Hardened API Routes', href: '/security#api-routes' },
-      { label: 'Canary Verify CLI', href: '/security#neural-verify', badge: 'New', badgeTone: 'new' },
-      { label: 'Vercel Build Output v3', href: '/vercel', badge: 'v0.2', badgeTone: 'updated' },
-      { label: 'Localized CDN Caching', href: '/vercel#multi-domain' },
+      { label: 'SSR & Routing', href: '/ssr', icon: 'server', badge: 'v0.3', badgeTone: 'updated' },
+      { label: 'Security Model', href: '/security', icon: 'shield-check', badge: 'T1–T14', badgeTone: 'updated' },
+      { label: 'Vercel Adapter', href: '/vercel', icon: 'cloud-upload', badge: 'v0.2', badgeTone: 'updated' },
     ],
   },
   {
-    title: 'AI Agents',
+    title: 'AI & UI Guides',
     items: [
-      { label: 'MCP Server', href: '/mcp', badge: 'New', badgeTone: 'new' },
-      { label: 'MCP Tools', href: '/mcp#tools' },
-      { label: 'Recipes', href: '/mcp#recipes' },
+      { label: 'MCP Server', href: '/mcp', icon: 'bot', badge: 'New', badgeTone: 'new' },
+      { label: 'UI System', href: '/ui', icon: 'layers', badge: 'v0.3', badgeTone: 'updated' },
     ],
   },
   {
-    title: 'Workflow Engine',
+    title: 'Ecosystem Hubs',
     items: [
-      { label: 'Neural Flow Hub', href: '/flow', badge: 'v0.8.0', badgeTone: 'new' },
-      { label: 'Quick Start', href: '/flow/learn' },
-      { label: 'Custom Angular Nodes', href: '/flow/custom-nodes' },
-      { label: 'Paths & Magnetic Handles', href: '/flow/paths-handles' },
-      { label: 'High-Scale (5k+ Nodes)', href: '/flow/performance' },
-      { label: 'Execution & AI-Native', href: '/flow/execution' },
-      { label: 'Collab, Export & A11y', href: '/flow/collab-export' },
-      { label: 'Visual Editing & Subflows', href: '/flow/subflows' },
-      { label: 'Triggers & Integrations', href: '/flow/integrations' },
-      { label: 'Executable Code Nodes', href: '/flow/code-nodes', badge: 'v0.8.0', badgeTone: 'new' },
-      { label: 'API Reference', href: '/flow/reference' },
-      { label: 'AI & Media Examples', href: '/flow/examples' },
-      { label: 'Roadmap (0.0.1 → 1.0.0)', href: '/flow/roadmap', badge: 'v1.0', badgeTone: 'updated' },
-    ],
-  },
-  {
-    title: 'Mobile Apps',
-    items: [
-      { label: 'Neural Mobile', href: '/mobile', badge: 'New', badgeTone: 'new' },
-      { label: 'Starter App', href: '/mobile/starter' },
-      { label: 'Quick Start', href: '/mobile/get-started' },
-      { label: 'Screen Components', href: '/mobile/screens' },
-      { label: 'Safe Areas & Touch', href: '/mobile/safe-areas-touch' },
-      { label: 'Android with Capacitor', href: '/mobile/capacitor' },
-      { label: 'Release on Android', href: '/mobile/release' },
-    ],
-  },
-  {
-    title: 'UI & Design System',
-    items: [
-      { label: 'UI System Overview', href: '/ui', badge: 'v0.2', badgeTone: 'updated' },
-      { label: 'Foundations & Utilities', href: '/foundations', badge: 'New', badgeTone: 'new' },
-      { label: 'Tokens Explorer (--n-*)', href: '/foundations/tokens' },
-      { label: 'Reactive Forms (27)', href: '/ui#reactive-forms' },
+      { label: 'Foundations & Tokens', href: '/foundations', icon: 'swatch-book', hub: true },
+      { label: 'Components Catalog', href: '/components', icon: 'layout-grid', hub: true },
+      { label: 'Blocks Library', href: '/blocks', icon: 'blocks', hub: true },
+      { label: 'Neural Flow', href: '/flow', icon: 'git-branch', hub: true },
+      { label: 'Neural Charts', href: '/charts', icon: 'bar-chart-3', hub: true },
+      { label: 'Neural Editor', href: '/editor', icon: 'pen-tool', hub: true },
+      { label: 'Neural Mobile', href: '/mobile', icon: 'smartphone', hub: true },
+      { label: 'Playground IDE', href: '/playground', icon: 'flask-conical', hub: true },
       {
         label: 'Component Storybook',
         href:
           import.meta.env.PUBLIC_STORYBOOK_URL ??
           'https://docs.neuralangular.oroyajs.com/',
+        icon: 'book-open',
         external: true,
       },
-    ],
-  },
-  {
-    title: 'Interactive & Learn',
-    items: [
-      { label: 'Monaco IDE Playground', href: '/playground', badge: 'IDE', badgeTone: 'new' },
-      { label: 'Guided Tutorials', href: '/tutorials' },
-      { label: 'Localized Vercel SSR', href: '/playground?track=vercel-ssr' },
-      { label: 'Security Lab (T1–T14)', href: '/playground?track=security-lab' },
     ],
   },
 ];
@@ -358,7 +322,7 @@ export const searchIndex: SearchItem[] = [
     title: block.title,
     category: 'Guide' as const,
     description: block.description,
-    href: '/blocks/application/' + block.path + '/' + block.slug,
+    href: '/blocks/' + block.family + '/' + block.path + '/' + block.slug,
     keywords: ['blocks', block.group, block.pattern, block.slug].join(' '),
   })),
   {
@@ -495,9 +459,9 @@ export const searchIndex: SearchItem[] = [
     keywords: 'playground monaco ide editor live preview install ui theme tokens ssr vercel canary security lab',
   },
   {
-    title: 'Components Catalog (61 UI Components)',
+    title: 'Components Catalog',
     category: 'Guide',
-    description: 'Overview, Specs, Guidelines, and Accessibility across Actions, Forms, Overlay (7), Messages (2), Panel (10), Menu (9), Misc (20), Communication, and AI & Data.',
+    description: 'Overview, Specs, Guidelines, and Accessibility of every UI component: actions, forms, overlays, messages, panels, menus, data, media, mobile, and AI.',
     href: '/components',
     keywords: 'components catalog button card accordion divider fieldset panel scrollarea splitter stepper tabs toolbar breadcrumb command menu context dock megamenu menubar sidebar tieredmenu animateonscroll autofocus avatar badge bind blockui chip classnames fluid focustrap inplace metergroup progressbar progressspinner ripple scrolltop skeleton styleclass tag terminal checkbox radio select confirm dialog popup drawer dynamic popover tooltip message toast alert table ai pipeline',
   },
@@ -595,7 +559,7 @@ export const searchIndex: SearchItem[] = [
   {
     title: 'Storybook — Ecosystem & SSR',
     category: 'Storybook',
-    description: 'Interactive Storybook overview connecting UI 0.3.0 to SSR 0.3.0 and Adapters 0.2.0.',
+    description: 'Interactive Storybook overview of how the UI, SSR, and Adapters packages work together.',
     href: `${siteConfig.storybookUrl}?path=/docs/getting-started-ecosystem-ssr--docs`,
     keywords: 'storybook ecosystem ssr docs',
     external: true,

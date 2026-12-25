@@ -19,6 +19,7 @@ import {
 import {
   NAutoComplete,
   NButton,
+  NCascadeSelect,
   NDatePicker,
   NDialogService,
   NDrawerService,
@@ -26,6 +27,7 @@ import {
   NInput,
   NSelect,
   NTextarea,
+  NTreeSelect,
   NeuralThemeService,
   provideNeuralIcons,
   provideNeuralOverlay,
@@ -41,6 +43,16 @@ import { DateLimitsFields } from './date-limits-fields';
 import { DirectiveFields } from './directive-fields';
 import { DisplayFields } from './display-fields';
 import { DropzoneAndPickListFields } from './dropzone-and-pick-list-fields';
+import { FormBehaviorFields } from './form-behavior-fields';
+import { ActionBehaviorFields } from './action-behavior-fields';
+import { OverlayBehaviorFields } from './overlay-behavior-fields';
+import { DataBehaviorFields } from './data-behavior-fields';
+import { MediaBehaviorFields } from './media-behavior-fields';
+import { MiscBehaviorFields } from './misc-behavior-fields';
+import { OverlayPanelFields } from './overlay-panel-fields';
+import { PanelBehaviorFields } from './panel-behavior-fields';
+import { BasicsBehaviorFields } from './basics-behavior-fields';
+import { ExtraBehaviorFields } from './extra-behavior-fields';
 import { FormStatesFields } from './form-states-fields';
 import { ImageCompareAndTableFields } from './image-compare-and-table-fields';
 import { InteractionFields } from './interaction-fields';
@@ -66,6 +78,16 @@ import { ToggleAndSelectButtons } from './toggle-and-select-buttons';
     DirectiveFields,
     DisplayFields,
     DropzoneAndPickListFields,
+    FormBehaviorFields,
+    ActionBehaviorFields,
+    OverlayBehaviorFields,
+    OverlayPanelFields,
+    PanelBehaviorFields,
+    DataBehaviorFields,
+    MediaBehaviorFields,
+    MiscBehaviorFields,
+    BasicsBehaviorFields,
+    ExtraBehaviorFields,
     FormStatesFields,
     ImageCompareAndTableFields,
     InteractionFields,
@@ -79,11 +101,13 @@ import { ToggleAndSelectButtons } from './toggle-and-select-buttons';
     ToggleAndSelectButtons,
     NAutoComplete,
     NButton,
+    NCascadeSelect,
     NDatePicker,
     NECharts,
     NInput,
     NSelect,
     NTextarea,
+    NTreeSelect,
     ReactiveFormsModule,
   ],
   template: `
@@ -103,6 +127,8 @@ import { ToggleAndSelectButtons } from './toggle-and-select-buttons';
     <ng-template #overlayContent let-ref="ref">
       <n-autocomplete label="Overlay project" [suggestions]="overlayProjects" />
       <n-select label="Overlay model" [options]="modelOptions" />
+      <n-cascade-select label="Overlay zone" [options]="overlayZones" />
+      <n-tree-select label="Overlay folder" [options]="overlayFolders" />
       <n-button (click)="ref.close('accepted'); ref.close('ignored')"
         >Accept</n-button
       >
@@ -220,6 +246,16 @@ import { ToggleAndSelectButtons } from './toggle-and-select-buttons';
     <app-directive-fields />
     <app-display-fields />
     <app-keyboard-fields />
+    <app-form-behavior-fields />
+    <app-overlay-panel-fields />
+    <app-action-behavior-fields />
+    <app-overlay-behavior-fields />
+    <app-panel-behavior-fields />
+    <app-data-behavior-fields />
+    <app-media-behavior-fields />
+    <app-misc-behavior-fields />
+    <app-extra-behavior-fields />
+    <app-basics-behavior-fields />
     <app-form-states-fields />
     <app-date-limits-fields />
     <app-select-options-fields />
@@ -235,6 +271,8 @@ export class Consumer {
   protected readonly theme = inject(NeuralThemeService);
   protected readonly overlayEvents = signal<string[]>([]);
   protected readonly overlayProjects = ['Alpha', 'Beta'];
+  protected readonly overlayZones = [{ label: 'Peru', value: 'pe' }];
+  protected readonly overlayFolders = [{ key: 'docs', label: 'Documents' }];
   protected readonly showChart = signal(false);
   protected readonly chartLabel = signal('Initial chart');
   protected readonly name = new FormControl(

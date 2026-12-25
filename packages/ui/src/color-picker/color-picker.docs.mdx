@@ -29,14 +29,19 @@ import * as ColorPickerStories from './color-picker.stories';
 
 ```ts
 import { NColorPicker } from '@neuralangular/angular-ui';
-// or NColorPicker
 ```
 
 ### Swatch Grid & Hex Input
 
-Select from 14 Neural palette swatches or enter any 6-character hex code.
+Select from 14 swatches or enter a hex code. The field accepts a pasted `#4285F4`, and turns the short form `08F` into `0088FF` when the user leaves it. An empty field gives an empty value.
 
 <Canvas of={ColorPickerStories.SwatchAndHex} layout="centered" sourceState="shown" />
+
+### Your Own Swatches
+
+Pass the colors of your product in `swatches`.
+
+<Canvas of={ColorPickerStories.CustomSwatches} layout="centered" sourceState="shown" />
 
   </section>
 

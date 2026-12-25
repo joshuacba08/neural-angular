@@ -1,5 +1,7 @@
+import { CdkConnectedOverlay, CdkOverlayOrigin } from '@angular/cdk/overlay';
 import {
   afterNextRender,
+  afterRenderEffect,
   APP_ID,
   booleanAttribute,
   Component,
@@ -12,6 +14,7 @@ import {
   Injector,
   input,
   model,
+  numberAttribute,
   output,
   signal,
   viewChild,
@@ -21,6 +24,8 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 import { NFieldMessage, NRequiredMark } from '../forms/field-parts.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
+import { FIELD_PANEL_POSITIONS } from '../forms/panel-positions.js';
+import { NMatchText } from '../forms/match-text.component.js';
 import { groupOptions, matchesQuery } from '../forms/option-groups.js';
 import { OptionTypeahead } from '../forms/option-typeahead.js';
 import { NIcon } from '../icon/icon.component.js';
@@ -37,7 +42,14 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
 @Component({
   selector: 'n-multi-select',
   standalone: true,
-  imports: [NFieldMessage, NIcon, NRequiredMark],
+  imports: [
+    CdkConnectedOverlay,
+    CdkOverlayOrigin,
+    NFieldMessage,
+    NIcon,
+    NMatchText,
+    NRequiredMark,
+  ],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -65,6 +77,8 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
       }
       <div
         class="nn-msel-chips"
+        cdkOverlayOrigin
+        #origin="cdkOverlayOrigin"
         (mousedown)="keepFocusInChips($event)"
         (click)="trigger.focus(); toggleDropdown()"
       >
@@ -122,9 +136,23 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
         {{ t.selectedCount(selectedItems().length) }}
       </span>
 
-      @if (popupVisible()) {
+      <!-- Without a backdrop, so the user can keep removing chips. -->
+      <ng-template
+        cdkConnectedOverlay
+        [cdkConnectedOverlayOpen]="popupVisible()"
+        [cdkConnectedOverlayOrigin]="origin"
+        [cdkConnectedOverlayPositions]="overlayPositions"
+        [cdkConnectedOverlayMatchWidth]="true"
+        [cdkConnectedOverlayPush]="true"
+        [cdkConnectedOverlayViewportMargin]="8"
+        [cdkConnectedOverlayDisableClose]="true"
+      >
         <div
+          #panel
+          tabindex="-1"
           class="nn-msel-drop"
+          (focusout)="handleFocusOut($event)"
+          (keydown.escape)="handleEscape($event)"
           [id]="panelId"
           [attr.role]="filter() ? 'dialog' : null"
           [attr.aria-label]="filter() ? listboxName() : null"
@@ -180,6 +208,7 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
                     class="nn-msel-item"
                     [class.on]="isSel"
                     [attr.aria-selected]="isSel"
+                    [attr.aria-disabled]="!isSel && atLimit() ? 'true' : null"
                     [tabIndex]="activeOptionIndex() === item.index ? 0 : -1"
                     [disabled]="isDisabled()"
                     (focus)="activeIndex.set(item.index)"
@@ -190,7 +219,7 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
                         <span class="nn-msel-check-mark">✓</span>
                       }
                     </span>
-                    <span>{{ getLabel(item.option) }}</span>
+                    <span><n-match-text [text]="getLabel(item.option)" [query]="query()" /></span>
                   </button>
                 }
               </div>
@@ -204,7 +233,7 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
             </div>
           }
         </div>
-      }
+      </ng-template>
     </div>
     @if (descriptionId(); as id) {
       <n-field-message [id]="id" [hint]="hint()" [error]="error()" />
@@ -323,22 +352,27 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
       }
 
       .nn-msel-drop {
-        position: absolute;
-        top: 100%;
-        left: 0;
-        right: 0;
+        box-sizing: border-box;
+        width: 100%;
         background:
           linear-gradient(var(--n-surface-3), var(--n-surface-3)) padding-box,
           var(--n-gradient-border-primary, var(--n-gradient-border)) border-box;
         border: 1px solid transparent;
         border-radius: var(--n-radius-md);
-        margin-top: 4px;
         overflow: hidden;
-        max-height: 250px;
+        max-height: min(280px, 40dvh);
         box-shadow: var(--n-elevation-3, 0 8px 24px rgba(0, 0, 0, 0.62));
-        z-index: 10;
         display: flex;
         flex-direction: column;
+      }
+
+      .nn-msel-drop:focus {
+        outline: none;
+      }
+
+      .nn-msel-item[aria-disabled='true'] {
+        opacity: 0.45;
+        cursor: not-allowed;
       }
 
       .nn-msel-clear {
@@ -523,12 +557,24 @@ export class NMultiSelect<T = unknown> implements ControlValueAccessor {
   /** Marks the field as required. Validation stays in your form. */
   readonly required = input(false, { transform: booleanAttribute });
 
+  /** Most options that the user can choose. `0` has no limit. */
+  readonly maxSelected = input(0, { transform: numberAttribute });
+
   /** Selected options. */
   readonly value = model<T[]>([]);
   /** Emitted with all selected options when the selection changes. */
   readonly select = output<T[]>();
 
   readonly isOpen = signal(false);
+
+  protected readonly overlayPositions = FIELD_PANEL_POSITIONS;
+  private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
+  private readonly overlay = viewChild(CdkConnectedOverlay);
+  protected readonly atLimit = computed(
+    () =>
+      this.maxSelected() > 0 &&
+      this.selectedItems().length >= this.maxSelected(),
+  );
 
   private readonly filterInput =
     viewChild<ElementRef<HTMLInputElement>>('filterInput');
@@ -599,6 +645,16 @@ export class NMultiSelect<T = unknown> implements ControlValueAccessor {
   private onChange: (value: T[]) => void = () => {};
   private onTouched: () => void = () => {};
 
+  constructor() {
+    // The chips can take one more row, and the panel goes below them.
+    afterRenderEffect(() => {
+      this.selectedItems();
+      if (this.popupVisible()) {
+        this.overlay()?.overlayRef?.updatePosition();
+      }
+    });
+  }
+
   writeValue(value: unknown): void {
     this.formValue.set(Array.isArray(value) ? [...value] : []);
   }
@@ -619,14 +675,18 @@ export class NMultiSelect<T = unknown> implements ControlValueAccessor {
   }
 
   protected handleFocusOut(event: FocusEvent): void {
-    if (
-      !this.elementRef.nativeElement.contains(
-        event.relatedTarget as Node | null,
-      )
-    ) {
+    if (!this.contains(event.relatedTarget as Node | null)) {
       this.onTouched();
       this.closeDropdown();
     }
+  }
+
+  /** Whether a node is part of the field or of its panel, which is elsewhere. */
+  private contains(node: Node | null): boolean {
+    return (
+      this.elementRef.nativeElement.contains(node) ||
+      !!this.panel()?.nativeElement.contains(node)
+    );
   }
 
   protected keepFocusInChips(event: MouseEvent): void {
@@ -648,6 +708,12 @@ export class NMultiSelect<T = unknown> implements ControlValueAccessor {
   }
 
   protected handleTriggerKeydown(event: KeyboardEvent): void {
+    const last = this.selectedItems().at(-1);
+    if (event.key === 'Backspace' && last !== undefined) {
+      event.preventDefault();
+      this.removeItem(last);
+      return;
+    }
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
       return;
     }
@@ -684,6 +750,8 @@ export class NMultiSelect<T = unknown> implements ControlValueAccessor {
       case 'Tab':
         if (event.shiftKey) {
           event.preventDefault();
+          this.closeAndFocusTrigger();
+        } else if (!this.visibleOptions().length) {
           this.closeAndFocusTrigger();
         }
         break;
@@ -728,6 +796,10 @@ export class NMultiSelect<T = unknown> implements ControlValueAccessor {
         // With a search box, the browser moves the focus to it.
         if (event.shiftKey && !this.filter()) {
           event.preventDefault();
+          this.closeAndFocusTrigger();
+        } else if (!event.shiftKey) {
+          // The panel is at the end of the page. From the field, the browser
+          // goes on to the next one.
           this.closeAndFocusTrigger();
         }
         break;
@@ -806,6 +878,9 @@ export class NMultiSelect<T = unknown> implements ControlValueAccessor {
     const index = current.findIndex((item) => this.isEqual(item, option));
 
     if (index === -1) {
+      if (this.atLimit()) {
+        return;
+      }
       current.push(option);
     } else {
       current.splice(index, 1);
@@ -859,7 +934,7 @@ export class NMultiSelect<T = unknown> implements ControlValueAccessor {
 
   @HostListener('document:click', ['$event'])
   onClickOutside(event: MouseEvent): void {
-    if (!this.elementRef.nativeElement.contains(event.target as Node | null)) {
+    if (!this.contains(event.target as Node | null)) {
       this.closeDropdown();
     }
   }

@@ -552,6 +552,16 @@ const playgroundPayload = JSON.stringify({
             suppressEditorEvent = false;
           }
           monacoInstance.setModel(model);
+          // Load the other files of the step, so imports between them resolve
+          for (const file of [...getStep().files, ...customStepFiles]) {
+            if (monacoModels.has(file.path)) continue;
+            const uri = monacoApi.Uri.parse(`file:///${file.path}`);
+            const value = filesState[file.path] ?? file.content ?? '';
+            monacoModels.set(
+              file.path,
+              monacoApi.editor.getModel(uri) || monacoApi.editor.createModel(value, file.language, uri),
+            );
+          }
         } else if (fallbackTextarea) {
           fallbackTextarea.value = content;
         }
@@ -770,16 +780,16 @@ const playgroundPayload = JSON.stringify({
 
         if (!hostAllowed) {
           if (ssrHeadersEl) {
-            ssrHeadersEl.textContent = `HTTP/2 400 Bad Request\nX-Neural-Rejection: Unknown host "${host}" not in defineNeuralRequestDomains()\nCache-Control: private, no-store`;
+            ssrHeadersEl.textContent = `HTTP/2 400 Bad Request\nCache-Control: private, no-store\n# Host "${host}" is not in defineNeuralRequestDomains()`;
           }
         } else {
           const cacheHeader = isDash
             ? dashPrivate
               ? 'private, no-store, max-age=0'
-              : 'WARNING: public, s-maxage=300, stale-while-revalidate (LEAK [T4]!)'
+              : 'WARNING: public, s-maxage=300, stale-while-revalidate (LEAK [cache.private]!)'
             : routePath === '/'
               ? 'public, max-age=0, s-maxage=3600, stale-while-revalidate'
-              : 'public, s-maxage=300, stale-while-revalidate=60';
+              : 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600';
           const varyHeader = !isDash && hasVary ? 'Accept-Language, Accept-Encoding' : 'Accept-Encoding';
           if (ssrHeadersEl) {
             ssrHeadersEl.textContent =
@@ -820,21 +830,20 @@ const playgroundPayload = JSON.stringify({
       function computeCanaryReport() {
         const routesSrc = stripLineComments(filesState['src/app/app.routes.server.ts']);
         const envSrc = stripLineComments(filesState['src/app/env.client.ts']);
-        const proxySrc = stripLineComments(filesState['src/server/ai-proxy.ts']);
-        const secHdrSrc = stripLineComments(filesState['src/server/security-headers.ts']);
+        const chatSrc = stripLineComments(filesState['src/server/chat-route.ts']);
+        const accountSrc = stripLineComments(filesState['src/server/account-route.ts']);
 
-        const t4Ok = !routesSrc.includes('dashboard') || /dashboard[\s\S]*private-no-store/.test(routesSrc);
-        const t7Ok = !/sk-live|OPENAI_API_KEY/.test(envSrc);
-        const t9Ok = !proxySrc || /assertSafeEgressUrl\s*\(/.test(proxySrc);
-        const t12Ok = !secHdrSrc || (/strictCsp\s*:\s*true/.test(secHdrSrc) && !/unsafe-inline/.test(secHdrSrc));
+        const privateOk = !routesSrc.includes('dashboard') || /dashboard[\s\S]*private-no-store/.test(routesSrc);
+        const bundleOk = !/sk-live|OPENAI_API_KEY/.test(envSrc);
+        const originOk = !chatSrc || /defineNeuralApiRoute\s*(<[^(]*>)?\s*\(/.test(chatSrc);
+        const apiCacheOk = !/public\s*,|s-maxage/.test(accountSrc);
 
         return [
-          { id: 'T1', label: 'Strict Host & X-Forwarded-Host agreement', ok: true },
-          { id: 'T2', label: 'Localized Vary: Accept-Language CDN isolation', ok: true },
-          { id: 'T4', label: 'Authenticated routes enforce private-no-store', ok: t4Ok },
-          { id: 'T7', label: 'Zero secret tokens detected in browser bundle', ok: t7Ok },
-          { id: 'T9', label: 'Upstream proxy validates egress via assertSafeEgressUrl()', ok: t9Ok },
-          { id: 'T12', label: 'Strict CSP nonce without unsafe-inline', ok: t12Ok },
+          { id: 'host.poisoning', label: 'Foreign Host and X-Forwarded-Host are refused', ok: true },
+          { id: 'cache.private', label: 'Authenticated routes enforce private-no-store', ok: privateOk },
+          { id: 'leak.static', label: 'No secrets in the browser bundle', ok: bundleOk },
+          { id: 'api.origin', label: 'API routes refuse calls from other sites', ok: originOk },
+          { id: 'api.cache', label: 'API answers stay out of shared caches', ok: apiCacheOk },
         ];
       }
 
@@ -889,7 +898,7 @@ const playgroundPayload = JSON.stringify({
         const canaryItems = computeCanaryReport();
         const failures = canaryItems.filter((c) => !c.ok).length;
         if (canaryHeadingEl) {
-          canaryHeadingEl.textContent = `neural-verify --strict · ${failures === 0 ? '14/14 PASS' : `${failures} CRITICAL FAILURE(S)`}`;
+          canaryHeadingEl.textContent = `neural-verify --strict · ${failures === 0 ? 'PASS' : `${failures} CRITICAL FAILURE(S)`}`;
         }
         if (canaryListEl) {
           canaryListEl.innerHTML = canaryItems
@@ -971,7 +980,7 @@ const playgroundPayload = JSON.stringify({
           return;
         }
         if (lower.startsWith('pnpm add')) {
-          logTerm('Packages: +3 added · @neuralangular/angular-ui@0.3.0 · @angular/cdk · @lucide/angular', 'is-ok');
+          logTerm('Packages: +3 added · @neuralangular/angular-ui · @angular/cdk · @lucide/angular', 'is-ok');
           return;
         }
         if (lower === 'tokens') {
@@ -986,7 +995,7 @@ const playgroundPayload = JSON.stringify({
           const report = computeCanaryReport();
           const fails = report.filter((r) => !r.ok);
           if (fails.length === 0) {
-            logTerm('✔ PASS · All 14/14 canary security invariants verified!', 'is-ok');
+            logTerm('✔ PASS · Every check of this lab passed!', 'is-ok');
           } else {
             fails.forEach((f) => logTerm(`✖ FAIL [${f.id}] ${f.label}`, 'is-err'));
           }

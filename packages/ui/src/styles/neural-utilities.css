@@ -304,6 +304,11 @@
 .gap-s16 { gap: var(--nn-s16); }
 
 /* ── Notification Badges (Directive) ── */
+/* No specificity, so that a host with its own position keeps it. */
+:where(.n-badge-host) {
+  position: relative;
+}
+
 .n-badge-notification {
   position: absolute;
   top: -5px;
@@ -381,5 +386,34 @@
 .n-badge-notification--info {
   background: var(--n-color-info);
   color: #fff;
+}
+
+/* White numbers need a darker color than the dots. */
+.n-badge-notification--primary:not(.n-badge-notification--dot) {
+  background: oklch(from var(--n-color-primary) min(l, 0.55) c h);
+}
+
+.n-badge-notification--secondary:not(.n-badge-notification--dot) {
+  background: oklch(from var(--n-color-secondary) min(l, 0.55) c h);
+}
+
+.n-badge-notification--tertiary:not(.n-badge-notification--dot) {
+  background: oklch(from var(--n-color-tertiary) min(l, 0.55) c h);
+}
+
+.n-badge-notification--success:not(.n-badge-notification--dot) {
+  background: oklch(from var(--n-color-success) min(l, 0.52) c h);
+}
+
+.n-badge-notification--warning:not(.n-badge-notification--dot) {
+  background: oklch(from var(--n-color-warning) min(l, 0.52) c h);
+}
+
+.n-badge-notification--danger:not(.n-badge-notification--dot) {
+  background: oklch(from var(--n-color-danger) min(l, 0.55) c h);
+}
+
+.n-badge-notification--info:not(.n-badge-notification--dot) {
+  background: oklch(from var(--n-color-info) min(l, 0.55) c h);
 }
 

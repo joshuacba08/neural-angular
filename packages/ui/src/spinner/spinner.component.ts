@@ -167,7 +167,13 @@ let spinnerId = 0;
       @media (prefers-reduced-motion: reduce) {
         .n-spinner__svg,
         .n-spinner__dot {
-          animation: none;
+          animation: n-spinner-fade 2.4s ease-in-out infinite;
+        }
+      }
+
+      @keyframes n-spinner-fade {
+        50% {
+          opacity: 0.35;
         }
       }
 

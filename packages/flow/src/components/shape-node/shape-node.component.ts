@@ -10,6 +10,7 @@ import {
   getShapeGeometry,
   type NFlowNodeAppearance,
 } from '@neuralangular/angular-flow/core';
+import { injectNFlowMessages } from '../../i18n/flow-messages.provider.js';
 import { NFlowStore } from '../../store/flow.store.js';
 import { injectNFlowNode } from '../../tokens.js';
 import { NFlowHandleComponent } from '../handle/handle.component.js';
@@ -101,12 +102,12 @@ const shapeIcons = Object.fromEntries(
       />
     }
     @if (store.interactive() && ctx.selected()) {
-      <n-flow-node-toolbar aria-label="Node appearance" [offset]="16">
+      <n-flow-node-toolbar [attr.aria-label]="t.nodeAppearance" [offset]="16">
         @for (shape of shapes; track shape) {
           <button
             type="button"
-            [attr.aria-label]="shape"
-            [title]="shape"
+            [attr.aria-label]="t.shapes[shape]"
+            [title]="t.shapes[shape]"
             [attr.aria-pressed]="geometry().shape === shape"
             (click)="change({ shape })"
           >
@@ -122,7 +123,8 @@ const shapeIcons = Object.fromEntries(
         }
         <input
           type="color"
-          aria-label="Node color"
+          [attr.aria-label]="t.nodeColor"
+          [title]="t.nodeColor"
           [value]="geometry().color"
           (change)="change({ color: picker.value })"
           #picker
@@ -203,6 +205,11 @@ const shapeIcons = Object.fromEntries(
       background: transparent;
       cursor: pointer;
     }
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--nf-primary-bright);
+      outline-offset: 1px;
+    }
     button:hover,
     button[aria-pressed='true'] {
       background: color-mix(in srgb, var(--accent) 28%, transparent);
@@ -216,6 +223,7 @@ const shapeIcons = Object.fromEntries(
 export class NFlowShapeNodeComponent {
   protected readonly ctx = injectNFlowNode<NFlowShapeNodeData>();
   protected readonly store = inject(NFlowStore);
+  protected readonly t = injectNFlowMessages();
   protected readonly size = computed(() => getNodeDimensions(this.ctx.node()));
   protected readonly geometry = computed(() =>
     getShapeGeometry(this.ctx.node(), this.size()),

@@ -1,14 +1,29 @@
-import { booleanAttribute, Component, input, output } from '@angular/core';
+import {
+  APP_ID,
+  booleanAttribute,
+  Component,
+  inject,
+  InjectionToken,
+  input,
+  output,
+} from '@angular/core';
+
+import { NgTemplateOutlet } from '@angular/common';
 
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type { NChipMode, NChipSize, NChipVariant } from './chip.types.js';
 
+const CHIP_IDS = new InjectionToken('Neural chip IDs', {
+  providedIn: 'root',
+  factory: () => ({ next: 0 }),
+});
+
 /** Compact element for filters and removable tags. */
 @Component({
   selector: 'n-chip',
   standalone: true,
-  imports: [NIcon],
+  imports: [NgTemplateOutlet, NIcon],
   template: `
     <span
       class="n-chip"
@@ -26,15 +41,31 @@ import type { NChipMode, NChipSize, NChipVariant } from './chip.types.js';
       [class.n-chip--disabled]="disabled()"
       [attr.aria-disabled]="disabled() || null"
     >
-      <span class="n-chip__content">
-        <ng-content />
-      </span>
+      @if (mode() === 'filter') {
+        <button
+          type="button"
+          class="n-chip__content n-chip__toggle"
+          [id]="id"
+          [disabled]="disabled()"
+          [attr.aria-pressed]="selected()"
+          (click)="handleToggle()"
+          (keydown)="handleKeydown($event)"
+        >
+          <ng-container [ngTemplateOutlet]="content" />
+        </button>
+      } @else {
+        <span class="n-chip__content" [id]="id">
+          <ng-container [ngTemplateOutlet]="content" />
+        </span>
+      }
 
       @if (removable()) {
         <button
           type="button"
           class="n-chip__remove"
+          [id]="id + '-remove'"
           [attr.aria-label]="t.removeChip"
+          [attr.aria-labelledby]="id + '-remove ' + id"
           [disabled]="disabled()"
           (click)="handleRemove()"
         >
@@ -42,6 +73,8 @@ import type { NChipMode, NChipSize, NChipVariant } from './chip.types.js';
         </button>
       }
     </span>
+
+    <ng-template #content><ng-content /></ng-template>
   `,
   styles: [
     `
@@ -71,6 +104,7 @@ import type { NChipMode, NChipSize, NChipVariant } from './chip.types.js';
 
       /* ── Filter chips (selectable) ── */
       .n-chip--filter {
+        position: relative;
         gap: 5px;
         height: 30px;
         padding: 0 14px;
@@ -93,7 +127,7 @@ import type { NChipMode, NChipSize, NChipVariant } from './chip.types.js';
         .n-chip--filter:hover:not(.n-chip--disabled):not(.n-chip--selected) {
           border-color: transparent;
           background:
-            var(--n-surface-3) padding-box,
+            linear-gradient(var(--n-surface-3), var(--n-surface-3)) padding-box,
             var(--n-gradient-border-primary) border-box;
         }
       }
@@ -169,7 +203,37 @@ import type { NChipMode, NChipSize, NChipVariant } from './chip.types.js';
         text-overflow: ellipsis;
       }
 
+      .n-chip__toggle {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        letter-spacing: inherit;
+        cursor: inherit;
+      }
+
+      /* The whole pill is the button, except its remove button. */
+      .n-chip__toggle::after {
+        position: absolute;
+        inset: -1px;
+        border-radius: var(--n-radius-full);
+        content: '';
+      }
+
+      .n-chip__toggle:focus-visible {
+        outline: none;
+      }
+
+      .n-chip__toggle:focus-visible::after {
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: 2px;
+      }
+
       .n-chip__remove {
+        position: relative;
+        z-index: 1;
         display: inline-flex;
         flex-shrink: 0;
         align-items: center;
@@ -212,6 +276,7 @@ import type { NChipMode, NChipSize, NChipVariant } from './chip.types.js';
 })
 export class NChip {
   protected readonly t = injectNeuralMessages();
+  protected readonly id = `n-chip-${inject(APP_ID)}-${++inject(CHIP_IDS).next}`;
   /** Filter chips are selectable pills; tag chips are semantic labels. */
   readonly mode = input<NChipMode>('filter');
   /** Semantic treatment used mainly by tag mode. */
@@ -224,8 +289,27 @@ export class NChip {
   readonly disabled = input(false, { transform: booleanAttribute });
   /** Appends a close affordance and emits the removed event on click. */
   readonly removable = input(false, { transform: booleanAttribute });
-  /** Emitted when the remove button is pressed. The app removes the chip. */
+  /**
+   * Emitted with the opposite state when a filter chip is pressed, with the
+   * pointer or the keyboard. The app decides, or `[(selected)]` keeps it.
+   */
+  readonly selectedChange = output<boolean>();
+  /**
+   * Emitted when the remove button is pressed, or Delete or Backspace on a
+   * filter chip. The app removes the chip.
+   */
   readonly removed = output<void>();
+
+  protected handleToggle(): void {
+    this.selectedChange.emit(!this.selected());
+  }
+
+  protected handleKeydown(event: KeyboardEvent): void {
+    if (this.removable() && ['Delete', 'Backspace'].includes(event.key)) {
+      event.preventDefault();
+      this.handleRemove();
+    }
+  }
 
   handleRemove(): void {
     if (!this.disabled()) {

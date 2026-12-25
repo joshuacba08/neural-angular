@@ -23,7 +23,20 @@ import * as TabsStories from './tabs.stories';
   <section className="n-doc-tabs__panel" data-tab="features" id="features">
     <Canvas of={TabsStories.Basic} layout="centered" sourceState="shown" />
     <Canvas of={TabsStories.PillVariant} layout="centered" sourceState="hidden" />
-  </section>
+
+### Panels inside the tabs
+
+An `n-tab-panel` inside `n-tabs` follows the active tab, so it needs no `activeValue`. The tab and its panel are also linked for screen readers.
+
+<Canvas of={TabsStories.PanelsInside} layout="centered" sourceState="shown" />
+
+### Behavior and accessibility
+
+- The Tab key reaches the active tab. The left and right arrows, Home and End move to the others and select them.
+- Set `ariaLabel` to name the group of tabs.
+- The tabs change on screen even if the app does not bind `value`.
+
+</section>
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
     <ArgTypes of={TabsStories.Playground} sort="requiredFirst" />
   </section>

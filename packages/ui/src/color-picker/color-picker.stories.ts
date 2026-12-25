@@ -39,6 +39,16 @@ export const Playground: Story = {
   }),
 };
 
+export const CustomSwatches: Story = {
+  render: () => ({
+    props: {
+      accent: '0F766E',
+      brand: ['#0F766E', '#1D4ED8', '#B45309', '#BE123C', '#6D28D9', '#334155'],
+    },
+    template: `<n-color-picker label="Brand color" [swatches]="brand" [(value)]="accent" />`,
+  }),
+};
+
 export const SwatchAndHex: Story = {
   render: () => ({
     props: { accent: '4285F4' },

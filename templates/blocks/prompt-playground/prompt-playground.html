@@ -1,0 +1,84 @@
+<n-card>
+  <header>
+    <div>
+      <div class="actions" style="gap: 8px">
+        <n-icon name="code" size="md" style="color: var(--n-color-primary)" />
+        <h1>Prompt playground</h1>
+      </div>
+      <p>Edit system instructions, auto-detected template variables and temperature.</p>
+    </div>
+    <div class="actions">
+      @for (m of store.models; track m) {
+        <n-button
+          size="sm"
+          [variant]="store.model() === m ? 'tonal' : 'ghost'"
+          (click)="store.model.set(m)"
+          >{{ m }}</n-button
+        >
+      }
+    </div>
+  </header>
+
+  <div class="pg-grid">
+    <div class="col">
+      <n-input
+        label="System instruction"
+        [value]="store.systemPrompt()"
+        (valueChange)="store.systemPrompt.set($event)"
+      />
+      <n-input
+        label="Prompt template"
+        [value]="store.userTemplate()"
+        (valueChange)="store.userTemplate.set($event)"
+      />
+
+      @if (store.detectedVars().length) {
+        <div class="vars-grid">
+          @for (key of store.detectedVars(); track key) {
+            <n-input
+              [label]="'{{' + key + '}}'"
+              [value]="store.variables()[key] ?? ''"
+              (valueChange)="store.setVar(key, $event)"
+            />
+          }
+        </div>
+      }
+
+      <div class="actions" style="justify-content: space-between">
+        <div class="actions" role="group" aria-label="Temperature">
+          <small>Temp:</small>
+          @for (t of temps; track t) {
+            <n-button
+              size="sm"
+              [variant]="store.temperature() === t ? 'tonal' : 'ghost'"
+              (click)="store.temperature.set(t)"
+              >{{ t }}</n-button
+            >
+          }
+        </div>
+        <n-button
+          size="sm"
+          variant="primary"
+          [loading]="store.running()"
+          (click)="execute()"
+        >
+          <n-icon name="play" size="xs" />
+          Run prompt
+        </n-button>
+      </div>
+    </div>
+
+    <div class="output-box">
+      <div class="actions" style="justify-content: space-between">
+        <div class="actions" style="gap: 6px">
+          <n-icon name="sparkles" size="xs" style="color: var(--n-color-primary)" />
+          <strong>Response preview</strong>
+        </div>
+        <n-badge variant="primary">
+          {{ store.lastLatencyMs() }} ms · {{ store.lastTokens() }} tok
+        </n-badge>
+      </div>
+      <pre class="n-motion-enter">{{ store.outputText() }}</pre>
+    </div>
+  </div>
+</n-card>

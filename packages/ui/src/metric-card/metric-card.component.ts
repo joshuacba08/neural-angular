@@ -1,8 +1,16 @@
 import { Component, input, numberAttribute } from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import { NProgress } from '../progress/progress.component.js';
 import type { NMetricCardVariant } from './metric-card.types.js';
+
+/** Leaves out the bar for the values that are not a number. */
+const optionalPercent = (value: unknown): number | null => {
+  const number =
+    value === null || value === '' ? NaN : numberAttribute(value);
+  return Number.isNaN(number) ? null : number;
+};
 
 /** Card that highlights one metric. */
 @Component({
@@ -43,7 +51,12 @@ import type { NMetricCardVariant } from './metric-card.types.js';
       </div>
 
       @if (progress() !== null) {
-        <n-progress [value]="progress() ?? 0" size="sm" [showValue]="true" />
+        <n-progress
+          size="sm"
+          showValue
+          [ariaLabel]="title() || t.progress"
+          [value]="progress() ?? 0"
+        />
       }
 
       <div class="n-metric-card__extra">
@@ -144,6 +157,8 @@ import type { NMetricCardVariant } from './metric-card.types.js';
 
       .n-metric-card__value {
         display: flex;
+        flex-wrap: wrap;
+        overflow-wrap: anywhere;
         align-items: baseline;
         gap: var(--n-space-2);
         color: var(--n-text-1);
@@ -169,6 +184,7 @@ import type { NMetricCardVariant } from './metric-card.types.js';
   ],
 })
 export class NMetricCard {
+  protected readonly t = injectNeuralMessages();
   /** Name of the metric. */
   readonly title = input<string | undefined>(undefined);
   /** Text below the name. */
@@ -182,7 +198,9 @@ export class NMetricCard {
   /** Accent of the card. */
   readonly variant = input<NMetricCardVariant>('default');
   /** Percentage from 0 to 100. `null` hides the bar. */
-  readonly progress = input<number | null>(null, { transform: numberAttribute });
+  readonly progress = input<number | null, unknown>(null, {
+    transform: optionalPercent,
+  });
   /** Text at the bottom of the card. */
   readonly footer = input<string | undefined>(undefined);
 }

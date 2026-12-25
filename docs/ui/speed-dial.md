@@ -21,15 +21,18 @@ import { NSpeedDial, NSpeedDialItem } from '@neuralangular/angular-ui';
 
 ### `NSpeedDial`
 
-| Input           | Type                                   | Default     |
-| --------------- | -------------------------------------- | ----------- |
-| `icon`          | `string`                               | `'plus'`    |
-| `activeIcon`    | `string`                               | `'x'`       |
-| `buttonVariant` | `'primary' \| 'gemini' \| 'secondary'` | `'primary'` |
-| `type`          | `'linear' \| 'semi' \| 'radial'`       | `'linear'`  |
-| `direction`     | `'up' \| 'down' \| 'left' \| 'right'`  | `'up'`      |
-| `radius`        | `number`                               | `80`        |
-| `stagger`       | `number`                               | `80`        |
+| Input            | Type                                   | Default           |
+| ---------------- | -------------------------------------- | ----------------- |
+| `icon`           | `string`                               | `'plus'`          |
+| `activeIcon`     | `string`                               | `'x'`             |
+| `buttonVariant`  | `'primary' \| 'gemini' \| 'secondary'` | `'primary'`       |
+| `type`           | `'linear' \| 'semi' \| 'radial'`       | `'linear'`        |
+| `direction`      | `'up' \| 'down' \| 'left' \| 'right'`  | `'up'`            |
+| `radius`         | `number`                               | `80`              |
+| `stagger`        | `number`                               | `80`              |
+| `dismissable`    | `boolean`                              | `true`            |
+| `ariaLabel`      | `string`                               | `'Quick actions'` |
+| `open` (two-way) | `boolean`                              | `false`           |
 
 ### `NSpeedDialItem`
 
@@ -62,6 +65,8 @@ import { NSpeedDial, NSpeedDialItem } from '@neuralangular/angular-ui';
   />
 </n-speed-dial>
 ```
+
+The actions close after each press, with Escape, and with a press outside unless `dismissable` is `false`.
 
 ## Related Components
 

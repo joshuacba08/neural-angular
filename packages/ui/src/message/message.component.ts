@@ -190,6 +190,7 @@ import type {
       .n-message__content {
         flex: 1;
         min-width: 0;
+        overflow-wrap: anywhere;
         font-weight: var(--n-font-weight-medium);
       }
 
@@ -217,14 +218,14 @@ import type {
       .n-message__close:focus-visible {
         opacity: 1;
         background: color-mix(in srgb, currentColor 14%, transparent);
-        outline: none;
+        outline: 2px solid currentColor;
+        outline-offset: 1px;
       }
 
       @media (hover: hover) {
         .n-message__close:hover {
           opacity: 1;
           background: color-mix(in srgb, currentColor 14%, transparent);
-          outline: none;
         }
       }
 

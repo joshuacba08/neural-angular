@@ -1,16 +1,20 @@
 import {
+  afterNextRender,
   booleanAttribute,
   Component,
   computed,
   ContentChild,
   Directive,
+  ElementRef,
   forwardRef,
   inject,
+  Injector,
   input,
   model,
   output,
   signal,
   TemplateRef,
+  viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -21,6 +25,8 @@ import {
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
+import { NMatchText } from '../forms/match-text.component.js';
+import { matchesQuery } from '../forms/option-groups.js';
 import { NIcon } from '../icon/icon.component.js';
 
 /**
@@ -43,7 +49,7 @@ export class NOrderListItemTemplate {
 @Component({
   selector: 'n-order-list',
   standalone: true,
-  imports: [CommonModule, DragDropModule, NIcon],
+  imports: [CommonModule, DragDropModule, NIcon, NMatchText],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -67,7 +73,8 @@ export class NOrderListItemTemplate {
           class="n-order-list__btn"
           [title]="t.moveToTop"
           [attr.aria-label]="t.moveSelectedToTop"
-          [disabled]="isDisabled() || !canMoveUp()"
+          [disabled]="isDisabled()"
+          [attr.aria-disabled]="canMoveUp() ? null : 'true'"
           (click)="moveTop()"
         >
           <n-icon
@@ -82,7 +89,8 @@ export class NOrderListItemTemplate {
           class="n-order-list__btn"
           [title]="t.moveUpHint"
           [attr.aria-label]="t.moveSelectedUp"
-          [disabled]="isDisabled() || !canMoveUp()"
+          [disabled]="isDisabled()"
+          [attr.aria-disabled]="canMoveUp() ? null : 'true'"
           (click)="moveUp()"
         >
           <n-icon name="chevron-up" size="xs" aria-hidden="true" />
@@ -92,7 +100,8 @@ export class NOrderListItemTemplate {
           class="n-order-list__btn"
           [title]="t.moveDownHint"
           [attr.aria-label]="t.moveSelectedDown"
-          [disabled]="isDisabled() || !canMoveDown()"
+          [disabled]="isDisabled()"
+          [attr.aria-disabled]="canMoveDown() ? null : 'true'"
           (click)="moveDown()"
         >
           <n-icon name="chevron-down" size="xs" aria-hidden="true" />
@@ -102,7 +111,8 @@ export class NOrderListItemTemplate {
           class="n-order-list__btn"
           [title]="t.moveToBottom"
           [attr.aria-label]="t.moveSelectedToBottom"
-          [disabled]="isDisabled() || !canMoveDown()"
+          [disabled]="isDisabled()"
+          [attr.aria-disabled]="canMoveDown() ? null : 'true'"
           (click)="moveBottom()"
         >
           <n-icon
@@ -160,6 +170,7 @@ export class NOrderListItemTemplate {
         }
 
         <div
+          #list
           class="n-order-list__list"
           role="listbox"
           [attr.aria-label]="header() || t.orderableList"
@@ -176,10 +187,12 @@ export class NOrderListItemTemplate {
             <div
               class="n-order-list__item"
               role="option"
-              tabindex="0"
+              [attr.tabindex]="item === tabStop() ? 0 : -1"
               [class.n-order-list__item--selected]="selected"
               [attr.aria-selected]="selected"
               cdkDrag
+              [cdkDragStartDelay]="dragDelay"
+              (focus)="focusedItem.set(item)"
               [cdkDragDisabled]="
                 isDisabled() || !dragDrop() || filterQuery().length > 0
               "
@@ -205,9 +218,11 @@ export class NOrderListItemTemplate {
                     "
                   />
                 } @else {
-                  <span class="n-order-list__item-label">{{
-                    itemLabel(item)
-                  }}</span>
+                  <span class="n-order-list__item-label"
+                    ><n-match-text
+                      [text]="itemLabel(item)"
+                      [query]="filterQuery()"
+                  /></span>
                 }
               </div>
 
@@ -277,14 +292,20 @@ export class NOrderListItemTemplate {
       }
 
       @media (hover: hover) {
-        .n-order-list__btn:hover:not(:disabled) {
+        .n-order-list__btn:hover:not(:disabled, [aria-disabled='true']) {
           background: rgba(66, 133, 244, 0.14);
           border-color: var(--n-color-primary);
           color: var(--n-text-1);
         }
       }
 
-      .n-order-list__btn:disabled {
+      .n-order-list__btn:focus-visible {
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: 2px;
+      }
+
+      .n-order-list__btn:disabled,
+      .n-order-list__btn[aria-disabled='true'] {
         opacity: 0.35;
         cursor: not-allowed;
       }
@@ -371,6 +392,7 @@ export class NOrderListItemTemplate {
 
       .n-order-list__search-input:focus {
         border-color: var(--n-field-border-focus);
+        box-shadow: var(--n-focus-ring);
       }
 
       .n-order-list__list {
@@ -412,6 +434,20 @@ export class NOrderListItemTemplate {
       .n-order-list__item:focus-visible {
         outline: 2px solid var(--n-color-primary);
         outline-offset: -2px;
+      }
+
+      .n-order-list__item.cdk-drag-placeholder {
+        opacity: 0.3;
+      }
+
+      .n-order-list__item.cdk-drag-preview {
+        box-shadow: var(--n-elevation-3);
+      }
+
+      .n-order-list__item.cdk-drag-animating,
+      .cdk-drop-list-dragging
+        .n-order-list__item:not(.cdk-drag-placeholder) {
+        transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
       }
 
       .n-order-list__item--selected {
@@ -479,7 +515,7 @@ export class NOrderList<T = any> implements ControlValueAccessor {
   readonly filter = input(false, { transform: booleanAttribute });
   /** Text shown in the empty filter field. */
   readonly filterPlaceholder = input(this.t.filterItemsPlaceholder);
-  /** Allows selecting several items, with Ctrl or Cmd. */
+  /** Allows selecting several items: with Ctrl or Cmd, Space or a tap. */
   readonly multiple = input(true, { transform: booleanAttribute });
   /** Displays zero-padded 01..N execution order indices. */
   readonly showRankIndex = input(true, { transform: booleanAttribute });
@@ -504,6 +540,11 @@ export class NOrderList<T = any> implements ControlValueAccessor {
   protected readonly filterQuery = signal('');
   protected readonly previousSnapshot = signal<T[] | null>(null);
   protected readonly liveAnnouncement = signal('');
+  protected readonly focusedItem = signal<T | null>(null);
+  /** On a phone, a long press drags and a quick one scrolls the list. */
+  protected readonly dragDelay = { touch: 250, mouse: 0 };
+  private readonly list = viewChild.required<ElementRef<HTMLElement>>('list');
+  private readonly injector = inject(Injector);
 
   private onChange: (value: T[]) => void = () => {};
   private onTouched: () => void = () => {};
@@ -517,32 +558,37 @@ export class NOrderList<T = any> implements ControlValueAccessor {
   );
 
   protected readonly visibleItems = computed<T[]>(() => {
-    const q = this.filterQuery().trim().toLowerCase();
+    const q = this.filterQuery().trim();
     const list = this.currentItems();
     if (!q) {
       return list;
     }
-    return list.filter((item) =>
-      this.itemLabel(item).toLowerCase().includes(q),
-    );
+    return list.filter((item) => matchesQuery(this.itemLabel(item), q));
+  });
+
+  /** The only item in the tab order. The arrow keys reach the others. */
+  protected readonly tabStop = computed<T | undefined>(() => {
+    const items = this.visibleItems();
+    const focused = this.focusedItem();
+    return focused !== null && items.includes(focused)
+      ? focused
+      : (items.find((item) => this.isSelected(item)) ?? items[0]);
   });
 
   protected readonly canMoveUp = computed(() => {
-    const sel = this.selection();
+    const sel = new Set(this.selection());
     const items = this.currentItems();
-    return sel.length > 0 && sel.some((item) => items.indexOf(item) > 0);
+    return items.some(
+      (item, index) => index > 0 && sel.has(item) && !sel.has(items[index - 1]),
+    );
   });
 
   protected readonly canMoveDown = computed(() => {
-    const sel = this.selection();
+    const sel = new Set(this.selection());
     const items = this.currentItems();
-    const last = items.length - 1;
-    return (
-      sel.length > 0 &&
-      sel.some((item) => {
-        const idx = items.indexOf(item);
-        return idx >= 0 && idx < last;
-      })
+    return items.some(
+      (item, index) =>
+        index < items.length - 1 && sel.has(item) && !sel.has(items[index + 1]),
     );
   });
 
@@ -591,13 +637,18 @@ export class NOrderList<T = any> implements ControlValueAccessor {
     return this.selection().includes(item);
   }
 
-  protected toggleSelect(item: T, event?: MouseEvent): void {
+  protected toggleSelect(item: T, event: MouseEvent | KeyboardEvent): void {
     if (this.isDisabled()) {
       return;
     }
     const multi =
       this.multiple() &&
-      (event?.ctrlKey || event?.metaKey || this.selection().includes(item));
+      (event.ctrlKey ||
+        event.metaKey ||
+        // The Space key and a tap have no other way to add an item.
+        event.type === 'keydown' ||
+        (event as PointerEvent).pointerType === 'touch' ||
+        this.selection().includes(item));
     let next: T[];
     if (multi) {
       next = this.isSelected(item)
@@ -628,8 +679,28 @@ export class NOrderList<T = any> implements ControlValueAccessor {
       this.moveDown();
     } else if (event.key === ' ' || event.key === 'Enter') {
       event.preventDefault();
-      this.toggleSelect(item);
+      this.toggleSelect(item, event);
+    } else if (!event.altKey && !event.ctrlKey && !event.metaKey) {
+      const items = this.visibleItems();
+      const index = items.indexOf(item);
+      const next = {
+        ArrowUp: index - 1,
+        ArrowDown: index + 1,
+        Home: 0,
+        End: items.length - 1,
+      }[event.key];
+      if (next !== undefined) {
+        event.preventDefault();
+        this.focusItem(items[next]);
+      }
     }
+  }
+
+  private focusItem(item: T | undefined): void {
+    const index = item === undefined ? -1 : this.visibleItems().indexOf(item);
+    this.list()
+      .nativeElement.querySelectorAll<HTMLElement>('[role="option"]')
+      [index]?.focus();
   }
 
   protected onDrop(event: CdkDragDrop<T[]>): void {
@@ -704,7 +775,7 @@ export class NOrderList<T = any> implements ControlValueAccessor {
   moveTop(): void {
     const items = [...this.currentItems()];
     const sel = new Set(this.selection());
-    if (sel.size === 0) return;
+    if (!this.canMoveUp()) return;
     const next = [
       ...items.filter((i) => sel.has(i)),
       ...items.filter((i) => !sel.has(i)),
@@ -716,7 +787,7 @@ export class NOrderList<T = any> implements ControlValueAccessor {
   moveBottom(): void {
     const items = [...this.currentItems()];
     const sel = new Set(this.selection());
-    if (sel.size === 0) return;
+    if (!this.canMoveDown()) return;
     const next = [
       ...items.filter((i) => !sel.has(i)),
       ...items.filter((i) => sel.has(i)),
@@ -733,6 +804,17 @@ export class NOrderList<T = any> implements ControlValueAccessor {
   }
 
   private commitOrder(next: T[], announcement: string): void {
+    // An element that moves in the page loses the focus.
+    const list = this.list().nativeElement;
+    const focused = this.focusedItem();
+    if (
+      focused !== null &&
+      list.contains(list.ownerDocument.activeElement)
+    ) {
+      afterNextRender(() => this.focusItem(focused), {
+        injector: this.injector,
+      });
+    }
     this.previousSnapshot.set([...this.currentItems()]);
     if (this.formValue() !== undefined) {
       this.formValue.set(next);

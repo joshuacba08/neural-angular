@@ -27,6 +27,14 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
   return numberAttribute(value as number | string);
 };
 
+/** Icons that say the result of a step without its color. */
+const STATUS_ICONS: Partial<Record<NAIPipelineStepStatus, string>> = {
+  success: 'check',
+  warning: 'alert-circle',
+  error: 'x',
+  skipped: 'chevrons-right',
+};
+
 /** One step of an `n-ai-pipeline`. Can also be used on its own. */
 @Component({
   selector: 'n-ai-pipeline-step',
@@ -36,6 +44,7 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
     <li
       class="n-ai-pipeline-step"
       role="listitem"
+      [attr.aria-current]="isRunning() ? 'step' : null"
       [class.n-ai-pipeline-step--horizontal]="resolvedOrientation() === 'horizontal'"
       [class.n-ai-pipeline-step--compact]="resolvedDensity() === 'compact'"
       [class.n-ai-pipeline-step--queue]="isQueueEmbed()"
@@ -49,8 +58,8 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
       @if (isQueueEmbed()) {
         <span class="n-ai-pipeline-step__marker" aria-hidden="true">
           <span class="n-ai-pipeline-step__marker-core">
-            @if (icon()) {
-              <n-icon [name]="icon() ?? ''" size="xs" />
+            @if (resolvedIcon()) {
+              <n-icon [name]="resolvedIcon()" size="xs" />
             }
           </span>
         </span>
@@ -58,6 +67,7 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
         @if (title()) {
           <span class="n-ai-pipeline-step__queue-label">{{ title() }}</span>
         }
+        <span class="n-ai-pipeline-step__sr">{{ statusText() }}</span>
 
         @if (resolvedShowConnector()) {
           <span class="n-ai-pipeline-step__connector" aria-hidden="true"></span>
@@ -65,8 +75,8 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
       } @else {
         <span class="n-ai-pipeline-step__marker" aria-hidden="true">
           <span class="n-ai-pipeline-step__marker-core">
-            @if (icon()) {
-              <n-icon [name]="icon() ?? ''" size="xs" />
+            @if (resolvedIcon()) {
+              <n-icon [name]="resolvedIcon()" size="xs" />
             }
           </span>
         </span>
@@ -84,7 +94,7 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
 
             @if (resolvedShowStatus()) {
               <n-badge [variant]="statusVariant()" size="sm">
-                {{ status() }}
+                {{ statusText() }}
               </n-badge>
             }
           </div>
@@ -292,6 +302,15 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
         line-height: 1.2;
       }
 
+      .n-ai-pipeline-step__sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
       .n-ai-pipeline-step--queue.n-ai-pipeline-step--pending .n-ai-pipeline-step__marker {
         opacity: 0.45;
       }
@@ -399,6 +418,20 @@ export class NAIPipelineStep {
       this.resolvedOrientation() === 'horizontal' &&
       this.resolvedDensity() === 'compact' &&
       !this.resolvedShowStatus(),
+  );
+  protected readonly resolvedIcon = computed(
+    () => this.icon() ?? STATUS_ICONS[this.status()] ?? '',
+  );
+  protected readonly statusText = computed(
+    () =>
+      ({
+        pending: this.t.statusPending,
+        running: this.t.statusRunning,
+        success: this.t.statusSuccess,
+        warning: this.t.statusWarning,
+        error: this.t.statusError,
+        skipped: this.t.statusSkipped,
+      })[this.status()],
   );
   readonly isRunning = computed(
     () => this.active() || this.status() === 'running',

@@ -1,0 +1,72 @@
+<n-card>
+  <div class="hero-grid">
+    <div class="copy">
+      <span class="brand-pill">
+        <span class="n-live-dot" aria-hidden="true"></span>
+        {{ eyebrow() }}
+      </span>
+      <h1>{{ headline() }}</h1>
+      <p>{{ subtitle() }}</p>
+      <div class="actions">
+        <n-button variant="primary" (click)="primaryAction.emit()"
+          >Start building</n-button
+        >
+        <n-button variant="outline" (click)="secondaryAction.emit()"
+          >Explore live demos</n-button
+        >
+      </div>
+      <div class="metrics">
+        <div>
+          <strong>80+</strong>
+          <small>UI primitives</small>
+        </div>
+        <div>
+          <strong>100%</strong>
+          <small>SSR-safe</small>
+        </div>
+        <div>
+          <strong>25+</strong>
+          <small>Live blocks</small>
+        </div>
+      </div>
+    </div>
+
+    @let active = controller.activeHighlight();
+    <div class="preview-card">
+      @if (active?.image) {
+        <div class="preview-media">
+          <img [src]="active!.image" [alt]="active!.headline" />
+          <div class="media-caption">
+            <span>{{ active!.label }}</span>
+            <n-badge variant="primary">{{ active!.metric }}</n-badge>
+          </div>
+        </div>
+      }
+
+      <div class="preview-body">
+        <div class="actions" role="tablist" aria-label="Platform highlights">
+          @for (item of highlights(); track item.id) {
+            <n-button
+              size="sm"
+              role="tab"
+              [attr.aria-selected]="active?.id === item.id"
+              [variant]="active?.id === item.id ? 'tonal' : 'ghost'"
+              (click)="controller.select(item.id)"
+              >{{ item.label }}</n-button
+            >
+          }
+        </div>
+
+        @if (active) {
+          <div class="n-motion-enter">
+            @if (!active.image) {
+              <span class="metric-val">{{ active.metric }}</span>
+            }
+            <h2>{{ active.headline }}</h2>
+            <p>{{ active.detail }}</p>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</n-card>

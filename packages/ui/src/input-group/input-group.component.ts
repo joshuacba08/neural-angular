@@ -22,79 +22,110 @@ import { Component } from '@angular/core';
         width: 100%;
       }
 
-      /* Reset border-radii on all elements inside the input group */
+      /* The borders of two neighbours share the same pixel. */
       :host ::ng-deep .n-input-group > * {
-        border-radius: 0 !important;
-      }
-
-      :host ::ng-deep .n-input-group > * input,
-      :host ::ng-deep .n-input-group > * button,
-      :host ::ng-deep .n-input-group > * .n-input-group-addon,
-      :host ::ng-deep .n-input-group > * .n-field__control,
-      :host ::ng-deep .n-input-group > * .n-number__wrap {
-        border-radius: 0 !important;
+        position: relative;
         margin: 0;
       }
 
-      /* Adjust input width and height */
-      :host ::ng-deep .n-input-group > input,
-      :host ::ng-deep .n-input-group > * input,
-      :host ::ng-deep .n-input-group > * .n-field__control {
+      :host ::ng-deep .n-input-group > * + * {
+        margin-inline-start: -1px;
+      }
+
+      /* Keeps the whole focus ring above the neighbours. */
+      :host ::ng-deep .n-input-group > *:focus-within {
+        z-index: 1;
+      }
+
+      /* The fields take the free space; addons and buttons keep their width. */
+      :host
+        ::ng-deep
+        .n-input-group
+        > :is(
+          input,
+          select,
+          n-input,
+          n-input-number,
+          n-password,
+          n-select,
+          n-autocomplete,
+          n-cascade-select,
+          n-tree-select,
+          n-datepicker
+        ) {
         flex: 1;
+        width: auto;
         min-width: 0;
-        height: 44px;
+      }
+
+      :host ::ng-deep .n-input-group > :is(input, select, button),
+      :host
+        ::ng-deep
+        .n-input-group
+        > *
+        :is(
+          .n-field__control,
+          .n-number__wrap,
+          .n-password__control,
+          .n-select-field__control,
+          .n-cascade__trigger,
+          .n-tree-select__trigger,
+          .n-datepicker__trigger,
+          .nn-input,
+          .n-button,
+          .n-input-group-addon
+        ) {
         box-sizing: border-box;
-      }
-
-      /* Flex custom input components (like <n-input>, <n-input-number>, etc.) */
-      :host ::ng-deep .n-input-group > n-input,
-      :host ::ng-deep .n-input-group > n-input-number,
-      :host ::ng-deep .n-input-group > n-input-mask {
-        flex: 1;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-      }
-
-      :host ::ng-deep .n-input-group > n-input .n-field,
-      :host ::ng-deep .n-input-group > n-input-number .n-number__wrap {
         height: 44px;
-        width: 100%;
+        border-radius: 0 !important;
       }
 
-      /* Border collapse styling: Remove double borders */
-      :host ::ng-deep .n-input-group > *:not(:first-child) {
-        border-left: 0 !important;
+      /* This one grows with its chips. */
+      :host ::ng-deep .n-input-group > * .n-tree-select__trigger {
+        height: auto;
+        min-height: 44px;
       }
 
-      :host ::ng-deep .n-input-group > *:not(:first-child) input,
-      :host ::ng-deep .n-input-group > *:not(:first-child) button,
-      :host ::ng-deep .n-input-group > *:not(:first-child) .n-input-group-addon,
-      :host ::ng-deep .n-input-group > *:not(:first-child) .n-field__control,
-      :host ::ng-deep .n-input-group > *:not(:first-child) .n-number__wrap {
-        border-left: 0 !important;
+      :host ::ng-deep .n-input-group > *:first-child:is(input, select, button),
+      :host
+        ::ng-deep
+        .n-input-group
+        > *:first-child
+        :is(
+          .n-field__control,
+          .n-number__wrap,
+          .n-password__control,
+          .n-select-field__control,
+          .n-cascade__trigger,
+          .n-tree-select__trigger,
+          .n-datepicker__trigger,
+          .nn-input,
+          .n-button,
+          .n-input-group-addon
+        ) {
+        border-start-start-radius: var(--n-radius-md) !important;
+        border-end-start-radius: var(--n-radius-md) !important;
       }
 
-      /* First child left borders */
-      :host ::ng-deep .n-input-group > *:first-child,
-      :host ::ng-deep .n-input-group > *:first-child input,
-      :host ::ng-deep .n-input-group > *:first-child button,
-      :host ::ng-deep .n-input-group > *:first-child .n-input-group-addon,
-      :host ::ng-deep .n-input-group > *:first-child .n-field__control,
-      :host ::ng-deep .n-input-group > *:first-child .n-number__wrap {
-        border-top-left-radius: var(--n-radius-md) !important;
-        border-bottom-left-radius: var(--n-radius-md) !important;
-      }
-
-      /* Last child right borders */
-      :host ::ng-deep .n-input-group > *:last-child,
-      :host ::ng-deep .n-input-group > *:last-child input,
-      :host ::ng-deep .n-input-group > *:last-child button,
-      :host ::ng-deep .n-input-group > *:last-child .n-input-group-addon,
-      :host ::ng-deep .n-input-group > *:last-child .n-field__control,
-      :host ::ng-deep .n-input-group > *:last-child .n-number__wrap {
-        border-top-right-radius: var(--n-radius-md) !important;
-        border-bottom-right-radius: var(--n-radius-md) !important;
+      :host ::ng-deep .n-input-group > *:last-child:is(input, select, button),
+      :host
+        ::ng-deep
+        .n-input-group
+        > *:last-child
+        :is(
+          .n-field__control,
+          .n-number__wrap,
+          .n-password__control,
+          .n-select-field__control,
+          .n-cascade__trigger,
+          .n-tree-select__trigger,
+          .n-datepicker__trigger,
+          .nn-input,
+          .n-button,
+          .n-input-group-addon
+        ) {
+        border-start-end-radius: var(--n-radius-md) !important;
+        border-end-end-radius: var(--n-radius-md) !important;
       }
     `,
   ],

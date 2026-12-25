@@ -1,0 +1,414 @@
+---
+import DocPageLayout from '../../components/DocPageLayout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+import {
+  NEURAL_ICON_CATEGORY_META,
+  neuralIconCategoryCounts,
+  neuralIconsCatalog,
+} from '../../lib/icons-registry';
+
+const categories = [
+  { id: 'all', label: 'All', count: neuralIconsCatalog.length },
+  { id: 'action', label: NEURAL_ICON_CATEGORY_META.action.label, count: neuralIconCategoryCounts.action },
+  { id: 'navigation', label: NEURAL_ICON_CATEGORY_META.navigation.label, count: neuralIconCategoryCounts.navigation },
+  { id: 'status', label: NEURAL_ICON_CATEGORY_META.status.label, count: neuralIconCategoryCounts.status },
+  { id: 'media', label: NEURAL_ICON_CATEGORY_META.media.label, count: neuralIconCategoryCounts.media },
+  { id: 'system', label: NEURAL_ICON_CATEGORY_META.system.label, count: neuralIconCategoryCounts.system },
+] as const;
+
+const sizeSpecimens = [
+  { key: 'xs', px: 12, token: '--n-icon-size-xs', use: 'Dense metadata & compact indicators' },
+  { key: 'sm', px: 16, token: '--n-icon-size-sm', use: 'Buttons, chips, inputs & inline actions' },
+  { key: 'md', px: 20, token: '--n-icon-size-md', use: 'Default size across cards & navigation' },
+  { key: 'lg', px: 24, token: '--n-icon-size-lg', use: 'Panel headers & empty states' },
+  { key: 'xl', px: 32, token: '--n-icon-size-xl', use: 'Hero glyphs & onboarding surfaces' },
+] as const;
+
+const colorSpecimens = [
+  { label: 'Primary', token: '--n-color-primary', color: '#4285f4', icon: 'sparkles' },
+  { label: 'Secondary', token: '--n-color-secondary', color: '#7b5cf6', icon: 'cpu' },
+  { label: 'Success', token: '--n-color-success', color: '#34a853', icon: 'circle-check' },
+  { label: 'Warning', token: '--n-color-warning', color: '#fbbc05', icon: 'alert-circle' },
+  { label: 'Danger', token: '--n-color-danger', color: '#ea4335', icon: 'circle-x' },
+] as const;
+
+const strokeSpecimens = [
+  { weight: 1.25, label: 'Light (1.25)' },
+  { weight: 1.5, label: 'Subtle (1.5)' },
+  { weight: 2, label: 'Default (2)' },
+  { weight: 2.5, label: 'Bold (2.5)' },
+] as const;
+
+const setupCode = `import { ApplicationConfig } from '@angular/core';
+import { provideNeuralIcons, provideNeuralTheme } from '@neuralangular/angular-ui';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideNeuralTheme({ defaultTheme: 'dark' }),
+    provideNeuralIcons(),
+  ],
+};`;
+
+const basicCode = `import { Component } from '@angular/core';
+import { NIcon } from '@neuralangular/angular-ui';
+
+@Component({
+  selector: 'app-toolbar-demo',
+  standalone: true,
+  imports: [NIcon],
+  template: \`
+    <n-icon name="sparkles" size="md" />
+    <n-icon name="loader-circle" size="sm" [spin]="true" />
+    <n-icon name="shield" size="lg" [strokeWidth]="1.75" [decorative]="false" label="Verified" />
+  \`,
+})
+export class ToolbarDemoComponent {}`;
+
+const extendCode = `import { LucideDatabase, LucideRocket } from '@lucide/angular';
+import { defineNeuralIcon, provideNeuralIcons } from '@neuralangular/angular-ui';
+
+const neuralHex = defineNeuralIcon('neural-hex', [
+  ['polygon', { points: '12 2 21 7 21 17 12 22 3 17 3 7 12 2' }],
+  ['circle', { cx: '12', cy: '12', r: '3' }],
+]);
+
+export const appConfig = {
+  providers: [
+    provideNeuralIcons({
+      extra: [LucideRocket, LucideDatabase, neuralHex],
+    }),
+  ],
+};`;
+
+const inlineSvgCode = `<!-- Omit [name] to project any custom SVG or third-party glyph inside <n-icon> -->
+<n-icon size="lg" [decorative]="false" label="Custom badge">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <path d="M12 2L2 7l10 5 10-5-10-5z" />
+    <path d="M2 17l10 5 10-5" />
+  </svg>
+</n-icon>`;
+
+const toc = [
+  { id: 'setup', label: 'Setup & installation' },
+  { id: 'usage', label: 'Usage, size, color & spin' },
+  { id: 'custom-icons', label: 'Extra Lucide & custom SVGs' },
+  { id: 'explorer', label: `Icon library (${neuralIconsCatalog.length})` },
+];
+---
+
+<DocPageLayout
+  title="Icons — Foundations | Neural Angular"
+  description={`Neural Angular icon system powered by @lucide/angular and <n-icon>. Explore all ${neuralIconsCatalog.length} curated icons, sizes, spin states, and custom SVG registration.`}
+  pathname="/foundations/icons"
+  sidebar="foundations"
+  sectionLabel="Foundations"
+  eyebrow="Icons"
+  headline="Neural Icons & Lucide Registry"
+  lede={`Built on @lucide/angular with SSR-safe SVG rendering, design-token sizing, currentColor inheritance, and 1-click extensibility. Search ${neuralIconsCatalog.length} built-in icons below or register any Lucide / custom SVG glyph.`}
+  packageName="@neuralangular/angular-ui"
+  packageVersion={ecosystemMeta.ui.version}
+  tip="Every icon in Neural Angular renders inline SVG via LucideDynamicIcon — zero icon-font FOUT, zero hydration mismatch, and full tree-shaking for extra glyphs."
+  toc={toc}
+  prev={{ href: '/foundations/utilities-motion', label: 'Utilities & Motion', eyebrow: 'Previous' }}
+  next={{ href: '/foundations/tokens', label: 'Tokens Explorer', eyebrow: 'Next foundation' }}
+>
+  <section class="doc-section" id="setup">
+    <h2>Setup &amp; installation</h2>
+    <p>
+      <code>@neuralangular/angular-ui</code> uses <code>@lucide/angular</code> as a peer dependency
+      and bundles a curated pack of <strong>{neuralIconsCatalog.length}</strong> product-ready icons
+      registered through <code>provideNeuralIcons()</code>.
+    </p>
+
+    <CodeBlock
+      title="Install peer dependency"
+      lang="bash"
+      code="pnpm add @neuralangular/angular-ui @lucide/angular"
+    />
+
+    <CodeBlock
+      title="app.config.ts"
+      lang="typescript"
+      code={setupCode}
+    />
+  </section>
+
+  <section class="doc-section" id="usage">
+    <h2>Usage, size, color &amp; spin</h2>
+    <p>
+      Render any registered icon with <code>&lt;n-icon name="..." /&gt;</code>. Sizes map directly
+      to <code>--n-icon-size-*</code> tokens, color inherits via <code>currentColor</code>, and
+      <code>[spin]="true"</code> adds reduced-motion-safe rotation for loaders.
+    </p>
+
+    <div class="fnd-icon-specimens">
+      <div class="fnd-icon-specimen-card">
+        <div class="fnd-icon-specimen-head">
+          <strong>Size scale</strong>
+          <span>Tokenized dimensions</span>
+        </div>
+        <div class="fnd-icon-size-row">
+          {sizeSpecimens.map((s) => (
+            <button
+              type="button"
+              class="fnd-icon-size-pill"
+              data-copy-text={`<n-icon name="sparkles" size="${s.key}" />`}
+              title={`Copy ${s.key} (${s.px}px) snippet`}
+            >
+              <i data-lucide="sparkles" style={`width:${s.px}px;height:${s.px}px;`}></i>
+              <code>{s.key}</code>
+              <span>{s.px}px</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="fnd-icon-specimen-card">
+        <div class="fnd-icon-specimen-head">
+          <strong>Semantic color</strong>
+          <span>Inherits currentColor</span>
+        </div>
+        <div class="fnd-icon-size-row">
+          {colorSpecimens.map((c) => (
+            <button
+              type="button"
+              class="fnd-icon-size-pill"
+              data-copy-text={`<n-icon name="${c.icon}" style="color: var(${c.token})" />`}
+              title={`Copy ${c.label} icon snippet`}
+            >
+              <i data-lucide={c.icon} style={`width:22px;height:22px;color:${c.color};`}></i>
+              <code>{c.label}</code>
+              <span>{c.icon}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="fnd-icon-specimen-card">
+        <div class="fnd-icon-specimen-head">
+          <strong>Stroke weight &amp; spin</strong>
+          <span>strokeWidth &amp; [spin]="true"</span>
+        </div>
+        <div class="fnd-icon-size-row">
+          {strokeSpecimens.map((st) => (
+            <button
+              type="button"
+              class="fnd-icon-size-pill"
+              data-copy-text={`<n-icon name="settings" [strokeWidth]="${st.weight}" />`}
+              title={`Copy strokeWidth=${st.weight} snippet`}
+            >
+              <i
+                data-lucide="settings"
+                data-stroke-width={String(st.weight)}
+                style="width:22px;height:22px;"
+              ></i>
+              <code>{st.weight}</code>
+              <span>{st.label.split(' ')[0]}</span>
+            </button>
+          ))}
+          <button
+            type="button"
+            class="fnd-icon-size-pill"
+            data-copy-text='<n-icon name="loader-circle" [spin]="true" />'
+            title="Copy spinning loader snippet"
+          >
+            <i
+              data-lucide="loader-circle"
+              class="fnd-icon-spin"
+              style="width:22px;height:22px;color:#4285f4;"
+            ></i>
+            <code>spin</code>
+            <span>Loader</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <CodeBlock
+      title="Component usage"
+      lang="typescript"
+      code={basicCode}
+    />
+  </section>
+
+  <section class="doc-section" id="custom-icons">
+    <h2>Extra Lucide icons &amp; custom SVGs</h2>
+    <p>
+      Need any of the 1,500+ icons from <code>@lucide/angular</code> or your own brand SVG? Pass
+      them to <code>provideNeuralIcons(&#123; extra: [...] &#125;)</code> using Lucide components
+      or <code>defineNeuralIcon()</code> — or project an inline <code>&lt;svg&gt;</code> directly
+      into <code>&lt;n-icon&gt;</code> without a <code>name</code> attribute.
+    </p>
+
+    <CodeBlock
+      title="Register extra Lucide & custom SVG icons"
+      lang="typescript"
+      code={extendCode}
+    />
+
+    <CodeBlock
+      title="Inline custom SVG projection"
+      lang="html"
+      code={inlineSvgCode}
+    />
+  </section>
+
+  <section class="doc-section" id="explorer">
+    <h2>Icon library</h2>
+    <p>
+      Click any icon tile to copy either its <code>&lt;n-icon /&gt;</code> template tag or its raw
+      registry name.
+    </p>
+
+    <div class="fnd-explorer-bar">
+      <div class="fnd-lab-controls">
+        <input
+          type="search"
+          id="fnd-icon-search"
+          class="fnd-type-input"
+          placeholder="Search icons by name, label, or intent (e.g. search, chevron, upload, sparkles, alert)..."
+          aria-label="Search registered Neural icons"
+          style="flex:1;min-width:220px;"
+        />
+        <div class="fnd-ctrl-group" id="fnd-icon-copy-mode">
+          <span class="fnd-ctrl-label">Copy</span>
+          <button type="button" class="fnd-seg-btn is-active" data-cmode="tag">&lt;n-icon /&gt;</button>
+          <button type="button" class="fnd-seg-btn" data-cmode="name">name</button>
+        </div>
+        <div class="fnd-ctrl-group" id="fnd-icon-size-mode">
+          <span class="fnd-ctrl-label">Preview</span>
+          <button type="button" class="fnd-seg-btn" data-psize="16">16px</button>
+          <button type="button" class="fnd-seg-btn is-active" data-psize="22">22px</button>
+          <button type="button" class="fnd-seg-btn" data-psize="28">28px</button>
+        </div>
+      </div>
+
+      <div class="fnd-ctrl-group" id="fnd-icon-categories">
+        {categories.map((cat, idx) => (
+          <button
+            type="button"
+            class={`fnd-seg-btn ${idx === 0 ? 'is-active' : ''}`}
+            data-category={cat.id}
+          >
+            {cat.label} ({cat.count})
+          </button>
+        ))}
+      </div>
+
+      <div
+        style="font-family:monospace;font-size:0.76rem;color:var(--ed-ink-3);"
+        id="fnd-icon-count"
+      >
+        Showing {neuralIconsCatalog.length} of {neuralIconsCatalog.length} registered icons
+      </div>
+    </div>
+
+    <div class="fnd-icon-grid" id="fnd-icon-grid" style="--fnd-icon-preview-size:22px;">
+      {neuralIconsCatalog.map((icon) => (
+        <button
+          type="button"
+          class="fnd-icon-tile"
+          data-category={icon.category}
+          data-name={icon.name}
+          data-search={`${icon.name} ${icon.label} ${icon.category} ${icon.categoryLabel} ${icon.description}`.toLowerCase()}
+          title={`${icon.label} — ${icon.description}`}
+        >
+          <span class="fnd-icon-tile-glyph">
+            <i data-lucide={icon.name}></i>
+          </span>
+          <code class="fnd-icon-tile-name">{icon.name}</code>
+          <span class="fnd-icon-tile-cat">{icon.categoryLabel}</span>
+        </button>
+      ))}
+    </div>
+
+    <div class="fnd-icon-empty" id="fnd-icon-empty" hidden>
+      No icons match your search. You can register any extra icon from
+      <a href="https://lucide.dev/icons" target="_blank" rel="noreferrer">lucide.dev/icons</a>
+      using <code>provideNeuralIcons(&#123; extra: [...] &#125;)</code>.
+    </div>
+  </section>
+
+  <script is:inline>
+    (() => {
+      const search = document.getElementById('fnd-icon-search');
+      const catsEl = document.getElementById('fnd-icon-categories');
+      const copyModeEl = document.getElementById('fnd-icon-copy-mode');
+      const sizeModeEl = document.getElementById('fnd-icon-size-mode');
+      const grid = document.getElementById('fnd-icon-grid');
+      const countEl = document.getElementById('fnd-icon-count');
+      const emptyEl = document.getElementById('fnd-icon-empty');
+      if (!grid) return;
+
+      // Apply custom stroke-width to specimen icons after Lucide renders SVGs
+      requestAnimationFrame(() => {
+        document.querySelectorAll('[data-stroke-width]').forEach((el) => {
+          const sw = el.getAttribute('data-stroke-width');
+          if (sw) el.setAttribute('stroke-width', sw);
+        });
+      });
+
+      const tiles = [...grid.querySelectorAll('.fnd-icon-tile')];
+      let activeCategory = 'all';
+      let copyMode = 'tag';
+
+      function filter() {
+        const q = (search?.value || '').trim().toLowerCase();
+        let shown = 0;
+        for (const tile of tiles) {
+          const catMatch =
+            activeCategory === 'all' || tile.getAttribute('data-category') === activeCategory;
+          const qMatch = !q || (tile.getAttribute('data-search') || '').includes(q);
+          const visible = catMatch && qMatch;
+          tile.hidden = !visible;
+          if (visible) shown += 1;
+        }
+        if (countEl) {
+          countEl.textContent = `Showing ${shown} of ${tiles.length} registered icons`;
+        }
+        if (emptyEl) {
+          emptyEl.hidden = shown > 0;
+        }
+      }
+
+      search?.addEventListener('input', filter);
+
+      catsEl?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.fnd-seg-btn');
+        if (!btn) return;
+        catsEl.querySelectorAll('.fnd-seg-btn').forEach((b) => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        activeCategory = btn.getAttribute('data-category') || 'all';
+        filter();
+      });
+
+      copyModeEl?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.fnd-seg-btn');
+        if (!btn) return;
+        copyModeEl.querySelectorAll('.fnd-seg-btn').forEach((b) => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        copyMode = btn.getAttribute('data-cmode') || 'tag';
+      });
+
+      sizeModeEl?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.fnd-seg-btn');
+        if (!btn) return;
+        sizeModeEl.querySelectorAll('.fnd-seg-btn').forEach((b) => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        const px = btn.getAttribute('data-psize') || '22';
+        grid.style.setProperty('--fnd-icon-preview-size', `${px}px`);
+      });
+
+      grid.addEventListener('click', (e) => {
+        const tile = e.target.closest('.fnd-icon-tile');
+        if (!tile) return;
+        const name = tile.getAttribute('data-name') || '';
+        const payload = copyMode === 'tag' ? `<n-icon name="${name}" />` : name;
+        navigator.clipboard?.writeText(payload).then(() => {
+          window.__neuralShowToast?.(`Copied ${payload}`);
+        });
+      });
+    })();
+  </script>
+</DocPageLayout>

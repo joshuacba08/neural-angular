@@ -15,6 +15,7 @@ import { keepTouch } from '../drag/keep-touch.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type { NOverlayContentContext } from '../overlay/overlay.types.js';
+import { focusPanelOnOpen } from '../overlay/panel-focus.js';
 import { NBottomSheetRef } from './bottom-sheet-ref.js';
 import type {
   NBottomSheetConfig,
@@ -53,6 +54,7 @@ let nextSheetId = 0;
       [class.n-bottom-sheet--dragging]="dragging()"
       [style.translate]="dragOffset() ? '0 ' + dragOffset() + 'px' : null"
       role="dialog"
+      tabindex="-1"
       aria-modal="true"
       [attr.aria-label]="config().header ? null : config().ariaLabel"
       [attr.aria-labelledby]="config().header ? titleId : null"
@@ -137,6 +139,10 @@ let nextSheetId = 0;
         transition: translate var(--n-transition-base);
       }
 
+      .n-bottom-sheet:focus {
+        outline: none;
+      }
+
       .n-bottom-sheet--dragging {
         transition: none;
       }
@@ -179,6 +185,7 @@ let nextSheetId = 0;
       .n-bottom-sheet__heading {
         align-self: center;
         min-width: 0;
+        overflow-wrap: anywhere;
       }
 
       .n-bottom-sheet__heading h2,
@@ -282,9 +289,14 @@ export class NBottomSheetContainer {
   protected readonly dragging = signal(false);
   protected readonly dragOffset = signal(0);
   private readonly sheet = viewChild.required<ElementRef<HTMLElement>>('sheet');
+  private readonly trapFocus = viewChild(CdkTrapFocus);
   private activePointer: number | null = null;
   private startY = 0;
   private samples: { y: number; time: number }[] = [];
+
+  constructor() {
+    focusPanelOnOpen(this.trapFocus, this.sheet);
+  }
 
   protected closable(): boolean {
     return this.config().closable ?? true;

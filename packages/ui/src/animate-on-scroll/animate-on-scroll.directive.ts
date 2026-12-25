@@ -11,6 +11,7 @@ import {
   output,
   PLATFORM_ID,
   Renderer2,
+  RendererStyleFlags2,
 } from '@angular/core';
 
 interface ObserverEntryLike {
@@ -46,6 +47,9 @@ export class NAnimateOnScrollDirective implements OnDestroy {
 
   /** Visibility ratio (0 to 1) required to trigger viewport entry. */
   readonly threshold = input(0.15, { transform: numberAttribute });
+
+  /** Milliseconds to wait before the animation, to reveal a list step by step. */
+  readonly delay = input(0, { transform: numberAttribute });
 
   /** When true, disconnects the observer after the first reveal. Set false for enter & leave cycles. */
   readonly once = input(true, { transform: booleanAttribute });
@@ -114,6 +118,14 @@ export class NAnimateOnScrollDirective implements OnDestroy {
               this.isCurrentlyIntersecting = true;
               this.renderer.removeStyle(this.el.nativeElement, 'opacity');
               this.applyClasses(this.leaveClass(), false);
+              if (this.delay() > 0) {
+                this.renderer.setStyle(
+                  this.el.nativeElement,
+                  '--n-anim-delay',
+                  `${this.delay()}ms`,
+                  RendererStyleFlags2.DashCase,
+                );
+              }
               this.applyClasses(this.enterClass(), true);
               this.entered.emit();
               this.intersectionRatio.emit(Number(entry.intersectionRatio.toFixed(2)));
@@ -136,7 +148,7 @@ export class NAnimateOnScrollDirective implements OnDestroy {
         {
           root: rootEl,
           rootMargin: this.rootMargin(),
-          threshold: this.threshold(),
+          threshold: this.reachableThreshold(rootEl),
         },
       );
 
@@ -147,6 +159,15 @@ export class NAnimateOnScrollDirective implements OnDestroy {
 
   ngOnDestroy(): void {
     this.observer?.disconnect();
+  }
+
+  /** An element taller than the view never shows a large part of itself. */
+  private reachableThreshold(root: Element | null): number {
+    const view = root?.clientHeight ?? this.doc.documentElement.clientHeight;
+    const height = this.el.nativeElement.offsetHeight;
+    return height > 0
+      ? Math.min(this.threshold(), (view / height) * 0.5)
+      : this.threshold();
   }
 
   private resolveRoot(): Element | null {

@@ -1,0 +1,376 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import { blocks, families } from '../../data/blocks';
+import '../../styles/blocks.css';
+
+const familyNames = Object.fromEntries(families.map((f) => [f.id, f.name]));
+
+const toc = [
+  { id: 'prerequisites', label: 'Prerequisites & install' },
+  { id: 'styles-theme', label: 'Styles & theme provider' },
+  { id: 'block-structure', label: 'Extracted folder structure' },
+  { id: 'state-patterns', label: 'State patterns & gateways' },
+  { id: 'customization', label: 'Tokens, dark mode & slots' },
+  { id: 'ssr-safety', label: 'SSR & hydration safety' },
+  { id: 'quickstart', label: 'Test your first block' },
+];
+---
+<SiteLayout
+  title="Documentation · Blocks · Neural Angular"
+  description="Install prerequisites, configure @neuralangular/angular-ui, extract portable Angular 22 blocks, wire state gateways, and customize tokens."
+  pathname="/blocks/documentation"
+>
+  <main class="blocks-page docs-page">
+    <div class="detail-topbar">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="/blocks">Blocks</a>
+        <span aria-hidden="true">/</span>
+        <span>Documentation</span>
+      </nav>
+      <div class="detail-pager">
+        <a href="/blocks">← Back to catalog</a>
+      </div>
+    </div>
+
+    <header class="docs-hero">
+      <span class="catalog-eyebrow">Blocks Setup Guide · Angular 22+</span>
+      <h1>Blocks Documentation</h1>
+      <p>
+        Everything you need to install dependencies, configure theming, extract downloaded
+        <code>.tar.gz</code> blocks into your Angular app, and connect your own backend services.
+      </p>
+      <div class="docs-stack-cards" aria-label="Supported stack">
+        <div class="stack-card is-active">
+          <small>Framework</small>
+          <strong>Angular 22+</strong>
+          <span>Standalone · Signals</span>
+        </div>
+        <div class="stack-card">
+          <small>UI Foundation</small>
+          <strong>@neuralangular/angular-ui</strong>
+          <span>Design tokens · Dark/Light</span>
+        </div>
+        <div class="stack-card">
+          <small>Icons</small>
+          <strong>@lucide/angular</strong>
+          <span>Tree-shakable SVG icons</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="docs-layout">
+      <article class="docs-content">
+        <section class="doc-card" id="prerequisites">
+          <div class="doc-step-head">
+            <span class="doc-step-num">01</span>
+            <div>
+              <h2>Prerequisites &amp; installation</h2>
+              <p>Blocks are source-first Angular 22 components built on top of <code>@neuralangular/angular-ui</code> and <code>@lucide/angular</code>.</p>
+            </div>
+          </div>
+
+          <div class="pm-tabs" role="tablist" aria-label="Package manager">
+            <button type="button" role="tab" aria-selected="true" data-pm="pnpm">pnpm</button>
+            <button type="button" role="tab" aria-selected="false" data-pm="npm">npm</button>
+            <button type="button" role="tab" aria-selected="false" data-pm="yarn">yarn</button>
+          </div>
+
+          <div data-pm-panel="pnpm">
+            <CodeBlock title="Terminal" lang="bash" code="pnpm add @neuralangular/angular-ui @lucide/angular" />
+          </div>
+          <div data-pm-panel="npm" hidden>
+            <CodeBlock title="Terminal" lang="bash" code="npm install @neuralangular/angular-ui @lucide/angular" />
+          </div>
+          <div data-pm-panel="yarn" hidden>
+            <CodeBlock title="Terminal" lang="bash" code="yarn add @neuralangular/angular-ui @lucide/angular" />
+          </div>
+        </section>
+
+        <section class="doc-card" id="styles-theme">
+          <div class="doc-step-head">
+            <span class="doc-step-num">02</span>
+            <div>
+              <h2>Global styles &amp; theme provider</h2>
+              <p>Import the base design tokens once in your global stylesheet and register <code>provideNeuralTheme()</code> in <code>app.config.ts</code>.</p>
+            </div>
+          </div>
+
+          <CodeBlock
+            title="src/styles.css"
+            lang="css"
+            code={`@import '@neuralangular/angular-ui/styles';`}
+          />
+
+          <CodeBlock
+            title="src/app/app.config.ts"
+            lang="typescript"
+            code={`import { ApplicationConfig } from '@angular/core';
+import { provideNeuralIcons, provideNeuralTheme } from '@neuralangular/angular-ui';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideNeuralIcons(),
+    provideNeuralTheme({
+      defaultTheme: 'dark', // 'dark' | 'light'
+      storageKey: 'app-theme',
+    }),
+  ],
+};`}
+          />
+        </section>
+
+        <section class="doc-card" id="block-structure">
+          <div class="doc-step-head">
+            <span class="doc-step-num">03</span>
+            <div>
+              <h2>Extracted folder structure</h2>
+              <p>
+                Every block downloads as a self-contained <code>.tar.gz</code> archive containing the
+                block folder and a <code>shared/</code> folder. Extract multiple blocks into the same
+                parent directory (for example <code>src/app/blocks/</code>) so they share stylesheets
+                and icons cleanly.
+              </p>
+            </div>
+          </div>
+
+          <CodeBlock
+            title="Extract into your Angular project"
+            lang="bash"
+            code={`mkdir -p src/app/blocks
+tar -xzf sign-in.tar.gz -C src/app/blocks`}
+          />
+
+          <CodeBlock
+            title="Resulting directory layout"
+            lang="plaintext"
+            code={`src/app/blocks/
+├─ sign-in/
+│  ├─ index.ts              # Public barrel (component, panel, provider, contract)
+│  ├─ sign-in.ts            # Standalone Angular component
+│  ├─ sign-in.html          # Accessible template
+│  ├─ sign-in.facade.ts     # Pure state manager (Signals)
+│  └─ feature.ts            # Optional projected side panel
+└─ shared/
+   ├─ auth.css              # Shared form & auth layout tokens
+   ├─ feature.css           # Optional art panel styling (--panel-art)
+   ├─ workspace.css         # Shared surface & spacing rules for workspace blocks
+   └─ icons.ts              # Centralized Lucide icon exports`}
+          />
+        </section>
+
+        <section class="doc-card" id="state-patterns">
+          <div class="doc-step-head">
+            <span class="doc-step-num">04</span>
+            <div>
+              <h2>State patterns &amp; backend gateways</h2>
+              <p>
+                Unlike static copy-paste snippets, every Neural Angular block separates UI rendering
+                from workflow state using a dedicated, testable TypeScript manager and typed contracts.
+              </p>
+            </div>
+          </div>
+
+          <div class="pm-tabs" role="tablist" aria-label="Filter blocks by family" style="margin-bottom: 12px;">
+            <button type="button" role="tab" aria-selected="true" data-doc-family="all">
+              All ({blocks.length})
+            </button>
+            {families.map((fam) => (
+              <button type="button" role="tab" aria-selected="false" data-doc-family={fam.id}>
+                {fam.name} ({blocks.filter((b) => b.family === fam.id).length})
+              </button>
+            ))}
+          </div>
+
+          <div class="docs-table-wrap">
+            <table class="docs-table">
+              <thead>
+                <tr>
+                  <th>Block</th>
+                  <th>Family</th>
+                  <th>Category</th>
+                  <th>Pattern</th>
+                  <th>State manager</th>
+                </tr>
+              </thead>
+              <tbody>
+                {blocks.map((block) => (
+                  <tr data-doc-row-family={block.family}>
+                    <td>
+                      <a href={'/blocks/' + block.family + '/' + block.path + '/' + block.slug}>
+                        {block.title}
+                      </a>
+                    </td>
+                    <td>{familyNames[block.family]}</td>
+                    <td>{block.group}</td>
+                    <td><span class="badge-pattern">{block.pattern}</span></td>
+                    <td><code>{block.manager}</code></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <p class="docs-note">
+            For gateway-backed flows like <strong>Sign in</strong> and <strong>Sign up</strong>,
+            implement the exported contract in your own Angular service and register it at the
+            application or route level:
+          </p>
+
+          <CodeBlock
+            title="auth.routes.ts"
+            lang="typescript"
+            code={`import { Routes } from '@angular/router';
+import { provideSignIn } from './blocks/sign-in';
+import { AuthService } from './services/auth.service';
+
+export const AUTH_ROUTES: Routes = [
+  {
+    path: 'sign-in',
+    providers: [AuthService, provideSignIn(AuthService)],
+    loadComponent: () => import('./pages/sign-in.page').then((m) => m.SignInPage),
+  },
+];`}
+          />
+        </section>
+
+        <section class="doc-card" id="customization">
+          <div class="doc-step-head">
+            <span class="doc-step-num">05</span>
+            <div>
+              <h2>Tokens, dark mode &amp; slots</h2>
+              <p>
+                All blocks inherit <code>--n-*</code> CSS custom properties from
+                <code>@neuralangular/angular-ui</code> and adapt automatically when
+                <code>NeuralThemeService</code> switches between <code>dark</code> and <code>light</code>.
+              </p>
+            </div>
+          </div>
+
+          <ul class="docs-list">
+            <li>
+              <strong>Theme switching:</strong> Inject <code>NeuralThemeService</code> and call
+              <code>theme.setTheme('light' | 'dark')</code> — every block updates immediately with zero extra CSS.
+            </li>
+            <li>
+              <strong>Feature panel artwork:</strong> Auth blocks expose a <code>--panel-art</code>
+              CSS custom property on <code>n-activity-panel</code> and <code>n-stories-panel</code> so you can swap the visual backdrop per route.
+            </li>
+            <li>
+              <strong>Content projection slots:</strong> Pass <code>[feature]</code> for the split-panel artwork and <code>[actions]</code> for footer navigation links (e.g. sign-in ↔ sign-up).
+            </li>
+          </ul>
+
+          <CodeBlock
+            title="Customize panel artwork"
+            lang="css"
+            code={`n-activity-panel {
+  --panel-art: url('/assets/brand-hero.jpg');
+}`}
+          />
+        </section>
+
+        <section class="doc-card" id="ssr-safety">
+          <div class="doc-step-head">
+            <span class="doc-step-num">06</span>
+            <div>
+              <h2>SSR &amp; hydration safety</h2>
+              <p>
+                Blocks avoid direct access to <code>window</code>, <code>document</code>, and
+                <code>localStorage</code> during rendering so they work cleanly with Angular SSR,
+                prerendering, and incremental hydration.
+              </p>
+            </div>
+          </div>
+          <ul class="docs-list">
+            <li>Keep session tokens, redirects, and router navigation inside your host component or gateway service.</li>
+            <li>Pass initial data via Angular inputs (<code>[sales]</code>, <code>[members]</code>, <code>[albums]</code>, <code>[notices]</code>) so server and client HTML match on first paint.</li>
+          </ul>
+        </section>
+
+        <section class="doc-card" id="quickstart">
+          <div class="doc-step-head">
+            <span class="doc-step-num">07</span>
+            <div>
+              <h2>Test your first block</h2>
+              <p>Download <strong>Sales overview</strong> (<code>analytics.tar.gz</code>), extract it into <code>src/app/blocks/</code>, and render it inside any standalone component:</p>
+            </div>
+          </div>
+
+          <CodeBlock
+            title="dashboard.component.ts"
+            lang="typescript"
+            code={`import { Component } from '@angular/core';
+import { SalesOverview, type DailySales } from './blocks/analytics';
+
+@Component({
+  selector: 'app-dashboard',
+  imports: [SalesOverview],
+  template: \`
+    <n-sales-overview [sales]="dailySales" currency="USD" />
+  \`,
+})
+export class DashboardComponent {
+  readonly dailySales: DailySales[] = [
+    { date: '2026-04-01', revenue: 4200, orders: 38, visitors: 1120 },
+    { date: '2026-04-02', revenue: 5180, orders: 44, visitors: 1290 },
+    { date: '2026-04-03', revenue: 4890, orders: 41, visitors: 1185 },
+  ];
+}`}
+          />
+
+          <div class="docs-cta-row">
+            <a class="stage-download" href="/blocks">Browse all blocks →</a>
+            <a class="docs-secondary-btn" href="/blocks/application/data-display/analytics">
+              Open Sales overview block
+            </a>
+          </div>
+        </section>
+      </article>
+
+      <aside class="docs-toc" aria-label="On this page">
+        <div class="docs-toc-inner">
+          <span class="docs-toc-title">On this page</span>
+          <nav>
+            {toc.map((item, idx) => (
+              <a
+                class={'ngd-toc-link' + (idx === 0 ? ' is-active' : '')}
+                href={'#' + item.id}
+                data-toc-id={item.id}
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+        </div>
+      </aside>
+    </div>
+  </main>
+</SiteLayout>
+
+<script>
+  const pmTabs = document.querySelectorAll<HTMLButtonElement>('[data-pm]');
+  const pmPanels = document.querySelectorAll<HTMLElement>('[data-pm-panel]');
+
+  pmTabs.forEach((tab) =>
+    tab.addEventListener('click', () => {
+      const pm = tab.dataset.pm;
+      pmTabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+      pmPanels.forEach((panel) => {
+        panel.hidden = panel.dataset.pmPanel !== pm;
+      });
+    }),
+  );
+
+  const docFamilyTabs = document.querySelectorAll<HTMLButtonElement>('[data-doc-family]');
+  const docFamilyRows = document.querySelectorAll<HTMLTableRowElement>('[data-doc-row-family]');
+  docFamilyTabs.forEach((tab) =>
+    tab.addEventListener('click', () => {
+      const fam = tab.dataset.docFamily ?? 'all';
+      docFamilyTabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+      docFamilyRows.forEach((row) => {
+        row.hidden = fam !== 'all' && row.dataset.docRowFamily !== fam;
+      });
+    }),
+  );
+</script>

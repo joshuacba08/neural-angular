@@ -43,6 +43,39 @@ export const Playground: Story = {
   }),
 };
 
+export const SuffixButton: Story = {
+  render: () => ({
+    props: { query: 'neural-ops' },
+    template: `
+      <div style="width: 340px;">
+        <n-icon-field>
+          <span nInputIcon>
+            <n-icon name="search" size="sm" aria-hidden="true" />
+          </span>
+          <input
+            #field
+            type="text"
+            aria-label="Search workspaces"
+            [value]="query"
+            (input)="query = field.value"
+          />
+          @if (query) {
+            <button
+              nInputIcon
+              position="suffix"
+              type="button"
+              aria-label="Clear search"
+              (click)="query = ''; field.focus()"
+            >
+              <n-icon name="x" size="sm" aria-hidden="true" />
+            </button>
+          }
+        </n-icon-field>
+      </div>
+    `,
+  }),
+};
+
 export const Basic: Story = {
   render: Playground.render,
 };

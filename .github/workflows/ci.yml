@@ -1,23 +1,30 @@
 name: CI
 
+# The Git hooks run these checks before each push (see tools/git-hooks). This
+# repeats them on a clean machine, only for the projects that changed. The slow
+# browser and npm consumer checks are in full-checks.yml.
+
 on:
   push:
     branches:
       - main
+      - develop
   pull_request:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  # A release needs the result of its commit on main.
+  cancel-in-progress: ${{ github.ref_name != 'main' }}
 
 permissions:
   actions: read
   contents: read
 
 jobs:
-  lint:
-    name: Lint
+  verify:
+    name: Lint, typecheck & test
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -26,98 +33,13 @@ jobs:
 
       - uses: ./.github/actions/setup-workspace
 
-      - name: Lint workspace
-        run: pnpm nx run-many -t lint --parallel=3
-
-  ui:
-    name: UI & Accessibility
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      # Compares with the last commit of the branch that passed, not only the
+      # last push. A pull request compares with its target branch.
+      - name: Find the commits to check
+        uses: nrwl/nx-set-shas@v5
         with:
-          fetch-depth: 0
+          main-branch-name: ${{ github.base_ref || github.ref_name }}
+          fallback-sha: ${{ github.ref_name != 'main' && 'origin/main' || '' }}
 
-      - uses: ./.github/actions/setup-workspace
-        with:
-          install-chromium: 'true'
-
-      - name: Verify UI package and npm consumer
-        run: pnpm nx run-many -t typecheck,test,test-consumer --projects @neural/angular-ui --parallel=1
-
-      - name: Check the accessibility of every story
-        run: pnpm nx run @neural/angular-ui:test-a11y
-
-  flow-charts-editor:
-    name: Flow, Charts & Editor
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - uses: ./.github/actions/setup-workspace
-
-      - name: Verify Flow and its public API manifest
-        run: pnpm nx run @neural/angular-flow:test
-
-      - name: Verify Charts, the Editor and their public API manifests
-        run: pnpm nx run-many -t test --projects @neural/angular-charts,@neural/angular-editor
-
-  mobile:
-    name: Mobile & Starter
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - uses: ./.github/actions/setup-workspace
-        with:
-          install-chromium: 'true'
-
-      - name: Verify the Mobile package, its npm consumer, the starter, and the example app
-        run: |
-          pnpm nx run @neural/angular-mobile:test-consumer
-          pnpm nx run @neural/angular-mobile:test-starter
-          pnpm nx run mobile-capacitor:typecheck
-
-  mcp:
-    name: MCP Server
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - uses: ./.github/actions/setup-workspace
-
-      - name: Verify the MCP server and its npm package
-        run: pnpm nx run-many -t typecheck,test,external-check --projects @neural/mcp
-
-  ssr-and-adapters:
-    name: SSR, Adapters & E2E
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - uses: ./.github/actions/setup-workspace
-        with:
-          install-chromium: 'true'
-
-      - name: Verify SSR and Vercel adapter
-        run: |
-          pnpm nx run-many -t typecheck,test --projects @neural/angular-ssr,@neural/angular-adapters
-          NEURAL_API_SECRET=NEURAL_CI_SENTINEL pnpm nx run angular-ssr:vercel-check
-
-      - name: Verify the example app with canary secrets
-        run: pnpm nx run angular-ssr:verify
-
-      - name: End-to-end tests of the SSR example (secrets, API routes, caching)
-        run: pnpm nx run angular-ssr:e2e
+      - name: Verify the affected projects
+        run: pnpm nx affected -t lint typecheck test --parallel=4

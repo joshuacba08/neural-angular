@@ -116,3 +116,20 @@ export const Playground: Story = {
     `,
   }),
 };
+
+export const PanelsInside: Story = {
+  render: () => ({
+    template: `
+      <div style="width:min(520px,90vw)">
+        <n-tabs value="overview" ariaLabel="Project">
+          <n-tab-item value="overview" label="Overview" />
+          <n-tab-item value="routes" label="Routes" />
+          <n-tab-item value="security" label="Security" />
+          <n-tab-panel value="overview">What the project does.</n-tab-panel>
+          <n-tab-panel value="routes">14 routes in production.</n-tab-panel>
+          <n-tab-panel value="security">Two reviews are pending.</n-tab-panel>
+        </n-tabs>
+      </div>
+    `,
+  }),
+};

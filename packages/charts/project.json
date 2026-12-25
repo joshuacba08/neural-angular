@@ -13,6 +13,13 @@
       },
       "outputs": ["{projectRoot}/dist"]
     },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/charts",
+        "command": "tsc -p tsconfig.lib.json --noEmit"
+      }
+    },
     "test": {
       "executor": "nx:run-commands",
       "dependsOn": ["build"],

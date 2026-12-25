@@ -18,6 +18,14 @@ export {
   type NFlowResolvedMarker,
 } from './store/flow.store.js';
 
+export {
+  N_FLOW_MESSAGES,
+  injectNFlowMessages,
+  provideNFlowMessages,
+} from './i18n/flow-messages.provider.js';
+export { N_FLOW_MESSAGES_EN, type NFlowMessages } from './i18n/flow-messages.js';
+export { N_FLOW_MESSAGES_ES } from './i18n/flow-messages.es.js';
+
 export { NFlowNodeTemplateDirective } from './directives/node-template.directive.js';
 
 export { NFlowComponent } from './components/flow/flow.component.js';

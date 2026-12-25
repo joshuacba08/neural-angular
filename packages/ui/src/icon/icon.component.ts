@@ -25,6 +25,7 @@ const ICON_SIZE_VARS: Record<NIconSize, string> = {
   host: {
     '[attr.data-icon-name]': 'name() || null',
     '[attr.data-icon-size]': 'size()',
+    '[attr.data-icon-spin]': 'spin() ? "true" : null',
     '[style.--n-icon-current-size]': 'iconDimension()',
   },
   template: `
@@ -39,6 +40,16 @@ const ICON_SIZE_VARS: Record<NIconSize, string> = {
         [attr.title]="decorative() ? null : resolvedLabel()"
         [attr.stroke-width]="strokeWidth()"
       />
+    } @else {
+      <span
+        class="n-icon n-icon--custom"
+        [attr.aria-hidden]="decorative() ? 'true' : null"
+        [attr.role]="decorative() ? null : 'img'"
+        [attr.aria-label]="decorative() ? null : resolvedLabel()"
+        [attr.title]="decorative() ? null : resolvedLabel()"
+      >
+        <ng-content />
+      </span>
     }
   `,
   styles: [
@@ -69,6 +80,31 @@ const ICON_SIZE_VARS: Record<NIconSize, string> = {
         pointer-events: none;
         stroke: currentColor;
       }
+
+      .n-icon--custom {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      :host([data-icon-spin='true']) .n-icon {
+        animation: n-icon-spin 1s linear infinite;
+      }
+
+      @keyframes n-icon-spin {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        :host([data-icon-spin='true']) .n-icon {
+          animation-duration: 3s;
+        }
+      }
     `,
   ],
 })
@@ -86,6 +122,8 @@ export class NIcon {
   readonly decorative = input(true, { transform: booleanAttribute });
   /** Adjusts the Lucide stroke weight while preserving the same glyph. */
   readonly strokeWidth = input(2, { transform: numberAttribute });
+  /** Continuously rotates the icon (useful for loaders such as `loader-circle`). */
+  readonly spin = input(false, { transform: booleanAttribute });
 
   readonly iconDimension = computed(() => ICON_SIZE_VARS[this.size()]);
 

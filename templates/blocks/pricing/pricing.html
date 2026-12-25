@@ -1,0 +1,67 @@
+<n-card>
+  <header>
+    <div>
+      <h1>Simple, predictable pricing</h1>
+      <p>Start free and scale your Angular workspace as your team grows.</p>
+    </div>
+    <div class="actions" role="group" aria-label="Billing cycle">
+      <n-button
+        size="sm"
+        [variant]="presenter.billing() === 'monthly' ? 'tonal' : 'ghost'"
+        (click)="presenter.setBilling('monthly')"
+        >Monthly</n-button
+      >
+      <n-button
+        size="sm"
+        [variant]="presenter.billing() === 'annual' ? 'tonal' : 'ghost'"
+        (click)="presenter.setBilling('annual')"
+      >
+        Annual
+        @if (presenter.maxSavings() > 0) {
+          (-{{ presenter.maxSavings() }}%)
+        }
+      </n-button>
+    </div>
+  </header>
+
+  <div class="tiers">
+    @for (tier of presenter.tiers(); track tier.id) {
+      <article class="tier" [class.is-featured]="tier.featured">
+        <div>
+          <div class="tier-head">
+            <h2>{{ tier.name }}</h2>
+            @if (tier.badge) {
+              <n-badge variant="primary">{{ tier.badge }}</n-badge>
+            }
+          </div>
+          <p>{{ tier.tagline }}</p>
+        </div>
+
+        <div class="price-row">
+          <span class="price">
+            {{ tier.unitPrice | currency: currency() : 'symbol' : '1.0-0' }}
+          </span>
+          <small>/ month</small>
+        </div>
+
+        <ul class="features">
+          @for (feature of tier.features; track feature) {
+            <li>
+              <n-icon name="check" size="xs" />
+              <span>{{ feature }}</span>
+            </li>
+          }
+        </ul>
+
+        <n-button
+          size="sm"
+          [variant]="tier.featured ? 'primary' : 'outline'"
+          (click)="choose(tier)"
+        >
+          {{ tier.isSelected ? 'Selected' : tier.cta }}
+          <n-icon [name]="tier.isSelected ? 'check' : 'arrow-right'" size="xs" />
+        </n-button>
+      </article>
+    }
+  </div>
+</n-card>

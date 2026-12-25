@@ -1,5 +1,6 @@
 import {
   booleanAttribute,
+  computed,
   Directive,
   ElementRef,
   forwardRef,
@@ -84,7 +85,10 @@ export class NKeyFilterDirective implements Validator {
     ElementRef,
   );
 
-  /** Named character preset or custom regular expression. */
+  /**
+   * Named character preset, or a regular expression that each character must
+   * match. With `validateOnly`, the expression is for the whole text.
+   */
   readonly nKeyFilter = input<NKeyFilterPreset | RegExp>('alphanum');
   /**
    * Allows all keystrokes and enforces the rule solely via Angular Validators.
@@ -92,6 +96,16 @@ export class NKeyFilterDirective implements Validator {
   readonly validateOnly = input(false, { transform: booleanAttribute });
   /** Emits rejected character or rejected pasted string. */
   readonly blockedKey = output<string>();
+
+  private readonly pattern = computed(() => {
+    const filter = this.nKeyFilter();
+    const regex =
+      typeof filter === 'string'
+        ? (N_KEY_FILTER_PRESETS[filter] ?? /./)
+        : filter;
+    // With the flags g and y, a regular expression remembers its last match.
+    return new RegExp(regex.source, regex.flags.replace(/[gy]/g, ''));
+  });
 
   validate(control: AbstractControl): ValidationErrors | null {
     const raw = control.value;
@@ -106,7 +120,10 @@ export class NKeyFilterDirective implements Validator {
         ? { nKeyFilter: { preset: filter, value: text } }
         : null;
     }
-    return !filter.test(text)
+    const isValid = this.validateOnly()
+      ? this.pattern().test(text)
+      : this.keepAllowed(text) === text;
+    return !isValid
       ? { nKeyFilter: { pattern: filter.source, value: text } }
       : null;
   }
@@ -128,10 +145,39 @@ export class NKeyFilterDirective implements Validator {
       return;
     }
 
-    const charRegex = this.resolveCharRegex();
-    if (!charRegex.test(event.key)) {
+    if (!this.keepAllowed(event.key)) {
       event.preventDefault();
       this.blockedKey.emit(event.key);
+    }
+  }
+
+  /** On-screen keyboards do not say in `keydown` which key was pressed. */
+  @HostListener('beforeinput', ['$event'])
+  onBeforeInput(rawEvent: Event): void {
+    const event = rawEvent as InputEvent;
+    if (
+      this.validateOnly() ||
+      event.inputType !== 'insertText' ||
+      !event.data ||
+      event.isComposing
+    ) {
+      return;
+    }
+    if (this.keepAllowed(event.data) !== event.data) {
+      event.preventDefault();
+      this.blockedKey.emit(event.data);
+    }
+  }
+
+  /** Text that is still being composed cannot be blocked, so it is cleaned after. */
+  @HostListener('compositionend')
+  onCompositionEnd(): void {
+    const field = this.el.nativeElement;
+    const allowed = this.keepAllowed(field.value);
+    if (!this.validateOnly() && allowed !== field.value) {
+      this.blockedKey.emit(field.value);
+      field.value = allowed;
+      field.dispatchEvent(new Event('input', { bubbles: true }));
     }
   }
 
@@ -145,10 +191,7 @@ export class NKeyFilterDirective implements Validator {
     if (!pasted) {
       return;
     }
-    const charRegex = this.resolveCharRegex();
-    const filtered = Array.from(pasted)
-      .filter((ch) => charRegex.test(ch))
-      .join('');
+    let filtered = this.keepAllowed(pasted);
 
     if (filtered !== pasted) {
       event.preventDefault();
@@ -156,20 +199,29 @@ export class NKeyFilterDirective implements Validator {
       const inputEl = this.el.nativeElement;
       const start = inputEl.selectionStart ?? inputEl.value.length;
       const end = inputEl.selectionEnd ?? inputEl.value.length;
-      const nextValue =
+      if (inputEl.maxLength >= 0) {
+        const room = inputEl.maxLength - inputEl.value.length + end - start;
+        filtered = filtered.slice(0, Math.max(0, room));
+      }
+      if (!filtered) {
+        return;
+      }
+      const hasCaret = inputEl.selectionStart !== null;
+      inputEl.value =
         inputEl.value.slice(0, start) + filtered + inputEl.value.slice(end);
-      inputEl.value = nextValue;
-      const nextCaret = start + filtered.length;
-      inputEl.setSelectionRange?.(nextCaret, nextCaret);
+      // Fields such as `type="email"` do not let a script move the caret.
+      if (hasCaret) {
+        const nextCaret = start + filtered.length;
+        inputEl.setSelectionRange(nextCaret, nextCaret);
+      }
       inputEl.dispatchEvent(new Event('input', { bubbles: true }));
     }
   }
 
-  private resolveCharRegex(): RegExp {
-    const filter = this.nKeyFilter();
-    if (typeof filter === 'string') {
-      return N_KEY_FILTER_PRESETS[filter] ?? /./;
-    }
-    return filter;
+  private keepAllowed(text: string): string {
+    const pattern = this.pattern();
+    return Array.from(text)
+      .filter((char) => pattern.test(char))
+      .join('');
   }
 }

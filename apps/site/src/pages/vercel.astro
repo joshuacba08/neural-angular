@@ -102,6 +102,10 @@ vercel env run -e preview -- pnpm nx serve my-app`;
   </div>
   <section class="doc-section" id="quick-deploy">
     <h2>Build Output API v3</h2>
+    <div class="doc-callout">
+      <strong>Angular version:</strong> Use Angular <code>22.2.1</code> or later. Older 22.x releases have published
+      vulnerabilities in server rendering.
+    </div>
     <p>
       <code>neural-vercel-build</code> turns your Angular build output into a standalone
       <code>.vercel/output</code> tree with static assets, immutable hash routing rules, and a

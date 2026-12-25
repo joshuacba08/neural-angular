@@ -43,7 +43,7 @@ readonly inviteCode = new FormControl<string | null>(null);
 <input nInputMask="999-999" inputmode="numeric" aria-label="Invite code" [formControl]="inviteCode" />
 ```
 
-User edits write the formatted string to the form, including any mask separators. A programmatic write formats the display and preserves the supplied form value. Resetting to `null` clears the input. An empty mask passes text through unchanged.
+User edits write the formatted string to the form, including any mask separators. A programmatic write formats the display and preserves the supplied form value. Resetting to `null` clears the input. An empty mask passes text through unchanged. Characters that do not fit are left out, and the user can edit in the middle of the text.
 
 ## Notes
 

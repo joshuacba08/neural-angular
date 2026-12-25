@@ -35,7 +35,12 @@ import { NVirtualScroller, NVirtualItemTemplate } from '@neuralangular/angular-u
 
 <Canvas of={VirtualScrollerStories.TenThousandRows} layout="centered" sourceState="shown" />
 
-  </section>
+### Behavior and accessibility
+
+- Each row says its position and the total, because only some rows are in the page.
+- The row with the focus stays in the page while the list scrolls.
+
+</section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
 

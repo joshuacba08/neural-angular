@@ -238,6 +238,36 @@ export function mountEditorShowcase(): void {
     if (blockMenuEl) blockMenuEl.hidden = true;
   }
 
+  const contentHostEl = root.querySelector<HTMLElement>('.n-ed-content-host');
+
+  function getWorkspaceBounds(hostRect: DOMRect) {
+    const wsRect = contentHostEl?.getBoundingClientRect();
+    const minTop = wsRect ? Math.max(8, wsRect.top - hostRect.top + 8) : 52;
+    const maxBottom = wsRect
+      ? Math.min(hostRect.height - 8, wsRect.bottom - hostRect.top - 8)
+      : hostRect.height - 48;
+    return { minTop, maxBottom };
+  }
+
+  function clampPopoverTop(
+    coordsTop: number,
+    coordsBottom: number,
+    hostRect: DOMRect,
+    menuHeight: number,
+  ): number {
+    const { minTop, maxBottom } = getWorkspaceBounds(hostRect);
+    const maxTop = Math.max(minTop, maxBottom - menuHeight);
+    const safeTop = Math.max(minTop, Math.min(coordsTop - hostRect.top, maxBottom));
+    const safeBottom = Math.max(minTop, Math.min(coordsBottom - hostRect.top, maxBottom));
+    if (safeBottom + 8 + menuHeight <= maxBottom) {
+      return Math.min(maxTop, safeBottom + 8);
+    }
+    if (safeTop - 8 - menuHeight >= minTop) {
+      return Math.max(minTop, safeTop - 8 - menuHeight);
+    }
+    return maxTop;
+  }
+
   function openAiPanel(ed: Editor): void {
     if (sourceMode) {
       sourceMode = false;
@@ -262,9 +292,7 @@ export function mountEditorShowcase(): void {
       let left = Math.max(16, (hostRect.width - 440) / 2);
       try {
         const coords = ed.view.coordsAtPos(to);
-        const belowTop = coords.bottom - hostRect.top + 10;
-        const flipsUp = belowTop + 260 > hostRect.height && coords.top - hostRect.top > 260;
-        top = flipsUp ? Math.max(14, coords.top - hostRect.top - 250) : Math.max(14, belowTop);
+        top = clampPopoverTop(coords.top, coords.bottom, hostRect, 260);
         left = Math.max(16, Math.min(coords.left - hostRect.left, Math.max(16, hostRect.width - 456)));
       } catch {
         // fallback placement
@@ -549,9 +577,7 @@ export function mountEditorShowcase(): void {
         slashIndex = 0;
         try {
           const coords = ed.view.coordsAtPos(selection.from);
-          const belowTop = coords.bottom - hostRect.top + 8;
-          const flipsUp = belowTop + 336 > hostRect.height && coords.top - hostRect.top > 340;
-          slashEl.style.top = `${flipsUp ? Math.max(8, coords.top - hostRect.top - 336) : Math.max(10, belowTop)}px`;
+          slashEl.style.top = `${clampPopoverTop(coords.top, coords.bottom, hostRect, 332)}px`;
           slashEl.style.left = `${Math.max(14, Math.min(coords.left - hostRect.left, Math.max(14, hostRect.width - 290)))}px`;
           slashEl.hidden = false;
           renderSlashMenu(ed);
@@ -574,9 +600,7 @@ export function mountEditorShowcase(): void {
         mentionIndex = 0;
         try {
           const coords = ed.view.coordsAtPos(selection.from);
-          const belowTop = coords.bottom - hostRect.top + 8;
-          const flipsUp = belowTop + 260 > hostRect.height && coords.top - hostRect.top > 260;
-          mentionEl.style.top = `${flipsUp ? Math.max(8, coords.top - hostRect.top - 260) : Math.max(10, belowTop)}px`;
+          mentionEl.style.top = `${clampPopoverTop(coords.top, coords.bottom, hostRect, 260)}px`;
           mentionEl.style.left = `${Math.max(14, Math.min(coords.left - hostRect.left, Math.max(14, hostRect.width - 270)))}px`;
           mentionEl.hidden = false;
           renderMentionMenu(ed);
@@ -605,12 +629,14 @@ export function mountEditorShowcase(): void {
     try {
       const startCoords = ed.view.coordsAtPos(selection.from);
       const endCoords = ed.view.coordsAtPos(selection.to);
-      const proseRect = ed.view.dom.getBoundingClientRect();
+      const { minTop, maxBottom } = getWorkspaceBounds(hostRect);
       const midX = (startCoords.left + endCoords.right) / 2;
-      const minTop = Math.max(8, proseRect.top - hostRect.top + 4);
       const aboveTop = Math.min(startCoords.top, endCoords.top) - hostRect.top - 46;
       const belowTop = Math.max(startCoords.bottom, endCoords.bottom) - hostRect.top + 8;
-      bubbleEl.style.top = `${aboveTop < minTop ? belowTop : aboveTop}px`;
+      const clampedTop = aboveTop < minTop
+        ? Math.min(maxBottom - 40, Math.max(minTop, belowTop))
+        : Math.min(maxBottom - 40, aboveTop);
+      bubbleEl.style.top = `${clampedTop}px`;
       bubbleEl.style.left = `${Math.max(180, Math.min(midX - hostRect.left, Math.max(180, hostRect.width - 180)))}px`;
       bubbleEl.hidden = false;
     } catch {
@@ -780,15 +806,34 @@ export function mountEditorShowcase(): void {
     if (sourceMode || blockMenuOpen || !blockHandleEl) return;
     const info = resolveTopLevelBlockAtY(editor, event.clientY);
     if (!info) return;
-    hoveredBlockIndex = info.index;
     const hostRect = root.getBoundingClientRect();
+    const { minTop, maxBottom } = getWorkspaceBounds(hostRect);
+    const relTop = info.rect.top - hostRect.top + 3;
+    if (relTop < minTop - 8 || relTop > maxBottom - 20) {
+      blockHandleEl.hidden = true;
+      return;
+    }
+    hoveredBlockIndex = info.index;
     const proseRect = editor.view.dom.getBoundingClientRect();
-    blockHandleEl.style.top = `${Math.max(8, info.rect.top - hostRect.top + 3)}px`;
+    blockHandleEl.style.top = `${Math.max(minTop, relTop)}px`;
     blockHandleEl.style.left = `${Math.max(8, proseRect.left - hostRect.left - 44)}px`;
     blockHandleEl.hidden = false;
     if (bmUpBtn) bmUpBtn.disabled = info.index <= 0;
     if (bmDownBtn) bmDownBtn.disabled = info.index >= info.childCount - 1;
   });
+
+  contentHostEl?.addEventListener(
+    'scroll',
+    () => {
+      if (!handleHeld && !blockMenuOpen && draggingBlockIndex === null && blockHandleEl) {
+        blockHandleEl.hidden = true;
+      }
+      if (bubbleEl && !bubbleEl.hidden) {
+        bubbleEl.hidden = true;
+      }
+    },
+    { passive: true },
+  );
 
   root.addEventListener('mouseleave', () => {
     if (!handleHeld && !blockMenuOpen && draggingBlockIndex === null && blockHandleEl) {
@@ -1093,6 +1138,8 @@ export function mountEditorShowcase(): void {
       syncUiState();
     }
     editor.chain().focus('end').insertContent('\n/').run();
+    if (contentHostEl) contentHostEl.scrollTop = contentHostEl.scrollHeight;
+    requestAnimationFrame(() => updateOverlays(editor));
   });
 
   openMentionBtn?.addEventListener('click', () => {
@@ -1101,6 +1148,8 @@ export function mountEditorShowcase(): void {
       syncUiState();
     }
     editor.chain().focus('end').insertContent('\n@').run();
+    if (contentHostEl) contentHostEl.scrollTop = contentHostEl.scrollHeight;
+    requestAnimationFrame(() => updateOverlays(editor));
   });
 
   uploadImgBtn?.addEventListener('click', () => uploadImgInput?.click());

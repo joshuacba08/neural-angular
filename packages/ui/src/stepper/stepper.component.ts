@@ -75,7 +75,7 @@ import { NStep } from './step.component.js';
 
       .n-stepper__header {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         width: 100%;
         margin-bottom: 18px;
       }
@@ -85,7 +85,7 @@ import { NStep } from './step.component.js';
         flex-direction: column;
         align-items: center;
         gap: 5px;
-        flex: 1;
+        flex: 2 1 0;
         min-width: 0;
         position: relative;
         text-align: center;
@@ -130,7 +130,8 @@ import { NStep } from './step.component.js';
       .n-stepper__label {
         font-size: 10.5px;
         font-weight: 500;
-        white-space: nowrap;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
       }
 
       .n-stepper__status {
@@ -156,9 +157,10 @@ import { NStep } from './step.component.js';
       }
 
       .n-stepper__connector {
-        flex: 1;
+        flex: 1 1 0;
+        max-width: 25%;
         height: 2px;
-        margin-bottom: 20px; /* Aligns with step circles */
+        margin-top: 15px; /* Half of the 32px circle */
         transition: background var(--n-transition-medium, 250ms);
       }
 
@@ -172,6 +174,12 @@ import { NStep } from './step.component.js';
 
       .n-stepper__connector--upcoming {
         background: rgb(var(--n-ink) / 0.07);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .n-stepper__step--active .n-stepper__circle {
+          animation: none;
+        }
       }
 
       .n-stepper__content {

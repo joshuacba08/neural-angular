@@ -35,6 +35,12 @@ import { NKeyFilterDirective } from '@neuralangular/angular-ui';
 
 <Canvas of={KeyFilterStories.Basic} layout="centered" sourceState="shown" />
 
+### Your Own Expression
+
+Pass a `RegExp` that each character must match, such as `/[a-f0-9]/`. With `validateOnly`, nothing is blocked and the expression checks the whole text, such as `/^[A-Z]{3}$/`.
+
+The filter also works with on-screen keyboards and respects `maxlength` when the user pastes. An app can still write other text, so the directive marks the form control as invalid in that case.
+
   </section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">

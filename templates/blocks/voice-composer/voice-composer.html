@@ -1,0 +1,122 @@
+<n-card>
+  <header>
+    <div>
+      <div class="actions" style="gap: 8px">
+        <n-icon name="sparkles" size="md" style="color: var(--n-color-primary)" />
+        <h1>Voice prompt composer</h1>
+      </div>
+      <p>
+        Dictate prompts, attach workspace context and route by reasoning mode.
+      </p>
+    </div>
+
+    <div class="actions" role="tablist" aria-label="Reasoning mode" style="gap: 6px">
+      @for (item of modes; track item.id) {
+        <n-button
+          size="sm"
+          [variant]="machine.mode() === item.id ? 'tonal' : 'ghost'"
+          (click)="machine.setMode(item.id)"
+        >
+          {{ item.label }}
+        </n-button>
+      }
+    </div>
+  </header>
+
+  <div class="voice-stage" [class.listening]="machine.phase() === 'listening'">
+    <button
+      type="button"
+      class="mic-trigger"
+      [class.listening]="machine.phase() === 'listening'"
+      [attr.aria-label]="
+        machine.phase() === 'listening'
+          ? 'Stop voice dictation'
+          : 'Start voice dictation'
+      "
+      (click)="machine.toggleListening()"
+    >
+      <n-icon
+        [name]="machine.phase() === 'listening' ? 'pause-circle' : 'mic'"
+        size="md"
+      />
+    </button>
+
+    <div class="stage-copy">
+      <p class="stage-title">
+        @if (machine.phase() === 'listening') {
+          Listening to microphone… click stop to transcribe
+        } @else if (machine.viaVoice()) {
+          Transcript captured · ready to review or send
+        } @else {
+          Tap the microphone to capture a voice prompt
+        }
+      </p>
+      <p class="stage-sub">
+        Mode: <strong>{{ machine.mode() }}</strong> ·
+        {{ machine.activeAttachments().length }} context files attached
+      </p>
+    </div>
+
+    <div class="waveform" aria-hidden="true">
+      @for (h of machine.waveformHeights; track $index) {
+        <span
+          class="wave-bar"
+          [style.height.%]="machine.phase() === 'listening' ? h : 28"
+          [style.animation-delay.ms]="$index * 65"
+        ></span>
+      }
+    </div>
+  </div>
+
+  <div class="attach-row">
+    <div class="attach-chips" aria-label="Context attachments">
+      @for (file of machine.attachments(); track file.id) {
+        <button
+          type="button"
+          class="attach-chip"
+          [class.active]="file.active"
+          [attr.aria-pressed]="file.active"
+          (click)="machine.toggleAttachment(file.id)"
+        >
+          <n-icon [name]="file.icon" size="xs" />
+          {{ file.name }}
+        </button>
+      }
+    </div>
+
+    <n-badge variant="primary">~{{ machine.estimatedTokens() }} tokens</n-badge>
+  </div>
+
+  <div class="composer-bar">
+    <n-input
+      placeholder="Ask anything or dictate with voice…"
+      [value]="machine.prompt()"
+      (valueChange)="machine.setPrompt($event)"
+      (keydown.enter)="send()"
+    />
+    <n-button
+      variant="primary"
+      [disabled]="!machine.canSubmit()"
+      (click)="send()"
+    >
+      <n-icon name="arrow-up" size="xs" />
+      Send
+    </n-button>
+  </div>
+
+  @if (machine.lastSubmission(); as sent) {
+    <div class="receipt">
+      <span>
+        Dispatched via <strong>{{ sent.mode }}</strong>
+        @if (sent.viaVoice) {
+          <span> (voice)</span>
+        }
+        : “{{ sent.prompt }}”
+      </span>
+      <n-button size="sm" variant="ghost" (click)="machine.reset()">
+        <n-icon name="rotate-ccw" size="xs" />
+        Clear
+      </n-button>
+    </div>
+  }
+</n-card>

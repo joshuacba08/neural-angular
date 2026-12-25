@@ -2,57 +2,74 @@
 @import '../../../../packages/editor/src/styles/neural-editor.css';
 
 /* ═══════════════════════════════════════════════════════════════════
-   NEURAL EDITOR — Interactive Studio & Docs Layout (/editor)
+   NEURAL EDITOR — Editorial Studio Showcase (/editor)
+   Linear + Notion + Craft studio framing & controls
    ═══════════════════════════════════════════════════════════════════ */
 
 .ned-wrap {
-  max-width: 1180px;
+  width: 100%;
+  max-width: 1200px;
+  min-width: 0;
   margin: 0 auto;
-  padding: clamp(1.8rem, 3.5vw, 3rem) clamp(1.2rem, 3vw, 2.2rem) 4rem;
+  padding: clamp(1.5rem, 3vw, 2.5rem) clamp(1.1rem, 2.8vw, 2.2rem) 4rem;
   display: grid;
-  gap: 28px;
+  gap: 24px;
+  overflow-x: clip;
 }
 
+/* ── Editorial Hero ── */
 .ned-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px 32px;
+}
+
+.ned-hero-copy {
   display: grid;
-  gap: 14px;
-  max-width: 780px;
+  gap: 10px;
+  max-width: 680px;
 }
 
 .ned-eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  width: fit-content;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ed-accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ed-accent) 26%, transparent);
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ed-accent);
 }
 
 .ned-hero h1 {
   margin: 0;
-  font-size: clamp(2.2rem, 4.4vw, 3.4rem);
-  font-weight: 750;
-  letter-spacing: -0.04em;
-  line-height: 1.08;
-  padding-bottom: 0.08em;
+  font-size: clamp(2rem, 4vw, 3.1rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.06;
   color: var(--ed-ink);
 }
 
 .ned-hero p {
   margin: 0;
-  font-size: 1rem;
-  line-height: 1.65;
+  font-size: 0.96rem;
+  line-height: 1.62;
   color: var(--ed-ink-2);
 }
 
 .ned-hero-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
-  margin-top: 4px;
 }
 
 .ned-btn-primary {
@@ -60,39 +77,67 @@
   align-items: center;
   gap: 8px;
   padding: 10px 18px;
-  border-radius: 10px;
-  background: var(--ed-ink);
-  color: var(--ed-bg);
-  font-size: 0.86rem;
-  font-weight: 600;
+  border-radius: 11px;
+  background: linear-gradient(135deg, var(--ed-accent) 0%, #6366f1 100%);
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 650;
   text-decoration: none;
   border: 0;
   cursor: pointer;
+  box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--ed-accent) 70%, transparent);
+  transition: transform 140ms ease, filter 140ms ease;
+}
+
+.ned-btn-primary:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
 }
 
 .ned-btn-secondary {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 18px;
-  border-radius: 10px;
+  gap: 7px;
+  padding: 10px 16px;
+  border-radius: 11px;
   background: var(--ed-surface);
   color: var(--ed-ink);
-  border: 1px solid var(--ed-border);
-  font-size: 0.86rem;
+  border: 1px solid var(--ed-border-strong);
+  font-size: 0.85rem;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
 }
 
 .ned-btn-secondary:hover {
   border-color: var(--ed-accent);
+  background: var(--ed-surface-hover);
 }
 
-/* ── Studio Control Strip ── */
+/* ── Unified Studio Window Frame ── */
 .ned-studio-shell {
   display: grid;
-  gap: 14px;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ned-window-chrome {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 18px;
+  border: 1px solid var(--ed-border-strong);
+  background: var(--ed-surface-deep);
+  box-shadow: 0 24px 54px -26px rgba(0, 0, 0, 0.55);
+  overflow: visible;
+}
+
+[data-site-theme='light'] .ned-window-chrome {
+  background: #f8fafc;
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.06),
+    0 20px 44px -20px rgba(15, 23, 42, 0.14);
 }
 
 .ned-control-bar {
@@ -100,11 +145,21 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px 16px;
   padding: 10px 14px;
-  border-radius: 14px;
-  border: 1px solid var(--ed-border);
+  border-bottom: 1px solid var(--ed-border);
   background: var(--ed-surface);
+  border-radius: 17px 17px 0 0;
+}
+
+.ned-window-chrome > .n-ed-root {
+  border: 0;
+  border-radius: 0 0 17px 17px;
+  box-shadow: none;
+}
+
+.ned-window-chrome > .n-ed-root .n-ed-presence {
+  border-radius: 0;
 }
 
 .ned-control-group {
@@ -120,21 +175,29 @@
   gap: 2px;
   padding: 3px;
   border-radius: 10px;
-  border: 1px solid var(--ed-border);
-  background: var(--ed-bg);
+  border: 1px solid var(--ed-border-strong);
+  background: var(--ed-surface-deep);
 }
 
 .ned-seg-btn {
-  padding: 5px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
   border: 0;
   border-radius: 7px;
   background: transparent;
   color: var(--ed-ink-2);
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   transition: background 140ms ease, color 140ms ease;
+}
+
+.ned-seg-btn:hover {
+  color: var(--ed-ink);
+  background: var(--ed-surface-hover);
 }
 
 .ned-seg-btn.is-active {
@@ -144,33 +207,49 @@
 
 .ned-theme-dot {
   display: inline-block;
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   border-radius: 999px;
-  margin-right: 5px;
-  vertical-align: middle;
-  border: 1px solid rgba(128, 128, 128, 0.35);
+  flex-shrink: 0;
+  box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.55);
+}
+
+.ned-seg-btn.is-active .ned-theme-dot {
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
 }
 
 .ned-preset-label {
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--ed-ink-2);
+  color: var(--ed-ink-3);
 }
 
 .ned-preset-select {
-  padding: 6px 11px;
+  padding: 6px 10px;
   border-radius: 9px;
-  border: 1px solid var(--ed-border);
-  background: var(--ed-bg);
+  border: 1px solid var(--ed-border-strong);
+  background: var(--ed-surface-deep);
   color: var(--ed-ink);
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 0.72rem;
   font-weight: 600;
   cursor: pointer;
+}
+
+.ned-preset-select:focus {
+  outline: none;
+  border-color: var(--ed-accent);
+}
+
+/* Quick demo triggers integrated cleanly inside presence bar */
+.ned-quick-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
 }
 
 .ned-hint-bar {
@@ -179,25 +258,26 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  padding: 2px 4px;
   font-size: 0.78rem;
-  color: var(--ed-ink-2);
+  color: var(--ed-ink-3);
 }
 
 .ned-hint-bar kbd {
   padding: 1px 6px;
   border-radius: 5px;
-  border: 1px solid var(--ed-border);
+  border: 1px solid var(--ed-border-strong);
   background: var(--ed-surface);
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   color: var(--ed-ink);
 }
 
 /* ── Code Inspector & Capability Grid ── */
 .ned-code-card {
   border-radius: 16px;
-  border: 1px solid var(--ed-border);
-  background: var(--ed-surface);
+  border: 1px solid var(--ed-border-strong);
+  background: var(--ed-surface-deep);
   overflow: hidden;
 }
 
@@ -206,7 +286,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 10px 16px;
+  padding: 11px 16px;
+  background: var(--ed-surface);
   border-bottom: 1px solid var(--ed-border);
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 0.74rem;
@@ -215,11 +296,11 @@
 
 .ned-code-card pre {
   margin: 0;
-  padding: 16px;
+  padding: 16px 18px;
   overflow-x: auto;
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 0.8rem;
-  line-height: 1.65;
+  line-height: 1.68;
   color: var(--ed-ink);
 }
 
@@ -230,25 +311,43 @@
 }
 
 .ned-cap-card {
-  padding: 18px;
+  padding: 20px;
   border-radius: 16px;
-  border: 1px solid var(--ed-border);
-  background: var(--ed-surface);
+  border: 1px solid var(--ed-border-strong);
+  background: var(--ed-surface-deep);
   display: grid;
-  gap: 8px;
+  gap: 10px;
+  align-content: start;
+  transition: border-color 160ms ease, transform 160ms ease;
+}
+
+.ned-cap-card:hover {
+  border-color: var(--ed-accent);
+  transform: translateY(-2px);
+}
+
+.ned-cap-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: var(--ed-accent);
+  background: var(--ed-accent-soft);
 }
 
 .ned-cap-card h3 {
   margin: 0;
   font-size: 0.96rem;
   font-weight: 700;
+  letter-spacing: -0.015em;
   color: var(--ed-ink);
 }
 
 .ned-cap-card p {
   margin: 0;
   font-size: 0.84rem;
-  line-height: 1.58;
+  line-height: 1.6;
   color: var(--ed-ink-2);
 }
 

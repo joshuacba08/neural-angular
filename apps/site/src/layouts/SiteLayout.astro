@@ -332,30 +332,86 @@ const socialImage = new URL('/social-card.svg', siteUrl);
             });
           }
 
-          // Live scroll-spy for angular.dev right "On this page" TOC
+          // Live scroll-spy + hash sync for angular.dev right "On this page" TOC
           const tocLinks = Array.from(document.querySelectorAll('.ngd-toc-link[data-toc-id]'));
-          if (tocLinks.length && 'IntersectionObserver' in window) {
+          if (tocLinks.length) {
             const sections = tocLinks
               .map((link) => document.getElementById(link.getAttribute('data-toc-id') || ''))
               .filter(Boolean);
             const setActiveToc = (id) => {
+              if (!id) return;
               tocLinks.forEach((l) =>
                 l.classList.toggle('is-active', l.getAttribute('data-toc-id') === id),
               );
             };
-            const spy = new IntersectionObserver(
-              (entries) => {
-                const visible = entries
-                  .filter((e) => e.isIntersecting)
-                  .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-                if (visible.length) {
-                  setActiveToc(visible[0].target.id);
-                }
+
+            const syncFromHash = () => {
+              const hashId = decodeURIComponent((window.location.hash || '').replace(/^#/, ''));
+              if (hashId && sections.some((s) => s.id === hashId)) {
+                setActiveToc(hashId);
+              }
+            };
+            syncFromHash();
+            window.addEventListener('hashchange', syncFromHash);
+
+            tocLinks.forEach((link) => {
+              link.addEventListener('click', () => {
+                setActiveToc(link.getAttribute('data-toc-id'));
+              });
+            });
+
+            // Close mobile TOC details when selecting a section
+            document.querySelectorAll('.ngd-mobile-toc-link').forEach((link) => {
+              link.addEventListener('click', () => {
+                const det = link.closest('details');
+                if (det) det.open = false;
+              });
+            });
+
+            if ('IntersectionObserver' in window) {
+              const spy = new IntersectionObserver(
+                (entries) => {
+                  const visible = entries
+                    .filter((e) => e.isIntersecting)
+                    .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+                  if (visible.length) {
+                    setActiveToc(visible[0].target.id);
+                  }
+                },
+                { rootMargin: '-8% 0px -72% 0px', threshold: 0 },
+              );
+              sections.forEach((sec) => spy.observe(sec));
+            }
+
+            let bottomTick = false;
+            window.addEventListener(
+              'scroll',
+              () => {
+                if (bottomTick) return;
+                bottomTick = true;
+                requestAnimationFrame(() => {
+                  bottomTick = false;
+                  const nearBottom =
+                    window.innerHeight + window.scrollY >=
+                    document.documentElement.scrollHeight - 40;
+                  if (nearBottom && sections.length) {
+                    setActiveToc(sections[sections.length - 1].id);
+                  }
+                });
               },
-              { rootMargin: '-12% 0px -70% 0px', threshold: 0 },
+              { passive: true },
             );
-            sections.forEach((sec) => spy.observe(sec));
           }
+
+          // Smooth scroll to top without leaving #top in URL
+          document.querySelectorAll('[data-scroll-top]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+              if (window.location.hash) {
+                history.replaceState(null, '', window.location.pathname + window.location.search);
+              }
+            });
+          });
 
           // Global motion pause/resume toggle (rail + hero mosaic buttons)
           const motionButtons = document.querySelectorAll('#ed-motion-toggle, [data-motion-toggle]');

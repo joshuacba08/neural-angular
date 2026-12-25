@@ -86,10 +86,17 @@ Each state has its own caption.
 
 <Canvas of={VoiceOrbStories.Interactive} layout="padded" sourceState="hidden" />
 
+### Volume
+
+`level` goes from 0 to 1, and the orb grows with it. Measure the volume in your app.
+
+<Canvas of={VoiceOrbStories.Level} layout="centered" sourceState="shown" />
+
 ### Behavior and accessibility
 
 - The component does not use the microphone.
 - The accessible name contains `label` and the state. Without `interactive`, the orb is an image and cannot receive focus.
+- Changes of state are announced. The muted state also has a line across the microphone.
 
 </section>
 

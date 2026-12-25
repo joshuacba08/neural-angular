@@ -14,7 +14,9 @@ import type { NProgressIndeterminateMode, NProgressSize, NProgressVariant } from
           @if (label()) {
             <span class="n-progress__label">{{ label() }}</span>
           }
-          @if (showValue() && !isSegmented()) {
+          @if (showValue() && isSegmented()) {
+            <span class="n-progress__value" aria-hidden="true">{{ clampedStep() }}/{{ totalSteps() }}</span>
+          } @else if (showValue()) {
             <span
               class="n-progress__value"
               [class.n-progress__value--gradient]="valueUsesGradient()"
@@ -38,6 +40,7 @@ import type { NProgressIndeterminateMode, NProgressSize, NProgressVariant } from
           [attr.aria-valuemin]="0"
           [attr.aria-valuemax]="totalSteps()"
           [attr.aria-valuenow]="clampedStep()"
+          [attr.aria-valuetext]="t.stepOf(clampedStep(), totalSteps())"
         >
           @for (segment of segmentIndexes(); track segment) {
             <span
@@ -118,10 +121,8 @@ import type { NProgressIndeterminateMode, NProgressSize, NProgressVariant } from
 
       @if (hint()) {
         <div class="n-progress__footer">
-          @if (hint()) {
-            <span class="n-progress__hint">{{ hint() }}</span>
-          }
-          @if (showValue()) {
+          <span class="n-progress__hint">{{ hint() }}</span>
+          @if (showValue() && !indeterminate() && !isSegmented()) {
             <span class="n-progress__footer-value">{{ percent() }}%</span>
           }
         </div>
@@ -406,6 +407,21 @@ import type { NProgressIndeterminateMode, NProgressSize, NProgressVariant } from
         .n-progress__indeterminate-bar {
           animation: none;
         }
+
+        /* Without the movement, a full bar that fades still says "working". */
+        .n-progress__indeterminate,
+        .n-progress__indeterminate-bar {
+          right: 0;
+          left: 0;
+          width: 100%;
+          animation: n-progress-fade 2.4s ease-in-out infinite;
+        }
+      }
+
+      @keyframes n-progress-fade {
+        50% {
+          opacity: 0.35;
+        }
       }
 
       @keyframes n-progress-shimmer {
@@ -464,7 +480,7 @@ export class NProgress {
   readonly label = input<string | undefined>(undefined);
   /** Accessible name used when there is no visible label. */
   readonly ariaLabel = input(this.t.progress);
-  /** Displays numeric percentage readout. */
+  /** Shows the percentage, or the completed steps such as "2/5". */
   readonly showValue = input(false, { transform: booleanAttribute });
   /** Text below the bar. */
   readonly hint = input<string | undefined>(undefined);

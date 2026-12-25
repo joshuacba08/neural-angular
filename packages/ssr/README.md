@@ -148,6 +148,7 @@ For Vercel Build Output API generation and Node Function helpers, install
 `defineNeuralServerRoutes` and `neuralRoute` create Angular `ServerRoute` objects with cache/header helpers and validation.
 
 ```ts
+import { PrerenderFallback } from '@angular/ssr';
 import {
   defineNeuralServerRoutes,
   neuralRoute,
@@ -168,7 +169,7 @@ export const serverRoutes = defineNeuralServerRoutes([
   }),
 
   neuralRoute.prerender('blog/:slug', {
-    fallback: 'server',
+    fallback: PrerenderFallback.Server,
     getPrerenderParams: async () => [
       { slug: 'getting-started' },
       { slug: 'theme-tokens' },

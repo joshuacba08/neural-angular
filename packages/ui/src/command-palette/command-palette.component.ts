@@ -1,6 +1,8 @@
 import {
   AfterContentInit,
+  afterNextRender,
   APP_ID,
+  booleanAttribute,
   Component,
   ContentChildren,
   ElementRef,
@@ -10,9 +12,11 @@ import {
   OnDestroy,
   output,
   QueryList,
+  signal,
   ViewChild,
 } from '@angular/core';
 
+import { matchesQuery } from '../forms/option-groups.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import { NCommandPaletteGroup } from './command-palette-group.component.js';
@@ -56,8 +60,15 @@ const COMMAND_PALETTE_IDS = new InjectionToken('Neural command palette IDs', {
         [id]="listId"
         [attr.aria-label]="placeholder()"
         #listContainer
+        (mousedown)="$event.preventDefault()"
+        (pointermove)="activateUnderPointer($event)"
       >
         <ng-content />
+      </div>
+      <div class="n-command-palette__status" role="status">
+        @if (empty()) {
+          <p class="n-command-palette__empty">{{ emptyText() }}</p>
+        }
       </div>
 
       <div class="n-command-palette__footer">
@@ -144,7 +155,16 @@ const COMMAND_PALETTE_IDS = new InjectionToken('Neural command palette IDs', {
         line-height: 1;
       }
 
+      .n-command-palette__empty {
+        margin: 0;
+        padding: 18px 16px 24px;
+        color: var(--n-text-3);
+        font-size: 13px;
+        text-align: center;
+      }
+
       .n-command-palette__list {
+        position: relative;
         padding: 5px;
         max-height: 310px;
         overflow-y: auto;
@@ -188,6 +208,10 @@ export class NCommandPalette implements AfterContentInit, OnDestroy {
 
   /** Search input placeholder text. */
   readonly placeholder = input<string>(this.t.commandPlaceholder);
+  /** Text shown when no command matches the search. */
+  readonly emptyText = input<string>(this.t.noMatchingItems);
+  /** Moves the focus to the search field when the palette appears. */
+  readonly autoFocus = input(true, { transform: booleanAttribute });
 
   /** Emitted with the command that the user runs. */
   readonly selected = output<NCommandPaletteItemClickEvent>();
@@ -199,23 +223,30 @@ export class NCommandPalette implements AfterContentInit, OnDestroy {
   @ContentChildren(NCommandPaletteItem, { descendants: true }) items!: QueryList<NCommandPaletteItem>;
   @ContentChildren(NCommandPaletteGroup) groups!: QueryList<NCommandPaletteGroup>;
 
-  @ViewChild('searchInput', { static: true }) searchInput!: ElementRef<any>;
-  @ViewChild('listContainer', { static: true }) listContainer!: ElementRef<any>;
+  @ViewChild('searchInput', { static: true })
+  searchInput!: ElementRef<HTMLInputElement>;
+  @ViewChild('listContainer', { static: true })
+  listContainer!: ElementRef<HTMLElement>;
 
-  private itemSubscriptions: any[] = [];
+  protected readonly empty = signal(false);
+  private query = '';
+  private itemSubscriptions: { unsubscribe(): void }[] = [];
+
+  constructor() {
+    afterNextRender(() => {
+      if (this.autoFocus()) {
+        this.searchInput.nativeElement.focus();
+      }
+    });
+  }
 
   ngAfterContentInit(): void {
     this.subscribeToItemTriggers();
     this.items.changes.subscribe(() => {
       this.subscribeToItemTriggers();
-      this.resetActiveItem();
+      this.applySearch();
     });
-
-    (globalThis as any).setTimeout(() => {
-      this.searchInput.nativeElement.focus();
-    }, 50);
-
-    this.resetActiveItem();
+    this.applySearch();
   }
 
   ngOnDestroy(): void {
@@ -223,70 +254,43 @@ export class NCommandPalette implements AfterContentInit, OnDestroy {
   }
 
   onSearchChange(query: string): void {
-    const q = query.toLowerCase().trim();
-
-    this.items.forEach((item) => {
-      const match =
-        item.label().toLowerCase().includes(q) ||
-        (item.description()?.toLowerCase().includes(q) ?? false) ||
-        item.value().toLowerCase().includes(q);
-      item.visible.set(match);
-    });
-
-    this.groups.forEach((group) => {
-      const hasAnyVisible = group.items.some((item) => item.visible());
-      group.visible.set(hasAnyVisible);
-    });
-
-    this.resetActiveItem();
+    this.query = query;
+    this.applySearch();
+    this.setActive(this.getVisibleItems()[0]);
   }
 
-  onKeyDown(event: any): void {
-    const visibleItems = this.getVisibleItems();
-    if (visibleItems.length === 0) {
-      if (event.key === 'Escape') {
-        this.closed.emit();
-      }
+  onKeyDown(event: KeyboardEvent): void {
+    // Enter and the arrows belong to the input method while it composes a word.
+    if (event.isComposing) {
       return;
     }
 
-    const activeIndex = visibleItems.findIndex((item) => item.active());
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.closed.emit();
+      return;
+    }
 
+    const items = this.getVisibleItems();
+    if (items.length === 0) {
+      return;
+    }
+
+    const index = items.findIndex((item) => item.active());
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault();
-        if (activeIndex === -1) {
-          visibleItems[0].active.set(true);
-        } else {
-          visibleItems[activeIndex].active.set(false);
-          const nextIndex = (activeIndex + 1) % visibleItems.length;
-          visibleItems[nextIndex].active.set(true);
-          this.scrollToItem();
-        }
+        this.setActive(items[(index + 1) % items.length]);
         break;
 
       case 'ArrowUp':
         event.preventDefault();
-        if (activeIndex === -1) {
-          visibleItems[visibleItems.length - 1].active.set(true);
-        } else {
-          visibleItems[activeIndex].active.set(false);
-          const prevIndex = (activeIndex - 1 + visibleItems.length) % visibleItems.length;
-          visibleItems[prevIndex].active.set(true);
-          this.scrollToItem();
-        }
+        this.setActive(items.at(index <= 0 ? -1 : index - 1));
         break;
 
       case 'Enter':
         event.preventDefault();
-        if (activeIndex !== -1) {
-          visibleItems[activeIndex].triggerAction();
-        }
-        break;
-
-      case 'Escape':
-        event.preventDefault();
-        this.closed.emit();
+        items[index]?.triggerAction();
         break;
     }
   }
@@ -295,26 +299,53 @@ export class NCommandPalette implements AfterContentInit, OnDestroy {
     return this.getVisibleItems().find((item) => item.active())?.id ?? null;
   }
 
+  protected activateUnderPointer(event: Event): void {
+    const target = event.target as Node;
+    const item = this.getVisibleItems().find(({ element }) =>
+      element.contains(target),
+    );
+    if (item && !item.active()) {
+      this.setActive(item, false);
+    }
+  }
+
   private getVisibleItems(): NCommandPaletteItem[] {
     return this.items ? this.items.filter((item) => item.visible()) : [];
   }
 
-  private resetActiveItem(): void {
-    const visibleItems = this.getVisibleItems();
-    visibleItems.forEach((item) => item.active.set(false));
-    if (visibleItems.length > 0) {
-      visibleItems[0].active.set(true);
+  /** Shows the commands that match, also those that arrive after the search. */
+  private applySearch(): void {
+    this.items.forEach((item) => {
+      item.query.set(this.query);
+      item.visible.set(
+        [item.label(), item.description() ?? '', item.value()].some((text) =>
+          matchesQuery(text, this.query),
+        ),
+      );
+    });
+    this.groups.forEach((group) => {
+      group.visible.set(group.items.some((item) => item.visible()));
+    });
+
+    const visible = this.getVisibleItems();
+    this.empty.set(visible.length === 0);
+    if (!visible.some((item) => item.active())) {
+      this.setActive(visible[0]);
+    }
+  }
+
+  private setActive(active: NCommandPaletteItem | undefined, scroll = true): void {
+    this.items.forEach((item) => item.active.set(item === active));
+    if (active && scroll) {
+      this.scrollTo(active);
     }
   }
 
   private subscribeToItemTriggers(): void {
     this.unsubscribeFromItems();
-    this.items.forEach((item) => {
-      const sub = item.trigger.subscribe((event) => {
-        this.selected.emit(event);
-      });
-      this.itemSubscriptions.push(sub);
-    });
+    this.itemSubscriptions = this.items.map((item) =>
+      item.trigger.subscribe((event) => this.selected.emit(event)),
+    );
   }
 
   private unsubscribeFromItems(): void {
@@ -322,20 +353,16 @@ export class NCommandPalette implements AfterContentInit, OnDestroy {
     this.itemSubscriptions = [];
   }
 
-  private scrollToItem(): void {
-    const container = this.listContainer.nativeElement;
-    const activeNode = container.querySelector('.cmd-item.on') as any;
-    if (!activeNode) return;
+  private scrollTo(item: NCommandPaletteItem): void {
+    const list = this.listContainer.nativeElement;
+    const { offsetTop, offsetHeight } = item.element;
+    // The first command also shows the title of its group.
+    const top = item === this.getVisibleItems()[0] ? 0 : offsetTop;
 
-    const containerTop = container.scrollTop;
-    const containerBottom = containerTop + container.clientHeight;
-    const elemTop = activeNode.offsetTop;
-    const elemBottom = elemTop + activeNode.offsetHeight;
-
-    if (elemTop < containerTop) {
-      container.scrollTop = elemTop;
-    } else if (elemBottom > containerBottom) {
-      container.scrollTop = elemBottom - container.clientHeight;
+    if (top < list.scrollTop) {
+      list.scrollTop = top;
+    } else if (offsetTop + offsetHeight > list.scrollTop + list.clientHeight) {
+      list.scrollTop = offsetTop + offsetHeight - list.clientHeight;
     }
   }
 }

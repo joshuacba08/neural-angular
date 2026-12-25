@@ -22,8 +22,11 @@ import { CommonModule } from '@angular/common';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
+import { matchesQuery } from '../forms/option-groups.js';
 import { NEmptyState } from '../empty-state/empty-state.component.js';
 import { NIcon } from '../icon/icon.component.js';
+import { NSkeleton } from '../skeleton/skeleton.component.js';
+import { isInnerControl } from '../overlay/interactive-target.js';
 import { compareValues } from './compare-values.js';
 import { toCsv } from './to-csv.js';
 import type { NTableColumn, NTableDensity, NTableVariant, NTableSortEvent } from './table.types.js';
@@ -71,7 +74,7 @@ export class NTemplate<T = any> {
 @Component({
   selector: 'n-table',
   standalone: true,
-  imports: [CommonModule, NEmptyState, NIcon],
+  imports: [CommonModule, NEmptyState, NIcon, NSkeleton],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -87,6 +90,8 @@ export class NTemplate<T = any> {
       [class.n-table--bordered]="variant() === 'bordered'"
       [class.n-table--surface]="variant() === 'surface'"
       [class.n-table--sticky]="stickyHeader()"
+      [class.n-table--loading]="loading()"
+      [class.n-table--selectable]="selectionMode() && !selectionDisabled()"
     >
       @if (globalFilter()) {
         <div class="n-table__toolbar">
@@ -102,12 +107,18 @@ export class NTemplate<T = any> {
               (input)="onGlobalFilterInput(globalFilterInput.value)"
             />
           </div>
-          <span class="n-table__toolbar-count">
+          <span class="n-table__toolbar-count" role="status">
             {{ filteredData().length }} {{ paginatorLabel() }}
+            @if (selectionMode() === 'multiple' && selectedKeys().size) {
+              · {{ t.selectedCount(selectedKeys().size) }}
+            }
           </span>
         </div>
       }
-      @if (data().length && columns().length) {
+      @if (loading()) {
+        <span class="n-table__loader" role="progressbar" [attr.aria-label]="t.loading"></span>
+      }
+      @if (columns().length && (data().length || loading())) {
         <div
           #viewport
           class="n-table__scroll"
@@ -120,6 +131,7 @@ export class NTemplate<T = any> {
         >
           <table
             [attr.aria-label]="ariaLabel() || null"
+            [attr.aria-busy]="loading() || null"
             [attr.aria-rowcount]="virtualized() ? processedData().length + 1 : null"
           >
             <thead>
@@ -135,6 +147,7 @@ export class NTemplate<T = any> {
                         class="n-table__checkbox"
                         [attr.aria-label]="t.selectAllRows"
                         [checked]="allSelected()"
+                        [indeterminate]="someSelected()"
                         [disabled]="selectionDisabled()"
                         (change)="toggleAllRows($event)"
                       />
@@ -241,6 +254,21 @@ export class NTemplate<T = any> {
                   </tr>
                 }
               }
+              @if (loading() && !data().length) {
+                @for (row of skeletonRows(); track row) {
+                  <tr class="n-table__skeleton-row" aria-hidden="true">
+                    @for (cell of skeletonCells(); track cell) {
+                      <td><n-skeleton shape="text" [width]="cell % 2 ? '45%' : '70%'" /></td>
+                    }
+                  </tr>
+                }
+              } @else if (processedData().length === 0) {
+                <tr>
+                  <td class="n-table__no-match" [attr.colspan]="columnCount()">
+                    {{ t.noMatchingRows }}
+                  </td>
+                </tr>
+              }
               @if (spaceAfter() > 0) {
                 <tr class="n-table__spacer" aria-hidden="true">
                   <td [attr.colspan]="columnCount()" [style.height.px]="spaceAfter()"></td>
@@ -250,17 +278,17 @@ export class NTemplate<T = any> {
           </table>
         </div>
 
-        @if (paginator()) {
+        @if (paginator() && (data().length || totalCount())) {
           <div class="n-table__paginator">
             <span class="n-table__paginator-info">
-              {{ t.pageRange(first() + 1, lastRecordIndex(), totalCount()) }} {{ paginatorLabel() }}
+              {{ t.pageRange(totalCount() ? pageFirst() + 1 : 0, lastRecordIndex(), totalCount()) }} {{ paginatorLabel() }}
             </span>
 
-            <div class="nn-pag">
+            <div class="nn-pag" role="group" [attr.aria-label]="t.pagination">
               <button
                 type="button"
                 class="nn-pg"
-                [disabled]="first() === 0"
+                [attr.aria-disabled]="pageFirst() === 0 ? 'true' : null"
                 (click)="prevPage()"
                 [attr.aria-label]="t.previousPage"
               >
@@ -269,12 +297,14 @@ export class NTemplate<T = any> {
 
               @for (p of pages(); track $index) {
                 @if (p === '…') {
-                  <span class="n-table__paginator-ellipsis">…</span>
+                  <span class="n-table__paginator-ellipsis" aria-hidden="true">…</span>
                 } @else {
                   <button
                     type="button"
                     class="nn-pg"
                     [class.on]="p === currentPage()"
+                    [attr.aria-current]="p === currentPage() ? 'page' : null"
+                    [attr.aria-label]="t.page(+p)"
                     (click)="goToPage(p)"
                   >
                     {{ p }}
@@ -285,7 +315,7 @@ export class NTemplate<T = any> {
               <button
                 type="button"
                 class="nn-pg"
-                [disabled]="first() + rows() >= totalCount()"
+                [attr.aria-disabled]="pageFirst() + rows() >= totalCount() ? 'true' : null"
                 (click)="nextPage()"
                 [attr.aria-label]="t.nextPage"
               >
@@ -373,8 +403,31 @@ export class NTemplate<T = any> {
 
       tbody tr {
         transition: background var(--n-transition-fast, 120ms);
+      }
+
+      .n-table--selectable tbody tr {
         cursor: pointer;
       }
+
+      .n-table__no-match {
+        padding-block: 28px;
+        color: var(--n-text-3);
+        text-align: center;
+      }
+
+      .n-table__sort-btn:focus-visible,
+      .n-table__expand-btn:focus-visible,
+      .nn-pg:focus-visible {
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: 2px;
+      }
+
+      .n-table__search-input:focus,
+      .n-table__paginator-select:focus {
+        border-color: var(--n-field-border-focus);
+        box-shadow: var(--n-focus-ring);
+      }
+
 
       @media (hover: hover) {
         tbody tr:hover td {
@@ -528,7 +581,7 @@ export class NTemplate<T = any> {
       }
 
       @media (hover: hover) {
-        .nn-pg:hover:not(:disabled) {
+        .nn-pg:hover:not([aria-disabled='true'], .on) {
           background: rgb(var(--n-ink) / 0.04);
           color: var(--n-text-2, #ffffff);
           border-color: var(--n-border-2, rgba(255, 255, 255, 0.12));
@@ -541,7 +594,7 @@ export class NTemplate<T = any> {
         color: #fff;
       }
 
-      .nn-pg:disabled {
+      .nn-pg[aria-disabled='true'] {
         opacity: 0.3;
         cursor: not-allowed;
       }
@@ -557,6 +610,7 @@ export class NTemplate<T = any> {
         align-items: center;
         justify-content: space-between;
         gap: 12px;
+        flex-wrap: wrap;
         padding: 10px 14px;
         border-bottom: 1px solid var(--n-border-0);
         background: var(--n-surface-3);
@@ -593,6 +647,44 @@ export class NTemplate<T = any> {
         font-family: var(--n-font-mono);
         font-size: 11px;
         color: var(--n-text-3);
+      }
+
+      .n-table--loading {
+        position: relative;
+      }
+
+      .n-table--loading tbody tr:not(.n-table__skeleton-row) {
+        cursor: progress;
+      }
+
+      .n-table__loader {
+        position: absolute;
+        z-index: 3;
+        top: 0;
+        right: 0;
+        left: 0;
+        height: 2px;
+        overflow: hidden;
+        background: color-mix(in srgb, var(--n-color-primary) 18%, transparent);
+      }
+
+      .n-table__loader::after {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 40%;
+        background: linear-gradient(90deg, transparent, var(--n-color-primary-bright), var(--n-color-secondary));
+        content: '';
+        animation: n-table-loading 1.3s ease-in-out infinite;
+      }
+
+      @keyframes n-table-loading {
+        from {
+          transform: translateX(-100%);
+        }
+
+        to {
+          transform: translateX(250%);
+        }
       }
 
       .n-table--sticky thead th {
@@ -649,6 +741,11 @@ export class NTemplate<T = any> {
         tbody tr {
           transition: none;
         }
+
+        .n-table__loader::after {
+          width: 100%;
+          animation: none;
+        }
       }
     `,
   ],
@@ -665,6 +762,11 @@ export class NTable<T extends object = any> implements ControlValueAccessor {
   readonly density = input<NTableDensity>('comfortable');
   /** Visual variants of the table border. */
   readonly variant = input<NTableVariant>('default');
+  /**
+   * Shows that the rows are on their way: placeholders while `data` is empty,
+   * and a moving line over the rows that are already there.
+   */
+  readonly loading = input(false, { transform: booleanAttribute });
   /** Heading shown when there are no rows. */
   readonly emptyTitle = input(this.t.emptyTable);
   /** Text shown below the heading when there are no rows. */
@@ -803,10 +905,17 @@ export class NTable<T extends object = any> implements ControlValueAccessor {
   });
 
   readonly pageCount = computed(() => Math.ceil(this.totalCount() / this.rows()));
-  readonly currentPage = computed(() => Math.floor(this.first() / this.rows()) + 1);
+  /** First row of the page. The rows can get fewer than `first`. */
+  protected readonly pageFirst = computed(() => {
+    const total = this.totalCount();
+    return this.first() < total
+      ? this.first()
+      : Math.max(0, (this.pageCount() - 1) * this.rows());
+  });
+  readonly currentPage = computed(() => Math.floor(this.pageFirst() / this.rows()) + 1);
 
   readonly lastRecordIndex = computed(() => {
-    const end = this.first() + this.rows();
+    const end = this.pageFirst() + this.rows();
     const total = this.totalCount();
     return end > total ? total : end;
   });
@@ -833,15 +942,15 @@ export class NTable<T extends object = any> implements ControlValueAccessor {
   });
 
   readonly filteredData = computed(() => {
-    const q = this.filterQuery().trim().toLowerCase();
+    const q = this.filterQuery().trim();
     const list = this.data();
     if (!q) return [...list];
     const cols = this.columns();
     return list.filter((row) =>
-      cols.some((col) =>
-        String(this.fieldValue(row, col.key) ?? '')
-          .toLowerCase()
-          .includes(q),
+      cols.some(
+        (col) =>
+          matchesQuery(this.cellValue(row, col), q) ||
+          matchesQuery(String(this.fieldValue(row, col.key) ?? ''), q),
       ),
     );
   });
@@ -863,10 +972,13 @@ export class NTable<T extends object = any> implements ControlValueAccessor {
       );
     }
 
-    // 2. Client-side pagination
-    if (this.paginator()) {
-      const start = this.first();
-      const count = this.rows();
+    // 2. Client-side pagination, unless the data is one page from a server
+    const total = this.totalRecords();
+    const count = this.rows();
+    const isServerPage =
+      total !== null && list.length < total && list.length <= count;
+    if (this.paginator() && !isServerPage) {
+      const start = this.pageFirst();
       list = list.slice(start, start + count);
     }
 
@@ -874,7 +986,7 @@ export class NTable<T extends object = any> implements ControlValueAccessor {
   });
 
   readonly allSelected = computed(() => {
-    const list = this.data();
+    const list = this.filteredData();
     return (
       list.length > 0 &&
       Array.isArray(this.currentSelection()) &&
@@ -882,7 +994,13 @@ export class NTable<T extends object = any> implements ControlValueAccessor {
     );
   });
 
-  private readonly selectedKeys = computed(() => {
+  protected readonly someSelected = computed(
+    () =>
+      !this.allSelected() &&
+      this.filteredData().some((row) => this.isRowSelected(row)),
+  );
+
+  protected readonly selectedKeys = computed(() => {
     const selection = this.currentSelection();
     if (this.selectionMode() === 'multiple') {
       return new Set(
@@ -895,6 +1013,18 @@ export class NTable<T extends object = any> implements ControlValueAccessor {
         : [],
     );
   });
+
+  /** As many placeholders as rows will arrive, up to ten. */
+  protected readonly skeletonRows = computed(() =>
+    Array.from(
+      { length: this.paginator() ? Math.min(this.rows(), 10) : 5 },
+      (_, index) => index,
+    ),
+  );
+
+  protected readonly skeletonCells = computed(() =>
+    Array.from({ length: this.columnCount() }, (_, index) => index),
+  );
 
   // Virtual scrolling
   protected readonly virtualized = computed(
@@ -968,11 +1098,16 @@ export class NTable<T extends object = any> implements ControlValueAccessor {
   }
 
   protected rowKey(row: T): unknown {
-    return this.fieldValue(row, this.dataKey());
+    return this.fieldValue(row, this.dataKey()) ?? row;
   }
 
+  /** Text that names a row: its key, or its first column. */
   protected rowLabel(row: T): string {
-    return String(this.rowKey(row));
+    const column = this.columns()[0];
+    return String(
+      this.fieldValue(row, this.dataKey()) ??
+        (column ? this.cellValue(row, column) : ''),
+    );
   }
 
   // Cell formatting helper
@@ -1014,7 +1149,7 @@ export class NTable<T extends object = any> implements ControlValueAccessor {
 
   // Row click handler for toggling selection
   onRowClick(row: T, event: Event): void {
-    if (!this.selectionMode()) {
+    if (!this.selectionMode() || isInnerControl(event)) {
       return;
     }
     this.toggleRowSelection(row, event);
@@ -1053,7 +1188,14 @@ export class NTable<T extends object = any> implements ControlValueAccessor {
       return;
     }
     const checked = (event.target as HTMLInputElement).checked;
-    this.updateSelection(checked ? [...this.data()] : []);
+    // The rows that the filter hides, or of other pages, stay as they were.
+    const rows = this.filteredData();
+    const keys = new Set(rows.map((row) => this.rowKey(row)));
+    const selection = this.currentSelection();
+    const others = Array.isArray(selection)
+      ? selection.filter((row) => !keys.has(this.rowKey(row)))
+      : [];
+    this.updateSelection(checked ? [...others, ...rows] : others);
   }
 
   private updateSelection(selection: NTableSelection<T>): void {
@@ -1071,16 +1213,15 @@ export class NTable<T extends object = any> implements ControlValueAccessor {
 
   // Paginator actions
   nextPage(): void {
-    const next = this.first() + this.rows();
+    const next = this.pageFirst() + this.rows();
     if (next < this.totalCount()) {
       this.first.set(next);
     }
   }
 
   prevPage(): void {
-    const prev = this.first() - this.rows();
-    if (prev >= 0) {
-      this.first.set(prev);
+    if (this.pageFirst() > 0) {
+      this.first.set(Math.max(0, this.pageFirst() - this.rows()));
     }
   }
 

@@ -1,4 +1,5 @@
 import {
+  afterNextRender,
   booleanAttribute,
   Component,
   computed,
@@ -6,6 +7,7 @@ import {
   ElementRef,
   forwardRef,
   inject,
+  Injector,
   input,
   model,
   output,
@@ -13,7 +15,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
+import { isPlatformBrowser, NgTemplateOutlet } from '@angular/common';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 import {
@@ -41,7 +43,7 @@ let nextUploadEntryId = 0;
 @Component({
   selector: 'n-file-upload',
   standalone: true,
-  imports: [NFieldLabel, NFieldMessage, NIcon],
+  imports: [NFieldLabel, NFieldMessage, NgTemplateOutlet, NIcon],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -74,10 +76,24 @@ let nextUploadEntryId = 0;
         (change)="onFileInputChange($event)"
       />
 
+      <ng-template #errorList>
+        @if (errors().length > 0) {
+          <div class="n-fu__errors" role="alert">
+            @for (err of errors(); track err.fileName + '-' + $index) {
+              <div class="n-fu__error-row">
+                <n-icon name="alert-circle" size="xs" aria-hidden="true" />
+                <span><strong>{{ err.fileName }}:</strong> {{ err.message }}</span>
+              </div>
+            }
+          </div>
+        }
+      </ng-template>
+
       @if (mode() === 'basic') {
         <div class="n-fu__basic-row">
           <button
             type="button"
+            #choose
             class="n-fu__btn n-fu__btn--primary"
             [disabled]="isDisabled()"
             (click)="browse()"
@@ -97,17 +113,19 @@ let nextUploadEntryId = 0;
               type="button"
               class="n-fu__btn"
               [disabled]="isDisabled()"
-              (click)="clear()"
+              (click)="clear(); focusChoose()"
             >
               {{ t.clear }}
             </button>
           }
         </div>
+        <ng-container [ngTemplateOutlet]="errorList" />
       } @else {
         <div class="n-fu__toolbar">
           <div class="n-fu__toolbar-actions">
             <button
               type="button"
+              #choose
               class="n-fu__btn n-fu__btn--primary"
               [disabled]="isDisabled()"
               (click)="browse()"
@@ -120,7 +138,8 @@ let nextUploadEntryId = 0;
               <button
                 type="button"
                 class="n-fu__btn"
-                [disabled]="isDisabled() || pendingCount() === 0"
+                [disabled]="isDisabled()"
+                [attr.aria-disabled]="pendingCount() === 0 ? 'true' : null"
                 (click)="triggerUpload()"
               >
                 <n-icon name="upload" size="xs" aria-hidden="true" />
@@ -131,8 +150,9 @@ let nextUploadEntryId = 0;
             <button
               type="button"
               class="n-fu__btn"
-              [disabled]="isDisabled() || currentFiles().length === 0"
-              (click)="clear()"
+              [disabled]="isDisabled()"
+              [attr.aria-disabled]="currentFiles().length === 0 ? 'true' : null"
+              (click)="currentFiles().length > 0 && clear()"
             >
               <n-icon name="x" size="xs" aria-hidden="true" />
               <span>{{ cancelLabel() }}</span>
@@ -178,16 +198,7 @@ let nextUploadEntryId = 0;
           </div>
         </div>
 
-        @if (errors().length > 0) {
-          <div class="n-fu__errors" role="alert">
-            @for (err of errors(); track err.fileName + '-' + $index) {
-              <div class="n-fu__error-row">
-                <n-icon name="alert-circle" size="xs" aria-hidden="true" />
-                <span><strong>{{ err.fileName }}:</strong> {{ err.message }}</span>
-              </div>
-            }
-          </div>
-        }
+        <ng-container [ngTemplateOutlet]="errorList" />
 
         @if (currentFiles().length > 0) {
           <div class="n-fu__list" role="list" [attr.aria-label]="t.queuedFiles">
@@ -208,7 +219,14 @@ let nextUploadEntryId = 0;
                   </div>
 
                   <div class="n-fu__progress-row">
-                    <div class="n-fu__progress-track">
+                    <div
+                      class="n-fu__progress-track"
+                      role="progressbar"
+                      aria-valuemin="0"
+                      aria-valuemax="100"
+                      [attr.aria-valuenow]="entry.progress"
+                      [attr.aria-label]="entry.name"
+                    >
                       <div
                         class="n-fu__progress-fill"
                         [class.n-fu__progress-fill--done]="entry.status === 'uploaded'"
@@ -220,13 +238,16 @@ let nextUploadEntryId = 0;
                       {{ statusLabels[entry.status] }}
                     </span>
                   </div>
+                  @if (entry.status === 'error' && entry.errorMessage) {
+                    <span class="n-fu__item-error">{{ entry.errorMessage }}</span>
+                  }
                 </div>
 
                 @if (entry.status === 'error') {
                   <button
                     type="button"
                     class="n-fu__icon-btn"
-                    [attr.aria-label]="t.retryUpload"
+                    [attr.aria-label]="t.retryUpload + ': ' + entry.name"
                     [disabled]="isDisabled()"
                     (click)="retryEntry(entry)"
                   >
@@ -236,10 +257,10 @@ let nextUploadEntryId = 0;
 
                 <button
                   type="button"
-                  class="n-fu__icon-btn"
+                  class="n-fu__icon-btn n-fu__remove"
                   [attr.aria-label]="t.removeItem(entry.name)"
                   [disabled]="isDisabled()"
-                  (click)="removeEntry(entry)"
+                  (click)="removeAndFocus(entry, $index)"
                 >
                   <n-icon name="trash-2" size="xs" aria-hidden="true" />
                 </button>
@@ -287,7 +308,13 @@ let nextUploadEntryId = 0;
         flex-wrap: wrap;
       }
 
+      .n-fu__basic-row + .n-fu__errors {
+        margin: 10px 0 0;
+      }
+
       .n-fu__basic-summary {
+        min-width: 0;
+        overflow-wrap: anywhere;
         font-size: 13px;
         color: var(--n-text-2);
       }
@@ -329,10 +356,20 @@ let nextUploadEntryId = 0;
       }
 
       @media (hover: hover) {
-        .n-fu__btn:hover:not(:disabled) {
+        .n-fu__btn:hover:not(:disabled, [aria-disabled='true'], .n-fu__btn--primary) {
           background: rgb(var(--n-ink) / 0.06);
           color: var(--n-text-1);
         }
+
+        .n-fu__btn--primary:hover:not(:disabled) {
+          filter: brightness(1.08);
+        }
+      }
+
+      .n-fu__btn:focus-visible,
+      .n-fu__icon-btn:focus-visible {
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: 2px;
       }
 
       .n-fu__btn--primary {
@@ -344,7 +381,8 @@ let nextUploadEntryId = 0;
         color: #fff;
       }
 
-      .n-fu__btn:disabled {
+      .n-fu__btn:disabled,
+      .n-fu__btn[aria-disabled='true'] {
         opacity: 0.4;
         cursor: not-allowed;
       }
@@ -436,9 +474,10 @@ let nextUploadEntryId = 0;
         margin: 0 14px 12px;
         padding: 10px 12px;
         border-radius: var(--n-radius-sm);
-        background: rgba(234, 67, 53, 0.12);
-        border: 1px solid rgba(234, 67, 53, 0.32);
-        color: #fda4af;
+        background: color-mix(in srgb, var(--n-color-danger) 12%, transparent);
+        border: 1px solid color-mix(in srgb, var(--n-color-danger) 32%, transparent);
+        color: color-mix(in srgb, var(--n-color-danger) 60%, var(--n-text-1));
+        overflow-wrap: anywhere;
         display: flex;
         flex-direction: column;
         gap: 4px;
@@ -564,6 +603,12 @@ let nextUploadEntryId = 0;
         color: var(--n-color-danger);
       }
 
+      .n-fu__item-error {
+        color: color-mix(in srgb, var(--n-color-danger) 60%, var(--n-text-1));
+        font-size: 12px;
+        overflow-wrap: anywhere;
+      }
+
       .n-fu__icon-btn {
         width: 28px;
         height: 28px;
@@ -600,6 +645,9 @@ export class NFileUpload implements ControlValueAccessor {
   private readonly destroyRef = inject(DestroyRef);
   private readonly nativeInput =
     viewChild<ElementRef<HTMLInputElement>>('nativeInput');
+  private readonly choose =
+    viewChild<ElementRef<HTMLButtonElement>>('choose');
+  private readonly injector = inject(Injector);
 
   /** Visible label above the field. */
   readonly label = input<string | undefined>(undefined);
@@ -764,7 +812,11 @@ export class NFileUpload implements ControlValueAccessor {
 
   protected onDragLeave(event: DragEvent): void {
     event.preventDefault();
-    this.dragging.set(false);
+    // It also fires when the pointer goes over something inside the area.
+    const area = event.currentTarget as Node;
+    if (!area.contains(event.relatedTarget as Node | null)) {
+      this.dragging.set(false);
+    }
   }
 
   protected onDrop(event: DragEvent): void {
@@ -810,6 +862,26 @@ export class NFileUpload implements ControlValueAccessor {
     this.remove.emit(target);
   }
 
+  /** Keeps the focus near the file that was removed. */
+  protected removeAndFocus(target: NFileUploadEntry, index: number): void {
+    this.removeEntry(target);
+    afterNextRender(
+      () => {
+        const next = this.host.nativeElement.querySelectorAll<HTMLElement>(
+          '.n-fu__remove',
+        );
+        const button = next[Math.min(index, next.length - 1)];
+        if (button) button.focus();
+        else this.focusChoose();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  protected focusChoose(): void {
+    this.choose()?.nativeElement.focus();
+  }
+
   clear(): void {
     this.errors.set([]);
     this.commitFiles([]);
@@ -821,13 +893,15 @@ export class NFileUpload implements ControlValueAccessor {
     const added: NFileUploadEntry[] = [];
     const errs: NFileUploadError[] = [];
     let runningBytes = existing.reduce((sum, f) => sum + f.size, 0);
+    // Only the file picker limits by itself how many files there can be.
+    const maxFiles = this.multiple() ? this.maxFiles() : 1;
 
     for (const file of incoming) {
-      if (this.maxFiles() > 0 && existing.length + added.length >= this.maxFiles()) {
+      if (maxFiles > 0 && existing.length + added.length >= maxFiles) {
         errs.push({
           fileName: file.name,
           reason: 'maxFiles',
-          message: this.t.tooManyFiles(this.maxFiles()),
+          message: this.t.tooManyFiles(maxFiles),
         });
         continue;
       }

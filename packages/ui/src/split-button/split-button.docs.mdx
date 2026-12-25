@@ -94,6 +94,16 @@ Menu items support icons, semantic icon colors, separators, and per-item command
 
 <Canvas of={SplitButtonStories.MenuModel} layout="centered" sourceState="shown" />
 
+### Disabled
+
+`disabled` turns off both buttons. An action of the menu can have its own `disabled`. Without actions, only the menu button is off.
+
+<Canvas of={SplitButtonStories.DisabledStates} layout="centered" sourceState="shown" />
+
+### Keyboard
+
+Arrow Down opens the menu at its first action, and Arrow Up at its last one. The menu opens to the other side when it does not fit, and scrolls when it is taller than the screen.
+
   </section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">

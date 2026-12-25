@@ -117,7 +117,13 @@ You can project custom status dots (optionally pulsing) inside `NChip` to build 
 </div>
 ```
 
-  </section>
+### Behavior and accessibility
+
+- A filter chip is a button with `aria-pressed`. Bind it with `[(selected)]`.
+- Delete or Backspace removes a removable filter chip.
+- The remove button is named after the chip, such as “Remove chip Beta”.
+
+</section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
 
@@ -141,12 +147,12 @@ Defines the input properties of `NChip`.
     <tbody>
       <tr>
         <td><code>filter</code></td>
-        <td><code>.nn-chip</code></td>
+        <td><code>.n-chip--filter</code></td>
         <td>Model filters, toggles, and selectable inline controls.</td>
       </tr>
       <tr>
         <td><code>tag</code></td>
-        <td><code>.nn-chip.nn-chip-*</code></td>
+        <td><code>.n-chip--tag</code></td>
         <td>Semantic labels, removable tags, and compact metadata pills.</td>
       </tr>
     </tbody>

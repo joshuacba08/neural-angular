@@ -16,6 +16,9 @@ import * as TieredMenuStories from './tiered-menu.stories';
 - `icon`, `badge`, `shortcut`, `danger`, `active`, `disabled`, and `separator` work the same in all the menus. `shortcut` only shows the keys: your app has to listen to them.
 - It shows any number of submenu levels.
 - `opened` and `closed` are emitted when the popup opens and closes.
+- A submenu opens to the other side when it does not fit. With touch, a tap opens and closes it.
+- `initialOpenPath` also applies each time the popup opens.
+- `active` also tells screen readers which entry is the current one.
 - Without `popup`, a click outside or moving the focus away closes the open submenu.
 
 ### API

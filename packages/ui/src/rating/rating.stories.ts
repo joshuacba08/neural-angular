@@ -50,9 +50,9 @@ export const Readonly: Story = {
   render: () => ({
     template: `
       <div class="n-story-row">
-        <n-rating [value]="5" [readonly]="true" [showValue]="true" />
-        <n-rating [value]="3" [readonly]="true" [showValue]="true" />
-        <n-rating [value]="1" [readonly]="true" [showValue]="true" />
+        <n-rating ariaLabel="Speed" [value]="5" [readonly]="true" [showValue]="true" />
+        <n-rating ariaLabel="Accuracy" [value]="3" [readonly]="true" [showValue]="true" />
+        <n-rating ariaLabel="Price" [value]="1" [readonly]="true" [showValue]="true" />
       </div>
     `,
   }),

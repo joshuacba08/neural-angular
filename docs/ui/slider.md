@@ -31,6 +31,7 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 | `showValue` | `boolean`                                | `true`      | Shows current value text. |
 | `disabled`  | `boolean`                                | `false`     | Disables interaction.     |
 | `color`     | `'primary' \| 'secondary' \| 'tertiary'` | `'primary'` | Track accent color.       |
+| `ariaLabel` | `string \| undefined` | `undefined` | Accessible name without a visible label. |
 
 | Output        | Payload  | Description                     |
 | ------------- | -------- | ------------------------------- |

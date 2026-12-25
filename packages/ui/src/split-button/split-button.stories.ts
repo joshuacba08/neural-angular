@@ -20,10 +20,14 @@ const meta: Meta<NSplitButton> = {
     model: {
       control: 'object',
     },
+    disabled: {
+      control: 'boolean',
+    },
   },
   args: {
     variant: 'primary',
     label: 'Save Changes',
+    disabled: false,
     model: [
       { label: 'Save as Draft' },
       { label: 'Save and Publish' },
@@ -43,6 +47,7 @@ export const Playground: Story = {
         [icon]="icon"
         [model]="model"
         [variant]="variant"
+        [disabled]="disabled"
       />
     `,
   }),
@@ -87,6 +92,28 @@ export const Variants: Story = {
           [model]="[
             { label: 'Archive' },
             { label: 'Download' }
+          ]"
+        />
+      </div>
+    `,
+  }),
+};
+
+export const DisabledStates: Story = {
+  render: () => ({
+    template: `
+      <div class="n-story-row">
+        <n-split-button
+          label="Deploy"
+          variant="primary"
+          disabled
+          [model]="[{ label: 'Deploy to staging' }]"
+        />
+        <n-split-button
+          label="Export"
+          [model]="[
+            { label: 'Export as CSV', icon: 'file-text' },
+            { label: 'Export as PDF', icon: 'download', disabled: true }
           ]"
         />
       </div>

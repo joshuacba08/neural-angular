@@ -17,33 +17,75 @@ import '../../styles/charts-hub.css';
 
     <div class="ngd-content-pane">
       <main class="nc-wrap">
-        <section class="nc-hero" aria-label="Neural Charts overview">
-          <span class="nc-eyebrow">
-            @neuralangular/angular-charts · v{ecosystemMeta.charts.version} · ECHARTS 6 · SVG &amp; CANVAS
-          </span>
-          <h1>Neural Charts.</h1>
-          <p>
-            A unified chart system for Angular 22. Dual SVG and Canvas rendering from the same
-            Signals compound API—axes, legends, shaded rollout bands, callout annotations, LTTB
-            decimation, real-time updates, synced multi-chart groups, and built-in Dark &amp; Light
-            <code>--n-*</code> theming in one tree-shakeable package.
-          </p>
+        <section class="nc-hero nc-hero--banner" aria-label="Neural Charts overview">
+          <img
+            src="/_block-preview/images/orbital-earth-network.jpg"
+            alt="Global edge telemetry network"
+            class="nc-hero-bg"
+          />
+          <div class="nc-hero-scrim"></div>
+          <div class="nc-hero-inner">
+            <span class="nc-eyebrow nc-eyebrow--hero">
+              Neural Charts · v{ecosystemMeta.charts.version}
+            </span>
+            <h1>Neural Charts.</h1>
+            <p>
+              Unified <strong>SVG &amp; Canvas</strong> charting for Angular 22 —
+              powered by ECharts 6, Signals, and live <code>--n-*</code> tokens. 3D is experimental.
+            </p>
 
-          <div class="nc-hero-actions">
-            <a class="nc-btn nc-btn--primary" href="/charts/setup">
-              Get Started &rarr;
-            </a>
-            <a class="nc-btn nc-btn--ghost" href="/charts/widgets">
-              Dashboard Widgets (Bento)
-            </a>
-            <div class="nc-install-pill">
-              <code>pnpm add @neuralangular/angular-charts echarts</code>
+            <div class="nc-hero-specs" aria-label="Key capabilities">
+              <span><strong>14</strong> Chart families</span>
+              <span><strong>SVG · Canvas</strong> Same API</span>
+              <span><strong>60fps</strong> 3D &amp; LTTB</span>
+              <span><strong>100%</strong> SSR-safe</span>
+            </div>
+
+            <div class="nc-hero-actions">
+              <a class="nc-btn nc-btn--primary" href="/charts/setup">
+                Get Started &rarr;
+              </a>
+              <a class="nc-btn nc-btn--glass" href="/charts/blueprints">
+                Blueprints (6)
+              </a>
+              <a class="nc-btn nc-btn--glass" href="/charts/widgets">
+                Bento Widgets
+              </a>
+              <button
+                type="button"
+                class="nc-install-pill nc-install-pill--hero"
+                data-copy-text="pnpm add @neuralangular/angular-charts echarts"
+                title="Copy install command"
+              >
+                <code>pnpm add @neuralangular/angular-charts echarts</code>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                </svg>
+              </button>
             </div>
           </div>
         </section>
 
         <!-- 14-Scenario Interactive ECharts 6 Workbench -->
         <section class="nc-workbench" id="nc-showcase-root" aria-label="Interactive 14-scenario chart showcase">
+          <div class="nc-workbench-head">
+            <div>
+              <span class="nc-section-kicker">Interactive Workbench</span>
+              <p class="nc-stage-caption" id="nc-stage-caption">
+                {chartScenarios[0].caption}
+              </p>
+            </div>
+            <div class="nc-renderer-switch" role="group" aria-label="Chart rendering engine">
+              <button type="button" class="nc-renderer-btn is-active" data-nc-renderer="svg" aria-pressed="true">
+                SVG
+              </button>
+              <button type="button" class="nc-renderer-btn" data-nc-renderer="canvas" aria-pressed="false">
+                CANVAS
+              </button>
+            </div>
+          </div>
+
           <div class="nc-tabs-row" role="tablist" aria-label="Chart scenarios">
             {chartScenarios.map((sc, idx) => (
               <button
@@ -61,22 +103,50 @@ import '../../styles/charts-hub.css';
             ))}
           </div>
 
-          <div class="nc-stage-card">
+          <div class="nc-stage-card" id="nc-stage-card">
             <div class="nc-stage-toolbar">
               <div class="nc-stage-left">
                 <span class="nc-dom-badge" id="nc-renderer-dom-badge">DOM: &lt;svg&gt;</span>
                 <button type="button" class="nc-stream-btn" id="nc-stream-toggle">
-                  Simulate live stream
+                  Live stream
+                </button>
+                <button type="button" class="nc-ctrl-btn is-active" id="nc-3d-orbit-toggle" hidden>
+                  Auto-orbit: ON
+                </button>
+                <button type="button" class="nc-ctrl-btn" id="nc-3d-reset-cam" hidden>
+                  Reset camera
                 </button>
               </div>
 
               <div class="nc-stage-right">
-                <div class="nc-renderer-switch" role="group" aria-label="Chart rendering engine">
-                  <button type="button" class="nc-renderer-btn is-active" data-nc-renderer="svg" aria-pressed="true">
+                <div class="nc-palette-switch" id="nc-palette-switch" role="group" aria-label="Chart color palette">
+                  <button type="button" class="nc-pal-btn is-active" data-nc-palette="neural" title="Neural Blue/Violet">
+                    <span class="nc-pal-dot" style="background:linear-gradient(135deg,#4285f4,#7b5cf6,#d946ef);"></span>
+                    Neural
+                  </button>
+                  <button type="button" class="nc-pal-btn" data-nc-palette="emerald" title="Bio Emerald/Cyan">
+                    <span class="nc-pal-dot" style="background:linear-gradient(135deg,#10b981,#06b6d4,#84cc16);"></span>
+                    Emerald
+                  </button>
+                  <button type="button" class="nc-pal-btn" data-nc-palette="sunset" title="Sunset Amber/Rose">
+                    <span class="nc-pal-dot" style="background:linear-gradient(135deg,#f59e0b,#f43f5e,#d946ef);"></span>
+                    Sunset
+                  </button>
+                  <button type="button" class="nc-pal-btn" data-nc-palette="mono" title="Editorial Mono">
+                    <span class="nc-pal-dot" style="background:linear-gradient(135deg,#94a3b8,#818cf8,#f8fafc);"></span>
+                    Mono
+                  </button>
+                </div>
+
+                <div class="nc-export-group">
+                  <button type="button" class="nc-ctrl-btn" id="nc-export-png" title="Download high-res PNG">
+                    PNG
+                  </button>
+                  <button type="button" class="nc-ctrl-btn" id="nc-export-svg" title="Download vector SVG">
                     SVG
                   </button>
-                  <button type="button" class="nc-renderer-btn" data-nc-renderer="canvas" aria-pressed="false">
-                    CANVAS
+                  <button type="button" class="nc-ctrl-btn" id="nc-fullscreen-toggle" title="Toggle fullscreen stage (Esc to exit)">
+                    Expand
                   </button>
                 </div>
               </div>
@@ -86,47 +156,86 @@ import '../../styles/charts-hub.css';
             <div class="nc-chart-canvas" id="nc-chart-secondary" hidden></div>
           </div>
 
-          <p class="nc-stage-caption" id="nc-stage-caption">
-            {chartScenarios[0].caption}
-          </p>
-
-          <div class="nc-code-box">
-            <div class="nc-code-bar">
-              <span>Angular 22 template — updates live with scenario &amp; SVG/Canvas renderer</span>
+          <details class="nc-code-box">
+            <summary class="nc-code-bar">
+              <span class="nc-code-summary-label">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="16 18 22 12 16 6" />
+                  <polyline points="8 6 2 12 8 18" />
+                </svg>
+                Angular 22 template
+                <span class="nc-code-hint">Click to inspect</span>
+              </span>
               <button type="button" class="ngd-install-copy" id="nc-copy-code">Copy snippet</button>
-            </div>
+            </summary>
             <pre class="nc-code-pre"><code id="nc-code-output">{chartScenarios[0].angularCode}</code></pre>
-          </div>
+          </details>
         </section>
 
-        <!-- Key Architecture Pillars -->
-        <section class="nc-pillars" aria-label="Neural Charts architecture highlights">
-          <article class="nc-pillar">
-            <strong>One API, SVG &amp; Canvas</strong>
-            <p>
-              Flip <code>renderer="svg"</code> for crisp vector exports and crisp small-to-medium
-              dashboards, or <code>renderer="canvas"</code> for 100k-point telemetry with LTTB
-              decimation—without changing a single line of template markup.
-            </p>
-          </article>
+        <!-- Key Architecture Pillars (High-Contrast, Scannable Hierarchy) -->
+        <section class="nc-pillars-section" aria-label="Neural Charts architecture highlights">
+          <div class="nc-section-head">
+            <span class="nc-section-kicker">Architecture</span>
+            <h2>Built for production Angular dashboards</h2>
+          </div>
 
-          <article class="nc-pillar">
-            <strong>Dynamic <code>--n-*</code> Dark &amp; Light</strong>
-            <p>
-              Reads your live CSS custom properties (<code>--n-surface-1</code>,
-              <code>--n-text-1</code>, <code>--n-color-primary</code>, <code>--n-font-mono</code>)
-              and reacts automatically to <code>data-n-theme</code> and scoped theme containers.
-            </p>
-          </article>
+          <div class="nc-pillars">
+            <article class="nc-pillar">
+              <div class="nc-pillar-top">
+                <span class="nc-pillar-icon" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3v18" /><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M3 12h18" />
+                  </svg>
+                </span>
+                <span class="nc-pillar-stat">SVG ↔ Canvas</span>
+              </div>
+              <h3>Dual Renderer, One API</h3>
+              <p>Switch between crisp vector SVG and 100k-point Canvas with a single input.</p>
+              <div class="nc-pillar-tags">
+                <code>renderer="svg"</code>
+                <code>LTTB decimation</code>
+              </div>
+            </article>
 
-          <article class="nc-pillar">
-            <strong>SSR-Safe &amp; Tree-Shakeable</strong>
-            <p>
-              Built on modular <code>echarts/core</code> imports initialized exclusively inside
-              <code>afterNextRender()</code>—zero browser-global leaks during Angular SSR
-              prerendering and deterministic hydration.
-            </p>
-          </article>
+            <article class="nc-pillar">
+              <div class="nc-pillar-top">
+                <span class="nc-pillar-icon" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+                    <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+                    <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+                    <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+                    <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+                  </svg>
+                </span>
+                <span class="nc-pillar-stat">--n-* Tokens</span>
+              </div>
+              <h3>Live Dark &amp; Light Sync</h3>
+              <p>Reads CSS design tokens directly and reacts instantly to theme changes.</p>
+              <div class="nc-pillar-tags">
+                <code>data-n-theme</code>
+                <code>Scoped palettes</code>
+              </div>
+            </article>
+
+            <article class="nc-pillar">
+              <div class="nc-pillar-top">
+                <span class="nc-pillar-icon" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+                    <path d="m9 12 2 2 4-4" />
+                  </svg>
+                </span>
+                <span class="nc-pillar-stat">0 SSR Leaks</span>
+              </div>
+              <h3>SSR-Safe &amp; Modular</h3>
+              <p>Tree-shaken ECharts 6 core booted cleanly inside Angular browser hooks.</p>
+              <div class="nc-pillar-tags">
+                <code>echarts/core</code>
+                <code>afterNextRender()</code>
+              </div>
+            </article>
+          </div>
         </section>
       </main>
 

@@ -6,19 +6,18 @@ import {
   forwardRef,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
   viewChild,
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
-import { NRequiredMark } from '../forms/field-parts.js';
+import { injectFieldId, NRequiredMark } from '../forms/field-parts.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NativeTextValueAccessor } from '../forms/native-text-value-accessor.js';
 import { NIcon } from '../icon/icon.component.js';
 import type { NPasswordSize, NPasswordStrength } from './password.types.js';
-
-let nextPasswordId = 0;
 
 /**
  * Password field that can reveal its text and rate its strength. Works with
@@ -65,7 +64,10 @@ let nextPasswordId = 0;
           [attr.placeholder]="placeholder()"
           [disabled]="isDisabled()"
           [required]="required()"
-          autocomplete="new-password"
+          [attr.autocomplete]="autocomplete()"
+          autocapitalize="none"
+          spellcheck="false"
+          [attr.aria-label]="label() ? null : ariaLabel()"
           [attr.aria-invalid]="error() ? 'true' : null"
           [attr.aria-describedby]="descriptionId()"
           (input)="handleInput($event)"
@@ -77,7 +79,6 @@ let nextPasswordId = 0;
           type="button"
           class="n-password__toggle"
           [attr.aria-label]="visible() ? t.hidePassword : t.showPassword"
-          [attr.aria-pressed]="visible()"
           [disabled]="isDisabled()"
           (click)="toggleVisible()"
         >
@@ -85,7 +86,7 @@ let nextPasswordId = 0;
         </button>
       </div>
 
-      @if (showStrength() && displayValue()) {
+      @if (strengthVisible()) {
         <div
           class="n-password__strength"
           [class.n-password__strength--weak]="strength().level === 'weak'"
@@ -96,7 +97,12 @@ let nextPasswordId = 0;
           <span class="n-password__bar"></span>
           <span class="n-password__bar"></span>
         </div>
-        <span class="n-password__strength-label">{{ strength().label }}</span>
+        <span
+          class="n-password__strength-label"
+          aria-live="polite"
+          [id]="strengthId"
+          >{{ strength().label }}</span
+        >
       }
 
       @if (error()) {
@@ -135,9 +141,11 @@ let nextPasswordId = 0;
       }
 
       .n-password__control {
+        box-sizing: border-box;
         width: 100%;
         min-width: 0;
-        padding-right: 42px;
+        padding: 0;
+        padding-inline-end: 42px;
         border: 1px solid var(--n-field-border);
         border-radius: var(--n-radius-md);
         background: var(--n-field-bg);
@@ -167,26 +175,26 @@ let nextPasswordId = 0;
       }
 
       .n-password--sm .n-password__control {
-        min-height: 34px;
-        padding-left: var(--n-space-3);
+        min-height: max(34px, var(--n-touch-target, 0px));
+        padding-inline-start: var(--n-space-3);
         font-size: var(--n-font-size-13);
       }
 
       .n-password--md .n-password__control {
-        min-height: 42px;
-        padding-left: var(--n-space-4);
+        min-height: 44px;
+        padding-inline-start: var(--n-space-4);
         font-size: var(--n-font-size-14);
       }
 
       .n-password--lg .n-password__control {
         min-height: 50px;
-        padding-left: var(--n-space-5);
+        padding-inline-start: var(--n-space-5);
         font-size: var(--n-font-size-15);
       }
 
       .n-password__toggle {
         position: absolute;
-        right: 6px;
+        inset-inline-end: 6px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -195,7 +203,7 @@ let nextPasswordId = 0;
         border: 0;
         border-radius: var(--n-radius-sm);
         background: transparent;
-        color: var(--n-text-3);
+        color: var(--n-text-2);
         cursor: pointer;
         transition:
           color var(--n-transition-fast),
@@ -231,7 +239,7 @@ let nextPasswordId = 0;
         flex: 1;
         height: 3px;
         border-radius: var(--n-radius-full);
-        background: color-mix(in srgb, var(--n-text-1) 7%, transparent);
+        background: color-mix(in srgb, var(--n-text-1) 14%, transparent);
         transition: background var(--n-transition-base);
       }
 
@@ -249,8 +257,8 @@ let nextPasswordId = 0;
 
       .n-password__strength-label {
         font-family: var(--n-font-mono);
-        font-size: var(--n-font-size-10);
-        color: var(--n-text-3);
+        font-size: var(--n-font-size-11);
+        color: var(--n-text-2);
       }
 
       .n-password__strength--weak ~ .n-password__strength-label {
@@ -289,8 +297,9 @@ let nextPasswordId = 0;
 })
 export class NPassword implements ControlValueAccessor {
   protected readonly t = injectNeuralMessages();
-  readonly inputId = `n-password-${++nextPasswordId}`;
+  readonly inputId = injectFieldId('password');
   readonly messageId = `${this.inputId}-message`;
+  protected readonly strengthId = `${this.inputId}-strength`;
 
   /** Field label. */
   readonly label = input<string | undefined>(undefined);
@@ -300,6 +309,15 @@ export class NPassword implements ControlValueAccessor {
   readonly error = input<string | undefined>(undefined);
   /** Text shown while the field is empty. */
   readonly placeholder = input<string | undefined>(undefined);
+  /** Accessible name when there is no visible `label`. */
+  readonly ariaLabel = input<string | undefined>(undefined);
+  /**
+   * What password managers do with the field. Use `current-password` to sign in,
+   * usually with `showStrength` off.
+   */
+  readonly autocomplete = input<
+    'new-password' | 'current-password' | 'one-time-code' | 'off'
+  >('new-password');
   /** Current value. */
   readonly value = input('');
   /** Height of the field. */
@@ -308,7 +326,10 @@ export class NPassword implements ControlValueAccessor {
   readonly disabled = input(false, { transform: booleanAttribute });
   /** Marks the field as required. */
   readonly required = input(false, { transform: booleanAttribute });
-  /** Displays live password strength indicator. */
+  /**
+   * Shows an estimate of the strength, from the length and the kinds of
+   * characters. It does not look for common or leaked passwords.
+   */
   readonly showStrength = input(true, { transform: booleanAttribute });
   /** Emitted with the new value when the user changes it. */
   readonly valueChange = output<string>();
@@ -319,8 +340,9 @@ export class NPassword implements ControlValueAccessor {
   protected readonly form = new NativeTextValueAccessor(
     () => this.nativeInput()?.nativeElement,
   );
+  private readonly standaloneValue = linkedSignal(() => this.value());
   protected readonly displayValue = computed(
-    () => this.form.value() ?? this.value(),
+    () => this.form.value() ?? this.standaloneValue(),
   );
   protected readonly isDisabled = computed(
     () => this.disabled() || this.form.disabled(),
@@ -331,17 +353,26 @@ export class NPassword implements ControlValueAccessor {
 
   readonly strength = computed<NPasswordStrength>(() => {
     const password = this.displayValue();
+    const { length } = password;
+    const kinds = [/\p{Ll}/u, /\p{Lu}/u, /\d/, /[^\p{L}\d]/u].filter((kind) =>
+      kind.test(password),
+    ).length;
+    const isRepetitive = new Set(password).size < 5;
 
-    if (password.length < 8 || !/[A-Z]/.test(password)) {
+    // A long passphrase is strong without capitals or symbols.
+    if (length < 8 || isRepetitive || (kinds < 2 && length < 16)) {
       return { level: 'weak', label: this.t.passwordWeak };
     }
 
-    if (password.length < 12 || !/[0-9]/.test(password)) {
+    if (length < 12 || (kinds < 3 && length < 16)) {
       return { level: 'medium', label: this.t.passwordMedium };
     }
 
     return { level: 'strong', label: this.t.passwordStrong };
   });
+  protected readonly strengthVisible = computed(
+    () => this.showStrength() && !!this.displayValue(),
+  );
 
   writeValue(value: unknown): void {
     this.form.writeValue(value);
@@ -366,7 +397,11 @@ export class NPassword implements ControlValueAccessor {
   }
 
   descriptionId(): string | null {
-    return this.error() || this.hint() ? this.messageId : null;
+    const ids = [
+      this.error() || this.hint() ? this.messageId : '',
+      this.strengthVisible() ? this.strengthId : '',
+    ];
+    return ids.filter(Boolean).join(' ') || null;
   }
 
   toggleVisible(): void {
@@ -376,6 +411,8 @@ export class NPassword implements ControlValueAccessor {
   }
 
   handleInput(event: Event): void {
-    this.valueChange.emit(this.form.handleInput(event));
+    const value = this.form.handleInput(event);
+    this.standaloneValue.set(value);
+    this.valueChange.emit(value);
   }
 }

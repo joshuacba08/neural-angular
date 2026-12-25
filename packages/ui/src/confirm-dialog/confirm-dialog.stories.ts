@@ -4,7 +4,10 @@ import { moduleMetadata, type Meta, type StoryObj } from '@storybook/angular';
 import { NButton } from '../button/button.component.js';
 import { NConfirmDialog } from './confirm-dialog.component.js';
 import { NConfirmationService } from './confirmation.service.js';
-import type { NConfirmDialogPosition } from './confirmation.types.js';
+import type {
+  NConfirmationFocus,
+  NConfirmDialogPosition,
+} from './confirmation.types.js';
 
 @Component({
   selector: 'n-confirm-dialog-demo',
@@ -116,6 +119,38 @@ class ConfirmDialogPositionDemo {
   }
 }
 
+@Component({
+  selector: 'n-confirm-dialog-focus-demo',
+  standalone: true,
+  imports: [NButton, NConfirmDialog],
+  template: `
+    <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">
+      @for (option of options; track option) {
+        <n-button variant="secondary" size="sm" (click)="open(option)">
+          {{ option }}
+        </n-button>
+      }
+      <n-confirm-dialog key="demo-focus" />
+    </div>
+  `,
+})
+class ConfirmDialogFocusDemo {
+  private readonly confirm = inject(NConfirmationService);
+  readonly options: NConfirmationFocus[] = ['reject', 'accept', 'none'];
+
+  open(defaultFocus: NConfirmationFocus): void {
+    this.confirm.confirm({
+      key: 'demo-focus',
+      defaultFocus,
+      header: 'Send the weekly report?',
+      message: 'Everyone on the list gets it now.',
+      severity: 'info',
+      acceptLabel: 'Send',
+      rejectLabel: 'Not yet',
+    });
+  }
+}
+
 const meta: Meta<NConfirmDialog> = {
   title: 'Overlay/Confirm Dialog',
   component: NConfirmDialog,
@@ -126,6 +161,7 @@ const meta: Meta<NConfirmDialog> = {
         NButton,
         ConfirmDialogBasicDemo,
         ConfirmDialogPositionDemo,
+        ConfirmDialogFocusDemo,
       ],
     }),
   ],
@@ -155,6 +191,11 @@ const meta: Meta<NConfirmDialog> = {
     },
     acceptLabel: { control: 'text', table: { category: 'Inputs' } },
     rejectLabel: { control: 'text', table: { category: 'Inputs' } },
+    defaultFocus: {
+      control: 'select',
+      options: ['reject', 'accept', 'none'],
+      table: { category: 'Inputs' },
+    },
     closable: { control: 'boolean', table: { category: 'Inputs' } },
     dismissableMask: { control: 'boolean', table: { category: 'Inputs' } },
   },
@@ -165,6 +206,7 @@ const meta: Meta<NConfirmDialog> = {
     position: 'center',
     acceptLabel: 'Delete',
     rejectLabel: 'Cancel',
+    defaultFocus: 'reject',
     closable: true,
     dismissableMask: true,
   },
@@ -205,6 +247,13 @@ export const Positions: Story = {
   }),
 };
 
+export const InitialFocus: Story = {
+  name: 'Initial Focus',
+  render: () => ({
+    template: `<n-confirm-dialog-focus-demo />`,
+  }),
+};
+
 export const Playground: Story = {
   render: (args) => ({
     props: { ...args, open: false },
@@ -219,6 +268,7 @@ export const Playground: Story = {
           [position]="position"
           [acceptLabel]="acceptLabel"
           [rejectLabel]="rejectLabel"
+          [defaultFocus]="defaultFocus"
           [closable]="closable"
           [dismissableMask]="dismissableMask"
         />

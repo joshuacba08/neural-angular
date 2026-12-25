@@ -92,11 +92,26 @@ export function connectedPositions(position: NOverlayPosition): ConnectedPositio
     ],
   };
 
+  const opposite: Record<NOverlayPosition, NOverlayPosition> = {
+    top: 'bottom',
+    bottom: 'top',
+    left: 'right',
+    right: 'left',
+  };
+
   return [
     ...positions[position],
+    ...positions[opposite[position]],
     ...positions.bottom,
     ...positions.top,
     ...positions.right,
     ...positions.left,
   ];
+}
+
+/** Side of the trigger where a position of `connectedPositions` puts the panel. */
+export function connectedSide(position: ConnectedPosition): NOverlayPosition {
+  if (position.overlayY === 'bottom') return 'top';
+  if (position.overlayY === 'top') return 'bottom';
+  return position.overlayX === 'end' ? 'left' : 'right';
 }

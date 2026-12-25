@@ -14,6 +14,8 @@ import {
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NBadge } from '../badge/badge.component.js';
 import { NIcon } from '../icon/icon.component.js';
+import { MenuFlyout } from '../menu/menu-flyout.directive.js';
+import { canHover, isMouseClick, menuCurrent } from '../menu/menu-item.js';
 import { handleMenuKeydown, menuTabStop } from '../menu/menu-keyboard.js';
 import type { NMenuItem } from '../menu/menu.types.js';
 import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
@@ -24,7 +26,7 @@ import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
 @Component({
   selector: 'n-mega-menu',
   standalone: true,
-  imports: [NgTemplateOutlet, NIcon, NBadge],
+  imports: [MenuFlyout, NgTemplateOutlet, NIcon, NBadge],
   host: {
     '(document:pointerdown)': 'closeOutside($event)',
     '(keydown)': 'onKeydown($event)',
@@ -46,7 +48,11 @@ import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
         [attr.aria-orientation]="orientation()"
       >
         @for (root of model(); track $index; let idx = $index) {
-          <li class="n-mega-menu__root-item" role="none">
+          <li
+            class="n-mega-menu__root-item"
+            role="none"
+            (pointerenter)="onHover($event, root, idx)"
+          >
             @if (root.url && !root.disabled && !root.columns?.length) {
               <a
                 class="n-mega-menu__trigger"
@@ -98,6 +104,9 @@ import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
             @if (root.columns?.length && activeIndex() === idx) {
               <div
                 class="n-mega-menu__panel"
+                [nMenuFlyout]="
+                  orientation() === 'vertical' ? 'beside' : 'below'
+                "
                 role="menu"
                 [attr.aria-label]="root.label"
               >
@@ -123,6 +132,7 @@ import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
                                 <a
                                   class="n-mega-menu__link"
                                   [href]="child.url"
+                                  [attr.aria-current]="current(child)"
                                   [attr.target]="child.target || null"
                                   [class.n-mega-menu__link--active]="
                                     child.active
@@ -146,6 +156,7 @@ import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
                                   type="button"
                                   class="n-mega-menu__link"
                                   [disabled]="child.disabled"
+                                  [attr.aria-current]="current(child)"
                                   [class.n-mega-menu__link--active]="
                                     child.active
                                   "
@@ -291,6 +302,16 @@ import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
         }
       }
 
+      .n-mega-menu__trigger:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+
+      .n-mega-menu__link:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+
       .n-mega-menu__caret {
         margin-left: auto;
         opacity: 0.7;
@@ -301,8 +322,9 @@ import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
         top: calc(100% + 10px);
         left: 0;
         z-index: var(--n-z-overlay, 300);
-        min-width: 440px;
-        max-width: min(720px, calc(100vw - 32px));
+        box-sizing: border-box;
+        min-width: min(474px, calc(100vw - 32px));
+        max-width: min(754px, calc(100vw - 32px));
         padding: 16px;
         border: 1px solid var(--n-overlay-panel-border);
         border-radius: var(--n-radius-xl);
@@ -400,6 +422,7 @@ import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
 })
 export class NMegaMenu implements OnInit {
   protected readonly t = injectNeuralMessages();
+  protected readonly current = menuCurrent;
   /** Root triggers with multi-column { label, items } grids. */
   readonly model = input<readonly NMegaMenuItem[]>([]);
   /** Horizontal top bar or vertical rail with side-opening panels. */
@@ -413,6 +436,7 @@ export class NMegaMenu implements OnInit {
   readonly itemSelect = output<NMenuItem | NMegaMenuItem>();
 
   protected readonly activeIndex = signal<number | null>(null);
+  private openedByHover = false;
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
@@ -445,13 +469,30 @@ export class NMegaMenu implements OnInit {
     }
   }
 
+  /** With a panel open, the pointer moves to the panel of another entry. */
+  protected onHover(event: Event, item: NMegaMenuItem, idx: number): void {
+    const open = this.activeIndex();
+    if (
+      open !== null &&
+      open !== idx &&
+      item.columns?.length &&
+      !item.disabled &&
+      canHover(event)
+    ) {
+      this.activeIndex.set(idx);
+      this.openedByHover = true;
+    }
+  }
+
   protected toggleRoot(event: Event, item: NMegaMenuItem, idx: number): void {
     if (item.disabled) {
       return;
     }
 
     if (item.columns?.length) {
-      this.activeIndex.set(this.activeIndex() === idx ? null : idx);
+      const keep = this.openedByHover && isMouseClick(event);
+      this.openedByHover = false;
+      this.activeIndex.set(this.activeIndex() === idx && !keep ? null : idx);
       return;
     }
 

@@ -39,6 +39,8 @@ import { NPageHeader } from '@neuralangular/angular-ui';
 </n-page-header>
 ```
 
+Content with `pageHeaderBreadcrumb` goes above the title.
+
 ## Related Components
 
 - `NShell`

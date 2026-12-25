@@ -453,11 +453,9 @@
 /* ── Ripple & Visibility Helpers ── */
 @keyframes n-ripple-wave {
   from {
-    opacity: 0.42;
     transform: scale(0);
   }
   to {
-    opacity: 0;
     transform: scale(1);
   }
 }
@@ -472,7 +470,13 @@
   border-radius: 50%;
   background: currentColor;
   pointer-events: none;
-  animation: n-ripple-wave 540ms var(--n-ease-decelerate) forwards;
+  opacity: var(--n-ripple-opacity, 0.28);
+  animation: n-ripple-wave 450ms var(--n-ease-standard);
+  transition: opacity 300ms linear;
+}
+
+.n-ripple-ink--out {
+  opacity: 0;
 }
 
 .n-hidden {

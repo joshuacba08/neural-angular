@@ -4,6 +4,7 @@ import {
   Component,
   computed,
   effect,
+  ElementRef,
   inject,
   input,
   model,
@@ -12,6 +13,7 @@ import {
   PLATFORM_ID,
   signal,
   TemplateRef,
+  untracked,
   viewChild,
   ViewContainerRef,
 } from '@angular/core';
@@ -30,10 +32,12 @@ import {
   N_OVERLAY_EXIT_BASE_MS,
   normalizePanelClass,
 } from '../overlay/overlay-utils.js';
-import { safeAreaGap } from '../overlay/safe-area.js';
+import { focusPanelOnOpen, startFocusIn } from '../overlay/panel-focus.js';
+import { resolveDialogPositionStrategy } from '../dialog/dialog-position.js';
 import { NConfirmationService } from './confirmation.service.js';
 import type {
   NConfirmation,
+  NConfirmationFocus,
   NConfirmationRejectReason,
   NConfirmationSeverity,
   NConfirmDialogPosition,
@@ -52,12 +56,14 @@ let nextConfirmDialogId = 0;
   template: `
     <ng-template #portalTemplate>
       <section
+        #surface
         class="n-confirm-dialog"
         [class.n-confirm-dialog--info]="resolvedSeverity() === 'info'"
         [class.n-confirm-dialog--warning]="resolvedSeverity() === 'warning'"
         [class.n-confirm-dialog--danger]="resolvedSeverity() === 'danger'"
         [class.n-confirm-dialog--success]="resolvedSeverity() === 'success'"
         role="alertdialog"
+        tabindex="-1"
         aria-modal="true"
         [attr.aria-labelledby]="resolvedHeader() ? titleId : null"
         [attr.aria-describedby]="resolvedMessage() ? messageId : null"
@@ -90,7 +96,11 @@ let nextConfirmDialogId = 0;
           }
         </header>
 
-        <div class="n-confirm-dialog__body">
+        <div
+          class="n-confirm-dialog__body"
+          [attr.cdkFocusInitial]="resolvedFocus() === 'none' ? '' : null"
+          [attr.tabindex]="resolvedFocus() === 'none' ? -1 : null"
+        >
           @if (resolvedMessage()) {
             <p [id]="messageId" class="n-confirm-dialog__message">
               {{ resolvedMessage() }}
@@ -99,26 +109,30 @@ let nextConfirmDialogId = 0;
           <ng-content />
         </div>
 
-        <footer class="n-confirm-dialog__footer">
-          @if (resolvedRejectVisible()) {
-            <n-button
-              [variant]="resolvedRejectVariant()"
-              size="sm"
-              (click)="reject('reject')"
-            >
-              {{ resolvedRejectLabel() }}
-            </n-button>
-          }
-          @if (resolvedAcceptVisible()) {
-            <n-button
-              [variant]="resolvedAcceptVariant()"
-              size="sm"
-              (click)="accept()"
-            >
-              {{ resolvedAcceptLabel() }}
-            </n-button>
-          }
-        </footer>
+        @if (resolvedRejectVisible() || resolvedAcceptVisible()) {
+          <footer class="n-confirm-dialog__footer">
+            @if (resolvedRejectVisible()) {
+              <n-button
+                #rejectButton
+                [variant]="resolvedRejectVariant()"
+                size="sm"
+                (click)="reject('reject')"
+              >
+                {{ resolvedRejectLabel() }}
+              </n-button>
+            }
+            @if (resolvedAcceptVisible()) {
+              <n-button
+                #acceptButton
+                [variant]="resolvedAcceptVariant()"
+                size="sm"
+                (click)="accept()"
+              >
+                {{ resolvedAcceptLabel() }}
+              </n-button>
+            }
+          </footer>
+        }
       </section>
     </ng-template>
   `,
@@ -129,8 +143,13 @@ let nextConfirmDialogId = 0;
       }
 
       .n-confirm-dialog {
-        display: grid;
+        display: flex;
+        flex-direction: column;
+        box-sizing: border-box;
         width: min(calc(100vw - 32px), 440px);
+        max-height: calc(
+          100dvh - 32px - var(--n-safe-top) - var(--n-safe-bottom)
+        );
         overflow: hidden;
         border: 1px solid var(--n-overlay-panel-border);
         border-radius: var(--n-radius-2xl);
@@ -139,8 +158,14 @@ let nextConfirmDialogId = 0;
         box-shadow: var(--n-overlay-panel-shadow);
       }
 
+      .n-confirm-dialog:focus,
+      .n-confirm-dialog__body:focus {
+        outline: none;
+      }
+
       .n-confirm-dialog__header {
         display: grid;
+        flex: none;
         grid-template-columns: minmax(0, 1fr) auto;
         align-items: center;
         gap: var(--n-space-3);
@@ -191,6 +216,7 @@ let nextConfirmDialogId = 0;
         font-size: var(--n-font-size-18);
         font-weight: var(--n-font-weight-semibold);
         line-height: 1.3;
+        overflow-wrap: anywhere;
       }
 
       .n-confirm-dialog__close {
@@ -212,20 +238,21 @@ let nextConfirmDialogId = 0;
       }
 
       .n-confirm-dialog__close:focus-visible {
-        border-color: var(--n-border-2);
-        color: var(--n-text-1);
-        outline: none;
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: 2px;
       }
 
       @media (hover: hover) {
         .n-confirm-dialog__close:hover {
           border-color: var(--n-border-2);
           color: var(--n-text-1);
-          outline: none;
         }
       }
 
       .n-confirm-dialog__body {
+        min-height: 0;
+        overflow: auto;
+        overflow-wrap: anywhere;
         padding: 0 var(--n-space-5) var(--n-space-5);
       }
 
@@ -238,6 +265,8 @@ let nextConfirmDialogId = 0;
 
       .n-confirm-dialog__footer {
         display: flex;
+        flex: none;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: flex-end;
         gap: var(--n-space-2);
@@ -276,6 +305,11 @@ export class NConfirmDialog implements OnDestroy {
   readonly acceptButtonVariant = input<NButtonVariant | undefined>(undefined);
   /** Style of the reject button. */
   readonly rejectButtonVariant = input<NButtonVariant>('secondary');
+  /**
+   * Button that has the focus when the dialog opens. With `none` the focus
+   * goes to the text.
+   */
+  readonly defaultFocus = input<NConfirmationFocus>('reject');
   /** Shows a close button, which rejects the request. */
   readonly closable = input(true, { transform: booleanAttribute });
   /** Lets a click outside the dialog reject the request. */
@@ -293,6 +327,14 @@ export class NConfirmDialog implements OnDestroy {
   readonly hide = output<void>();
 
   private readonly portalTemplate = viewChild<TemplateRef<unknown>>('portalTemplate');
+  private readonly trapFocus = viewChild(CdkTrapFocus);
+  private readonly surface = viewChild<ElementRef<HTMLElement>>('surface');
+  private readonly rejectButton = viewChild('rejectButton', {
+    read: ElementRef<HTMLElement>,
+  });
+  private readonly acceptButton = viewChild('acceptButton', {
+    read: ElementRef<HTMLElement>,
+  });
   private readonly overlay = inject(Overlay);
   private readonly viewContainerRef = inject(ViewContainerRef);
   private readonly confirmationService = inject(NConfirmationService);
@@ -301,7 +343,9 @@ export class NConfirmDialog implements OnDestroy {
   readonly titleId = `n-confirm-dialog-title-${++nextConfirmDialogId}`;
   readonly messageId = `n-confirm-dialog-message-${++nextConfirmDialogId}`;
 
+  /** Stays after an answer, so that the text does not change while closing. */
   private readonly activeConfirmation = signal<NConfirmation | null>(null);
+  private answered = true;
   private overlayRef: OverlayRef | undefined;
   private exitingOverlayRef: OverlayRef | undefined;
   private overlaySubs = new Subscription();
@@ -368,7 +412,25 @@ export class NConfirmDialog implements OnDestroy {
     () => this.activeConfirmation()?.rejectButtonVariant ?? this.rejectButtonVariant(),
   );
 
+  readonly resolvedFocus = computed<NConfirmationFocus>(
+    () => this.activeConfirmation()?.defaultFocus ?? this.defaultFocus(),
+  );
+
   constructor() {
+    startFocusIn(
+      computed(() => {
+        switch (this.resolvedFocus()) {
+          case 'accept':
+            return this.acceptButton() ?? this.rejectButton();
+          case 'reject':
+            return this.rejectButton() ?? this.acceptButton();
+          default:
+            return undefined;
+        }
+      }),
+    );
+    focusPanelOnOpen(this.trapFocus, this.surface);
+
     this.serviceSubs.add(
       this.confirmationService.requireConfirmation$.subscribe((confirmation) => {
         if (confirmation.target) {
@@ -378,7 +440,10 @@ export class NConfirmDialog implements OnDestroy {
           return;
         }
 
+        // A new request takes the place of the open one.
+        this.reject('dismiss');
         this.activeConfirmation.set(confirmation);
+        this.answered = false;
         this.visible.set(true);
       }),
     );
@@ -398,24 +463,26 @@ export class NConfirmDialog implements OnDestroy {
         return;
       }
 
-      if (isVisible) {
-        this.attachOverlay(tpl);
-      } else {
-        this.detachOverlay();
-      }
+      untracked(() => {
+        if (isVisible) {
+          this.attachOverlay(tpl);
+        } else if (this.overlayRef) {
+          this.closeInternal();
+        }
+      });
     });
   }
 
   accept(): void {
     const confirmation = this.activeConfirmation();
-    this.closeInternal();
+    if (!this.closeInternal()) return;
     confirmation?.accept?.();
     this.accepted.emit();
   }
 
   reject(reason: NConfirmationRejectReason = 'reject'): void {
     const confirmation = this.activeConfirmation();
-    this.closeInternal();
+    if (!this.closeInternal()) return;
     confirmation?.reject?.(reason);
     this.rejected.emit(reason);
   }
@@ -426,13 +493,15 @@ export class NConfirmDialog implements OnDestroy {
     this.detachOverlay(false);
   }
 
-  private closeInternal(): void {
-    if (this.visible()) {
-      this.visible.set(false);
-    }
-    this.detachOverlay(true);
-    this.activeConfirmation.set(null);
+  /** Returns `false` when the dialog was not open. */
+  private closeInternal(): boolean {
+    if (!this.visible() && !this.overlayRef) return false;
+
+    this.visible.set(false);
+    this.detachOverlay();
+    this.answered = true;
     this.hide.emit();
+    return true;
   }
 
   private attachOverlay(template: TemplateRef<unknown>): void {
@@ -441,6 +510,8 @@ export class NConfirmDialog implements OnDestroy {
     }
 
     this.flushExitingOverlay();
+    // Opened through `visible`: the last request has nothing to do with it.
+    if (this.answered) this.activeConfirmation.set(null);
 
     const confirmation = this.activeConfirmation();
     const pos = confirmation?.position ?? this.position();
@@ -454,7 +525,7 @@ export class NConfirmDialog implements OnDestroy {
       hasBackdrop: true,
       backdropClass: 'n-overlay-backdrop',
       panelClass: normalizePanelClass('n-confirm-dialog-overlay-panel', this.panelClass()),
-      positionStrategy: this.createPositionStrategy(pos),
+      positionStrategy: resolveDialogPositionStrategy(this.overlay, pos),
       scrollStrategy: this.overlay.scrollStrategies.block(),
       disposeOnNavigation: true,
     });
@@ -513,30 +584,5 @@ export class NConfirmDialog implements OnDestroy {
     this.exitSub = new Subscription();
     this.exitingOverlayRef?.dispose();
     this.exitingOverlayRef = undefined;
-  }
-
-  private createPositionStrategy(position: NConfirmDialogPosition) {
-    const strategy = this.overlay.position().global();
-
-    switch (position) {
-      case 'top':
-        return strategy.top(safeAreaGap('top', 24)).centerHorizontally();
-      case 'bottom':
-        return strategy.bottom(safeAreaGap('bottom', 24)).centerHorizontally();
-      case 'left':
-        return strategy.left(safeAreaGap('left', 24)).centerVertically();
-      case 'right':
-        return strategy.right(safeAreaGap('right', 24)).centerVertically();
-      case 'topleft':
-        return strategy.top(safeAreaGap('top', 24)).left(safeAreaGap('left', 24));
-      case 'topright':
-        return strategy.top(safeAreaGap('top', 24)).right(safeAreaGap('right', 24));
-      case 'bottomleft':
-        return strategy.bottom(safeAreaGap('bottom', 24)).left(safeAreaGap('left', 24));
-      case 'bottomright':
-        return strategy.bottom(safeAreaGap('bottom', 24)).right(safeAreaGap('right', 24));
-      default:
-        return strategy.centerHorizontally().centerVertically();
-    }
   }
 }

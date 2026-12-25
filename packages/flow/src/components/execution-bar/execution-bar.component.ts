@@ -1,17 +1,22 @@
-import { isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  PLATFORM_ID,
+  ElementRef,
   computed,
   inject,
   input,
+  numberAttribute,
   signal,
 } from '@angular/core';
 import type { NFlowPanelPosition } from '@neuralangular/angular-flow/core';
 
+import { injectNFlowMessages } from '../../i18n/flow-messages.provider.js';
 import { NFlowStore } from '../../store/flow.store.js';
+import { focusCanvas } from '../../utils/focus.js';
+import { injectNFlowFormat } from '../../utils/format.js';
+
+const SPEEDS = [1, 2, 4, 0.5] as const;
 
 /** Plays back recorded execution events and lets the user step through the trace. */
 @Component({
@@ -28,7 +33,7 @@ import { NFlowStore } from '../../store/flow.store.js';
       <div
         class="nf-execution-bar"
         role="region"
-        aria-label="Execution Time-Travel Replay"
+        [attr.aria-label]="t.replay"
         (pointerdown)="$event.stopPropagation()"
       >
         <div class="nf-execution-bar__row">
@@ -36,12 +41,14 @@ import { NFlowStore } from '../../store/flow.store.js';
             <button
               type="button"
               class="nf-exec-btn"
-              [disabled]="!canStepBack()"
+              [attr.aria-disabled]="!canStepBack() || null"
               (click)="stepBack()"
-              title="Previous execution step"
-              aria-label="Previous step"
+              [title]="t.previousStep"
+              [attr.aria-label]="t.previousStep"
             >
-              &#9664;
+              <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                <path fill="currentColor" d="M3 3h2v10H3zM13 3v10L6 8z" />
+              </svg>
             </button>
 
             <button
@@ -49,22 +56,43 @@ import { NFlowStore } from '../../store/flow.store.js';
               class="nf-exec-btn nf-exec-btn--primary"
               [disabled]="totalSteps() <= 1"
               (click)="togglePlay()"
-              [title]="isPlaying() ? 'Pause replay' : 'Play execution replay'"
-              [attr.aria-label]="isPlaying() ? 'Pause replay' : 'Play replay'"
+              [title]="isPlaying() ? t.pauseReplay : t.playReplay"
+              [attr.aria-label]="isPlaying() ? t.pauseReplay : t.playReplay"
             >
-              {{ isPlaying() ? '&#10074;&#10074;' : '&#9654;' }}
+              <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                <path
+                  fill="currentColor"
+                  [attr.d]="
+                    isPlaying() ? 'M4 3h3v10H4zM9 3h3v10H9z' : 'M4 2.5v11l9-5.5z'
+                  "
+                />
+              </svg>
             </button>
 
             <button
               type="button"
               class="nf-exec-btn"
-              [disabled]="!canStepForward()"
+              [attr.aria-disabled]="!canStepForward() || null"
               (click)="stepForward()"
-              title="Next execution step"
-              aria-label="Next step"
+              [title]="t.nextStep"
+              [attr.aria-label]="t.nextStep"
             >
-              &#9654;|
+              <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                <path fill="currentColor" d="M11 3h2v10h-2zM3 3v10l7-5z" />
+              </svg>
             </button>
+
+            @if (totalSteps() > 1) {
+              <button
+                type="button"
+                class="nf-exec-btn nf-exec-btn--speed"
+                (click)="changeSpeed()"
+                [title]="t.playbackSpeed(speed())"
+                [attr.aria-label]="t.playbackSpeed(speed())"
+              >
+                {{ format.number(speed()) }}×
+              </button>
+            }
           </div>
 
           <div class="nf-execution-bar__scrubber">
@@ -73,7 +101,11 @@ import { NFlowStore } from '../../store/flow.store.js';
                 class="nf-execution-bar__badge"
                 [attr.data-status]="store.executionState().status"
               >
-                {{ store.isReplaying() ? 'REPLAY' : store.executionState().status.toUpperCase() }}
+                {{
+                  store.isReplaying()
+                    ? t.replaying
+                    : t.status[store.executionState().status]
+                }}
               </span>
               <span class="nf-execution-bar__step-label">
                 {{ activeEventLabel() }}
@@ -91,23 +123,30 @@ import { NFlowStore } from '../../store/flow.store.js';
                 [max]="totalSteps() - 1"
                 [value]="Math.max(0, stepIndex())"
                 (input)="onScrub($event)"
-                aria-label="Execution step scrubber"
+                [attr.aria-label]="t.executionStep"
+                [attr.aria-valuetext]="
+                  Math.max(0, stepIndex() + 1) +
+                  ' / ' +
+                  totalSteps() +
+                  ', ' +
+                  activeEventLabel()
+                "
               />
             }
           </div>
 
           <div class="nf-execution-bar__stats">
-            <span class="nf-exec-stat" title="Total latency">
-              {{ summary().totalLatencyMs }}ms
+            <span class="nf-exec-stat" [title]="t.totalLatency">
+              {{ format.duration(summary().totalLatencyMs) }}
             </span>
             @if (summary().totalTokens > 0) {
-              <span class="nf-exec-stat" title="Total tokens">
-                {{ summary().totalTokens }} tok
+              <span class="nf-exec-stat" [title]="t.totalTokens">
+                {{ format.number(summary().totalTokens) }} tok
               </span>
             }
             @if (summary().totalCostUsd > 0) {
-              <span class="nf-exec-stat" title="Estimated cost">
-                \${{ summary().totalCostUsd.toFixed(4) }}
+              <span class="nf-exec-stat" [title]="t.estimatedCost">
+                {{ format.cost(summary().totalCostUsd) }}
               </span>
             }
           </div>
@@ -116,8 +155,8 @@ import { NFlowStore } from '../../store/flow.store.js';
             type="button"
             class="nf-exec-btn nf-exec-btn--ghost"
             (click)="clear()"
-            title="Clear execution overlay"
-            aria-label="Clear execution overlay"
+            [title]="t.clearExecution"
+            [attr.aria-label]="t.clearExecution"
           >
             &times;
           </button>
@@ -128,16 +167,19 @@ import { NFlowStore } from '../../store/flow.store.js';
 })
 export class NFlowExecutionBarComponent {
   protected readonly store = inject(NFlowStore);
-  private readonly platformId = inject(PLATFORM_ID);
+  protected readonly t = injectNFlowMessages();
+  protected readonly format = injectNFlowFormat();
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly Math = Math;
 
   /** Anchor point for this panel within the viewport. */
   readonly position = input<NFlowPanelPosition>('bottom-center');
   /** Milliseconds between consecutive events during automatic playback. */
-  readonly stepIntervalMs = input(650);
+  readonly stepIntervalMs = input(650, { transform: numberAttribute });
 
   protected readonly isPlaying = signal(false);
+  protected readonly speed = signal<number>(SPEEDS[0]);
   private playbackTimer: ReturnType<typeof setInterval> | null = null;
 
   protected readonly stepIndex = this.store.replayStepIndex;
@@ -156,16 +198,20 @@ export class NFlowExecutionBarComponent {
   protected readonly activeEventLabel = computed(() => {
     const evt = this.store.executionState().activeEvent;
     if (!evt) {
-      return this.store.activeTrace()?.name ?? 'Execution trace';
+      return this.store.activeTrace()?.name ?? this.t.executionTrace;
     }
     if (evt.label) {
       return evt.label;
     }
     if (evt.kind === 'node-status' && evt.nodeId) {
-      return `Node ${evt.nodeId} → ${evt.status ?? 'running'}`;
+      return this.t.nodeStep(
+        this.store.nodeLabel(evt.nodeId),
+        this.t.status[evt.status ?? 'running'],
+      );
     }
     if (evt.kind === 'edge-transfer' && evt.edgeId) {
-      return `Edge ${evt.edgeId} payload transfer`;
+      const edge = this.store.edges().find((item) => item.id === evt.edgeId);
+      return this.t.edgeStep(edge ? this.store.edgeLabel(edge) : evt.edgeId);
     }
     return evt.kind;
   });
@@ -185,18 +231,19 @@ export class NFlowExecutionBarComponent {
 
   protected stepBack(): void {
     this.stopPlayback();
-    this.store.seekExecutionStep(this.stepIndex() - 1);
+    if (this.canStepBack()) {
+      this.store.seekExecutionStep(this.stepIndex() - 1);
+    }
   }
 
   protected stepForward(): void {
     this.stopPlayback();
-    this.store.seekExecutionStep(this.stepIndex() + 1);
+    if (this.canStepForward()) {
+      this.store.seekExecutionStep(this.stepIndex() + 1);
+    }
   }
 
   protected togglePlay(): void {
-    if (!isPlatformBrowser(this.platformId)) {
-      return;
-    }
     if (this.isPlaying()) {
       this.stopPlayback();
       return;
@@ -212,19 +259,37 @@ export class NFlowExecutionBarComponent {
       this.store.seekExecutionStep(0);
     }
 
+    this.startPlayback();
+  }
+
+  protected changeSpeed(): void {
+    const index = SPEEDS.indexOf(this.speed() as (typeof SPEEDS)[number]);
+    this.speed.set(SPEEDS[(index + 1) % SPEEDS.length]);
+    if (this.isPlaying()) {
+      this.stopPlayback();
+      this.startPlayback();
+    }
+  }
+
+  private startPlayback(): void {
     this.isPlaying.set(true);
-    this.playbackTimer = setInterval(() => {
-      const next = this.stepIndex() + 1;
-      if (next >= this.totalSteps()) {
-        this.stopPlayback();
-        return;
-      }
-      this.store.seekExecutionStep(next);
-    }, Math.max(150, this.stepIntervalMs()));
+    this.playbackTimer = setInterval(
+      () => {
+        const next = this.stepIndex() + 1;
+        if (next < this.totalSteps()) {
+          this.store.seekExecutionStep(next);
+        }
+        if (next >= this.totalSteps() - 1) {
+          this.stopPlayback();
+        }
+      },
+      Math.max(80, Math.max(150, this.stepIntervalMs()) / this.speed()),
+    );
   }
 
   protected clear(): void {
     this.stopPlayback();
+    focusCanvas(this.host.nativeElement);
     this.store.clearExecution();
   }
 

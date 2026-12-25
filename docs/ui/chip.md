@@ -70,7 +70,8 @@ type NChipVariant =
 
 - `NChip` is a visual primitive, not a native checkbox or button.
 - If a filter chip changes app state, wire the surrounding control semantics in the consuming app.
-- The remove affordance is a real internal `<button>` with `aria-label="Remove chip"`.
+- The remove affordance is a real internal `<button>` named after the chip, such as "Remove chip Beta".
+- A filter chip is a button with `aria-pressed`. Bind it with `[(selected)]`.
 
 ## Related Components
 

@@ -8,7 +8,9 @@ import {
 } from '@angular/core';
 import type { NFlowPanelPosition } from '@neuralangular/angular-flow/core';
 
+import { injectNFlowMessages } from '../../i18n/flow-messages.provider.js';
 import { NFlowStore } from '../../store/flow.store.js';
+import { moveToolbarFocus } from '../../utils/focus.js';
 
 /** Displays viewport, layout and editing controls for the enclosing flow. */
 @Component({
@@ -20,17 +22,18 @@ import { NFlowStore } from '../../store/flow.store.js';
     '[class]': '"nf-controls nf-panel--" + position()',
     'data-nf-nodrag': 'true',
     role: 'toolbar',
-    'aria-label': 'Canvas controls',
+    '[attr.aria-label]': 't.controls',
     '(pointerdown)': '$event.stopPropagation()',
+    '(keydown)': 'moveFocus($event)',
   },
   template: `
     @if (showZoom()) {
       <button
         type="button"
         class="nf-controls__btn"
-        title="Zoom in"
-        aria-label="Zoom in"
-        [disabled]="isMaxZoom()"
+        [title]="t.zoomIn"
+        [attr.aria-label]="t.zoomIn"
+        [attr.aria-disabled]="isMaxZoom() || null"
         (click)="store.zoomIn()"
       >
         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
@@ -44,16 +47,22 @@ import { NFlowStore } from '../../store/flow.store.js';
         </svg>
       </button>
 
-      <span class="nf-controls__zoom-readout" aria-live="polite">
+      <button
+        type="button"
+        class="nf-controls__btn nf-controls__zoom-readout"
+        [title]="t.resetZoom"
+        [attr.aria-label]="zoomPercent() + '%, ' + t.resetZoom"
+        (click)="store.zoomTo(1)"
+      >
         {{ zoomPercent() }}%
-      </span>
+      </button>
 
       <button
         type="button"
         class="nf-controls__btn"
-        title="Zoom out"
-        aria-label="Zoom out"
-        [disabled]="isMinZoom()"
+        [title]="t.zoomOut"
+        [attr.aria-label]="t.zoomOut"
+        [attr.aria-disabled]="isMinZoom() || null"
         (click)="store.zoomOut()"
       >
         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
@@ -72,8 +81,8 @@ import { NFlowStore } from '../../store/flow.store.js';
       <button
         type="button"
         class="nf-controls__btn"
-        title="Fit view"
-        aria-label="Fit view"
+        [title]="t.fitView"
+        [attr.aria-label]="t.fitView"
         (click)="store.fitView()"
       >
         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
@@ -94,10 +103,10 @@ import { NFlowStore } from '../../store/flow.store.js';
       <button
         type="button"
         class="nf-controls__btn"
-        title="Undo (Ctrl+Z)"
-        aria-label="Undo"
-        [disabled]="!store.canUndo()"
-        (click)="store.undo()"
+        [title]="t.undo + ' (Ctrl+Z)'"
+        [attr.aria-label]="t.undo"
+        [attr.aria-disabled]="!canUndo() || null"
+        (click)="canUndo() && store.undo()"
       >
         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
           <path
@@ -113,10 +122,10 @@ import { NFlowStore } from '../../store/flow.store.js';
       <button
         type="button"
         class="nf-controls__btn"
-        title="Redo (Ctrl+Shift+Z)"
-        aria-label="Redo"
-        [disabled]="!store.canRedo()"
-        (click)="store.redo()"
+        [title]="t.redo + ' (Ctrl+Shift+Z)'"
+        [attr.aria-label]="t.redo"
+        [attr.aria-disabled]="!canRedo() || null"
+        (click)="canRedo() && store.redo()"
       >
         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
           <path
@@ -135,9 +144,10 @@ import { NFlowStore } from '../../store/flow.store.js';
       <button
         type="button"
         class="nf-controls__btn"
-        title="Auto-layout workflow"
-        aria-label="Auto-layout workflow"
-        (click)="store.autoLayout()"
+        [title]="t.autoLayout"
+        [attr.aria-label]="t.autoLayout"
+        [attr.aria-disabled]="!store.interactive() || null"
+        (click)="store.interactive() && store.autoLayout()"
       >
         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
           <rect x="2" y="2.5" width="4" height="3.5" rx="0.8" fill="none" stroke="currentColor" stroke-width="1.3" />
@@ -153,9 +163,8 @@ import { NFlowStore } from '../../store/flow.store.js';
         type="button"
         class="nf-controls__btn"
         [class.nf-controls__btn--active]="!store.interactive()"
-        [attr.title]="store.interactive() ? 'Lock canvas' : 'Unlock canvas'"
-        [attr.aria-label]="store.interactive() ? 'Lock canvas' : 'Unlock canvas'"
-        [attr.aria-pressed]="!store.interactive()"
+        [title]="store.interactive() ? t.lockCanvas : t.unlockCanvas"
+        [attr.aria-label]="store.interactive() ? t.lockCanvas : t.unlockCanvas"
         (click)="store.toggleInteractive()"
       >
         @if (store.interactive()) {
@@ -205,6 +214,8 @@ import { NFlowStore } from '../../store/flow.store.js';
 })
 export class NFlowControlsComponent {
   protected readonly store = inject(NFlowStore);
+  protected readonly t = injectNFlowMessages();
+  protected readonly moveFocus = moveToolbarFocus;
 
   /** Anchor point for this panel within the viewport. */
   readonly position = input<NFlowPanelPosition>('bottom-left');
@@ -221,6 +232,14 @@ export class NFlowControlsComponent {
 
   protected readonly zoomPercent = computed(() =>
     Math.round(this.store.viewport().zoom * 100),
+  );
+
+  protected readonly canUndo = computed(
+    () => this.store.interactive() && this.store.canUndo(),
+  );
+
+  protected readonly canRedo = computed(
+    () => this.store.interactive() && this.store.canRedo(),
   );
 
   protected readonly isMaxZoom = computed(

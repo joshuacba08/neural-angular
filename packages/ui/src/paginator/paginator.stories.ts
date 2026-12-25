@@ -20,6 +20,7 @@ const meta: Meta<NPaginator> = {
     showCurrentPageReport: true,
     showJumpToPage: true,
     compact: false,
+    disabled: false,
   },
 };
 
@@ -30,7 +31,7 @@ export const Playground: Story = {
   render: (args) => ({
     props: { ...args },
     template: `
-      <div style="width: 720px; max-width: 100%;">
+      <div style="width: min(720px, 92vw);">
         <n-paginator
           [totalRecords]="totalRecords"
           [(rows)]="rows"
@@ -40,6 +41,7 @@ export const Playground: Story = {
           [showCurrentPageReport]="showCurrentPageReport"
           [showJumpToPage]="showJumpToPage"
           [compact]="compact"
+          [disabled]="disabled"
         />
       </div>
     `,
@@ -50,11 +52,16 @@ export const FullFeatured: Story = {
   render: Playground.render,
 };
 
+export const Disabled: Story = {
+  render: Playground.render,
+  args: { disabled: true },
+};
+
 export const Compact: Story = {
   render: () => ({
     props: { first: 20, rows: 10 },
     template: `
-      <div style="width: 520px; max-width: 100%;">
+      <div style="width: min(520px, 92vw);">
         <n-paginator
           [totalRecords]="240"
           [(rows)]="rows"

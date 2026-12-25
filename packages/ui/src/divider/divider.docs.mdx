@@ -27,7 +27,12 @@ import * as DividerStories from './divider.stories';
 <Canvas of={DividerStories.TypesAndAlignment} layout="centered" sourceState="shown" />
 <Canvas of={DividerStories.Vertical} layout="centered" sourceState="hidden" />
 
-  </section>
+### Behavior and accessibility
+
+- The line is a `separator` with its orientation. Screen readers also read its text.
+- A long text wraps instead of pushing the line out.
+
+</section>
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
     <ArgTypes of={DividerStories.Playground} sort="requiredFirst" />
   </section>

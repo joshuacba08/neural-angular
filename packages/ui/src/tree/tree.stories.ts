@@ -117,3 +117,24 @@ export const Playground: Story = {
     template: `<div style="max-width:320px"><n-tree [data]="data"></n-tree></div>`,
   }),
 };
+
+export const Selection: Story = {
+  render: () => ({
+    props: {
+      selection: null,
+      data: [
+        {
+          label: 'src',
+          icon: 'folder',
+          expanded: true,
+          children: [
+            { label: 'main.ts', icon: 'file-text' },
+            { label: 'styles.css', icon: 'file-text' },
+          ],
+        },
+        { label: 'package.json', icon: 'file-text' },
+      ],
+    },
+    template: `<div style="width:320px"><n-tree filter [data]="data" [(selection)]="selection" /></div>`,
+  }),
+};

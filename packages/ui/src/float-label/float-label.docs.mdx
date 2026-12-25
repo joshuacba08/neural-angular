@@ -33,9 +33,15 @@ import { NFloatLabel } from '@neuralangular/angular-ui';
 
 ### Floating Label Pattern
 
-Always include `placeholder=" "` on the native `<input>` so CSS `:not(:placeholder-shown)` accurately detects non-empty fields on SSR and hydration.
+Always give the native `<input>` or `<textarea>` a `placeholder`, because CSS uses it to find out if the field is empty. Use a single space, or an example that appears when the label floats.
 
 <Canvas of={FloatLabelStories.Basic} layout="centered" sourceState="shown" />
+
+### Textarea and States
+
+The field shows its `disabled` and `aria-invalid` states. Put the text of the error below it, linked with `aria-describedby`.
+
+<Canvas of={FloatLabelStories.States} layout="centered" sourceState="shown" />
 
   </section>
 
@@ -43,7 +49,7 @@ Always include `placeholder=" "` on the native `<input>` so CSS `:not(:placehold
 
 ## API
 
-`NFloatLabel` is a projection wrapper (`<ng-content />`) expecting an `<input placeholder=" ">` followed by its associated `<label for="...">`.
+`NFloatLabel` is a projection wrapper (`<ng-content />`) expecting an `<input>` or `<textarea>` with a `placeholder`, followed by its associated `<label for="...">`.
 
   </section>
 
@@ -51,7 +57,7 @@ Always include `placeholder=" "` on the native `<input>` so CSS `:not(:placehold
 
 ## Theming
 
-Consumes `--n-field-bg`, `--n-field-border`, `--n-field-border-focus`, `--n-focus-ring`, `--n-color-primary-bright`, `--n-text-1`, and `--n-text-3`.
+Consumes `--n-field-bg`, `--n-field-border`, `--n-field-border-focus`, `--n-focus-ring`, `--n-color-primary-bright`, `--n-color-danger`, `--n-text-1`, and `--n-text-2`.
 
   </section>
 

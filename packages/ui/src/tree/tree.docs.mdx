@@ -86,6 +86,16 @@ Hierarchical file-browser tree with animated expand/collapse transitions.
   <li><strong>SSR-safe</strong> — no direct browser API access.</li>
 </ul>
 
+### Selection and search
+
+`[(selection)]` holds the chosen node. The search ignores accents and marks the text that matches.
+
+<Canvas of={TreeStories.Selection} layout="centered" sourceState="shown" />
+
+### Behavior and accessibility
+
+- The tree is one tab stop. The up and down arrows move between nodes, left and right close and open a branch, and Home and End go to the ends.
+
 </section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
@@ -174,7 +184,7 @@ Input properties of `NTree`.
       </tr>
       <tr>
         <td><code>.nn-tr-row.on</code></td>
-        <td>Expanded parent node highlight.</td>
+        <td>Selected node.</td>
       </tr>
       <tr>
         <td><code>.nn-tr-toggle</code></td>

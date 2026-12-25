@@ -16,7 +16,7 @@ import type { NAlertVariant } from './alert.types.js';
       [class.n-alert--warning]="variant() === 'warning'"
       [class.n-alert--danger]="variant() === 'danger'"
       [class.n-alert--info]="variant() === 'info'"
-      role="alert"
+      [attr.role]="urgent() ? 'alert' : 'status'"
     >
       @if (computedIcon()) {
         <n-icon [name]="computedIcon()!" class="n-alert__icon" size="sm" />
@@ -101,6 +101,7 @@ import type { NAlertVariant } from './alert.types.js';
         display: flex;
         flex-direction: column;
         gap: 2px;
+        overflow-wrap: anywhere;
       }
 
       .n-alert__title {
@@ -136,6 +137,28 @@ import type { NAlertVariant } from './alert.types.js';
         align-items: center;
         gap: 8px;
         margin-left: auto;
+      }
+
+      .n-alert__actions:empty {
+        display: none;
+      }
+
+      /* On a phone the actions go below the text. */
+      @media (max-width: 480px) {
+        .n-alert {
+          flex-wrap: wrap;
+        }
+
+        .n-alert__body {
+          flex-basis: 60%;
+        }
+
+        .n-alert__actions {
+          flex-basis: 100%;
+          flex-wrap: wrap;
+          order: 1;
+          margin-left: 0;
+        }
       }
 
       .n-alert__actions ::ng-deep button {
@@ -208,17 +231,22 @@ import type { NAlertVariant } from './alert.types.js';
         justify-content: center;
         border: 0;
         background: transparent;
-        padding: 0;
-        margin: 0;
+        padding: 6px;
+        margin: -4px -6px -6px;
+        border-radius: var(--n-radius-sm);
         cursor: pointer;
         flex-shrink: 0;
         color: inherit;
         opacity: 0.45;
         transition: opacity 120ms ease;
         align-self: flex-start;
-        margin-top: 2px;
         min-width: var(--n-touch-target, auto);
         min-height: var(--n-touch-target, auto);
+      }
+
+      .n-alert__close:focus-visible {
+        opacity: 1;
+        outline: 2px solid currentColor;
       }
 
       @media (hover: hover) {
@@ -231,7 +259,10 @@ import type { NAlertVariant } from './alert.types.js';
 })
 export class NAlert {
   protected readonly t = injectNeuralMessages();
-  /** Visual style mapping to status severity and intent. */
+  /**
+   * Color and icon. Screen readers interrupt for `warning` and `danger`, and
+   * wait for a pause for `info` and `success`.
+   */
   readonly variant = input<NAlertVariant>('info');
   /**
    * Override glyph name from the typed Lucide registry. Falls back to severity
@@ -250,6 +281,10 @@ export class NAlert {
    * the alert.
    */
   readonly close = output<void>();
+
+  protected readonly urgent = computed(() =>
+    ['warning', 'danger'].includes(this.variant()),
+  );
 
   readonly computedIcon = computed(() => {
     const customIcon = this.icon();

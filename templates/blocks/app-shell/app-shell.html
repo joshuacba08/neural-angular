@@ -1,0 +1,85 @@
+<n-card>
+  <div class="shell" [class.is-collapsed]="shell.collapsed()">
+    <aside class="rail" aria-label="Workspace navigation">
+      <div class="brand">
+        @if (!shell.collapsed()) {
+          <strong>{{ workspaceName() }}</strong>
+        }
+        <n-button
+          size="sm"
+          variant="ghost"
+          (click)="shell.toggleSidebar()"
+          [attr.aria-label]="shell.collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+        >
+          <n-icon [name]="shell.collapsed() ? 'chevrons-right' : 'chevrons-left'" size="sm" />
+        </n-button>
+      </div>
+
+      @let active = shell.activeItem();
+      @for (group of shell.groups(); track group.name) {
+        <div>
+          @if (!shell.collapsed()) {
+            <div class="group-label">{{ group.name }}</div>
+          }
+          <div class="nav-list">
+            @for (item of group.items; track item.id) {
+              <button
+                type="button"
+                class="nav-btn"
+                [class.is-active]="active?.id === item.id"
+                [title]="item.label"
+                (click)="open(item)"
+              >
+                <span class="actions" style="gap: 8px; flex-wrap: nowrap">
+                  @if (item.icon) {
+                    <n-icon [name]="item.icon" size="sm" />
+                  }
+                  @if (!shell.collapsed()) {
+                    <span>{{ item.label }}</span>
+                  }
+                </span>
+                @if (!shell.collapsed() && item.badge) {
+                  <n-badge variant="primary">{{ item.badge }}</n-badge>
+                }
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </aside>
+
+    <div class="main">
+      @let current = shell.activeItem();
+      <div class="topbar">
+        <div>
+          <h2>{{ current?.label ?? workspaceName() }}</h2>
+          <small>{{ workspaceName() }} · Production</small>
+        </div>
+        <div class="actions">
+          <n-button size="sm" variant="outline" (click)="shell.toggleSidebar()">
+            {{ shell.collapsed() ? 'Show labels' : 'Compact rail' }}
+          </n-button>
+          <n-avatar [name]="userName()" variant="gemini" />
+        </div>
+      </div>
+
+      <div class="canvas">
+        <p>{{ current?.summary }}</p>
+        <div class="placeholder-grid">
+          <div class="tile">
+            <small>Status</small>
+            <strong>Operational</strong>
+          </div>
+          <div class="tile">
+            <small>Active view</small>
+            <strong>{{ current?.label }}</strong>
+          </div>
+          <div class="tile">
+            <small>Navigation mode</small>
+            <strong>{{ shell.collapsed() ? 'Compact' : 'Expanded' }}</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</n-card>

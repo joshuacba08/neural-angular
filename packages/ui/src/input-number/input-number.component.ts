@@ -6,6 +6,8 @@ import {
   forwardRef,
   inject,
   input,
+  linkedSignal,
+  LOCALE_ID,
   numberAttribute,
   output,
   Renderer2,
@@ -14,11 +16,9 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
-import { NRequiredMark } from '../forms/field-parts.js';
+import { injectFieldId, NRequiredMark } from '../forms/field-parts.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import type { NInputNumberSize } from './input-number.types.js';
-
-let nextInputNumberId = 0;
 
 /**
  * Number field with buttons to increase and decrease. Works with Angular forms.
@@ -69,10 +69,12 @@ let nextInputNumberId = 0;
           class="n-number__input"
           [id]="inputId"
           type="text"
-          inputmode="numeric"
-          [value]="currentValue() ?? ''"
+          autocomplete="off"
+          [attr.inputmode]="hasDecimals() ? 'decimal' : 'numeric'"
+          [value]="displayText()"
           [disabled]="isDisabled()"
           [required]="required()"
+          [attr.aria-label]="label() ? null : ariaLabel()"
           [attr.aria-invalid]="error() ? 'true' : null"
           [attr.aria-describedby]="descriptionId()"
           [attr.aria-valuenow]="currentValue()"
@@ -80,6 +82,7 @@ let nextInputNumberId = 0;
           [attr.aria-valuemax]="max() ?? null"
           role="spinbutton"
           (input)="handleInput($event)"
+          (keydown)="handleKeydown($event)"
         />
 
         <button
@@ -125,7 +128,7 @@ let nextInputNumberId = 0;
         overflow: hidden;
         border: 1px solid var(--n-field-border);
         border-radius: var(--n-radius-md);
-        background: var(--n-surface-2);
+        background: var(--n-field-bg);
         transition:
           border-color var(--n-transition-fast),
           box-shadow var(--n-transition-fast);
@@ -137,7 +140,7 @@ let nextInputNumberId = 0;
       }
 
       .n-number--sm .n-number__wrap {
-        height: 36px;
+        height: max(34px, var(--n-touch-target, 0px));
       }
 
       .n-number--md .n-number__wrap {
@@ -155,7 +158,7 @@ let nextInputNumberId = 0;
         justify-content: center;
         width: 42px;
         border: 0;
-        background: var(--n-surface-3);
+        background: rgb(var(--n-ink) / 0.05);
         color: var(--n-text-2);
         font-family: var(--n-font-body);
         font-size: var(--n-font-size-18);
@@ -170,7 +173,7 @@ let nextInputNumberId = 0;
 
       @media (hover: hover) {
         .n-number__btn:hover:not(:disabled) {
-          background: var(--n-surface-4);
+          background: rgb(var(--n-ink) / 0.1);
           color: var(--n-text-1);
         }
       }
@@ -216,7 +219,7 @@ let nextInputNumberId = 0;
 })
 export class NInputNumber implements ControlValueAccessor {
   protected readonly t = injectNeuralMessages();
-  readonly inputId = `n-input-number-${++nextInputNumberId}`;
+  readonly inputId = injectFieldId('input-number');
   readonly messageId = `${this.inputId}-message`;
 
   /** Visible label. */
@@ -225,6 +228,8 @@ export class NInputNumber implements ControlValueAccessor {
   readonly hint = input<string | undefined>(undefined);
   /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
+  /** Accessible name when there is no visible `label`. */
+  readonly ariaLabel = input<string | undefined>(undefined);
   /** Current numeric value. */
   readonly value = input(0, { transform: numberAttribute });
   /** Lowest value allowed. */
@@ -254,10 +259,31 @@ export class NInputNumber implements ControlValueAccessor {
   protected readonly isDisabled = computed(
     () => this.disabled() || this.formDisabled(),
   );
+  private readonly standaloneValue = linkedSignal(() => this.value());
   protected readonly currentValue = computed(() => {
     const formValue = this.formValue();
-    return formValue === undefined ? this.value() : formValue;
+    return formValue === undefined ? this.standaloneValue() : formValue;
   });
+
+  /** Text that the user is writing, such as "-" or "1.", until the field shows the value again. */
+  private readonly draft = linkedSignal<number, string | null>({
+    source: () => this.value(),
+    computation: (value, previous) =>
+      previous && value === this.lastCommitted ? previous.value : null,
+  });
+  private lastCommitted: number | undefined;
+  /** Number out of range that could still enter it with more digits. */
+  private pending: number | null = null;
+  private readonly decimalSeparator =
+    new Intl.NumberFormat(inject(LOCALE_ID))
+      .formatToParts(1.5)
+      .find((part) => part.type === 'decimal')?.value ?? '.';
+  protected readonly displayText = computed(
+    () => this.draft() ?? this.formatValue(this.currentValue()),
+  );
+  protected readonly hasDecimals = computed(
+    () => !Number.isInteger(this.stepValue()),
+  );
 
   readonly atMin = computed(() => {
     const min = this.min();
@@ -274,7 +300,7 @@ export class NInputNumber implements ControlValueAccessor {
     const nextValue =
       typeof value === 'number' && Number.isFinite(value) ? value : null;
     this.formValue.set(nextValue);
-    this.writeNativeValue(nextValue);
+    this.showValue();
   }
 
   registerOnChange(onChange: (value: number | null) => void): void {
@@ -290,6 +316,9 @@ export class NInputNumber implements ControlValueAccessor {
   }
 
   protected handleFocusOut(event: FocusEvent): void {
+    if (event.target === this.nativeInput()?.nativeElement) {
+      this.finishEditing();
+    }
     if (!this.host.nativeElement.contains(event.relatedTarget as Node | null)) {
       this.onTouched();
     }
@@ -304,7 +333,24 @@ export class NInputNumber implements ControlValueAccessor {
       return;
     }
 
-    this.commit((this.currentValue() ?? 0) + direction * this.stepValue());
+    this.moveBy(direction);
+  }
+
+  protected handleKeydown(event: KeyboardEvent): void {
+    if (event.isComposing || event.ctrlKey || event.altKey || event.metaKey) {
+      return;
+    }
+    if (event.key === 'Enter') {
+      this.finishEditing();
+      return;
+    }
+    const steps = { ArrowUp: 1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[
+      event.key
+    ];
+    if (steps) {
+      event.preventDefault();
+      this.moveBy(steps);
+    }
   }
 
   handleInput(event: Event): void {
@@ -312,30 +358,93 @@ export class NInputNumber implements ControlValueAccessor {
       return;
     }
     const raw = (event.target as HTMLInputElement | null)?.value ?? '';
-    const numericText = raw.replace(/[^0-9.-]/g, '');
-    if (this.formValue() !== undefined) {
-      if (raw.trim() === '') {
-        this.formValue.set(null);
-        this.onChange(null);
-        return;
-      }
-      if (!numericText) {
-        return;
-      }
+    this.draft.set(raw);
+    this.pending = null;
+    const isEmpty = raw.trim() === '';
+    if (isEmpty && this.formValue() !== undefined) {
+      this.formValue.set(null);
+      this.onChange(null);
+      return;
     }
-    const parsed = Number(numericText);
-
+    const parsed = isEmpty ? 0 : this.parse(raw);
     if (Number.isNaN(parsed)) {
       return;
     }
 
+    if (this.canStillEnterRange(raw, parsed)) {
+      this.pending = parsed;
+      return;
+    }
     this.commit(parsed);
+  }
+
+  private parse(raw: string): number {
+    let text = raw.replace(/[^0-9.,-]/g, '');
+    if (this.decimalSeparator === ',') {
+      // A single dot is also a decimal separator: numeric keypads type it.
+      text = text.includes(',')
+        ? text.replaceAll('.', '').replace(',', '.')
+        : text;
+    } else {
+      text = text.replaceAll(',', '');
+    }
+    return text ? Number(text) : NaN;
+  }
+
+  /** With a minimum of 10, the 1 of 15 is not a mistake yet. */
+  private canStillEnterRange(raw: string, value: number): boolean {
+    const min = this.min();
+    const max = this.max();
+    const isNegative = raw.trim().startsWith('-');
+    return isNegative
+      ? max !== null && value > max
+      : min !== null && value < min;
+  }
+
+  /** Applies what the user wrote and shows the resulting value. */
+  private finishEditing(): void {
+    if (this.pending !== null) {
+      this.commit(this.pending);
+    }
+    this.showValue();
+  }
+
+  private moveBy(steps: number): void {
+    if (this.isDisabled()) {
+      return;
+    }
+    const current = this.pending ?? this.currentValue() ?? 0;
+    const next = current + steps * this.stepValue();
+    // Without rounding, 0.1 + 0.2 is 0.30000000000000004.
+    this.commit(Number.isInteger(next) ? next : Number(next.toPrecision(15)));
+    this.showValue();
+  }
+
+  /** Shows the current value in place of the text that the user was writing. */
+  private showValue(): void {
+    this.pending = null;
+    this.draft.set(null);
+    const input = this.nativeInput();
+    if (input) {
+      this.renderer.setProperty(
+        input.nativeElement,
+        'value',
+        this.displayText(),
+      );
+    }
+  }
+
+  private formatValue(value: number | null): string {
+    return value === null
+      ? ''
+      : String(value).replace('.', this.decimalSeparator);
   }
 
   private commit(next: number): void {
     const min = this.min();
     const max = this.max();
-    let clamped = next;
+    // Zero without sign: `-0` is a step towards `-0.5`.
+    let clamped = next === 0 ? 0 : next;
 
     if (min !== null) {
       clamped = Math.max(min, clamped);
@@ -350,18 +459,14 @@ export class NInputNumber implements ControlValueAccessor {
         return;
       }
       this.formValue.set(clamped);
-      if (clamped !== next) {
-        this.writeNativeValue(clamped);
-      }
       this.onChange(clamped);
+    } else {
+      this.standaloneValue.set(clamped);
+    }
+    this.lastCommitted = clamped;
+    if (clamped !== next) {
+      this.showValue();
     }
     this.valueChange.emit(clamped);
-  }
-
-  private writeNativeValue(value: number | null): void {
-    const input = this.nativeInput();
-    if (input) {
-      this.renderer.setProperty(input.nativeElement, 'value', value ?? '');
-    }
   }
 }

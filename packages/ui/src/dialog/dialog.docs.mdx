@@ -40,6 +40,18 @@ Position dialogs anywhere in the viewport (`center`, `top`, `bottom`, `left`, `r
 
 <Canvas of={DialogStories.Positions} layout="centered" sourceState="hidden" />
 
+### Non-Modal
+
+With `[modal]="false"` there is no backdrop, and the keyboard moves freely between the dialog and the page.
+
+<Canvas of={DialogStories.NonModal} layout="centered" sourceState="hidden" />
+
+### Focus and Name
+
+A modal dialog moves the focus to its first control, or to the dialog itself when it only has text. The focus returns to the trigger when it closes. To start in another control, add `cdkFocusInitial` to it.
+
+Screen readers announce the `header`. Without one, set `ariaLabel`.
+
   </section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">

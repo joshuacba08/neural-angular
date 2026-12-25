@@ -2,6 +2,7 @@ import {
   Directive,
   effect,
   ElementRef,
+  HostAttributeToken,
   inject,
   input,
   Renderer2,
@@ -15,7 +16,11 @@ export type NClassNameInput =
   | Record<string, boolean | null | undefined>
   | NClassNameInput[];
 
-function flattenClassNames(inputVal: NClassNameInput, out: Set<string>): void {
+/** @internal Collects the class names of a value. */
+export function flattenClassNames(
+  inputVal: NClassNameInput,
+  out: Set<string>,
+): void {
   if (!inputVal) {
     return;
   }
@@ -45,17 +50,29 @@ function flattenClassNames(inputVal: NClassNameInput, out: Set<string>): void {
   }
 }
 
-/** Adds CSS classes from strings, arrays and condition maps. */
+/** @internal Classes written in the template of the host, which stay on it. */
+export function injectStaticClasses(): ReadonlySet<string> {
+  const names = inject(new HostAttributeToken('class'), { optional: true });
+  return new Set(names?.split(/\s+/).filter(Boolean));
+}
+
+/**
+ * Adds CSS classes from strings, arrays and condition maps. The classes that
+ * the template of the element already has always stay.
+ */
 @Directive({
   selector: '[nClassNames]',
   standalone: true,
 })
 export class NClassNamesDirective {
   /** String, Record<string, boolean>, nested array, or nullish value. */
-  readonly classes = input<NClassNameInput>(undefined, { alias: 'nClassNames' });
+  readonly classes = input<NClassNameInput>(undefined, {
+    alias: 'nClassNames',
+  });
 
   private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly renderer = inject(Renderer2);
+  private readonly staticClasses = injectStaticClasses();
   private previous = new Set<string>();
 
   constructor() {
@@ -64,7 +81,7 @@ export class NClassNamesDirective {
       flattenClassNames(this.classes(), next);
 
       for (const oldCls of this.previous) {
-        if (!next.has(oldCls)) {
+        if (!next.has(oldCls) && !this.staticClasses.has(oldCls)) {
           this.renderer.removeClass(this.el.nativeElement, oldCls);
         }
       }

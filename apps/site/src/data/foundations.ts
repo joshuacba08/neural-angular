@@ -62,6 +62,15 @@ export const foundationsNavGroups: FoundationNavGroup[] = [
         description: 'Built-in dark and light palettes, NeuralThemeService, provideNeuralTheme(), system mode, and scoped theme containers.',
         keywords: 'theme dark light system provideNeuralTheme NeuralThemeService data-n-theme override',
       },
+      {
+        label: 'Theme Generator',
+        href: '/foundations/theme-generator',
+        icon: 'wand-sparkles',
+        description: 'Interactive theme studio with live component preview, WCAG contrast checks, shareable #theme URLs, and CSS/Angular/Tailwind export.',
+        keywords: 'theme generator custom theme defineNeuralTheme presets randomize share url css tailwind wcag studio',
+        badge: 'New',
+        badgeTone: 'new',
+      },
     ],
   },
   {
@@ -108,6 +117,15 @@ export const foundationsNavGroups: FoundationNavGroup[] = [
         keywords: 'utilities motion animation keyframes n-anim slide zoom flip blur hover lift ripple reduced motion',
         badge: '23',
         badgeTone: 'updated',
+      },
+      {
+        label: 'Icons',
+        href: '/foundations/icons',
+        icon: 'smile',
+        description: 'Interactive explorer of all 74 curated Lucide icons, <n-icon> sizing/spin/stroke API, and custom SVG registration.',
+        keywords: 'icons lucide n-icon svg glyph registry provideNeuralIcons defineNeuralIcon spin stroke explorer',
+        badge: '74',
+        badgeTone: 'new',
       },
       {
         label: 'Tokens Explorer',

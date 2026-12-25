@@ -15,6 +15,8 @@ test.beforeEach(async ({ page }) => {
     });
   });
   await page.clock.setFixedTime(new Date('2026-01-31T12:00:00Z'));
+  // Slides that play by themselves would change between the measurements.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(origin);
   await page.addStyleTag({
     content:

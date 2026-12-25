@@ -76,6 +76,8 @@ export const Playground: Story = {
 };
 
 export const PreviewOpen: Story = {
+  // The open panel covers the page to close with a click, so the docs isolate it.
+  parameters: { docs: { story: { inline: false, height: '420px' } } },
   render: () => ({
     props: {
       options: WORKSPACE_TREE,
@@ -112,6 +114,20 @@ export const SingleSelection: Story = {
           [filter]="true"
           [(value)]="selected"
         />
+      </div>
+    `,
+  }),
+};
+
+export const InScrollContainer: Story = {
+  render: () => ({
+    props: { options: WORKSPACE_TREE },
+    template: `
+      <div style="width: 340px; height: 130px; overflow: auto; padding: 16px; box-sizing: border-box; border: 1px solid var(--n-border-1); border-radius: var(--n-radius-md);">
+        <n-tree-select label="Build target" [options]="options" />
+        <p style="margin: 24px 0 0; height: 160px; font-size: 13px; color: var(--n-text-2);">
+          Scroll this box: the panel is not part of it.
+        </p>
       </div>
     `,
   }),

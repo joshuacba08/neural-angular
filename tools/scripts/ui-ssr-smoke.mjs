@@ -31,6 +31,7 @@ for (const exportName of [
   'NClassNamesDirective',
   'NFocusTrapDirective',
   'NRippleDirective',
+  'NLoginButton',
   'NStyleClassDirective',
   'NProgress',
   'NSpinner',

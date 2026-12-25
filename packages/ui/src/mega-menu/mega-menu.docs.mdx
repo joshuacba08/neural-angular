@@ -16,6 +16,9 @@ import * as MegaMenuStories from './mega-menu.stories';
 - `icon`, `badge`, `shortcut`, `danger`, `active`, `disabled`, and `separator` work the same in all the menus. `shortcut` only shows the keys: your app has to listen to them.
 - An entry without `columns` can have its own `url` or `command`, and `itemSelect` emits it too.
 - A click outside or moving the focus away closes the open panel.
+- With a panel open, the pointer opens the one of another entry without a click.
+- On a phone, the panel takes the width of the screen.
+- `active` also tells screen readers which entry is the current one.
 
 ### API
 

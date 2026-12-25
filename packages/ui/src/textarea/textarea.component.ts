@@ -5,17 +5,16 @@ import {
   ElementRef,
   forwardRef,
   input,
+  linkedSignal,
   numberAttribute,
   output,
   viewChild,
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
-import { NRequiredMark } from '../forms/field-parts.js';
+import { injectFieldId, NRequiredMark } from '../forms/field-parts.js';
 import { NativeTextValueAccessor } from '../forms/native-text-value-accessor.js';
 import type { NTextareaResize, NTextareaSize } from './textarea.types.js';
-
-let nextTextareaId = 0;
 
 /**
  * Multi-line text field with label, hint and error. Works with Angular forms.
@@ -63,7 +62,10 @@ let nextTextareaId = 0;
         [id]="textareaId"
         [value]="displayValue()"
         [rows]="rows()"
+        [attr.name]="name()"
+        [attr.maxlength]="maxlength()"
         [attr.placeholder]="placeholder()"
+        [attr.aria-label]="label() ? null : ariaLabel()"
         [disabled]="isDisabled()"
         [readOnly]="readonly()"
         [required]="required()"
@@ -75,15 +77,26 @@ let nextTextareaId = 0;
         (compositionend)="form.handleCompositionEnd($event)"
       ></textarea>
 
-      @if (error()) {
-        <p
-          class="n-textarea-field__message n-textarea-field__message--error"
-          [id]="messageId"
-        >
-          {{ error() }}
-        </p>
-      } @else if (hint()) {
-        <p class="n-textarea-field__message" [id]="messageId">{{ hint() }}</p>
+      @if (descriptionId()) {
+        <div class="n-textarea-field__footer">
+          @if (error()) {
+            <p
+              class="n-textarea-field__message n-textarea-field__message--error"
+              [id]="messageId"
+            >
+              {{ error() }}
+            </p>
+          } @else if (hint()) {
+            <p class="n-textarea-field__message" [id]="messageId">
+              {{ hint() }}
+            </p>
+          }
+          @if (maxlength(); as max) {
+            <span class="n-textarea-field__counter" [id]="counterId"
+              >{{ length() }} / {{ max }}</span
+            >
+          }
+        </div>
       }
     </div>
   `,
@@ -174,7 +187,7 @@ let nextTextareaId = 0;
         box-shadow: 0 0 0 3px var(--n-color-danger-alpha-10);
       }
 
-      .n-textarea-field--disabled > :not(.n-textarea-field__message) {
+      .n-textarea-field--disabled > :not(.n-textarea-field__footer) {
         opacity: 0.58;
       }
 
@@ -185,6 +198,20 @@ let nextTextareaId = 0;
         line-height: 1.5;
       }
 
+      .n-textarea-field__footer {
+        display: flex;
+        gap: var(--n-space-3);
+      }
+
+      .n-textarea-field__counter {
+        margin-inline-start: auto;
+        color: var(--n-text-2);
+        font-size: var(--n-font-size-12);
+        font-variant-numeric: tabular-nums;
+        line-height: 1.5;
+        white-space: nowrap;
+      }
+
       .n-textarea-field__message--error {
         color: var(--n-color-danger);
       }
@@ -192,8 +219,9 @@ let nextTextareaId = 0;
   ],
 })
 export class NTextarea implements ControlValueAccessor {
-  readonly textareaId = `n-textarea-${++nextTextareaId}`;
+  readonly textareaId = injectFieldId('textarea');
   readonly messageId = `${this.textareaId}-message`;
+  protected readonly counterId = `${this.textareaId}-counter`;
 
   /** Field label. */
   readonly label = input<string | undefined>(undefined);
@@ -203,6 +231,15 @@ export class NTextarea implements ControlValueAccessor {
   readonly error = input<string | undefined>(undefined);
   /** Text shown while the field is empty. */
   readonly placeholder = input<string | undefined>(undefined);
+  /** Accessible name when there is no visible `label`. */
+  readonly ariaLabel = input<string | undefined>(undefined);
+  /** Name of the field in the form. */
+  readonly name = input<string | undefined>(undefined);
+  /** Longest text that the user can type. Shows a character count. */
+  readonly maxlength = input<number | undefined, unknown>(undefined, {
+    transform: (value: unknown) =>
+      value == null || value === '' ? undefined : numberAttribute(value),
+  });
   /** Current value. */
   readonly value = input('');
   /** Initial visible text rows. */
@@ -228,6 +265,7 @@ export class NTextarea implements ControlValueAccessor {
   protected readonly displayValue = computed(
     () => this.form.value() ?? this.value(),
   );
+  protected readonly length = linkedSignal(() => this.displayValue().length);
   protected readonly isDisabled = computed(
     () => this.disabled() || this.form.disabled(),
   );
@@ -249,10 +287,16 @@ export class NTextarea implements ControlValueAccessor {
   }
 
   descriptionId(): string | null {
-    return this.error() || this.hint() ? this.messageId : null;
+    const ids = [
+      this.error() || this.hint() ? this.messageId : '',
+      this.maxlength() ? this.counterId : '',
+    ];
+    return ids.filter(Boolean).join(' ') || null;
   }
 
   handleInput(event: Event): void {
-    this.valueChange.emit(this.form.handleInput(event));
+    const value = this.form.handleInput(event);
+    this.length.set(value.length);
+    this.valueChange.emit(value);
   }
 }

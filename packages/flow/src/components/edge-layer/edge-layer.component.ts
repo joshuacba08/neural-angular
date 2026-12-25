@@ -1,8 +1,26 @@
-import { ChangeDetectionStrategy, Component, inject, output } from '@angular/core';
-import type { NFlowEdge } from '@neuralangular/angular-flow/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  inject,
+  output,
+} from '@angular/core';
+import type { NFlowEdge, NFlowPoint } from '@neuralangular/angular-flow/core';
 
-import { NFlowStore } from '../../store/flow.store.js';
+import { injectNFlowMessages } from '../../i18n/flow-messages.provider.js';
+import {
+  NFlowStore,
+  type NFlowResolvedEdge,
+} from '../../store/flow.store.js';
+import { NFlowAutoPan } from '../../utils/auto-pan.js';
+import { injectNFlowFormat } from '../../utils/format.js';
+import { getPathDirections } from '../../utils/path.js';
 import { keepTouch } from '../../utils/touch.js';
+
+/** Distance from a node to the grip that reconnects an edge, past its handle. */
+const RECONNECT_OFFSET = 18;
 
 @Component({
   selector: 'n-flow-edge-layer',
@@ -11,13 +29,17 @@ import { keepTouch } from '../../utils/touch.js';
   host: {
     class: 'nf-edge-layer',
     '(touchmove)': 'onTouchMove($event)',
+    '(pointermove)': 'onReconnectMove($event)',
+    '(pointerup)': 'onReconnectUp($event)',
+    '(pointercancel)': 'onReconnectCancel($event)',
   },
   template: `
     <svg
       class="nf-edges-svg"
       width="1"
       height="1"
-      aria-label="Workflow connections"
+      role="group"
+      [attr.aria-label]="t.connections"
     >
       <defs>
         @for (marker of store.resolvedMarkers(); track marker.id) {
@@ -88,10 +110,10 @@ import { keepTouch } from '../../utils/touch.js';
         }
       }
 
-      @if (!store.canvasEdgeLayer()) {
-        @for (item of store.resolvedEdges(); track item.edge.id) {
-          <g
-            class="nf-edge"
+      @for (item of svgEdges(); track item.edge.id) {
+        <g
+          class="nf-edge"
+          role="img"
           [class.nf-edge--selected]="item.selected"
           [class.nf-edge--hovered]="item.hovered"
           [class.nf-edge--exec-active]="!!item.execution?.active"
@@ -104,7 +126,7 @@ import { keepTouch } from '../../utils/touch.js';
           [attr.data-edge-id]="item.edge.id"
           [attr.data-exec-status]="item.execution?.status ?? null"
           [attr.data-diff-status]="item.diffStatus ?? null"
-          [attr.aria-label]="item.edge.ariaLabel ?? item.edge.label ?? item.edge.id"
+          [attr.aria-label]="store.edgeLabel(item.edge)"
           (pointerdown)="onEdgePointerDown($event, item.edge)"
           (dblclick)="onEdgeDoubleClick($event, item.edge)"
           (pointerenter)="store.hoverEdge(item.edge.id)"
@@ -183,7 +205,7 @@ import { keepTouch } from '../../utils/touch.js';
                 (pointercancel)="onWaypointUp($event)"
                 (dblclick)="onWaypointRemove($event, item.edge.id, $index)"
               >
-                <title>Drag to adjust waypoint · Double-click to remove</title>
+                <title>{{ t.moveWaypoint }}</title>
               </circle>
             }
 
@@ -196,7 +218,7 @@ import { keepTouch } from '../../utils/touch.js';
               >
                 <circle r="8" class="nf-edge__add-waypoint-bg" />
                 <path d="M-3.5 0h7M0 -3.5v7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-                <title>Add editable waypoint</title>
+                <title>{{ t.addWaypoint }}</title>
               </g>
             }
           }
@@ -207,35 +229,29 @@ import { keepTouch } from '../../utils/touch.js';
             store.interactive() &&
             (item.selected || item.hovered)
           ) {
+            @let grips = reconnectGrips(item);
             <circle
               class="nf-edge__reconnect-handle"
-              [attr.cx]="item.sourceX"
-              [attr.cy]="item.sourceY"
-              r="7"
+              [attr.cx]="grips.source.x"
+              [attr.cy]="grips.source.y"
+              r="6"
               data-nf-nodrag="true"
               (pointerdown)="onReconnectDown($event, item.edge.id, 'source')"
-              (pointermove)="onReconnectMove($event)"
-              (pointerup)="onReconnectUp($event)"
-              (pointercancel)="onReconnectCancel($event)"
             >
-              <title>Drag to reconnect edge source</title>
+              <title>{{ t.reconnectSource }}</title>
             </circle>
             <circle
               class="nf-edge__reconnect-handle"
-              [attr.cx]="item.targetX"
-              [attr.cy]="item.targetY"
-              r="7"
+              [attr.cx]="grips.target.x"
+              [attr.cy]="grips.target.y"
+              r="6"
               data-nf-nodrag="true"
               (pointerdown)="onReconnectDown($event, item.edge.id, 'target')"
-              (pointermove)="onReconnectMove($event)"
-              (pointerup)="onReconnectUp($event)"
-              (pointercancel)="onReconnectCancel($event)"
             >
-              <title>Drag to reconnect edge target</title>
+              <title>{{ t.reconnectTarget }}</title>
             </circle>
           }
         </g>
-        }
       }
 
       <!-- Proximity Auto-Connect Ghost Preview -->
@@ -300,7 +316,7 @@ import { keepTouch } from '../../utils/touch.js';
 
     <!-- Crisp HTML overlay for edge labels & execution payload badges (hidden in minimal LOD) -->
     @if (store.lodLevel() !== 'minimal') {
-      <div class="nf-edge-labels" aria-hidden="false">
+      <div class="nf-edge-labels">
         @for (item of store.resolvedEdges(); track item.edge.id) {
           @if (
             store.showExecutionTelemetry() &&
@@ -324,18 +340,21 @@ import { keepTouch } from '../../utils/touch.js';
                 'px, 0)'
               "
               data-nf-nodrag="true"
-              (pointerdown)="onPayloadChipClick($event, item.edge.id)"
-              title="Inspect transferred edge payload"
+              (pointerdown)="$event.stopPropagation()"
+              (click)="onPayloadChipClick($event, item.edge.id)"
+              [title]="t.inspectEdge(store.edgeLabel(item.edge))"
             >
               <span class="nf-edge-payload-chip__icon" aria-hidden="true">&#123;&#125;</span>
               <span class="nf-edge-payload-chip__text">
                 {{
                   item.execution.payloadLabel ||
-                  (item.execution.tokens ? item.execution.tokens + ' tok' : 'payload')
+                  (item.execution.tokens
+                    ? format.number(item.execution.tokens) + ' tok'
+                    : t.payload)
                 }}
               </span>
               @if (item.execution.latencyMs !== undefined) {
-                <span class="nf-edge-payload-chip__meta">{{ item.execution.latencyMs }}ms</span>
+                <span class="nf-edge-payload-chip__meta">{{ format.duration(item.execution.latencyMs) }}</span>
               }
             </button>
           } @else if (item.edge.label) {
@@ -351,7 +370,12 @@ import { keepTouch } from '../../utils/touch.js';
                 'px, 0)'
               "
               data-nf-nodrag="true"
-              (pointerdown)="onEdgePointerDown($event, item.edge)"
+              [attr.aria-pressed]="item.selected"
+              (pointerdown)="$event.stopPropagation()"
+              (click)="onLabelClick($event, item.edge)"
+              (dblclick)="onEdgeDoubleClick($event, item.edge)"
+              (pointerenter)="store.hoverEdge(item.edge.id)"
+              (pointerleave)="onEdgePointerLeave(item.edge.id)"
             >
               {{ item.edge.label }}
             </button>
@@ -363,20 +387,82 @@ import { keepTouch } from '../../utils/touch.js';
 })
 export class NFlowEdgeLayerComponent {
   protected readonly store = inject(NFlowStore);
+  protected readonly t = injectNFlowMessages();
+  protected readonly format = injectNFlowFormat();
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly edgeClick = output<{ edge: NFlowEdge; event: PointerEvent }>();
 
+  /** With the shared canvas, only the selected edges need their own elements. */
+  protected readonly svgEdges = computed(() =>
+    this.store.canvasEdgeLayer()
+      ? this.store.resolvedEdges().filter((item) => item.selected)
+      : this.store.resolvedEdges(),
+  );
+
+  private client: NFlowPoint = { x: 0, y: 0 };
+  private readonly autoPan = new NFlowAutoPan(this.store, () =>
+    this.followPointer(),
+  );
   private reconnectPointerId: number | null = null;
-  private reconnectTargetEl: Element | null = null;
   private waypointDrag: {
     pointerId: number;
     edgeId: string;
     index: number;
     el: Element;
+    moved: boolean;
   } | null = null;
 
-  protected onPayloadChipClick(event: PointerEvent, edgeId: string): void {
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.autoPan.stop());
+  }
+
+  /** Points of the ends of an edge that the handles of its nodes do not cover. */
+  protected reconnectGrips(item: NFlowResolvedEdge): {
+    source: NFlowPoint;
+    target: NFlowPoint;
+  } {
+    const { start, end } = getPathDirections(item.path);
+    const length = Math.hypot(
+      item.targetX - item.sourceX,
+      item.targetY - item.sourceY,
+    );
+    const offset = Math.min(RECONNECT_OFFSET, length / 3);
+    return {
+      source: {
+        x: item.sourceX - start.x * offset,
+        y: item.sourceY - start.y * offset,
+      },
+      target: {
+        x: item.targetX - end.x * offset,
+        y: item.targetY - end.y * offset,
+      },
+    };
+  }
+
+  private followPointer(): void {
+    const point = this.store.screenToFlowPosition(this.client);
+    if (this.waypointDrag) {
+      this.store.moveEdgeWaypoint(
+        this.waypointDrag.edgeId,
+        this.waypointDrag.index,
+        point,
+      );
+    } else if (this.reconnectPointerId !== null) {
+      this.store.updateConnection(point);
+    }
+  }
+
+  protected onPayloadChipClick(event: Event, edgeId: string): void {
     event.stopPropagation();
     this.store.inspectEdge(edgeId);
+  }
+
+  protected onLabelClick(event: MouseEvent, edge: NFlowEdge): void {
+    event.stopPropagation();
+    const additive = event.shiftKey || event.metaKey || event.ctrlKey;
+    this.store.selectEdge(edge.id, additive);
+    // Browsers send a click as a pointer event.
+    this.edgeClick.emit({ edge, event: event as PointerEvent });
   }
 
   protected onEdgePointerDown(event: PointerEvent, edge: NFlowEdge): void {
@@ -430,12 +516,12 @@ export class NFlowEdgeLayerComponent {
     event.preventDefault();
     const el = event.currentTarget as Element;
     (el as HTMLElement).setPointerCapture?.(event.pointerId);
-    this.store.recordHistorySnapshot();
     this.waypointDrag = {
       pointerId: event.pointerId,
       edgeId,
       index,
       el,
+      moved: false,
     };
   }
 
@@ -444,15 +530,13 @@ export class NFlowEdgeLayerComponent {
       return;
     }
     event.stopPropagation();
-    const flowPt = this.store.screenToFlowPosition({
-      x: event.clientX,
-      y: event.clientY,
-    });
-    this.store.moveEdgeWaypoint(
-      this.waypointDrag.edgeId,
-      this.waypointDrag.index,
-      flowPt,
-    );
+    if (!this.waypointDrag.moved) {
+      this.waypointDrag.moved = true;
+      this.store.recordHistorySnapshot();
+    }
+    this.client = { x: event.clientX, y: event.clientY };
+    this.followPointer();
+    this.autoPan.move(this.client);
   }
 
   protected onWaypointUp(event: PointerEvent): void {
@@ -467,6 +551,7 @@ export class NFlowEdgeLayerComponent {
     } catch {
       // Ignore if pointer capture already released.
     }
+    this.autoPan.stop();
     this.waypointDrag = null;
   }
 
@@ -497,15 +582,18 @@ export class NFlowEdgeLayerComponent {
     event.preventDefault();
 
     this.reconnectPointerId = event.pointerId;
-    this.reconnectTargetEl = event.currentTarget as Element;
-    (this.reconnectTargetEl as HTMLElement).setPointerCapture?.(event.pointerId);
+    // The edge goes away while it is dragged, so the layer keeps the pointer.
+    // A touch still goes to the element where it started.
+    (event.currentTarget as SVGElement).addEventListener(
+      'touchmove',
+      keepTouch,
+      { passive: false },
+    );
+    this.host.nativeElement.setPointerCapture?.(event.pointerId);
 
     this.store.startEdgeReconnect(edgeId, end);
-    const flowPoint = this.store.screenToFlowPosition({
-      x: event.clientX,
-      y: event.clientY,
-    });
-    this.store.updateConnection(flowPoint);
+    this.client = { x: event.clientX, y: event.clientY };
+    this.followPointer();
   }
 
   protected onReconnectMove(event: PointerEvent): void {
@@ -513,11 +601,9 @@ export class NFlowEdgeLayerComponent {
       return;
     }
     event.stopPropagation();
-    const flowPoint = this.store.screenToFlowPosition({
-      x: event.clientX,
-      y: event.clientY,
-    });
-    this.store.updateConnection(flowPoint);
+    this.client = { x: event.clientX, y: event.clientY };
+    this.followPointer();
+    this.autoPan.move(this.client);
   }
 
   protected onReconnectUp(event: PointerEvent): void {
@@ -538,11 +624,10 @@ export class NFlowEdgeLayerComponent {
   }
 
   private releaseReconnect(pointerId: number): void {
-    const el = this.reconnectTargetEl;
+    this.autoPan.stop();
     this.reconnectPointerId = null;
-    this.reconnectTargetEl = null;
     try {
-      (el as HTMLElement | null)?.releasePointerCapture?.(pointerId);
+      this.host.nativeElement.releasePointerCapture?.(pointerId);
     } catch {
       // Capture may already have been released.
     }

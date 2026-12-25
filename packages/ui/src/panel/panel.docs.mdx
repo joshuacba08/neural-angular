@@ -23,7 +23,13 @@ import * as PanelStories from './panel.stories';
   <section className="n-doc-tabs__panel" data-tab="features" id="features">
     <Canvas of={PanelStories.Basic} layout="centered" sourceState="shown" />
     <Canvas of={PanelStories.Variants} layout="centered" sourceState="hidden" />
-  </section>
+
+### Behavior and accessibility
+
+- The title is a level 3 heading. Set `headingLevel` to fit the outline of the page.
+- The collapse button takes its name from the title and reports its state with `aria-expanded`.
+
+</section>
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
     <ArgTypes of={PanelStories.Playground} sort="requiredFirst" />
   </section>

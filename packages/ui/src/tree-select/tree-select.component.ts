@@ -1,24 +1,33 @@
+import { CdkConnectedOverlay, CdkOverlayOrigin } from '@angular/cdk/overlay';
 import {
   afterNextRender,
-  APP_ID,
+  afterRenderEffect,
   booleanAttribute,
   Component,
   computed,
+  effect,
   ElementRef,
   forwardRef,
   HostListener,
   inject,
-  InjectionToken,
   Injector,
   input,
   model,
   OnInit,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
-import { NRequiredMark } from '../forms/field-parts.js';
+import {
+  injectFieldId,
+  NFieldMessage,
+  NRequiredMark,
+} from '../forms/field-parts.js';
+import { NMatchText } from '../forms/match-text.component.js';
+import { matchesQuery } from '../forms/option-groups.js';
+import { FIELD_PANEL_POSITIONS } from '../forms/panel-positions.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import type {
@@ -34,11 +43,6 @@ interface FlattenedTreeNode<T> {
   expanded: boolean;
 }
 
-const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
-  providedIn: 'root',
-  factory: () => ({ next: 0 }),
-});
-
 /**
  * Dropdown that selects one or several nodes of a tree. Works with Angular
  * forms.
@@ -46,7 +50,14 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
 @Component({
   selector: 'n-tree-select',
   standalone: true,
-  imports: [NIcon, NRequiredMark],
+  imports: [
+    CdkConnectedOverlay,
+    CdkOverlayOrigin,
+    NFieldMessage,
+    NIcon,
+    NMatchText,
+    NRequiredMark,
+  ],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -60,6 +71,7 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
       [class.n-tree-select--open]="isOpen()"
       [class.n-tree-select--disabled]="isDisabled()"
       [class.n-tree-select--invalid]="!!error()"
+      [class.n-tree-select--clearable]="canClear()"
     >
       @if (label()) {
         <label class="n-tree-select__label" [for]="triggerId">
@@ -67,177 +79,190 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
         </label>
       }
 
-      <button
-        type="button"
-        class="n-tree-select__trigger"
-        role="combobox"
-        [id]="triggerId"
-        [disabled]="isDisabled()"
-        [attr.aria-expanded]="isOpen()"
-        [attr.aria-haspopup]="'tree'"
-        [attr.aria-controls]="isOpen() ? panelId : null"
-        [attr.aria-activedescendant]="activeRowId()"
-        [attr.aria-required]="required() ? 'true' : null"
-        [attr.aria-invalid]="error() ? 'true' : null"
-        [attr.aria-describedby]="hint() || error() ? messageId : null"
-        (click)="toggleOpen()"
-        (keydown)="onTriggerKeydown($event)"
+      <div
+        class="n-tree-select__shell"
+        cdkOverlayOrigin
+        #origin="cdkOverlayOrigin"
       >
-        <span class="n-tree-select__value-wrap">
-          @if (selectedNodes().length === 0) {
-            <span class="n-tree-select__placeholder">{{ placeholder() }}</span>
-          } @else if (selectionMode() === 'multiple' && display() === 'chip') {
-            <span class="n-tree-select__chips">
-              @for (node of selectedNodes(); track node.key) {
-                <span class="n-tree-select__chip">
-                  <span>{{ node.label }}</span>
-                  @if (!isDisabled()) {
-                    <span
-                      class="n-tree-select__chip-x"
-                      role="button"
-                      tabindex="-1"
-                      [attr.aria-label]="t.removeItem(node.label)"
-                      (click)="deselectNode(node, $event)"
-                    >
-                      <n-icon name="x" size="xs" aria-hidden="true" />
-                    </span>
-                  }
-                </span>
-              }
-            </span>
-          } @else {
-            <span class="n-tree-select__text">{{ selectedSummary() }}</span>
-          }
-        </span>
+        <button
+          type="button"
+          class="n-tree-select__trigger"
+          role="combobox"
+          [id]="triggerId"
+          [disabled]="isDisabled()"
+          [attr.aria-expanded]="isOpen()"
+          [attr.aria-haspopup]="'tree'"
+          [attr.aria-controls]="isOpen() ? panelId : null"
+          [attr.aria-activedescendant]="activeRowId()"
+          [attr.aria-required]="required() ? 'true' : null"
+          [attr.aria-invalid]="error() ? 'true' : null"
+          [attr.aria-describedby]="hint() || error() ? messageId : null"
+          [attr.aria-label]="label() ? null : ariaLabel()"
+          (click)="toggleOpen()"
+          (keydown)="onTriggerKeydown($event)"
+        >
+          <span class="n-tree-select__value-wrap">
+            @if (selectedNodes().length === 0) {
+              <span class="n-tree-select__placeholder">{{ placeholder() }}</span>
+            } @else if (selectionMode() === 'multiple' && display() === 'chip') {
+              <span class="n-tree-select__chips">
+                @for (node of selectedNodes(); track node.key) {
+                  <span class="n-tree-select__chip">
+                    <span>{{ node.label }}</span>
+                    @if (!isDisabled()) {
+                      <!-- A shortcut for the pointer. The tree deselects with the keyboard. -->
+                      <span
+                        class="n-tree-select__chip-x"
+                        aria-hidden="true"
+                        (click)="deselectNode(node, $event)"
+                      >
+                        <n-icon name="x" size="xs" />
+                      </span>
+                    }
+                  </span>
+                }
+              </span>
+            } @else {
+              <span class="n-tree-select__text">{{ selectedSummary() }}</span>
+            }
+          </span>
 
-        <span class="n-tree-select__actions">
-          @if (clearable() && selectedNodes().length > 0 && !isDisabled()) {
-            <span
-              class="n-tree-select__clear"
-              role="button"
-              tabindex="-1"
-              [attr.aria-label]="t.clearSelection"
-              (click)="clear($event)"
-            >
-              <n-icon name="x" size="xs" aria-hidden="true" />
-            </span>
-          }
           <n-icon
             name="chevron-down"
             size="sm"
             class="n-tree-select__chevron"
             aria-hidden="true"
           />
-        </span>
-      </button>
-
-      @if (isOpen()) {
-        <div
-          class="n-tree-select__panel"
-        >
-          @if (filter()) {
-            <div class="n-tree-select__search">
-              <n-icon name="search" size="xs" class="n-tree-select__search-ico" aria-hidden="true" />
-              <input
-                #filterInput
-                type="text"
-                class="n-tree-select__search-input"
-                [value]="filterQuery()"
-                [placeholder]="filterPlaceholder()"
-                [attr.aria-label]="t.filterTreeOptions"
-                [attr.aria-controls]="panelId"
-                [attr.aria-activedescendant]="activeRowId()"
-                (input)="filterQuery.set(filterInput.value)"
-                (keydown)="onPanelKeydown($event, true)"
-              />
-            </div>
-          }
-
-          <div
-            class="n-tree-select__nodes"
-            role="tree"
-            [id]="panelId"
-            [attr.aria-multiselectable]="selectionMode() === 'multiple' ? 'true' : null"
-            [attr.aria-label]="label() || placeholder() || t.treeOptions"
+        </button>
+        @if (canClear()) {
+          <button
+            type="button"
+            class="n-tree-select__clear"
+            [attr.aria-label]="t.clearSelection"
+            (click)="clear($event)"
           >
-            @for (row of visibleRows(); track row.node.key) {
-              @let selected = isSelected(row.node.key);
-              <div
-                class="n-tree-select__row"
-                role="treeitem"
-                [id]="panelId + '-' + $index"
-                [class.n-tree-select__row--active]="row.node.key === activeKey()"
-                [attr.aria-level]="row.depth + 1"
-                [attr.aria-disabled]="row.node.disabled ? 'true' : null"
-                [class.n-tree-select__row--selected]="selected"
-                [class.n-tree-select__row--disabled]="!!row.node.disabled"
-                [style.padding-left.px]="row.depth * 18 + 10"
-                [attr.aria-expanded]="row.hasChildren ? row.expanded : null"
-                [attr.aria-selected]="selected"
-                (click)="onRowClick(row)"
-              >
-                @if (row.hasChildren) {
-                  <button
-                    type="button"
-                    tabindex="-1"
-                    class="n-tree-select__toggle"
-                    [class.n-tree-select__toggle--open]="row.expanded"
-                    [attr.aria-label]="row.expanded ? t.collapseItem(row.node.label) : t.expandItem(row.node.label)"
-                    (click)="toggleNode(row.node.key, $event)"
-                  >
-                    <n-icon name="chevron-right" size="xs" aria-hidden="true" />
-                  </button>
-                } @else {
-                  <span class="n-tree-select__spacer" aria-hidden="true"></span>
-                }
+            <n-icon name="x" size="xs" aria-hidden="true" />
+          </button>
+        }
 
-                @if (selectionMode() === 'multiple') {
-                  <span
-                    class="n-tree-select__check"
-                    [class.n-tree-select__check--on]="selected"
-                    aria-hidden="true"
-                  >
-                    @if (selected) {
-                      <n-icon name="check" size="xs" />
-                    }
-                  </span>
-                }
-
-                @if (row.node.icon) {
-                  <n-icon
-                    [name]="row.node.icon"
-                    size="sm"
-                    class="n-tree-select__node-ico"
-                    aria-hidden="true"
-                  />
-                }
-
-                <span class="n-tree-select__node-label">{{ row.node.label }}</span>
-
-                @if (selectionMode() === 'single' && selected) {
-                  <n-icon
-                    name="check"
-                    size="xs"
-                    class="n-tree-select__single-check"
-                    aria-hidden="true"
-                  />
-                }
+        <ng-template
+          cdkConnectedOverlay
+          [cdkConnectedOverlayOpen]="isOpen()"
+          [cdkConnectedOverlayOrigin]="origin"
+          [cdkConnectedOverlayHasBackdrop]="true"
+          [cdkConnectedOverlayBackdropClass]="'cdk-overlay-transparent-backdrop'"
+          [cdkConnectedOverlayPositions]="overlayPositions"
+          [cdkConnectedOverlayMatchWidth]="true"
+          [cdkConnectedOverlayPush]="true"
+          [cdkConnectedOverlayLockPosition]="true"
+          [cdkConnectedOverlayViewportMargin]="8"
+          (backdropClick)="closePanel()"
+          (detach)="onDetach()"
+        >
+          <div
+            #panel
+            class="n-tree-select__panel"
+            (mousedown)="keepFocus($event)"
+            (focusout)="onFocusOut($event)"
+          >
+            @if (filter()) {
+              <div class="n-tree-select__search">
+                <n-icon name="search" size="xs" class="n-tree-select__search-ico" aria-hidden="true" />
+                <input
+                  #filterInput
+                  type="text"
+                  class="n-tree-select__search-input"
+                  [value]="filterQuery()"
+                  [placeholder]="filterPlaceholder()"
+                  [attr.aria-label]="t.filterTreeOptions"
+                  [attr.aria-controls]="panelId"
+                  [attr.aria-activedescendant]="activeRowId()"
+                  (input)="filterQuery.set(filterInput.value)"
+                  (keydown)="onPanelKeydown($event, true)"
+                />
               </div>
-            } @empty {
-              <div class="n-tree-select__empty">{{ emptyMessage() }}</div>
             }
+
+            <div
+              class="n-tree-select__nodes"
+              role="tree"
+              [id]="panelId"
+              [attr.aria-multiselectable]="selectionMode() === 'multiple' ? 'true' : null"
+              [attr.aria-label]="label() || ariaLabel() || placeholder() || t.treeOptions"
+            >
+              @for (row of visibleRows(); track row.node.key) {
+                @let selected = isSelected(row.node.key);
+                <div
+                  class="n-tree-select__row"
+                  role="treeitem"
+                  [id]="panelId + '-' + $index"
+                  [class.n-tree-select__row--active]="row.node.key === activeKey()"
+                  [attr.aria-level]="row.depth + 1"
+                  [attr.aria-disabled]="row.node.disabled ? 'true' : null"
+                  [class.n-tree-select__row--selected]="selected"
+                  [class.n-tree-select__row--disabled]="!!row.node.disabled"
+                  [style.padding-left.px]="row.depth * 18 + 10"
+                  [attr.aria-expanded]="row.hasChildren ? row.expanded : null"
+                  [attr.aria-selected]="selected"
+                  (click)="onRowClick(row)"
+                >
+                  @if (row.hasChildren) {
+                    <button
+                      type="button"
+                      tabindex="-1"
+                      class="n-tree-select__toggle"
+                      [class.n-tree-select__toggle--open]="row.expanded"
+                      [attr.aria-label]="row.expanded ? t.collapseItem(row.node.label) : t.expandItem(row.node.label)"
+                      (click)="toggleNode(row.node.key, $event)"
+                    >
+                      <n-icon name="chevron-right" size="xs" aria-hidden="true" />
+                    </button>
+                  } @else {
+                    <span class="n-tree-select__spacer" aria-hidden="true"></span>
+                  }
+
+                  @if (selectionMode() === 'multiple') {
+                    <span
+                      class="n-tree-select__check"
+                      [class.n-tree-select__check--on]="selected"
+                      aria-hidden="true"
+                    >
+                      @if (selected) {
+                        <n-icon name="check" size="xs" />
+                      }
+                    </span>
+                  }
+
+                  @if (row.node.icon) {
+                    <n-icon
+                      [name]="row.node.icon"
+                      size="sm"
+                      class="n-tree-select__node-ico"
+                      aria-hidden="true"
+                    />
+                  }
+
+                  <span class="n-tree-select__node-label"><n-match-text [text]="row.node.label" [query]="filter() ? filterQuery() : ''" /></span>
+
+                  @if (selectionMode() === 'single' && selected) {
+                    <n-icon
+                      name="check"
+                      size="xs"
+                      class="n-tree-select__single-check"
+                      aria-hidden="true"
+                    />
+                  }
+                </div>
+              } @empty {
+                <div class="n-tree-select__empty">{{ emptyMessage() }}</div>
+              }
+            </div>
           </div>
-        </div>
-      }
+        </ng-template>
+      </div>
 
       @if (error() || hint()) {
-        <div
-          class="n-tree-select__message"
-          [class.n-tree-select__message--error]="!!error()"
-          [id]="messageId"
-        >
-          {{ error() || hint() }}
-        </div>
+        <n-field-message [id]="messageId" [hint]="hint()" [error]="error()" />
       }
     </div>
   `,
@@ -257,8 +282,8 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
       .n-tree-select__label {
         display: block;
         margin-bottom: var(--n-space-2, 8px);
-        color: var(--n-text-2);
-        font-size: var(--n-font-size-14, 0.875rem);
+        color: var(--n-text-1);
+        font-size: var(--n-font-size-13);
         font-weight: var(--n-font-weight-semibold, 600);
       }
 
@@ -276,7 +301,7 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
         color: var(--n-text-1);
         font: inherit;
         font-size: var(--n-font-size-14, 0.875rem);
-        text-align: left;
+        text-align: start;
         cursor: pointer;
         outline: none;
         box-sizing: border-box;
@@ -301,6 +326,7 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
 
       .n-tree-select--invalid .n-tree-select__trigger {
         border-color: var(--n-color-danger);
+        box-shadow: 0 0 0 3px var(--n-color-danger-alpha-10);
       }
 
       .n-tree-select--disabled .n-tree-select__trigger {
@@ -315,8 +341,12 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
         align-items: center;
       }
 
+      .n-tree-select--clearable .n-tree-select__value-wrap {
+        padding-inline-end: max(28px, var(--n-touch-target, 0px));
+      }
+
       .n-tree-select__placeholder {
-        color: var(--n-text-3);
+        color: var(--n-field-placeholder);
       }
 
       .n-tree-select__text {
@@ -356,31 +386,39 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
         }
       }
 
-      .n-tree-select__actions {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        flex-shrink: 0;
-        color: var(--n-text-3);
+      .n-tree-select__shell {
+        position: relative;
       }
 
       .n-tree-select__clear {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 20px;
-        height: 20px;
-        border-radius: 50%;
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: 38px;
+        display: grid;
+        place-items: center;
+        width: max(28px, var(--n-touch-target, 0px));
+        padding: 0;
+        border: 0;
+        border-radius: var(--n-radius-sm);
+        background: transparent;
+        color: var(--n-text-2);
+        cursor: pointer;
+      }
+
+      .n-tree-select__clear:focus-visible {
+        outline: 2px solid var(--n-color-primary);
+        outline-offset: -2px;
       }
 
       @media (hover: hover) {
         .n-tree-select__clear:hover {
-          background: var(--n-surface-4);
           color: var(--n-text-1);
         }
       }
 
       .n-tree-select__chevron {
+        flex-shrink: 0;
+        color: var(--n-text-2);
         transition: transform 160ms ease;
       }
 
@@ -389,11 +427,11 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
       }
 
       .n-tree-select__panel {
-        position: absolute;
-        top: calc(100% + 6px);
-        left: 0;
-        right: 0;
-        z-index: var(--n-z-dropdown, 30);
+        display: flex;
+        flex-direction: column;
+        box-sizing: border-box;
+        width: 100%;
+        max-height: min(310px, 40dvh);
         border-radius: var(--n-radius-lg);
         background:
           linear-gradient(var(--n-surface-2), var(--n-surface-2)) padding-box,
@@ -405,6 +443,7 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
 
       .n-tree-select__search {
         position: relative;
+        flex: none;
         padding: 8px;
         border-bottom: 1px solid var(--n-border-0);
       }
@@ -438,6 +477,7 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
 
       .n-tree-select__nodes {
         max-height: 256px;
+        min-height: 0;
         overflow-y: auto;
         padding: 6px;
         display: flex;
@@ -562,16 +602,6 @@ const TREE_SELECT_IDS = new InjectionToken('Neural tree select IDs', {
         font-size: 12.5px;
         color: var(--n-text-3);
       }
-
-      .n-tree-select__message {
-        margin-top: 6px;
-        font-size: var(--n-font-size-12, 0.75rem);
-        color: var(--n-text-3);
-      }
-
-      .n-tree-select__message--error {
-        color: var(--n-color-danger);
-      }
     `,
   ],
 })
@@ -583,6 +613,8 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
   readonly options = input<readonly NTreeSelectNode<T>[]>([]);
   /** Visible label of the field. */
   readonly label = input('');
+  /** Accessible name when there is no visible `label`. */
+  readonly ariaLabel = input<string | undefined>(undefined);
   /** Text shown while the field is empty. */
   readonly placeholder = input(this.t.selectNode);
   /** Single key or string[] multi-selection. */
@@ -595,7 +627,7 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
   readonly filterPlaceholder = input(this.t.filterNodes);
   /** Text shown when no node matches the filter. */
   readonly emptyMessage = input(this.t.noMatchingNodes);
-  /** Adds inline clear button. */
+  /** Shows a button that empties the field. Never shown in required fields. */
   readonly clearable = input(true, { transform: booleanAttribute });
   /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
@@ -615,7 +647,7 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
   /** Emitted with the node that the user deselects. */
   readonly nodeUnselect = output<NTreeSelectNode<T>>();
 
-  protected readonly triggerId = `n-tree-select-${inject(APP_ID)}-${++inject(TREE_SELECT_IDS).next}`;
+  protected readonly triggerId = injectFieldId('tree-select');
   protected readonly panelId = `${this.triggerId}-panel`;
   protected readonly messageId = `${this.triggerId}-msg`;
 
@@ -627,6 +659,9 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
   readonly filterQuery = signal('');
   private readonly expandedKeys = signal<Set<string>>(new Set());
   private initialized = false;
+  protected readonly overlayPositions = FIELD_PANEL_POSITIONS;
+  private readonly overlay = viewChild(CdkConnectedOverlay);
+  private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
 
   private onChange: (value: string | string[] | null) => void = () => {};
   private onTouched: () => void = () => {};
@@ -664,6 +699,14 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
       .filter((node): node is NTreeSelectNode<T> => !!node);
   });
 
+  protected readonly canClear = computed(
+    () =>
+      this.clearable() &&
+      !this.required() &&
+      !this.isDisabled() &&
+      this.selectedNodes().length > 0,
+  );
+
   protected readonly selectedSummary = computed(() =>
     this.selectedNodes()
       .map((node) => node.label)
@@ -671,23 +714,18 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
   );
 
   protected readonly visibleRows = computed<FlattenedTreeNode<T>[]>(() => {
-    const query = this.filterQuery().trim().toLowerCase();
+    const query = this.filter() ? this.filterQuery().trim() : '';
     const expanded = this.expandedKeys();
     const rows: FlattenedTreeNode<T>[] = [];
 
-    const matchesQuery = (node: NTreeSelectNode<T>): boolean => {
-      if (!query) {
-        return true;
-      }
-      if (node.label.toLowerCase().includes(query)) {
-        return true;
-      }
-      return (node.children ?? []).some((child) => matchesQuery(child));
-    };
+    const isVisible = (node: NTreeSelectNode<T>): boolean =>
+      !query ||
+      matchesQuery(node.label, query) ||
+      (node.children ?? []).some((child) => isVisible(child));
 
     const flatten = (nodes: readonly NTreeSelectNode<T>[], depth: number) => {
       for (const node of nodes) {
-        if (!matchesQuery(node)) {
+        if (!isVisible(node)) {
           continue;
         }
         const hasChildren = !!node.children && node.children.length > 0;
@@ -724,6 +762,31 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
     return this.isOpen() && index >= 0 ? `${this.panelId}-${index}` : null;
   });
 
+  constructor() {
+    effect(() => {
+      if (this.isDisabled()) {
+        this.isOpen.set(false);
+        this.filterQuery.set('');
+      }
+    });
+    // The panel needs the position of the field, which only exists on screen.
+    afterNextRender(() => {
+      if (this.defaultOpen() && !this.isDisabled()) {
+        this.isOpen.set(true);
+      }
+    });
+    afterRenderEffect({
+      mixedReadWrite: () => {
+        // Chips change the height of the field, and the filter that of the list.
+        this.selectedNodes();
+        this.visibleRows();
+        if (this.isOpen()) {
+          this.overlay()?.overlayRef?.updatePosition();
+        }
+      },
+    });
+  }
+
   ngOnInit(): void {
     if (!this.initialized) {
       this.initialized = true;
@@ -740,9 +803,6 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
       };
       collectExpanded(this.options());
       this.expandedKeys.set(initialExpanded);
-      if (this.defaultOpen()) {
-        this.isOpen.set(true);
-      }
     }
   }
 
@@ -760,18 +820,58 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
 
   setDisabledState(disabled: boolean): void {
     this.formDisabled.set(disabled);
-    if (disabled) {
-      this.isOpen.set(false);
-    }
   }
 
   toggleOpen(): void {
     if (this.isDisabled()) {
       return;
     }
-    this.isOpen.set(!this.isOpen());
-    if (!this.isOpen()) {
-      this.onTouched();
+    if (this.isOpen()) {
+      this.closePanel();
+    } else {
+      this.openPanel();
+    }
+  }
+
+  private openPanel(): void {
+    this.activeNodeKey.set(null);
+    this.isOpen.set(true);
+    this.scrollToActiveRow();
+    if (this.filter()) {
+      afterNextRender(
+        () =>
+          this.panel()
+            ?.nativeElement.querySelector<HTMLElement>(
+              '.n-tree-select__search-input',
+            )
+            ?.focus({ preventScroll: true }),
+        { injector: this.injector },
+      );
+    }
+  }
+
+  protected closePanel(): void {
+    // Closing removes the filter, so return its focus to the trigger first.
+    const panel = this.panel()?.nativeElement;
+    if (panel?.contains(panel.ownerDocument.activeElement)) {
+      this.focusTrigger();
+    }
+    this.isOpen.set(false);
+    this.filterQuery.set('');
+    this.onTouched();
+  }
+
+  /** The overlay also closes by itself, for example with Escape. */
+  protected onDetach(): void {
+    if (this.isOpen()) {
+      this.closePanel();
+    }
+  }
+
+  /** Keeps the focus in the field while the user clicks in the panel. */
+  protected keepFocus(event: MouseEvent): void {
+    if (!(event.target as HTMLElement).closest('input')) {
+      event.preventDefault();
     }
   }
 
@@ -821,8 +921,7 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
     } else {
       this.commitValue(row.node.key);
       this.nodeSelect.emit(row.node);
-      this.isOpen.set(false);
-      this.onTouched();
+      this.closePanel();
     }
   }
 
@@ -841,6 +940,8 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
     if (this.isDisabled()) {
       return;
     }
+    // The button goes away with the value, so it cannot keep the focus.
+    this.focusTrigger();
     this.commitValue(this.selectionMode() === 'multiple' ? [] : null);
   }
 
@@ -856,9 +957,7 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
       event.key === ' '
     ) {
       event.preventDefault();
-      this.activeNodeKey.set(null);
-      this.isOpen.set(true);
-      this.scrollToActiveRow();
+      this.openPanel();
     }
   }
 
@@ -866,10 +965,14 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
     if (event.isComposing) {
       return;
     }
-    // While typing in the filter, these keys edit the text.
+    // While typing in the filter, these keys edit the text. Without text, the
+    // arrows still expand and collapse the tree.
+    const isArrow = event.key === 'ArrowLeft' || event.key === 'ArrowRight';
     if (
       typing &&
-      [' ', 'Home', 'End', 'ArrowLeft', 'ArrowRight'].includes(event.key)
+      (isArrow
+        ? this.filterQuery() !== ''
+        : [' ', 'Home', 'End'].includes(event.key))
     ) {
       return;
     }
@@ -881,8 +984,7 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
 
     switch (event.key) {
       case 'Escape':
-        this.isOpen.set(false);
-        this.onTouched();
+        this.closePanel();
         this.focusTrigger();
         break;
       case 'ArrowDown':
@@ -923,6 +1025,10 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
           }
         }
         break;
+      case 'Tab':
+        // The focus goes back to the field, and from there to the next one.
+        this.closePanel();
+        return;
       default:
         return;
     }
@@ -938,9 +1044,17 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
   @HostListener('focusout', ['$event'])
   protected onFocusOut(event: FocusEvent): void {
     const next = event.relatedTarget as Node | null;
-    if (this.isOpen() && next && !this.host.nativeElement.contains(next)) {
-      this.isOpen.set(false);
+    if (
+      next &&
+      (this.host.nativeElement.contains(next) ||
+        this.panel()?.nativeElement.contains(next))
+    ) {
+      return;
+    }
+    if (!this.isOpen()) {
       this.onTouched();
+    } else if (next) {
+      this.closePanel();
     }
   }
 
@@ -964,22 +1078,11 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
   private scrollToActiveRow(): void {
     afterNextRender(
       () =>
-        this.host.nativeElement
-          .querySelector('.n-tree-select__row--active')
+        this.panel()
+          ?.nativeElement.querySelector('.n-tree-select__row--active')
           ?.scrollIntoView({ block: 'nearest' }),
       { injector: this.injector },
     );
-  }
-
-  @HostListener('document:click', ['$event'])
-  protected onDocumentClick(event: MouseEvent): void {
-    if (
-      this.isOpen() &&
-      !this.host.nativeElement.contains(event.target as Node | null)
-    ) {
-      this.isOpen.set(false);
-      this.onTouched();
-    }
   }
 
   private commitValue(next: string | string[] | null): void {

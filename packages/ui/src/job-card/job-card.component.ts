@@ -1,6 +1,4 @@
-import { Component, input, numberAttribute } from '@angular/core';
-
-import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
+import { Component, computed, input, numberAttribute } from '@angular/core';
 
 const optionalNumberAttribute = (value: unknown): number | undefined => {
   if (value === null || value === undefined || value === '') {
@@ -17,12 +15,12 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
     <div class="n-job-card">
       <div class="n-job-card__header">
         @if (thumbnail()) {
-          <img [src]="thumbnail()" [alt]="t.thumbnail" class="n-job-card__thumbnail" />
+          <img [src]="thumbnail()" alt="" class="n-job-card__thumbnail" />
         } @else {
           <div class="n-job-card__thumbnail-placeholder"></div>
         }
         <div class="n-job-card__info">
-          <h4 class="n-job-card__title">{{ title() }}</h4>
+          <h4 class="n-job-card__title" [attr.title]="title()">{{ title() }}</h4>
           <span class="n-job-card__subtitle">{{ subtitle() }}</span>
         </div>
         @if (status()) {
@@ -43,11 +41,20 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
         <div class="n-job-card__progress-section">
           <div class="n-job-card__progress-header">
             <span class="n-job-card__progress-title">{{ progressLabel() }}</span>
-            <span class="n-job-card__progress-pct">{{ progress() }}%</span>
+            <span class="n-job-card__progress-pct">{{ percent() }}%</span>
           </div>
-          <div class="n-job-card__progress-track">
-            <div class="n-job-card__progress-fill" [style.width.%]="progress()">
-              <div class="n-job-card__shimmer"></div>
+          <div
+            class="n-job-card__progress-track"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-label]="progressLabel() || title()"
+            [attr.aria-valuenow]="percent()"
+          >
+            <div class="n-job-card__progress-fill" [style.width.%]="percent()">
+              @if (percent() < 100) {
+                <div class="n-job-card__shimmer"></div>
+              }
             </div>
           </div>
         </div>
@@ -194,6 +201,17 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
         );
         position: relative;
         overflow: hidden;
+        transition: width var(--n-transition-slow);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .n-job-card__progress-fill {
+          transition: none;
+        }
+
+        .n-job-card__shimmer {
+          display: none;
+        }
       }
 
       .n-job-card__shimmer {
@@ -232,7 +250,6 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
   ],
 })
 export class NJobCard {
-  protected readonly t = injectNeuralMessages();
   /** URL of the preview image. */
   readonly thumbnail = input<string | undefined>(undefined);
   /** Name of the job. */
@@ -249,4 +266,8 @@ export class NJobCard {
   });
   /** Text next to the percentage. */
   readonly progressLabel = input<string>('');
+
+  protected readonly percent = computed(() =>
+    Math.min(100, Math.max(0, Math.round(this.progress() ?? 0))),
+  );
 }

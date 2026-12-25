@@ -14,6 +14,7 @@ on:
         options: ['false', 'true']
 
 permissions:
+  actions: read # Required to read the CI result
   contents: read
   id-token: write # Required for npm Trusted Publishing
 
@@ -25,6 +26,12 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Check the tag, main and CI
+        if: ${{ github.event.inputs.dry_run != 'true' }}
+        run: node tools/release/check-release.mjs packages/adapters adapters-v
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -41,12 +48,6 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-
-      - name: Verify tag matches package version
-        if: ${{ github.ref_type == 'tag' }}
-        run: |
-          VERSION=$(node -p "require('./packages/adapters/package.json').version")
-          test "$GITHUB_REF_NAME" = "adapters-v$VERSION"
 
       - name: Verify adapters
         run: |

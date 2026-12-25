@@ -1034,6 +1034,25 @@ export class NEditorRoot {
       const $from = selection.$from;
       const textBefore = $from.parent.textBetween(0, $from.parentOffset, undefined, '\ufffc');
 
+      const clampPopoverTop = (
+        coordsTop: number,
+        coordsBottom: number,
+        menuHeight: number,
+      ): number => {
+        const minTop = 52;
+        const maxBottom = Math.max(minTop + menuHeight, hostRect.height - 46);
+        const maxTop = Math.max(minTop, maxBottom - menuHeight);
+        const safeTop = Math.max(minTop, Math.min(coordsTop - hostRect.top, maxBottom));
+        const safeBottom = Math.max(minTop, Math.min(coordsBottom - hostRect.top, maxBottom));
+        if (safeBottom + 8 + menuHeight <= maxBottom) {
+          return Math.min(maxTop, safeBottom + 8);
+        }
+        if (safeTop - 8 - menuHeight >= minTop) {
+          return Math.max(minTop, safeTop - 8 - menuHeight);
+        }
+        return maxTop;
+      };
+
       const slashMatch = /(?:^|\s)\/([a-zA-Z0-9-]*)$/.exec(textBefore);
       if (slashMatch && $from.parent.type.name === 'paragraph') {
         this.mentionState.set(CLOSED_MENTION);
@@ -1041,14 +1060,12 @@ export class NEditorRoot {
         const slashFrom = selection.from - query.length - 1;
         try {
           const coords = ed.view.coordsAtPos(selection.from);
-          const belowTop = coords.bottom - hostRect.top + 8;
-          const flipsUp = belowTop + 336 > hostRect.height && coords.top - hostRect.top > 340;
           this.slashState.set({
             open: true,
             query,
             from: slashFrom,
             to: selection.from,
-            top: flipsUp ? Math.max(8, coords.top - hostRect.top - 336) : Math.max(8, belowTop),
+            top: clampPopoverTop(coords.top, coords.bottom, 332),
             left: Math.max(12, Math.min(coords.left - hostRect.left, Math.max(12, hostRect.width - 280))),
           });
           this.slashSelectedIndex.set(0);
@@ -1065,14 +1082,12 @@ export class NEditorRoot {
         const mentionFrom = selection.from - query.length - 1;
         try {
           const coords = ed.view.coordsAtPos(selection.from);
-          const belowTop = coords.bottom - hostRect.top + 8;
-          const flipsUp = belowTop + 260 > hostRect.height && coords.top - hostRect.top > 260;
           this.mentionState.set({
             open: true,
             query,
             from: mentionFrom,
             to: selection.from,
-            top: flipsUp ? Math.max(8, coords.top - hostRect.top - 260) : Math.max(8, belowTop),
+            top: clampPopoverTop(coords.top, coords.bottom, 260),
             left: Math.max(12, Math.min(coords.left - hostRect.left, Math.max(12, hostRect.width - 260))),
           });
           this.mentionSelectedIndex.set(0);

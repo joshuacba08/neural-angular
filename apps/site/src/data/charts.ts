@@ -225,15 +225,78 @@ export const chartScenarios: ChartScenarioMeta[] = [
   <n-chart title="Requests / sec" [options]="rpsOption()" [renderer]="renderer()" height="210px" />
 </n-synced-charts>`,
   },
+  {
+    id: '3d-surface',
+    tabLabel: '3D SURFACE',
+    title: '3D surface (experimental)',
+    subtitle: 'Sample 48×48 elevation mesh with WebGL2 lighting.',
+    caption: 'Experimental: it shows a sample shape and does not take your data yet. Drag to turn it or scroll to zoom. <n-chart-3d> needs WebGL2, and shows a short text without it.',
+    supportsStream: true,
+    angularCode: `import { NChart3D } from '@neuralangular/angular-charts';
+
+<n-chart-3d
+  type="surface"
+  title="Sample surface"
+  palette="neural"
+  [streaming]="true"
+  [autoRotate]="true"
+  height="440px"
+/>`,
+  },
+  {
+    id: '3d-bar',
+    tabLabel: '3D BAR',
+    title: '3D bars (experimental)',
+    subtitle: 'Sample 7×7 columns with WebGL2 lighting.',
+    caption: 'Experimental: it shows a sample shape and does not take your data yet. Drag to turn it or change the palette of <n-chart-3d type="bar">.',
+    supportsStream: true,
+    angularCode: `import { NChart3D } from '@neuralangular/angular-charts';
+
+<n-chart-3d
+  type="bar"
+  title="Sample bars"
+  palette="neural"
+  [streaming]="true"
+  [autoRotate]="true"
+  height="440px"
+/>`,
+  },
+  {
+    id: '3d-globe',
+    tabLabel: '3D GLOBE',
+    title: '3D globe (experimental)',
+    subtitle: 'Sample sphere with points and animated arcs.',
+    caption: 'Experimental: it shows a sample shape and does not take your data yet. Drag to turn the globe of <n-chart-3d type="globe">.',
+    supportsStream: true,
+    angularCode: `import { NChart3D } from '@neuralangular/angular-charts';
+
+<n-chart-3d
+  type="globe"
+  title="Sample globe"
+  palette="neural"
+  [streaming]="true"
+  [autoRotate]="true"
+  height="440px"
+/>`,
+  },
 ];
 
 export const chartsNavGroups: ChartNavGroup[] = [
   {
     title: 'Charts Docs',
     items: [
-      { label: 'Overview & Showcase', href: '/charts', icon: 'bar-chart-3', badge: '14', badgeTone: 'new' },
+      { label: 'Overview & Showcase', href: '/charts', icon: 'bar-chart-3', badge: '17', badgeTone: 'new' },
+      { label: 'Dashboard Blueprints', href: '/charts/blueprints', icon: 'sparkles', badge: '6', badgeTone: 'new' },
       { label: 'Dashboard Widgets', href: '/charts/widgets', icon: 'layout-grid', badge: 'New', badgeTone: 'new' },
       { label: 'Setup & Compound API', href: '/charts/setup', icon: 'book-open' },
+    ],
+  },
+  {
+    title: '3D (Experimental)',
+    items: [
+      { label: '3D Surface', href: '/charts?scenario=3d-surface', icon: 'box', badge: '3D', badgeTone: 'new', scenarioId: '3d-surface' },
+      { label: '3D Bars', href: '/charts?scenario=3d-bar', icon: 'cuboid', badge: '3D', badgeTone: 'new', scenarioId: '3d-bar' },
+      { label: '3D Globe', href: '/charts?scenario=3d-globe', icon: 'globe', badge: '3D', badgeTone: 'new', scenarioId: '3d-globe' },
     ],
   },
   {

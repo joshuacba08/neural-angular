@@ -35,7 +35,14 @@ import { NGallery, type NGalleryItem } from '@neuralangular/angular-ui';
 
 <Canvas of={GalleryStories.Basic} layout="centered" sourceState="shown" />
 
-  </section>
+### Behavior and accessibility
+
+- A swipe or the arrow keys change the image, also in the full view.
+- The full view covers the whole page. Escape and the back button of the browser close it.
+- The zoom follows the pointer.
+- Set `ariaLabel` to name the gallery.
+
+</section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
 

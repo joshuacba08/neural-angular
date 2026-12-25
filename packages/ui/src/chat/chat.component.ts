@@ -1,7 +1,16 @@
-import { booleanAttribute, Component, input } from '@angular/core';
+import {
+  afterRenderEffect,
+  booleanAttribute,
+  Component,
+  ElementRef,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import type { NAIMessage } from '../ai/ai.types.js';
+import { NIcon } from '../icon/icon.component.js';
 import { NEmptyState } from '../empty-state/empty-state.component.js';
 import type { NChatSurface } from './chat.types.js';
 import { NChatMessage } from './chat-message.component.js';
@@ -10,7 +19,7 @@ import { NChatMessage } from './chat-message.component.js';
 @Component({
   selector: 'n-chat',
   standalone: true,
-  imports: [NChatMessage, NEmptyState],
+  imports: [NChatMessage, NEmptyState, NIcon],
   template: `
     <section
       class="n-chat"
@@ -19,7 +28,17 @@ import { NChatMessage } from './chat-message.component.js';
       [attr.aria-busy]="loading() ? 'true' : null"
     >
       @if (messages().length > 0) {
-        <div class="n-chat__log" role="log">
+        <div class="n-chat__frame">
+        <div
+          #scroller
+          class="n-chat__log"
+          role="log"
+          [class.n-chat__log--scroll]="maxHeight()"
+          [style.max-height]="maxHeight() || null"
+          [attr.tabindex]="maxHeight() ? 0 : null"
+          [attr.aria-label]="ariaLabel()"
+          (scroll)="updateAtEnd(scroller)"
+        >
           @for (message of messages(); track message.id ?? $index) {
             <n-chat-message
               [message]="message"
@@ -29,7 +48,18 @@ import { NChatMessage } from './chat-message.component.js';
             />
           }
         </div>
-      } @else {
+        @if (!atEnd()) {
+          <button
+            type="button"
+            class="n-chat__latest"
+            [attr.aria-label]="t.scrollToLatest"
+            (click)="scrollToEnd(true)"
+          >
+            <n-icon name="arrow-down" size="xs" />
+          </button>
+        }
+        </div>
+      } @else if (!loading()) {
         <n-empty-state
           variant="neutral"
           icon="sparkles"
@@ -88,6 +118,49 @@ import { NChatMessage } from './chat-message.component.js';
         gap: 12px;
         width: 100%;
         max-width: 540px;
+      }
+
+      .n-chat__frame {
+        position: relative;
+        width: 100%;
+        max-width: 540px;
+        min-width: 0;
+      }
+
+      .n-chat__log--scroll {
+        box-sizing: border-box;
+        padding-right: 4px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+
+      .n-chat__log--scroll:focus-visible {
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: 4px;
+        border-radius: var(--n-radius-md);
+      }
+
+      .n-chat__latest {
+        position: absolute;
+        bottom: 10px;
+        left: 50%;
+        display: grid;
+        place-items: center;
+        width: max(34px, var(--n-touch-target, 0px));
+        height: max(34px, var(--n-touch-target, 0px));
+        padding: 0;
+        border: 1px solid var(--n-border-2);
+        border-radius: var(--n-radius-full);
+        background: var(--n-surface-3);
+        color: var(--n-text-1);
+        box-shadow: var(--n-elevation-2);
+        cursor: pointer;
+        transform: translateX(-50%);
+      }
+
+      .n-chat__latest:focus-visible {
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: 2px;
       }
 
       .n-chat--compact .n-chat__log {
@@ -164,4 +237,54 @@ export class NChat {
   readonly loading = input(false, { transform: booleanAttribute });
   /** Draws the log as a card, or inline without a surface. */
   readonly surface = input<NChatSurface>('card');
+  /**
+   * CSS height after which the messages scroll. The log then follows the new
+   * messages, unless the user scrolled up to read.
+   */
+  readonly maxHeight = input('');
+  /** Accessible name of the conversation. */
+  readonly ariaLabel = input(this.t.conversation);
+
+  private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
+  protected readonly atEnd = signal(true);
+  private following = true;
+  private lastCount = 0;
+
+  constructor() {
+    afterRenderEffect(() => {
+      const messages = this.messages();
+      this.loading();
+      if (!this.maxHeight() || !this.scroller()) {
+        return;
+      }
+      const sent =
+        messages.length > this.lastCount && messages.at(-1)?.role === 'user';
+      this.lastCount = messages.length;
+      if (this.following || sent) {
+        this.scrollToEnd();
+      }
+    });
+  }
+
+  protected updateAtEnd(element: HTMLElement): void {
+    const left =
+      element.scrollHeight - element.clientHeight - element.scrollTop;
+    this.following = left < 24;
+    this.atEnd.set(this.following);
+  }
+
+  /** Shows the latest message. */
+  protected scrollToEnd(fromButton = false): void {
+    const element = this.scroller()?.nativeElement;
+    if (!element) {
+      return;
+    }
+    if (fromButton) {
+      // The button goes away, so the log takes the focus.
+      element.focus({ preventScroll: true });
+    }
+    element.scrollTop = element.scrollHeight;
+    this.following = true;
+    this.atEnd.set(true);
+  }
 }

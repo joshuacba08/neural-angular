@@ -1,0 +1,73 @@
+<n-card>
+  <header>
+    <div>
+      <div class="actions" style="gap: 8px">
+        <n-icon name="key" size="md" style="color: var(--n-color-primary)" />
+        <h1>API keys</h1>
+      </div>
+      <p>Create scoped tokens for CI/CD deployments and edge SSR routes.</p>
+    </div>
+    <n-badge variant="primary">{{ store.keys().length }} active</n-badge>
+  </header>
+
+  <div class="create-panel">
+    <n-input
+      placeholder="Token label (e.g. GitHub Actions Prod)"
+      [value]="store.draftName()"
+      (valueChange)="store.draftName.set($event)"
+    />
+    <div class="actions" role="group" aria-label="Token scope">
+      @for (sc of store.scopes; track sc) {
+        <n-button
+          size="sm"
+          [variant]="store.draftScope() === sc ? 'tonal' : 'ghost'"
+          (click)="store.draftScope.set(sc)"
+          >{{ sc }}</n-button
+        >
+      }
+    </div>
+    <n-button
+      size="sm"
+      variant="primary"
+      [disabled]="!store.draftName().trim()"
+      (click)="generate()"
+    >
+      <n-icon name="plus" size="xs" />
+      Create key
+    </n-button>
+  </div>
+
+  @if (store.revealedSecret(); as secret) {
+    <div class="secret-box n-motion-enter">
+      <div>
+        <small>Copy this secret now — it will only be shown once:</small>
+        <div class="secret-code">{{ secret }}</div>
+      </div>
+      <n-button size="sm" variant="outline" (click)="store.dismissSecret()">
+        <n-icon name="check" size="xs" />
+        Done
+      </n-button>
+    </div>
+  }
+
+  @for (item of store.keys(); track item.id) {
+    <div class="line">
+      <div class="identity">
+        <n-icon name="shield" size="sm" style="color: var(--n-color-primary)" />
+        <div>
+          <strong>{{ item.name }}</strong>
+          <p><code>{{ item.prefix }}</code> · {{ item.lastUsed }}</p>
+        </div>
+      </div>
+      <div class="actions">
+        <n-badge variant="primary">{{ item.scope }}</n-badge>
+        <n-button size="sm" variant="ghost" (click)="remove(item)">
+          <n-icon name="trash-2" size="xs" />
+          Revoke
+        </n-button>
+      </div>
+    </div>
+  } @empty {
+    <n-empty-state title="No active API keys" />
+  }
+</n-card>

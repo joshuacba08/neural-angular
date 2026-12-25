@@ -75,6 +75,13 @@ is a button.
 
 <Canvas of={BottomNavStories.Basic} layout="centered" sourceState="shown" />
 
+### Badges
+
+`badge` shows a count or a short text, and `true` shows a dot. `badgeMax` limits the number.
+`badgeLabel` says what the badge means to screen readers.
+
+<Canvas of={BottomNavStories.Badges} layout="centered" sourceState="shown" />
+
 ### Links
 
 With `href` each item is a link. To navigate with the Angular router, stop the page load in
@@ -103,7 +110,8 @@ the same height at the end of the page so that it does not cover the content.
 
 - The bar is a navigation landmark. Give it an `ariaLabel` when the page has several.
 - The active item has `aria-current="page"` and a shape behind its icon, not only another color.
-- The badge is read after the label. It is hidden when it is empty or 0.
+- The badge is read after the label, or its `badgeLabel` when it has one. A dot says nothing without
+  it. The badge is hidden when it is empty, `false` or 0.
 - The bar adds the height of the system navigation bar.
 
 </section>
@@ -141,7 +149,19 @@ Inputs of `NBottomNav`.
       <tr>
         <td><code>badge</code></td>
         <td>Input</td>
-        <td>Short text over the icon, such as a count.</td>
+        <td>
+          Short text over the icon, such as a count. <code>true</code> shows a dot.
+        </td>
+      </tr>
+      <tr>
+        <td><code>badgeMax</code></td>
+        <td>Input</td>
+        <td>Largest number to show: with 99, higher ones read “99+”.</td>
+      </tr>
+      <tr>
+        <td><code>badgeLabel</code></td>
+        <td>Input</td>
+        <td>Text that screen readers say for the badge.</td>
       </tr>
       <tr>
         <td><code>active</code></td>

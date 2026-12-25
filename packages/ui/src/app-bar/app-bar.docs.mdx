@@ -81,6 +81,12 @@ controls before it.
 
 <Canvas of={AppBarStories.Centered} layout="centered" sourceState="hidden" />
 
+### Subtitle
+
+`subtitle` adds a second line below the title, such as a status or a count. The bar keeps its height.
+
+<Canvas of={AppBarStories.Subtitle} layout="centered" sourceState="shown" />
+
 ### Sticky
 
 `sticky` keeps the bar at the top of the container that scrolls. Content without a slot, such as tabs
@@ -93,7 +99,7 @@ or a search field, goes below the row.
 - The bar adds the height of the status bar, so it must touch the top edge of the screen. This needs
   `viewport-fit=cover` in the viewport meta tag.
 - The title is a level 1 heading. Change `headingLevel` when the page already has one.
-- A long title is cut with an ellipsis.
+- A long title or subtitle is cut with an ellipsis.
 
 </section>
 
@@ -158,6 +164,10 @@ or a search field, goes below the row.
       <tr>
         <td><code>.n-app-bar__title</code></td>
         <td>Title of the screen.</td>
+      </tr>
+      <tr>
+        <td><code>.n-app-bar__subtitle</code></td>
+        <td>Second line, below the title.</td>
       </tr>
       <tr>
         <td><code>.n-app-bar__back</code></td>

@@ -46,7 +46,7 @@ export const Playground: Story = {
   render: (args) => ({
     props: args,
     template: `
-      <n-data-view [data]="data" [layout]="layout">
+      <n-data-view style="display: block; width: min(560px, calc(100vw - 48px))" [data]="data" [layout]="layout">
         <ng-template nGridItem let-item>
           <div class="n-dv-card" [class.n-dv-card--active]="item.state === 'active'" [class.n-dv-card--default]="item.state === 'installed'" [class.n-dv-card--muted]="item.state === 'available'">
             <div style="font-size:12.5px;font-weight:600;margin-bottom:4px"
@@ -98,7 +98,7 @@ export const GridView: Story = {
   render: (args) => ({
     props: args,
     template: `
-      <n-data-view [data]="data" layout="grid">
+      <n-data-view style="display: block; width: min(560px, calc(100vw - 48px))" [data]="data" layout="grid">
         <ng-template nGridItem let-item>
           <div class="n-dv-card" [class.n-dv-card--active]="item.state === 'active'" [class.n-dv-card--default]="item.state === 'installed'" [class.n-dv-card--muted]="item.state === 'available'">
             <div style="font-size:12.5px;font-weight:600;margin-bottom:4px"
@@ -129,7 +129,7 @@ export const ListView: Story = {
   render: (args) => ({
     props: args,
     template: `
-      <n-data-view [data]="data" layout="list">
+      <n-data-view style="display: block; width: min(560px, calc(100vw - 48px))" [data]="data" layout="list">
         <ng-template nListItem let-item>
           <div class="n-dv-list-item" [class.n-dv-list-item--active]="item.state === 'active'" [class.n-dv-list-item--default]="item.state === 'installed'" [class.n-dv-list-item--muted]="item.state === 'available'">
             <div style="flex:1">

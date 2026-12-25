@@ -16,6 +16,7 @@ on:
           - 'true'
 
 permissions:
+  actions: read # Required to read the CI result
   contents: read
   id-token: write # Required for npm Trusted Publishing
 
@@ -30,6 +31,12 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Check the tag, main and CI
+        if: ${{ github.event.inputs.dry_run != 'true' }}
+        run: node tools/release/check-release.mjs packages/ssr ssr-v
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
       # ── Setup pnpm ────────────────────────────────────────────────────────
       - name: Setup pnpm
@@ -61,12 +68,6 @@ jobs:
       # ── Install dependencies ───────────────────────────────────────────────
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-
-      - name: Verify tag matches package version
-        if: ${{ github.ref_type == 'tag' }}
-        run: |
-          VERSION=$(node -p "require('./packages/ssr/package.json').version")
-          test "$GITHUB_REF_NAME" = "ssr-v$VERSION"
 
       # ── Validate ──────────────────────────────────────────────────────────
       - name: Typecheck @neural/angular-ssr

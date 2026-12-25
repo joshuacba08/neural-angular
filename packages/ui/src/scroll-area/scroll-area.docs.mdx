@@ -23,7 +23,13 @@ import * as ScrollAreaStories from './scroll-area.stories';
   <section className="n-doc-tabs__panel" data-tab="features" id="features">
     <Canvas of={ScrollAreaStories.Basic} layout="centered" sourceState="shown" />
     <Canvas of={ScrollAreaStories.Horizontal} layout="centered" sourceState="hidden" />
-  </section>
+
+### Behavior and accessibility
+
+- The area only receives focus when its content does not fit, so the arrow keys can scroll it. Set `ariaLabel` to say what it holds.
+- `scrollbarSize="md"` draws a wider scrollbar.
+
+</section>
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
     <ArgTypes of={ScrollAreaStories.Playground} sort="requiredFirst" />
   </section>

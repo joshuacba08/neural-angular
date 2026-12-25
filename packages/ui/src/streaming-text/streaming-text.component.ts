@@ -15,20 +15,18 @@ import type { NStreamingTextState, NStreamingTextSurface } from './streaming-tex
       [class.n-streaming-text--error]="state() === 'error'"
       [class.n-streaming-text--mono]="mono()"
       [class.n-streaming-text--inline]="surface() === 'inline'"
-      [attr.aria-live]="state() === 'streaming' ? 'polite' : null"
+      [attr.aria-live]="state() === 'idle' ? null : 'polite'"
+      [attr.aria-atomic]="state() === 'idle' ? null : 'true'"
+      [attr.aria-busy]="state() === 'streaming' ? 'true' : null"
     >
-      <p class="n-streaming-text__content">
-        {{ text() }}
-        @if (cursor() && state() === 'streaming') {
-          <span class="n-streaming-text__cursor" aria-hidden="true"></span>
-          <span class="n-streaming-text__sr-only">{{ cursorLabel() }}</span>
-        }
-      </p>
+      <p class="n-streaming-text__content">{{ text() }}@if (cursor() && state() === 'streaming') {<span class="n-streaming-text__cursor" aria-hidden="true"></span>}</p>
     </div>
+    <span class="n-streaming-text__sr-only" role="status">{{ cursor() && state() === 'streaming' ? cursorLabel() : '' }}</span>
   `,
   styles: [
     `
       :host {
+        position: relative;
         display: block;
       }
 
@@ -81,6 +79,7 @@ import type { NStreamingTextState, NStreamingTextSurface } from './streaming-tex
         color: var(--n-text-1);
         font-size: var(--n-font-size-15);
         line-height: 1.65;
+        overflow-wrap: anywhere;
         white-space: pre-wrap;
       }
 
@@ -135,7 +134,10 @@ export class NStreamingText {
   readonly surface = input<NStreamingTextSurface>('card');
   /** Shows a cursor while the text is streaming. */
   readonly cursor = input(true, { transform: booleanAttribute });
-  /** Text that screen readers announce for the cursor. */
+  /**
+   * Text that screen readers announce when the stream starts. They read the
+   * answer once it ends, and not every part of it.
+   */
   readonly cursorLabel = input(this.t.streaming);
   /** Uses a monospace font. */
   readonly mono = input(false, { transform: booleanAttribute });

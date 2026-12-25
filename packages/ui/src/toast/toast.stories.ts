@@ -147,6 +147,9 @@ class ToastStickyDemo {
       <n-button variant="danger" size="sm" (click)="toast.error('Rate limit exceeded on /api/ai.', { title: '429 Throttled' })">
         NToastService.error()
       </n-button>
+      <n-button variant="outline" size="sm" (click)="showThree()">
+        Three at once
+      </n-button>
       <n-button variant="secondary" size="sm" (click)="toast.dismissAll()">
         dismissAll()
       </n-button>
@@ -155,6 +158,15 @@ class ToastStickyDemo {
 })
 class ToastServiceDemo {
   readonly toast = inject(NToastService);
+
+  showThree(): void {
+    this.toast.info('Build started.', { sticky: true });
+    this.toast.warning(
+      'Two regions answer slower than usual. The release waits until they are back to normal.',
+      { title: 'Release on hold', sticky: true },
+    );
+    this.toast.success('Tests passed.', { sticky: true });
+  }
 }
 
 const PREVIEW_MESSAGES: NToastMessage[] = [

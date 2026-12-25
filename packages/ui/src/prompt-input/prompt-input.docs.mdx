@@ -80,13 +80,20 @@ Listen to `submitted` to send the prompt.
 
 <Canvas of={PromptInputStories.States} layout="padded" sourceState="hidden" />
 
+### As in a chat
+
+With `submitOnEnter`, Enter sends and Shift+Enter adds a line. `clearOnSubmit` empties the field after sending. While `loading`, `stoppable` turns the send button into one that emits `stopped`.
+
+<Canvas of={PromptInputStories.ChatStyle} layout="centered" sourceState="shown" />
+
 ### Behavior and accessibility
 
-- Ctrl+Enter or Cmd+Enter sends the prompt. Enter adds a line.
-- Sending does not clear the field, so the text is still there if the request fails. Clear the value when the app accepts it.
+- Ctrl+Enter or Cmd+Enter sends the prompt. Enter adds a line, unless `submitOnEnter` is set.
+- Sending does not clear the field, so the text is still there if the request fails. Clear the value when the app accepts it, or set `clearOnSubmit`.
 - An empty prompt cannot be sent.
 - It works with Angular forms. Without `label`, the placeholder is the accessible name.
 - Use the `nPromptActions`, `nPromptTrailing` and `nPromptMeta` attributes to add your own controls.
+- The counter changes color near `maxLength`.
 
 </section>
 

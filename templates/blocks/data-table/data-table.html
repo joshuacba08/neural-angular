@@ -1,0 +1,101 @@
+<n-card>
+  <header>
+    <div>
+      <h1>Edge services</h1>
+      <p>Filter, sort and run bulk operations across regional services.</p>
+    </div>
+    <div class="actions" role="group" aria-label="Sort by">
+      <n-button
+        size="sm"
+        [variant]="model.sortBy() === 'requestsPerMin' ? 'tonal' : 'ghost'"
+        (click)="model.sortBy.set('requestsPerMin')"
+        >Traffic</n-button
+      >
+      <n-button
+        size="sm"
+        [variant]="model.sortBy() === 'latencyMs' ? 'tonal' : 'ghost'"
+        (click)="model.sortBy.set('latencyMs')"
+        >Latency</n-button
+      >
+      <n-button
+        size="sm"
+        [variant]="model.sortBy() === 'name' ? 'tonal' : 'ghost'"
+        (click)="model.sortBy.set('name')"
+        >Name</n-button
+      >
+    </div>
+  </header>
+
+  <div class="controls">
+    <n-input
+      placeholder="Search service or region..."
+      [value]="model.query()"
+      (valueChange)="model.query.set($event)"
+    />
+    <div class="actions" role="group" aria-label="Filter status">
+      @for (st of model.statuses; track st) {
+        <n-button
+          size="sm"
+          [variant]="model.status() === st ? 'tonal' : 'ghost'"
+          (click)="model.status.set(st)"
+          >{{ st }}</n-button
+        >
+      }
+    </div>
+  </div>
+
+  @if (model.visible().length) {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th></th>
+            <th>Service</th>
+            <th>Region</th>
+            <th>Status</th>
+            <th>p95</th>
+            <th>Req / min</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of model.visible(); track row.id) {
+            <tr [class.is-selected]="model.selectedIds().has(row.id)">
+              <td>
+                <input
+                  type="checkbox"
+                  [checked]="model.selectedIds().has(row.id)"
+                  [attr.aria-label]="'Select ' + row.name"
+                  (change)="model.toggleRow(row.id)"
+                />
+              </td>
+              <td><strong>{{ row.name }}</strong></td>
+              <td>{{ row.region }}</td>
+              <td><n-badge variant="primary">{{ row.status }}</n-badge></td>
+              <td>{{ row.latencyMs }} ms</td>
+              <td>{{ row.requestsPerMin | number }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <n-empty-state title="No matching services" />
+  }
+
+  @if (model.selectedRows().length) {
+    <div class="bulk-bar">
+      <strong>{{ model.selectedRows().length }} selected</strong>
+      <div class="actions">
+        <n-button size="sm" variant="ghost" (click)="model.clearSelection()"
+          >Clear</n-button
+        >
+        <n-button size="sm" variant="outline" (click)="runBulk('export')"
+          >Export CSV</n-button
+        >
+        <n-button size="sm" variant="primary" (click)="runBulk('restart')"
+          >Restart</n-button
+        >
+      </div>
+    </div>
+  }
+</n-card>

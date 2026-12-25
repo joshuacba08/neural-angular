@@ -8,7 +8,7 @@ The package is intentionally Angular-native: import standalone components, regis
 
 ## Package Status
 
-Current package version: `0.3.0`.
+Current package version: `0.4.0`.
 
 This release exposes one TypeScript package entry point plus CSS style entry points:
 
@@ -26,7 +26,7 @@ This release exposes one TypeScript package entry point plus CSS style entry poi
 - `@neuralangular/angular-ui/styles/utilities`
 - `@neuralangular/angular-ui/styles/tailwind`
 
-Per-component package subpath imports such as `@neuralangular/angular-ui/button` are not part of the published export map in `0.3.0`. Import public Angular symbols from the root package entry.
+Per-component package subpath imports such as `@neuralangular/angular-ui/button` are not part of the published export map. Import public Angular symbols from the root package entry.
 
 ## Installation
 
@@ -269,7 +269,7 @@ import {
 } from '@neuralangular/angular-ui';
 ```
 
-The source workspace has internal folders such as `packages/ui/src/button`, but those folders are not published as stable package subpaths in `0.3.0`.
+The source workspace has internal folders such as `packages/ui/src/button`, but those folders are not published as stable package subpaths.
 
 ## Component Catalog
 
@@ -279,7 +279,7 @@ The root entry currently exports the following major areas.
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Theme and tokens      | `provideNeuralTheme`, `NeuralThemeService`, `NEURAL_THEME_CONFIG`, `NEURAL_DEFAULT_THEME_CONFIG`, token metadata                                                                                                                                                                                                                                                                                                                                      |
 | Icons                 | `NIcon`, `provideNeuralIcons`, curated Lucide icon registry and icon types                                                                                                                                                                                                                                                                                                                                                                            |
-| Buttons and actions   | `NButton`, `NSplitButton`, `NToggleButton`, `NSelectButton`, `NSpeedDial`, `NSpeedDialItem`                                                                                                                                                                                                                                                                                                                                                           |
+| Buttons and actions   | `NButton`, `NLoginButton`, `NSplitButton`, `NToggleButton`, `NSelectButton`, `NSpeedDial`, `NSpeedDialItem`                                                                                                                                                                                                                                                                                                                                                           |
 | Cards and surfaces    | `NCard`, `NCardHeader`, `NCardTitle`, `NCardDescription`, `NCardContent`, `NCardFooter`, `NCardIcon`, `NCardMeta`, `NCardRow`, `NAlert`, `NGlowCard`, `NGradientRing`, `NCardRowAvatar`, `NCardRowBody`, `NCardRowTitle`, `NCardRowSubtitle`, `NCardRowTrailing`, `NTag`                                                                                                                                                                              |
 | Badges and identity   | `NBadge`, `NBadgeDirective`, `NChip`, `NAvatar`, `NAvatarGroup`, `NStatusDot`                                                                                                                                                                                                                                                                                                                                                                         |
 | Forms                 | `NInput`, `NTextarea`, `NPassword`, `NInputNumber`, `NInputOtp`, `NSelect`, `NCheckbox`, `NRadioGroup`, `NAutoComplete`, `NMultiSelect`, `NListbox`, `NDatePicker`, `NColorPicker`, `NKnob`, `NSlider`, `NSwitch`, `NRating`, `NInputGroup`, `NInputGroupAddon`, `NIconField`, `NInputIcon`, `NFloatLabel`, `NInputMaskDirective`, `NCascadeSelect`, `NTreeSelect`, `NInputTags`, `NInplace`, `NLabel`, `NIftaLabel`, `NFluid`, `NKeyFilterDirective` |
@@ -350,7 +350,7 @@ Useful implementation files:
 - `NTable` virtual scrolling needs a fixed row height and does not apply to expandable tables.
 - Component texts are read when a component is created. Changing the language at run time needs a reload.
 - `NMenu`, `NContextMenu`, `NMenubar`, and `NMegaMenu` show one level of submenus. `NTieredMenu` shows any number.
-- Per-component published subpath exports are not exposed in `0.3.0`.
+- Per-component published subpath exports are not exposed.
 - Router-aware navigation remains intentionally light.
 - `NTable` has no column resizing, reordering, pinning, grouping, or inline editing.
 - Upload and media components do not include backend transport, thumbnail extraction, FFmpeg, WebCodecs, or cloud storage integration.

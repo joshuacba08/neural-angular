@@ -24,9 +24,30 @@ const meta: Meta<NCommandPalette> = {
         defaultValue: { summary: 'Type a command or search...' },
       },
     },
+    emptyText: {
+      description: 'Text shown when no command matches the search.',
+      control: 'text',
+      table: {
+        category: 'Content',
+        type: { summary: 'string' },
+        defaultValue: { summary: 'No matching items' },
+      },
+    },
+    autoFocus: {
+      description:
+        'Moves the focus to the search field when the palette appears.',
+      control: 'boolean',
+      table: {
+        category: 'Behavior',
+        type: { summary: 'boolean' },
+        defaultValue: { summary: 'true' },
+      },
+    },
   },
   args: {
     placeholder: 'Type a command or search...',
+    emptyText: 'No matching items',
+    autoFocus: true,
   },
 };
 
@@ -39,7 +60,7 @@ export const Playground: Story = {
     props: args,
     template: `
       <div style="background: rgba(4, 4, 14, 0.7); backdrop-filter: blur(12px); padding: 40px; border-radius: 20px; display: flex; justify-content: center; width: 100%; max-width: 580px; box-sizing: border-box;">
-        <n-command-palette [placeholder]="placeholder">
+        <n-command-palette [placeholder]="placeholder" [emptyText]="emptyText" [autoFocus]="autoFocus">
           <n-command-palette-group label="Recent">
             <n-command-palette-item value="open-episode" label="Open Anime Episode 12" icon="clock" shortcut="↵" />
             <n-command-palette-item value="process-esrgan" label="Real-ESRGAN x4 · process" icon="clock" />

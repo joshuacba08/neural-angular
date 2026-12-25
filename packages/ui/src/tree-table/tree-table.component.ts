@@ -17,7 +17,9 @@ import {
 import { CommonModule } from '@angular/common';
 
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
+import { matchesQuery } from '../forms/option-groups.js';
 import { NIcon } from '../icon/icon.component.js';
+import { isInnerControl } from '../overlay/interactive-target.js';
 import { compareValues } from '../table/compare-values.js';
 import { toCsv } from '../table/to-csv.js';
 import type { NTreeTableColumn, NTreeTableNode } from './tree-table.types.js';
@@ -27,6 +29,8 @@ interface FlatTreeRow<T> {
   depth: number;
   hasChildren: boolean;
   expanded: boolean;
+  /** Open because the filter found something inside. */
+  openedByFilter: boolean;
 }
 
 /** Template for the cells of one column of an `n-tree-table`. */
@@ -59,7 +63,7 @@ export class NTreeTableCellTemplate {
             @if (title()) {
               <span class="n-tree-table__title">{{ title() }}</span>
             }
-            <span class="n-tree-table__count">
+            <span class="n-tree-table__count" role="status">
               {{ t.visibleCount(visibleRows().length) }}
             </span>
           </div>
@@ -120,6 +124,7 @@ export class NTreeTableCellTemplate {
                       class="n-tree-table__chk"
                       [attr.aria-label]="t.selectAllVisibleRows"
                       [checked]="allVisibleSelected()"
+                      [indeterminate]="someVisibleSelected()"
                       (change)="toggleAllVisible()"
                     />
                   }
@@ -185,7 +190,7 @@ export class NTreeTableCellTemplate {
                 [attr.aria-selected]="
                   selectionMode() !== 'none' ? selected : null
                 "
-                (click)="onRowClick(row.node)"
+                (click)="onRowClick(row.node, $event)"
               >
                 @if (selectionMode() !== 'none') {
                   <td class="n-tree-table__sel-col">
@@ -227,7 +232,7 @@ export class NTreeTableCellTemplate {
                                 ? t.collapseItem(rowName(row.node))
                                 : t.expandItem(rowName(row.node))
                             "
-                            (click)="toggleExpand(row.node.key, $event)"
+                            (click)="toggleExpand(row, $event)"
                           >
                             <n-icon
                               name="chevron-right"
@@ -382,6 +387,21 @@ export class NTreeTableCellTemplate {
 
       .n-tree-table__search-input:focus {
         border-color: var(--n-field-border-focus);
+        box-shadow: var(--n-focus-ring);
+      }
+
+      .n-tree-table__tool-btn:focus-visible,
+      .n-tree-table__sort-btn:focus-visible,
+      .n-tree-table__toggle:focus-visible {
+        outline: 2px solid var(--n-color-primary-bright);
+        outline-offset: 2px;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        tbody tr,
+        .n-tree-table__toggle {
+          transition: none;
+        }
       }
 
       .n-tree-table__tool-btn {
@@ -654,19 +674,23 @@ export class NTreeTable<T extends Record<string, any> = Record<string, any>> {
     },
   });
 
+  /** Branches that the user closes while the filter keeps them open. */
+  private readonly closedInFilter = linkedSignal<string, Set<string>>({
+    source: this.filterQuery,
+    computation: () => new Set(),
+  });
+
   protected readonly visibleRows = computed<FlatTreeRow<T>[]>(() => {
-    const query = this.filterQuery().trim().toLowerCase();
+    const query = this.filterQuery().trim();
     const expanded = this.expandedKeys();
+    const closed = this.closedInFilter();
     const sField = this.sortField();
     const sOrder = this.sortOrder();
     const cols = this.columns();
 
     const matchesNode = (node: NTreeTableNode<T>): boolean => {
-      if (!query) return true;
       const hitSelf = cols.some((col) =>
-        String(node.data?.[col.field] ?? '')
-          .toLowerCase()
-          .includes(query),
+        matchesQuery(String(node.data?.[col.field] ?? ''), query),
       );
       if (hitSelf) return true;
       return (node.children ?? []).some((child) => matchesNode(child));
@@ -687,20 +711,33 @@ export class NTreeTable<T extends Record<string, any> = Record<string, any>> {
     };
 
     const rows: FlatTreeRow<T>[] = [];
-    const flatten = (nodes: readonly NTreeTableNode<T>[], depth: number) => {
+    const flatten = (
+      nodes: readonly NTreeTableNode<T>[],
+      depth: number,
+      filtering: boolean,
+    ) => {
       for (const node of sortNodes(nodes)) {
-        if (!matchesNode(node)) continue;
-        const hasChildren = !!node.children && node.children.length > 0;
-        const isExpanded =
-          query.length > 0 ? hasChildren : expanded.has(node.key);
-        rows.push({ node, depth, hasChildren, expanded: isExpanded });
-        if (hasChildren && isExpanded && node.children) {
-          flatten(node.children, depth + 1);
+        if (filtering && !matchesNode(node)) continue;
+        const children = node.children ?? [];
+        // A row found by itself keeps all its children, open or closed.
+        const openedByFilter = filtering && children.some(matchesNode);
+        const isExpanded = openedByFilter
+          ? !closed.has(node.key)
+          : expanded.has(node.key);
+        rows.push({
+          node,
+          depth,
+          hasChildren: children.length > 0,
+          expanded: isExpanded,
+          openedByFilter,
+        });
+        if (isExpanded) {
+          flatten(children, depth + 1, openedByFilter);
         }
       }
     };
 
-    flatten(this.value(), 0);
+    flatten(this.value(), 0, query.length > 0);
     return rows;
   });
 
@@ -714,8 +751,19 @@ export class NTreeTable<T extends Record<string, any> = Record<string, any>> {
     return keys.length > 0 && keys.every((key) => this.isSelected(key));
   });
 
+  protected readonly someVisibleSelected = computed(
+    () =>
+      !this.allVisibleSelected() &&
+      this.selectableKeys().some((key) => this.isSelected(key)),
+  );
+
   /** Expands every row. */
   expandAll(): void {
+    this.expandedKeys.set(this.parentKeys());
+    this.closedInFilter.set(new Set());
+  }
+
+  private parentKeys(): Set<string> {
     const all = new Set<string>();
     const walk = (nodes: readonly NTreeTableNode<T>[]) => {
       for (const n of nodes) {
@@ -726,12 +774,13 @@ export class NTreeTable<T extends Record<string, any> = Record<string, any>> {
       }
     };
     walk(this.value());
-    this.expandedKeys.set(all);
+    return all;
   }
 
   /** Collapses every row. */
   collapseAll(): void {
     this.expandedKeys.set(new Set());
+    this.closedInFilter.set(this.parentKeys());
   }
 
   /** Returns the visible rows as CSV. */
@@ -748,18 +797,16 @@ export class NTreeTable<T extends Record<string, any> = Record<string, any>> {
     ]);
   }
 
-  protected toggleExpand(key: string, event: MouseEvent): void {
+  protected toggleExpand(row: FlatTreeRow<T>, event: MouseEvent): void {
     event.stopPropagation();
-    const next = new Set(this.expandedKeys());
-    const found = this.visibleRows().find((r) => r.node.key === key)?.node;
-    if (next.has(key)) {
-      next.delete(key);
-      if (found) this.nodeCollapse.emit(found);
-    } else {
-      next.add(key);
-      if (found) this.nodeExpand.emit(found);
+    // Each set holds the exceptions: closed branches in a filter, open ones not.
+    const keys = row.openedByFilter ? this.closedInFilter : this.expandedKeys;
+    const next = new Set(keys());
+    if (!next.delete(row.node.key)) {
+      next.add(row.node.key);
     }
-    this.expandedKeys.set(next);
+    keys.set(next);
+    (row.expanded ? this.nodeCollapse : this.nodeExpand).emit(row.node);
   }
 
   protected onSort(col: NTreeTableColumn): void {
@@ -776,8 +823,8 @@ export class NTreeTable<T extends Record<string, any> = Record<string, any>> {
     return this.selection().includes(key);
   }
 
-  protected onRowClick(node: NTreeTableNode<T>): void {
-    if (this.selectionMode() !== 'none') {
+  protected onRowClick(node: NTreeTableNode<T>, event: Event): void {
+    if (this.selectionMode() !== 'none' && !isInnerControl(event)) {
       this.toggleRowSelection(node);
     }
   }

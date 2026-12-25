@@ -259,9 +259,11 @@
         "*"
       ],
       "tokens": [
-        "--n-border-0",
+        "--n-border-1",
+        "--n-color-primary-bright",
         "--n-font-size-10",
         "--n-font-weight-bold",
+        "--n-radius-md",
         "--n-space-2",
         "--n-text-1",
         "--n-text-3",
@@ -287,7 +289,7 @@
             "info"
           ],
           "default": "'info'",
-          "description": "Visual style mapping to status severity and intent."
+          "description": "Color and icon. Screen readers interrupt for `warning` and `danger`, and wait for a pause for `info` and `success`."
         },
         {
           "name": "icon",
@@ -336,6 +338,7 @@
         "--n-font-size-13",
         "--n-font-weight-semibold",
         "--n-radius-full",
+        "--n-radius-sm",
         "--n-text-1",
         "--n-touch-target"
       ]
@@ -371,6 +374,13 @@
           "default": "0.15",
           "transform": "numberAttribute",
           "description": "Visibility ratio (0 to 1) required to trigger viewport entry."
+        },
+        {
+          "name": "delay",
+          "type": "number",
+          "default": "0",
+          "transform": "numberAttribute",
+          "description": "Milliseconds to wait before the animation, to reveal a list step by step."
         },
         {
           "name": "once",
@@ -423,6 +433,12 @@
           "type": "string | undefined",
           "default": "undefined",
           "description": "Title of the screen. A long title is cut with an ellipsis."
+        },
+        {
+          "name": "subtitle",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Second line below the title, such as a status or a count."
         },
         {
           "name": "headingLevel",
@@ -486,6 +502,7 @@
         "--n-border-1",
         "--n-color-primary-bright",
         "--n-font-display",
+        "--n-font-size-12",
         "--n-font-size-18",
         "--n-font-weight-semibold",
         "--n-ink",
@@ -497,6 +514,7 @@
         "--n-space-2",
         "--n-surface-1",
         "--n-text-1",
+        "--n-text-2",
         "--n-touch-target",
         "--n-transition-fast",
         "--n-z-sticky"
@@ -590,8 +608,9 @@
         "--n-field-border",
         "--n-field-border-focus",
         "--n-field-border-hover",
+        "--n-field-placeholder",
         "--n-focus-ring",
-        "--n-font-size-14",
+        "--n-font-size-13",
         "--n-font-weight-semibold",
         "--n-gradient-border",
         "--n-gradient-border-primary",
@@ -732,7 +751,21 @@
       "selector": "n-avatar-group",
       "description": "Stacks several `n-avatar` elements so they overlap.",
       "source": "src/avatar/avatar-group.component.ts",
-      "inputs": [],
+      "inputs": [
+        {
+          "name": "max",
+          "type": "number",
+          "default": "0",
+          "transform": "numberAttribute",
+          "description": "Avatars to show before a \"+N\" with the rest. Also puts them in reading order, from left to right. `0` shows all of them, the last one first."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string",
+          "default": "''",
+          "description": "Accessible name of the group, such as the team it shows."
+        }
+      ],
       "outputs": [],
       "slots": [
         "*"
@@ -851,6 +884,19 @@
           ],
           "default": "'danger'",
           "description": "Color of the badge."
+        },
+        {
+          "name": "nBadgeMax",
+          "type": "number",
+          "default": "0",
+          "transform": "numberAttribute",
+          "description": "Largest number to show: with `99`, higher ones read \"99+\"."
+        },
+        {
+          "name": "nBadgeLabel",
+          "type": "string",
+          "default": "''",
+          "description": "Text that screen readers say for the badge, such as \"3 unread messages\". A dot says nothing without it."
         }
       ],
       "outputs": []
@@ -862,6 +908,18 @@
       "description": "Compact bar chart for use inside a card.",
       "source": "src/data-card/bar-chart.component.ts",
       "inputs": [
+        {
+          "name": "ariaLabel",
+          "type": "string",
+          "default": "''",
+          "description": "What the chart shows. Without it, screen readers skip the chart."
+        },
+        {
+          "name": "max",
+          "type": "number | undefined",
+          "default": "undefined",
+          "description": "Value of a full bar. Defaults to 100, or to the highest value above it."
+        },
         {
           "name": "data",
           "type": "readonly number[]",
@@ -902,14 +960,14 @@
       "name": "NBindDirective",
       "kind": "directive",
       "selector": "[nBind]",
-      "description": "Dynamically binds attributes, styles, and classes from a typed object onto the host element via Angular `Renderer2` (100% SSR-safe).",
+      "description": "Adds attributes, classes, styles and event listeners from an object. Only what changes is written again, and what the template of the element already has comes back when the object no longer sets it.",
       "source": "src/bind/bind.directive.ts",
       "inputs": [
         {
           "name": "nBind",
           "type": "NBindValue",
           "default": "undefined",
-          "description": "Attributes by name, with `class` as a string and `style` as an object."
+          "description": "Attributes by name. `class` accepts the same values as `nClassNames`, `style` is an object, and a function under a name such as `onClick` listens to that event. Code in text, such as `onclick=\"…\"`, `srcdoc` or a `javascript:` URL, is ignored."
         }
       ],
       "outputs": []
@@ -1045,9 +1103,22 @@
         },
         {
           "name": "badge",
-          "type": "string | number | undefined",
+          "type": "string | number | boolean | undefined",
           "default": "undefined",
-          "description": "Short text over the icon, such as a count. Hidden when empty or 0."
+          "description": "Short text over the icon, such as a count. `true` shows a dot. Hidden when empty, `false` or 0."
+        },
+        {
+          "name": "badgeMax",
+          "type": "number",
+          "default": "0",
+          "transform": "numberAttribute",
+          "description": "Largest number to show: with `99`, higher ones read \"99+\"."
+        },
+        {
+          "name": "badgeLabel",
+          "type": "string",
+          "default": "''",
+          "description": "Text that screen readers say for the badge, such as \"3 unread messages\". A dot says nothing without it."
         },
         {
           "name": "active",
@@ -1213,6 +1284,12 @@
           "default": "false",
           "transform": "booleanAttribute",
           "description": "Applies a gradient to the text of the last item."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string",
+          "default": "'Breadcrumb'",
+          "description": "Accessible name of the navigation."
         }
       ],
       "outputs": [
@@ -1237,7 +1314,7 @@
       "name": "NButton",
       "kind": "component",
       "selector": "n-button",
-      "description": "Button with several levels of emphasis, sizes and a loading state.",
+      "description": "Button, or link with `href`, with levels of emphasis and a loading state.",
       "source": "src/button/button.component.ts",
       "inputs": [
         {
@@ -1253,7 +1330,8 @@
             "tonal",
             "tonal-violet",
             "ghost",
-            "secondary"
+            "secondary",
+            "neutral"
           ],
           "default": "'primary'",
           "description": "Visual treatment of the button."
@@ -1271,6 +1349,18 @@
           "description": "Button height and horizontal padding."
         },
         {
+          "name": "href",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Turns the button into a link to this address. With the Angular router, call `preventDefault()` on the click and navigate from the app."
+        },
+        {
+          "name": "target",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Where the link opens, such as `_blank` for a new tab. Needs `href`."
+        },
+        {
           "name": "type",
           "type": "NButtonType",
           "values": [
@@ -1279,7 +1369,7 @@
             "reset"
           ],
           "default": "'button'",
-          "description": "Native button type attribute."
+          "description": "Native button type attribute. Links ignore it."
         },
         {
           "name": "disabled",
@@ -1293,7 +1383,7 @@
           "type": "boolean",
           "default": "false",
           "transform": "booleanAttribute",
-          "description": "Shows a spinner, disables the button, and sets aria-busy."
+          "description": "Shows a spinner and ignores presses. The button keeps the focus."
         },
         {
           "name": "fullWidth",
@@ -1310,10 +1400,17 @@
           "description": "Renders a circular icon button. Pair with ariaLabel."
         },
         {
+          "name": "ripple",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Draws a wave where the button is pressed."
+        },
+        {
           "name": "ariaLabel",
           "type": "string | null",
           "default": "null",
-          "description": "Accessible label when iconOnly is true."
+          "description": "Accessible name, needed when the button only has an icon."
         }
       ],
       "outputs": [],
@@ -1322,12 +1419,17 @@
       ],
       "tokens": [
         "--n-border-1",
+        "--n-border-2",
+        "--n-button-background",
+        "--n-button-border-color",
+        "--n-button-color",
         "--n-color-danger",
         "--n-color-primary",
         "--n-color-primary-alpha-10",
         "--n-color-primary-bright",
         "--n-color-secondary",
         "--n-color-secondary-alpha-10",
+        "--n-color-secondary-bright",
         "--n-duration-base",
         "--n-ease-standard",
         "--n-font-body",
@@ -1346,6 +1448,7 @@
         "--n-ink",
         "--n-radius-full",
         "--n-space-2",
+        "--n-surface-2",
         "--n-text-1",
         "--n-text-2",
         "--n-touch-target"
@@ -2090,7 +2193,7 @@
           "name": "autoplayInterval",
           "type": "number",
           "default": "0",
-          "description": "Milliseconds between automatic page changes. `0` turns autoplay off. Read once, after the first render."
+          "description": "Milliseconds between automatic page changes. `0` turns autoplay off. A button lets users stop it."
         },
         {
           "name": "showNavigators",
@@ -2143,8 +2246,10 @@
       "tokens": [
         "--n-border-1",
         "--n-border-2",
+        "--n-carousel-height",
         "--n-carousel-visible",
         "--n-color-primary",
+        "--n-color-primary-bright",
         "--n-focus-ring",
         "--n-font-mono",
         "--n-gradient-primary-secondary",
@@ -2169,8 +2274,10 @@
       "tokens": [
         "--n-border-1",
         "--n-border-2",
+        "--n-carousel-height",
         "--n-carousel-visible",
         "--n-color-primary",
+        "--n-color-primary-bright",
         "--n-focus-ring",
         "--n-font-mono",
         "--n-gradient-primary-secondary",
@@ -2203,6 +2310,12 @@
           "type": "string",
           "default": "''",
           "description": "Field label."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Accessible name when there is no visible `label`."
         },
         {
           "name": "placeholder",
@@ -2240,7 +2353,7 @@
           "type": "boolean",
           "default": "true",
           "transform": "booleanAttribute",
-          "description": "Shows inline clear action when a value is selected."
+          "description": "Shows a button that empties the field. Never shown in required fields."
         },
         {
           "name": "showPath",
@@ -2292,6 +2405,8 @@
       "tokens": [
         "--n-border-0",
         "--n-color-danger",
+        "--n-color-danger-alpha-10",
+        "--n-color-primary",
         "--n-color-primary-bright",
         "--n-elevation-4",
         "--n-field-bg",
@@ -2299,28 +2414,25 @@
         "--n-field-border",
         "--n-field-border-focus",
         "--n-field-border-hover",
+        "--n-field-placeholder",
         "--n-focus-ring",
-        "--n-font-size-12",
         "--n-font-size-13",
         "--n-font-size-14",
         "--n-font-size-15",
         "--n-font-weight-semibold",
         "--n-gradient-border",
         "--n-gradient-border-primary",
-        "--n-radius-full",
         "--n-radius-lg",
         "--n-radius-md",
         "--n-radius-sm",
         "--n-space-2",
         "--n-surface-1",
         "--n-surface-2",
-        "--n-surface-4",
         "--n-text-1",
         "--n-text-2",
         "--n-text-3",
         "--n-touch-target",
-        "--n-transition-fast",
-        "--n-z-dropdown"
+        "--n-transition-fast"
       ]
     },
     {
@@ -2385,22 +2497,41 @@
           ],
           "default": "'card'",
           "description": "Draws the log as a card, or inline without a surface."
+        },
+        {
+          "name": "maxHeight",
+          "type": "string",
+          "default": "''",
+          "description": "CSS height after which the messages scroll. The log then follows the new messages, unless the user scrolled up to read."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string",
+          "default": "'Conversation'",
+          "description": "Accessible name of the conversation."
         }
       ],
       "outputs": [],
       "tokens": [
         "--n-ai-surface-bg",
         "--n-ai-surface-border",
+        "--n-border-2",
         "--n-chat-assistant-bg",
         "--n-chat-border-assistant",
+        "--n-color-primary-bright",
         "--n-color-secondary",
         "--n-elevation-1",
+        "--n-elevation-2",
         "--n-radius-2xl",
         "--n-radius-full",
+        "--n-radius-md",
         "--n-radius-xl",
         "--n-radius-xs",
         "--n-space-3",
-        "--n-space-4"
+        "--n-space-4",
+        "--n-surface-3",
+        "--n-text-1",
+        "--n-touch-target"
       ]
     },
     {
@@ -2553,6 +2684,13 @@
           "description": "Initial checked state when used standalone."
         },
         {
+          "name": "indeterminate",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Shows the mixed state, for a checkbox that selects a list of which only a part is selected. The next click of the user ends it."
+        },
+        {
           "name": "disabled",
           "type": "boolean",
           "default": "false",
@@ -2649,9 +2787,14 @@
       ],
       "outputs": [
         {
+          "name": "selectedChange",
+          "type": "boolean",
+          "description": "Emitted with the opposite state when a filter chip is pressed, with the pointer or the keyboard. The app decides, or `[(selected)]` keeps it."
+        },
+        {
           "name": "removed",
           "type": "void",
-          "description": "Emitted when the remove button is pressed. The app removes the chip."
+          "description": "Emitted when the remove button is pressed, or Delete or Backspace on a filter chip. The app removes the chip."
         }
       ],
       "slots": [
@@ -2688,7 +2831,7 @@
       "name": "NClassNamesDirective",
       "kind": "directive",
       "selector": "[nClassNames]",
-      "description": "Adds CSS classes from strings, arrays and condition maps.",
+      "description": "Adds CSS classes from strings, arrays and condition maps. The classes that the template of the element already has always stay.",
       "source": "src/class-names/class-names.directive.ts",
       "inputs": [
         {
@@ -2741,6 +2884,12 @@
           "description": "Marks the field as required. Validation stays in your form."
         },
         {
+          "name": "swatches",
+          "type": "readonly string[]",
+          "default": "DEFAULT_SWATCHES",
+          "description": "Colors that the user can pick with one press, as hex codes with `#`."
+        },
+        {
           "name": "value",
           "type": "string",
           "default": "'4285F4'",
@@ -2765,15 +2914,19 @@
         "--n-field-border",
         "--n-field-border-focus",
         "--n-field-border-hover",
+        "--n-focus-ring",
         "--n-font-mono",
+        "--n-font-size-11",
+        "--n-font-size-13",
         "--n-gradient-border",
         "--n-gradient-border-subtle",
+        "--n-ink",
         "--n-radius-lg",
         "--n-radius-md",
         "--n-surface-2",
         "--n-surface-3",
         "--n-text-1",
-        "--n-text-3",
+        "--n-text-2",
         "--n-touch-target",
         "--n-transition-fast"
       ]
@@ -2785,6 +2938,12 @@
       "description": "Row of actions that apply to the view or the current selection.",
       "source": "src/command-bar/command-bar.component.ts",
       "inputs": [
+        {
+          "name": "ariaLabel",
+          "type": "string",
+          "default": "''",
+          "description": "Accessible name of the group of actions."
+        },
         {
           "name": "density",
           "type": "NCommandBarDensity",
@@ -2833,6 +2992,19 @@
           "type": "string",
           "default": "'Type a command or search...'",
           "description": "Search input placeholder text."
+        },
+        {
+          "name": "emptyText",
+          "type": "string",
+          "default": "'No matching items'",
+          "description": "Text shown when no command matches the search."
+        },
+        {
+          "name": "autoFocus",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Moves the focus to the search field when the palette appears."
         }
       ],
       "outputs": [
@@ -3042,12 +3214,13 @@
         },
         {
           "name": "acceptButtonVariant",
-          "type": "'accent' | 'danger' | 'gemini' | 'ghost' | 'outline' | 'outline-gemini' | 'primary' | 'secondary' | 'tonal' | 'tonal-violet' | undefined",
+          "type": "'accent' | 'danger' | 'gemini' | 'ghost' | 'neutral' | 'outline' | 'outline-gemini' | 'primary' | 'secondary' | 'tonal' | 'tonal-violet' | undefined",
           "values": [
             "accent",
             "danger",
             "gemini",
             "ghost",
+            "neutral",
             "outline",
             "outline-gemini",
             "primary",
@@ -3071,10 +3244,22 @@
             "tonal",
             "tonal-violet",
             "ghost",
-            "secondary"
+            "secondary",
+            "neutral"
           ],
           "default": "'secondary'",
           "description": "Style of the reject button."
+        },
+        {
+          "name": "defaultFocus",
+          "type": "NConfirmationFocus",
+          "values": [
+            "accept",
+            "reject",
+            "none"
+          ],
+          "default": "'reject'",
+          "description": "Button that has the focus when the dialog opens. With `none` the focus goes to the text."
         },
         {
           "name": "closable",
@@ -3144,6 +3329,8 @@
         "--n-overlay-panel-shadow",
         "--n-radius-2xl",
         "--n-radius-full",
+        "--n-safe-bottom",
+        "--n-safe-top",
         "--n-space-2",
         "--n-space-3",
         "--n-space-4",
@@ -3220,12 +3407,13 @@
         },
         {
           "name": "acceptButtonVariant",
-          "type": "'accent' | 'danger' | 'gemini' | 'ghost' | 'outline' | 'outline-gemini' | 'primary' | 'secondary' | 'tonal' | 'tonal-violet' | undefined",
+          "type": "'accent' | 'danger' | 'gemini' | 'ghost' | 'neutral' | 'outline' | 'outline-gemini' | 'primary' | 'secondary' | 'tonal' | 'tonal-violet' | undefined",
           "values": [
             "accent",
             "danger",
             "gemini",
             "ghost",
+            "neutral",
             "outline",
             "outline-gemini",
             "primary",
@@ -3249,10 +3437,22 @@
             "tonal",
             "tonal-violet",
             "ghost",
-            "secondary"
+            "secondary",
+            "neutral"
           ],
           "default": "'secondary'",
           "description": "Style of the reject button."
+        },
+        {
+          "name": "defaultFocus",
+          "type": "NConfirmationFocus",
+          "values": [
+            "accept",
+            "reject",
+            "none"
+          ],
+          "default": "'reject'",
+          "description": "Button that has the focus when the popup opens. With `none` the focus goes to the text."
         },
         {
           "name": "dismissable",
@@ -3391,6 +3591,7 @@
         "--n-border-1",
         "--n-color-danger",
         "--n-color-danger-alpha-10",
+        "--n-color-primary-bright",
         "--n-ease-decelerate",
         "--n-font-mono",
         "--n-font-size-13",
@@ -3608,6 +3809,8 @@
         "--n-color-primary-bright",
         "--n-field-bg",
         "--n-field-border",
+        "--n-field-border-focus",
+        "--n-focus-ring",
         "--n-font-mono",
         "--n-glow-gradient-sm",
         "--n-gradient-border",
@@ -3754,6 +3957,7 @@
         "--n-field-border-hover",
         "--n-focus-ring",
         "--n-font-mono",
+        "--n-font-size-13",
         "--n-font-size-14",
         "--n-font-weight-semibold",
         "--n-gradient-border",
@@ -3801,6 +4005,12 @@
           "type": "string | undefined",
           "default": "undefined",
           "description": "Title of the dialog when `header` is not set."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Accessible name of a dialog without `header`."
         },
         {
           "name": "description",
@@ -3905,6 +4115,7 @@
       "tokens": [
         "--n-border-1",
         "--n-border-2",
+        "--n-color-primary-bright",
         "--n-dialog-width-lg",
         "--n-dialog-width-md",
         "--n-dialog-width-sm",
@@ -4111,6 +4322,12 @@
           "description": "Title of the drawer when `header` is not set."
         },
         {
+          "name": "ariaLabel",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Accessible name of a drawer without `header`."
+        },
+        {
           "name": "description",
           "type": "string | undefined",
           "default": "undefined",
@@ -4139,7 +4356,7 @@
             "xl"
           ],
           "default": "'md'",
-          "description": "Width of the drawer."
+          "description": "Width of a drawer at the left or right edge."
         },
         {
           "name": "modal",
@@ -4196,6 +4413,7 @@
       "tokens": [
         "--n-border-1",
         "--n-border-2",
+        "--n-color-primary-bright",
         "--n-drawer-width-lg",
         "--n-drawer-width-md",
         "--n-drawer-width-sm",
@@ -4432,6 +4650,13 @@
           "description": "Primary empty-state heading."
         },
         {
+          "name": "headingLevel",
+          "type": "number",
+          "default": "3",
+          "transform": "numberAttribute",
+          "description": "Level of the heading in the outline of the page, from 1 to 6."
+        },
+        {
           "name": "description",
           "type": "string | undefined",
           "default": "undefined",
@@ -4526,6 +4751,7 @@
       "tokens": [
         "--n-border-1",
         "--n-color-primary",
+        "--n-color-primary-bright",
         "--n-font-display",
         "--n-font-size-13",
         "--n-font-size-14",
@@ -4865,7 +5091,7 @@
       "name": "NFloatLabel",
       "kind": "component",
       "selector": "n-float-label",
-      "description": "Wraps a field and its label so that the label moves up on focus or when the field has a value.",
+      "description": "Wraps a native `input` or `textarea` and its label so that the label moves up on focus or when the field has a value. The label goes after the field, which needs a `placeholder`: a space is enough.",
       "source": "src/float-label/float-label.component.ts",
       "inputs": [],
       "outputs": [],
@@ -4873,16 +5099,21 @@
         "*"
       ],
       "tokens": [
+        "--n-color-danger",
+        "--n-color-danger-alpha-10",
         "--n-color-primary-bright",
         "--n-field-bg",
         "--n-field-bg-hover",
         "--n-field-border",
         "--n-field-border-focus",
         "--n-field-border-hover",
+        "--n-field-placeholder",
         "--n-focus-ring",
+        "--n-font-size-11",
+        "--n-font-size-14",
         "--n-radius-md",
         "--n-text-1",
-        "--n-text-3",
+        "--n-text-2",
         "--n-transition-base",
         "--n-transition-fast"
       ]
@@ -4930,6 +5161,13 @@
           "default": "true",
           "transform": "booleanAttribute",
           "description": "Automatically focuses the first focusable descendant when activated."
+        },
+        {
+          "name": "nFocusTrapRestore",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Returns the focus to where it was when the trap is released."
         }
       ],
       "outputs": []
@@ -5002,6 +5240,12 @@
           "description": "Shows the button that opens the image over the page."
         },
         {
+          "name": "ariaLabel",
+          "type": "string",
+          "default": "'Image gallery'",
+          "description": "Accessible name of the gallery."
+        },
+        {
           "name": "activeIndex",
           "type": "number",
           "default": "0",
@@ -5014,6 +5258,8 @@
         "--n-border-1",
         "--n-border-2",
         "--n-color-primary",
+        "--n-color-primary-bright",
+        "--n-focus-ring",
         "--n-font-mono",
         "--n-radius-lg",
         "--n-radius-sm",
@@ -5163,9 +5409,19 @@
           "default": "2",
           "transform": "numberAttribute",
           "description": "Adjusts the Lucide stroke weight while preserving the same glyph."
+        },
+        {
+          "name": "spin",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Continuously rotates the icon (useful for loaders such as `loader-circle`)."
         }
       ],
       "outputs": [],
+      "slots": [
+        "*"
+      ],
       "tokens": [
         "--n-icon-current-size",
         "--n-icon-size-lg",
@@ -5189,15 +5445,21 @@
         "[nInputIcon]"
       ],
       "tokens": [
+        "--n-color-danger",
+        "--n-color-danger-alpha-10",
+        "--n-color-primary",
         "--n-field-bg",
         "--n-field-bg-hover",
         "--n-field-border",
         "--n-field-border-focus",
         "--n-field-border-hover",
+        "--n-field-placeholder",
         "--n-focus-ring",
         "--n-radius-md",
+        "--n-radius-sm",
         "--n-text-1",
-        "--n-text-3",
+        "--n-text-2",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -5229,18 +5491,21 @@
       ],
       "tokens": [
         "--n-color-danger",
+        "--n-color-danger-alpha-10",
         "--n-color-primary-bright",
         "--n-field-bg",
         "--n-field-bg-hover",
         "--n-field-border",
         "--n-field-border-focus",
         "--n-field-border-hover",
+        "--n-field-placeholder",
         "--n-focus-ring",
+        "--n-font-size-11",
         "--n-font-size-14",
         "--n-font-weight-semibold",
         "--n-radius-md",
         "--n-text-1",
-        "--n-text-3",
+        "--n-text-2",
         "--n-transition-fast"
       ]
     },
@@ -5335,6 +5600,12 @@
           "default": "false",
           "transform": "booleanAttribute",
           "description": "Displays quick 0% / 50% / 100% snap buttons and live split percentage."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string",
+          "default": "'Image comparison position'",
+          "description": "Accessible name of the divider."
         }
       ],
       "outputs": [],
@@ -5344,7 +5615,6 @@
         "--n-color-primary",
         "--n-color-primary-bright",
         "--n-color-primary-light",
-        "--n-focus-ring",
         "--n-font-mono",
         "--n-font-size-10",
         "--n-font-weight-semibold",
@@ -5379,7 +5649,7 @@
           "type": "boolean",
           "default": "false",
           "transform": "booleanAttribute",
-          "description": "Renders a circular close button next to the active editor."
+          "description": "Shows a close button next to the active editor, which the Escape key also closes."
         },
         {
           "name": "disabled",
@@ -5468,6 +5738,36 @@
           "description": "Text shown while the field is empty."
         },
         {
+          "name": "ariaLabel",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Accessible name when there is no visible `label`."
+        },
+        {
+          "name": "name",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Name of the field in the form, which browsers also use for autofill."
+        },
+        {
+          "name": "autocomplete",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "What the browser can fill in, such as `email` or `off`."
+        },
+        {
+          "name": "inputmode",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "On-screen keyboard to show, such as `numeric` or `decimal`."
+        },
+        {
+          "name": "maxlength",
+          "type": "number | undefined",
+          "default": "undefined",
+          "description": "Longest text that the user can type."
+        },
+        {
           "name": "type",
           "type": "string",
           "default": "'text'",
@@ -5553,6 +5853,7 @@
         "--n-surface-3",
         "--n-text-1",
         "--n-text-2",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -5583,10 +5884,11 @@
         "*"
       ],
       "tokens": [
-        "--n-border-1",
+        "--n-field-border",
+        "--n-font-size-13",
         "--n-space-3",
         "--n-surface-3",
-        "--n-text-3"
+        "--n-text-2"
       ]
     },
     {
@@ -5621,7 +5923,7 @@
           "name": "nInputMask",
           "type": "string",
           "required": true,
-          "description": "Pattern of the text: `9` is a digit, `a` a letter and `*` either. Other characters are literal."
+          "description": "Pattern of the text: `9` is a digit, `a` a letter and `*` either. Other characters are literal. Typed characters that do not fit are left out."
         }
       ],
       "outputs": []
@@ -5651,6 +5953,12 @@
           "type": "string | undefined",
           "default": "undefined",
           "description": "Error message. Replaces the hint and marks the field as invalid."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Accessible name when there is no visible `label`."
         },
         {
           "name": "value",
@@ -5714,6 +6022,7 @@
       "tokens": [
         "--n-color-danger",
         "--n-color-danger-alpha-10",
+        "--n-field-bg",
         "--n-field-border",
         "--n-field-border-focus",
         "--n-focus-ring",
@@ -5725,13 +6034,12 @@
         "--n-font-size-18",
         "--n-font-weight-light",
         "--n-font-weight-semibold",
+        "--n-ink",
         "--n-radius-md",
         "--n-space-2",
-        "--n-surface-2",
-        "--n-surface-3",
-        "--n-surface-4",
         "--n-text-1",
         "--n-text-2",
+        "--n-touch-target",
         "--n-transition-fast"
       ]
     },
@@ -5816,16 +6124,17 @@
       "tokens": [
         "--n-color-danger",
         "--n-color-primary",
-        "--n-color-primary-alpha-10",
+        "--n-field-bg",
+        "--n-field-bg-hover",
         "--n-field-border",
+        "--n-field-border-focus",
         "--n-field-border-hover",
+        "--n-focus-ring",
         "--n-font-mono",
         "--n-font-size-20",
         "--n-font-weight-semibold",
         "--n-radius-md",
         "--n-space-2",
-        "--n-surface-2",
-        "--n-surface-3",
         "--n-text-1",
         "--n-transition-fast"
       ]
@@ -5843,6 +6152,12 @@
           "type": "string",
           "default": "''",
           "description": "Visible field label."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string",
+          "default": "'Add tag'",
+          "description": "Accessible name when there is no visible `label`."
         },
         {
           "name": "placeholder",
@@ -5931,14 +6246,19 @@
       ],
       "tokens": [
         "--n-color-danger",
+        "--n-color-danger-alpha-10",
+        "--n-color-primary",
         "--n-field-bg",
         "--n-field-bg-hover",
         "--n-field-border",
         "--n-field-border-focus",
         "--n-field-border-hover",
+        "--n-field-placeholder",
         "--n-focus-ring",
         "--n-font-mono",
+        "--n-font-size-11",
         "--n-font-size-12",
+        "--n-font-size-13",
         "--n-font-size-14",
         "--n-font-weight-semibold",
         "--n-ink",
@@ -5948,7 +6268,6 @@
         "--n-surface-4",
         "--n-text-1",
         "--n-text-2",
-        "--n-text-3",
         "--n-touch-target",
         "--n-transition-fast"
       ]
@@ -6037,7 +6356,8 @@
         "--n-surface-4",
         "--n-text-1",
         "--n-text-2",
-        "--n-text-3"
+        "--n-text-3",
+        "--n-transition-slow"
       ]
     },
     {
@@ -6051,7 +6371,7 @@
           "name": "nKeyFilter",
           "type": "RegExp | NKeyFilterPreset",
           "default": "'alphanum'",
-          "description": "Named character preset or custom regular expression."
+          "description": "Named character preset, or a regular expression that each character must match. With `validateOnly`, the expression is for the whole text."
         },
         {
           "name": "validateOnly",
@@ -6066,6 +6386,18 @@
           "name": "blockedKey",
           "type": "string",
           "description": "Emits rejected character or rejected pasted string."
+        }
+      ],
+      "methods": [
+        {
+          "name": "onBeforeInput",
+          "signature": "(rawEvent: Event): void",
+          "description": "On-screen keyboards do not say in `keydown` which key was pressed."
+        },
+        {
+          "name": "onCompositionEnd",
+          "signature": "(): void",
+          "description": "Text that is still being composed cannot be blocked, so it is cleaned after."
         }
       ]
     },
@@ -6108,6 +6440,13 @@
           "description": "Highest value."
         },
         {
+          "name": "step",
+          "type": "number",
+          "default": "1",
+          "transform": "numberAttribute",
+          "description": "Distance between the values that the user can pick."
+        },
+        {
           "name": "disabled",
           "type": "boolean",
           "default": "false",
@@ -6133,9 +6472,10 @@
         "--n-color-danger",
         "--n-color-primary",
         "--n-font-mono",
+        "--n-font-size-11",
         "--n-ink",
         "--n-text-1",
-        "--n-text-3"
+        "--n-text-2"
       ]
     },
     {
@@ -6204,14 +6544,15 @@
       "tokens": [
         "--n-border-1",
         "--n-color-danger",
+        "--n-font-size-11",
         "--n-font-size-12",
-        "--n-font-size-14",
+        "--n-font-size-13",
         "--n-font-size-15",
         "--n-font-weight-semibold",
         "--n-radius-full",
         "--n-surface-3",
+        "--n-text-1",
         "--n-text-2",
-        "--n-text-3",
         "--n-transition-fast"
       ]
     },
@@ -6237,6 +6578,12 @@
           "type": "string",
           "default": "''",
           "description": "Visible heading bound via aria-labelledby."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string",
+          "default": "'Options'",
+          "description": "Accessible name when there is no visible `label`."
         },
         {
           "name": "hint",
@@ -6281,7 +6628,7 @@
           "type": "boolean",
           "default": "false",
           "transform": "booleanAttribute",
-          "description": "Marks the field as required. Validation stays in your form."
+          "description": "Marks the field as required. Validation stays in your form. The user can then change the option of a single selection but not remove it."
         },
         {
           "name": "value",
@@ -6306,15 +6653,114 @@
         "--n-color-primary",
         "--n-color-primary-bright",
         "--n-field-border",
-        "--n-font-size-14",
+        "--n-field-border-focus",
+        "--n-focus-ring",
+        "--n-font-size-13",
         "--n-font-weight-semibold",
         "--n-gradient-primary-secondary",
         "--n-ink",
+        "--n-listbox-max-height",
         "--n-radius-md",
         "--n-space-2",
         "--n-surface-2",
         "--n-text-1",
         "--n-text-2",
+        "--n-touch-target"
+      ]
+    },
+    {
+      "name": "NLoginButton",
+      "kind": "component",
+      "selector": "n-login-button",
+      "description": "Button to sign in with an external account or with email. The logos come from the login buttons of daisyUI (https://daisyui.com), MIT License, Copyright (c) 2020 Pouya Saadeghi. The Claude button follows https://platform.claude.com/docs/en/manage-claude/oauth-apps/buttons. Each logo is a trademark of its owner.",
+      "source": "src/login-button/login-button.component.ts",
+      "inputs": [
+        {
+          "name": "provider",
+          "type": "NLoginProvider",
+          "values": [
+            "email",
+            "google",
+            "github",
+            "apple",
+            "microsoft",
+            "facebook",
+            "x",
+            "linkedin",
+            "slack",
+            "amazon",
+            "claude"
+          ],
+          "required": true,
+          "description": "Service that signs the user in. Sets the logo, the colors and the text."
+        },
+        {
+          "name": "variant",
+          "type": "NLoginButtonVariant",
+          "values": [
+            "brand",
+            "neutral"
+          ],
+          "default": "'brand'",
+          "description": "Colors of the brand, or a surface that follows the theme. Claude has a light button, and `neutral` uses its dark one in the dark theme."
+        },
+        {
+          "name": "size",
+          "type": "NButtonSize",
+          "values": [
+            "sm",
+            "md",
+            "lg",
+            "xl"
+          ],
+          "default": "'md'",
+          "description": "Button height and horizontal padding."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Disables user interaction."
+        },
+        {
+          "name": "loading",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Shows a spinner and ignores presses. The button keeps the focus."
+        },
+        {
+          "name": "fullWidth",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Expands the button to the full container width."
+        },
+        {
+          "name": "iconOnly",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Shows only the logo. The text becomes the accessible name. Claude always shows its text."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string | null",
+          "default": "null",
+          "description": "Accessible name. By default, the text of the button."
+        }
+      ],
+      "outputs": [],
+      "slots": [
+        "*"
+      ],
+      "tokens": [
+        "--n-button-background",
+        "--n-button-color",
+        "--n-icon-size-sm",
+        "--n-login-button-hover",
+        "--n-login-button-logo-color",
         "--n-touch-target"
       ]
     },
@@ -6874,6 +7320,7 @@
       ],
       "outputs": [],
       "tokens": [
+        "--n-bg-canvas",
         "--n-color-primary-bright",
         "--n-color-secondary",
         "--n-color-success",
@@ -6947,7 +7394,7 @@
           "name": "progress",
           "type": "number | null",
           "default": "null",
-          "transform": "numberAttribute",
+          "transform": "optionalPercent",
           "description": "Percentage from 0 to 100. `null` hides the bar."
         },
         {
@@ -7078,6 +7525,13 @@
           "description": "Marks the field as required. Validation stays in your form."
         },
         {
+          "name": "maxSelected",
+          "type": "number",
+          "default": "0",
+          "transform": "numberAttribute",
+          "description": "Most options that the user can choose. `0` has no limit."
+        },
+        {
           "name": "value",
           "type": "T[]",
           "default": "[]",
@@ -7176,7 +7630,7 @@
           "type": "boolean",
           "default": "true",
           "transform": "booleanAttribute",
-          "description": "Allows selecting several items, with Ctrl or Cmd."
+          "description": "Allows selecting several items: with Ctrl or Cmd, Space or a tap."
         },
         {
           "name": "showRankIndex",
@@ -7263,9 +7717,11 @@
         "--n-border-1",
         "--n-color-primary",
         "--n-color-primary-bright",
+        "--n-elevation-3",
         "--n-field-bg",
         "--n-field-border",
         "--n-field-border-focus",
+        "--n-focus-ring",
         "--n-font-mono",
         "--n-radius-full",
         "--n-radius-lg",
@@ -7294,9 +7750,11 @@
         "--n-border-1",
         "--n-color-primary",
         "--n-color-primary-bright",
+        "--n-elevation-3",
         "--n-field-bg",
         "--n-field-border",
         "--n-field-border-focus",
+        "--n-focus-ring",
         "--n-font-mono",
         "--n-radius-full",
         "--n-radius-lg",
@@ -7494,6 +7952,7 @@
       ],
       "outputs": [],
       "slots": [
+        "[pageHeaderBreadcrumb]",
         "[pageHeaderAction]",
         "*"
       ],
@@ -7573,7 +8032,7 @@
           "name": "currentPageReportTemplate",
           "type": "string",
           "default": "'{first}–{last} of {totalRecords}'",
-          "description": "Text of the report. Supports `{first}`, `{last}`, `{totalRecords}`, `{currentPage}` and `{totalPages}`."
+          "description": "Text of the report. Supports `{first}`, `{last}`, `{totalRecords}`, `{currentPage}` and `{totalPages}`, as many times as needed. Numbers follow `LOCALE_ID`."
         },
         {
           "name": "showJumpToPage",
@@ -7588,6 +8047,13 @@
           "default": "false",
           "transform": "booleanAttribute",
           "description": "Reduced padding for embedded panels."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Ignores every control, such as while a page loads."
         },
         {
           "name": "ariaLabel",
@@ -7642,6 +8108,13 @@
           "type": "string | undefined",
           "default": "undefined",
           "description": "Title of the panel."
+        },
+        {
+          "name": "headingLevel",
+          "type": "number",
+          "default": "3",
+          "transform": "numberAttribute",
+          "description": "Level of the title in the page, from 1 to 6."
         },
         {
           "name": "subheader",
@@ -7754,6 +8227,24 @@
           "description": "Text shown while the field is empty."
         },
         {
+          "name": "ariaLabel",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Accessible name when there is no visible `label`."
+        },
+        {
+          "name": "autocomplete",
+          "type": "'new-password' | 'current-password' | 'one-time-code' | 'off'",
+          "values": [
+            "new-password",
+            "current-password",
+            "one-time-code",
+            "off"
+          ],
+          "default": "'new-password'",
+          "description": "What password managers do with the field. Use `current-password` to sign in, usually with `showStrength` off."
+        },
+        {
           "name": "value",
           "type": "string",
           "default": "''",
@@ -7789,7 +8280,7 @@
           "type": "boolean",
           "default": "true",
           "transform": "booleanAttribute",
-          "description": "Displays live password strength indicator."
+          "description": "Shows an estimate of the strength, from the length and the kinds of characters. It does not look for common or leaked passwords."
         }
       ],
       "outputs": [
@@ -7813,7 +8304,7 @@
         "--n-field-placeholder",
         "--n-focus-ring",
         "--n-font-mono",
-        "--n-font-size-10",
+        "--n-font-size-11",
         "--n-font-size-12",
         "--n-font-size-13",
         "--n-font-size-14",
@@ -7829,7 +8320,6 @@
         "--n-space-5",
         "--n-text-1",
         "--n-text-2",
-        "--n-text-3",
         "--n-touch-target",
         "--n-transition-base",
         "--n-transition-fast"
@@ -7898,6 +8388,18 @@
           "description": "Emitted with the selected items after a move."
         }
       ],
+      "methods": [
+        {
+          "name": "moveAllToTarget",
+          "signature": "(): void",
+          "description": "Moves the available items that the filter shows."
+        },
+        {
+          "name": "moveAllToSource",
+          "signature": "(): void",
+          "description": "Moves the chosen items that the filter shows."
+        }
+      ],
       "tokens": [
         "--n-border-0",
         "--n-border-1",
@@ -7908,8 +8410,11 @@
         "--n-elevation-3",
         "--n-field-bg",
         "--n-field-border",
+        "--n-field-border-focus",
+        "--n-focus-ring",
         "--n-font-mono",
         "--n-ink",
+        "--n-pick-list-max-height",
         "--n-radius-md",
         "--n-radius-sm",
         "--n-surface-2",
@@ -7927,6 +8432,12 @@
       "description": "Floating panel anchored to an element. Open it through a template reference: `#op`, then `op.toggle($event)`.",
       "source": "src/popover/popover.component.ts",
       "inputs": [
+        {
+          "name": "ariaLabel",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Accessible name of the panel."
+        },
         {
           "name": "position",
           "type": "NPopoverPosition",
@@ -8002,10 +8513,12 @@
       "tokens": [
         "--n-border-1",
         "--n-border-2",
+        "--n-color-primary-bright",
         "--n-overlay-panel-border",
         "--n-overlay-panel-shadow",
         "--n-popover-bg",
         "--n-radius-full",
+        "--n-space-2",
         "--n-text-1",
         "--n-text-2",
         "--n-touch-target"
@@ -8040,6 +8553,7 @@
           "name": "nPopoverDisabled",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Prevents the popover from opening."
         },
         {
@@ -8051,7 +8565,7 @@
             "focus"
           ],
           "default": "'click'",
-          "description": "Interaction that opens the popover."
+          "description": "Interaction that opens the popover. With `hover`, focus opens it too."
         }
       ],
       "outputs": []
@@ -8139,7 +8653,7 @@
           "type": "boolean",
           "default": "false",
           "transform": "booleanAttribute",
-          "description": "Displays numeric percentage readout."
+          "description": "Shows the percentage, or the completed steps such as \"2/5\"."
         },
         {
           "name": "hint",
@@ -8368,6 +8882,27 @@
           "description": "Icon name of the send button."
         },
         {
+          "name": "submitOnEnter",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Sends with Enter and adds a line with Shift+Enter, as chats do. Without it, Enter adds a line and Ctrl+Enter or Cmd+Enter sends."
+        },
+        {
+          "name": "clearOnSubmit",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Empties the field after sending."
+        },
+        {
+          "name": "stoppable",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "While `loading`, turns the send button into one that stops the response."
+        },
+        {
           "name": "clearable",
           "type": "boolean",
           "default": "true",
@@ -8401,6 +8936,11 @@
           "description": "Emitted with the text when the user sends the prompt."
         },
         {
+          "name": "stopped",
+          "type": "void",
+          "description": "Emitted when the user stops the response."
+        },
+        {
           "name": "cleared",
           "type": "void",
           "description": "Emitted when the user clears the text."
@@ -8416,6 +8956,7 @@
         "--n-border-1",
         "--n-color-primary",
         "--n-color-primary-bright",
+        "--n-color-warning",
         "--n-elevation-1",
         "--n-elevation-2",
         "--n-field-border-focus",
@@ -8480,6 +9021,16 @@
           "description": "Typed choices supporting per-option disabled flag."
         },
         {
+          "name": "orientation",
+          "type": "NRadioGroupOrientation",
+          "values": [
+            "vertical",
+            "horizontal"
+          ],
+          "default": "'vertical'",
+          "description": "Whether the options go one below the other or side by side."
+        },
+        {
           "name": "value",
           "type": "T | null",
           "default": "null",
@@ -8510,9 +9061,11 @@
       "tokens": [
         "--n-color-danger",
         "--n-color-primary",
+        "--n-font-size-12",
         "--n-font-size-14",
         "--n-font-weight-semibold",
         "--n-space-2",
+        "--n-space-5",
         "--n-text-1",
         "--n-text-2",
         "--n-touch-target"
@@ -8577,7 +9130,7 @@
           "type": "boolean",
           "default": "false",
           "transform": "booleanAttribute",
-          "description": "Marks the field as required. Needs `label`."
+          "description": "Marks the field as required. Needs `label`. The user can then change the score but not remove it."
         },
         {
           "name": "showValue",
@@ -8610,7 +9163,7 @@
         "--n-space-1",
         "--n-space-2",
         "--n-text-1",
-        "--n-text-3",
+        "--n-text-2",
         "--n-touch-target",
         "--n-transition-fast"
       ]
@@ -8627,13 +9180,13 @@
           "type": "boolean",
           "default": "false",
           "transform": "booleanAttribute",
-          "description": "Disables ink wave creation when true."
+          "description": "Turns the wave off."
         },
         {
           "name": "nRippleColor",
           "type": "string | undefined",
           "default": "undefined",
-          "description": "Custom radial wave color override."
+          "description": "Color of the wave. By default, the text color of the element."
         }
       ],
       "outputs": []
@@ -8765,7 +9318,7 @@
             "smooth"
           ],
           "default": "'smooth'",
-          "description": "Native scrollTo behavior."
+          "description": "Native scrollTo behavior. Reduced motion turns `smooth` off."
         },
         {
           "name": "alwaysVisible",
@@ -8773,6 +9326,13 @@
           "default": "false",
           "transform": "booleanAttribute",
           "description": "Keeps the button rendered regardless of scroll offset."
+        },
+        {
+          "name": "showProgress",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Draws around the button how much of the content has been scrolled."
         },
         {
           "name": "ariaLabel",
@@ -8788,10 +9348,12 @@
         "--n-elevation-4",
         "--n-glow-primary-xs",
         "--n-gradient-primary-secondary",
+        "--n-ink",
         "--n-overlay-panel-border",
         "--n-radius-full",
         "--n-safe-bottom",
         "--n-safe-right",
+        "--n-scroll-progress",
         "--n-transition-fast",
         "--n-z-overlay"
       ]
@@ -8827,6 +9389,12 @@
           "type": "string | undefined",
           "default": "undefined",
           "description": "Text displayed when no value is chosen."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Accessible name when there is no visible `label`."
         },
         {
           "name": "value",
@@ -8912,7 +9480,6 @@
         "--n-font-size-15",
         "--n-font-weight-semibold",
         "--n-glow-primary-xs",
-        "--n-gradient-border",
         "--n-gradient-border-subtle",
         "--n-ink",
         "--n-radius-lg",
@@ -8920,6 +9487,7 @@
         "--n-radius-sm",
         "--n-space-2",
         "--n-space-3",
+        "--n-space-4",
         "--n-space-5",
         "--n-surface-2",
         "--n-text-1",
@@ -8941,6 +9509,12 @@
           "type": "string | undefined",
           "default": "undefined",
           "description": "Visible label above the field."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Accessible name of the group when there is no visible `label`."
         },
         {
           "name": "hint",
@@ -8985,7 +9559,7 @@
           "type": "boolean",
           "default": "false",
           "transform": "booleanAttribute",
-          "description": "Marks the field as required. Needs `label`."
+          "description": "Marks the field as required. Needs `label`. The user can then change the option of a single selection but not remove it."
         },
         {
           "name": "value",
@@ -9007,11 +9581,12 @@
         "--n-color-primary",
         "--n-color-primary-bright",
         "--n-font-body",
+        "--n-font-size-13",
         "--n-gradient-border",
         "--n-gradient-border-primary",
         "--n-surface-2",
+        "--n-text-1",
         "--n-text-2",
-        "--n-text-3",
         "--n-touch-target",
         "--n-well-bg"
       ]
@@ -9023,6 +9598,13 @@
       "description": "App layout with room for a sidebar, a header and the main content.",
       "source": "src/shell/shell.component.ts",
       "inputs": [
+        {
+          "name": "skipLink",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Adds a button, visible with the keyboard, that jumps over the sidebar to the element with `nShellContent`."
+        },
         {
           "name": "variant",
           "type": "NShellVariant",
@@ -9058,14 +9640,20 @@
       ],
       "tokens": [
         "--n-border-1",
+        "--n-color-primary-bright",
         "--n-elevation-3",
+        "--n-font-size-13",
         "--n-radius-2xl",
+        "--n-radius-md",
         "--n-shell-bg",
         "--n-shell-content-max-width",
         "--n-sidebar-width-md",
         "--n-sidebar-width-sm",
+        "--n-space-3",
         "--n-space-5",
-        "--n-text-1"
+        "--n-surface-3",
+        "--n-text-1",
+        "--n-z-overlay"
       ]
     },
     {
@@ -9101,7 +9689,7 @@
           "type": "boolean",
           "default": "false",
           "transform": "booleanAttribute",
-          "description": "Shrinks the sidebar to a rail of icons."
+          "description": "Shrinks the sidebar to a rail of icons, with the labels as tooltips."
         },
         {
           "name": "ariaLabel",
@@ -9194,8 +9782,8 @@
       "outputs": [
         {
           "name": "itemClick",
-          "type": "void",
-          "description": "Emitted when the item is pressed."
+          "type": "MouseEvent",
+          "description": "Emitted when the item is pressed. With `href`, call `preventDefault()` on the event to navigate with the Angular router instead."
         }
       ],
       "tokens": [
@@ -9309,6 +9897,13 @@
           "type": "string | undefined",
           "default": "undefined",
           "description": "CSS border radius."
+        },
+        {
+          "name": "lines",
+          "type": "number",
+          "default": "1",
+          "transform": "numberAttribute",
+          "description": "Lines of a paragraph, with the last one shorter. Only for `text`."
         }
       ],
       "outputs": [],
@@ -9341,6 +9936,12 @@
           "type": "string | undefined",
           "default": "undefined",
           "description": "Error message. Replaces the hint and marks the field as invalid."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Accessible name when there is no visible `label`."
         },
         {
           "name": "value",
@@ -9409,13 +10010,12 @@
         "--n-color-secondary",
         "--n-color-tertiary",
         "--n-font-mono",
-        "--n-font-size-11",
         "--n-font-size-12",
-        "--n-font-weight-medium",
+        "--n-font-size-13",
         "--n-font-weight-semibold",
         "--n-ink",
+        "--n-space-3",
         "--n-text-1",
-        "--n-text-2",
         "--n-touch-target",
         "--n-transition-fast"
       ]
@@ -9427,6 +10027,12 @@
       "description": "Small line that shows a trend.",
       "source": "src/data-card/sparkline.component.ts",
       "inputs": [
+        {
+          "name": "ariaLabel",
+          "type": "string",
+          "default": "''",
+          "description": "What the line shows. Without it, screen readers skip the line."
+        },
         {
           "name": "points",
           "type": "readonly number[]",
@@ -9515,6 +10121,13 @@
           "description": "Stagger transition delay step in milliseconds."
         },
         {
+          "name": "dismissable",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Closes the actions when the user presses outside of them."
+        },
+        {
           "name": "ariaLabel",
           "type": "string",
           "default": "'Quick actions'",
@@ -9533,6 +10146,7 @@
         "*"
       ],
       "tokens": [
+        "--n-color-primary-bright",
         "--n-elevation-2",
         "--n-gradient-gemini",
         "--n-ink",
@@ -9586,10 +10200,12 @@
         "--n-color-primary-light",
         "--n-color-secondary",
         "--n-elevation-2",
+        "--n-speed-dial-delay",
         "--n-surface-3",
         "--n-surface-4",
         "--n-text-1",
         "--n-text-2",
+        "--n-text-4",
         "--n-touch-target"
       ]
     },
@@ -9685,6 +10301,13 @@
           "description": "Emphasis of both buttons."
         },
         {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Disables both buttons."
+        },
+        {
           "name": "menuLabel",
           "type": "string",
           "default": "'More actions'",
@@ -9706,6 +10329,7 @@
       "tokens": [
         "--n-border-0",
         "--n-border-2",
+        "--n-color-primary-bright",
         "--n-elevation-3",
         "--n-font-body",
         "--n-gradient-border",
@@ -9773,6 +10397,7 @@
       ],
       "tokens": [
         "--n-border-1",
+        "--n-color-primary-bright",
         "--n-ink",
         "--n-touch-target",
         "--n-transition-fast"
@@ -9829,6 +10454,12 @@
           "default": "5",
           "transform": "numberAttribute",
           "description": "Percentage increment when resizing with keyboard arrows."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string",
+          "default": "'Resize split panes'",
+          "description": "Accessible name of the handle between the panes."
         }
       ],
       "outputs": [
@@ -10065,7 +10696,7 @@
           "name": "label",
           "type": "string | undefined",
           "default": "undefined",
-          "description": "Text next to the dot."
+          "description": "Meaning of the dot, for screen readers and as a tooltip."
         }
       ],
       "outputs": [],
@@ -10195,7 +10826,7 @@
           "name": "cursorLabel",
           "type": "string",
           "default": "'Streaming'",
-          "description": "Text that screen readers announce for the cursor."
+          "description": "Text that screen readers announce when the stream starts. They read the answer once it ends, and not every part of it."
         },
         {
           "name": "mono",
@@ -10282,7 +10913,14 @@
           "type": "boolean",
           "default": "false",
           "transform": "booleanAttribute",
-          "description": "Triggers leave animation when Escape is pressed on the trigger."
+          "description": "Hides the element when Escape is pressed on the trigger or inside it."
+        },
+        {
+          "name": "hideOnOutsideClick",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Hides the element when the user presses outside it and the trigger."
         }
       ],
       "outputs": []
@@ -10521,6 +11159,13 @@
           "description": "Visual variants of the table border."
         },
         {
+          "name": "loading",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Shows that the rows are on their way: placeholders while `data` is empty, and a moving line over the rows that are already there."
+        },
+        {
           "name": "emptyTitle",
           "type": "string",
           "default": "'No data'",
@@ -10685,9 +11330,13 @@
         "--n-border-0",
         "--n-border-1",
         "--n-border-2",
+        "--n-color-primary",
         "--n-color-primary-bright",
+        "--n-color-secondary",
         "--n-field-bg",
         "--n-field-border",
+        "--n-field-border-focus",
+        "--n-focus-ring",
         "--n-font-body",
         "--n-font-mono",
         "--n-font-size-11",
@@ -10717,7 +11366,7 @@
       "name": "NTabs",
       "kind": "component",
       "selector": "n-tabs",
-      "description": "Set of `n-tab-item` elements that switch between views. Works with Angular forms.",
+      "description": "Set of `n-tab-item` elements that switch between views. Put each `n-tab-panel` inside it to connect it with its tab. Works with Angular forms.",
       "source": "src/tabs/tabs.component.ts",
       "forms": true,
       "inputs": [
@@ -10746,6 +11395,12 @@
           ],
           "default": "'md'",
           "description": "Height of the tabs."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Accessible name of the set of tabs."
         }
       ],
       "outputs": [
@@ -10756,7 +11411,8 @@
         }
       ],
       "slots": [
-        "*"
+        "*",
+        "n-tab-panel"
       ],
       "tokens": [
         "--n-border-1",
@@ -10870,9 +11526,13 @@
         "--n-border-0",
         "--n-border-1",
         "--n-border-2",
+        "--n-color-primary",
         "--n-color-primary-bright",
+        "--n-color-secondary",
         "--n-field-bg",
         "--n-field-border",
+        "--n-field-border-focus",
+        "--n-focus-ring",
         "--n-font-body",
         "--n-font-mono",
         "--n-font-size-11",
@@ -10995,6 +11655,24 @@
           "type": "string | undefined",
           "default": "undefined",
           "description": "Text shown while the field is empty."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Accessible name when there is no visible `label`."
+        },
+        {
+          "name": "name",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Name of the field in the form."
+        },
+        {
+          "name": "maxlength",
+          "type": "number | undefined",
+          "default": "undefined",
+          "description": "Longest text that the user can type. Shows a character count."
         },
         {
           "name": "value",
@@ -11507,6 +12185,12 @@
           "description": "Icon name while not pressed."
         },
         {
+          "name": "ariaLabel",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Accessible name of a button with only an icon."
+        },
+        {
           "name": "disabled",
           "type": "boolean",
           "default": "false",
@@ -11566,6 +12250,12 @@
           "description": "Displays a subtle bottom hairline divider."
         },
         {
+          "name": "ariaLabel",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Accessible name of the bar. Set it when a page has more than one."
+        },
+        {
           "name": "sticky",
           "type": "boolean",
           "default": "false",
@@ -11601,7 +12291,9 @@
       "outputs": [],
       "tokens": [
         "--n-border-2",
+        "--n-elevation-2",
         "--n-text-1",
+        "--n-tooltip-arrow",
         "--n-tooltip-bg"
       ]
     },
@@ -11645,6 +12337,7 @@
           "name": "nTooltipDisabled",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Suppresses tooltip display when true."
         },
         {
@@ -11700,6 +12393,13 @@
           "type": "string",
           "default": "this.t.tree",
           "description": "Accessible name for screen readers."
+        },
+        {
+          "name": "selection",
+          "type": "NTreeNode<T> | null",
+          "default": "null",
+          "twoWay": true,
+          "description": "Selected node, one of the objects in `data`."
         }
       ],
       "outputs": [
@@ -11715,6 +12415,8 @@
         "--n-color-primary-bright",
         "--n-field-bg",
         "--n-field-border",
+        "--n-field-border-focus",
+        "--n-focus-ring",
         "--n-ink",
         "--n-radius-sm",
         "--n-surface-2",
@@ -11762,6 +12464,18 @@
           "type": "NTreeNode<T> | null",
           "default": "null",
           "description": "Node that receives focus with the Tab key."
+        },
+        {
+          "name": "selected",
+          "type": "NTreeNode<T> | null",
+          "default": "null",
+          "description": "Selected node of the tree."
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "default": "''",
+          "description": "Text of the filter, marked in the labels."
         }
       ],
       "outputs": [
@@ -11782,6 +12496,8 @@
         "--n-color-primary-bright",
         "--n-field-bg",
         "--n-field-border",
+        "--n-field-border-focus",
+        "--n-focus-ring",
         "--n-ink",
         "--n-radius-sm",
         "--n-surface-2",
@@ -11811,6 +12527,12 @@
           "type": "string",
           "default": "''",
           "description": "Visible label of the field."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Accessible name when there is no visible `label`."
         },
         {
           "name": "placeholder",
@@ -11862,7 +12584,7 @@
           "type": "boolean",
           "default": "true",
           "transform": "booleanAttribute",
-          "description": "Adds inline clear button."
+          "description": "Shows a button that empties the field. Never shown in required fields."
         },
         {
           "name": "disabled",
@@ -11921,6 +12643,8 @@
         "--n-border-0",
         "--n-border-2",
         "--n-color-danger",
+        "--n-color-danger-alpha-10",
+        "--n-color-primary",
         "--n-color-primary-bright",
         "--n-elevation-4",
         "--n-field-bg",
@@ -11928,8 +12652,9 @@
         "--n-field-border",
         "--n-field-border-focus",
         "--n-field-border-hover",
+        "--n-field-placeholder",
         "--n-focus-ring",
-        "--n-font-size-12",
+        "--n-font-size-13",
         "--n-font-size-14",
         "--n-font-weight-semibold",
         "--n-gradient-border",
@@ -11942,13 +12667,11 @@
         "--n-radius-sm",
         "--n-space-2",
         "--n-surface-2",
-        "--n-surface-4",
         "--n-text-1",
         "--n-text-2",
         "--n-text-3",
         "--n-touch-target",
-        "--n-transition-fast",
-        "--n-z-dropdown"
+        "--n-transition-fast"
       ]
     },
     {
@@ -12076,6 +12799,7 @@
         "--n-field-bg",
         "--n-field-border",
         "--n-field-border-focus",
+        "--n-focus-ring",
         "--n-font-body",
         "--n-font-mono",
         "--n-ink",
@@ -12114,6 +12838,7 @@
         "--n-field-bg",
         "--n-field-border",
         "--n-field-border-focus",
+        "--n-focus-ring",
         "--n-font-body",
         "--n-font-mono",
         "--n-ink",
@@ -12275,6 +13000,13 @@
           "description": "Diameter of the orb."
         },
         {
+          "name": "level",
+          "type": "number",
+          "default": "0",
+          "transform": "numberAttribute",
+          "description": "Volume of the voice, from 0 to 1. The orb grows with it."
+        },
+        {
           "name": "label",
           "type": "string | undefined",
           "default": "undefined",
@@ -12318,6 +13050,7 @@
         "--n-voice-orb-core-inset",
         "--n-voice-orb-gradient-primary",
         "--n-voice-orb-gradient-secondary",
+        "--n-voice-orb-level",
         "--n-voice-orb-ring-primary-blur",
         "--n-voice-orb-ring-primary-inset",
         "--n-voice-orb-ring-primary-opacity",
@@ -12498,20 +13231,50 @@
     },
     {
       "name": "NeuralThemeService",
-      "description": "Reads and changes the theme: dark mode, light mode or the one of the system.",
+      "description": "Reads and changes the theme: dark mode, light mode, system, or custom registered themes.",
       "source": "src/theme/theme.service.ts",
+      "properties": [
+        {
+          "name": "theme",
+          "type": "Signal<NeuralThemeName>",
+          "description": "Currently selected theme name (`'dark'`, `'light'`, `'system'`, or a custom theme slug)."
+        },
+        {
+          "name": "resolvedTheme",
+          "type": "Signal<NeuralResolvedThemeName>",
+          "description": "Resolved `'dark'` or `'light'` color scheme currently active."
+        },
+        {
+          "name": "customThemes",
+          "type": "Signal<readonly NeuralThemeDefinition[]>",
+          "description": "Custom theme definitions registered via `provideNeuralTheme` or `registerTheme`."
+        },
+        {
+          "name": "activeCustomTheme",
+          "type": "Signal<NeuralThemeDefinition | null>",
+          "description": "Active custom theme definition when a custom theme is selected, otherwise `null`."
+        }
+      ],
       "methods": [
         {
           "name": "initialize",
-          "signature": "(): void"
+          "signature": "(): void",
+          "description": "Initializes the theme from storage (if enabled) or the configured default."
         },
         {
           "name": "setTheme",
-          "signature": "(theme: NeuralThemeName): void"
+          "signature": "(theme: NeuralThemeName): void",
+          "description": "Activates a built-in theme mode or a registered custom theme by name."
         },
         {
           "name": "getTheme",
-          "signature": "(): NeuralThemeName"
+          "signature": "(): NeuralThemeName",
+          "description": "Returns the currently selected theme name."
+        },
+        {
+          "name": "registerTheme",
+          "signature": "(theme: NeuralThemeDefinition, activate?: boolean): void",
+          "description": "Registers (or updates) a custom theme definition at runtime and optionally activates it."
         }
       ]
     }
@@ -12621,7 +13384,7 @@
     {
       "name": "NButtonVariant",
       "source": "src/button/button.types.ts",
-      "definition": "type NButtonVariant =\n  | 'primary'\n  | 'gemini'\n  | 'accent'\n  | 'danger'\n  | 'outline'\n  | 'outline-gemini'\n  | 'tonal'\n  | 'tonal-violet'\n  | 'ghost'\n  | 'secondary';"
+      "definition": "type NButtonVariant =\n  | 'primary'\n  | 'gemini'\n  | 'accent'\n  | 'danger'\n  | 'outline'\n  | 'outline-gemini'\n  | 'tonal'\n  | 'tonal-violet'\n  | 'ghost'\n  | 'secondary'\n  | 'neutral';"
     },
     {
       "name": "NCardAccent",
@@ -12707,7 +13470,12 @@
     {
       "name": "NConfirmation",
       "source": "src/confirm-dialog/confirmation.types.ts",
-      "definition": "interface NConfirmation {\n  key?: string;\n  target?: EventTarget | ElementRef<HTMLElement> | HTMLElement | null;\n  header?: string;\n  message?: string;\n  icon?: NIconName;\n  severity?: NConfirmationSeverity;\n  acceptLabel?: string;\n  rejectLabel?: string;\n  acceptVisible?: boolean;\n  rejectVisible?: boolean;\n  acceptButtonVariant?: NButtonVariant;\n  rejectButtonVariant?: NButtonVariant;\n  defaultFocus?: 'accept' | 'reject' | 'none';\n  dismissableMask?: boolean;\n  closeOnEscape?: boolean;\n  position?: NConfirmDialogPosition;\n  popupPosition?: NOverlayPosition;\n  accept?: () => void;\n  reject?: (reason?: NConfirmationRejectReason) => void;\n}"
+      "definition": "interface NConfirmation {\n  key?: string;\n  target?: EventTarget | ElementRef<HTMLElement> | HTMLElement | null;\n  header?: string;\n  message?: string;\n  icon?: NIconName;\n  severity?: NConfirmationSeverity;\n  acceptLabel?: string;\n  rejectLabel?: string;\n  acceptVisible?: boolean;\n  rejectVisible?: boolean;\n  acceptButtonVariant?: NButtonVariant;\n  rejectButtonVariant?: NButtonVariant;\n  /** Button that has the focus at the start. Default: `reject`. */\n  defaultFocus?: NConfirmationFocus;\n  dismissableMask?: boolean;\n  closeOnEscape?: boolean;\n  position?: NConfirmDialogPosition;\n  popupPosition?: NOverlayPosition;\n  accept?: () => void;\n  reject?: (reason?: NConfirmationRejectReason) => void;\n}"
+    },
+    {
+      "name": "NConfirmationFocus",
+      "source": "src/confirm-dialog/confirmation.types.ts",
+      "definition": "type NConfirmationFocus = 'accept' | 'reject' | 'none';"
     },
     {
       "name": "NConfirmationRejectReason",
@@ -12748,7 +13516,7 @@
     {
       "name": "NDialogConfig",
       "source": "src/dialog/dialog.types.ts",
-      "definition": "interface NDialogConfig<TData = unknown> {\n  /** Dialog heading (alias for `header`). */\n  title?: string;\n  /** Dialog heading (PrimeNG-compatible alias for `title`). */\n  header?: string;\n  description?: string;\n  data?: TData;\n  size?: NDialogSize;\n  position?: NDialogPosition;\n  modal?: boolean;\n  maximizable?: boolean;\n  closeOnBackdropClick?: boolean;\n  /** PrimeNG-compatible alias for `closeOnBackdropClick`. */\n  dismissableMask?: boolean;\n  closeOnEscape?: boolean;\n  showCloseButton?: boolean;\n  /** PrimeNG-compatible alias for `showCloseButton`. */\n  closable?: boolean;\n  panelClass?: string | string[];\n}"
+      "definition": "interface NDialogConfig<TData = unknown> {\n  /** Dialog heading (alias for `header`). */\n  title?: string;\n  /** Dialog heading (PrimeNG-compatible alias for `title`). */\n  header?: string;\n  /** Accessible name of a dialog without `header`. */\n  ariaLabel?: string;\n  description?: string;\n  data?: TData;\n  size?: NDialogSize;\n  position?: NDialogPosition;\n  modal?: boolean;\n  maximizable?: boolean;\n  closeOnBackdropClick?: boolean;\n  /** PrimeNG-compatible alias for `closeOnBackdropClick`. */\n  dismissableMask?: boolean;\n  closeOnEscape?: boolean;\n  showCloseButton?: boolean;\n  /** PrimeNG-compatible alias for `showCloseButton`. */\n  closable?: boolean;\n  panelClass?: string | string[];\n}"
     },
     {
       "name": "NDialogContainerData",
@@ -12804,12 +13572,12 @@
     {
       "name": "NDonutSegment",
       "source": "src/data-card/data-card.types.ts",
-      "definition": "interface NDonutSegment {\n  label: string;\n  value: number;\n  displayValue?: string;\n  color?: 'blue-violet' | 'violet-pink' | 'neutral' | string;\n}"
+      "definition": "interface NDonutSegment {\n  label: string;\n  value: number;\n  displayValue?: string;\n  /** One of the gradients of the library, or any CSS color. */\n  color?: 'blue-violet' | 'violet-pink' | 'neutral' | string;\n}"
     },
     {
       "name": "NDrawerConfig",
       "source": "src/drawer/drawer.types.ts",
-      "definition": "interface NDrawerConfig<TData = unknown> {\n  /** Drawer heading (alias for `header`). */\n  title?: string;\n  /** Drawer heading (PrimeNG-compatible alias for `title`). */\n  header?: string;\n  description?: string;\n  data?: TData;\n  position?: NDrawerPosition;\n  size?: NDrawerSize;\n  modal?: boolean;\n  closeOnBackdropClick?: boolean;\n  /** PrimeNG-compatible alias for `closeOnBackdropClick`. */\n  dismissableMask?: boolean;\n  closeOnEscape?: boolean;\n  showCloseButton?: boolean;\n  /** PrimeNG-compatible alias for `showCloseButton`. */\n  closable?: boolean;\n  panelClass?: string | string[];\n}"
+      "definition": "interface NDrawerConfig<TData = unknown> {\n  /** Drawer heading (alias for `header`). */\n  title?: string;\n  /** Drawer heading (PrimeNG-compatible alias for `title`). */\n  header?: string;\n  /** Accessible name of a drawer without `header`. */\n  ariaLabel?: string;\n  description?: string;\n  data?: TData;\n  position?: NDrawerPosition;\n  size?: NDrawerSize;\n  modal?: boolean;\n  closeOnBackdropClick?: boolean;\n  /** PrimeNG-compatible alias for `closeOnBackdropClick`. */\n  dismissableMask?: boolean;\n  closeOnEscape?: boolean;\n  showCloseButton?: boolean;\n  /** PrimeNG-compatible alias for `showCloseButton`. */\n  closable?: boolean;\n  panelClass?: string | string[];\n}"
     },
     {
       "name": "NDrawerContainerData",
@@ -12985,6 +13753,16 @@
       "name": "NKeyFilterPreset",
       "source": "src/key-filter/key-filter.directive.ts",
       "definition": "type NKeyFilterPreset =\n  | 'pint'\n  | 'int'\n  | 'pnum'\n  | 'num'\n  | 'hex'\n  | 'email'\n  | 'alpha'\n  | 'alphanum'\n  | 'money';"
+    },
+    {
+      "name": "NLoginButtonVariant",
+      "source": "src/login-button/login-button.types.ts",
+      "definition": "type NLoginButtonVariant = 'brand' | 'neutral';"
+    },
+    {
+      "name": "NLoginProvider",
+      "source": "src/login-button/login-button.types.ts",
+      "definition": "type NLoginProvider =\n  | 'email'\n  | 'google'\n  | 'github'\n  | 'apple'\n  | 'microsoft'\n  | 'facebook'\n  | 'x'\n  | 'linkedin'\n  | 'slack'\n  | 'amazon'\n  | 'claude';"
     },
     {
       "name": "NMediaKind",
@@ -13189,9 +13967,15 @@
       "definition": "type NPromptInputVariant = 'default' | 'surface' | 'gradient';"
     },
     {
+      "name": "NRadioGroupOrientation",
+      "description": "Direction in which the options follow each other.",
+      "source": "src/radio-group/radio-group.component.ts",
+      "definition": "type NRadioGroupOrientation = 'vertical' | 'horizontal';"
+    },
+    {
       "name": "NRadioOption",
       "source": "src/radio-group/radio-group.component.ts",
-      "definition": "interface NRadioOption<T extends NRadioValue = NRadioValue> {\n  value: T;\n  label: string;\n  disabled?: boolean;\n}"
+      "definition": "interface NRadioOption<T extends NRadioValue = NRadioValue> {\n  value: T;\n  label: string;\n  /** Help text below the label. */\n  description?: string;\n  disabled?: boolean;\n}"
     },
     {
       "name": "NRadioValue",
@@ -13281,7 +14065,7 @@
     {
       "name": "NSplitButtonItem",
       "source": "src/split-button/split-button.component.ts",
-      "definition": "interface NSplitButtonItem {\n  label: string;\n  icon?: string;\n  iconColor?: string;\n  separator?: boolean;\n  command?: (event?: Event) => void;\n}"
+      "definition": "interface NSplitButtonItem {\n  label: string;\n  icon?: string;\n  iconColor?: string;\n  /** Shows a line instead of an action. */\n  separator?: boolean;\n  /** Shows the action but does not let the user press it. */\n  disabled?: boolean;\n  command?: (event?: Event) => void;\n}"
     },
     {
       "name": "NSplitterLayout",
@@ -13522,9 +14306,30 @@
       "definition": "type NVoiceOrbState =\n  | 'idle'\n  | 'listening'\n  | 'thinking'\n  | 'speaking'\n  | 'error'\n  | 'muted';"
     },
     {
+      "name": "NeuralBuiltInThemeName",
+      "description": "Built-in theme modes supported out of the box by Neural Angular.",
+      "source": "src/theme/theme.types.ts",
+      "definition": "type NeuralBuiltInThemeName = 'dark' | 'light' | 'system';"
+    },
+    {
       "name": "NeuralColorToken",
       "source": "src/tokens/token-names.ts",
       "definition": "type NeuralColorToken = (typeof NEURAL_COLOR_TOKENS)[number];"
+    },
+    {
+      "name": "NeuralCustomIconOptions",
+      "source": "src/icon/icon-provider.ts",
+      "definition": "interface NeuralCustomIconOptions {\n  /** Optional alternative names that resolve to the same custom icon. */\n  readonly aliases?: readonly string[];\n  /** Optional intrinsic icon viewBox size (defaults to 24). */\n  readonly size?: number;\n}"
+    },
+    {
+      "name": "NeuralIconSource",
+      "source": "src/icon/icon-provider.ts",
+      "definition": "type NeuralIconSource = LucideIcon | LucideIconData;"
+    },
+    {
+      "name": "NeuralIconsOptions",
+      "source": "src/icon/icon-provider.ts",
+      "definition": "interface NeuralIconsOptions {\n  /** Additional Lucide icons or custom SVG icon definitions to register. */\n  readonly extra?: readonly NeuralIconSource[];\n  /**\n   * Include the built-in curated Neural icon pack.\n   * @default true\n   */\n  readonly includeDefaults?: boolean;\n}"
     },
     {
       "name": "NeuralLucideIconCategory",
@@ -13554,8 +14359,9 @@
     },
     {
       "name": "NeuralResolvedThemeName",
+      "description": "Resolved color scheme applied to the document root.",
       "source": "src/theme/theme.types.ts",
-      "definition": "type NeuralResolvedThemeName = Exclude<NeuralThemeName, 'system'>;"
+      "definition": "type NeuralResolvedThemeName = 'dark' | 'light';"
     },
     {
       "name": "NeuralSurfaceToken",
@@ -13568,14 +14374,40 @@
       "definition": "type NeuralTextToken = (typeof NEURAL_TEXT_TOKENS)[number];"
     },
     {
-      "name": "NeuralThemeConfig",
+      "name": "NeuralThemeColors",
+      "description": "Semantic color inputs used by `defineNeuralTheme` to derive a full token set.",
       "source": "src/theme/theme.types.ts",
-      "definition": "interface NeuralThemeConfig {\n  defaultTheme?: NeuralThemeName;\n  storage?: boolean;\n  storageKey?: string;\n}"
+      "definition": "interface NeuralThemeColors {\n  readonly primary?: string;\n  readonly secondary?: string;\n  readonly tertiary?: string;\n  readonly success?: string;\n  readonly warning?: string;\n  readonly danger?: string;\n  readonly info?: string;\n  readonly canvas?: string;\n  readonly base?: string;\n  readonly surface1?: string;\n  readonly surface2?: string;\n  readonly surface3?: string;\n  readonly surface4?: string;\n}"
+    },
+    {
+      "name": "NeuralThemeConfig",
+      "description": "Configuration options for `provideNeuralTheme`.",
+      "source": "src/theme/theme.types.ts",
+      "definition": "interface NeuralThemeConfig {\n  defaultTheme?: NeuralThemeName;\n  storage?: boolean;\n  storageKey?: string;\n  themes?: readonly NeuralThemeDefinition[];\n}"
+    },
+    {
+      "name": "NeuralThemeDefinition",
+      "description": "Resolved custom theme definition consumable by `provideNeuralTheme` and `NeuralThemeService`.",
+      "source": "src/theme/theme.types.ts",
+      "definition": "interface NeuralThemeDefinition {\n  readonly name: string;\n  readonly label: string;\n  readonly colorScheme: NeuralResolvedThemeName;\n  readonly tokens: NeuralThemeTokens;\n}"
+    },
+    {
+      "name": "NeuralThemeDefinitionInput",
+      "description": "Authoring input accepted by `defineNeuralTheme`.",
+      "source": "src/theme/theme.types.ts",
+      "definition": "interface NeuralThemeDefinitionInput {\n  /** Unique slug for the theme (for example `'obsidian-emerald'`). */\n  readonly name: string;\n  /** Human-readable display label. Defaults to `name`. */\n  readonly label?: string;\n  /** Base color scheme (`'dark'` or `'light'`) that this theme extends. */\n  readonly colorScheme: NeuralResolvedThemeName;\n  /** Optional high-level semantic colors from which derived tokens are generated. */\n  readonly colors?: NeuralThemeColors;\n  /** Optional base medium border radius in pixels (derives xs..2xl scale). */\n  readonly radiusMd?: number;\n  /** Optional explicit `--n-*` CSS custom property overrides. */\n  readonly tokens?: NeuralThemeTokens;\n}"
     },
     {
       "name": "NeuralThemeName",
+      "description": "Active theme identifier: a built-in mode or a registered custom theme name.",
       "source": "src/theme/theme.types.ts",
-      "definition": "type NeuralThemeName = 'dark' | 'light' | 'system';"
+      "definition": "type NeuralThemeName = NeuralBuiltInThemeName | (string & {});"
+    },
+    {
+      "name": "NeuralThemeTokens",
+      "description": "Map of Neural CSS custom properties (`--n-*`) to CSS values.",
+      "source": "src/theme/theme.types.ts",
+      "definition": "type NeuralThemeTokens = Readonly<Record<`--n-${string}`, string>>;"
     },
     {
       "name": "NeuralTokenGroup",
@@ -13776,11 +14608,32 @@
       "source": "src/overlay/overlay-utils.ts"
     },
     {
+      "name": "connectedSide",
+      "kind": "function",
+      "type": "(position: ConnectedPosition): NOverlayPosition",
+      "description": "Side of the trigger where a position of `connectedPositions` puts the panel.",
+      "source": "src/overlay/overlay-utils.ts"
+    },
+    {
       "name": "createFilteredSignal",
       "kind": "function",
       "type": "<T>(source: Signal<ReadonlyArray<T>>, query: Signal<unknown>, options: { fields: string[]; matchMode?: NFilterMatchModeName | Signal<NFilterMatchModeName>; locale?: string; service?: NFilterService; }): Signal<T[]>",
       "description": "Creates a signal with the items that match a search text.",
       "source": "src/filter-service/filter.service.ts"
+    },
+    {
+      "name": "defineNeuralIcon",
+      "kind": "function",
+      "type": "(name: string, node: readonly LucideIconNode[], options?: NeuralCustomIconOptions): LucideIconData",
+      "description": "Creates a typed, SSR-safe custom SVG icon definition for `provideNeuralIcons`.",
+      "source": "src/icon/icon-provider.ts"
+    },
+    {
+      "name": "defineNeuralTheme",
+      "kind": "function",
+      "type": "(input: NeuralThemeDefinitionInput): NeuralThemeDefinition",
+      "description": "Defines a typed, SSR-safe custom Neural Angular theme with automatic derivation of accent shades, alpha tints, surface ladder, and radius scale.",
+      "source": "src/theme/define-theme.ts"
     },
     {
       "name": "disposeOverlayWithAnimation",
@@ -13841,8 +14694,8 @@
     {
       "name": "provideNeuralIcons",
       "kind": "function",
-      "type": "(): EnvironmentProviders",
-      "description": "Registers the icons that the components use.",
+      "type": "(options?: NeuralIconsOptions): EnvironmentProviders",
+      "description": "Registers the curated Neural icon pack and any extra Lucide or custom icons at the application boundary.",
       "source": "src/icon/icon-provider.ts"
     },
     {
@@ -13871,14 +14724,21 @@
       "kind": "function",
       "type": "(overlay: Overlay, position: NDialogPosition): GlobalPositionStrategy",
       "description": "Returns the CDK position strategy of a dialog.",
-      "source": "src/dialog/dialog.service.ts"
+      "source": "src/dialog/dialog-position.ts"
     },
     {
       "name": "resolveDrawerPositionStrategy",
       "kind": "function",
       "type": "(overlay: Overlay, position: NDrawerPosition): GlobalPositionStrategy",
       "description": "Returns the CDK position strategy of a drawer.",
-      "source": "src/drawer/drawer.service.ts"
+      "source": "src/drawer/drawer-position.ts"
+    },
+    {
+      "name": "serializeNeuralThemeToCss",
+      "kind": "function",
+      "type": "(theme: NeuralThemeDefinition, selector?: string): string",
+      "description": "Serializes a `NeuralThemeDefinition` into a standalone CSS custom property rule.",
+      "source": "src/theme/define-theme.ts"
     }
   ]
 }

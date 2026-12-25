@@ -1,5 +1,15 @@
-import { booleanAttribute, Component, input } from '@angular/core';
+import {
+  afterNextRender,
+  booleanAttribute,
+  Component,
+  effect,
+  ElementRef,
+  inject,
+  Injector,
+  input,
+} from '@angular/core';
 
+import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NSpinner } from '../spinner/spinner.component.js';
 
 /**
@@ -29,6 +39,8 @@ import { NSpinner } from '../spinner/spinner.component.js';
             }
             @if (label()) {
               <span class="n-block-ui__label">{{ label() }}</span>
+            } @else {
+              <span class="n-block-ui__sr">{{ t.loading }}</span>
             }
           </div>
         </div>
@@ -77,6 +89,15 @@ import { NSpinner } from '../spinner/spinner.component.js';
         animation: n-scale-in 200ms var(--n-ease-decelerate) both;
       }
 
+      .n-block-ui__sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
       .n-block-ui__label {
         color: var(--n-text-1);
         font-size: var(--n-font-size-13);
@@ -86,6 +107,7 @@ import { NSpinner } from '../spinner/spinner.component.js';
   ],
 })
 export class NBlockUI {
+  protected readonly t = injectNeuralMessages();
   /** Displays the translucent mask and marks projected content inert. */
   readonly blocked = input(false, { transform: booleanAttribute });
   /** Covers the entire viewport instead of the local wrapper. */
@@ -94,4 +116,33 @@ export class NBlockUI {
   readonly showSpinner = input(true, { transform: booleanAttribute });
   /** Optional status caption rendered beside the spinner. */
   readonly label = input<string | undefined>(undefined);
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  private focused: HTMLElement | null = null;
+
+  constructor() {
+    effect(() => {
+      const host = this.host.nativeElement;
+      if (this.blocked()) {
+        // Inert content loses the focus, so keep the control for later.
+        const active = host.ownerDocument.activeElement as HTMLElement | null;
+        this.focused = active && host.contains(active) ? active : null;
+        return;
+      }
+      const focused = this.focused;
+      this.focused = null;
+      if (focused) {
+        afterNextRender(
+          () => {
+            const { activeElement, body } = host.ownerDocument;
+            if (!activeElement || activeElement === body) {
+              focused.focus({ preventScroll: true });
+            }
+          },
+          { injector: this.injector },
+        );
+      }
+    });
+  }
 }

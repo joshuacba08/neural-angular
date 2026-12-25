@@ -59,7 +59,7 @@ export const dataComponentsCatalog: ComponentEntry[] = [
     keyboard: [
       { key: 'Tab', action: 'Navigates toolbar filter, sort dropdown, grid/list switcher, and item actions.' },
     ],
-    ariaNotes: 'Layout toggle buttons live inside role="group" with explicit aria-label and aria-pressed attributes.',
+    ariaNotes: 'The layout buttons use aria-pressed. The number of results is announced, and loading sets aria-busy.',
   },
   {
     slug: 'order-list',
@@ -109,7 +109,8 @@ export const dataComponentsCatalog: ComponentEntry[] = [
     donts: ['Avoid OrderList for 500+ item lists; use NVirtualScroller or server-backed ranking.'],
     a11yUseCases: ['Announce exact moved position via role="status" aria-live="polite"', 'Support complete keyboard reordering via Alt+ArrowUp and Alt+ArrowDown'],
     keyboard: [
-      { key: 'Space / Enter', action: 'Selects or toggles item selection.' },
+      { key: 'ArrowUp / ArrowDown / Home / End', action: 'Moves between items. The list is one tab stop.' },
+      { key: 'Space / Enter', action: 'Adds or removes the item from the selection.' },
       { key: 'Alt + ArrowUp / ArrowDown', action: 'Moves focused item up or down one rank immediately.' },
     ],
     ariaNotes: 'Implements role="listbox" with aria-multiselectable, toolbar controls, and polite screen-reader rank announcements.',
@@ -161,7 +162,7 @@ export const dataComponentsCatalog: ComponentEntry[] = [
     keyboard: [
       { key: 'Tab / Enter', action: 'Activates zoom buttons and branch collapse toggles.' },
     ],
-    ariaNotes: 'Zero JS DOM measurement makes NOrgChart render identically in Angular SSR and browser hydration.',
+    ariaNotes: 'The button of each branch reports if it is open. A chart wider than its place scrolls from the first box.',
   },
   {
     slug: 'paginator',
@@ -177,6 +178,7 @@ export const dataComponentsCatalog: ComponentEntry[] = [
     liveStories: [
       { label: 'Full Featured', id: 'data-paginator--full-featured' },
       { label: 'Compact', id: 'data-paginator--compact' },
+      { label: 'Disabled', id: 'data-paginator--disabled' },
       { label: 'Playground', id: 'data-paginator--playground' },
     ],
     sourceDir: 'packages/ui/src/paginator',
@@ -188,6 +190,7 @@ export const dataComponentsCatalog: ComponentEntry[] = [
   [(first)]="first"
   [rowsPerPageOptions]="[10, 20, 50, 100]"
   [showJumpToPage]="true"
+  [disabled]="loading()"
   (pageChange)="fetchPage($event)"
 />`,
     scientificSpec: {
@@ -208,7 +211,7 @@ export const dataComponentsCatalog: ComponentEntry[] = [
     },
     tokens: ['--n-surface-2', '--n-border-1', '--n-gradient-primary-secondary', '--n-field-bg', '--n-font-mono'],
     classes: ['.n-paginator', '.n-paginator--compact', '.n-paginator__btn', '.n-paginator__page--active'],
-    dos: ['Enable [showJumpToPage]="true" whenever datasets exceed 20 pages.'],
+    dos: ['Enable [showJumpToPage]="true" whenever datasets exceed 20 pages.', 'Set [disabled] while the next page loads. The buttons keep the focus.'],
     donts: ['Avoid client-side slicing 50,000 rows in memory; bind (pageChange) to paginated API queries.'],
     a11yUseCases: ['Mark active page with aria-current="page"', 'Announce range updates politely via aria-live="polite"'],
     keyboard: [
@@ -245,12 +248,12 @@ export const dataComponentsCatalog: ComponentEntry[] = [
     tokens: ['--n-surface-2', '--n-surface-3', '--n-field-bg', '--n-color-primary', '--n-font-mono'],
     classes: ['.nn-pick-list-wrapper', '.nn-pl-panel', '.nn-pl-hdr', '.nn-pl-item', '.nn-pl-count'],
     dos: ['Use PickList for explicit allowlist/role assignment where seeing both remaining and chosen sets matters.'],
-    donts: ['Avoid PickList on narrow mobile screens without stacking; consider NTreeSelect or NListbox for compact forms.'],
+    donts: ['For short lists on phones, consider NTreeSelect or NListbox. The two lists stack in narrow screens.'],
     a11yUseCases: ['Support full transfer without drag-and-drop via explicit transfer buttons', 'Double-click provides fast mouse transfer alongside keyboard buttons'],
     keyboard: [
       { key: 'Space / Enter', action: 'Selects items or invokes transfer buttons.' },
     ],
-    ariaNotes: 'Implements ControlValueAccessor ({ source, target }) and disables CDK drop groups automatically when form-disabled.',
+    ariaNotes: 'Each move is announced. “Move all” moves the items that match the search.',
   },
   {
     slug: 'timeline',
@@ -297,6 +300,7 @@ export const dataComponentsCatalog: ComponentEntry[] = [
     liveStories: [
       { label: 'Design System', id: 'data-display-tree--design-system' },
       { label: 'Playground', id: 'data-display-tree--playground' },
+      { label: 'Selection', id: 'data-display-tree--selection' },
     ],
     sourceDir: 'packages/ui/src/tree',
     usageCode: `import { NTree, type NTreeNode } from '@neuralangular/angular-ui';
@@ -308,9 +312,11 @@ export const dataComponentsCatalog: ComponentEntry[] = [
     donts: ['Use NTreeTable when each node also carries structured multi-column metrics (size, owner, status).'],
     a11yUseCases: ['Auto-expand matching ancestor branches during live search so filtered leaves are immediately visible'],
     keyboard: [
-      { key: 'Tab / Enter', action: 'Activates toolbar filter and expand/collapse controls.' },
+      { key: 'ArrowUp / ArrowDown / Home / End', action: 'Moves between nodes. The tree is one tab stop.' },
+      { key: 'ArrowRight / ArrowLeft', action: 'Opens or closes a branch, or goes to its first child or its parent.' },
+      { key: 'Enter / Space', action: 'Selects the node, and opens or closes it if it is a branch.' },
     ],
-    ariaNotes: 'OnPush change detection keeps deep recursive trees responsive during search filtering.',
+    ariaNotes: 'A tree with levels and positions. The selected node has aria-selected.',
   },
   {
     slug: 'tree-table',
@@ -362,7 +368,7 @@ export const dataComponentsCatalog: ComponentEntry[] = [
     keyboard: [
       { key: 'Tab / Space', action: 'Moves across checkboxes, expand toggles, and sortable column headers.' },
     ],
-    ariaNotes: 'Uses native <table> semantics augmented with WAI-ARIA treegrid attributes for screen-reader depth awareness.',
+    ariaNotes: 'A treegrid with the level of each row. The checkbox of a branch shows a dash when only some of its rows are selected.',
   },
   {
     slug: 'virtual-scroller',
@@ -418,6 +424,6 @@ export const dataComponentsCatalog: ComponentEntry[] = [
     keyboard: [
       { key: 'PageUp / PageDown / Wheel', action: 'Scrolls smoothly through the virtual spacer while recycling DOM rows.' },
     ],
-    ariaNotes: 'Zero browser globals accessed prior to afterNextRender; fully compatible with Angular 22 incremental hydration.',
+    ariaNotes: 'Each row says its position and the total. The row with the focus stays in the page while the list scrolls.',
   },
 ];

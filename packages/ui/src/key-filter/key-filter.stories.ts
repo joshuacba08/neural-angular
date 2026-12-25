@@ -34,7 +34,7 @@ export const Playground: Story = {
             value="4096"
             placeholder="Digits only"
             (blockedKey)="onBlocked($event)"
-            style="height: 42px; padding: 0 12px; border-radius: var(--n-radius-md); border: 1px solid var(--n-field-border); background: var(--n-field-bg); color: var(--n-text-1); font-family: var(--n-font-mono);"
+            style="height: 44px; padding: 0 12px; border-radius: var(--n-radius-md); border: 1px solid var(--n-field-border); background: var(--n-field-bg); color: var(--n-text-1); font-family: var(--n-font-mono);"
           />
         </label>
 
@@ -46,7 +46,7 @@ export const Playground: Story = {
             value="7B5CF6"
             placeholder="0-9, A-F"
             (blockedKey)="onBlocked($event)"
-            style="height: 42px; padding: 0 12px; border-radius: var(--n-radius-md); border: 1px solid var(--n-field-border); background: var(--n-field-bg); color: var(--n-text-1); font-family: var(--n-font-mono);"
+            style="height: 44px; padding: 0 12px; border-radius: var(--n-radius-md); border: 1px solid var(--n-field-border); background: var(--n-field-bg); color: var(--n-text-1); font-family: var(--n-font-mono);"
           />
         </label>
 
@@ -58,11 +58,11 @@ export const Playground: Story = {
             value="neural_edge_01"
             placeholder="Letters, digits, _"
             (blockedKey)="onBlocked($event)"
-            style="height: 42px; padding: 0 12px; border-radius: var(--n-radius-md); border: 1px solid var(--n-field-border); background: var(--n-field-bg); color: var(--n-text-1); font-family: var(--n-font-mono);"
+            style="height: 44px; padding: 0 12px; border-radius: var(--n-radius-md); border: 1px solid var(--n-field-border); background: var(--n-field-bg); color: var(--n-text-1); font-family: var(--n-font-mono);"
           />
         </label>
 
-        <div style="font-size: 12px; color: var(--n-text-3);">
+        <div style="font-size: 12px; color: var(--n-text-2);">
           Last blocked key/paste: <code style="color: var(--n-color-primary-bright);">{{ lastBlocked }}</code>
         </div>
       </div>

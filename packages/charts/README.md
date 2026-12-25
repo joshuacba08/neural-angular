@@ -76,6 +76,16 @@ export const appConfig: ApplicationConfig = {
 - Combo (dual-axis Line + Bar + Area)
 - Synced Charts (`<n-synced-charts>`)
 
+## 3D Charts (experimental)
+
+`<n-chart-3d>` draws a surface, bars, or a globe with WebGL2. People drag it to turn it and use the wheel to zoom.
+
+```html
+<n-chart-3d type="globe" palette="emerald" title="Sample globe" [streaming]="false" height="420px" />
+```
+
+It shows sample shapes and does not take your data yet. Without WebGL2, it shows a short text instead of the chart. `mountNeuralChart3D()` mounts the same chart without Angular.
+
 ## Dashboard Widget Organisms
 
 Ready-to-compose Bento dashboard cards with automatic Dark & Light `--n-*` token support:

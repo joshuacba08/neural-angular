@@ -77,8 +77,9 @@ Wrap the area and set `blocked`. `label` explains what is happening. Content wit
 ### Behavior and accessibility
 
 - Blocked content is `inert`: it cannot receive focus, clicks or keys, and screen readers skip it.
-- The mask is a `status` region. Set `label` so it also explains the wait to people who use a screen reader.
+- The mask is a `status` region. Without `label`, it says “Loading”.
 - `fullScreen` covers the window, but only the projected content becomes inert. Wrap the whole page to block all of it.
+- When the block ends, focus returns to the control that had it.
 
 </section>
 

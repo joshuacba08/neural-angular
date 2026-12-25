@@ -21,9 +21,9 @@ import { Component } from '@angular/core';
         align-items: center;
         padding: 0 var(--n-space-3, 12px);
         background: var(--n-surface-3);
-        border: 1px solid var(--n-border-1);
-        color: var(--n-text-3);
-        font-size: 13px;
+        border: 1px solid var(--n-field-border);
+        color: var(--n-text-2);
+        font-size: var(--n-font-size-13);
         white-space: nowrap;
         box-sizing: border-box;
       }

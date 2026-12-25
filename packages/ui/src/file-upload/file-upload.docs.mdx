@@ -84,7 +84,14 @@ export class Attachments {
 
 <Canvas of={FileUploadStories.Basic} layout="centered" sourceState="hidden" />
 
-  </section>
+### Behavior and accessibility
+
+- Set `errorMessage` to show an error from the server.
+- Errors also appear in basic mode.
+- Without `multiple`, only the first dropped file is added.
+- After removing a file, the focus stays in the list.
+
+</section>
 
   <section className="n-doc-tabs__panel" data-tab="api" id="api">
 

@@ -9,6 +9,8 @@ import type { NCommandBarAlign, NCommandBarDensity } from './command-bar.types.j
   template: `
     <div
       class="n-command-bar"
+      [attr.role]="ariaLabel() ? 'group' : null"
+      [attr.aria-label]="ariaLabel() || null"
       [class.n-command-bar--compact]="density() === 'compact'"
       [class.n-command-bar--center]="align() === 'center'"
       [class.n-command-bar--end]="align() === 'end'"
@@ -65,6 +67,8 @@ import type { NCommandBarAlign, NCommandBarDensity } from './command-bar.types.j
   ],
 })
 export class NCommandBar {
+  /** Accessible name of the group of actions. */
+  readonly ariaLabel = input('');
   /** Height and spacing of the bar. */
   readonly density = input<NCommandBarDensity>('comfortable');
   /** Horizontal alignment of the actions. */

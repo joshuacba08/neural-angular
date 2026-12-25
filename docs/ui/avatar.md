@@ -56,7 +56,8 @@ type NAvatarStatus = 'online' | 'active' | 'away' | 'offline' | 'busy' | null;
 
 - `alt || name` is used as the accessible label.
 - Initials are marked `aria-hidden` because the avatar already exposes a label.
-- Status dots are visual only; pair them with visible text when status is important.
+- Screen readers say the status after the name. Pair it with visible text when it is important.
+- `max` in `NAvatarGroup` limits the avatars and counts the rest.
 - Prefer `shape="circle"` for new UI.
 
 ## Related Components

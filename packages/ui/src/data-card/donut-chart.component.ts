@@ -1,6 +1,8 @@
 import { Component, computed, input } from '@angular/core';
 import type { NDonutSegment } from './data-card.types.js';
 
+let donutChartId = 0;
+
 /** Donut chart with an optional value in the center. */
 @Component({
   selector: 'n-donut-chart',
@@ -12,14 +14,16 @@ import type { NDonutSegment } from './data-card.types.js';
         height="120"
         viewBox="0 0 120 120"
         style="flex-shrink: 0;"
-        aria-hidden="true"
+        [attr.role]="centerText() ? 'img' : null"
+        [attr.aria-label]="centerText() || null"
+        [attr.aria-hidden]="centerText() ? null : 'true'"
       >
         <defs>
-          <linearGradient id="n-dn-a" x1="0" y1="0" x2="1" y2="1">
+          <linearGradient [attr.id]="id + '-a'" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stop-color="#4285F4" />
             <stop offset="100%" stop-color="#7B5CF6" />
           </linearGradient>
-          <linearGradient id="n-dn-b" x1="0" y1="0" x2="1" y2="1">
+          <linearGradient [attr.id]="id + '-b'" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stop-color="#7B5CF6" />
             <stop offset="100%" stop-color="#D946EF" />
           </linearGradient>
@@ -29,7 +33,7 @@ import type { NDonutSegment } from './data-card.types.js';
         <circle cx="60" cy="60" r="44" fill="none" stroke="rgb(var(--n-ink) / 0.05)" stroke-width="14" />
 
         <!-- Segment circles -->
-        @for (seg of computedSegments(); track seg.label) {
+        @for (seg of computedSegments(); track $index) {
           <circle
             cx="60"
             cy="60"
@@ -75,9 +79,9 @@ import type { NDonutSegment } from './data-card.types.js';
 
       <!-- Legend -->
       <div class="n-donut-chart__legend">
-        @for (seg of computedSegments(); track seg.label) {
+        @for (seg of computedSegments(); track $index) {
           <div class="n-donut-chart__legend-item">
-            <div class="n-donut-chart__dot" [class]="seg.legendDotClass"></div>
+            <div class="n-donut-chart__dot" [class]="seg.legendDotClass" [style.background]="seg.dotColor"></div>
             <div class="n-donut-chart__legend-content">
               <div class="n-donut-chart__legend-label" [class.n-donut-chart__legend-label--muted]="seg.color === 'neutral'">
                 {{ seg.label }}
@@ -173,6 +177,11 @@ export class NDonutChart {
   /** Secondary text in the center. */
   readonly centerLabel = input<string>('');
 
+  protected readonly id = `n-donut-chart-${++donutChartId}`;
+  protected readonly centerText = computed(() =>
+    [this.centerValue(), this.centerLabel()].filter(Boolean).join(' '),
+  );
+
   readonly computedSegments = computed(() => {
     const segs = this.segments();
     let accumulatedPercentage = 0;
@@ -188,14 +197,19 @@ export class NDonutChart {
       let strokeColor = 'rgb(var(--n-ink) / 0.06)';
       let legendDotClass = 'n-donut-chart__dot--neutral';
       let strokeOpacity = '1.0';
+      let dotColor: string | null = null;
 
       if (segment.color === 'blue-violet') {
-        strokeColor = 'url(#n-dn-a)';
+        strokeColor = `url(#${this.id}-a)`;
         legendDotClass = 'n-donut-chart__dot--blue-violet';
       } else if (segment.color === 'violet-pink') {
-        strokeColor = 'url(#n-dn-b)';
+        strokeColor = `url(#${this.id}-b)`;
         legendDotClass = 'n-donut-chart__dot--violet-pink';
         strokeOpacity = '0.55';
+      } else if (segment.color && segment.color !== 'neutral') {
+        strokeColor = segment.color;
+        dotColor = segment.color;
+        legendDotClass = '';
       }
 
       return {
@@ -205,6 +219,7 @@ export class NDonutChart {
         strokeColor,
         strokeOpacity,
         legendDotClass,
+        dotColor,
       };
     });
   });

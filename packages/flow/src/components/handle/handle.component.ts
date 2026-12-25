@@ -18,8 +18,10 @@ import type {
   NFlowPoint,
 } from '@neuralangular/angular-flow/core';
 
+import { injectNFlowMessages } from '../../i18n/flow-messages.provider.js';
 import { NFlowStore } from '../../store/flow.store.js';
 import { N_FLOW_NODE_HOST } from '../../tokens.js';
+import { NFlowAutoPan } from '../../utils/auto-pan.js';
 import { keepTouch } from '../../utils/touch.js';
 
 /** Registers a connection endpoint on the containing node. */
@@ -49,7 +51,8 @@ import { keepTouch } from '../../utils/touch.js';
     '[attr.aria-label]': 'ariaLabel()',
     '[attr.title]': 'tooltipTitle()',
     'data-nf-nodrag': 'true',
-    role: 'button',
+    // The keyboard connects from the canvas, so this is not a control for it.
+    role: 'img',
     '(pointerdown)': 'onPointerDown($event)',
     '(pointermove)': 'onPointerMove($event)',
     '(touchmove)': 'onTouchMove($event)',
@@ -65,6 +68,7 @@ import { keepTouch } from '../../utils/touch.js';
 })
 export class NFlowHandleComponent {
   protected readonly store = inject(NFlowStore);
+  private readonly t = injectNFlowMessages();
   private readonly nodeHost = inject(N_FLOW_NODE_HOST, { optional: true });
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly platformId = inject(PLATFORM_ID);
@@ -91,10 +95,14 @@ export class NFlowHandleComponent {
     if (lbl && pt) {
       return `${lbl} (${pt})`;
     }
-    return lbl ?? (pt ? `port: ${pt}` : null);
+    return lbl ?? (pt ? this.t.port(pt) : null);
   });
 
   private activePointerId: number | null = null;
+  private client: NFlowPoint = { x: 0, y: 0 };
+  private readonly autoPan = new NFlowAutoPan(this.store, () =>
+    this.store.updateConnection(this.store.screenToFlowPosition(this.client)),
+  );
   private lastRegistration: {
     nodeId: string;
     type: NFlowHandleType;
@@ -106,10 +114,9 @@ export class NFlowHandleComponent {
     if (custom) {
       return custom;
     }
-    const handleId = this.id();
-    return handleId
-      ? `${this.type()} handle ${handleId}`
-      : `${this.type()} handle`;
+    return this.type() === 'source'
+      ? this.t.sourceHandle(this.id())
+      : this.t.targetHandle(this.id());
   });
 
   protected readonly isConnectionOrigin = computed(() => {
@@ -164,6 +171,7 @@ export class NFlowHandleComponent {
     });
 
     this.destroyRef.onDestroy(() => {
+      this.autoPan.stop();
       if (this.lastRegistration) {
         this.store.unregisterHandle(
           this.lastRegistration.nodeId,
@@ -209,11 +217,9 @@ export class NFlowHandleComponent {
       return;
     }
     event.stopPropagation();
-    const flowPoint = this.store.screenToFlowPosition({
-      x: event.clientX,
-      y: event.clientY,
-    });
-    this.store.updateConnection(flowPoint);
+    this.client = { x: event.clientX, y: event.clientY };
+    this.store.updateConnection(this.store.screenToFlowPosition(this.client));
+    this.autoPan.move(this.client);
   }
 
   protected onTouchMove(event: TouchEvent): void {
@@ -238,6 +244,7 @@ export class NFlowHandleComponent {
   }
 
   private releasePointer(pointerId: number): void {
+    this.autoPan.stop();
     this.activePointerId = null;
     try {
       this.elementRef.nativeElement.releasePointerCapture?.(pointerId);

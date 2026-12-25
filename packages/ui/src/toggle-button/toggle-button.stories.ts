@@ -48,6 +48,7 @@ export const States: Story = {
       <div style="display: flex; align-items: center; gap: 12px;">
         <n-toggle-button [(checked)]="a" onLabel="Streaming On" offLabel="Streaming Off" onIcon="zap" offIcon="zap" />
         <n-toggle-button [(checked)]="b" onLabel="Dark Mode" offLabel="Light Mode" onIcon="moon" offIcon="sun" />
+        <n-toggle-button ariaLabel="Add to favorites" onIcon="star" offIcon="star" />
       </div>
     `,
   }),

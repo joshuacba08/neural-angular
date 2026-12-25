@@ -24,8 +24,13 @@ export type NRadioValue = string | number | boolean;
 export interface NRadioOption<T extends NRadioValue = NRadioValue> {
   value: T;
   label: string;
+  /** Help text below the label. */
+  description?: string;
   disabled?: boolean;
 }
+
+/** Direction in which the options follow each other. */
+export type NRadioGroupOrientation = 'vertical' | 'horizontal';
 
 /** Set of options of which one can be selected. Works with Angular forms. */
 @Component({
@@ -45,6 +50,7 @@ export interface NRadioOption<T extends NRadioValue = NRadioValue> {
     <fieldset
       class="n-radio-group"
       [class.n-radio-group--invalid]="!!error()"
+      [class.n-radio-group--horizontal]="orientation() === 'horizontal'"
       role="radiogroup"
       [disabled]="isDisabled()"
       [attr.aria-labelledby]="legendId"
@@ -59,7 +65,7 @@ export interface NRadioOption<T extends NRadioValue = NRadioValue> {
         }
       </legend>
       <div class="n-radio-group__options">
-        @for (option of options(); track option.value) {
+        @for (option of options(); track option.value; let index = $index) {
           <label
             class="n-radio-group__option"
             [class.n-radio-group__option--disabled]="
@@ -74,9 +80,24 @@ export interface NRadioOption<T extends NRadioValue = NRadioValue> {
               [checked]="selectedValue() === option.value"
               [defaultChecked]="selectedValue() === option.value"
               [disabled]="option.disabled ?? false"
+              [attr.aria-labelledby]="
+                option.description ? optionId(index, 'label') : null
+              "
+              [attr.aria-describedby]="
+                option.description ? optionId(index, 'description') : null
+              "
               (change)="selectOption(option)"
             />
-            <span>{{ option.label }}</span>
+            <span class="n-radio-group__text">
+              <span [id]="optionId(index, 'label')">{{ option.label }}</span>
+              @if (option.description) {
+                <span
+                  class="n-radio-group__description"
+                  [id]="optionId(index, 'description')"
+                  >{{ option.description }}</span
+                >
+              }
+            </span>
           </label>
         }
       </div>
@@ -109,6 +130,24 @@ export interface NRadioOption<T extends NRadioValue = NRadioValue> {
       display: grid;
       gap: var(--n-space-2, 8px);
       justify-items: start;
+    }
+
+    .n-radio-group--horizontal .n-radio-group__options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--n-space-2, 8px) var(--n-space-5, 20px);
+    }
+
+    .n-radio-group__text {
+      display: grid;
+      gap: 2px;
+      min-inline-size: 0;
+    }
+
+    .n-radio-group__description {
+      color: var(--n-text-2, GrayText);
+      font-size: var(--n-font-size-12, 12px);
+      line-height: 1.45;
     }
 
     .n-radio-group__option {
@@ -158,6 +197,8 @@ export class NRadioGroup<
   readonly error = input<string | undefined>(undefined);
   /** Typed choices supporting per-option disabled flag. */
   readonly options = input.required<readonly NRadioOption<T>[]>();
+  /** Whether the options go one below the other or side by side. */
+  readonly orientation = input<NRadioGroupOrientation>('vertical');
   /** Selected option value. */
   readonly value = input<T | null>(null);
   /** Disables the entire radio group. */
@@ -196,6 +237,10 @@ export class NRadioGroup<
 
   setDisabledState(disabled: boolean): void {
     this.disabledByForm.set(disabled);
+  }
+
+  protected optionId(index: number, part: 'label' | 'description'): string {
+    return `${this.groupName}-${index}-${part}`;
   }
 
   protected selectOption(option: NRadioOption<T>): void {

@@ -33,7 +33,7 @@ export const Playground: Story = {
     template: `
       <div style="display: grid; gap: var(--n-space-3);">
         <n-input-otp [length]="length" [value]="value" [disabled]="disabled" />
-        <span style="color: var(--n-text-3); font-family: var(--n-font-mono); font-size: var(--n-font-size-11);">
+        <span style="color: var(--n-text-2); font-family: var(--n-font-mono); font-size: var(--n-font-size-11);">
           Verify the {{ length }}-digit code sent to your email
         </span>
       </div>
