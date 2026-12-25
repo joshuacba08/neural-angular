@@ -6,12 +6,17 @@ on:
       - main
   pull_request:
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 permissions:
   actions: read
   contents: read
 
 jobs:
-  main:
+  lint:
+    name: Lint
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -19,39 +24,40 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 11.6.0
+      - uses: ./.github/actions/setup-workspace
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Get pnpm store path
-        shell: bash
-        run: echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
-
-      - name: Cache pnpm store
-        uses: actions/cache@v4
-        with:
-          path: ${{ env.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Lint
+      - name: Lint workspace
         run: pnpm nx run-many -t lint --parallel=3
 
-      - name: Install Chromium for UI tests
-        run: pnpm exec playwright install --with-deps chromium
+  ui:
+    name: UI & Accessibility
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup-workspace
+        with:
+          install-chromium: 'true'
 
       - name: Verify UI package and npm consumer
         run: pnpm nx run-many -t typecheck,test,test-consumer --projects @neural/angular-ui --parallel=1
+
+      - name: Check the accessibility of every story
+        run: pnpm nx run @neural/angular-ui:test-a11y
+
+  flow-charts-editor:
+    name: Flow, Charts & Editor
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup-workspace
 
       - name: Verify Flow and its public API manifest
         run: pnpm nx run @neural/angular-flow:test
@@ -59,17 +65,51 @@ jobs:
       - name: Verify Charts, the Editor and their public API manifests
         run: pnpm nx run-many -t test --projects @neural/angular-charts,@neural/angular-editor
 
+  mobile:
+    name: Mobile & Starter
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup-workspace
+        with:
+          install-chromium: 'true'
+
       - name: Verify the Mobile package, its npm consumer, the starter, and the example app
         run: |
           pnpm nx run @neural/angular-mobile:test-consumer
           pnpm nx run @neural/angular-mobile:test-starter
           pnpm nx run mobile-capacitor:typecheck
 
+  mcp:
+    name: MCP Server
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup-workspace
+
       - name: Verify the MCP server and its npm package
         run: pnpm nx run-many -t typecheck,test,external-check --projects @neural/mcp
 
-      - name: Check the accessibility of every story
-        run: pnpm nx run @neural/angular-ui:test-a11y
+  ssr-and-adapters:
+    name: SSR, Adapters & E2E
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup-workspace
+        with:
+          install-chromium: 'true'
 
       - name: Verify SSR and Vercel adapter
         run: |
