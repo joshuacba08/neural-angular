@@ -23,6 +23,13 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - Added the MIT license file to the repository and to all publishable packages.
 - Updated the UI, SSR, and Adapters release workflows to authenticate to npm with GitHub OIDC through Trusted Publishing.
 
+## Angular UI 0.3.1
+
+### Fixed
+
+- Stabilized control typography (`font-family` and `line-height`) under Tailwind CSS Preflight across `NMultiSelect`, `NSelectButton`, `NSplitButton`, `NToggleButton`, `NTable`, and `NTreeTable`.
+- Regenerated `@neuralangular/angular-ui/ai/manifest.json` to include updated CSS token metadata.
+
 ## Angular Flow 0.8.0
 
 ### Added
