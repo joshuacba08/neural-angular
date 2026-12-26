@@ -63,9 +63,9 @@ export const WavyProgress: Story = {
   render: () => ({
     template: `
       <div style="display:grid;gap:18px;width:min(420px,100%);padding:12px;">
-        <n-wavy-progress [value]="72" tone="gemini" size="md" />
-        <n-wavy-progress [value]="48" tone="success" size="sm" />
-        <n-wavy-progress [indeterminate]="true" tone="primary" size="lg" />
+        <n-wavy-progress label="Generating answer" [value]="72" tone="gemini" size="md" />
+        <n-wavy-progress label="Uploading files" [value]="48" tone="success" size="sm" />
+        <n-wavy-progress label="Loading" [indeterminate]="true" tone="primary" size="lg" />
       </div>
     `,
   }),
