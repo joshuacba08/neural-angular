@@ -60,12 +60,12 @@
     "tslib": "^2.3.0"
   },
   "devDependencies": {
-    "@angular/core": "^22.0.1",
+    "@angular/core": "^22.3.4",
     "@angular/ssr": "^22.0.1",
     "@neuralangular/angular-ssr": "workspace:*"
   },
   "peerDependencies": {
-    "@angular/core": "^22.0.1",
+    "@angular/core": "^22.3.4",
     "@angular/ssr": "^22.0.1",
     "@neuralangular/angular-ssr": "^0.3.0"
   },
