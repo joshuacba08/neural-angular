@@ -209,31 +209,131 @@ const invariants = [
 >
   <main class="ed-page">
     <!-- BAND 0: M3 Expressive Split Hero + Full-Ecosystem Kinetic Mosaic -->
-    <section class="ed-hero" aria-label="Introduction">
-      <div class="ed-hero-copy">
-        <span class="ia-hero-kicker">
-          <span class="ia-hero-kicker-dot" aria-hidden="true"></span>
-          Angular 22 · Signals · 8 Modular Packages · MIT
-        </span>
+    <div class="ia-hero-stack">
+      <section class="ed-hero" aria-label="Introduction">
+        <div class="ed-hero-copy">
+          <span class="ia-hero-kicker">
+            <span class="ia-hero-kicker-dot" aria-hidden="true"></span>
+            Angular 22 · Signals · 8 Modular Packages · MIT
+          </span>
 
-        <h1>Neural Angular</h1>
-        <p>
-          The complete Angular ecosystem for the AI era: {componentsCatalog.length}+ UI components, {blocks.length} live
-          workflow blocks, node graphs, ECharts 6, Typora+Notion AI editor, Capacitor mobile, canary-verified SSR, and MCP.
-        </p>
+          <h1>Neural Angular</h1>
+          <p>
+            The complete Angular ecosystem for the AI era: {componentsCatalog.length}+ UI components, {blocks.length} live
+            workflow blocks, node graphs, ECharts 6, Typora+Notion AI editor, Capacitor mobile, canary-verified SSR, and MCP.
+          </p>
 
-        <div class="ia-hero-actions">
-          <a href="/get-started" class="ed-hero-cta" id="hero-btn-start">
-            Get started
-          </a>
-          <a href="/blocks" class="ia-hero-cta-secondary">
-            Explore {blocks.length} Blocks &rarr;
-          </a>
-          <a href="/playground" class="ia-hero-cta-secondary">
-            Playground IDE
-          </a>
+          <div class="ia-hero-actions">
+            <a href="/get-started" class="ed-hero-cta" id="hero-btn-start">
+              Get started
+            </a>
+            <a href="/blocks" class="ia-hero-cta-secondary">
+              Explore {blocks.length} Blocks &rarr;
+            </a>
+          </div>
         </div>
 
+        <!-- Full-Bleed 3-Column Animated Visual Mosaic -->
+        <div class="ed-hero-mosaic" aria-label="Animated preview of Neural Angular interfaces and studios">
+          <div class="ed-mosaic-grid">
+            <div class="ed-mosaic-col col-up">
+              {[...col1, ...col1].map((item) =>
+                item.kind === 'img' && item.capture ? (
+                  <button
+                    type="button"
+                    class={`ed-mosaic-tile ${item.ratio} ${item.light ? 'is-light-shot' : ''}`}
+                    data-capture-src={item.capture.src}
+                    data-capture-title={item.capture.title}
+                    data-capture-tag={item.capture.tag}
+                    data-capture-caption={item.capture.caption}
+                    data-capture-href={item.capture.href}
+                    data-capture-cta={item.capture.cta}
+                  >
+                    <img src={item.capture.src} alt={item.capture.alt} />
+                  </button>
+                ) : (
+                  <a class={`ed-mosaic-tile ed-sci-tile ${item.theme}`} href={item.href}>
+                    <span class="ed-sci-code">{item.code}</span>
+                    <div>
+                      <div class="ed-sci-big">{item.big}</div>
+                      <div class="ed-sci-sub">{item.sub}</div>
+                    </div>
+                  </a>
+                ),
+              )}
+            </div>
+
+            <div class="ed-mosaic-col col-down">
+              {[...col2, ...col2].map((item) =>
+                item.kind === 'img' && item.capture ? (
+                  <button
+                    type="button"
+                    class={`ed-mosaic-tile ${item.ratio} ${item.light ? 'is-light-shot' : ''}`}
+                    data-capture-src={item.capture.src}
+                    data-capture-title={item.capture.title}
+                    data-capture-tag={item.capture.tag}
+                    data-capture-caption={item.capture.caption}
+                    data-capture-href={item.capture.href}
+                    data-capture-cta={item.capture.cta}
+                  >
+                    <img src={item.capture.src} alt={item.capture.alt} />
+                  </button>
+                ) : (
+                  <a class={`ed-mosaic-tile ed-sci-tile ${item.theme}`} href={item.href}>
+                    <span class="ed-sci-code">{item.code}</span>
+                    <div>
+                      <div class="ed-sci-big">{item.big}</div>
+                      <div class="ed-sci-sub">{item.sub}</div>
+                    </div>
+                  </a>
+                ),
+              )}
+            </div>
+
+            <div class="ed-mosaic-col col-up-slow">
+              {[...col3, ...col3].map((item) =>
+                item.kind === 'img' && item.capture ? (
+                  <button
+                    type="button"
+                    class={`ed-mosaic-tile ${item.ratio} ${item.light ? 'is-light-shot' : ''}`}
+                    data-capture-src={item.capture.src}
+                    data-capture-title={item.capture.title}
+                    data-capture-tag={item.capture.tag}
+                    data-capture-caption={item.capture.caption}
+                    data-capture-href={item.capture.href}
+                    data-capture-cta={item.capture.cta}
+                  >
+                    <img src={item.capture.src} alt={item.capture.alt} />
+                  </button>
+                ) : (
+                  <a class={`ed-mosaic-tile ed-sci-tile ${item.theme}`} href={item.href}>
+                    <span class="ed-sci-code">{item.code}</span>
+                    <div>
+                      <div class="ed-sci-big">{item.big}</div>
+                      <div class="ed-sci-sub">{item.sub}</div>
+                    </div>
+                  </a>
+                ),
+              )}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="ed-mosaic-pause-btn"
+            data-motion-toggle
+            aria-pressed="false"
+            aria-label="Pause or resume mosaic motion"
+            title="Pause or resume animation"
+          >
+            <i data-lucide="pause" data-motion-icon="pause" style="width: 14px; height: 14px;"></i>
+            <i data-lucide="play" data-motion-icon="play" style="width: 14px; height: 14px; display: none;"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- Symmetric Full-Width Install & 8-Package Ribbon -->
+      <div class="ia-hero-ribbon" aria-label="Quick install and package versions">
         <button
           type="button"
           class="ia-install-pill"
@@ -256,105 +356,7 @@ const invariants = [
           <a class="ia-hero-pkg-chip" href="/mcp">MCP <span>v{ecosystemMeta.mcp.version}</span></a>
         </div>
       </div>
-
-      <!-- Full-Bleed 3-Column Animated Visual Mosaic -->
-      <div class="ed-hero-mosaic" aria-label="Animated preview of Neural Angular interfaces and studios">
-        <div class="ed-mosaic-grid">
-          <div class="ed-mosaic-col col-up">
-            {[...col1, ...col1].map((item) =>
-              item.kind === 'img' && item.capture ? (
-                <button
-                  type="button"
-                  class={`ed-mosaic-tile ${item.ratio} ${item.light ? 'is-light-shot' : ''}`}
-                  data-capture-src={item.capture.src}
-                  data-capture-title={item.capture.title}
-                  data-capture-tag={item.capture.tag}
-                  data-capture-caption={item.capture.caption}
-                  data-capture-href={item.capture.href}
-                  data-capture-cta={item.capture.cta}
-                >
-                  <img src={item.capture.src} alt={item.capture.alt} />
-                </button>
-              ) : (
-                <a class={`ed-mosaic-tile ed-sci-tile ${item.theme}`} href={item.href}>
-                  <span class="ed-sci-code">{item.code}</span>
-                  <div>
-                    <div class="ed-sci-big">{item.big}</div>
-                    <div class="ed-sci-sub">{item.sub}</div>
-                  </div>
-                </a>
-              ),
-            )}
-          </div>
-
-          <div class="ed-mosaic-col col-down">
-            {[...col2, ...col2].map((item) =>
-              item.kind === 'img' && item.capture ? (
-                <button
-                  type="button"
-                  class={`ed-mosaic-tile ${item.ratio} ${item.light ? 'is-light-shot' : ''}`}
-                  data-capture-src={item.capture.src}
-                  data-capture-title={item.capture.title}
-                  data-capture-tag={item.capture.tag}
-                  data-capture-caption={item.capture.caption}
-                  data-capture-href={item.capture.href}
-                  data-capture-cta={item.capture.cta}
-                >
-                  <img src={item.capture.src} alt={item.capture.alt} />
-                </button>
-              ) : (
-                <a class={`ed-mosaic-tile ed-sci-tile ${item.theme}`} href={item.href}>
-                  <span class="ed-sci-code">{item.code}</span>
-                  <div>
-                    <div class="ed-sci-big">{item.big}</div>
-                    <div class="ed-sci-sub">{item.sub}</div>
-                  </div>
-                </a>
-              ),
-            )}
-          </div>
-
-          <div class="ed-mosaic-col col-up-slow">
-            {[...col3, ...col3].map((item) =>
-              item.kind === 'img' && item.capture ? (
-                <button
-                  type="button"
-                  class={`ed-mosaic-tile ${item.ratio} ${item.light ? 'is-light-shot' : ''}`}
-                  data-capture-src={item.capture.src}
-                  data-capture-title={item.capture.title}
-                  data-capture-tag={item.capture.tag}
-                  data-capture-caption={item.capture.caption}
-                  data-capture-href={item.capture.href}
-                  data-capture-cta={item.capture.cta}
-                >
-                  <img src={item.capture.src} alt={item.capture.alt} />
-                </button>
-              ) : (
-                <a class={`ed-mosaic-tile ed-sci-tile ${item.theme}`} href={item.href}>
-                  <span class="ed-sci-code">{item.code}</span>
-                  <div>
-                    <div class="ed-sci-big">{item.big}</div>
-                    <div class="ed-sci-sub">{item.sub}</div>
-                  </div>
-                </a>
-              ),
-            )}
-          </div>
-        </div>
-
-        <button
-          type="button"
-          class="ed-mosaic-pause-btn"
-          data-motion-toggle
-          aria-pressed="false"
-          aria-label="Pause or resume mosaic motion"
-          title="Pause or resume animation"
-        >
-          <i data-lucide="pause" data-motion-icon="pause" style="width: 14px; height: 14px;"></i>
-          <i data-lucide="play" data-motion-icon="play" style="width: 14px; height: 14px; display: none;"></i>
-        </button>
-      </div>
-    </section>
+    </div>
 
     <!-- BAND 1: 4-Pillar Ecosystem Architecture Map -->
     <section class="ed-band" id="ecosystem-map" data-reveal>
