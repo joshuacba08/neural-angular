@@ -1,6 +1,7 @@
 ---
 import { siteConfig } from '../data/site';
 import { ecosystemMeta } from '../lib/library-meta';
+import { blocks } from '../data/blocks';
 
 interface Props {
   variant?: 'full' | 'embedded';
@@ -10,89 +11,84 @@ const { variant = 'full' } = Astro.props;
 ---
 
 <footer class={`site-footer-expanded ${variant === 'embedded' ? 'site-footer--embedded' : ''}`}>
-  <div class="site-footer-inner">
+  <div class="site-footer-inner site-footer-inner--ia">
     <div class="footer-brand-col">
       <a class="brand" href="/">
         <img src="/favicon.svg" class="brand-logo-img footer-logo" alt="Neural Angular Logo" />
         <span class="brand-copy">
           <strong>{siteConfig.brand}</strong>
-          <span>Angular-native production ecosystem</span>
+          <span>The AI-era Angular 22 ecosystem</span>
         </span>
       </a>
       <p class="footer-summary">
-        Modular packages for Angular 21 &amp; 22: typed SSR, verified secret boundaries,
-        Vercel Build Output API v3 deployment, and a dark-first UI design system.
+        8 decoupled packages for Angular 21 &amp; 22: 100+ UI modules, {blocks.length} live blocks,
+        node workflows, ECharts 6, AI rich-text editor, Capacitor mobile, canary-verified SSR, and MCP.
       </p>
+      <div class="footer-quick-links">
+        <a href={siteConfig.githubUrl} target="_blank" rel="noreferrer">GitHub &rarr;</a>
+        <a href={siteConfig.storybookUrl} target="_blank" rel="noreferrer">Storybook &rarr;</a>
+        <a href={`${siteConfig.githubUrl}/blob/develop/CHANGELOG.md`} target="_blank" rel="noreferrer">Changelog</a>
+      </div>
       <p class="footer-copy">
         &copy; {new Date().getFullYear()} {siteConfig.brand}. MIT License.
       </p>
     </div>
 
     <div class="footer-col">
-      <h4>Documentation</h4>
-      <a href="/">Home Overview</a>
-      <a href="/get-started">Get Started Hub</a>
-      <a href="/ssr">SSR Core &amp; Routing</a>
-      <a href="/security">Security &amp; Canary Verify</a>
-      <a href="/vercel">Vercel Deployment</a>
-      <a href="/ui">UI System Overview</a>
+      <h4>Design System</h4>
       <a href="/foundations">Foundations &amp; Tokens</a>
-      <a href="/components">Components Catalog</a>
-      <a href="/flow">Neural Flow</a>
-      <a href="/mobile">Neural Mobile</a>
-      <a href="/playground">Monaco IDE Playground</a>
+      <a href="/foundations/theme-generator">Theme Generator</a>
+      <a href="/foundations/expressive">Expressive Shapes</a>
+      <a href="/components">Components Catalog (100+)</a>
+      <a href="/blocks">Blocks Library ({blocks.length})</a>
+      <a href="/ui">UI Sandbox &amp; Guide</a>
+    </div>
+
+    <div class="footer-col">
+      <h4>Interactive Studios</h4>
+      <a href="/flow">Neural Flow (Nodes)</a>
+      <a href="/charts">Neural Charts (ECharts 6)</a>
+      <a href="/charts/blueprints">Chart Blueprints</a>
+      <a href="/editor">Neural Editor (Typora+Notion)</a>
+      <a href="/mobile">Neural Mobile (Capacitor)</a>
+      <a href="/playground">Monaco Playground IDE</a>
+    </div>
+
+    <div class="footer-col">
+      <h4>Platform &amp; AI</h4>
+      <a href="/get-started">Get Started Hub</a>
       <a href="/tutorials">Guided Tutorials</a>
+      <a href="/ssr">SSR Core &amp; Multi-Domain</a>
+      <a href="/security">Security &amp; Canary T1–T14</a>
+      <a href="/vercel">Vercel Build Output v3</a>
+      <a href="/mcp">MCP Server (AI Agent Kit)</a>
     </div>
 
     <div class="footer-col">
       <h4>npm Packages</h4>
-      <a href={siteConfig.npmSsrUrl} target="_blank" rel="noreferrer">
-        @neuralangular/angular-ssr <code>v{ecosystemMeta.ssr.version}</code>
-      </a>
-      <a href={siteConfig.npmAdaptersUrl} target="_blank" rel="noreferrer">
-        @neuralangular/angular-adapters <code>v{ecosystemMeta.adapters.version}</code>
-      </a>
       <a href={siteConfig.npmUiUrl} target="_blank" rel="noreferrer">
-        @neuralangular/angular-ui <code>v{ecosystemMeta.ui.version}</code>
+        angular-ui <code>v{ecosystemMeta.ui.version}</code>
       </a>
       <a href={siteConfig.npmFlowUrl} target="_blank" rel="noreferrer">
-        @neuralangular/angular-flow <code>v{ecosystemMeta.flow.version}</code>
+        angular-flow <code>v{ecosystemMeta.flow.version}</code>
       </a>
       <a href={siteConfig.npmChartsUrl} target="_blank" rel="noreferrer">
-        @neuralangular/angular-charts <code>v{ecosystemMeta.charts.version}</code>
+        angular-charts <code>v{ecosystemMeta.charts.version}</code>
       </a>
       <a href={siteConfig.npmEditorUrl} target="_blank" rel="noreferrer">
-        @neuralangular/angular-editor <code>v{ecosystemMeta.editor.version}</code>
+        angular-editor <code>v{ecosystemMeta.editor.version}</code>
       </a>
       <a href={siteConfig.npmMobileUrl} target="_blank" rel="noreferrer">
-        @neuralangular/angular-mobile <code>v{ecosystemMeta.mobile.version}</code>
+        angular-mobile <code>v{ecosystemMeta.mobile.version}</code>
+      </a>
+      <a href={siteConfig.npmSsrUrl} target="_blank" rel="noreferrer">
+        angular-ssr <code>v{ecosystemMeta.ssr.version}</code>
+      </a>
+      <a href={siteConfig.npmAdaptersUrl} target="_blank" rel="noreferrer">
+        angular-adapters <code>v{ecosystemMeta.adapters.version}</code>
       </a>
       <a href={siteConfig.npmMcpUrl} target="_blank" rel="noreferrer">
         @neuralangular/mcp <code>v{ecosystemMeta.mcp.version}</code>
-      </a>
-    </div>
-
-    <div class="footer-col">
-      <h4>Resources</h4>
-      <a href={siteConfig.storybookUrl} target="_blank" rel="noreferrer">
-        Component Storybook &rarr;
-      </a>
-      <a href={siteConfig.githubUrl} target="_blank" rel="noreferrer">
-        GitHub Monorepo &rarr;
-      </a>
-      <a
-        href={`${siteConfig.githubUrl}/blob/develop/docs/architecture/security-model.md`}
-        target="_blank"
-        rel="noreferrer"
-      >
-        Security Model RFC
-      </a>
-      <a
-        href={`${siteConfig.githubUrl}/blob/develop/CHANGELOG.md`}
-        target="_blank"
-        rel="noreferrer"
-      >
-        Changelog
       </a>
     </div>
   </div>

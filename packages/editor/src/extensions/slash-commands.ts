@@ -1,4 +1,5 @@
 import type { NEditorSlashCommand } from '../types.js';
+import { handleEditorImageFiles, pickImageFiles } from './image-upload.js';
 
 /**
  * Built-in Notion-style `/` slash command catalog (Phase 1 + Phase 2 rich blocks).
@@ -219,19 +220,15 @@ export const DEFAULT_NEURAL_SLASH_COMMANDS: readonly NEditorSlashCommand[] = [
   {
     id: 'image-embed',
     title: 'Image block',
-    description: 'Insert an image (or drop/paste any file)',
+    description: 'Choose an image, or drop it here',
     group: 'Media & Structure',
     keywords: ['image', 'img', 'photo', 'picture', 'media', 'upload'],
     icon: '▣',
-    run: (editor) =>
-      editor
-        .chain()
-        .focus()
-        .setImage({
-          src: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1200&q=80',
-          alt: 'Neural abstract visual',
-        })
-        .run(),
+    run: (editor) => {
+      void pickImageFiles(editor.view.dom.ownerDocument).then((files) =>
+        handleEditorImageFiles(editor, files),
+      );
+    },
   },
   {
     id: 'divider',
@@ -245,18 +242,33 @@ export const DEFAULT_NEURAL_SLASH_COMMANDS: readonly NEditorSlashCommand[] = [
   },
 ];
 
-/** Filters slash commands by title, description, group, or keyword match. */
+/** Removes accents and capital letters, so `titulo` finds `Título`. */
+const plain = (text: string): string =>
+  text
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase();
+
+/** Filters the commands by title, keyword, group or description. The best matches go first. */
 export function filterSlashCommands(
   commands: readonly NEditorSlashCommand[],
   query: string,
 ): NEditorSlashCommand[] {
-  const q = query.trim().toLowerCase();
+  const q = plain(query.trim());
   if (!q) return [...commands];
-  return commands.filter(
-    (cmd) =>
-      cmd.title.toLowerCase().includes(q) ||
-      cmd.description.toLowerCase().includes(q) ||
-      cmd.group.toLowerCase().includes(q) ||
-      cmd.keywords.some((k) => k.toLowerCase().includes(q)),
-  );
+  const rank = (command: NEditorSlashCommand): number => {
+    const title = plain(command.title);
+    const keywords = command.keywords.map(plain);
+    if (title === q || keywords.includes(q)) return 0;
+    if (title.startsWith(q)) return 1;
+    if (keywords.some((keyword) => keyword.startsWith(q))) return 2;
+    if (title.includes(q) || keywords.some((keyword) => keyword.includes(q))) return 3;
+    if (plain(command.group).includes(q)) return 4;
+    return plain(command.description).includes(q) ? 5 : -1;
+  };
+  return commands
+    .map((command) => ({ command, rank: rank(command) }))
+    .filter((item) => item.rank !== -1)
+    .sort((a, b) => a.rank - b.rank)
+    .map((item) => item.command);
 }

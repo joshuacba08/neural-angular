@@ -7,7 +7,7 @@ export const NEURAL_EDITOR_DEFAULT_CONFIG: NeuralEditorConfig = {
   mode: 'typora',
   theme: 'auto',
   contentWidth: 'standard',
-  placeholder: 'Type "/ai" for AI, "/" for blocks, "@" to mention, or write Markdown…',
+  placeholder: '',
   focusMode: false,
   typewriterMode: false,
   showOutline: true,

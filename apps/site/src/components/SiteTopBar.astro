@@ -1,0 +1,153 @@
+---
+import { siteConfig } from '../data/site';
+import { ecosystemMeta } from '../lib/library-meta';
+import { blocks } from '../data/blocks';
+
+interface Props {
+  activePath?: string;
+}
+
+const { activePath = '/' } = Astro.props;
+
+interface RouteContext {
+  pillar: string;
+  section: string;
+  pkg?: string;
+  version?: string;
+}
+
+function resolveContext(path: string): RouteContext {
+  if (path === '/' || path === '') {
+    return { pillar: 'Ecosystem', section: 'Overview', pkg: '8 packages', version: 'Angular 22' };
+  }
+  if (path.startsWith('/components')) {
+    return { pillar: 'Design System', section: 'Components', pkg: 'angular-ui', version: `v${ecosystemMeta.ui.version}` };
+  }
+  if (path.startsWith('/foundations')) {
+    return { pillar: 'Design System', section: 'Foundations', pkg: 'angular-ui', version: `v${ecosystemMeta.ui.version}` };
+  }
+  if (path.startsWith('/blocks')) {
+    return { pillar: 'Design System', section: 'Blocks', pkg: `${blocks.length} live`, version: 'Free' };
+  }
+  if (path.startsWith('/flow')) {
+    return { pillar: 'Studios', section: 'Neural Flow', pkg: 'angular-flow', version: `v${ecosystemMeta.flow.version}` };
+  }
+  if (path.startsWith('/charts')) {
+    return { pillar: 'Studios', section: 'Neural Charts', pkg: 'angular-charts', version: `v${ecosystemMeta.charts.version}` };
+  }
+  if (path.startsWith('/editor')) {
+    return { pillar: 'Studios', section: 'Neural Editor', pkg: 'angular-editor', version: `v${ecosystemMeta.editor.version}` };
+  }
+  if (path.startsWith('/mobile')) {
+    return { pillar: 'Studios', section: 'Neural Mobile', pkg: 'angular-mobile', version: `v${ecosystemMeta.mobile.version}` };
+  }
+  if (path.startsWith('/mcp')) {
+    return { pillar: 'AI & Lab', section: 'MCP Kit', pkg: '@neuralangular/mcp', version: `v${ecosystemMeta.mcp.version}` };
+  }
+  if (path.startsWith('/playground')) {
+    return { pillar: 'AI & Lab', section: 'Playground', pkg: 'Monaco IDE', version: 'v22' };
+  }
+  if (path.startsWith('/ssr')) {
+    return { pillar: 'Platform', section: 'SSR Core', pkg: 'angular-ssr', version: `v${ecosystemMeta.ssr.version}` };
+  }
+  if (path.startsWith('/security')) {
+    return { pillar: 'Platform', section: 'Canary Security', pkg: 'Invariants', version: 'T1–T14' };
+  }
+  if (path.startsWith('/vercel')) {
+    return { pillar: 'Platform', section: 'Vercel Adapter', pkg: 'angular-adapters', version: `v${ecosystemMeta.adapters.version}` };
+  }
+  return { pillar: 'Documentation', section: 'Guides', pkg: 'Neural Angular', version: 'v22' };
+}
+
+const ctx = resolveContext(activePath);
+
+const accents = [
+  { id: 'violet', label: 'Neural Violet', color: '#8f7bff' },
+  { id: 'blue', label: 'Material Blue', color: '#60a5fa' },
+  { id: 'cyan', label: 'Aurora Cyan', color: '#22d3ee' },
+  { id: 'emerald', label: 'Emerald Signal', color: '#34d399' },
+  { id: 'rose', label: 'Expressive Rose', color: '#f472b6' },
+];
+---
+
+<header class="ed-topbar" aria-label="Ecosystem context bar">
+  <div class="ed-topbar-left">
+    <a class="ed-topbar-crumb-home" href="/">Neural Angular</a>
+    <span class="ed-topbar-sep" aria-hidden="true">/</span>
+    <span class="ed-topbar-pillar">{ctx.pillar}</span>
+    <span class="ed-topbar-sep" aria-hidden="true">/</span>
+    <strong class="ed-topbar-section">{ctx.section}</strong>
+    {ctx.pkg && (
+      <span class="ed-topbar-pkg-pill">
+        <span>{ctx.pkg}</span>
+        {ctx.version && <code>{ctx.version}</code>}
+      </span>
+    )}
+  </div>
+
+  <div class="ed-topbar-center">
+    <button
+      type="button"
+      class="ed-topbar-search"
+      data-open-search
+      aria-label="Search components, blocks, studios, and docs"
+    >
+      <i data-lucide="search"></i>
+      <span>Search 100+ components, {blocks.length} blocks, Flow, Charts, MCP...</span>
+      <span class="ed-topbar-kbd">
+        <kbd>Ctrl</kbd><kbd>K</kbd>
+      </span>
+    </button>
+  </div>
+
+  <div class="ed-topbar-right">
+    <div class="ed-topbar-accents" role="group" aria-label="Live accent preset">
+      {accents.map((acc) => (
+        <button
+          type="button"
+          class="ed-accent-dot"
+          data-accent-set={acc.id}
+          title={`Accent: ${acc.label}`}
+          aria-label={`Set accent color to ${acc.label}`}
+          style={`--dot-color: ${acc.color};`}
+        />
+      ))}
+    </div>
+
+    <a
+      class={`ed-topbar-link ${activePath.startsWith('/blocks') ? 'is-active' : ''}`}
+      href="/blocks"
+    >
+      Blocks
+      <span class="ed-topbar-count">{blocks.length}</span>
+    </a>
+
+    <a
+      class={`ed-topbar-link ${activePath.startsWith('/mcp') ? 'is-active' : ''}`}
+      href="/mcp"
+    >
+      MCP
+    </a>
+
+    <a
+      class="ed-topbar-link"
+      href={siteConfig.storybookUrl}
+      target="_blank"
+      rel="noreferrer"
+    >
+      Storybook
+      <i data-lucide="arrow-up-right" style="width:12px;height:12px;"></i>
+    </a>
+
+    <button
+      type="button"
+      class="ed-topbar-icon-btn"
+      data-theme-toggle-btn
+      title="Switch dark / light theme"
+      aria-label="Switch dark or light theme"
+    >
+      <i data-lucide="sun" data-theme-icon="light"></i>
+      <i data-lucide="moon" data-theme-icon="dark" style="display: none;"></i>
+    </button>
+  </div>
+</header>

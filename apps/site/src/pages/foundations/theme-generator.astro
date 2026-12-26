@@ -191,6 +191,11 @@ import { ecosystemMeta } from '../../lib/library-meta';
                 <button type="button" class="fnd-seg-btn is-active" data-density="default">Default</button>
                 <button type="button" class="fnd-seg-btn" data-density="comfortable">Airy</button>
               </div>
+              <div class="fnd-ctrl-group" id="ntg-motion-scheme">
+                <span class="fnd-ctrl-label">Motion</span>
+                <button type="button" class="fnd-seg-btn is-active" data-motion="standard">Standard</button>
+                <button type="button" class="fnd-seg-btn" data-motion="expressive">Expressive</button>
+              </div>
               <label class="ntg-slider-row">
                 <span>Base Radius <code id="ntg-radius-val">10px</code></span>
                 <input type="range" id="ntg-radius" min="0" max="20" step="1" value="10" />
@@ -1034,6 +1039,7 @@ import { ecosystemMeta } from '../../lib/library-meta';
       const presetsGroup = document.getElementById('ntg-presets');
       const harmonyGroup = document.getElementById('ntg-harmony-mode');
       const densityGroup = document.getElementById('ntg-density');
+      const motionGroup = document.getElementById('ntg-motion-scheme');
       const fontSelect = document.getElementById('ntg-font');
       const radiusInput = document.getElementById('ntg-radius');
       const radiusVal = document.getElementById('ntg-radius-val');
@@ -1270,6 +1276,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideNeuralTheme({
       defaultTheme: '${slug}',
+      motionScheme: '${state.motionScheme || 'standard'}',
       storage: true,
       themes: [customTheme],
     }),
@@ -1315,6 +1322,9 @@ export const appConfig: ApplicationConfig = {
         });
         densityGroup?.querySelectorAll('.fnd-seg-btn').forEach((btn) => {
           btn.classList.toggle('is-active', btn.getAttribute('data-density') === state.density);
+        });
+        motionGroup?.querySelectorAll('.fnd-seg-btn').forEach((btn) => {
+          btn.classList.toggle('is-active', btn.getAttribute('data-motion') === (state.motionScheme || 'standard'));
         });
 
         document.querySelectorAll('input[data-color]').forEach((input) => {
@@ -1556,6 +1566,16 @@ export const appConfig: ApplicationConfig = {
         const btn = e.target.closest('.fnd-seg-btn');
         if (!btn) return;
         state.density = btn.getAttribute('data-density') || 'default';
+        syncInputsFromState();
+        render();
+        pushHistory();
+      });
+
+      motionGroup?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.fnd-seg-btn');
+        if (!btn) return;
+        state.motionScheme = btn.getAttribute('data-motion') || 'standard';
+        preview.setAttribute('data-n-motion', state.motionScheme);
         syncInputsFromState();
         render();
         pushHistory();

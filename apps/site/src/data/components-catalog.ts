@@ -2609,6 +2609,164 @@ export const appConfig = {
     ariaNotes: 'Defaults to decorative=true (aria-hidden="true"). Setting decorative=false applies role="img" and resolves aria-label from label or a humanized icon name.',
   },
   {
+    slug: 'button-group',
+    name: 'ButtonGroup',
+    symbol: 'NButtonGroup',
+    selector: 'n-button-group',
+    category: 'Actions',
+    summary: 'Material 3 Expressive-inspired connected button group with shared 3px gaps and spring pill-to-squircle corner morphing on press and selection.',
+    heroTone: 'violet',
+    badge: 'New',
+    storybookPath: sb('/docs/components-expressive--docs'),
+    liveHeight: 240,
+    liveStories: [{ label: 'Connected Group', id: 'components-expressive--connected-button-group' }],
+    sourceDir: 'packages/ui/src/expressive',
+    usageCode: `import { NButton, NButtonGroup } from '@neuralangular/angular-ui';
+
+<n-button-group variant="connected" ariaLabel="Motion mode">
+  <n-button variant="primary" [expressive]="true" [selected]="true">Spatial</n-button>
+  <n-button variant="secondary" [expressive]="true">Effects</n-button>
+  <n-button variant="secondary" [expressive]="true">Standard</n-button>
+</n-button-group>`,
+    tokens: ['--n-spring-spatial-fast', '--n-duration-spring-fast', '--n-radius-sm', '--n-radius-md', '--n-radius-full'],
+    classes: ['.n-button-group', '.n-button-group--connected', '.n-button-group--vertical'],
+    dos: ['Pair with <n-button [expressive]="true"> and [selected] for tactile spring corner morphing.'],
+    donts: ['Avoid mixing unrelated destructive actions inside a single connected toggle group.'],
+    a11yUseCases: ['Exposes role="group" with optional ariaLabel for segmented actions'],
+    keyboard: [{ key: 'Tab / Enter / Space', action: 'Navigates and activates grouped buttons.' }],
+    ariaNotes: 'Applies role="group"; each child NButton manages its own aria-pressed state via [selected].',
+  },
+  {
+    slug: 'floating-toolbar',
+    name: 'FloatingToolbar',
+    symbol: 'NFloatingToolbar',
+    selector: 'n-floating-toolbar',
+    category: 'Menu',
+    summary: 'Expressive pill floating action dock with frosted backdrop blur, optional vibrant brand-tinted surface, and horizontal/vertical rail orientation.',
+    heroTone: 'cyan',
+    badge: 'New',
+    storybookPath: sb('/docs/components-expressive--docs'),
+    liveHeight: 240,
+    liveStories: [{ label: 'Floating Toolbar', id: 'components-expressive--connected-button-group' }],
+    sourceDir: 'packages/ui/src/expressive',
+    usageCode: `import { NButton, NFloatingToolbar, NIcon } from '@neuralangular/angular-ui';
+
+<n-floating-toolbar tone="vibrant" [sticky]="true" ariaLabel="Canvas actions">
+  <n-button variant="ghost" [iconOnly]="true" [expressive]="true" ariaLabel="Enhance">
+    <n-icon name="sparkles" size="sm" />
+  </n-button>
+  <n-button variant="primary" [expressive]="true">Publish</n-button>
+</n-floating-toolbar>`,
+    tokens: ['--n-surface-2', '--n-border-2', '--n-elevation-4', '--n-glow-primary-sm', '--n-radius-full'],
+    classes: ['.n-floating-toolbar-host', '.n-floating-toolbar-host--vibrant', '.n-floating-toolbar-host--sticky'],
+    dos: ['Keep floating toolbars concise (3–5 primary contextual actions) so content remains unobstructed.'],
+    donts: ['Do not place full-page primary navigation inside a contextual floating toolbar.'],
+    a11yUseCases: ['Uses role="toolbar" with aria-orientation for horizontal or vertical docks'],
+    keyboard: [{ key: 'Tab', action: 'Moves focus across contextual toolbar controls.' }],
+    ariaNotes: 'Exposes role="toolbar", aria-orientation, and optional aria-label.',
+  },
+  {
+    slug: 'morph-loader',
+    name: 'MorphLoader',
+    symbol: 'NMorphLoader',
+    selector: 'n-morph-loader',
+    category: 'Misc',
+    summary: 'Material 3 Expressive-inspired shape-morphing loading indicator cycling smoothly through organic SVG silhouettes with pure CSS and zero JS timers.',
+    heroTone: 'violet',
+    badge: 'New',
+    storybookPath: sb('/docs/components-expressive--docs'),
+    liveHeight: 220,
+    liveStories: [{ label: 'Morph Loaders', id: 'components-expressive--morph-loaders' }],
+    sourceDir: 'packages/ui/src/expressive',
+    usageCode: `import { NMorphLoader } from '@neuralangular/angular-ui';
+
+<n-morph-loader size="md" [contained]="true" label="Generating response" />`,
+    tokens: ['--n-color-primary', '--n-color-secondary', '--n-color-tertiary', '--n-color-primary-alpha-10', '--n-spring-spatial-default'],
+    classes: ['.n-morph-loader--contained', '.n-morph-loader__stage', '.n-morph-loader__layer'],
+    dos: ['Use for AI generation, creative studio processing, or expressive onboarding states.'],
+    donts: ['Use <n-wavy-progress> or <n-progress> instead when exact completion percentage is known.'],
+    a11yUseCases: ['Emits role="status" and aria-label when label is provided; automatically slows under prefers-reduced-motion'],
+    keyboard: [{ key: 'Non-interactive', action: 'Status indicator only; does not capture focus.' }],
+    ariaNotes: '100% SSR-safe pure CSS/SVG animation with zero timers and reduced-motion clamping.',
+  },
+  {
+    slug: 'shape',
+    name: 'Shape',
+    symbol: 'NShape',
+    selector: 'n-shape',
+    category: 'Misc',
+    summary: 'Expressive geometric and organic SVG shape primitive (8 silhouettes: squircle, pill, clover, flower, starburst, cookie, diamond, arch) with spring hover/press physics.',
+    heroTone: 'rose',
+    badge: 'New',
+    storybookPath: sb('/docs/components-expressive--docs'),
+    liveHeight: 260,
+    liveStories: [{ label: 'Shapes Gallery', id: 'components-expressive--shapes-gallery' }],
+    sourceDir: 'packages/ui/src/expressive',
+    usageCode: `import { NShape } from '@neuralangular/angular-ui';
+
+<n-shape shape="clover" size="lg" tone="gemini" [interactive]="true">
+  <span>AI</span>
+</n-shape>`,
+    tokens: ['--n-color-primary', '--n-color-secondary', '--n-color-tertiary', '--n-spring-spatial-fast', '--n-duration-spring-fast'],
+    classes: ['.n-shape--interactive', '.n-shape__svg', '.n-shape__content'],
+    dos: ['Project initials, icons, or small status glyphs inside <n-shape> for expressive avatars and hero callouts.'],
+    donts: ['Avoid overusing starburst or flower shapes on dense data-table rows where scannability matters.'],
+    a11yUseCases: ['Defaults to decorative=true; set [decorative]="false" with label for semantic emblems'],
+    keyboard: [{ key: 'Non-interactive', action: 'Wrap in a button if used as a clickable trigger.' }],
+    ariaNotes: 'Pure SVG primitive; zero browser globals, full SSR support, and prefers-reduced-motion compliant.',
+  },
+  {
+    slug: 'wavy-progress',
+    name: 'WavyProgress',
+    symbol: 'NWavyProgress',
+    selector: 'n-wavy-progress',
+    category: 'Misc',
+    summary: 'Expressive sinusoidal SVG progress bar supporting determinate (0–100%) and indeterminate flowing wave modes using pure CSS transforms.',
+    heroTone: 'blue',
+    badge: 'New',
+    storybookPath: sb('/docs/components-expressive--docs'),
+    liveHeight: 220,
+    liveStories: [{ label: 'Wavy Progress', id: 'components-expressive--wavy-progress' }],
+    sourceDir: 'packages/ui/src/expressive',
+    usageCode: `import { NWavyProgress } from '@neuralangular/angular-ui';
+
+<n-wavy-progress [value]="72" tone="gemini" size="md" label="Model fine-tuning" />
+<n-wavy-progress [indeterminate]="true" tone="primary" size="lg" />`,
+    tokens: ['--n-color-primary', '--n-color-secondary', '--n-color-tertiary', '--n-progress-bg', '--n-spring-spatial-default'],
+    classes: ['.n-wavy__track', '.n-wavy__mask', '.n-wavy__mask--indeterminate', '.n-wavy__svg'],
+    dos: ['Pass a clear label for screen readers and switch to [indeterminate]="true" when total duration is unknown.'],
+    donts: ['Avoid stacking multiple animated wavy bars simultaneously in compact table cells.'],
+    a11yUseCases: ['Implements WAI-ARIA progressbar with clamped aria-valuenow (0–100) and reduced-motion pause'],
+    keyboard: [{ key: 'Non-interactive', action: 'Progress status readout only.' }],
+    ariaNotes: 'Exposes role="progressbar", aria-valuemin="0", aria-valuemax="100", and aria-valuenow in determinate mode.',
+  },
+  {
+    slug: 'expressive-morph',
+    name: 'ExpressiveMorph',
+    symbol: 'NExpressiveMorphDirective',
+    selector: '[nExpressiveMorph]',
+    category: 'Misc',
+    summary: 'Composable attribute directive that brings Material 3 Expressive pill-to-squircle spring corner morphing and toggle aria-pressed semantics to any native button, chip, or link.',
+    heroTone: 'violet',
+    badge: 'New',
+    storybookPath: sb('/docs/components-expressive--docs'),
+    liveHeight: 220,
+    liveStories: [{ label: 'Connected Button Group', id: 'components-expressive--connected-button-group' }],
+    sourceDir: 'packages/ui/src/expressive',
+    usageCode: `import { NExpressiveMorphDirective } from '@neuralangular/angular-ui';
+
+<button type="button" nExpressiveMorph [nExpressiveSelected]="pinned()">
+  Pin layer
+</button>`,
+    tokens: ['--n-spring-spatial-fast', '--n-duration-spring-fast', '--n-radius-full', '--n-radius-md'],
+    classes: ['.n-expressive-morph', '.is-selected'],
+    dos: ['Apply nExpressiveMorph to custom buttons, chips, or toolbar triggers that need spring corner morphing without replacing their native element.'],
+    donts: ['Do not stack nExpressiveMorph on an <n-button [expressive]="true"> which already applies expressive morphing internally.'],
+    a11yUseCases: ['Automatically binds aria-pressed="true" or "false" whenever nExpressiveSelected is defined, and omits it on non-toggle actions'],
+    keyboard: [{ key: 'Enter / Space', action: 'Preserves native host element keyboard activation.' }],
+    ariaNotes: 'Pure host-class and ARIA attribute directive; zero DOM timers, 100% SSR-safe, and prefers-reduced-motion compliant.',
+  },
+  {
     slug: 'inplace',
     name: 'Inplace',
     symbol: 'NInplace',

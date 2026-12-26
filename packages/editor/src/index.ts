@@ -1,5 +1,8 @@
 export * from './types.js';
 export * from './provide-editor.js';
+export * from './i18n/editor-messages.js';
+export * from './i18n/editor-messages.es.js';
+export { N_EDITOR_MESSAGES, provideNEditorMessages } from './i18n/editor-messages.provider.js';
 export * from './ai/ai-providers.js';
 export * from './collab/collab-adapters.js';
 export * from './export/exporters.js';
@@ -7,6 +10,7 @@ export * from './extensions/index.js';
 export * from './markdown/markdown-codec.js';
 export * from './components/editor-root.component.js';
 export * from './components/editor-content.component.js';
+export * from './components/toolbar-keys.directive.js';
 export * from './components/editor-toolbar.component.js';
 export * from './components/editor-presence-bar.component.js';
 export * from './components/editor-comments-panel.component.js';

@@ -7,6 +7,9 @@ export type NeuralThemeName = NeuralBuiltInThemeName | (string & {});
 /** Resolved color scheme applied to the document root. */
 export type NeuralResolvedThemeName = 'dark' | 'light';
 
+/** Motion physics scheme: `'standard'` (crisp productivity) or `'expressive'` (spring physics). */
+export type NeuralMotionScheme = 'standard' | 'expressive';
+
 /** Map of Neural CSS custom properties (`--n-*`) to CSS values. */
 export type NeuralThemeTokens = Readonly<Record<`--n-${string}`, string>>;
 
@@ -57,4 +60,5 @@ export interface NeuralThemeConfig {
   storage?: boolean;
   storageKey?: string;
   themes?: readonly NeuralThemeDefinition[];
+  motionScheme?: NeuralMotionScheme;
 }

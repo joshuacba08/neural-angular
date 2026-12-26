@@ -1,5 +1,8 @@
 import { Node, mergeAttributes } from '@tiptap/core';
 
+import { N_EDITOR_MESSAGES_EN, type NEditorMessages } from '../i18n/editor-messages.js';
+import { createRichBlock } from './rich-block.js';
+
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
     nMathBlock: {
@@ -26,11 +29,15 @@ function loadKatex() {
  * KaTeX display math block (`$$ ... $$`) with lazy browser rendering and click-to-edit LaTeX source.
  * 100% SSR-safe: renders raw equation markup on the server and upgrades to KaTeX HTML in the browser.
  */
-export const NMathBlockExtension = Node.create({
+export const NMathBlockExtension = Node.create<{ messages: NEditorMessages }>({
   name: 'mathBlock',
   group: 'block',
   atom: true,
   selectable: true,
+
+  addOptions() {
+    return { messages: N_EDITOR_MESSAGES_EN };
+  },
 
   addAttributes() {
     return {
@@ -76,123 +83,43 @@ export const NMathBlockExtension = Node.create({
 
   addNodeView() {
     return ({ node, view, getPos }) => {
-      const doc = view.dom.ownerDocument;
-      let currentLatex = String(node.attrs['latex'] ?? '');
-      let editing = false;
-
-      const dom = doc.createElement('div');
-      dom.setAttribute('data-n-math', '');
-      dom.className = 'n-ed-math';
-      dom.contentEditable = 'false';
-
-      const bar = doc.createElement('div');
-      bar.className = 'n-ed-rich-bar';
-
-      const tag = doc.createElement('span');
-      tag.className = 'n-ed-rich-tag';
-      tag.textContent = 'KATEX · FORMULA';
-
-      const toggleBtn = doc.createElement('button');
-      toggleBtn.type = 'button';
-      toggleBtn.className = 'n-ed-rich-btn';
-      toggleBtn.textContent = 'Edit LaTeX';
-
-      bar.append(tag, toggleBtn);
-
-      const preview = doc.createElement('div');
-      preview.className = 'n-ed-math-preview';
-      preview.title = 'Click to edit LaTeX formula';
-
-      const editorWrap = doc.createElement('div');
-      editorWrap.className = 'n-ed-rich-edit';
-      editorWrap.hidden = true;
-
-      const textarea = doc.createElement('textarea');
-      textarea.className = 'n-ed-rich-textarea';
-      textarea.rows = 3;
-      textarea.spellcheck = false;
-      textarea.value = currentLatex;
-
-      editorWrap.append(textarea);
-      dom.append(bar, preview, editorWrap);
-
-      const renderFormula = () => {
-        const tex = currentLatex.trim();
-        if (!tex) {
-          preview.textContent = 'Empty equation — click Edit LaTeX';
-          return;
-        }
-        void loadKatex()
-          .then((katex) => {
-            preview.innerHTML = katex.renderToString(tex, {
-              displayMode: true,
-              throwOnError: false,
-              output: 'htmlAndMathml',
-            });
-          })
-          .catch(() => {
-            preview.textContent = tex;
-          });
-      };
-
-      const commitLatex = (next: string) => {
-        currentLatex = next;
-        const pos = typeof getPos === 'function' ? getPos() : undefined;
-        if (typeof pos === 'number') {
-          const tr = view.state.tr.setNodeMarkup(pos, undefined, { latex: next });
-          view.dispatch(tr);
-        }
-        renderFormula();
-      };
-
-      const setEditing = (next: boolean) => {
-        editing = next;
-        editorWrap.hidden = !editing;
-        toggleBtn.textContent = editing ? 'Done' : 'Edit LaTeX';
-        if (editing) {
-          textarea.value = currentLatex;
-          textarea.focus();
-        }
-      };
-
-      toggleBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setEditing(!editing);
-      });
-
-      preview.addEventListener('click', () => {
-        if (!editing) setEditing(true);
-      });
-
-      textarea.addEventListener('input', () => {
-        commitLatex(textarea.value);
-      });
-
-      textarea.addEventListener('keydown', (e) => {
-        e.stopPropagation();
-        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-          setEditing(false);
-        }
-      });
-
-      renderFormula();
-
-      return {
-        dom,
-        stopEvent: (e) => editorWrap.contains(e.target as globalThis.Node),
-        ignoreMutation: () => true,
-        update: (updated) => {
-          if (updated.type !== this.type) return false;
-          const nextLatex = String(updated.attrs['latex'] ?? '');
-          if (nextLatex !== currentLatex) {
-            currentLatex = nextLatex;
-            if (!editing) textarea.value = currentLatex;
-            renderFormula();
+      const messages = this.options.messages;
+      let run = 0;
+      const block = createRichBlock({
+        node,
+        view,
+        getPos,
+        messages,
+        attribute: 'latex',
+        marker: 'data-n-math',
+        className: 'n-ed-math',
+        tag: messages.formula,
+        sourceLabel: messages.editFormula,
+        rows: 3,
+        previewClass: 'n-ed-math-preview',
+        editOnClick: true,
+        render: (source, { preview }) => {
+          const tex = source.trim();
+          const current = ++run;
+          if (!tex) {
+            preview.textContent = messages.emptyFormula;
+            return;
           }
-          return true;
+          loadKatex()
+            .then((katex) => {
+              if (current !== run) return;
+              preview.innerHTML = katex.renderToString(tex, {
+                displayMode: true,
+                throwOnError: false,
+                output: 'htmlAndMathml',
+              });
+            })
+            .catch(() => {
+              if (current === run) preview.textContent = tex;
+            });
         },
-      };
+      });
+      return block.nodeView();
     };
   },
 });

@@ -1,0 +1,42 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as ExpressiveStories from './expressive.stories';
+
+<Meta of={ExpressiveStories} />
+
+# Neural Expressive
+
+Material 3 Expressive-inspired spring motion physics, organic shape silhouettes, connected button groups, wavy progress, and floating action docks — 100% SSR-safe and built with native CSS `linear()` springs.
+
+## Motion Scheme
+
+Opt in globally at the application boundary or scope to any container with `[data-n-motion="expressive"]`:
+
+```ts
+import { provideNeuralTheme } from '@neuralangular/angular-ui';
+
+export const appConfig = {
+  providers: [
+    provideNeuralTheme({
+      defaultTheme: 'dark',
+      motionScheme: 'expressive',
+    }),
+  ],
+};
+```
+
+## Expressive Shapes (`<n-shape>`)
+
+<Canvas of={ExpressiveStories.ShapesGallery} layout="padded" sourceState="shown" />
+
+## Shape-Morphing Loaders (`<n-morph-loader>`)
+
+<Canvas of={ExpressiveStories.MorphLoaders} layout="padded" sourceState="shown" />
+
+## Wavy Progress (`<n-wavy-progress>`)
+
+<Canvas of={ExpressiveStories.WavyProgress} layout="padded" sourceState="shown" />
+
+## Connected Button Group & Floating Toolbar
+
+<Canvas of={ExpressiveStories.ConnectedButtonGroup} layout="padded" sourceState="shown" />

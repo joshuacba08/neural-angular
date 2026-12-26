@@ -140,5 +140,6 @@ The static audit target scans `packages/ui/src`, `packages/ssr/src` and `example
 | `tree-table` | progressive | Rows expanded in the input data render on the server; expand, sort, filter and selection hydrate on client. |
 | `virtual-scroller` | progressive | Renders the first `ssrInitialCount` rows on the server; scroll windowing starts inside `afterNextRender`. |
 | `voice-orb` | client-only | Audio/speech animation behavior requires browser activation. |
+| `expressive` | full | Pure SVG + CSS `linear()` spring physics (`NShape`, `NMorphLoader`, `NButtonGroup`, `NFloatingToolbar`, `NWavyProgress`, `NExpressiveMorphDirective`, `generateNeuralSpringLinear`); zero browser globals or timers. |
 
 No UI component may import the SSR package. UI remains independently SSR-safe through Angular platform primitives, guarded browser-only effects and stable placeholders.

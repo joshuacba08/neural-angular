@@ -16,21 +16,23 @@ import { NEditorRoot } from './editor-root.component.js';
   },
   template: `
     <div class="n-ed-presence-left">
-      <span class="n-ed-presence-status" [attr.data-status]="root.collabStatus()">
+      <span class="n-ed-presence-status" role="status" [attr.data-status]="root.collabStatus()">
         <span class="n-ed-presence-dot" aria-hidden="true"></span>
         {{
           root.collabStatus() === 'synced'
-            ? 'Live Sync'
+            ? root.messages.synced
             : root.collabStatus() === 'connecting'
-              ? 'Connecting…'
-              : 'Local'
+              ? root.messages.connecting
+              : root.messages.offline
         }}
       </span>
 
-      <div class="n-ed-peer-stack" aria-label="Active collaborators">
+      <div class="n-ed-peer-stack" role="group" [attr.aria-label]="root.messages.collaborators">
         @for (peer of root.peers(); track peer.id) {
           <span
             class="n-ed-peer-avatar"
+            role="img"
+            [attr.aria-label]="peer.name"
             [style.background]="peer.color"
             [title]="peer.name + (peer.cursorLabel ? ' · ' + peer.cursorLabel : '')"
           >
@@ -45,20 +47,21 @@ import { NEditorRoot } from './editor-root.component.js';
         type="button"
         class="n-ed-presence-btn"
         [class.is-active]="root.showComments()"
+        [attr.aria-expanded]="root.showComments()"
         (click)="root.showComments.set(!root.showComments())"
       >
-        💬 Comments
+        <span aria-hidden="true">💬</span> {{ root.messages.comments }}
         @if (root.openCommentsCount() > 0) {
           <span class="n-ed-presence-badge">{{ root.openCommentsCount() }}</span>
         }
       </button>
-      <button type="button" class="n-ed-presence-btn" (click)="root.exportMarkdown()" title="Download .md">
+      <button type="button" class="n-ed-presence-btn" (click)="root.exportMarkdown()" [title]="root.messages.downloadMarkdown" [attr.aria-label]="root.messages.downloadMarkdown">
         .MD
       </button>
-      <button type="button" class="n-ed-presence-btn" (click)="root.exportHtml()" title="Download standalone .html">
+      <button type="button" class="n-ed-presence-btn" (click)="root.exportHtml()" [title]="root.messages.downloadHtml" [attr.aria-label]="root.messages.downloadHtml">
         .HTML
       </button>
-      <button type="button" class="n-ed-presence-btn" (click)="root.printPdf()" title="Print / Save as PDF">
+      <button type="button" class="n-ed-presence-btn" (click)="root.printPdf()" [title]="root.messages.printPdf" [attr.aria-label]="root.messages.printPdf">
         PDF
       </button>
     </div>

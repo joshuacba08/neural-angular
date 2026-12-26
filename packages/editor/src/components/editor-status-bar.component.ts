@@ -15,68 +15,22 @@ import { NEditorRoot } from './editor-root.component.js';
     class: 'n-ed-status',
   },
   template: `
-    <div class="n-ed-status-left">
-      <button
-        type="button"
-        class="n-ed-status-btn"
-        [class.is-active]="root.showOutline()"
-        (click)="root.showOutline.set(!root.showOutline())"
-        title="Toggle Outline sidebar"
-      >
-        Outline
-      </button>
-      <button
-        type="button"
-        class="n-ed-status-btn"
-        [class.is-active]="root.focusMode()"
-        (click)="root.focusMode.set(!root.focusMode())"
-        title="Typora Focus Mode (dims surrounding blocks)"
-      >
-        Focus
-      </button>
-      <button
-        type="button"
-        class="n-ed-status-btn"
-        [class.is-active]="root.typewriterMode()"
-        (click)="root.typewriterMode.set(!root.typewriterMode())"
-        title="Typora Typewriter Mode (keeps active line centered)"
-      >
-        Typewriter
-      </button>
-      <button
-        type="button"
-        class="n-ed-status-btn"
-        (click)="root.cycleContentWidth()"
-        title="Cycle editorial column width (Narrow / Standard / Wide)"
-      >
-        Width: {{ root.contentWidth() }}
-      </button>
-      <button
-        type="button"
-        class="n-ed-status-btn"
-        [class.is-active]="root.findState().open"
-        (click)="root.toggleFindBar()"
-        title="Find & Replace (Ctrl+Shift+H)"
-      >
-        Find
-      </button>
-      <button
-        type="button"
-        class="n-ed-status-btn"
-        [class.is-active]="root.sourceMode()"
-        (click)="root.toggleSourceMode()"
-        title="Toggle WYSIWYG vs. raw Markdown source (Ctrl+Shift+M)"
-      >
-        {{ root.sourceMode() ? 'WYSIWYG' : 'Markdown Source' }}
-      </button>
+    @let text = root.messages;
+    <div class="n-ed-status-left" role="group" [attr.aria-label]="text.statusBar">
+      <button type="button" class="n-ed-status-btn n-ed-status-btn--outline" [class.is-active]="root.showOutline()" [attr.aria-pressed]="root.showOutline()" (click)="root.showOutline.set(!root.showOutline())">{{ text.toggleOutline }}</button>
+      <button type="button" class="n-ed-status-btn" [class.is-active]="root.focusMode()" [attr.aria-pressed]="root.focusMode()" [title]="text.focusModeHint + ' (Ctrl+Shift+F)'" (click)="root.focusMode.set(!root.focusMode())">{{ text.focusMode }}</button>
+      <button type="button" class="n-ed-status-btn" [class.is-active]="root.typewriterMode()" [attr.aria-pressed]="root.typewriterMode()" [title]="text.typewriterModeHint" (click)="root.typewriterMode.set(!root.typewriterMode())">{{ text.typewriterMode }}</button>
+      <button type="button" class="n-ed-status-btn" [title]="text.widthHint" (click)="root.cycleContentWidth()">{{ text.width(root.contentWidth()) }}</button>
+      <button type="button" class="n-ed-status-btn" [class.is-active]="root.findState().open" [attr.aria-pressed]="root.findState().open" [attr.aria-disabled]="root.sourceMode() ? true : null" [title]="text.findBar + ' (Ctrl+Shift+H)'" (click)="root.toggleFindBar()">{{ text.findButton }}</button>
+      <button type="button" class="n-ed-status-btn" [class.is-active]="root.sourceMode()" [title]="text.sourceHint + ' (Ctrl+Shift+M)'" (click)="root.toggleSourceMode()">{{ root.sourceMode() ? text.formatted : text.source }}</button>
     </div>
 
     <div class="n-ed-status-right">
-      <span>{{ root.stats().words }} words</span>
+      <span>{{ text.words(root.stats().words) }}</span>
       <span aria-hidden="true">·</span>
-      <span>{{ root.stats().characters }} chars</span>
+      <span>{{ text.characters(root.stats().characters) }}</span>
       <span aria-hidden="true">·</span>
-      <span>{{ root.stats().readingTimeMinutes }} min read</span>
+      <span>{{ text.readingTime(root.stats().readingTimeMinutes) }}</span>
     </div>
   `,
 })

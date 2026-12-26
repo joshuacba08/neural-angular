@@ -7,6 +7,7 @@ export const NEURAL_DEFAULT_THEME_CONFIG = {
   storage: false,
   storageKey: 'neural-theme',
   themes: [],
+  motionScheme: 'standard',
 } as const satisfies Required<NeuralThemeConfig>;
 
 export const NEURAL_THEME_CONFIG = new InjectionToken<

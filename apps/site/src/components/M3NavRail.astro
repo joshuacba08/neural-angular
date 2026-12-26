@@ -9,6 +9,7 @@ const { activePath = '/' } = Astro.props;
 
 function isActive(item: NavDestination): boolean {
   if (item.external) return false;
+  if (item.href === '/') return activePath === '/';
   if (item.matchPrefixes && item.matchPrefixes.length > 0) {
     return item.matchPrefixes.some(
       (prefix) => activePath === prefix || activePath.startsWith(`${prefix}/`),
@@ -40,26 +41,32 @@ function isActive(item: NavDestination): boolean {
     </button>
   </div>
 
-  <nav class="ed-rail-nav" aria-label="Sections">
-    {siteConfig.navLinks.map((item) => {
-      const active = isActive(item);
-      return (
-        <a
-          class={`ed-rail-link ${active ? 'is-active' : ''}`}
-          href={item.href}
-          target={item.external ? '_blank' : undefined}
-          rel={item.external ? 'noreferrer' : undefined}
-          aria-current={active ? 'page' : undefined}
-          title={item.summary}
-        >
-          <span class="ed-rail-indicator">
-            <i data-lucide={item.icon}></i>
-          </span>
-          <span class="ed-rail-label ed-rail-label--full">{item.label}</span>
-          <span class="ed-rail-label ed-rail-label--short">{item.shortLabel}</span>
-        </a>
-      );
-    })}
+  <nav class="ed-rail-nav" aria-label="Ecosystem pillars">
+    {siteConfig.navGroups.map((group, groupIdx) => (
+      <div class={`ed-rail-group ${groupIdx > 0 ? 'has-sep' : ''}`} role="group" aria-label={group.label}>
+        <span class="ed-rail-group-label" aria-hidden="true">{group.label}</span>
+        {group.items.map((item: NavDestination) => {
+          const active = isActive(item);
+          return (
+            <a
+              class={`ed-rail-link ${active ? 'is-active' : ''}`}
+              href={item.href}
+              target={item.external ? '_blank' : undefined}
+              rel={item.external ? 'noreferrer' : undefined}
+              aria-current={active ? 'page' : undefined}
+              title={item.summary}
+            >
+              <span class="ed-rail-indicator">
+                <i data-lucide={item.icon}></i>
+                {item.badge && <span class="ed-rail-dot-badge">{item.badge}</span>}
+              </span>
+              <span class="ed-rail-label ed-rail-label--full">{item.label}</span>
+              <span class="ed-rail-label ed-rail-label--short">{item.shortLabel}</span>
+            </a>
+          );
+        })}
+      </div>
+    ))}
   </nav>
 
   <div class="ed-rail-bottom">

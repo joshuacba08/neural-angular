@@ -7,6 +7,7 @@ import Typography from '@tiptap/extension-typography';
 import { CharacterCount, Focus, Placeholder, TrailingNode } from '@tiptap/extensions';
 import StarterKit from '@tiptap/starter-kit';
 
+import { N_EDITOR_MESSAGES_EN, type NEditorMessages } from '../i18n/editor-messages.js';
 import { NCalloutExtension } from './callout.extension.js';
 import { NChartBlockExtension } from './chart-block.extension.js';
 import { NCodeBlockExtension } from './code-block.extension.js';
@@ -16,11 +17,14 @@ import { NFlowBlockExtension } from './flow-block.extension.js';
 import { NMathBlockExtension } from './math.extension.js';
 import { NMentionExtension } from './mention.extension.js';
 import { NMermaidBlockExtension } from './mermaid.extension.js';
+import { NSearchHighlightExtension } from './search-replace.js';
 import { NToggleExtension } from './toggle.extension.js';
 
 export interface CreateNeuralExtensionsOptions {
   placeholder?: string;
   extraExtensions?: readonly AnyExtension[];
+  /** Texts of the blocks. In English by default. */
+  messages?: NEditorMessages;
 }
 
 /**
@@ -31,10 +35,11 @@ export interface CreateNeuralExtensionsOptions {
 export function createNeuralEditorExtensions(
   options: CreateNeuralExtensionsOptions = {},
 ): AnyExtension[] {
+  const messages = options.messages ?? N_EDITOR_MESSAGES_EN;
   return [
     StarterKit.configure({
       codeBlock: false,
-      heading: { levels: [1, 2, 3, 4] },
+      heading: { levels: [1, 2, 3, 4, 5, 6] },
       link: {
         openOnClick: false,
         autolink: true,
@@ -45,7 +50,7 @@ export function createNeuralEditorExtensions(
       },
     }),
     Placeholder.configure({
-      placeholder: options.placeholder ?? 'Type "/" for blocks, "@" to mention, or write Markdown…',
+      placeholder: options.placeholder ?? messages.placeholder,
       includeChildren: true,
     }),
     Focus.configure({
@@ -77,26 +82,29 @@ export function createNeuralEditorExtensions(
       },
     }),
     NCalloutExtension,
-    NCodeBlockExtension,
-    NToggleExtension,
+    NCodeBlockExtension.configure({ messages }),
+    NToggleExtension.configure({ messages }),
     NColumnExtension,
     NColumnsExtension,
     NMentionExtension,
-    NMathBlockExtension,
-    NMermaidBlockExtension,
-    NChartBlockExtension,
-    NFlowBlockExtension,
+    NMathBlockExtension.configure({ messages }),
+    NMermaidBlockExtension.configure({ messages }),
+    NChartBlockExtension.configure({ messages }),
+    NFlowBlockExtension.configure({ messages }),
     NCommentMarkExtension,
+    NSearchHighlightExtension,
     ...(options.extraExtensions ?? []),
   ];
 }
 
+export * from './apply-markdown.js';
 export * from './block-operations.js';
 export * from './callout.extension.js';
 export * from './chart-block.extension.js';
 export * from './code-block.extension.js';
 export * from './columns.extension.js';
 export * from './comment.extension.js';
+export * from './comment-anchors.js';
 export * from './flow-block.extension.js';
 export * from './image-upload.js';
 export * from './math.extension.js';

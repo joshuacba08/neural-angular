@@ -4,6 +4,7 @@ export * from './theme-provider.js';
 export * from './theme.service.js';
 export type {
   NeuralBuiltInThemeName,
+  NeuralMotionScheme,
   NeuralResolvedThemeName,
   NeuralThemeColors,
   NeuralThemeConfig,

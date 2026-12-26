@@ -119,6 +119,15 @@ export const foundationsNavGroups: FoundationNavGroup[] = [
         badgeTone: 'updated',
       },
       {
+        label: 'Neural Expressive',
+        href: '/foundations/expressive',
+        icon: 'shapes',
+        description: 'Material 3 Expressive-inspired spring physics (CSS linear()), pill-to-squircle morphing, connected button groups, <n-shape>, and <n-morph-loader>.',
+        keywords: 'expressive material 3 spring physics linear morph shape clover cookie starburst loader wavy floating toolbar',
+        badge: 'New',
+        badgeTone: 'new',
+      },
+      {
         label: 'Icons',
         href: '/foundations/icons',
         icon: 'smile',

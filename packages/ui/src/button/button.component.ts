@@ -31,6 +31,7 @@ import type {
         [attr.target]="target()"
         [attr.aria-disabled]="loading() ? 'true' : null"
         [attr.aria-busy]="loading() ? 'true' : null"
+        [attr.aria-pressed]="selected() !== undefined ? (selected() ? 'true' : 'false') : null"
         [attr.aria-label]="ariaLabel()"
       >
         <ng-container [ngTemplateOutlet]="content" />
@@ -44,6 +45,7 @@ import type {
         [disabled]="disabled()"
         [attr.aria-disabled]="loading() ? 'true' : null"
         [attr.aria-busy]="loading() ? 'true' : null"
+        [attr.aria-pressed]="selected() !== undefined ? (selected() ? 'true' : 'false') : null"
         [attr.aria-label]="ariaLabel()"
       >
         <ng-container [ngTemplateOutlet]="content" />
@@ -353,6 +355,25 @@ import type {
         animation: n-button-spin 0.65s linear infinite;
       }
 
+      .n-button--expressive {
+        transition:
+          border-radius var(--n-duration-spring-fast, 340ms)
+            var(--n-spring-spatial-fast, cubic-bezier(0.34, 1.56, 0.64, 1)),
+          transform var(--n-duration-spring-fast, 340ms)
+            var(--n-spring-spatial-fast, cubic-bezier(0.34, 1.56, 0.64, 1)),
+          background-color var(--n-duration-fast, 150ms) ease,
+          box-shadow var(--n-duration-base, 250ms) ease;
+      }
+
+      .n-button--expressive:active:not(:disabled),
+      .n-button--expressive.n-button--selected {
+        border-radius: var(--n-radius-md, 12px);
+      }
+
+      .n-button--expressive:active:not(:disabled) {
+        transform: scale(0.96);
+      }
+
       @media (prefers-reduced-motion: reduce) {
         .n-button {
           transition: none;
@@ -395,6 +416,10 @@ export class NButton {
   readonly iconOnly = input(false, { transform: booleanAttribute });
   /** Draws a wave where the button is pressed. */
   readonly ripple = input(true, { transform: booleanAttribute });
+  /** Enables Material 3 Expressive spring pill-to-squircle morphing on press/selection. */
+  readonly expressive = input(false, { transform: booleanAttribute });
+  /** Optional toggle pressed state (emits `aria-pressed` and expressive squircle morph). */
+  readonly selected = input<boolean | undefined>(undefined);
   /** Accessible name, needed when the button only has an icon. */
   readonly ariaLabel = input<string | null>(null);
 
@@ -408,6 +433,8 @@ export class NButton {
       this.fullWidth() ? 'n-button--full' : '',
       this.iconOnly() ? 'n-button--ico' : '',
       this.loading() ? 'n-button--loading' : '',
+      this.expressive() ? 'n-button--expressive' : '',
+      this.selected() ? 'n-button--selected' : '',
     ]
       .filter(Boolean)
       .join(' '),

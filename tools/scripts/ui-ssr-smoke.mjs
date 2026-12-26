@@ -131,9 +131,73 @@ for (const exportName of [
   'NFilterService',
   'NFilterMatchMode',
   'createFilteredSignal',
+  'NShape',
+  'NMorphLoader',
+  'NButtonGroup',
+  'NFloatingToolbar',
+  'NWavyProgress',
+  'NExpressiveMorphDirective',
+  'NEURAL_EXPRESSIVE_SHAPES',
+  'NEURAL_EXPRESSIVE_SHAPE_LIST',
+  'NEURAL_SPRING_PRESETS',
+  'evaluateNeuralSpring',
+  'generateNeuralSpringLinear',
+  'defineNeuralTheme',
+  'serializeNeuralThemeToCss',
+  'normalizeNeuralThemeConfig',
+  'defineNeuralIcon',
 ]) {
   assert.ok(exportName in ui, `Expected ${exportName} to be exported from UI bundle.`);
 }
+
+// Verify Expressive shapes catalog, spring physics invariants, and SSR-safe theme/icon helpers.
+assert.equal(ui.NEURAL_EXPRESSIVE_SHAPE_LIST.length, 8, 'Expected 8 expressive shapes.');
+const seenShapeNames = new Set();
+for (const shape of ui.NEURAL_EXPRESSIVE_SHAPE_LIST) {
+  assert.ok(shape.path.startsWith('M'), `Shape ${shape.name} must have a valid SVG path.`);
+  assert.ok(!seenShapeNames.has(shape.name), `Duplicate expressive shape name: ${shape.name}`);
+  seenShapeNames.add(shape.name);
+}
+
+const expressiveSpring = ui.generateNeuralSpringLinear(ui.NEURAL_SPRING_PRESETS.expressiveFast);
+assert.equal(expressiveSpring.points[0], 0, 'Spring curve must start at 0.');
+assert.equal(
+  expressiveSpring.points[expressiveSpring.points.length - 1],
+  1,
+  'Spring curve must end at 1.',
+);
+assert.ok(
+  Math.max(...expressiveSpring.points) > 1.05,
+  'Underdamped expressive spring must produce elastic overshoot > 1.05.',
+);
+assert.ok(expressiveSpring.easing.startsWith('linear(') && expressiveSpring.easing.endsWith(')'));
+assert.ok(expressiveSpring.durationMs >= 220 && expressiveSpring.durationMs <= 1200);
+
+const standardSpring = ui.generateNeuralSpringLinear(ui.NEURAL_SPRING_PRESETS.standardDefault);
+assert.ok(
+  Math.max(...standardSpring.points) <= 1.001,
+  'Critically damped standard spring must not overshoot.',
+);
+
+const normalizedExpressiveCfg = ui.normalizeNeuralThemeConfig({ motionScheme: 'expressive' });
+assert.equal(normalizedExpressiveCfg.motionScheme, 'expressive');
+assert.equal(ui.normalizeNeuralThemeConfig().motionScheme, 'standard');
+
+const sampleTheme = ui.defineNeuralTheme({
+  name: 'ssr-smoke-theme',
+  colorScheme: 'dark',
+  colors: { primary: '#4285f4', base: '#0a0a15' },
+  radiusMd: 10,
+});
+assert.equal(sampleTheme.tokens['--n-color-primary'], '#4285f4');
+assert.ok(sampleTheme.tokens['--n-color-primary-bright']);
+assert.equal(sampleTheme.tokens['--n-radius-md'], '10px');
+const themeCss = ui.serializeNeuralThemeToCss(sampleTheme);
+assert.ok(themeCss.includes('[data-n-theme-preset="ssr-smoke-theme"]'));
+
+const sampleIcon = ui.defineNeuralIcon('smoke-hex', [['circle', { cx: 12, cy: 12, r: 9 }]]);
+assert.equal(sampleIcon.name, 'smoke-hex');
+assert.equal(sampleIcon.node.length, 1);
 
 // Each class has one public name. The dynamic dialog API reuses the dialog ref.
 const names = new Map();

@@ -79,19 +79,9 @@ export const NColumnsExtension = Node.create({
         (cols = 2) =>
         ({ commands }) => {
           const count = cols === 3 ? 3 : 2;
-          const columns = Array.from({ length: count }, (_, idx) => ({
+          const columns = Array.from({ length: count }, () => ({
             type: 'column',
-            content: [
-              {
-                type: 'heading',
-                attrs: { level: 3 },
-                content: [{ type: 'text', text: `Column ${idx + 1}` }],
-              },
-              {
-                type: 'paragraph',
-                content: [{ type: 'text', text: 'Add structured notes, metrics, or tasks here.' }],
-              },
-            ],
+            content: [{ type: 'paragraph' }],
           }));
 
           return commands.insertContent({

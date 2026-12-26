@@ -450,6 +450,73 @@
   transform: scale(0.97);
 }
 
+/* ── Neural Expressive: Tactile Shape Morphing & Connected Groups ── */
+.n-expressive-morph {
+  border-radius: var(--n-radius-full);
+  transition:
+    border-radius var(--n-duration-spring-fast) var(--n-spring-spatial-fast),
+    transform var(--n-duration-spring-fast) var(--n-spring-spatial-fast),
+    background-color var(--n-duration-fast) var(--n-spring-effects-fast),
+    box-shadow var(--n-duration-base) var(--n-spring-effects-default);
+}
+
+.n-expressive-morph:active,
+.n-expressive-morph[aria-pressed="true"],
+.n-expressive-morph.is-selected {
+  border-radius: var(--n-radius-md);
+}
+
+.n-expressive-morph:active {
+  transform: scale(0.96);
+}
+
+.n-expressive-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.n-expressive-group > * {
+  border-radius: var(--n-radius-sm);
+  transition:
+    border-radius var(--n-duration-spring-fast) var(--n-spring-spatial-fast),
+    padding var(--n-duration-spring-fast) var(--n-spring-spatial-fast),
+    transform var(--n-duration-spring-fast) var(--n-spring-spatial-fast),
+    background-color var(--n-duration-fast) var(--n-spring-effects-fast);
+}
+
+.n-expressive-group > :first-child {
+  border-top-left-radius: var(--n-radius-full);
+  border-bottom-left-radius: var(--n-radius-full);
+}
+
+.n-expressive-group > :last-child {
+  border-top-right-radius: var(--n-radius-full);
+  border-bottom-right-radius: var(--n-radius-full);
+}
+
+.n-expressive-group > [aria-pressed="true"],
+.n-expressive-group > .is-selected {
+  border-radius: var(--n-radius-full);
+}
+
+.n-expressive-group > :active {
+  border-radius: var(--n-radius-md);
+  transform: scaleX(1.05) scaleY(0.96);
+}
+
+.n-floating-toolbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: var(--n-radius-full);
+  background: color-mix(in srgb, var(--n-surface-2) 92%, transparent);
+  border: 1px solid var(--n-border-2);
+  box-shadow: var(--n-elevation-4), var(--n-glow-primary-xs);
+  backdrop-filter: blur(16px);
+}
+
 /* ── Ripple & Visibility Helpers ── */
 @keyframes n-ripple-wave {
   from {
@@ -503,13 +570,17 @@
   .n-transition-opacity,
   .n-hover-lift,
   .n-hover-scale,
-  .n-press-scale {
+  .n-press-scale,
+  .n-expressive-morph,
+  .n-expressive-group > * {
     transition-duration: 0.01ms !important;
   }
 
   .n-hover-lift:hover,
   .n-hover-scale:hover,
-  .n-press-scale:active {
+  .n-press-scale:active,
+  .n-expressive-morph:active,
+  .n-expressive-group > :active {
     transform: none !important;
   }
 }

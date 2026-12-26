@@ -1,6 +1,8 @@
 import { Node, mergeAttributes } from '@tiptap/core';
 
-import type { NEditorFlowBlockSpec } from '../types.js';
+import { N_EDITOR_MESSAGES_EN, type NEditorMessages } from '../i18n/editor-messages.js';
+import type { NEditorFlowBlockNode, NEditorFlowBlockSpec } from '../types.js';
+import { createRichBlock } from './rich-block.js';
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
@@ -26,23 +28,35 @@ export const DEFAULT_EMBEDDED_FLOW_SPEC: NEditorFlowBlockSpec = {
   ],
 };
 
-function safeParseFlowSpec(raw: string | null | undefined): NEditorFlowBlockSpec {
-  if (!raw) return { ...DEFAULT_EMBEDDED_FLOW_SPEC };
+const FLOW_KINDS: readonly NEditorFlowBlockNode['kind'][] = ['trigger', 'llm', 'tool', 'output'];
+
+/** Reads the data of a flow. Returns null if it is not valid. */
+function parseFlowSpec(raw: string | null | undefined): NEditorFlowBlockSpec | null {
   try {
-    const parsed = JSON.parse(raw) as Partial<NEditorFlowBlockSpec>;
+    const parsed = JSON.parse(raw ?? '') as Partial<NEditorFlowBlockSpec> | null;
+    if (!Array.isArray(parsed?.nodes) || parsed.nodes.length === 0) return null;
+    if (parsed.nodes.some((node) => typeof node?.id !== 'string')) return null;
     return {
-      title:
-        typeof parsed.title === 'string' && parsed.title.trim()
-          ? parsed.title
-          : DEFAULT_EMBEDDED_FLOW_SPEC.title,
-      nodes:
-        Array.isArray(parsed.nodes) && parsed.nodes.length > 0
-          ? parsed.nodes
-          : [...DEFAULT_EMBEDDED_FLOW_SPEC.nodes],
-      edges: Array.isArray(parsed.edges) ? parsed.edges : [...DEFAULT_EMBEDDED_FLOW_SPEC.edges],
+      title: typeof parsed.title === 'string' ? parsed.title : '',
+      nodes: parsed.nodes.map((node) => ({
+        id: node.id,
+        label: String(node.label ?? node.id),
+        kind: FLOW_KINDS.find((kind) => kind === node.kind) ?? 'tool',
+        ...(node.meta ? { meta: String(node.meta) } : {}),
+      })),
+      edges: Array.isArray(parsed.edges) ? parsed.edges.filter((edge) => edge?.from && edge.to) : [],
     };
   } catch {
-    return { ...DEFAULT_EMBEDDED_FLOW_SPEC };
+    return null;
+  }
+}
+
+/** Puts JSON in several lines, or leaves it as it is if it has an error. */
+function formatJson(raw: string): string {
+  try {
+    return JSON.stringify(JSON.parse(raw), null, 2);
+  } catch {
+    return raw;
   }
 }
 
@@ -55,7 +69,7 @@ function escapeXml(str: string): string {
 }
 
 function renderFlowSvg(spec: NEditorFlowBlockSpec): string {
-  const nodes = spec.nodes.slice(0, 6);
+  const nodes = spec.nodes;
   const cardW = 152;
   const cardH = 68;
   const gap = 46;
@@ -99,18 +113,22 @@ function renderFlowSvg(spec: NEditorFlowBlockSpec): string {
     })
     .join('');
 
-  return `<svg viewBox="0 0 ${totalW} ${totalH}" class="n-ed-flow-svg" role="img" aria-label="${escapeXml(spec.title)}">${edgesMarkup}${nodesMarkup}</svg>`;
+  return `<svg viewBox="0 0 ${totalW} ${totalH}" class="n-ed-flow-svg" role="img" aria-label="${escapeXml(`${spec.title}: ${nodes.map((node) => node.label).join(', ')}`)}" style="min-width: ${Math.min(totalW, nodes.length * 130)}px">${edgesMarkup}${nodesMarkup}</svg>`;
 }
 
 /**
  * Live embedded Neural Flow block (`:::flow ... :::`) rendering interactive Bezier
  * workflow graphs directly inside Notion/Typora documents with inline JSON editing.
  */
-export const NFlowBlockExtension = Node.create({
+export const NFlowBlockExtension = Node.create<{ messages: NEditorMessages }>({
   name: 'flowBlock',
   group: 'block',
   atom: true,
   selectable: true,
+
+  addOptions() {
+    return { messages: N_EDITOR_MESSAGES_EN };
+  },
 
   addAttributes() {
     return {
@@ -130,14 +148,14 @@ export const NFlowBlockExtension = Node.create({
   },
 
   renderHTML({ HTMLAttributes }) {
-    const spec = safeParseFlowSpec(String(HTMLAttributes['data-spec'] ?? ''));
+    const spec = parseFlowSpec(String(HTMLAttributes['data-spec'] ?? ''));
     return [
       'div',
       mergeAttributes(HTMLAttributes, {
         'data-n-flow-block': '',
         class: 'n-ed-embed n-ed-embed--flow',
       }),
-      ['div', { class: 'n-ed-embed-ssr' }, `Neural Flow: ${spec.title} (${spec.nodes.length} nodes)`],
+      ['div', { class: 'n-ed-embed-ssr' }, spec ? `Flow: ${spec.nodes.map((item) => item.label).join(' → ')}` : 'Flow'],
     ];
   },
 
@@ -160,107 +178,35 @@ export const NFlowBlockExtension = Node.create({
 
   addNodeView() {
     return ({ node, view, getPos }) => {
-      const doc = view.dom.ownerDocument;
-      let currentRaw = String(node.attrs['spec'] ?? JSON.stringify(DEFAULT_EMBEDDED_FLOW_SPEC));
-      let editing = false;
+      const messages = this.options.messages;
+      const title = view.dom.ownerDocument.createElement('strong');
+      title.className = 'n-ed-embed-title';
 
-      const dom = doc.createElement('div');
-      dom.setAttribute('data-n-flow-block', '');
-      dom.className = 'n-ed-embed n-ed-embed--flow';
-      dom.contentEditable = 'false';
-
-      const bar = doc.createElement('div');
-      bar.className = 'n-ed-rich-bar';
-
-      const leftGroup = doc.createElement('div');
-      leftGroup.className = 'n-ed-embed-title-group';
-
-      const badge = doc.createElement('span');
-      badge.className = 'n-ed-rich-tag n-ed-rich-tag--cyan';
-      badge.textContent = 'LIVE <N-FLOW>';
-
-      const titleSpan = doc.createElement('strong');
-      titleSpan.className = 'n-ed-embed-title';
-
-      leftGroup.append(badge, titleSpan);
-
-      const editBtn = doc.createElement('button');
-      editBtn.type = 'button';
-      editBtn.className = 'n-ed-rich-btn';
-      editBtn.textContent = 'Edit Flow';
-
-      bar.append(leftGroup, editBtn);
-
-      const stage = doc.createElement('div');
-      stage.className = 'n-ed-flow-stage';
-
-      const editWrap = doc.createElement('div');
-      editWrap.className = 'n-ed-rich-edit';
-      editWrap.hidden = true;
-
-      const textarea = doc.createElement('textarea');
-      textarea.className = 'n-ed-rich-textarea';
-      textarea.rows = 7;
-      textarea.spellcheck = false;
-
-      editWrap.append(textarea);
-      dom.append(bar, stage, editWrap);
-
-      const renderFlow = () => {
-        const spec = safeParseFlowSpec(currentRaw);
-        titleSpan.textContent = spec.title;
-        stage.innerHTML = renderFlowSvg(spec);
-      };
-
-      const commitRaw = (nextRaw: string) => {
-        currentRaw = nextRaw;
-        const pos = typeof getPos === 'function' ? getPos() : undefined;
-        if (typeof pos === 'number') {
-          const tr = view.state.tr.setNodeMarkup(pos, undefined, { spec: nextRaw });
-          view.dispatch(tr);
-        }
-        renderFlow();
-      };
-
-      editBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        editing = !editing;
-        editWrap.hidden = !editing;
-        editBtn.textContent = editing ? 'Done' : 'Edit Flow';
-        if (editing) {
-          textarea.value = JSON.stringify(safeParseFlowSpec(currentRaw), null, 2);
-          textarea.focus();
-        }
-      });
-
-      textarea.addEventListener('input', () => {
-        try {
-          JSON.parse(textarea.value);
-          commitRaw(textarea.value);
-        } catch {
-          // Wait for valid JSON
-        }
-      });
-
-      textarea.addEventListener('keydown', (e) => e.stopPropagation());
-
-      renderFlow();
-
-      return {
-        dom,
-        stopEvent: (e) => editWrap.contains(e.target as globalThis.Node),
-        ignoreMutation: () => true,
-        update: (updated) => {
-          if (updated.type !== this.type) return false;
-          const nextSpec = String(updated.attrs['spec'] ?? '');
-          if (nextSpec !== currentRaw) {
-            currentRaw = nextSpec;
-            renderFlow();
-          }
-          return true;
+      const block = createRichBlock({
+        node,
+        view,
+        getPos,
+        messages,
+        attribute: 'spec',
+        marker: 'data-n-flow-block',
+        className: 'n-ed-embed n-ed-embed--flow',
+        tag: messages.flow,
+        tagClass: 'n-ed-rich-tag--cyan',
+        sourceLabel: messages.editFlow,
+        rows: 7,
+        previewClass: 'n-ed-flow-stage',
+        validate: (source) => (parseFlowSpec(source) ? null : messages.flowError),
+        format: formatJson,
+        render: (source, { preview, setError }) => {
+          const spec = parseFlowSpec(source);
+          setError(spec ? null : messages.flowError);
+          title.textContent = spec?.title ?? '';
+          preview.hidden = !spec;
+          preview.innerHTML = spec ? renderFlowSvg(spec) : '';
         },
-      };
+      });
+      block.bar.firstElementChild?.after(title);
+      return block.nodeView();
     };
   },
 });

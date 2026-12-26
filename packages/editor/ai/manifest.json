@@ -24,7 +24,7 @@
             "typora",
             "classic"
           ],
-          "default": "'typora'",
+          "default": "this.defaults.mode",
           "twoWay": true,
           "description": "Layout and interaction preset."
         },
@@ -39,7 +39,7 @@
             "nord",
             "obsidian"
           ],
-          "default": "'auto'",
+          "default": "this.defaults.theme",
           "twoWay": true,
           "description": "Editorial color & typography theme (`'auto'`, `'neural'`, `'paper'`, `'sepia'`, `'nord'`, or `'obsidian'`)."
         },
@@ -51,7 +51,7 @@
             "standard",
             "wide"
           ],
-          "default": "'standard'",
+          "default": "this.defaults.contentWidth",
           "twoWay": true,
           "description": "Editorial reading column width (`'narrow'`, `'standard'`, or `'wide'`)."
         },
@@ -65,21 +65,21 @@
         {
           "name": "focusMode",
           "type": "boolean",
-          "default": "false",
+          "default": "this.defaults.focusMode",
           "twoWay": true,
           "description": "Dims every block except the active one."
         },
         {
           "name": "typewriterMode",
           "type": "boolean",
-          "default": "false",
+          "default": "this.defaults.typewriterMode",
           "twoWay": true,
           "description": "Keeps the active line vertically centered while typing (Typora style)."
         },
         {
           "name": "showOutline",
           "type": "boolean",
-          "default": "true",
+          "default": "this.defaults.showOutline",
           "twoWay": true,
           "description": "Shows the table of contents."
         },
@@ -100,8 +100,14 @@
         {
           "name": "placeholder",
           "type": "string",
-          "default": "'Type \"/ai\" for AI, \"/\" for blocks, \"@\" to mention…'",
+          "default": "this.defaults.placeholder",
           "description": "Text of an empty paragraph."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string",
+          "default": "''",
+          "description": "Name of the document for screen readers."
         },
         {
           "name": "readOnly",
@@ -127,39 +133,39 @@
         {
           "name": "showStatusBar",
           "type": "boolean",
-          "default": "true",
+          "default": "this.defaults.showStatusBar",
           "transform": "booleanAttribute",
           "description": "Shows the word count, the reading time and the view switches."
         },
         {
           "name": "showBlockHandle",
           "type": "boolean",
-          "default": "true",
+          "default": "this.defaults.showBlockHandle",
           "transform": "booleanAttribute",
           "description": "Shows the handle to add, drag and change blocks."
         },
         {
           "name": "mentions",
           "type": "readonly NEditorMentionItem[]",
-          "default": "DEFAULT_NEURAL_MENTIONS",
+          "default": "this.defaults.mentions",
           "description": "People or things offered after `@`."
         },
         {
           "name": "uploadImage",
           "type": "NEditorImageUploadHandler | undefined",
-          "default": "undefined",
+          "default": "this.defaults.uploadImage",
           "description": "Uploads a pasted or dropped image and returns its URL. By default the image is embedded in the document."
         },
         {
           "name": "aiProvider",
           "type": "NEditorAiProvider | undefined",
-          "default": "undefined",
+          "default": "this.defaults.aiProvider",
           "description": "Connects the AI actions to a model. Without it they return sample text."
         },
         {
           "name": "collabAdapter",
           "type": "NEditorCollabAdapter | undefined",
-          "default": "undefined",
+          "default": "this.defaults.collabAdapter",
           "description": "Synchronizes the document with other people."
         },
         {
@@ -187,6 +193,11 @@
           "description": "Emits the document as HTML when it changes."
         },
         {
+          "name": "imageUploadError",
+          "type": "NEditorImageError",
+          "description": "Emits when an image could not be uploaded."
+        },
+        {
           "name": "editorReady",
           "type": "Editor",
           "description": "Emits the Tiptap editor once it exists in the browser."
@@ -197,7 +208,7 @@
       "name": "NEditorAiPanel",
       "kind": "component",
       "selector": "n-editor-ai-panel",
-      "description": "Floating AI-native command & streaming preview panel triggered via `/ai` or the Bubble Menu's `✦ Ask AI`. Works with any `NEditorAiProvider` (`AsyncIterable<string>`), including Gemini, OpenAI, or custom SSE routes.",
+      "description": "Panel that asks the AI and shows its answer before it goes into the document. It works with any `NEditorAiProvider`.",
       "source": "src/components/editor-ai-panel.component.ts",
       "inputs": [],
       "outputs": []
@@ -206,7 +217,7 @@
       "name": "NEditorBlockHandle",
       "kind": "component",
       "selector": "n-editor-block-handle",
-      "description": "Notion-style left block handle (`+` and `⋮⋮`) that follows the hovered top-level block. Supports drag-and-drop block reordering, 1-click `+` Slash insert below, and an accessible block actions popover (Move Up, Move Down, Duplicate, Delete).",
+      "description": "Handle next to the block under the pointer: adds a block, drags it, or opens its actions. With the keyboard, Alt+Shift+Up and Alt+Shift+Down move the active block.",
       "source": "src/components/editor-block-handle.component.ts",
       "inputs": [],
       "outputs": []
@@ -215,7 +226,7 @@
       "name": "NEditorBubbleMenu",
       "kind": "component",
       "selector": "n-editor-bubble-menu",
-      "description": "Notion-style floating contextual formatting bar shown when the user selects text.",
+      "description": "Formatting bar over the selected text, and the field that edits its link.",
       "source": "src/components/editor-bubble-menu.component.ts",
       "inputs": [],
       "outputs": []
@@ -224,7 +235,7 @@
       "name": "NEditorCommentsPanel",
       "kind": "component",
       "selector": "n-editor-comments-panel",
-      "description": "Collapsible right-hand inline Comments & Threads sidebar (`<n-editor-comments-panel>`). Supports adding comments on selected passages, threaded replies, resolving/reopening, and clicking any quote to jump directly to the annotated passage.",
+      "description": "Sidebar with the comments of the document: new ones on the selected text, replies, and a way to go to the text of each one.",
       "source": "src/components/editor-comments-panel.component.ts",
       "inputs": [],
       "outputs": []
@@ -242,7 +253,7 @@
       "name": "NEditorFindBar",
       "kind": "component",
       "selector": "n-editor-find-bar",
-      "description": "Built-in Find & Replace bar (`<n-editor-find-bar>`) with live match counting, Prev/Next navigation, single Replace, and undo-safe Replace All.",
+      "description": "Find and replace bar. It marks the matches in the document and keeps the focus while people write. Enter goes to the next match and Shift+Enter to the previous.",
       "source": "src/components/editor-find-bar.component.ts",
       "inputs": [],
       "outputs": []
@@ -251,7 +262,7 @@
       "name": "NEditorMentionMenu",
       "kind": "component",
       "selector": "n-editor-mention-menu",
-      "description": "Interactive `@mention` autocomplete popover triggered by typing `@` in a paragraph.",
+      "description": "Menu of people that opens with `@`. It has the same keys as the `/` menu.",
       "source": "src/components/editor-mention-menu.component.ts",
       "inputs": [],
       "outputs": []
@@ -260,7 +271,7 @@
       "name": "NEditorOutline",
       "kind": "component",
       "selector": "n-editor-outline",
-      "description": "Typora-style collapsible Table of Contents sidebar reacting live to document headings.",
+      "description": "Sidebar with the headings of the document. It marks the section that has the cursor.",
       "source": "src/components/editor-outline.component.ts",
       "inputs": [],
       "outputs": []
@@ -362,6 +373,12 @@
           "description": "Placeholder shown when the active block is empty."
         },
         {
+          "name": "ariaLabel",
+          "type": "string",
+          "default": "''",
+          "description": "Name of the document for screen readers."
+        },
+        {
           "name": "readOnly",
           "type": "boolean",
           "default": "false",
@@ -440,6 +457,11 @@
           "name": "editorReady",
           "type": "Editor",
           "description": "Emits when the underlying Tiptap `Editor` instance is ready in the browser."
+        },
+        {
+          "name": "imageUploadError",
+          "type": "NEditorImageError",
+          "description": "Emits when an image could not be uploaded."
         }
       ],
       "methods": [
@@ -452,6 +474,26 @@
           "name": "updateSourceMarkdown",
           "signature": "(value: string): void",
           "description": "Updates Markdown from the raw Source textarea."
+        },
+        {
+          "name": "pickImage",
+          "signature": "(): Promise<void>",
+          "description": "Lets people choose images and inserts them at the cursor."
+        },
+        {
+          "name": "openLinkEditor",
+          "signature": "(): void",
+          "description": "Opens the field that edits the link of the selection."
+        },
+        {
+          "name": "applyLink",
+          "signature": "(address: string): boolean",
+          "description": "Sets the link of the selection. Returns false if the address is not valid."
+        },
+        {
+          "name": "openUrl",
+          "signature": "(address: string): void",
+          "description": "Opens a link in another tab, if its address is safe."
         },
         {
           "name": "runSlashCommand",
@@ -479,19 +521,24 @@
           "description": "Opens the inline comment composer for the currently selected text passage."
         },
         {
+          "name": "setFindOptions",
+          "signature": "(options: Partial<Pick<NEditorFindState, \"matchCase\" | \"wholeWord\">>): void",
+          "description": "Changes how the text is searched."
+        },
+        {
           "name": "exportMarkdown",
           "signature": "(filename?: string): void",
-          "description": "Exports the document as clean Markdown (`.md`)."
+          "description": "Downloads the document as Markdown (`.md`)."
         },
         {
           "name": "exportHtml",
           "signature": "(filename?: string): void",
-          "description": "Exports the document as a self-contained styled HTML file (`.html`)."
+          "description": "Downloads the document as one HTML file, with its formulas, diagrams and charts."
         },
         {
           "name": "printPdf",
           "signature": "(): void",
-          "description": "Opens a clean print-ready view for 1-click PDF export."
+          "description": "Opens the print dialog, which can save the document as PDF."
         },
         {
           "name": "runMentionInsert",
@@ -517,7 +564,7 @@
       "name": "NEditorSlashMenu",
       "kind": "component",
       "selector": "n-editor-slash-menu",
-      "description": "Notion-style `/` command palette triggered by typing `/` in a paragraph. Supports keyboard navigation (`ArrowUp`, `ArrowDown`, `Enter`, `Escape`) and mouse click.",
+      "description": "Menu of blocks that opens with `/`. The focus stays in the document: the arrow keys choose a block, Enter or Tab inserts it, and Escape closes the menu.",
       "source": "src/components/editor-slash-menu.component.ts",
       "inputs": [],
       "outputs": []
@@ -535,7 +582,7 @@
       "name": "NEditorTableMenu",
       "kind": "component",
       "selector": "n-editor-table-menu",
-      "description": "Contextual Table Operations toolbar (`<n-editor-table-menu>`) shown automatically whenever the user's cursor sits inside a GFM table.",
+      "description": "Bar with the row and column actions. It shows while the cursor is in a table.",
       "source": "src/components/editor-table-menu.component.ts",
       "inputs": [],
       "outputs": []
@@ -544,8 +591,17 @@
       "name": "NEditorToolbar",
       "kind": "component",
       "selector": "n-editor-toolbar",
-      "description": "Classic top formatting toolbar (active in `mode=\"classic\"` or usable standalone inside `<n-editor-root>`).",
+      "description": "Classic formatting toolbar. `mode=\"classic\"` shows it.",
       "source": "src/components/editor-toolbar.component.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NEditorToolbarKeys",
+      "kind": "directive",
+      "selector": "[nEdToolbarKeys]",
+      "description": "Keyboard of a toolbar: Tab enters it once, the arrow keys move through its buttons, and Escape returns to the document.",
+      "source": "src/components/toolbar-keys.directive.ts",
       "inputs": [],
       "outputs": []
     }
@@ -555,7 +611,7 @@
     {
       "name": "CreateNeuralExtensionsOptions",
       "source": "src/extensions/index.ts",
-      "definition": "interface CreateNeuralExtensionsOptions {\n  placeholder?: string;\n  extraExtensions?: readonly AnyExtension[];\n}"
+      "definition": "interface CreateNeuralExtensionsOptions {\n  placeholder?: string;\n  extraExtensions?: readonly AnyExtension[];\n  /** Texts of the blocks. In English by default. */\n  messages?: NEditorMessages;\n}"
     },
     {
       "name": "NEditorAiAction",
@@ -623,6 +679,12 @@
       "definition": "interface NEditorCollabUser {\n  id: string;\n  name: string;\n  avatar: string;\n  color: string;\n}"
     },
     {
+      "name": "NEditorCommandText",
+      "description": "Title and description of a command of the `/` menu.",
+      "source": "src/i18n/editor-messages.ts",
+      "definition": "interface NEditorCommandText {\n  title: string;\n  description: string;\n}"
+    },
+    {
       "name": "NEditorCommentReply",
       "description": "Single reply inside an inline comment thread.",
       "source": "src/types.ts",
@@ -635,15 +697,28 @@
       "definition": "interface NEditorCommentThread {\n  id: string;\n  quote: string;\n  author: string;\n  avatar: string;\n  text: string;\n  createdAt: string;\n  resolved: boolean;\n  replies: NEditorCommentReply[];\n}"
     },
     {
-      "name": "NEditorExportHtmlOptions",
+      "name": "NEditorDropIndicator",
+      "description": "Line that shows where a dragged block goes.",
       "source": "src/types.ts",
-      "definition": "interface NEditorExportHtmlOptions {\n  title?: string;\n  theme?: 'dark' | 'light';\n}"
+      "definition": "interface NEditorDropIndicator {\n  top: number;\n  left: number;\n  width: number;\n}"
+    },
+    {
+      "name": "NEditorExportBlockRenderer",
+      "description": "Callback that supplies already-rendered markup (MathML/SVG) for an embedded block during HTML export.",
+      "source": "src/types.ts",
+      "definition": "type NEditorExportBlockRenderer = (\n  kind: 'math' | 'mermaid' | 'chart',\n  source: string,\n) => string | undefined;"
+    },
+    {
+      "name": "NEditorExportHtmlOptions",
+      "description": "Options for standalone HTML and print/PDF export.",
+      "source": "src/types.ts",
+      "definition": "interface NEditorExportHtmlOptions {\n  /** Document title used in `<title>`. */\n  title?: string;\n  /** BCP-47 language attribute applied to `<html lang=\"...\">`. */\n  lang?: string;\n  /** Visual polarity of the exported document. */\n  theme?: 'dark' | 'light';\n  /** Optional renderer supplying already-drawn MathML or SVG for math, mermaid, and chart blocks. */\n  renderBlock?: NEditorExportBlockRenderer;\n}"
     },
     {
       "name": "NEditorFindState",
       "description": "Reactive state for the built-in Find & Replace bar.",
       "source": "src/types.ts",
-      "definition": "interface NEditorFindState {\n  open: boolean;\n  query: string;\n  replacement: string;\n  matchCount: number;\n  activeIndex: number;\n}"
+      "definition": "interface NEditorFindState {\n  open: boolean;\n  query: string;\n  replacement: string;\n  /** Whether `A` and `a` are different. */\n  matchCase: boolean;\n  /** Whether the match must not be part of a longer word. */\n  wholeWord: boolean;\n  matchCount: number;\n  activeIndex: number;\n}"
     },
     {
       "name": "NEditorFlowBlockEdge",
@@ -665,7 +740,13 @@
       "name": "NEditorHeadingItem",
       "description": "Single heading node extracted for the Typora-style Outline sidebar.",
       "source": "src/types.ts",
-      "definition": "interface NEditorHeadingItem {\n  id: string;\n  level: 1 | 2 | 3 | 4;\n  text: string;\n  pos: number;\n}"
+      "definition": "interface NEditorHeadingItem {\n  id: string;\n  level: 1 | 2 | 3 | 4 | 5 | 6;\n  text: string;\n  pos: number;\n}"
+    },
+    {
+      "name": "NEditorImageError",
+      "description": "Image that could not be uploaded.",
+      "source": "src/types.ts",
+      "definition": "interface NEditorImageError {\n  file: File;\n  error: unknown;\n}"
     },
     {
       "name": "NEditorImageUploadHandler",
@@ -677,6 +758,12 @@
       "name": "NEditorJsonDoc",
       "source": "src/types.ts",
       "definition": "type NEditorJsonDoc = JSONContent;"
+    },
+    {
+      "name": "NEditorLinkState",
+      "description": "State of the field that edits a link.",
+      "source": "src/types.ts",
+      "definition": "interface NEditorLinkState {\n  open: boolean;\n  /** Address of the link under the cursor, or an empty text. */\n  href: string;\n  top: number;\n  left: number;\n}"
     },
     {
       "name": "NEditorMentionItem",
@@ -691,6 +778,12 @@
       "definition": "interface NEditorMentionState {\n  open: boolean;\n  query: string;\n  from: number;\n  to: number;\n  top: number;\n  left: number;\n}"
     },
     {
+      "name": "NEditorMessages",
+      "description": "Texts of the editor. Change them with `provideNEditorMessages()`.",
+      "source": "src/i18n/editor-messages.ts",
+      "definition": "interface NEditorMessages {\n  /** Name of the document for screen readers. */\n  document: string;\n  placeholder: string;\n\n  toolbar: string;\n  tableToolbar: string;\n  selectionToolbar: string;\n  heading: (level: number) => string;\n  bold: string;\n  italic: string;\n  underline: string;\n  strike: string;\n  inlineCode: string;\n  highlight: string;\n  link: string;\n  bulletList: string;\n  numberedList: string;\n  taskList: string;\n  callout: string;\n  quote: string;\n  codeBlock: string;\n  table: string;\n  image: string;\n  divider: string;\n  undo: string;\n  redo: string;\n\n  linkAddress: string;\n  linkPlaceholder: string;\n  applyLink: string;\n  openLink: string;\n  removeLink: string;\n  invalidLink: string;\n\n  tableTag: string;\n  addRow: string;\n  addColumn: string;\n  deleteRow: string;\n  deleteColumn: string;\n  headerRow: string;\n  deleteTable: string;\n\n  insertBlock: string;\n  insertBlockMenu: string;\n  noBlocks: (query: string) => string;\n  mention: string;\n  mentionMenu: string;\n  noMentions: (query: string) => string;\n  /** Texts of the `/` commands by `id`. Commands that are left out keep their own. */\n  commands: Readonly<Record<string, NEditorCommandText>>;\n  /** Names of the groups of the `/` menu by `group`. */\n  commandGroups: Readonly<Record<string, string>>;\n\n  addBlockBelow: string;\n  blockActions: string;\n  moveUp: string;\n  moveDown: string;\n  duplicate: string;\n  delete: string;\n\n  findButton: string;\n  findBar: string;\n  find: string;\n  replaceWith: string;\n  matchCase: string;\n  wholeWord: string;\n  previousMatch: string;\n  nextMatch: string;\n  replace: string;\n  replaceAll: string;\n  closeFind: string;\n  matches: (current: number, total: number) => string;\n\n  outline: string;\n  outlineEmpty: string;\n\n  comments: string;\n  addComment: string;\n  commentText: string;\n  comment: string;\n  cancel: string;\n  commentsEmpty: string;\n  resolve: string;\n  reopen: string;\n  deleteComment: string;\n  jumpToComment: string;\n  reply: string;\n  replyText: string;\n  send: string;\n  /** Name of the person who comments, when the collaboration adapter has no user. */\n  you: string;\n\n  aiTitle: string;\n  askAi: string;\n  aiPrompt: string;\n  aiDefaultPrompt: string;\n  aiRun: string;\n  aiStop: string;\n  aiWriting: string;\n  aiReady: string;\n  aiSample: string;\n  aiError: string;\n  aiImprove: string;\n  aiSummarize: string;\n  aiContinue: string;\n  aiTranslate: string;\n  aiExplain: string;\n  aiInsert: string;\n  aiReplace: string;\n  aiDiscard: string;\n  closeAi: string;\n\n  synced: string;\n  connecting: string;\n  offline: string;\n  collaborators: string;\n  downloadMarkdown: string;\n  downloadHtml: string;\n  printPdf: string;\n  untitled: string;\n\n  statusBar: string;\n  toggleOutline: string;\n  focusMode: string;\n  focusModeHint: string;\n  typewriterMode: string;\n  typewriterModeHint: string;\n  width: (width: 'narrow' | 'standard' | 'wide') => string;\n  widthHint: string;\n  source: string;\n  formatted: string;\n  sourceHint: string;\n  words: (count: number) => string;\n  characters: (count: number) => string;\n  readingTime: (minutes: number) => string;\n\n  sourceEditor: string;\n  sourceTitle: string;\n  sourceDescription: string;\n\n  toggleTitle: string;\n  toggleSection: string;\n  codeLanguage: string;\n  plainText: string;\n  copy: string;\n  copied: string;\n  copyFailed: string;\n  edit: string;\n  done: string;\n  formula: string;\n  editFormula: string;\n  emptyFormula: string;\n  diagram: string;\n  editDiagram: string;\n  emptyDiagram: string;\n  loadingDiagram: string;\n  diagramError: string;\n  chart: string;\n  chartType: (type: 'line' | 'bar' | 'area' | 'donut') => string;\n  editChart: string;\n  chartError: string;\n  flow: string;\n  editFlow: string;\n  flowError: string;\n  missingRenderer: (library: string) => string;\n}"
+    },
+    {
       "name": "NEditorMode",
       "description": "Layout & interaction preset for `<n-editor>` and `<n-editor-root>`.",
       "source": "src/types.ts",
@@ -700,6 +793,11 @@
       "name": "NEditorPeerPresence",
       "source": "src/types.ts",
       "definition": "interface NEditorPeerPresence extends NEditorCollabUser {\n  status: 'active' | 'idle';\n  cursorLabel?: string;\n  lastSeen: number;\n}"
+    },
+    {
+      "name": "NEditorSearchOptions",
+      "source": "src/extensions/search-replace.ts",
+      "definition": "interface NEditorSearchOptions {\n  /** Whether `A` and `a` are different. */\n  matchCase?: boolean;\n  /** Whether the match must not be part of a longer word. */\n  wholeWord?: boolean;\n}"
     },
     {
       "name": "NEditorSlashCommand",
@@ -740,7 +838,7 @@
       "name": "NeuralEditorConfig",
       "description": "Global configuration injected via `provideNeuralEditor()`.",
       "source": "src/types.ts",
-      "definition": "interface NeuralEditorConfig {\n  /** Default visual/interaction preset (`'notion'`, `'typora'`, or `'classic'`). */\n  mode: NEditorMode;\n  /** Default editorial theme (`'auto'`, `'neural'`, `'paper'`, `'sepia'`, `'nord'`, or `'obsidian'`). */\n  theme: NEditorTheme;\n  /** Default prose column width (`'narrow'`, `'standard'`, or `'wide'`). */\n  contentWidth: NEditorWidth;\n  /** Placeholder shown in empty paragraphs. */\n  placeholder: string;\n  /** Enables Typora-style Focus Mode by default (dims inactive blocks). */\n  focusMode: boolean;\n  /** Enables Typora-style Typewriter Mode (keeps active line vertically centered). */\n  typewriterMode: boolean;\n  /** Enables the collapsible Typora-style Outline TOC panel by default. */\n  showOutline: boolean;\n  /** Enables the bottom status bar (word count, reading time, Source toggle). */\n  showStatusBar: boolean;\n  /** Enables Notion-style left block handles (`+ ⋮⋮`) for drag & quick block actions. */\n  showBlockHandle: boolean;\n  /** Default `@` mention directory (can be overridden per `<n-editor [mentions]=\"...\">`). */\n  mentions: readonly NEditorMentionItem[];\n  /** Optional custom handler for image paste/drop uploads (defaults to local DataURL). */\n  uploadImage?: NEditorImageUploadHandler;\n  /** Optional provider-agnostic AsyncIterable<string> streaming AI backend for `/ai`. */\n  aiProvider?: NEditorAiProvider;\n  /** Optional real-time collaboration adapter (BroadcastChannel, Yjs, or custom WebSocket). */\n  collabAdapter?: NEditorCollabAdapter;\n  /** Additional Tiptap/ProseMirror extensions registered on every editor instance. */\n  extensions: readonly AnyExtension[];\n  /** Custom slash commands appended to (or overriding) the built-in catalog. */\n  slashCommands: readonly NEditorSlashCommand[];\n}"
+      "definition": "interface NeuralEditorConfig {\n  /** Default visual/interaction preset (`'notion'`, `'typora'`, or `'classic'`). */\n  mode: NEditorMode;\n  /** Default editorial theme (`'auto'`, `'neural'`, `'paper'`, `'sepia'`, `'nord'`, or `'obsidian'`). */\n  theme: NEditorTheme;\n  /** Default prose column width (`'narrow'`, `'standard'`, or `'wide'`). */\n  contentWidth: NEditorWidth;\n  /** Placeholder shown in empty paragraphs. If it is empty, the one of `NEditorMessages`. */\n  placeholder: string;\n  /** Enables Typora-style Focus Mode by default (dims inactive blocks). */\n  focusMode: boolean;\n  /** Enables Typora-style Typewriter Mode (keeps active line vertically centered). */\n  typewriterMode: boolean;\n  /** Enables the collapsible Typora-style Outline TOC panel by default. */\n  showOutline: boolean;\n  /** Enables the bottom status bar (word count, reading time, Source toggle). */\n  showStatusBar: boolean;\n  /** Enables Notion-style left block handles (`+ ⋮⋮`) for drag & quick block actions. */\n  showBlockHandle: boolean;\n  /** Default `@` mention directory (can be overridden per `<n-editor [mentions]=\"...\">`). */\n  mentions: readonly NEditorMentionItem[];\n  /** Optional custom handler for image paste/drop uploads (defaults to local DataURL). */\n  uploadImage?: NEditorImageUploadHandler;\n  /** Optional provider-agnostic AsyncIterable<string> streaming AI backend for `/ai`. */\n  aiProvider?: NEditorAiProvider;\n  /** Optional real-time collaboration adapter (BroadcastChannel, Yjs, or custom WebSocket). */\n  collabAdapter?: NEditorCollabAdapter;\n  /** Additional Tiptap/ProseMirror extensions registered on every editor instance. */\n  extensions: readonly AnyExtension[];\n  /** Custom slash commands appended to (or overriding) the built-in catalog. */\n  slashCommands: readonly NEditorSlashCommand[];\n}"
     },
     {
       "name": "TopLevelBlockInfo",
@@ -851,10 +949,41 @@
       "source": "src/extensions/mermaid.extension.ts"
     },
     {
+      "name": "NSearchHighlightExtension",
+      "kind": "constant",
+      "description": "Draws the matches of `highlightEditorMatches()`.",
+      "source": "src/extensions/search-replace.ts"
+    },
+    {
       "name": "NToggleExtension",
       "kind": "constant",
       "description": "Notion-style collapsible Toggle / Accordion block (`:::toggle Title ... :::`). Renders an interactive chevron header with editable title and collapsible nested ProseMirror blocks.",
       "source": "src/extensions/toggle.extension.ts"
+    },
+    {
+      "name": "N_EDITOR_MESSAGES",
+      "kind": "constant",
+      "description": "Texts that the editor components use.",
+      "source": "src/i18n/editor-messages.provider.ts"
+    },
+    {
+      "name": "N_EDITOR_MESSAGES_EN",
+      "kind": "constant",
+      "description": "English texts.",
+      "source": "src/i18n/editor-messages.ts"
+    },
+    {
+      "name": "N_EDITOR_MESSAGES_ES",
+      "kind": "constant",
+      "description": "Spanish texts for `provideNEditorMessages()`.",
+      "source": "src/i18n/editor-messages.es.ts"
+    },
+    {
+      "name": "applyMarkdown",
+      "kind": "function",
+      "type": "(editor: Editor, markdown: string, options?: { addToHistory?: boolean; }): boolean",
+      "description": "Changes the document to match `markdown`. Only the part that is different changes, so the cursor, the comments and the open blocks stay as they are.",
+      "source": "src/extensions/apply-markdown.ts"
     },
     {
       "name": "buildStandaloneExportHtml",
@@ -867,7 +996,7 @@
       "name": "computeEditorStats",
       "kind": "function",
       "type": "(plainText: string, headingCount?: number): NEditorStats",
-      "description": "Extracts plain-text document metrics (SSR-safe, works from Markdown or plain text).",
+      "description": "Counts the words of a text and how long it takes to read. It also works on the server.",
       "source": "src/markdown/markdown-codec.ts"
     },
     {
@@ -944,7 +1073,7 @@
       "name": "extractMarkdownHeadings",
       "kind": "function",
       "type": "(markdown: string): NEditorHeadingItem[]",
-      "description": "Extracts outline heading items directly from a Markdown string (SSR fallback).",
+      "description": "Reads the headings of a Markdown text. It also works on the server.",
       "source": "src/markdown/markdown-codec.ts"
     },
     {
@@ -958,15 +1087,22 @@
       "name": "filterSlashCommands",
       "kind": "function",
       "type": "(commands: readonly NEditorSlashCommand[], query: string): NEditorSlashCommand[]",
-      "description": "Filters slash commands by title, description, group, or keyword match.",
+      "description": "Filters the commands by title, keyword, group or description. The best matches go first.",
       "source": "src/extensions/slash-commands.ts"
     },
     {
       "name": "findEditorMatches",
       "kind": "function",
-      "type": "(editor: Editor, query: string): NEditorTextMatch[]",
-      "description": "Finds all case-insensitive occurrences of `query` across ProseMirror text nodes.",
+      "type": "(editor: Editor, query: string, options?: NEditorSearchOptions): NEditorTextMatch[]",
+      "description": "Finds a text in the document, also when only part of it has a format.",
       "source": "src/extensions/search-replace.ts"
+    },
+    {
+      "name": "getActiveBlockIndex",
+      "kind": "function",
+      "type": "(editor: Editor): number",
+      "description": "Index of the top-level block that has the cursor.",
+      "source": "src/extensions/block-operations.ts"
     },
     {
       "name": "getTopLevelBlockInfo",
@@ -978,9 +1114,16 @@
     {
       "name": "handleEditorImageFiles",
       "kind": "function",
-      "type": "(editor: Editor, files: readonly File[], uploadImage?: NEditorImageUploadHandler, insertPos?: number): Promise<boolean>",
-      "description": "Handles pasted or dropped image files by delegating to a custom `uploadImage` hook (e.g., S3/Cloudflare/Vercel Blob) or falling back to an inline DataURL.",
+      "type": "(editor: Editor, files: readonly File[], uploadImage?: NEditorImageUploadHandler, insertPos?: number, onError?: (error: unknown, file: File) => void): Promise<boolean>",
+      "description": "Uploads the images of `files` with `uploadImage` and inserts them. Without it, they are embedded in the document. `onError` receives the ones that fail.",
       "source": "src/extensions/image-upload.ts"
+    },
+    {
+      "name": "highlightEditorMatches",
+      "kind": "function",
+      "type": "(editor: Editor, query: string, active?: number, options?: NEditorSearchOptions): void",
+      "description": "Marks the matches of a search in the document, without changing it.",
+      "source": "src/extensions/search-replace.ts"
     },
     {
       "name": "insertParagraphAfterBlock",
@@ -993,21 +1136,21 @@
       "name": "jsonDocToMarkdown",
       "kind": "function",
       "type": "(doc: JSONContent | null | undefined): string",
-      "description": "Serializes a ProseMirror/Tiptap JSON document back to clean Markdown source.",
+      "description": "Converts a ProseMirror JSON document to Markdown.",
       "source": "src/markdown/markdown-codec.ts"
     },
     {
       "name": "jumpToCommentMark",
       "kind": "function",
       "type": "(editor: Editor, commentId: string): boolean",
-      "description": "Selects and scrolls the first highlighted passage matching `commentId`.",
-      "source": "src/extensions/search-replace.ts"
+      "description": "Selects the text of a comment and brings it into view.",
+      "source": "src/extensions/comment-anchors.ts"
     },
     {
       "name": "markdownToHtml",
       "kind": "function",
       "type": "(markdown: string): string",
-      "description": "Pure SSR-safe Markdown → HTML converter calibrated for Neural Editor's ProseMirror schema (supports GFM tables, task lists, `:::tone` callouts, `:::toggle` blocks, `:::columns` grids, `$$` KaTeX math blocks, ```` ```mermaid ```` diagrams, `@mentions`, headings, quotes, and images).",
+      "description": "Converts Markdown to the HTML that the editor reads. It is a pure function, so it also works on the server. Supports nested lists and containers, tables, task lists, callouts, toggles, columns, math, Mermaid, charts, flows and mentions.",
       "source": "src/markdown/markdown-codec.ts"
     },
     {
@@ -1018,11 +1161,25 @@
       "source": "src/extensions/block-operations.ts"
     },
     {
+      "name": "pickImageFiles",
+      "kind": "function",
+      "type": "(doc: Document): Promise<File[]>",
+      "description": "Opens the file picker of the system and returns the images that people choose.",
+      "source": "src/extensions/image-upload.ts"
+    },
+    {
       "name": "printEditorPdf",
       "kind": "function",
       "type": "(doc: Document | null | undefined, markdown: string, options?: NEditorExportHtmlOptions): boolean",
       "description": "Opens a print-optimized view of the document for 1-click PDF export via browser print dialog.",
       "source": "src/export/exporters.ts"
+    },
+    {
+      "name": "provideNEditorMessages",
+      "kind": "function",
+      "type": "(messages: Partial<NEditorMessages>): EnvironmentProviders",
+      "description": "Sets the texts of the editor. Texts that are left out stay in English.",
+      "source": "src/i18n/editor-messages.provider.ts"
     },
     {
       "name": "provideNeuralEditor",
@@ -1035,21 +1192,21 @@
       "name": "removeCommentMarkById",
       "kind": "function",
       "type": "(editor: Editor, commentId: string): boolean",
-      "description": "Removes all inline `comment` marks matching `commentId` from the document.",
-      "source": "src/extensions/search-replace.ts"
+      "description": "Removes the mark of a comment from the document.",
+      "source": "src/extensions/comment-anchors.ts"
     },
     {
       "name": "replaceAllEditorMatches",
       "kind": "function",
-      "type": "(editor: Editor, query: string, replacement: string): number",
-      "description": "Replaces all occurrences of `query` in reverse document order inside a single atomic transaction.",
+      "type": "(editor: Editor, query: string, replacement: string, options?: NEditorSearchOptions): number",
+      "description": "Replaces every match in one undo step. Returns how many there were.",
       "source": "src/extensions/search-replace.ts"
     },
     {
       "name": "replaceEditorMatch",
       "kind": "function",
       "type": "(editor: Editor, match: NEditorTextMatch, replacement: string): void",
-      "description": "Replaces a single match range via an undo-safe transaction.",
+      "description": "Replaces one match.",
       "source": "src/extensions/search-replace.ts"
     },
     {
@@ -1063,15 +1220,22 @@
       "name": "sanitizeEditorUrl",
       "kind": "function",
       "type": "(raw: string, allowImageData?: boolean): string",
-      "description": "Blocks unsafe URI schemes (e.g. `javascript:`, `vbscript:`, `data:text/html`).",
-      "source": "src/markdown/markdown-codec.ts"
+      "description": "Returns the URL if it is safe to open, or `#`. Allows web, mail and phone links, and any path without a scheme, such as `guide.md` or `/docs#intro`.",
+      "source": "src/markdown/inline-markdown.ts"
     },
     {
       "name": "selectEditorMatch",
       "kind": "function",
       "type": "(editor: Editor, match: NEditorTextMatch): void",
-      "description": "Selects and scrolls a matched range into view.",
+      "description": "Selects a match and brings it into view. The focus stays where it is.",
       "source": "src/extensions/search-replace.ts"
+    },
+    {
+      "name": "syncCommentMarks",
+      "kind": "function",
+      "type": "(editor: Editor, comments: readonly NEditorCommentThread[]): void",
+      "description": "Marks the text of the comments that have no mark. Markdown does not keep the marks, so the quote of each comment says where it goes. The marks of comments that no longer exist are removed.",
+      "source": "src/extensions/comment-anchors.ts"
     }
   ]
 }

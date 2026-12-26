@@ -6,6 +6,12 @@ import SiteFooter from '../../components/SiteFooter.astro';
 import { componentCategories, componentsCatalog } from '../../data/components-catalog';
 import { siteConfig } from '../../data/site';
 import { ecosystemMeta } from '../../lib/library-meta';
+
+const categoryCounts = componentCategories.map((category) => ({
+  name: category,
+  slug: category.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+  count: componentsCatalog.filter((c) => c.category === category).length,
+}));
 ---
 
 <SiteLayout
@@ -17,19 +23,20 @@ import { ecosystemMeta } from '../../lib/library-meta';
     <ComponentsSidebar />
 
     <div class="m3c-content-pane">
-      <div class="m3c-canvas">
+      <div class="m3c-canvas" id="m3c-catalog-canvas">
       <!-- 50/50 Expressive Components Hero (m3.material.io/components) -->
       <section class="m3c-hero" aria-label="Components overview">
         <div class="m3c-hero-copy">
           <h1>Components</h1>
           <p>
-            Standalone Angular 22 building blocks backed by public <code>--n-*</code> tokens,
+            {componentsCatalog.length}+ standalone Angular 22 building blocks backed by public <code>--n-*</code> tokens,
             Angular CDK overlays, and {ecosystemMeta.ui.formControlCount} Reactive Forms controls.
           </p>
           <div class="m3c-resources-pill">
             <span>v{ecosystemMeta.ui.version}</span>
+            <a href="/foundations/theme-generator">Theme Generator</a>
+            <a href="/blocks">Blocks (36)</a>
             <a href={siteConfig.storybookUrl} target="_blank" rel="noreferrer">Storybook</a>
-            <a href="/foundations/tokens">Tokens</a>
             <a href={siteConfig.npmUiUrl} target="_blank" rel="noreferrer">npm</a>
           </div>
         </div>
@@ -70,15 +77,57 @@ import { ecosystemMeta } from '../../lib/library-meta';
         </div>
       </section>
 
+      <!-- PrimeNG-Inspired Instant Explorer Bar -->
+      <div class="m3c-explorer-bar" aria-label="Filter components catalog">
+        <div class="m3c-explorer-top">
+          <label class="m3c-explorer-search">
+            <i data-lucide="search" style="width:15px;height:15px;flex-shrink:0;"></i>
+            <input
+              id="m3c-instant-filter"
+              type="search"
+              placeholder={`Filter ${componentsCatalog.length} components by name, selector (n-button), or token...`}
+              autocomplete="off"
+            />
+          </label>
+
+          <span class="m3c-explorer-count" id="m3c-visible-count">
+            {componentsCatalog.length} / {componentsCatalog.length} shown
+          </span>
+
+          <div class="ia-seg-row" role="group" aria-label="Card preview theme">
+            <button type="button" class="ia-seg-btn is-active" data-preview-theme="auto">Auto</button>
+            <button type="button" class="ia-seg-btn" data-preview-theme="dark">Dark</button>
+            <button type="button" class="ia-seg-btn" data-preview-theme="light">Light</button>
+          </div>
+        </div>
+
+        <div class="m3c-explorer-pills" role="group" aria-label="Filter by component category">
+          <button type="button" class="m3c-cat-pill is-active" data-cat-filter="all" aria-pressed="true">
+            All <span>{componentsCatalog.length}</span>
+          </button>
+          {categoryCounts.map((cat) => (
+            <button type="button" class="m3c-cat-pill" data-cat-filter={cat.slug} aria-pressed="false">
+              {cat.name} <span>{cat.count}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
       <!-- Categorized 3-Column Visual Component Grids -->
       {componentCategories.map((category) => {
+        const catSlug = category.toLowerCase().replace(/[^a-z0-9]+/g, '-');
         const items = componentsCatalog.filter((c) => c.category === category);
         return (
-          <section class="m3c-cat-section" id={category.toLowerCase().replace(/[^a-z0-9]+/g, '-')}>
+          <section class="m3c-cat-section" id={catSlug} data-cat-section={catSlug}>
             <h2 class="m3c-cat-heading">{category}</h2>
             <div class="m3c-card-grid">
               {items.map((comp) => (
-                <a class="m3c-card" href={`/components/${comp.slug}`}>
+                <a
+                  class="m3c-card"
+                  href={`/components/${comp.slug}`}
+                  data-comp-card
+                  data-comp-search={`${comp.name} ${comp.symbol} ${comp.selector} ${comp.summary} ${comp.category} ${comp.tokens.join(' ')}`.toLowerCase()}
+                >
                   <div class={`m3c-card-stage ${comp.liveStories?.length ? 'has-real-capture' : ''}`}>
                     <ComponentPreviewArt slug={comp.slug} name={comp.name} size="card" />
                   </div>
@@ -99,9 +148,97 @@ import { ecosystemMeta } from '../../lib/library-meta';
           </section>
         );
       })}
+
+      <div class="m3c-empty-state" id="m3c-empty-state" hidden>
+        <p style="margin:0 0 12px;">No components match your filter.</p>
+        <button type="button" class="m3c-cat-pill is-active" id="m3c-reset-btn">Reset filters</button>
+      </div>
       </div>
 
       <SiteFooter variant="embedded" />
     </div>
   </div>
+
+  <script is:inline>
+    (() => {
+      const input = document.getElementById('m3c-instant-filter');
+      const countEl = document.getElementById('m3c-visible-count');
+      const emptyEl = document.getElementById('m3c-empty-state');
+      const canvas = document.getElementById('m3c-catalog-canvas');
+      const sections = Array.from(document.querySelectorAll('[data-cat-section]'));
+      const catPills = Array.from(document.querySelectorAll('[data-cat-filter]'));
+      const totalCards = document.querySelectorAll('[data-comp-card]').length;
+      let activeCat = 'all';
+
+      function applyFilter() {
+        const q = (input ? input.value : '').trim().toLowerCase();
+        let shown = 0;
+
+        sections.forEach((sec) => {
+          const slug = sec.getAttribute('data-cat-section');
+          const catMatch = activeCat === 'all' || slug === activeCat;
+          let secVisible = 0;
+
+          sec.querySelectorAll('[data-comp-card]').forEach((card) => {
+            const hay = card.getAttribute('data-comp-search') || '';
+            const visible = catMatch && (!q || hay.includes(q));
+            card.hidden = !visible;
+            if (visible) {
+              secVisible++;
+              shown++;
+            }
+          });
+
+          sec.hidden = secVisible === 0;
+        });
+
+        if (countEl) countEl.textContent = `${shown} / ${totalCards} shown`;
+        if (emptyEl) emptyEl.hidden = shown > 0;
+      }
+
+      if (input) {
+        input.addEventListener('input', applyFilter);
+      }
+
+      catPills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          activeCat = pill.getAttribute('data-cat-filter') || 'all';
+          catPills.forEach((p) => {
+            const on = p === pill;
+            p.classList.toggle('is-active', on);
+            p.setAttribute('aria-pressed', on ? 'true' : 'false');
+          });
+          applyFilter();
+        });
+      });
+
+      document.querySelectorAll('[data-preview-theme]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mode = btn.getAttribute('data-preview-theme');
+          document.querySelectorAll('[data-preview-theme]').forEach((b) => {
+            b.classList.toggle('is-active', b === btn);
+          });
+          if (!canvas) return;
+          if (mode === 'dark' || mode === 'light') {
+            canvas.setAttribute('data-catalog-preview', mode);
+          } else {
+            canvas.removeAttribute('data-catalog-preview');
+          }
+        });
+      });
+
+      const resetBtn = document.getElementById('m3c-reset-btn');
+      if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+          if (input) input.value = '';
+          activeCat = 'all';
+          catPills.forEach((p, idx) => {
+            p.classList.toggle('is-active', idx === 0);
+            p.setAttribute('aria-pressed', idx === 0 ? 'true' : 'false');
+          });
+          applyFilter();
+        });
+      }
+    })();
+  </script>
 </SiteLayout>

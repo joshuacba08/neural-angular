@@ -1,8 +1,37 @@
 import { markdownToHtml } from '../markdown/markdown-codec.js';
-import type { NEditorExportHtmlOptions } from '../types.js';
+import type { NEditorExportBlockRenderer, NEditorExportHtmlOptions } from '../types.js';
+
+export type { NEditorExportBlockRenderer };
+
+function escapeHtmlAttr(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
 
 function escapeHtmlTitle(raw: string): string {
   return raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function decodeHtmlAttr(raw: string): string {
+  return raw
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+}
+
+function applyBlockRenderer(html: string, renderBlock?: NEditorExportBlockRenderer): string {
+  if (!renderBlock) return html;
+  return html.replace(
+    /<div\b([^>]*)\bdata-n-(math|mermaid|chart)="([^"]*)"([^>]*)>[\s\S]*?<\/div>/g,
+    (full, _before, kind: 'math' | 'mermaid' | 'chart', encodedSource: string) => {
+      const rendered = renderBlock(kind, decodeHtmlAttr(encodedSource));
+      return rendered ? `<div class="n-ed-export-${kind}">${rendered}</div>` : full;
+    },
+  );
 }
 
 /**
@@ -15,11 +44,12 @@ export function buildStandaloneExportHtml(
   options: NEditorExportHtmlOptions = {},
 ): string {
   const title = options.title ?? 'Neural Editor Document';
+  const lang = escapeHtmlAttr(options.lang ?? 'en');
   const isLight = options.theme === 'light';
-  const bodyHtml = markdownToHtml(markdown);
+  const bodyHtml = applyBlockRenderer(markdownToHtml(markdown), options.renderBlock);
 
   return `<!doctype html>
-<html lang="en">
+<html lang="${lang}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />

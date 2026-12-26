@@ -3,7 +3,9 @@ import '../styles/global.css';
 import '../styles/docs.css';
 import '../styles/m3-shell.css';
 import '../styles/foundations.css';
+import '../styles/ia-showcase.css';
 import M3NavRail from '../components/M3NavRail.astro';
+import SiteTopBar from '../components/SiteTopBar.astro';
 import QuickSearchModal from '../components/QuickSearchModal.astro';
 import CaptureLightbox from '../components/CaptureLightbox.astro';
 
@@ -34,6 +36,10 @@ const socialImage = new URL('/social-card.svg', siteUrl);
         if (saved === 'light' || saved === 'dark') {
           document.documentElement.setAttribute('data-site-theme', saved);
         }
+        const savedAccent = localStorage.getItem('neural-site-accent');
+        if (savedAccent && ['violet', 'blue', 'cyan', 'emerald', 'rose'].includes(savedAccent)) {
+          document.documentElement.setAttribute('data-site-accent', savedAccent);
+        }
       } catch {}
     </script>
     <link rel="canonical" href={canonical.href} />
@@ -63,6 +69,7 @@ const socialImage = new URL('/social-card.svg', siteUrl);
     <M3NavRail activePath={pathname} />
 
     <div class="m3-workspace">
+      <SiteTopBar activePath={pathname} />
       <slot />
     </div>
 
@@ -101,16 +108,28 @@ const socialImage = new URL('/social-card.svg', siteUrl);
         const searchResults = document.getElementById('m3-search-results');
         const searchEmpty = document.getElementById('m3-search-empty');
 
+        let activeSearchCat = 'all';
+
         function openSearch() {
           if (!searchModal || !searchInput) return;
           searchModal.hidden = false;
           searchInput.value = '';
+          activeSearchCat = 'all';
+          syncSearchCatPills();
           filterSearch('');
           window.setTimeout(() => searchInput.focus(), 20);
         }
 
         function closeSearch() {
           if (searchModal) searchModal.hidden = true;
+        }
+
+        function syncSearchCatPills() {
+          document.querySelectorAll('[data-search-cat]').forEach((btn) => {
+            const active = btn.getAttribute('data-search-cat') === activeSearchCat;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
         }
 
         function filterSearch(query) {
@@ -120,7 +139,9 @@ const socialImage = new URL('/social-card.svg', siteUrl);
           let visibleCount = 0;
           items.forEach((item) => {
             const hay = item.getAttribute('data-search-text') || '';
-            const match = !q || hay.includes(q);
+            const cat = item.getAttribute('data-search-category') || '';
+            const catMatch = activeSearchCat === 'all' || cat === activeSearchCat;
+            const match = catMatch && (!q || hay.includes(q));
             item.hidden = !match;
             item.classList.remove('is-focused');
             if (match) {
@@ -185,6 +206,30 @@ const socialImage = new URL('/social-card.svg', siteUrl);
           const captureTrigger = e.target.closest('[data-capture-src]');
           if (captureTrigger) {
             openLightbox(captureTrigger);
+            return;
+          }
+
+          const searchCatBtn = e.target.closest('[data-search-cat]');
+          if (searchCatBtn) {
+            activeSearchCat = searchCatBtn.getAttribute('data-search-cat') || 'all';
+            syncSearchCatPills();
+            filterSearch(searchInput ? searchInput.value : '');
+            if (searchInput) searchInput.focus();
+            return;
+          }
+
+          const accentBtn = e.target.closest('[data-accent-set]');
+          if (accentBtn) {
+            const accent = accentBtn.getAttribute('data-accent-set') || 'violet';
+            document.documentElement.setAttribute('data-site-accent', accent);
+            try {
+              localStorage.setItem('neural-site-accent', accent);
+            } catch {}
+            document.querySelectorAll('[data-accent-set]').forEach((b) => {
+              const on = b.getAttribute('data-accent-set') === accent;
+              b.classList.toggle('is-active', on);
+              b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
             return;
           }
 
@@ -307,6 +352,12 @@ const socialImage = new URL('/social-card.svg', siteUrl);
           }
           const initialTheme = document.documentElement.getAttribute('data-site-theme') || 'dark';
           syncThemeIcons(initialTheme);
+          const initialAccent = document.documentElement.getAttribute('data-site-accent') || 'violet';
+          document.querySelectorAll('[data-accent-set]').forEach((b) => {
+            const on = b.getAttribute('data-accent-set') === initialAccent;
+            b.classList.toggle('is-active', on);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+          });
           themeButtons.forEach((btn) => {
             btn.addEventListener('click', () => {
               const current = document.documentElement.getAttribute('data-site-theme') || 'dark';

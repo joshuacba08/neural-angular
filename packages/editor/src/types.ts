@@ -23,7 +23,7 @@ export interface NEditorStats {
 /** Single heading node extracted for the Typora-style Outline sidebar. */
 export interface NEditorHeadingItem {
   id: string;
-  level: 1 | 2 | 3 | 4;
+  level: 1 | 2 | 3 | 4 | 5 | 6;
   text: string;
   pos: number;
 }
@@ -178,9 +178,22 @@ export interface NEditorCollabAdapter {
   disconnect: () => void;
 }
 
+/** Callback that supplies already-rendered markup (MathML/SVG) for an embedded block during HTML export. */
+export type NEditorExportBlockRenderer = (
+  kind: 'math' | 'mermaid' | 'chart',
+  source: string,
+) => string | undefined;
+
+/** Options for standalone HTML and print/PDF export. */
 export interface NEditorExportHtmlOptions {
+  /** Document title used in `<title>`. */
   title?: string;
+  /** BCP-47 language attribute applied to `<html lang="...">`. */
+  lang?: string;
+  /** Visual polarity of the exported document. */
   theme?: 'dark' | 'light';
+  /** Optional renderer supplying already-drawn MathML or SVG for math, mermaid, and chart blocks. */
+  renderBlock?: NEditorExportBlockRenderer;
 }
 
 /** Reactive state for the built-in Find & Replace bar. */
@@ -188,6 +201,10 @@ export interface NEditorFindState {
   open: boolean;
   query: string;
   replacement: string;
+  /** Whether `A` and `a` are different. */
+  matchCase: boolean;
+  /** Whether the match must not be part of a longer word. */
+  wholeWord: boolean;
   matchCount: number;
   activeIndex: number;
 }
@@ -214,6 +231,28 @@ export interface NEditorSlashState {
   left: number;
 }
 
+/** State of the field that edits a link. */
+export interface NEditorLinkState {
+  open: boolean;
+  /** Address of the link under the cursor, or an empty text. */
+  href: string;
+  top: number;
+  left: number;
+}
+
+/** Line that shows where a dragged block goes. */
+export interface NEditorDropIndicator {
+  top: number;
+  left: number;
+  width: number;
+}
+
+/** Image that could not be uploaded. */
+export interface NEditorImageError {
+  file: File;
+  error: unknown;
+}
+
 /** Active floating Bubble Menu state managed by `<n-editor-root>`. */
 export interface NEditorBubbleState {
   open: boolean;
@@ -229,7 +268,7 @@ export interface NeuralEditorConfig {
   theme: NEditorTheme;
   /** Default prose column width (`'narrow'`, `'standard'`, or `'wide'`). */
   contentWidth: NEditorWidth;
-  /** Placeholder shown in empty paragraphs. */
+  /** Placeholder shown in empty paragraphs. If it is empty, the one of `NEditorMessages`. */
   placeholder: string;
   /** Enables Typora-style Focus Mode by default (dims inactive blocks). */
   focusMode: boolean;

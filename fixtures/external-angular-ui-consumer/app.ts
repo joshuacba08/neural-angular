@@ -52,6 +52,7 @@ import { MiscBehaviorFields } from './misc-behavior-fields';
 import { OverlayPanelFields } from './overlay-panel-fields';
 import { PanelBehaviorFields } from './panel-behavior-fields';
 import { BasicsBehaviorFields } from './basics-behavior-fields';
+import { ExpressiveBehaviorFields } from './expressive-behavior-fields';
 import { ExtraBehaviorFields } from './extra-behavior-fields';
 import { FormStatesFields } from './form-states-fields';
 import { ImageCompareAndTableFields } from './image-compare-and-table-fields';
@@ -87,6 +88,7 @@ import { ToggleAndSelectButtons } from './toggle-and-select-buttons';
     MediaBehaviorFields,
     MiscBehaviorFields,
     BasicsBehaviorFields,
+    ExpressiveBehaviorFields,
     ExtraBehaviorFields,
     FormStatesFields,
     ImageCompareAndTableFields,
@@ -254,6 +256,7 @@ import { ToggleAndSelectButtons } from './toggle-and-select-buttons';
     <app-data-behavior-fields />
     <app-media-behavior-fields />
     <app-misc-behavior-fields />
+    <app-expressive-behavior-fields />
     <app-extra-behavior-fields />
     <app-basics-behavior-fields />
     <app-form-states-fields />

@@ -1,11 +1,12 @@
-import { booleanAttribute, ChangeDetectionStrategy, Component, input, model, output } from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, inject, input, model, output } from '@angular/core';
 import type { AnyExtension, Editor } from '@tiptap/core';
 
-import { DEFAULT_NEURAL_MENTIONS } from '../extensions/mention.extension.js';
+import { NEURAL_EDITOR_CONFIG } from '../provide-editor.js';
 import type {
   NEditorAiProvider,
   NEditorCollabAdapter,
   NEditorCommentThread,
+  NEditorImageError,
   NEditorImageUploadHandler,
   NEditorJsonDoc,
   NEditorMentionItem,
@@ -68,6 +69,7 @@ import { NEditorToolbar } from './editor-toolbar.component.js';
       [(comments)]="comments"
       [(showComments)]="showComments"
       [placeholder]="placeholder()"
+      [ariaLabel]="ariaLabel()"
       [readOnly]="readOnly()"
       [showBlockHandle]="showBlockHandle()"
       [mentions]="mentions()"
@@ -79,6 +81,7 @@ import { NEditorToolbar } from './editor-toolbar.component.js';
       (jsonChange)="jsonChange.emit($event)"
       (htmlChange)="htmlChange.emit($event)"
       (editorReady)="editorReady.emit($event)"
+      (imageUploadError)="imageUploadError.emit($event)"
     >
       @if (showPresenceBar()) {
         <n-editor-presence-bar />
@@ -110,29 +113,33 @@ import { NEditorToolbar } from './editor-toolbar.component.js';
   `,
 })
 export class NEditor {
+  private readonly defaults = inject(NEURAL_EDITOR_CONFIG);
+
   /** Content of the document, as Markdown. */
   readonly markdown = model<string>('');
   /** Layout and interaction preset. */
-  readonly mode = model<NEditorMode>('typora');
+  readonly mode = model<NEditorMode>(this.defaults.mode);
   /** Editorial color & typography theme (`'auto'`, `'neural'`, `'paper'`, `'sepia'`, `'nord'`, or `'obsidian'`). */
-  readonly theme = model<NEditorTheme>('auto');
+  readonly theme = model<NEditorTheme>(this.defaults.theme);
   /** Editorial reading column width (`'narrow'`, `'standard'`, or `'wide'`). */
-  readonly contentWidth = model<NEditorWidth>('standard');
+  readonly contentWidth = model<NEditorWidth>(this.defaults.contentWidth);
   /** Shows the Markdown source instead of the formatted document. */
   readonly sourceMode = model<boolean>(false);
   /** Dims every block except the active one. */
-  readonly focusMode = model<boolean>(false);
+  readonly focusMode = model<boolean>(this.defaults.focusMode);
   /** Keeps the active line vertically centered while typing (Typora style). */
-  readonly typewriterMode = model<boolean>(false);
+  readonly typewriterMode = model<boolean>(this.defaults.typewriterMode);
   /** Shows the table of contents. */
-  readonly showOutline = model<boolean>(true);
+  readonly showOutline = model<boolean>(this.defaults.showOutline);
   /** Comment threads of the document. */
   readonly comments = model<NEditorCommentThread[]>([]);
   /** Shows the comments sidebar. */
   readonly showComments = model<boolean>(false);
 
   /** Text of an empty paragraph. */
-  readonly placeholder = input<string>('Type "/ai" for AI, "/" for blocks, "@" to mention…');
+  readonly placeholder = input<string>(this.defaults.placeholder);
+  /** Name of the document for screen readers. */
+  readonly ariaLabel = input<string>('');
   /** Prevents editing. */
   readonly readOnly = input(false, { transform: booleanAttribute });
   /** Shows the formatting toolbar. The `classic` mode always shows it. */
@@ -140,17 +147,17 @@ export class NEditor {
   /** Shows the bar with collaborators, comments and export actions. */
   readonly showPresenceBar = input(false, { transform: booleanAttribute });
   /** Shows the word count, the reading time and the view switches. */
-  readonly showStatusBar = input(true, { transform: booleanAttribute });
+  readonly showStatusBar = input(this.defaults.showStatusBar, { transform: booleanAttribute });
   /** Shows the handle to add, drag and change blocks. */
-  readonly showBlockHandle = input(true, { transform: booleanAttribute });
+  readonly showBlockHandle = input(this.defaults.showBlockHandle, { transform: booleanAttribute });
   /** People or things offered after `@`. */
-  readonly mentions = input<readonly NEditorMentionItem[]>(DEFAULT_NEURAL_MENTIONS);
+  readonly mentions = input<readonly NEditorMentionItem[]>(this.defaults.mentions);
   /** Uploads a pasted or dropped image and returns its URL. By default the image is embedded in the document. */
-  readonly uploadImage = input<NEditorImageUploadHandler | undefined>(undefined);
+  readonly uploadImage = input<NEditorImageUploadHandler | undefined>(this.defaults.uploadImage);
   /** Connects the AI actions to a model. Without it they return sample text. */
-  readonly aiProvider = input<NEditorAiProvider | undefined>(undefined);
+  readonly aiProvider = input<NEditorAiProvider | undefined>(this.defaults.aiProvider);
   /** Synchronizes the document with other people. */
-  readonly collabAdapter = input<NEditorCollabAdapter | undefined>(undefined);
+  readonly collabAdapter = input<NEditorCollabAdapter | undefined>(this.defaults.collabAdapter);
   /** More Tiptap extensions. */
   readonly extensions = input<readonly AnyExtension[]>([]);
   /** More commands for the `/` menu. */
@@ -160,6 +167,8 @@ export class NEditor {
   readonly jsonChange = output<NEditorJsonDoc>();
   /** Emits the document as HTML when it changes. */
   readonly htmlChange = output<string>();
+  /** Emits when an image could not be uploaded. */
+  readonly imageUploadError = output<NEditorImageError>();
   /** Emits the Tiptap editor once it exists in the browser. */
   readonly editorReady = output<Editor>();
 }

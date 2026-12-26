@@ -21,6 +21,20 @@
         "extractLicenses": false
       }
     },
+    "build-bookings": {
+      "dependsOn": [],
+      "executor": "@angular/build:application",
+      "outputs": ["{projectRoot}/public/_bookings-app"],
+      "options": {
+        "outputPath": { "base": "apps/site/public/_bookings-app", "browser": "" },
+        "browser": "apps/site/bookings-app/main.ts",
+        "index": "apps/site/bookings-app/index.html",
+        "tsConfig": "apps/site/bookings-app/tsconfig.json",
+        "styles": ["packages/ui/src/styles/index.css", "apps/site/bookings-app/styles.css"],
+        "optimization": { "scripts": true, "styles": true, "fonts": false },
+        "extractLicenses": false
+      }
+    },
     "dev": {
       "executor": "nx:run-commands",
       "options": {

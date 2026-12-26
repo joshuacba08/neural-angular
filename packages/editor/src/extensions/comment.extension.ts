@@ -18,6 +18,8 @@ declare module '@tiptap/core' {
 export const NCommentMarkExtension = Mark.create({
   name: 'comment',
   inclusive: false,
+  // Two comments can share text.
+  excludes: '',
 
   addAttributes() {
     return {
@@ -28,6 +30,12 @@ export const NCommentMarkExtension = Mark.create({
           if (!attrs['commentId']) return {};
           return { 'data-n-comment-id': String(attrs['commentId']) };
         },
+      },
+      resolved: {
+        default: false,
+        parseHTML: (el: HTMLElement) => el.hasAttribute('data-resolved'),
+        renderHTML: (attrs: Record<string, unknown>) =>
+          attrs['resolved'] ? { 'data-resolved': '' } : {},
       },
     };
   },

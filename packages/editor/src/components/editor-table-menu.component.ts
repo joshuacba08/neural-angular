@@ -1,25 +1,35 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 
 import { NEditorRoot } from './editor-root.component.js';
+import { NEditorToolbarKeys } from './toolbar-keys.directive.js';
 
-/**
- * Contextual Table Operations toolbar (`<n-editor-table-menu>`) shown automatically
- * whenever the user's cursor sits inside a GFM table.
- */
+type TableAction =
+  | 'addRowAfter'
+  | 'addColumnAfter'
+  | 'deleteRow'
+  | 'deleteColumn'
+  | 'toggleHeaderRow'
+  | 'deleteTable';
+
+/** Bar with the row and column actions. It shows while the cursor is in a table. */
 @Component({
   selector: 'n-editor-table-menu',
   standalone: true,
+  imports: [NEditorToolbarKeys],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (root.isActive('table') && !root.sourceMode() && !root.readOnly()) {
-      <div class="n-ed-table-bar" role="toolbar" aria-label="Table editing controls">
-        <span class="n-ed-rich-tag">TABLE</span>
-        <button type="button" class="n-ed-rich-btn" (mousedown)="$event.preventDefault()" (click)="run('addRowAfter')">+ Row</button>
-        <button type="button" class="n-ed-rich-btn" (mousedown)="$event.preventDefault()" (click)="run('addColumnAfter')">+ Col</button>
-        <button type="button" class="n-ed-rich-btn" (mousedown)="$event.preventDefault()" (click)="run('deleteRow')">- Row</button>
-        <button type="button" class="n-ed-rich-btn" (mousedown)="$event.preventDefault()" (click)="run('deleteColumn')">- Col</button>
-        <button type="button" class="n-ed-rich-btn" (mousedown)="$event.preventDefault()" (click)="run('toggleHeaderRow')">Header</button>
-        <button type="button" class="n-ed-rich-btn n-ed-rich-btn--danger" (mousedown)="$event.preventDefault()" (click)="run('deleteTable')">Delete table</button>
+    @if (root.canEdit() && root.isActive('table')) {
+      <div class="n-ed-table-bar" role="toolbar" nEdToolbarKeys [attr.aria-label]="root.messages.tableToolbar">
+        <span class="n-ed-rich-tag" aria-hidden="true">{{ root.messages.tableTag }}</span>
+        @for (item of actions; track item.action) {
+          <button
+            type="button"
+            class="n-ed-rich-btn"
+            [class.n-ed-rich-btn--danger]="item.action === 'deleteTable'"
+            (mousedown)="$event.preventDefault()"
+            (click)="run(item.action)"
+          >{{ item.label }}</button>
+        }
       </div>
     }
   `,
@@ -27,16 +37,16 @@ import { NEditorRoot } from './editor-root.component.js';
 export class NEditorTableMenu {
   protected readonly root = inject(NEditorRoot);
 
-  protected run(action: string): void {
-    const ed = this.root.editor();
-    if (!ed) return;
-    switch (action) {
-      case 'addRowAfter': ed.chain().focus().addRowAfter().run(); break;
-      case 'addColumnAfter': ed.chain().focus().addColumnAfter().run(); break;
-      case 'deleteRow': ed.chain().focus().deleteRow().run(); break;
-      case 'deleteColumn': ed.chain().focus().deleteColumn().run(); break;
-      case 'toggleHeaderRow': ed.chain().focus().toggleHeaderRow().run(); break;
-      case 'deleteTable': ed.chain().focus().deleteTable().run(); break;
-    }
+  protected readonly actions: readonly { action: TableAction; label: string }[] = [
+    { action: 'addRowAfter', label: this.root.messages.addRow },
+    { action: 'addColumnAfter', label: this.root.messages.addColumn },
+    { action: 'deleteRow', label: this.root.messages.deleteRow },
+    { action: 'deleteColumn', label: this.root.messages.deleteColumn },
+    { action: 'toggleHeaderRow', label: this.root.messages.headerRow },
+    { action: 'deleteTable', label: this.root.messages.deleteTable },
+  ];
+
+  protected run(action: TableAction): void {
+    if (this.root.canEdit()) this.root.editor()?.chain().focus()[action]().run();
   }
 }

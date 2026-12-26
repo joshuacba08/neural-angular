@@ -8,6 +8,13 @@ export interface NavDestination {
   summary: string;
   external?: boolean;
   matchPrefixes?: string[];
+  badge?: string;
+}
+
+export interface NavGroup {
+  id: string;
+  label: string;
+  items: NavDestination[];
 }
 
 export interface DocsTreeItem {
@@ -27,7 +34,7 @@ export interface DocsTreeGroup {
 
 export interface SearchItem {
   title: string;
-  category: 'Guide' | 'Foundations' | 'Component' | 'API & CLI' | 'Storybook';
+  category: 'Guide' | 'Foundations' | 'Component' | 'Block' | 'Studio' | 'API & CLI' | 'Storybook';
   description: string;
   href: string;
   keywords: string;
@@ -83,6 +90,121 @@ export const siteConfig = {
     'https://github.com/joshuacba08/neural-angular',
   heroDescription:
     'The Angular-native ecosystem for the AI-era frontend: magnetic node-based workflow builders, Gemini-style AI chat and prompt workspaces, enterprise dashboards, canary-verified SSR, and dark-first UI.',
+  navGroups: [
+    {
+      id: 'core',
+      label: 'Core',
+      items: [
+        {
+          href: '/',
+          label: 'Overview',
+          shortLabel: 'Home',
+          icon: 'sparkles',
+          summary: 'Neural Angular ecosystem overview: UI, Blocks, Studios, SSR & AI Agents',
+        },
+        {
+          href: '/get-started',
+          label: 'Docs',
+          shortLabel: 'Docs',
+          icon: 'file-text',
+          summary: 'Guides for Get Started, Tutorials, SSR Core, Security, Vercel Adapters & UI System',
+          matchPrefixes: ['/get-started', '/tutorials', '/ssr', '/security', '/vercel', '/ui'],
+        },
+      ],
+    },
+    {
+      id: 'design-system',
+      label: 'UI',
+      items: [
+        {
+          href: '/foundations',
+          label: 'Foundations',
+          shortLabel: 'Tokens',
+          icon: 'swatch-book',
+          summary: 'Color palette, theme generator, expressive shapes, typography, elevation & --n-* tokens',
+          matchPrefixes: ['/foundations'],
+        },
+        {
+          href: '/components',
+          label: 'Components',
+          shortLabel: 'UI',
+          icon: 'layout-grid',
+          summary: '100+ standalone Angular 22 UI components with specs, guidelines, and dark/light captures',
+          matchPrefixes: ['/components'],
+        },
+        {
+          href: '/blocks',
+          label: 'Blocks',
+          shortLabel: 'Blocks',
+          icon: 'blocks',
+          summary: '36 live Angular workflow blocks across AI, Application UI, E-Commerce & Marketing',
+          matchPrefixes: ['/blocks'],
+          badge: '36',
+        },
+      ],
+    },
+    {
+      id: 'studios',
+      label: 'Studios',
+      items: [
+        {
+          href: '/flow',
+          label: 'Flow',
+          shortLabel: 'Flow',
+          icon: 'git-branch',
+          summary: 'Node-based workflow engine for AI agents, automations, subflows & code nodes',
+          matchPrefixes: ['/flow'],
+        },
+        {
+          href: '/charts',
+          label: 'Charts',
+          shortLabel: 'Charts',
+          icon: 'bar-chart-3',
+          summary: 'Unified Apache ECharts 6 system with dual SVG/Canvas rendering & 14 chart families',
+          matchPrefixes: ['/charts'],
+        },
+        {
+          href: '/editor',
+          label: 'Editor',
+          shortLabel: 'Editor',
+          icon: 'pen-tool',
+          summary: 'Typora + Notion AI-native rich text & Markdown editor with live <n-chart> & <n-flow> blocks',
+          matchPrefixes: ['/editor'],
+        },
+        {
+          href: '/mobile',
+          label: 'Mobile',
+          shortLabel: 'Mobile',
+          icon: 'smartphone',
+          summary: 'Mobile web & Capacitor Android bridge with safe areas, haptics & touch targets',
+          matchPrefixes: ['/mobile'],
+        },
+      ],
+    },
+    {
+      id: 'tools',
+      label: 'AI & Lab',
+      items: [
+        {
+          href: '/mcp',
+          label: 'MCP Kit',
+          shortLabel: 'MCP',
+          icon: 'bot',
+          summary: 'AI Agent Kit & MCP Server for Claude Code, Cursor & VS Code',
+          matchPrefixes: ['/mcp'],
+          badge: 'AI',
+        },
+        {
+          href: '/playground',
+          label: 'Playground',
+          shortLabel: 'IDE',
+          icon: 'flask-conical',
+          summary: 'Interactive Monaco IDE with live UI preview, token studio, SSR & Canary T1–T14 lab',
+          matchPrefixes: ['/playground'],
+        },
+      ],
+    },
+  ] satisfies NavGroup[],
   navLinks: [
     {
       href: '/get-started',
@@ -189,7 +311,7 @@ export const docsSidebarGroups: DocsTreeGroup[] = [
     title: 'AI & UI Guides',
     items: [
       { label: 'MCP Server', href: '/mcp', icon: 'bot', badge: 'New', badgeTone: 'new' },
-      { label: 'UI System', href: '/ui', icon: 'layers', badge: 'v0.3', badgeTone: 'updated' },
+      { label: 'UI System', href: '/ui', icon: 'layers', badge: 'v0.4', badgeTone: 'updated' },
     ],
   },
   {
@@ -318,51 +440,72 @@ export const showcaseCaptures: ShowcaseCapture[] = [
 ];
 
 export const searchIndex: SearchItem[] = [
-  ...blocks.filter(block => block.path !== 'forms').map(block => ({
+  ...blocks.map(block => ({
     title: block.title,
-    category: 'Guide' as const,
+    category: 'Block' as const,
     description: block.description,
     href: '/blocks/' + block.family + '/' + block.path + '/' + block.slug,
-    keywords: ['blocks', block.group, block.pattern, block.slug].join(' '),
+    keywords: ['blocks', block.family, block.group, block.pattern, block.slug, block.manager].join(' '),
   })),
   {
-    title: 'Blocks',
-    category: 'Guide',
-    description: 'Explore complete workflows, source code, and integration contracts.',
+    title: 'Blocks Library (36 Live Workflows)',
+    category: 'Block',
+    description: 'Explore 36 complete Angular 22 workflows across AI, Application UI, E-Commerce & Marketing with live previews and source code.',
     href: '/blocks',
-    keywords: 'blocks patrones architecture Angular application UI marketing ecommerce',
+    keywords: 'blocks patrones templates architecture Angular application UI marketing ecommerce ai',
   },
   {
-    title: 'Sign in — Credential Gateway',
-    category: 'Guide',
-    description: 'Try sign in, credential rejection, and password recovery.',
-    href: '/blocks/application/forms/sign-in',
-    keywords: 'auth login sign in iniciar sesión reactive forms recovery',
+    title: 'Neural Charts — Unified ECharts 6 System',
+    category: 'Studio',
+    description: '14 chart families with dual SVG & Canvas rendering, Signals compound API, Bento widgets, and live --n-* dark/light theming.',
+    href: '/charts',
+    keywords: 'charts echarts svg canvas graph analytics line bar pie scatter heatmap sankey 3d',
   },
   {
-    title: 'Sign up — Guided Onboarding',
-    category: 'Guide',
-    description: 'Try registration, account conflict, and email confirmation.',
-    href: '/blocks/application/forms/sign-up',
-    keywords: 'auth registration signup registro onboarding wizard reactive forms',
+    title: 'Neural Charts — Setup & Compound API',
+    category: 'Studio',
+    description: 'Install @neuralangular/angular-charts, compose <n-chart> & <n-chart-series>, and sync chart groups.',
+    href: '/charts/setup',
+    keywords: 'charts setup install echarts n-chart n-chart-series synced groups',
+  },
+  {
+    title: 'Neural Charts — Dashboard Blueprints (6)',
+    category: 'Studio',
+    description: 'Full multi-chart executive, telemetry, revenue, and AI observability dashboard blueprints.',
+    href: '/charts/blueprints',
+    keywords: 'charts blueprints dashboards telemetry observability analytics',
+  },
+  {
+    title: 'Neural Charts — Bento KPI Widgets',
+    category: 'Studio',
+    description: 'Compact sparklines, radial gauges, ring meters, and real-time KPI Bento cards.',
+    href: '/charts/widgets',
+    keywords: 'charts widgets bento kpi sparkline gauge meter',
+  },
+  {
+    title: 'MCP Server — AI Agent Kit',
+    category: 'API & CLI',
+    description: 'Connect Claude Code, Cursor, or VS Code to @neuralangular/mcp for exact component APIs, recipes, and validate_usage / validate_flow checks.',
+    href: '/mcp',
+    keywords: 'mcp ai agent kit claude cursor vscode validate_usage validate_flow get_recipe get_api',
   },
   {
     title: 'Neural Editor — Typora + Notion Rich Text Studio',
-    category: 'Guide',
-    description: 'Typora-fluid Markdown & Notion-modular block editor for Angular 22 powered by Tiptap v3 (ProseMirror), Signals, Slash Menu, Bubble Menu, Outline TOC, and Focus Mode.',
+    category: 'Studio',
+    description: 'Typora-fluid Markdown & Notion-modular block editor for Angular 22 powered by Tiptap v3 (ProseMirror), Signals, /ai streaming, live <n-chart>/<n-flow> blocks, and PDF export.',
     href: '/editor',
-    keywords: 'editor text editor rich text markdown typora notion tiptap prosemirror slash menu bubble menu focus mode outline',
+    keywords: 'editor text editor rich text markdown typora notion tiptap prosemirror slash menu bubble menu focus mode outline ai streaming',
   },
   {
     title: 'Neural Editor — Setup, Compound Parts & Extensions',
-    category: 'API & CLI',
+    category: 'Studio',
     description: 'Install @neuralangular/angular-editor, configure provideNeuralEditor(), compose <n-editor-root> parts, and register custom ProseMirror extensions.',
     href: '/editor/setup',
     keywords: 'editor setup install provideNeuralEditor n-editor n-editor-root callout slash commands markdown',
   },
   {
     title: 'Neural Flow — Overview & Interactive Showcase',
-    category: 'Guide',
+    category: 'Studio',
     description: 'Angular-native node-based workflow engine for AI agents, prompt chains, automations, and generative media pipelines.',
     href: '/flow',
     keywords: 'flow workflow node graph diagram ai agents automation generative media canvas signals',

@@ -1407,6 +1407,19 @@
           "description": "Draws a wave where the button is pressed."
         },
         {
+          "name": "expressive",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Enables Material 3 Expressive spring pill-to-squircle morphing on press/selection."
+        },
+        {
+          "name": "selected",
+          "type": "boolean | undefined",
+          "default": "undefined",
+          "description": "Optional toggle pressed state (emits `aria-pressed` and expressive squircle morph)."
+        },
+        {
           "name": "ariaLabel",
           "type": "string | null",
           "default": "null",
@@ -1431,6 +1444,8 @@
         "--n-color-secondary-alpha-10",
         "--n-color-secondary-bright",
         "--n-duration-base",
+        "--n-duration-fast",
+        "--n-duration-spring-fast",
         "--n-ease-standard",
         "--n-font-body",
         "--n-font-size-13",
@@ -1447,11 +1462,62 @@
         "--n-gradient-surface-strong",
         "--n-ink",
         "--n-radius-full",
+        "--n-radius-md",
         "--n-space-2",
+        "--n-spring-spatial-fast",
         "--n-surface-2",
         "--n-text-1",
         "--n-text-2",
         "--n-touch-target"
+      ]
+    },
+    {
+      "name": "NButtonGroup",
+      "kind": "component",
+      "selector": "n-button-group",
+      "description": "Material 3 Expressive-inspired connected button group. Couples adjacent buttons with shared gaps and spring radius morphing when individual items are pressed or selected.",
+      "source": "src/expressive/button-group.component.ts",
+      "inputs": [
+        {
+          "name": "variant",
+          "type": "NButtonGroupVariant",
+          "values": [
+            "connected",
+            "standard"
+          ],
+          "default": "'connected'",
+          "description": "Visual coupling mode: `'connected'` (tight 3px gap + spring corner morph) or `'standard'`."
+        },
+        {
+          "name": "orientation",
+          "type": "NButtonGroupOrientation",
+          "values": [
+            "horizontal",
+            "vertical"
+          ],
+          "default": "'horizontal'",
+          "description": "Layout direction of grouped buttons."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string | null",
+          "default": "null",
+          "description": "Optional accessible label describing the button group."
+        }
+      ],
+      "outputs": [],
+      "slots": [
+        "*"
+      ],
+      "tokens": [
+        "--n-duration-fast",
+        "--n-duration-spring-fast",
+        "--n-radius-full",
+        "--n-radius-lg",
+        "--n-radius-md",
+        "--n-radius-sm",
+        "--n-space-2",
+        "--n-spring-spatial-fast"
       ]
     },
     {
@@ -4704,6 +4770,29 @@
       ]
     },
     {
+      "name": "NExpressiveMorphDirective",
+      "kind": "directive",
+      "selector": "[nExpressiveMorph]",
+      "description": "Composable directive that adds Material 3 Expressive pill-to-squircle spring shape morphing to any button, chip, link, or interactive surface.",
+      "source": "src/expressive/expressive-morph.directive.ts",
+      "inputs": [
+        {
+          "name": "nExpressiveSelected",
+          "type": "boolean | undefined",
+          "default": "undefined",
+          "description": "Optional toggle pressed state; applies squircle morph and `aria-pressed`."
+        },
+        {
+          "name": "nExpressiveMorphDisabled",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Temporarily disables the expressive morphing class on the host element."
+        }
+      ],
+      "outputs": []
+    },
+    {
       "name": "NFieldset",
       "kind": "component",
       "selector": "n-fieldset",
@@ -5116,6 +5205,66 @@
         "--n-text-2",
         "--n-transition-base",
         "--n-transition-fast"
+      ]
+    },
+    {
+      "name": "NFloatingToolbar",
+      "kind": "component",
+      "selector": "n-floating-toolbar",
+      "description": "Material 3 Expressive-inspired pill floating toolbar for contextual actions. Supports horizontal or vertical rails, frosted elevation, and vibrant tonal surface.",
+      "source": "src/expressive/floating-toolbar.component.ts",
+      "inputs": [
+        {
+          "name": "orientation",
+          "type": "NFloatingToolbarOrientation",
+          "values": [
+            "horizontal",
+            "vertical"
+          ],
+          "default": "'horizontal'",
+          "description": "Toolbar layout direction (`'horizontal'` or `'vertical'`)."
+        },
+        {
+          "name": "tone",
+          "type": "NFloatingToolbarTone",
+          "values": [
+            "surface",
+            "vibrant"
+          ],
+          "default": "'surface'",
+          "description": "Visual surface treatment (`'surface'` neutral frosted or `'vibrant'` brand-tinted)."
+        },
+        {
+          "name": "sticky",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Applies sticky bottom positioning for floating overlay workflows."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string | null",
+          "default": "null",
+          "description": "Accessible name describing the toolbar actions."
+        }
+      ],
+      "outputs": [],
+      "slots": [
+        "*"
+      ],
+      "tokens": [
+        "--n-border-2",
+        "--n-color-primary",
+        "--n-duration-base",
+        "--n-duration-spring-fast",
+        "--n-elevation-4",
+        "--n-glow-primary-sm",
+        "--n-radius-full",
+        "--n-space-2",
+        "--n-space-4",
+        "--n-spring-spatial-fast",
+        "--n-surface-2",
+        "--n-z-sticky"
       ]
     },
     {
@@ -7441,6 +7590,48 @@
       ]
     },
     {
+      "name": "NMorphLoader",
+      "kind": "component",
+      "selector": "n-morph-loader",
+      "description": "Material 3 Expressive-inspired shape-morphing loading indicator. Pure CSS + SVG compositor animation: zero JS timers, 100% SSR-safe, and WCAG reduced-motion aware.",
+      "source": "src/expressive/morph-loader.component.ts",
+      "inputs": [
+        {
+          "name": "size",
+          "type": "NMorphLoaderSize",
+          "values": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "default": "'md'",
+          "description": "Visual size token (`sm`, `md`, `lg`)."
+        },
+        {
+          "name": "contained",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Wraps the morphing silhouette in a soft circular tonal container."
+        },
+        {
+          "name": "label",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Optional screen-reader status label for assistive technology."
+        }
+      ],
+      "outputs": [],
+      "tokens": [
+        "--n-border-1",
+        "--n-color-primary",
+        "--n-color-primary-alpha-10",
+        "--n-color-secondary",
+        "--n-color-tertiary",
+        "--n-spring-spatial-default"
+      ]
+    },
+    {
       "name": "NMultiSelect",
       "kind": "component",
       "selector": "n-multi-select",
@@ -9589,6 +9780,96 @@
         "--n-text-2",
         "--n-touch-target",
         "--n-well-bg"
+      ]
+    },
+    {
+      "name": "NShape",
+      "kind": "component",
+      "selector": "n-shape",
+      "description": "Expressive geometric/organic SVG shape container with spring hover/press micro-physics and optional centered content slot (icons, initials, avatars).",
+      "source": "src/expressive/shape.component.ts",
+      "inputs": [
+        {
+          "name": "shape",
+          "type": "NExpressiveShapeName",
+          "values": [
+            "squircle",
+            "pill",
+            "clover",
+            "flower",
+            "starburst",
+            "cookie",
+            "diamond",
+            "arch"
+          ],
+          "default": "'squircle'",
+          "description": "Expressive silhouette to render."
+        },
+        {
+          "name": "size",
+          "type": "NShapeSize",
+          "values": [
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "xl"
+          ],
+          "default": "'md'",
+          "description": "Visual size token (`xs`–`xl`)."
+        },
+        {
+          "name": "customSize",
+          "type": "number | undefined",
+          "default": "undefined",
+          "description": "Optional explicit pixel override (minimum 12px) when token sizes do not fit."
+        },
+        {
+          "name": "tone",
+          "type": "NShapeTone",
+          "values": [
+            "primary",
+            "secondary",
+            "tertiary",
+            "gemini",
+            "surface"
+          ],
+          "default": "'gemini'",
+          "description": "Visual fill tone from the Neural palette."
+        },
+        {
+          "name": "interactive",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Enables elastic spring scale/rotation on hover and press."
+        },
+        {
+          "name": "decorative",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Hides the shape SVG from assistive technology when purely decorative."
+        },
+        {
+          "name": "label",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Accessible label used when `decorative` is false."
+        }
+      ],
+      "outputs": [],
+      "slots": [
+        "*"
+      ],
+      "tokens": [
+        "--n-color-primary",
+        "--n-color-secondary",
+        "--n-color-tertiary",
+        "--n-duration-spring-fast",
+        "--n-spring-spatial-fast",
+        "--n-surface-3",
+        "--n-text-1"
       ]
     },
     {
@@ -13061,6 +13342,72 @@
         "--n-voice-orb-size-md",
         "--n-voice-orb-size-sm"
       ]
+    },
+    {
+      "name": "NWavyProgress",
+      "kind": "component",
+      "selector": "n-wavy-progress",
+      "description": "Material 3 Expressive-inspired sinusoidal wavy progress indicator. Supports determinate (`value` 0–100) and indeterminate modes using pure CSS + SVG compositor transforms (zero JS timers, 100% SSR-safe, reduced-motion compliant).",
+      "source": "src/expressive/wavy-progress.component.ts",
+      "inputs": [
+        {
+          "name": "value",
+          "type": "number",
+          "default": "0",
+          "transform": "numberAttribute",
+          "description": "Progress completion percentage between `0` and `100` (ignored when `indeterminate` is true)."
+        },
+        {
+          "name": "indeterminate",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Renders a continuous sliding indeterminate wave when duration is unknown."
+        },
+        {
+          "name": "size",
+          "type": "NWavyProgressSize",
+          "values": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "default": "'md'",
+          "description": "Visual height token (`sm`, `md`, `lg`)."
+        },
+        {
+          "name": "tone",
+          "type": "NWavyProgressTone",
+          "values": [
+            "gemini",
+            "primary",
+            "secondary",
+            "success",
+            "warning",
+            "danger"
+          ],
+          "default": "'gemini'",
+          "description": "Stroke color tone from the Neural palette."
+        },
+        {
+          "name": "label",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Optional accessible label describing what is progressing."
+        }
+      ],
+      "outputs": [],
+      "tokens": [
+        "--n-color-danger",
+        "--n-color-primary",
+        "--n-color-secondary",
+        "--n-color-success",
+        "--n-color-tertiary",
+        "--n-color-warning",
+        "--n-duration-spring-fast",
+        "--n-progress-bg",
+        "--n-spring-spatial-default"
+      ]
     }
   ],
   "services": [
@@ -13245,6 +13592,11 @@
           "description": "Resolved `'dark'` or `'light'` color scheme currently active."
         },
         {
+          "name": "motionScheme",
+          "type": "Signal<NeuralMotionScheme>",
+          "description": "Active motion physics scheme (`'standard'` or `'expressive'`)."
+        },
+        {
           "name": "customThemes",
           "type": "Signal<readonly NeuralThemeDefinition[]>",
           "description": "Custom theme definitions registered via `provideNeuralTheme` or `registerTheme`."
@@ -13260,6 +13612,11 @@
           "name": "initialize",
           "signature": "(): void",
           "description": "Initializes the theme from storage (if enabled) or the configured default."
+        },
+        {
+          "name": "setMotionScheme",
+          "signature": "(scheme: NeuralMotionScheme): void",
+          "description": "Switches between `'standard'` and `'expressive'` spring motion physics."
         },
         {
           "name": "setTheme",
@@ -13370,6 +13727,16 @@
       "name": "NBreadcrumbItem",
       "source": "src/breadcrumb/breadcrumb.types.ts",
       "definition": "interface NBreadcrumbItem {\n  label?: string;\n  icon?: string;\n  /** Accessible name for an item that only shows an icon. */\n  ariaLabel?: string;\n  url?: string;\n  disabled?: boolean;\n}"
+    },
+    {
+      "name": "NButtonGroupOrientation",
+      "source": "src/expressive/button-group.component.ts",
+      "definition": "type NButtonGroupOrientation = 'horizontal' | 'vertical';"
+    },
+    {
+      "name": "NButtonGroupVariant",
+      "source": "src/expressive/button-group.component.ts",
+      "definition": "type NButtonGroupVariant = 'connected' | 'standard';"
     },
     {
       "name": "NButtonSize",
@@ -13650,6 +14017,18 @@
       "definition": "type NEmptyStateVariant = 'primary' | 'neutral' | 'error';"
     },
     {
+      "name": "NExpressiveShapeName",
+      "description": "Expressive geometric and organic shape identifiers for `<n-shape>` and `<n-morph-loader>`.",
+      "source": "src/expressive/expressive-shapes.ts",
+      "definition": "type NExpressiveShapeName =\n  | 'squircle'\n  | 'pill'\n  | 'clover'\n  | 'flower'\n  | 'starburst'\n  | 'cookie'\n  | 'diamond'\n  | 'arch';"
+    },
+    {
+      "name": "NExpressiveShapeSpec",
+      "description": "Metadata and normalized `0 0 100 100` SVG path for each Neural Expressive shape.",
+      "source": "src/expressive/expressive-shapes.ts",
+      "definition": "interface NExpressiveShapeSpec {\n  readonly name: NExpressiveShapeName;\n  readonly label: string;\n  readonly path: string;\n}"
+    },
+    {
       "name": "NFileCardStatus",
       "source": "src/file-card/file-card.types.ts",
       "definition": "type NFileCardStatus = NUploadStatus;"
@@ -13703,6 +14082,16 @@
       "name": "NFilterRule",
       "source": "src/filter-service/filter.service.ts",
       "definition": "interface NFilterRule {\n  field: string;\n  value: unknown;\n  matchMode: NFilterMatchModeName;\n}"
+    },
+    {
+      "name": "NFloatingToolbarOrientation",
+      "source": "src/expressive/floating-toolbar.component.ts",
+      "definition": "type NFloatingToolbarOrientation = 'horizontal' | 'vertical';"
+    },
+    {
+      "name": "NFloatingToolbarTone",
+      "source": "src/expressive/floating-toolbar.component.ts",
+      "definition": "type NFloatingToolbarTone = 'surface' | 'vibrant';"
     },
     {
       "name": "NGalleryItem",
@@ -13845,6 +14234,11 @@
       "name": "NMetricCardVariant",
       "source": "src/metric-card/metric-card.types.ts",
       "definition": "type NMetricCardVariant =\n  | 'default'\n  | 'gradient'\n  | 'success'\n  | 'warning'\n  | 'danger'\n  | 'info';"
+    },
+    {
+      "name": "NMorphLoaderSize",
+      "source": "src/expressive/morph-loader.component.ts",
+      "definition": "type NMorphLoaderSize = 'sm' | 'md' | 'lg';"
     },
     {
       "name": "NOrgChartNode",
@@ -14016,6 +14410,16 @@
       "name": "NSelectSize",
       "source": "src/select/select.types.ts",
       "definition": "type NSelectSize = 'sm' | 'md' | 'lg';"
+    },
+    {
+      "name": "NShapeSize",
+      "source": "src/expressive/shape.component.ts",
+      "definition": "type NShapeSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';"
+    },
+    {
+      "name": "NShapeTone",
+      "source": "src/expressive/shape.component.ts",
+      "definition": "type NShapeTone = 'primary' | 'secondary' | 'tertiary' | 'gemini' | 'surface';"
     },
     {
       "name": "NShellSidebarMode",
@@ -14306,6 +14710,16 @@
       "definition": "type NVoiceOrbState =\n  | 'idle'\n  | 'listening'\n  | 'thinking'\n  | 'speaking'\n  | 'error'\n  | 'muted';"
     },
     {
+      "name": "NWavyProgressSize",
+      "source": "src/expressive/wavy-progress.component.ts",
+      "definition": "type NWavyProgressSize = 'sm' | 'md' | 'lg';"
+    },
+    {
+      "name": "NWavyProgressTone",
+      "source": "src/expressive/wavy-progress.component.ts",
+      "definition": "type NWavyProgressTone =\n  | 'gemini'\n  | 'primary'\n  | 'secondary'\n  | 'success'\n  | 'warning'\n  | 'danger';"
+    },
+    {
       "name": "NeuralBuiltInThemeName",
       "description": "Built-in theme modes supported out of the box by Neural Angular.",
       "source": "src/theme/theme.types.ts",
@@ -14348,6 +14762,12 @@
       "definition": "type NeuralMessages = Readonly<typeof NEURAL_MESSAGES_EN>;"
     },
     {
+      "name": "NeuralMotionScheme",
+      "description": "Motion physics scheme: `'standard'` (crisp productivity) or `'expressive'` (spring physics).",
+      "source": "src/theme/theme.types.ts",
+      "definition": "type NeuralMotionScheme = 'standard' | 'expressive';"
+    },
+    {
       "name": "NeuralMotionToken",
       "source": "src/tokens/token-names.ts",
       "definition": "type NeuralMotionToken = (typeof NEURAL_MOTION_TOKENS)[number];"
@@ -14362,6 +14782,18 @@
       "description": "Resolved color scheme applied to the document root.",
       "source": "src/theme/theme.types.ts",
       "definition": "type NeuralResolvedThemeName = 'dark' | 'light';"
+    },
+    {
+      "name": "NeuralSpringConfig",
+      "description": "Physics configuration for a damped harmonic oscillator spring curve.",
+      "source": "src/expressive/spring-physics.ts",
+      "definition": "interface NeuralSpringConfig {\n  /** Spring stiffness constant `k` (higher = snappier). Defaults to `380`. */\n  readonly stiffness?: number;\n  /** Damping ratio `zeta` (`< 1` underdamped bounce, `>= 1` critically/over-damped). Defaults to `0.56`. */\n  readonly dampingRatio?: number;\n  /** Number of intermediate samples emitted inside CSS `linear(...)`. Defaults to `24`. */\n  readonly samples?: number;\n}"
+    },
+    {
+      "name": "NeuralSpringCurve",
+      "description": "Computed CSS `linear(...)` spring easing curve and settled duration.",
+      "source": "src/expressive/spring-physics.ts",
+      "definition": "interface NeuralSpringCurve {\n  readonly stiffness: number;\n  readonly dampingRatio: number;\n  readonly durationMs: number;\n  readonly easing: string;\n  readonly transition: string;\n  readonly points: readonly number[];\n}"
     },
     {
       "name": "NeuralSurfaceToken",
@@ -14383,7 +14815,7 @@
       "name": "NeuralThemeConfig",
       "description": "Configuration options for `provideNeuralTheme`.",
       "source": "src/theme/theme.types.ts",
-      "definition": "interface NeuralThemeConfig {\n  defaultTheme?: NeuralThemeName;\n  storage?: boolean;\n  storageKey?: string;\n  themes?: readonly NeuralThemeDefinition[];\n}"
+      "definition": "interface NeuralThemeConfig {\n  defaultTheme?: NeuralThemeName;\n  storage?: boolean;\n  storageKey?: string;\n  themes?: readonly NeuralThemeDefinition[];\n  motionScheme?: NeuralMotionScheme;\n}"
     },
     {
       "name": "NeuralThemeDefinition",
@@ -14448,6 +14880,18 @@
       "source": "src/theme/theme-config.ts"
     },
     {
+      "name": "NEURAL_EXPRESSIVE_SHAPES",
+      "kind": "constant",
+      "description": "Curated catalog of 8 expressive SVG silhouettes on a `100x100` coordinate grid.",
+      "source": "src/expressive/expressive-shapes.ts"
+    },
+    {
+      "name": "NEURAL_EXPRESSIVE_SHAPE_LIST",
+      "kind": "constant",
+      "description": "Ordered list of all built-in Neural Expressive shapes.",
+      "source": "src/expressive/expressive-shapes.ts"
+    },
+    {
       "name": "NEURAL_ICON_CATEGORIES",
       "kind": "constant",
       "source": "src/icon/neural-icons.ts"
@@ -14502,6 +14946,12 @@
       "name": "NEURAL_RADIUS_TOKENS",
       "kind": "constant",
       "source": "src/tokens/token-names.ts"
+    },
+    {
+      "name": "NEURAL_SPRING_PRESETS",
+      "kind": "constant",
+      "description": "Named Material 3 Expressive-inspired spring presets (spatial vs. effects).",
+      "source": "src/expressive/spring-physics.ts"
     },
     {
       "name": "NEURAL_SURFACE_TOKENS",
@@ -14643,11 +15093,25 @@
       "source": "src/overlay/overlay-utils.ts"
     },
     {
+      "name": "evaluateNeuralSpring",
+      "kind": "function",
+      "type": "(tSeconds: number, stiffness: number, dampingRatio: number): number",
+      "description": "Evaluates the unit-step displacement `x(t)` of a unit-mass damped harmonic oscillator.",
+      "source": "src/expressive/spring-physics.ts"
+    },
+    {
       "name": "formatFileSize",
       "kind": "function",
       "type": "(size?: number): string",
       "description": "Formats a number of bytes, such as `1.5 MB`.",
       "source": "src/media/media-utils.ts"
+    },
+    {
+      "name": "generateNeuralSpringLinear",
+      "kind": "function",
+      "type": "(config?: NeuralSpringConfig): NeuralSpringCurve",
+      "description": "Generates a deterministic, SSR-safe CSS `linear(...)` spring easing curve and settled duration from physical stiffness and damping ratio parameters.",
+      "source": "src/expressive/spring-physics.ts"
     },
     {
       "name": "getFileExtension",

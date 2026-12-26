@@ -10,6 +10,7 @@ import {
 
 import { NEURAL_THEME_CONFIG } from './theme-config.js';
 import type {
+  NeuralMotionScheme,
   NeuralResolvedThemeName,
   NeuralThemeDefinition,
   NeuralThemeName,
@@ -31,6 +32,9 @@ export class NeuralThemeService {
   private readonly resolvedThemeState = signal<NeuralResolvedThemeName>(
     this.resolveInitialScheme(this.config.defaultTheme, this.config.themes),
   );
+  private readonly motionSchemeState = signal<NeuralMotionScheme>(
+    this.config.motionScheme,
+  );
   private systemPreference?: MediaQueryList;
   private appliedTokenKeys: string[] = [];
 
@@ -38,6 +42,8 @@ export class NeuralThemeService {
   readonly theme = this.themeState.asReadonly();
   /** Resolved `'dark'` or `'light'` color scheme currently active. */
   readonly resolvedTheme = this.resolvedThemeState.asReadonly();
+  /** Active motion physics scheme (`'standard'` or `'expressive'`). */
+  readonly motionScheme = this.motionSchemeState.asReadonly();
   /** Custom theme definitions registered via `provideNeuralTheme` or `registerTheme`. */
   readonly customThemes = this.customThemesState.asReadonly();
   /** Active custom theme definition when a custom theme is selected, otherwise `null`. */
@@ -60,6 +66,12 @@ export class NeuralThemeService {
   initialize(): void {
     const storedTheme = this.readStoredTheme();
     this.applyTheme(storedTheme ?? this.config.defaultTheme, false);
+    this.applyMotionScheme(this.config.motionScheme);
+  }
+
+  /** Switches between `'standard'` and `'expressive'` spring motion physics. */
+  setMotionScheme(scheme: NeuralMotionScheme): void {
+    this.applyMotionScheme(scheme);
   }
 
   /** Activates a built-in theme mode or a registered custom theme by name. */
@@ -160,6 +172,16 @@ export class NeuralThemeService {
     } else {
       root.removeAttribute('data-n-theme-preset');
     }
+  }
+
+  private applyMotionScheme(scheme: NeuralMotionScheme): void {
+    this.motionSchemeState.set(scheme);
+    if (!this.isBrowser) {
+      return;
+    }
+    const root = this.document.documentElement;
+    root.setAttribute('data-n-motion', scheme);
+    root.classList.toggle('n-motion-expressive', scheme === 'expressive');
   }
 
   private stopWatchingSystemTheme(): void {

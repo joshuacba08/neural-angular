@@ -37,15 +37,17 @@ import { NEditorRoot } from './editor-root.component.js';
       @if (root.sourceMode()) {
         <div class="n-ed-source-wrap">
           <div class="n-ed-source-banner">
-            <span>MARKDOWN SOURCE · BIDIRECTIONAL SYNC</span>
-            <span>Switch back to WYSIWYG to preview formatted blocks</span>
+            <span>{{ root.messages.sourceTitle }}</span>
+            <span>{{ root.messages.sourceDescription }}</span>
           </div>
           <textarea
             class="n-ed-source-textarea"
             [value]="root.markdown()"
             [readOnly]="root.readOnly()"
             (input)="onSourceInput($event)"
-            aria-label="Markdown source editor"
+            #source
+            (keydown)="root.handleShortcut($event)"
+            [attr.aria-label]="root.messages.sourceEditor"
             spellcheck="false"
           ></textarea>
         </div>
@@ -58,7 +60,12 @@ export class NEditorContent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly proseHost = viewChild.required<ElementRef<HTMLDivElement>>('proseHost');
 
+  private readonly source = viewChild<ElementRef<HTMLTextAreaElement>>('source');
+
   constructor() {
+    // The document that had the focus is hidden now.
+    effect(() => this.source()?.nativeElement.focus({ preventScroll: true }));
+
     effect(() => {
       const hostEl = this.proseHost().nativeElement;
       this.root.registerContentHost(hostEl);

@@ -3,6 +3,8 @@ import { searchIndex, type SearchItem } from '../data/site';
 import { foundationsFlatItems } from '../data/foundations';
 import { mobileFlatItems } from '../data/mobile';
 import { componentsCatalog } from '../data/components-catalog';
+import { blocks } from '../data/blocks';
+import { chartScenarios } from '../data/charts';
 
 const foundationSearchItems: SearchItem[] = foundationsFlatItems.map((item) => ({
   title: item.label,
@@ -14,10 +16,18 @@ const foundationSearchItems: SearchItem[] = foundationsFlatItems.map((item) => (
 
 const mobileSearchItems: SearchItem[] = mobileFlatItems.map((item) => ({
   title: item.href === '/mobile' ? item.label : `Neural Mobile — ${item.label}`,
-  category: 'Guide',
+  category: 'Studio',
   description: item.description,
   href: item.href,
   keywords: item.keywords,
+}));
+
+const chartSearchItems: SearchItem[] = chartScenarios.slice(0, 10).map((sc) => ({
+  title: `Chart: ${sc.tabLabel} — ${sc.title}`,
+  category: 'Studio',
+  description: sc.caption,
+  href: `/charts#${sc.id}`,
+  keywords: `chart echarts ${sc.id} ${sc.tabLabel} ${sc.title} svg canvas`,
 }));
 
 const componentSearchItems: SearchItem[] = componentsCatalog.map((comp) => ({
@@ -32,8 +42,19 @@ const existingHrefs = new Set(searchIndex.map((s) => s.href));
 const unifiedSearchIndex: SearchItem[] = [
   ...searchIndex,
   ...mobileSearchItems,
+  ...chartSearchItems,
   ...foundationSearchItems.filter((i) => !existingHrefs.has(i.href)),
   ...componentSearchItems.filter((i) => !existingHrefs.has(i.href)),
+];
+
+const filterPills = [
+  { id: 'all', label: 'All' },
+  { id: 'Component', label: `Components (${componentsCatalog.length})` },
+  { id: 'Block', label: `Blocks (${blocks.length})` },
+  { id: 'Studio', label: 'Studios' },
+  { id: 'Foundations', label: 'Foundations' },
+  { id: 'Guide', label: 'Guides' },
+  { id: 'API & CLI', label: 'API & MCP' },
 ];
 ---
 
@@ -51,15 +72,28 @@ const unifiedSearchIndex: SearchItem[] = [
       <input
         type="search"
         id="m3-search-input"
-        placeholder="Search guides, Foundations, UI components, tokens, or CLI..."
+        placeholder="Search components, 36 blocks, Flow, Charts, Editor, Mobile, SSR, or MCP..."
         autocomplete="off"
         aria-label="Search Neural Angular documentation"
       />
       <kbd class="m3-kbd">ESC</kbd>
     </div>
 
+    <div class="m3-search-filters" role="group" aria-label="Filter search by section">
+      {filterPills.map((pill, idx) => (
+        <button
+          type="button"
+          class={`m3-search-pill ${idx === 0 ? 'is-active' : ''}`}
+          data-search-cat={pill.id}
+          aria-pressed={idx === 0 ? 'true' : 'false'}
+        >
+          {pill.label}
+        </button>
+      ))}
+    </div>
+
     <div class="m3-search-meta" id="m3-search-title">
-      Quick navigation across SSR, Security, Vercel, Foundations, Mobile &amp; {componentsCatalog.length} UI Components
+      Unified index across {componentsCatalog.length} UI Components, {blocks.length} Live Blocks, 4 Studios, Foundations, SSR &amp; MCP
     </div>
 
     <div class="m3-search-results" id="m3-search-results" role="listbox">
@@ -69,6 +103,7 @@ const unifiedSearchIndex: SearchItem[] = [
           href={item.href}
           target={item.external ? '_blank' : undefined}
           rel={item.external ? 'noreferrer' : undefined}
+          data-search-category={item.category}
           data-search-text={`${item.title} ${item.category} ${item.description} ${item.keywords}`.toLowerCase()}
           role="option"
         >
@@ -84,8 +119,8 @@ const unifiedSearchIndex: SearchItem[] = [
     </div>
 
     <div class="m3-search-empty" id="m3-search-empty" hidden>
-      No matching guides, tokens, or components found. Try <code>colors</code>, <code>elevation</code>,
-      <code>animate-on-scroll</code>, <code>dialog</code>, or <code>ssr</code>.
+      No matching results. Try <code>dialog</code>, <code>ai-chat</code>, <code>flow</code>,
+      <code>charts</code>, <code>editor</code>, <code>mcp</code>, or <code>ssr</code>.
     </div>
   </div>
 </div>

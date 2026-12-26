@@ -1,0 +1,19 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": false,
+    "declaration": false,
+    "declarationMap": false,
+    "emitDeclarationOnly": false,
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "types": [],
+    "paths": {}
+  },
+  "angularCompilerOptions": {
+    "strictInjectionParameters": true
+  },
+  "files": ["main.ts"],
+  "include": ["solutions/**/*.ts"]
+}

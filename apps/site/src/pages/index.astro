@@ -7,18 +7,20 @@ import FlowTopologyVisual from '../components/FlowTopologyVisual.astro';
 import PhoneScreens from '../components/PhoneScreens.astro';
 import CanaryMatrixVisual from '../components/CanaryMatrixVisual.astro';
 import { showcaseCaptures, siteConfig } from '../data/site';
+import { blocks } from '../data/blocks';
+import { componentsCatalog } from '../data/components-catalog';
 import { ecosystemMeta } from '../lib/library-meta';
 
-// 3-column kinetic mosaic items (duplicated inside each column for seamless vertical loop)
+// 3-column kinetic mosaic items across the full ecosystem (UI, Flow, Charts, Editor, Mobile, SSR, Security, Vercel)
 const col1 = [
   { kind: 'img', capture: showcaseCaptures[0], ratio: 'ratio-wide', light: false },
   {
     kind: 'sci',
     theme: 'theme-violet',
-    code: 'SSR · v' + ecosystemMeta.ssr.version,
-    big: 'Host ≡ X-Fwd',
-    sub: 'Multi-domain & locale routing.',
-    href: '/ssr',
+    code: 'CHARTS · v' + ecosystemMeta.charts.version,
+    big: '14 Families',
+    sub: 'Apache ECharts 6 · SVG & Canvas.',
+    href: '/charts',
   },
   { kind: 'img', capture: showcaseCaptures[5], ratio: 'ratio-tall', light: true },
   { kind: 'img', capture: showcaseCaptures[4], ratio: 'ratio-wide', light: false },
@@ -30,17 +32,17 @@ const col2 = [
     theme: 'theme-light',
     code: 'FLOW · v' + ecosystemMeta.flow.version,
     big: 'Magnetic',
-    sub: 'Zero-dep Signals node graphs.',
+    sub: '5,000+ node Signals graph engine.',
     href: '/flow',
   },
   { kind: 'img', capture: showcaseCaptures[3], ratio: 'ratio-tall', light: false },
   {
     kind: 'sci',
-    theme: 'theme-light',
-    code: 'CANARY · T1–T14',
-    big: '0 leaks',
-    sub: 'Verified server-only secrets.',
-    href: '/security',
+    theme: 'theme-cyan',
+    code: 'EDITOR · v' + ecosystemMeta.editor.version,
+    big: '/ai Stream',
+    sub: 'Typora + Notion + live embeds.',
+    href: '/editor',
   },
   { kind: 'img', capture: showcaseCaptures[7], ratio: 'ratio-wide', light: true },
 ];
@@ -50,14 +52,104 @@ const col3 = [
   {
     kind: 'sci',
     theme: 'theme-emerald',
-    code: 'VERCEL · API v3',
-    big: 'Node 22–26',
-    sub: 'Localized CDN cache keys.',
-    href: '/vercel',
+    code: 'MCP · v' + ecosystemMeta.mcp.version,
+    big: 'Agent Kit',
+    sub: 'Live API & validate_usage checks.',
+    href: '/mcp',
   },
   { kind: 'img', capture: showcaseCaptures[6], ratio: 'ratio-wide', light: true },
   { kind: 'img', capture: showcaseCaptures[2], ratio: 'ratio-wide', light: true },
 ];
+
+const blockFamilySlugs: { id: 'ai' | 'application' | 'ecommerce' | 'marketing'; label: string; count: number; slugs: string[] }[] = [
+  {
+    id: 'ai',
+    label: 'AI & Copilots',
+    count: blocks.filter((b) => b.family === 'ai').length,
+    slugs: ['ai-chat', 'agent-trace', 'prompt-playground'],
+  },
+  {
+    id: 'application',
+    label: 'Application UI',
+    count: blocks.filter((b) => b.family === 'application').length,
+    slugs: ['app-shell', 'kanban-board', 'analytics'],
+  },
+  {
+    id: 'ecommerce',
+    label: 'E-Commerce',
+    count: blocks.filter((b) => b.family === 'ecommerce').length,
+    slugs: ['storefront', 'product-grid', 'checkout'],
+  },
+  {
+    id: 'marketing',
+    label: 'Marketing',
+    count: blocks.filter((b) => b.family === 'marketing').length,
+    slugs: ['hero', 'features', 'pricing'],
+  },
+];
+
+const curatedBlockFamilies = blockFamilySlugs.map((fam) => ({
+  ...fam,
+  items: fam.slugs
+    .map((slug) => blocks.find((b) => b.slug === slug))
+    .filter((b): b is (typeof blocks)[number] => Boolean(b)),
+}));
+
+const componentWallItems = [
+  { slug: 'ai-pipeline', name: 'AI Pipeline', cat: 'AI Patterns' },
+  { slug: 'command-menu', name: 'Command Palette', cat: 'Menu' },
+  { slug: 'table', name: 'Data Table', cat: 'Data' },
+  { slug: 'datepicker', name: 'Date Picker', cat: 'Forms' },
+  { slug: 'dialog', name: 'Dialog', cat: 'Overlay' },
+  { slug: 'drawer', name: 'Drawer', cat: 'Overlay' },
+  { slug: 'file-upload', name: 'File Upload', cat: 'File' },
+  { slug: 'image-compare', name: 'Image Compare', cat: 'Media' },
+  { slug: 'stepper', name: 'Stepper', cat: 'Panel' },
+  { slug: 'terminal', name: 'Terminal', cat: 'Misc' },
+  { slug: 'org-chart', name: 'Org Chart', cat: 'Data' },
+  { slug: 'toast', name: 'Toast', cat: 'Messages' },
+];
+
+const componentCategoryChips = [
+  { label: 'Actions', href: '/components#actions' },
+  { label: 'Selection & Forms (27 CVA)', href: '/components#selection-forms' },
+  { label: 'Data & Tables', href: '/components#data' },
+  { label: 'CDK Overlays', href: '/components#overlay' },
+  { label: 'Menus & Navigation', href: '/components#menu' },
+  { label: 'AI Patterns', href: '/components#ai-patterns' },
+  { label: 'Media & Files', href: '/components#media' },
+  { label: 'Messages & Toasts', href: '/components#messages' },
+];
+
+const mcpTools = [
+  { name: 'get_project_context', desc: 'Detects installed package versions, styles, and providers.' },
+  { name: 'search', desc: 'Finds components, services, types, and recipes by intent.' },
+  { name: 'get_api', desc: 'Returns exact inputs, outputs, slots, and Signals types.' },
+  { name: 'get_recipe', desc: 'Provides complete Angular 22 recipes with setup code.' },
+  { name: 'validate_usage', desc: 'Catches invalid selectors, inputs, and enum values pre-build.' },
+  { name: 'validate_flow', desc: 'Verifies Neural Flow nodes, edges, handles, and groups.' },
+];
+
+const mcpClientSnippets = {
+  claude: `claude mcp add neural-angular -- npx -y ${ecosystemMeta.mcp.name}`,
+  cursor: `{
+  "mcpServers": {
+    "neural-angular": {
+      "command": "npx",
+      "args": ["-y", "${ecosystemMeta.mcp.name}"]
+    }
+  }
+}`,
+  vscode: `{
+  "servers": {
+    "neural-angular": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "${ecosystemMeta.mcp.name}"]
+    }
+  }
+}`,
+};
 
 const labSecurityCode = `import {
   createNeuralUpstashRateLimitStore,
@@ -92,15 +184,15 @@ export const serverRoutes = defineNeuralServerRoutes([
   neuralRoute.client('dashboard/**', { cache: 'private-no-store' }),
 ]);`;
 
-const labGraphCode = `# Acyclic packages · adopt independently
-@neuralangular/angular-ui@${ecosystemMeta.ui.version}       -> Angular 22 + CDK
+const labGraphCode = `# 8 decoupled packages · adopt independently
+@neuralangular/angular-ui@${ecosystemMeta.ui.version}       -> ${ecosystemMeta.ui.moduleCount}+ Angular 22 CDK modules
 @neuralangular/angular-flow@${ecosystemMeta.flow.version}    -> Zero-dep Signals node graph engine
-@neuralangular/angular-ssr@${ecosystemMeta.ssr.version}      -> Angular 21 & 22 SSR
-@neuralangular/angular-adapters@${ecosystemMeta.adapters.version} -> Vercel Build Output v3
-
-# Build, scan & canary-verify
-npx neural-vercel-build --input dist/my-app --runtime nodejs24.x
-npx neural-verify dist/my-app --strict`;
+@neuralangular/angular-charts@${ecosystemMeta.charts.version}  -> Apache ECharts 6 (SVG + Canvas)
+@neuralangular/angular-editor@${ecosystemMeta.editor.version}  -> Tiptap v3 AI Typora+Notion studio
+@neuralangular/angular-mobile@${ecosystemMeta.mobile.version}  -> Capacitor safe areas & haptics
+@neuralangular/angular-ssr@${ecosystemMeta.ssr.version}      -> Angular 21 & 22 SSR + multi-domain
+@neuralangular/angular-adapters@${ecosystemMeta.adapters.version} -> Vercel Build Output v3 + Canary
+@neuralangular/mcp@${ecosystemMeta.mcp.version}              -> AI Agent Kit (Claude/Cursor/VS Code)`;
 
 const invariants = [
   { id: 'T1–T2', title: 'Static Bundle Scan', desc: '0 secrets or server markers in browser/.' },
@@ -111,45 +203,63 @@ const invariants = [
 ---
 
 <SiteLayout
-  title="Neural Angular — The AI-Era Angular Frontend Ecosystem (Flow, AI UI, SSR & Security)"
+  title="Neural Angular — The AI-Era Angular 22 Ecosystem (UI, Blocks, Flow, Charts, Editor, Mobile, SSR & MCP)"
   description={siteConfig.heroDescription}
   pathname="/"
 >
   <main class="ed-page">
-    <!-- 50/50 Editorial Split Hero -->
+    <!-- BAND 0: M3 Expressive Split Hero + Full-Ecosystem Kinetic Mosaic -->
     <section class="ed-hero" aria-label="Introduction">
       <div class="ed-hero-copy">
+        <span class="ia-hero-kicker">
+          <span class="ia-hero-kicker-dot" aria-hidden="true"></span>
+          Angular 22 · Signals · 8 Modular Packages · MIT
+        </span>
+
         <h1>Neural Angular</h1>
         <p>
-          The Angular ecosystem for the AI-era frontend: magnetic node-based workflows, Gemini-style AI chat &amp; prompt tools, dashboards, canary-verified SSR, and built-in dark &amp; light UI.
+          The complete Angular ecosystem for the AI era: {componentsCatalog.length}+ UI components, {blocks.length} live
+          workflow blocks, node graphs, ECharts 6, Typora+Notion AI editor, Capacitor mobile, canary-verified SSR, and MCP.
         </p>
 
-        <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+        <div class="ia-hero-actions">
           <a href="/get-started" class="ed-hero-cta" id="hero-btn-start">
             Get started
           </a>
-          <a
-            href="/flow"
-            class="ed-hero-cta"
-            style="background: transparent; border: 1px solid var(--ed-border-strong, rgba(255,255,255,0.18)); color: var(--ed-text, #f1f1f5);"
-          >
-            Explore Neural Flow &rarr;
+          <a href="/blocks" class="ia-hero-cta-secondary">
+            Explore {blocks.length} Blocks &rarr;
+          </a>
+          <a href="/playground" class="ia-hero-cta-secondary">
+            Playground IDE
           </a>
         </div>
 
-        <div class="ed-hero-meta-row">
-          <a href="/flow">Flow v{ecosystemMeta.flow.version}</a>
-          <a href="/ui">UI v{ecosystemMeta.ui.version}</a>
-          <a href="/ssr">SSR v{ecosystemMeta.ssr.version}</a>
-          <a href="/vercel">Adapters v{ecosystemMeta.adapters.version}</a>
-          <a href="/playground">Playground &rarr;</a>
+        <button
+          type="button"
+          class="ia-install-pill"
+          data-copy-text="pnpm add @neuralangular/angular-ui @angular/cdk @lucide/angular"
+          title="Click to copy install command"
+        >
+          <span>$</span>
+          <code>pnpm add @neuralangular/angular-ui</code>
+          <i data-lucide="copy" style="width:13px;height:13px;"></i>
+        </button>
+
+        <div class="ia-hero-pkg-strip" aria-label="All 8 Neural Angular packages">
+          <a class="ia-hero-pkg-chip" href="/components">UI <span>v{ecosystemMeta.ui.version}</span></a>
+          <a class="ia-hero-pkg-chip" href="/flow">Flow <span>v{ecosystemMeta.flow.version}</span></a>
+          <a class="ia-hero-pkg-chip" href="/charts">Charts <span>v{ecosystemMeta.charts.version}</span></a>
+          <a class="ia-hero-pkg-chip" href="/editor">Editor <span>v{ecosystemMeta.editor.version}</span></a>
+          <a class="ia-hero-pkg-chip" href="/mobile">Mobile <span>v{ecosystemMeta.mobile.version}</span></a>
+          <a class="ia-hero-pkg-chip" href="/ssr">SSR <span>v{ecosystemMeta.ssr.version}</span></a>
+          <a class="ia-hero-pkg-chip" href="/vercel">Adapters <span>v{ecosystemMeta.adapters.version}</span></a>
+          <a class="ia-hero-pkg-chip" href="/mcp">MCP <span>v{ecosystemMeta.mcp.version}</span></a>
         </div>
       </div>
 
       <!-- Full-Bleed 3-Column Animated Visual Mosaic -->
-      <div class="ed-hero-mosaic" aria-label="Animated preview of Neural Angular interfaces and cores">
+      <div class="ed-hero-mosaic" aria-label="Animated preview of Neural Angular interfaces and studios">
         <div class="ed-mosaic-grid">
-          <!-- Column 1 (up) -->
           <div class="ed-mosaic-col col-up">
             {[...col1, ...col1].map((item) =>
               item.kind === 'img' && item.capture ? (
@@ -177,7 +287,6 @@ const invariants = [
             )}
           </div>
 
-          <!-- Column 2 (down) -->
           <div class="ed-mosaic-col col-down">
             {[...col2, ...col2].map((item) =>
               item.kind === 'img' && item.capture ? (
@@ -205,7 +314,6 @@ const invariants = [
             )}
           </div>
 
-          <!-- Column 3 (up slow) -->
           <div class="ed-mosaic-col col-up-slow">
             {[...col3, ...col3].map((item) =>
               item.kind === 'img' && item.capture ? (
@@ -248,41 +356,630 @@ const invariants = [
       </div>
     </section>
 
-    <!-- Band 1: Core Architecture -->
-    <section class="ed-band" id="core-architecture" data-reveal>
-      <h2 class="ed-band-title">Built for the AI-era Angular frontend</h2>
-
-      <!-- Row 1: Neural Flow Featured Core -->
-      <a class="ed-pair-row" href="/flow">
-        <div class="ed-pair-visual">
-          <FlowTopologyVisual />
-        </div>
-        <div class="ed-pair-copy">
-          <span class="ed-pair-eyebrow">@neuralangular/angular-flow · v{ecosystemMeta.flow.version} · NEW PILLAR</span>
-          <h3>Node-Based Workflows for AI Agents &amp; Automations</h3>
+    <!-- BAND 1: 4-Pillar Ecosystem Architecture Map -->
+    <section class="ed-band" id="ecosystem-map" data-reveal>
+      <div class="ia-band-head">
+        <div>
+          <span class="ia-band-eyebrow">01 · Information Architecture</span>
+          <h2>One coherent stack, four independent pillars</h2>
           <p>
-            Zero-dependency Signals graph engine for Angular with magnetic handle snapping,
-            animated Bezier &amp; SmoothStep paths, MiniMap, and real Angular components inside every node.
+            Adopt a single package or combine the entire platform. Every layer shares public <code>--n-*</code>
+            tokens, Signals state, and strict zero-bloat boundaries.
           </p>
-          <div class="ed-pair-metric-strip">
-            <span class="ed-spec-chip">Zero-dep core</span>
-            <span class="ed-spec-chip">Magnetic snap</span>
-            <span class="ed-spec-chip">AI &amp; Media Flows</span>
-            <span class="ed-spec-chip">v0.0.1 &rarr; 1.0.0</span>
+        </div>
+        <a class="ia-band-link" href="/get-started">Compare all 8 packages &rarr;</a>
+      </div>
+
+      <div class="ia-pillar-grid">
+        <a class="ia-pillar-card" href="/components">
+          <div class="ia-pillar-head">
+            <span class="ia-pillar-icon"><i data-lucide="layout-grid"></i></span>
+            <span class="ia-pillar-stat">{componentsCatalog.length}+ UI · {blocks.length} Blocks</span>
+          </div>
+          <h3>Design System &amp; Blocks</h3>
+          <p>
+            Standalone Angular 22 components, {ecosystemMeta.ui.formControlCount} CVA form controls,
+            M3 expressive tokens, and {blocks.length} copy-ready full workflows.
+          </p>
+          <div class="ia-pillar-links">
+            <span>Foundations</span>
+            <span>Components</span>
+            <span>Blocks</span>
+          </div>
+        </a>
+
+        <a class="ia-pillar-card" href="/flow">
+          <div class="ia-pillar-head">
+            <span class="ia-pillar-icon"><i data-lucide="git-branch"></i></span>
+            <span class="ia-pillar-stat">4 Interactive Studios</span>
+          </div>
+          <h3>Interactive Studios</h3>
+          <p>
+            High-craft domain engines built natively on Angular Signals: node workflows, ECharts 6 analytics,
+            Typora+Notion AI editor, and Capacitor mobile.
+          </p>
+          <div class="ia-pillar-links">
+            <span>Flow</span>
+            <span>Charts</span>
+            <span>Editor</span>
+            <span>Mobile</span>
+          </div>
+        </a>
+
+        <a class="ia-pillar-card" href="/ssr">
+          <div class="ia-pillar-head">
+            <span class="ia-pillar-icon"><i data-lucide="shield-check"></i></span>
+            <span class="ia-pillar-stat">T1–T14 Verified</span>
+          </div>
+          <h3>SSR, Security &amp; Deploy</h3>
+          <p>
+            Multi-domain locale routing, WeakMap server secrets, Upstash Redis rate limits, Vercel Build Output v3,
+            and CI canary verification.
+          </p>
+          <div class="ia-pillar-links">
+            <span>SSR Core</span>
+            <span>Security</span>
+            <span>Vercel v3</span>
+          </div>
+        </a>
+
+        <a class="ia-pillar-card" href="/mcp">
+          <div class="ia-pillar-head">
+            <span class="ia-pillar-icon"><i data-lucide="bot"></i></span>
+            <span class="ia-pillar-stat">MCP + Monaco IDE</span>
+          </div>
+          <h3>AI Agent Kit &amp; Workbench</h3>
+          <p>
+            Give Claude Code, Cursor, and VS Code exact component APIs and live validation via MCP, or prototype
+            live in the browser Monaco Playground.
+          </p>
+          <div class="ia-pillar-links">
+            <span>MCP Server</span>
+            <span>Playground</span>
+            <span>Storybook</span>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <!-- BAND 2: Interactive Flagship Studios Deck (Flow · Charts · Editor · Mobile) -->
+    <section class="ed-band" id="studios" data-reveal>
+      <div class="ia-band-head">
+        <div>
+          <span class="ia-band-eyebrow">02 · Flagship Studios</span>
+          <h2>Domain-specific engines built natively on Angular Signals</h2>
+          <p>
+            Switch between the four flagship studios to inspect their visual architecture, capabilities, and entry points.
+          </p>
+        </div>
+      </div>
+
+      <div class="ia-studio-shell">
+        <div class="ia-studio-tabs" role="tablist" aria-label="Neural Angular Studios">
+          <button type="button" class="ia-studio-tab is-active" data-studio-tab="flow" role="tab" aria-selected="true">
+            <div class="ia-studio-tab-top">
+              <span class="ia-studio-tab-name"><i data-lucide="git-branch"></i> Neural Flow</span>
+              <span class="ia-studio-tab-ver">v{ecosystemMeta.flow.version}</span>
+            </div>
+            <span class="ia-studio-tab-sub">Node graphs &amp; AI pipelines</span>
+          </button>
+
+          <button type="button" class="ia-studio-tab" data-studio-tab="charts" role="tab" aria-selected="false">
+            <div class="ia-studio-tab-top">
+              <span class="ia-studio-tab-name"><i data-lucide="bar-chart-3"></i> Neural Charts</span>
+              <span class="ia-studio-tab-ver">v{ecosystemMeta.charts.version}</span>
+            </div>
+            <span class="ia-studio-tab-sub">ECharts 6 · 14 families</span>
+          </button>
+
+          <button type="button" class="ia-studio-tab" data-studio-tab="editor" role="tab" aria-selected="false">
+            <div class="ia-studio-tab-top">
+              <span class="ia-studio-tab-name"><i data-lucide="pen-tool"></i> Neural Editor</span>
+              <span class="ia-studio-tab-ver">v{ecosystemMeta.editor.version}</span>
+            </div>
+            <span class="ia-studio-tab-sub">Typora + Notion + /ai</span>
+          </button>
+
+          <button type="button" class="ia-studio-tab" data-studio-tab="mobile" role="tab" aria-selected="false">
+            <div class="ia-studio-tab-top">
+              <span class="ia-studio-tab-name"><i data-lucide="smartphone"></i> Neural Mobile</span>
+              <span class="ia-studio-tab-ver">v{ecosystemMeta.mobile.version}</span>
+            </div>
+            <span class="ia-studio-tab-sub">Capacitor Android &amp; touch</span>
+          </button>
+        </div>
+
+        <!-- Studio 1: Neural Flow -->
+        <div class="ia-studio-panel is-active" data-studio-panel="flow">
+          <div class="ia-studio-visual">
+            <FlowTopologyVisual />
+            <div class="ia-flow-media-strip" aria-label="Generative media node pipeline stages">
+              <figure>
+                <img src="/flow/lighthouse-v1.jpg" alt="Pipeline stage 1 base frame" loading="lazy" />
+                <figcaption>01 · Prompt</figcaption>
+              </figure>
+              <figure>
+                <img src="/flow/lighthouse-v2.jpg" alt="Pipeline stage 2 style pass" loading="lazy" />
+                <figcaption>02 · Style</figcaption>
+              </figure>
+              <figure>
+                <img src="/flow/lighthouse-v3.jpg" alt="Pipeline stage 3 lighting pass" loading="lazy" />
+                <figcaption>03 · Light</figcaption>
+              </figure>
+              <figure>
+                <img src="/flow/lighthouse-v4.jpg" alt="Pipeline stage 4 4K upscale" loading="lazy" />
+                <figcaption>04 · 4K Out</figcaption>
+              </figure>
+            </div>
+          </div>
+          <div class="ia-studio-info">
+            <div>
+              <span class="ed-pair-eyebrow">{ecosystemMeta.flow.name} · v{ecosystemMeta.flow.version}</span>
+              <h3>Node-Based Workflows for AI Agents &amp; Automations</h3>
+              <p>
+                Zero-dependency Signals graph engine for Angular with magnetic handle snapping, 6 SVG path routers
+                (including A* smart routing), Quadtree virtualization for 5,000+ nodes, reusable subflows, and sandboxed executable code nodes.
+              </p>
+              <div class="ia-feature-list">
+                <span class="ia-feature-item"><i data-lucide="magnet"></i> Magnetic snap &amp; typed ports</span>
+                <span class="ia-feature-item"><i data-lucide="cpu"></i> 5,000+ nodes Quadtree LOD</span>
+                <span class="ia-feature-item"><i data-lucide="history"></i> Time-travel execution replay</span>
+                <span class="ia-feature-item"><i data-lucide="code-2"></i> Versioned TS/JS code nodes</span>
+              </div>
+            </div>
+            <div class="ia-studio-actions">
+              <a class="ed-hero-cta" href="/flow">Explore Neural Flow &rarr;</a>
+              <a class="ia-band-link" href="/flow/examples">AI Examples</a>
+              <a class="ia-band-link" href="/flow/reference">API Reference</a>
+            </div>
           </div>
         </div>
-      </a>
 
-      <!-- Row 2: 50/50 Scientific Schematic + Concise Editorial Card -->
+        <!-- Studio 2: Neural Charts -->
+        <div class="ia-studio-panel" data-studio-panel="charts">
+          <div class="ia-studio-visual">
+            <div class="ia-charts-visual">
+              <img
+                src="/_block-preview/images/orbital-earth-network.jpg"
+                alt="Global telemetry network visualization"
+                class="ia-charts-bg"
+                loading="lazy"
+              />
+              <div class="ia-charts-overlay">
+                <div class="ia-charts-kpi-row">
+                  <div class="ia-charts-kpi">
+                    <small>CHART FAMILIES</small>
+                    <strong>14</strong>
+                  </div>
+                  <div class="ia-charts-kpi">
+                    <small>RENDER MODES</small>
+                    <strong>SVG · Canvas</strong>
+                  </div>
+                  <div class="ia-charts-kpi">
+                    <small>DASHBOARD BLUEPRINTS</small>
+                    <strong>6 Ready</strong>
+                  </div>
+                </div>
+                <div class="ia-charts-svg-card">
+                  <svg viewBox="0 0 460 155" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block;" aria-hidden="true">
+                    <line x1="16" y1="30" x2="444" y2="30" stroke="rgba(255,255,255,0.08)" stroke-dasharray="4 4" />
+                    <line x1="16" y1="75" x2="444" y2="75" stroke="rgba(255,255,255,0.08)" stroke-dasharray="4 4" />
+                    <line x1="16" y1="120" x2="444" y2="120" stroke="rgba(255,255,255,0.08)" />
+                    <rect x="230" y="16" width="96" height="104" rx="6" fill="rgba(143,123,255,0.12)" />
+                    <path d="M24 108 C72 96, 108 102, 152 80 C196 58, 240 66, 286 42 C332 22, 384 30, 436 18 L436 120 L24 120 Z" fill="url(#iaChartFill)" />
+                    <path d="M24 108 C72 96, 108 102, 152 80 C196 58, 240 66, 286 42 C332 22, 384 30, 436 18" stroke="#8f7bff" stroke-width="2.8" stroke-linecap="round" />
+                    <path d="M24 114 C78 108, 128 96, 174 88 C220 80, 268 70, 326 62 C376 55, 408 44, 436 42" stroke="#22d3ee" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round" />
+                    <circle cx="286" cy="42" r="5" fill="#8f7bff" stroke="#fff" stroke-width="2" />
+                    <text x="238" y="30" fill="#c7bdfd" font-family="JetBrains Mono, monospace" font-size="9">ROLLOUT BAND</text>
+                    <text x="24" y="142" fill="#8b8ba0" font-family="JetBrains Mono, monospace" font-size="9">Q1</text>
+                    <text x="150" y="142" fill="#8b8ba0" font-family="JetBrains Mono, monospace" font-size="9">Q2</text>
+                    <text x="280" y="142" fill="#8b8ba0" font-family="JetBrains Mono, monospace" font-size="9">Q3</text>
+                    <text x="414" y="142" fill="#8b8ba0" font-family="JetBrains Mono, monospace" font-size="9">Q4</text>
+                    <defs>
+                      <linearGradient id="iaChartFill" x1="230" y1="18" x2="230" y2="120" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#8f7bff" stop-opacity="0.34" />
+                        <stop offset="100%" stop-color="#8f7bff" stop-opacity="0" />
+                      </linearGradient>
+                    </defs>
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="ia-studio-info">
+            <div>
+              <span class="ed-pair-eyebrow">{ecosystemMeta.charts.name} · v{ecosystemMeta.charts.version}</span>
+              <h3>Unified SVG &amp; Canvas Charting Powered by ECharts 6</h3>
+              <p>
+                Compose rich analytical dashboards with a declarative Angular Signals compound API (<code>&lt;n-chart&gt;</code>,
+                <code>&lt;n-chart-series&gt;</code>, rollout bands, annotations) that automatically syncs with dark/light <code>--n-*</code> tokens.
+              </p>
+              <div class="ia-feature-list">
+                <span class="ia-feature-item"><i data-lucide="layers"></i> Dual SVG &amp; Canvas switch</span>
+                <span class="ia-feature-item"><i data-lucide="activity"></i> Streaming &amp; LTTB 60fps</span>
+                <span class="ia-feature-item"><i data-lucide="layout-dashboard"></i> 6 Dashboard Blueprints</span>
+                <span class="ia-feature-item"><i data-lucide="gauge"></i> Bento KPI &amp; sparkline widgets</span>
+              </div>
+            </div>
+            <div class="ia-studio-actions">
+              <a class="ed-hero-cta" href="/charts">Open Charts Workbench &rarr;</a>
+              <a class="ia-band-link" href="/charts/blueprints">Blueprints</a>
+              <a class="ia-band-link" href="/charts/widgets">Bento Widgets</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Studio 3: Neural Editor -->
+        <div class="ia-studio-panel" data-studio-panel="editor">
+          <div class="ia-studio-visual">
+            <div class="ia-editor-mock">
+              <div class="ia-editor-chrome">
+                <div class="ia-editor-dots" aria-hidden="true">
+                  <span></span><span></span><span></span>
+                </div>
+                <div class="ia-editor-mode-pills">
+                  <span class="is-on">Typora</span>
+                  <span>Notion</span>
+                  <span>Classic</span>
+                </div>
+                <span style="color:#58d68d;">Yjs Sync · Live</span>
+              </div>
+              <div class="ia-editor-body">
+                <h4># Architecture Spec — Q4 Release</h4>
+                <div class="ia-editor-ai-box">
+                  <span class="ia-editor-ai-tag">/ai · Streaming via SSE</span>
+                  <div>
+                    Summarizing latency benchmarks across <strong>edge SWR</strong> routes and injecting
+                    a live telemetry chart block below...
+                  </div>
+                </div>
+                <div class="ia-editor-embed-row">
+                  <div class="ia-editor-embed-chip">&lt;n-chart&gt; Embedded Live Block</div>
+                  <div class="ia-editor-embed-chip">&lt;n-flow&gt; Interactive Node Graph</div>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;font-family:var(--font-mono);font-size:0.68rem;color:#8e8ea6;margin-top:auto;">
+                  <span>6 Editorial Themes</span> · <span>KaTeX + Mermaid</span> · <span>Inline Comments</span> · <span>.md / .html / PDF</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="ia-studio-info">
+            <div>
+              <span class="ed-pair-eyebrow">{ecosystemMeta.editor.name} · v{ecosystemMeta.editor.version}</span>
+              <h3>AI-Native Typora + Notion Rich Text &amp; Markdown Studio</h3>
+              <p>
+                Built on Tiptap v3 (ProseMirror) and Angular Signals: seamless Typora inline Markdown, Notion slash commands,
+                streaming <code>/ai</code> copilot, live embedded <code>&lt;n-chart&gt;</code> &amp; <code>&lt;n-flow&gt;</code> blocks,
+                multiplayer Yjs collaboration, and one-click PDF/HTML/Markdown export.
+              </p>
+              <div class="ia-feature-list">
+                <span class="ia-feature-item"><i data-lucide="sparkles"></i> Inline /ai SSE streaming</span>
+                <span class="ia-feature-item"><i data-lucide="blocks"></i> Live chart &amp; flow embeds</span>
+                <span class="ia-feature-item"><i data-lucide="users"></i> Yjs collab &amp; comments</span>
+                <span class="ia-feature-item"><i data-lucide="file-down"></i> MD, HTML &amp; PDF export</span>
+              </div>
+            </div>
+            <div class="ia-studio-actions">
+              <a class="ed-hero-cta" href="/editor">Try Live Editor &rarr;</a>
+              <a class="ia-band-link" href="/editor/setup">Setup &amp; Extensions</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Studio 4: Neural Mobile -->
+        <div class="ia-studio-panel" data-studio-panel="mobile">
+          <div class="ia-studio-visual" style="padding: 18px;">
+            <PhoneScreens />
+          </div>
+          <div class="ia-studio-info">
+            <div>
+              <span class="ed-pair-eyebrow">{ecosystemMeta.mobile.name} · v{ecosystemMeta.mobile.version}</span>
+              <h3>Mobile Apps with the Same Angular Components</h3>
+              <p>
+                Ship mobile web and native Android apps via Capacitor using the exact same UI primitives:
+                safe-area insets, 44px touch targets, bottom navigation, bottom sheets, hardware back button,
+                keyboard awareness, and native haptics.
+              </p>
+              <div class="ia-feature-list">
+                <span class="ia-feature-item"><i data-lucide="smartphone"></i> Capacitor Android bridge</span>
+                <span class="ia-feature-item"><i data-lucide="maximize-2"></i> Safe areas &amp; system bars</span>
+                <span class="ia-feature-item"><i data-lucide="vibrate"></i> Native haptics &amp; keyboard</span>
+                <span class="ia-feature-item"><i data-lucide="panel-bottom"></i> App bar, BottomNav &amp; Sheet</span>
+              </div>
+            </div>
+            <div class="ia-studio-actions">
+              <a class="ed-hero-cta" href="/mobile">Explore Neural Mobile &rarr;</a>
+              <a class="ia-band-link" href="/mobile/screens">Screen Patterns</a>
+              <a class="ia-band-link" href="/mobile/starter">Mobile Starter</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BAND 3: Interactive Live Blocks Gallery (React Bits Pro style) -->
+    <section class="ed-band" id="blocks-showcase" data-reveal>
+      <div class="ia-band-head">
+        <div>
+          <span class="ia-band-eyebrow">03 · Blocks &amp; Templates</span>
+          <h2>{blocks.length} live Angular workflows, ready to copy</h2>
+          <p>
+            Complete multi-component Angular 22 screens with Signals state managers, typed host contracts,
+            and interactive previews — free and open source.
+          </p>
+        </div>
+        <a class="ia-band-link" href="/blocks">Browse all {blocks.length} blocks &rarr;</a>
+      </div>
+
+      <div class="ia-blocks-tabs" role="tablist" aria-label="Block families">
+        {curatedBlockFamilies.map((fam, idx) => (
+          <button
+            type="button"
+            class={`ia-blocks-tab ${idx === 0 ? 'is-active' : ''}`}
+            data-home-block-tab={fam.id}
+            role="tab"
+            aria-selected={idx === 0 ? 'true' : 'false'}
+          >
+            {fam.label} <span>{fam.count}</span>
+          </button>
+        ))}
+      </div>
+
+      {curatedBlockFamilies.map((fam, famIdx) => (
+        <div
+          class={`ia-blocks-panel ${famIdx === 0 ? 'is-active' : ''}`}
+          data-home-block-panel={fam.id}
+        >
+          {fam.items.map((block) => (
+            <a
+              class="ia-block-card"
+              href={`/blocks/${block.family}/${block.path}/${block.slug}`}
+            >
+              <div class="ia-block-stage" aria-hidden="true">
+                <iframe
+                  inert
+                  tabindex="-1"
+                  loading="lazy"
+                  title={block.title}
+                  src={famIdx === 0 ? `/_block-preview/index.html?block=${block.slug}` : undefined}
+                  data-lazy-iframe-src={famIdx !== 0 ? `/_block-preview/index.html?block=${block.slug}` : undefined}
+                ></iframe>
+              </div>
+              <div class="ia-block-body">
+                <div class="ia-block-meta">
+                  <span>{block.group} / {block.pattern}</span>
+                  <span class="ia-block-free">Free</span>
+                </div>
+                <h3>
+                  {block.title}
+                  <span aria-hidden="true">&nearr;</span>
+                </h3>
+                <p>{block.description}</p>
+                <div class="ia-block-foot">
+                  <code>{block.manager}</code>
+                </div>
+              </div>
+            </a>
+          ))}
+        </div>
+      ))}
+    </section>
+
+    <!-- BAND 4: PrimeNG-Style Live Theme Studio + Auto Dark/Light Component Wall -->
+    <section class="ed-band" id="design-system" data-reveal>
+      <div class="ia-band-head">
+        <div>
+          <span class="ia-band-eyebrow">04 · Design System &amp; Tokens</span>
+          <h2>{componentsCatalog.length}+ standalone components with live --n-* theming</h2>
+          <p>
+            Test accent presets, dark/light polarity, and M3 shape geometry live — then inspect real Angular 22
+            component captures that automatically match your active theme.
+          </p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a class="ia-band-link" href="/foundations/theme-generator">Theme Generator</a>
+          <a class="ia-band-link" href="/components">All {componentsCatalog.length}+ Components &rarr;</a>
+        </div>
+      </div>
+
+      <!-- Interactive Live Theme Studio -->
+      <div class="ia-theme-studio">
+        <div class="ia-theme-controls">
+          <div>
+            <span class="ed-pair-eyebrow">Live Token Studio · PrimeNG + M3 Polarity</span>
+            <h3 style="margin:6px 0 8px;font-size:1.3rem;">Customize the system live</h3>
+            <p style="margin:0;font-size:0.86rem;color:var(--ed-ink-2);line-height:1.55;">
+              Changing an accent or surface mode updates real CSS variables across the entire documentation site
+              and component previews.
+            </p>
+          </div>
+
+          <div class="ia-control-group">
+            <span class="ia-control-label">Accent Preset</span>
+            <div class="ia-swatch-row">
+              <button type="button" class="ia-swatch-btn" data-accent-set="violet" style="--swatch:#8f7bff;"><i></i>Violet</button>
+              <button type="button" class="ia-swatch-btn" data-accent-set="blue" style="--swatch:#60a5fa;"><i></i>Blue</button>
+              <button type="button" class="ia-swatch-btn" data-accent-set="cyan" style="--swatch:#22d3ee;"><i></i>Cyan</button>
+              <button type="button" class="ia-swatch-btn" data-accent-set="emerald" style="--swatch:#34d399;"><i></i>Emerald</button>
+              <button type="button" class="ia-swatch-btn" data-accent-set="rose" style="--swatch:#f472b6;"><i></i>Rose</button>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:18px;">
+            <div class="ia-control-group">
+              <span class="ia-control-label">Surface Mode</span>
+              <div class="ia-seg-row" role="group" aria-label="Surface mode">
+                <button type="button" class="ia-seg-btn" data-studio-theme="dark">Dark</button>
+                <button type="button" class="ia-seg-btn" data-studio-theme="light">Light</button>
+              </div>
+            </div>
+
+            <div class="ia-control-group">
+              <span class="ia-control-label">Shape Scale</span>
+              <div class="ia-seg-row" role="group" aria-label="Shape scale">
+                <button type="button" class="ia-seg-btn" data-demo-shape-btn="sharp">Sharp</button>
+                <button type="button" class="ia-seg-btn is-active" data-demo-shape-btn="expressive">Expressive</button>
+                <button type="button" class="ia-seg-btn" data-demo-shape-btn="pill">Pill</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ia-theme-preview" id="ia-theme-preview" data-demo-shape="expressive">
+          <div class="ia-demo-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <div>
+                <strong style="font-size:0.95rem;color:var(--ed-ink);">Deployment Canary Pipeline</strong>
+                <div style="font-size:0.78rem;color:var(--ed-ink-2);">Angular 22 · Signals · CDK Overlay</div>
+              </div>
+              <span class="ia-block-free">14 / 14 Verified</span>
+            </div>
+
+            <div class="ia-demo-input">
+              <span>Ask Neural Copilot or filter routes...</span>
+              <span style="font-family:var(--font-mono);font-size:0.7rem;color:var(--ed-accent);">Ctrl K</span>
+            </div>
+
+            <div class="ia-demo-row">
+              <span class="ia-demo-btn-primary">Deploy to Edge</span>
+              <span class="ia-demo-btn-tonal">Run Canary</span>
+              <span class="ia-demo-btn-outline">Inspect Diff</span>
+            </div>
+          </div>
+
+          <div class="ia-demo-token-bar">
+            <code>--n-color-accent</code>
+            <code>--n-surface-elevated</code>
+            <code>--n-radius-md</code>
+            <code>--n-motion-spring</code>
+            <a href="/foundations/tokens" style="margin-left:auto;color:var(--ed-accent);font-weight:600;">All tokens &rarr;</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Category Quick-Jump Chips -->
+      <div class="ia-cat-chip-row" aria-label="Component categories">
+        {componentCategoryChips.map((chip) => (
+          <a class="ia-cat-chip" href={chip.href}>{chip.label}</a>
+        ))}
+      </div>
+
+      <!-- Real Dark & Light Component Capture Wall -->
+      <div class="ia-comp-wall">
+        {componentWallItems.map((item) => (
+          <a class="ia-comp-tile" href={`/components/${item.slug}`}>
+            <div class="ia-comp-shot">
+              <img
+                class="ia-shot-dark"
+                src={`/screenshots/components/${item.slug}.png`}
+                alt={`${item.name} component rendered in Angular 22 dark theme`}
+                loading="lazy"
+              />
+              <img
+                class="ia-shot-light"
+                src={`/screenshots/components-light/${item.slug}.png`}
+                alt={`${item.name} component rendered in Angular 22 light theme`}
+                loading="lazy"
+              />
+            </div>
+            <div class="ia-comp-caption">
+              <strong>{item.name}</strong>
+              <span>{item.cat}</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <!-- BAND 5: AI Agent Kit & MCP Server (React Bits Pro Agent Kit inspired) -->
+    <section class="ed-band" id="ai-agent-kit" data-reveal>
+      <div class="ia-band-head">
+        <div>
+          <span class="ia-band-eyebrow">05 · AI Agent Kit</span>
+          <h2>Built for both developers and AI coding agents</h2>
+          <p>
+            Connect <code>{ecosystemMeta.mcp.name}</code> to Claude Code, Cursor, or VS Code so agents read your
+            exact installed APIs, generate idiomatic Angular 22 recipes, and validate templates before you compile.
+          </p>
+        </div>
+        <a class="ia-band-link" href="/mcp">MCP Server Docs &rarr;</a>
+      </div>
+
+      <div class="ia-mcp-card">
+        <div>
+          <span class="ed-pair-eyebrow">{ecosystemMeta.mcp.name} · v{ecosystemMeta.mcp.version}</span>
+          <h3 style="margin:6px 0 8px;font-size:1.45rem;">6 live MCP tools for zero-hallucination Angular</h3>
+          <p style="margin:0;font-size:0.88rem;color:var(--ed-ink-2);line-height:1.6;">
+            Instead of guessing outdated selectors or props, your AI assistant queries the live manifest of the
+            Neural Angular packages installed in your workspace.
+          </p>
+
+          <div class="ia-mcp-tools-grid">
+            {mcpTools.map((tool) => (
+              <div class="ia-mcp-tool">
+                <code>{tool.name}()</code>
+                <span>{tool.desc}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div class="ia-mcp-terminal">
+          <div class="ia-mcp-client-bar">
+            <div class="ia-mcp-client-tabs" role="tablist" aria-label="MCP client configuration">
+              <button type="button" class="ia-mcp-client-btn is-active" data-mcp-tab="claude">Claude Code</button>
+              <button type="button" class="ia-mcp-client-btn" data-mcp-tab="cursor">Cursor</button>
+              <button type="button" class="ia-mcp-client-btn" data-mcp-tab="vscode">VS Code</button>
+            </div>
+            <button
+              type="button"
+              class="m3-search-pill"
+              id="ia-mcp-copy"
+              data-copy-text={mcpClientSnippets.claude}
+            >
+              Copy
+            </button>
+          </div>
+
+          <pre class="ia-mcp-pre" id="ia-mcp-code">{mcpClientSnippets.claude}</pre>
+
+          <div class="ia-mcp-diagnostic">
+            <div style="color:#8f7bff;margin-bottom:4px;">&gt; validate_usage(&#123; code: '&lt;n-button colour="red" variant="huge"&gt;' &#125;)</div>
+            <div>&check; 2 problem(s) caught before build:</div>
+            <div>  - &lt;n-button&gt; has no input "colour".</div>
+            <div>  - Use variant: primary | gemini | accent | secondary | ghost | danger</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BAND 6: Production Platform (SSR, Security T1-T14 & Vercel v3) + Spec Lab -->
+    <section class="ed-band" id="production-core" data-reveal>
+      <div class="ia-band-head">
+        <div>
+          <span class="ia-band-eyebrow">06 · Production Platform</span>
+          <h2>Deterministic SSR, Canary Security &amp; Vercel v3</h2>
+          <p>
+            Framework-grade server architecture with typed route rules, multi-domain locale negotiation,
+            WeakMap secrets, and automated pre-publish canary verification.
+          </p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a class="ia-band-link" href="/ssr">SSR Core</a>
+          <a class="ia-band-link" href="/security">Security T1–T14</a>
+          <a class="ia-band-link" href="/vercel">Vercel v3</a>
+        </div>
+      </div>
+
       <a class="ed-pair-row" href="/ssr">
         <div class="ed-pair-visual">
           <SsrTopologyVisual />
         </div>
         <div class="ed-pair-copy">
-          <span class="ed-pair-eyebrow">@neuralangular/angular-ssr · v{ecosystemMeta.ssr.version}</span>
+          <span class="ed-pair-eyebrow">{ecosystemMeta.ssr.name} · v{ecosystemMeta.ssr.version}</span>
           <h3>Deterministic SSR &amp; Multi-Domain Core</h3>
           <p>
-            Typed routes, Angular 21/22 hydration parity, and{' '}
+            Typed routes, Angular 21/22 hydration parity, Transfer Cache allowlists, and
             <code>Accept-Language</code> negotiation per domain.
           </p>
           <div class="ed-pair-metric-strip">
@@ -293,27 +990,6 @@ const invariants = [
         </div>
       </a>
 
-      <!-- Row 3: Mobile apps -->
-      <a class="ed-pair-row" href="/mobile">
-        <div class="ed-pair-visual">
-          <PhoneScreens />
-        </div>
-        <div class="ed-pair-copy">
-          <span class="ed-pair-eyebrow">Neural Mobile · part of {ecosystemMeta.ui.name}</span>
-          <h3>Mobile Apps with the Same Components</h3>
-          <p>
-            Build phone screens with top bars, bottom navigation, and sheets, and package them for
-            Android with Capacitor.
-          </p>
-          <div class="ed-pair-metric-strip">
-            <span class="ed-spec-chip">Safe areas</span>
-            <span class="ed-spec-chip">44px touch sizes</span>
-            <span class="ed-spec-chip">Android</span>
-          </div>
-        </div>
-      </a>
-
-      <!-- Row 4: Two Bold Modern Gradient Core Posters -->
       <div class="ed-poster-grid">
         <a class="ed-poster ed-poster-grid-bg" href="/security">
           <span class="ed-poster-kicker">Security Core · T1–T14</span>
@@ -325,7 +1001,7 @@ const invariants = [
         </a>
 
         <a class="ed-poster ed-poster-dark-bg" href="/vercel">
-          <span class="ed-poster-kicker">@neuralangular/angular-adapters · v{ecosystemMeta.adapters.version}</span>
+          <span class="ed-poster-kicker">{ecosystemMeta.adapters.name} · v{ecosystemMeta.adapters.version}</span>
           <svg
             viewBox="0 0 360 112"
             fill="none"
@@ -355,84 +1031,8 @@ const invariants = [
           </div>
         </a>
       </div>
-    </section>
 
-    <!-- Band 2: Design System & Real Captures -->
-    <section class="ed-band" id="design-system" data-reveal>
-      <h2 class="ed-band-title">Design system &amp; UX craft</h2>
-
-      <div class="ed-tri-grid">
-        <article class="ed-capture-card">
-          <button
-            type="button"
-            class="ed-capture-media"
-            data-capture-src={showcaseCaptures[0].src}
-            data-capture-title={showcaseCaptures[0].title}
-            data-capture-tag={showcaseCaptures[0].tag}
-            data-capture-caption={showcaseCaptures[0].caption}
-            data-capture-href="/ui"
-            data-capture-cta="Explore UI System"
-          >
-            <img src={showcaseCaptures[0].src} alt={showcaseCaptures[0].alt} loading="lazy" />
-          </button>
-          <div class="ed-capture-body">
-            <span class="ed-pair-eyebrow">UI v{ecosystemMeta.ui.version}</span>
-            <h3>Dark-first AI shells</h3>
-            <p>{ecosystemMeta.ui.moduleCount}+ standalone Angular 22 modules.</p>
-            <a class="ed-capture-link" href="/ui">UI sandbox &rarr;</a>
-          </div>
-        </article>
-
-        <article class="ed-capture-card">
-          <button
-            type="button"
-            class="ed-capture-media"
-            data-capture-src={showcaseCaptures[2].src}
-            data-capture-title={showcaseCaptures[2].title}
-            data-capture-tag={showcaseCaptures[2].tag}
-            data-capture-caption={showcaseCaptures[2].caption}
-            data-capture-href="/foundations/theme"
-            data-capture-cta="Explore Themes"
-          >
-            <img src={showcaseCaptures[2].src} alt={showcaseCaptures[2].alt} loading="lazy" />
-          </button>
-          <div class="ed-capture-body">
-            <span class="ed-pair-eyebrow">Dark &amp; Light Built-In</span>
-            <h3>Public <code>--n-*</code> tokens</h3>
-            <p>Dark, built-in light, and live OS theme sync.</p>
-            <a class="ed-capture-link" href="/foundations/theme">Theme &amp; Tokens &rarr;</a>
-          </div>
-        </article>
-
-        <article class="ed-capture-card">
-          <button
-            type="button"
-            class="ed-capture-media"
-            data-capture-src={showcaseCaptures[3].src}
-            data-capture-title={showcaseCaptures[3].title}
-            data-capture-tag={showcaseCaptures[3].tag}
-            data-capture-caption={showcaseCaptures[3].caption}
-            data-capture-href="/components/ai-pipeline"
-            data-capture-cta="Inspect AI Pipeline"
-          >
-            <img src={showcaseCaptures[3].src} alt={showcaseCaptures[3].alt} loading="lazy" />
-          </button>
-          <div class="ed-capture-body">
-            <span class="ed-pair-eyebrow">{ecosystemMeta.ui.formControlCount} CVA Controls</span>
-            <h3>Reactive Forms &amp; AI</h3>
-            <p><code>NCheckbox</code>, <code>NRadioGroup</code> &amp; <code>NAIPipeline</code>.</p>
-            <a class="ed-capture-link" href="/components">
-              Explore Components &rarr;
-            </a>
-          </div>
-        </article>
-      </div>
-    </section>
-
-    <!-- Band 3: Scientific Specification Lab -->
-    <section class="ed-band" id="scientific-core" data-reveal>
-      <h2 class="ed-band-title">Core specification lab</h2>
-
+      <!-- Core Specification Lab -->
       <div class="ed-lab-shell">
         <div class="ed-lab-bar">
           <div class="ed-lab-tabs" role="tablist" aria-label="Core specifications">
@@ -443,7 +1043,7 @@ const invariants = [
               02 · Cache Algebra
             </button>
             <button type="button" class="ed-lab-tab" data-lab-tab="graph" role="tab" aria-selected="false">
-              03 · Package Graph
+              03 · Package Graph (8)
             </button>
           </div>
           <a href="/security" class="ed-pair-eyebrow" style="color: var(--ed-accent);">
@@ -451,7 +1051,6 @@ const invariants = [
           </a>
         </div>
 
-        <!-- Lab Panel 1 -->
         <div class="ed-lab-panel is-active" data-lab-panel="security">
           <div style="display: flex; flex-direction: column; gap: 14px;">
             <CanaryMatrixVisual />
@@ -471,7 +1070,6 @@ const invariants = [
           <CodeBlock title="server-env.ts + defineNeuralApiRoute" lang="typescript" code={labSecurityCode} />
         </div>
 
-        <!-- Lab Panel 2 -->
         <div class="ed-lab-panel" data-lab-panel="cache">
           <div style="display: flex; flex-direction: column; gap: 14px;">
             <SsrTopologyVisual label="FIG 03 · LOCALIZED CDN CACHE TOPOLOGY" />
@@ -501,46 +1099,162 @@ const invariants = [
           <CodeBlock title="app.routes.server.ts" lang="typescript" code={labCacheCode} />
         </div>
 
-        <!-- Lab Panel 3 -->
         <div class="ed-lab-panel" data-lab-panel="graph">
           <div style="display: flex; flex-direction: column; gap: 10px;">
             <div class="ed-inv-cell">
               <div class="ed-inv-head"><span class="ed-inv-id">01</span><span class="ed-inv-ok">DECOUPLED</span></div>
-              <strong>UI never depends on SSR</strong>
-              <span>Use in CSR, SSR, or hybrid Angular 22 apps.</span>
+              <strong>UI, Flow, Charts &amp; Editor stay SSR-independent</strong>
+              <span>Adopt any studio or component package in CSR, SSR, or Capacitor mobile apps.</span>
             </div>
             <div class="ed-inv-cell">
               <div class="ed-inv-head"><span class="ed-inv-id">02</span><span class="ed-inv-ok">ANGULAR 21 &amp; 22</span></div>
-              <strong>SSR never requires UI</strong>
-              <span>Pairs with Neural UI, Material, or Tailwind.</span>
+              <strong>SSR never requires Neural UI</strong>
+              <span>Pairs seamlessly with Neural UI, Angular Material, PrimeNG, or Tailwind.</span>
             </div>
             <div class="ed-inv-cell">
               <div class="ed-inv-head"><span class="ed-inv-id">03</span><span class="ed-inv-ok">PRE-PUBLISH</span></div>
-              <strong>Static scan + canary proof</strong>
-              <span>Blocks leaks before static assets publish.</span>
+              <strong>Static scan + canary proof + MCP validation</strong>
+              <span>Zero secret leaks in CI and zero hallucinated templates in AI editors.</span>
             </div>
           </div>
-          <CodeBlock title="Dependency graph & CI gate" lang="bash" code={labGraphCode} />
+          <CodeBlock title="8-Package Ecosystem Graph" lang="bash" code={labGraphCode} />
         </div>
+      </div>
+    </section>
+
+    <!-- BAND 7: Expressive Closing Workbench CTA -->
+    <section class="ia-closing-banner" data-reveal aria-label="Start building">
+      <div>
+        <span class="ia-band-eyebrow">Ready to ship</span>
+        <h2>Build your next Angular 22 app in minutes</h2>
+        <p>
+          Start in the interactive Monaco Playground, inspect every ArgType in Storybook, or drop a single
+          package into your existing Angular workspace.
+        </p>
+      </div>
+      <div class="ia-hero-actions">
+        <a class="ed-hero-cta" href="/playground">Launch Playground IDE &rarr;</a>
+        <a class="ia-hero-cta-secondary" href={siteConfig.storybookUrl} target="_blank" rel="noreferrer">Open Storybook</a>
+        <a class="ia-hero-cta-secondary" href="/tutorials">Guided Tutorials</a>
       </div>
     </section>
   </main>
 
   <SiteFooter />
 
-  <script is:inline>
-    document.addEventListener('click', (e) => {
-      const tab = e.target.closest('.ed-lab-tab');
-      if (!tab) return;
-      const target = tab.getAttribute('data-lab-tab');
-      document.querySelectorAll('.ed-lab-tab').forEach((btn) => {
-        const active = btn === tab;
-        btn.classList.toggle('is-active', active);
-        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+  <script is:inline define:vars={{ mcpClientSnippets }}>
+    (() => {
+      // Studio switcher
+      document.addEventListener('click', (e) => {
+        const studioTab = e.target.closest('[data-studio-tab]');
+        if (studioTab) {
+          const target = studioTab.getAttribute('data-studio-tab');
+          document.querySelectorAll('[data-studio-tab]').forEach((btn) => {
+            const on = btn === studioTab;
+            btn.classList.toggle('is-active', on);
+            btn.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
+          document.querySelectorAll('[data-studio-panel]').forEach((panel) => {
+            panel.classList.toggle('is-active', panel.getAttribute('data-studio-panel') === target);
+          });
+          return;
+        }
+
+        // Home live Blocks family tabs + lazy-hydrate iframes on first activation
+        const blockTab = e.target.closest('[data-home-block-tab]');
+        if (blockTab) {
+          const fam = blockTab.getAttribute('data-home-block-tab');
+          document.querySelectorAll('[data-home-block-tab]').forEach((btn) => {
+            const on = btn === blockTab;
+            btn.classList.toggle('is-active', on);
+            btn.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
+          document.querySelectorAll('[data-home-block-panel]').forEach((panel) => {
+            const on = panel.getAttribute('data-home-block-panel') === fam;
+            panel.classList.toggle('is-active', on);
+            if (on) {
+              panel.querySelectorAll('iframe[data-lazy-iframe-src]').forEach((iframe) => {
+                const src = iframe.getAttribute('data-lazy-iframe-src');
+                if (src) {
+                  iframe.setAttribute('src', src);
+                  iframe.removeAttribute('data-lazy-iframe-src');
+                }
+              });
+            }
+          });
+          return;
+        }
+
+        // Live Theme Studio surface mode buttons
+        const themeBtn = e.target.closest('[data-studio-theme]');
+        if (themeBtn) {
+          const mode = themeBtn.getAttribute('data-studio-theme');
+          if (mode === 'light' || mode === 'dark') {
+            document.documentElement.setAttribute('data-site-theme', mode);
+            try {
+              localStorage.setItem('neural-site-theme', mode);
+            } catch {}
+            syncStudioThemeButtons();
+          }
+          return;
+        }
+
+        // Live Theme Studio shape scale buttons
+        const shapeBtn = e.target.closest('[data-demo-shape-btn]');
+        if (shapeBtn) {
+          const shape = shapeBtn.getAttribute('data-demo-shape-btn');
+          const preview = document.getElementById('ia-theme-preview');
+          if (preview && shape) preview.setAttribute('data-demo-shape', shape);
+          document.querySelectorAll('[data-demo-shape-btn]').forEach((b) => {
+            b.classList.toggle('is-active', b === shapeBtn);
+          });
+          return;
+        }
+
+        // MCP Client config switcher
+        const mcpTab = e.target.closest('[data-mcp-tab]');
+        if (mcpTab) {
+          const key = mcpTab.getAttribute('data-mcp-tab');
+          const snippet = mcpClientSnippets[key] || mcpClientSnippets.claude;
+          document.querySelectorAll('[data-mcp-tab]').forEach((b) => {
+            b.classList.toggle('is-active', b === mcpTab);
+          });
+          const pre = document.getElementById('ia-mcp-code');
+          const copyBtn = document.getElementById('ia-mcp-copy');
+          if (pre) pre.textContent = snippet;
+          if (copyBtn) copyBtn.setAttribute('data-copy-text', snippet);
+          return;
+        }
+
+        // Core specification lab tabs
+        const labTab = e.target.closest('.ed-lab-tab');
+        if (labTab) {
+          const target = labTab.getAttribute('data-lab-tab');
+          document.querySelectorAll('.ed-lab-tab').forEach((btn) => {
+            const active = btn === labTab;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+          document.querySelectorAll('.ed-lab-panel').forEach((panel) => {
+            panel.classList.toggle('is-active', panel.getAttribute('data-lab-panel') === target);
+          });
+        }
       });
-      document.querySelectorAll('.ed-lab-panel').forEach((panel) => {
-        panel.classList.toggle('is-active', panel.getAttribute('data-lab-panel') === target);
+
+      function syncStudioThemeButtons() {
+        const current = document.documentElement.getAttribute('data-site-theme') || 'dark';
+        document.querySelectorAll('[data-studio-theme]').forEach((btn) => {
+          btn.classList.toggle('is-active', btn.getAttribute('data-studio-theme') === current);
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        syncStudioThemeButtons();
+        new MutationObserver(syncStudioThemeButtons).observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: ['data-site-theme'],
+        });
       });
-    });
+    })();
   </script>
 </SiteLayout>

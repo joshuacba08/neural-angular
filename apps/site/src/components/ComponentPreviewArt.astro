@@ -229,6 +229,53 @@ const lightCaptureSrc = `/screenshots/components-light/${slug}.png`;
       <div class="m3c-tbl-row"><span>/api/chat</span><span>no-store</span><span>—</span></div>
     </div>
   )}
+
+  {slug === 'button-group' && (
+    <div class="m3c-mini-row" style="gap: 4px;">
+      <span class="m3c-pill-filled" style="border-radius: 99px 6px 6px 99px; padding: 6px 13px; font-size: 11px;">Day</span>
+      <span class="m3c-pill-tonal" style="border-radius: 6px; padding: 6px 13px; font-size: 11px;">Week</span>
+      <span class="m3c-pill-outline" style="border-radius: 6px 99px 99px 6px; padding: 6px 13px; font-size: 11px;">Month</span>
+    </div>
+  )}
+
+  {slug === 'floating-toolbar' && (
+    <div style="display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;background:rgba(143,123,255,0.16);border:1px solid rgba(143,123,255,0.38);">
+      <span class="m3c-pill-outline" style="padding:3px 9px;font-size:10px;">Edit</span>
+      <span class="m3c-pill-outline" style="padding:3px 9px;font-size:10px;">Share</span>
+      <span class="m3c-pill-filled" style="padding:4px 12px;font-size:10px;">Publish</span>
+    </div>
+  )}
+
+  {slug === 'morph-loader' && (
+    <svg viewBox="0 0 120 72" width="120" height="72" fill="none" aria-hidden="true">
+      <path d="M60 10 C74 10 80 22 92 28 C104 34 104 46 92 52 C80 58 74 64 60 64 C46 64 40 58 28 52 C16 46 16 34 28 28 C40 22 46 10 60 10 Z" fill="rgba(143,123,255,0.28)" stroke="#8f7bff" stroke-width="2.5" />
+      <circle cx="60" cy="37" r="11" fill="#8f7bff" />
+    </svg>
+  )}
+
+  {slug === 'shape' && (
+    <svg viewBox="0 0 160 64" width="160" height="64" fill="none" aria-hidden="true">
+      <rect x="12" y="14" width="36" height="36" rx="14" fill="#8f7bff" fill-opacity="0.88" />
+      <polygon points="80,10 102,24 94,52 66,52 58,24" fill="#22d3ee" fill-opacity="0.82" />
+      <circle cx="132" cy="32" r="19" fill="#34d399" fill-opacity="0.82" />
+    </svg>
+  )}
+
+  {slug === 'wavy-progress' && (
+    <svg viewBox="0 0 180 48" width="180" height="48" fill="none" aria-hidden="true">
+      <path d="M12 24 Q 24 12, 36 24 T 60 24 T 84 24 T 108 24" stroke="#8f7bff" stroke-width="4" stroke-linecap="round" />
+      <line x1="116" y1="24" x2="168" y2="24" stroke="rgba(143,123,255,0.28)" stroke-width="4" stroke-linecap="round" />
+      <circle cx="168" cy="24" r="3" fill="#8f7bff" />
+    </svg>
+  )}
+
+  {slug === 'expressive-morph' && (
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span style="width:34px;height:34px;border-radius:10px;background:rgba(143,123,255,0.22);border:1.5px solid #8f7bff;display:inline-block;"></span>
+      <span style="color:#8f7bff;font-size:14px;">&rarr;</span>
+      <span style="width:38px;height:38px;border-radius:999px;background:#8f7bff;display:inline-block;"></span>
+    </div>
+  )}
 </div>
 )}
 

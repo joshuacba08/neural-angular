@@ -1,11 +1,16 @@
 import type { Editor } from '@tiptap/core';
-import { TextSelection } from '@tiptap/pm/state';
+import { NodeSelection, TextSelection } from '@tiptap/pm/state';
 
 export interface TopLevelBlockInfo {
   index: number;
   pos: number;
   size: number;
   childCount: number;
+}
+
+/** Index of the top-level block that has the cursor. */
+export function getActiveBlockIndex(editor: Editor): number {
+  return editor.state.selection.$from.index(0);
 }
 
 /** Returns start position & node size of the top-level block at `index`. */
@@ -74,26 +79,22 @@ export function moveTopLevelBlock(editor: Editor, fromIndex: number, toIndex: nu
     return false;
   }
 
-  const nodes = [];
-  for (let i = 0; i < doc.childCount; i++) {
-    nodes.push(doc.child(i));
-  }
-  const [moved] = nodes.splice(fromIndex, 1);
-  nodes.splice(toIndex, 0, moved);
-
-  const nextDoc = doc.type.create(doc.attrs, nodes);
-  let tr = editor.state.tr.replaceWith(0, doc.content.size, nextDoc.content);
-
-  // Move cursor to the relocated block
-  let targetPos = 0;
-  for (let i = 0; i < toIndex; i++) {
-    targetPos += nodes[i].nodeSize;
-  }
-  try {
-    tr = tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(targetPos + 1, tr.doc.content.size))));
-  } catch {
-    // Atom nodes (math/mermaid) may not accept TextSelection directly
-  }
+  // Only the block moves. The rest of the document keeps its state.
+  const from = getTopLevelBlockInfo(editor, fromIndex) as TopLevelBlockInfo;
+  const target = getTopLevelBlockInfo(editor, toIndex) as TopLevelBlockInfo;
+  const moved = doc.child(fromIndex);
+  const insertAt = toIndex > fromIndex ? target.pos + target.size - from.size : target.pos;
+  const { from: selectionFrom } = editor.state.selection;
+  const inside = selectionFrom > from.pos && selectionFrom < from.pos + from.size;
+  const offset = inside ? selectionFrom - from.pos : 1;
+  const tr = editor.state.tr
+    .delete(from.pos, from.pos + from.size)
+    .insert(insertAt, moved);
+  tr.setSelection(
+    moved.isAtom
+      ? NodeSelection.create(tr.doc, insertAt)
+      : TextSelection.near(tr.doc.resolve(insertAt + offset)),
+  );
 
   editor.view.dispatch(tr.scrollIntoView());
   return true;

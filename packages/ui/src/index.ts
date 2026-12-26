@@ -128,6 +128,7 @@ export * from './carousel/index.js';
 export * from './gallery/index.js';
 export * from './file-upload/index.js';
 export * from './filter-service/index.js';
+export * from './expressive/index.js';
 
 
 
