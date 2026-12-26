@@ -1,0 +1,19 @@
+---
+interface Props {
+  /** Route inside the study app, such as "/trips". */
+  route?: string;
+  title: string;
+  height?: number;
+}
+
+const { route = '/', title, height = 560 } = Astro.props;
+const src = `/_bookings-app/index.html#${route}`;
+---
+
+<figure class="learn-demo">
+  <iframe src={src} title={title} loading="lazy" style={`height: ${height}px`}></iframe>
+  <figcaption>
+    <span>{title}</span>
+    <a class="doc-link" href={src} target="_blank">Open in a new tab</a>
+  </figcaption>
+</figure>

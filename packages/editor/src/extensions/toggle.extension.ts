@@ -1,7 +1,7 @@
 import { Node, mergeAttributes } from '@tiptap/core';
 
 import { N_EDITOR_MESSAGES_EN, type NEditorMessages } from '../i18n/editor-messages.js';
-import { isControlEvent } from './rich-block.js';
+import { isControlEvent, observeEditable } from './rich-block.js';
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
@@ -125,7 +125,6 @@ export const NToggleExtension = Node.create<{ messages: NEditorMessages }>({
 
       const applyState = () => {
         const isOpen = readerOpen ?? currentNode.attrs['open'] !== false;
-        summaryInput.readOnly = !view.editable;
         dom.setAttribute('data-open', isOpen ? 'true' : 'false');
         dom.classList.toggle('is-open', isOpen);
         chevronBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
@@ -158,9 +157,6 @@ export const NToggleExtension = Node.create<{ messages: NEditorMessages }>({
         }
       });
 
-      summaryInput.addEventListener('focus', () => {
-        summaryInput.readOnly = !view.editable;
-      });
       summaryInput.addEventListener('input', () => {
         updateAttrs({ summary: summaryInput.value });
       });
@@ -181,10 +177,14 @@ export const NToggleExtension = Node.create<{ messages: NEditorMessages }>({
       header.append(chevronBtn, summaryInput);
       dom.append(header, contentDOM);
       applyState();
+      const stop = observeEditable(view, () => {
+        summaryInput.readOnly = !view.editable;
+      });
 
       return {
         dom,
         contentDOM,
+        destroy: stop,
         stopEvent: (event) =>
           header.contains(event.target as globalThis.Node) && isControlEvent(event),
         ignoreMutation: (mutation) => !contentDOM.contains(mutation.target),

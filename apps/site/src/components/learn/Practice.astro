@@ -1,0 +1,22 @@
+---
+import AppCode from './AppCode.astro';
+
+interface Props {
+  /** File in bookings-app/solutions. Leave out to pass the answer as a slot. */
+  solution?: string;
+}
+
+const { solution } = Astro.props;
+---
+
+<section class="doc-section learn-practice" id="practice">
+  <h2>Practice</h2>
+  <slot />
+  <details class="learn-reveal">
+    <summary>Show a solution</summary>
+    <div class="learn-reveal-body">
+      {solution && <AppCode file={`solutions/${solution}`} region="solution" />}
+      <slot name="answer" />
+    </div>
+  </details>
+</section>

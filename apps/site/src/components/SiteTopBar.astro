@@ -47,6 +47,9 @@ function resolveContext(path: string): RouteContext {
   if (path.startsWith('/playground')) {
     return { pillar: 'AI & Lab', section: 'Playground', pkg: 'Monaco IDE', version: 'v22' };
   }
+  if (path.startsWith('/learn')) {
+    return { pillar: 'Core', section: 'Learn Angular', pkg: 'Study guide', version: 'Angular 22' };
+  }
   if (path.startsWith('/ssr')) {
     return { pillar: 'Platform', section: 'SSR Core', pkg: 'angular-ssr', version: `v${ecosystemMeta.ssr.version}` };
   }

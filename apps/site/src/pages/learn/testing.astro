@@ -1,0 +1,105 @@
+---
+import LessonLayout from '../../components/learn/LessonLayout.astro';
+import AppCode from '../../components/learn/AppCode.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import Practice from '../../components/learn/Practice.astro';
+import SelfCheck from '../../components/learn/SelfCheck.astro';
+
+const toc = [
+  { id: 'what', label: 'What to test' },
+  { id: 'functions', label: 'Functions' },
+  { id: 'rules', label: 'Form rules' },
+  { id: 'components', label: 'Components' },
+  { id: 'http', label: 'Requests' },
+];
+
+const answer = `it('accepts arriving today', () => {
+  const field = setup({ checkIn: isoDay(), checkOut: isoDay(1) });
+  expect(field().valid()).toBe(true);
+});
+
+it('rejects a check-in in the past', () => {
+  const checkIn = setup({ checkIn: isoDay(-1) }).checkIn();
+  expect(checkIn.getError('past')).toBeDefined();
+});`;
+
+const questions = [
+  {
+    q: 'What does await fixture.whenStable() wait for?',
+    a: 'For Angular to finish its pending work, including the update of the screen. In an app without zone.js, it replaces most calls to detectChanges().',
+  },
+  {
+    q: 'Why does the store test call TestBed.tick()?',
+    a: 'A resource sends its request from an effect, and effects run when Angular updates. The call runs them, so the request exists before the test looks for it.',
+  },
+  {
+    q: 'Why test the rules without rendering the form?',
+    a: 'They do not depend on the HTML. The test is faster, and it does not break when the design changes.',
+  },
+];
+---
+
+<LessonLayout
+  slug="testing"
+  goal="Write tests that fail when the app is wrong, not when its code is reorganized."
+  toc={toc}
+>
+  <section class="doc-section" id="what">
+    <h2>What to test</h2>
+    <p>
+      New projects use Vitest, and you run it with <code>ng test</code>. Test what someone can notice:
+      a price, an error, a disabled button. Put the rules in functions and schemas, and most of your
+      tests will not need a component.
+    </p>
+  </section>
+
+  <section class="doc-section" id="functions">
+    <h2>Functions</h2>
+    <p>Start here. Choose cases where a mistake is likely, such as a change of month.</p>
+    <AppCode file="tests/bookings.spec.ts" region="pure" />
+  </section>
+
+  <section class="doc-section" id="rules">
+    <h2>Form rules</h2>
+    <p>
+      The rules are a schema, so you can apply them to a signal without a screen.{' '}
+      <code>form()</code> needs an injection context, and <code>TestBed</code> gives you one. Each test
+      starts from a valid draft and breaks one thing.
+    </p>
+    <AppCode file="tests/bookings.spec.ts" region="rules" />
+  </section>
+
+  <section class="doc-section" id="components">
+    <h2>Components</h2>
+    <p>
+      Create the component with its bindings, act as a person would, wait, and look at the result.
+      There is no <code>fakeAsync</code> and no call to <code>detectChanges</code>.
+    </p>
+    <AppCode file="tests/bookings.spec.ts" region="component" />
+    <p>
+      The test finds the button by its accessible name. If someone removes the label, the test fails,
+      and it should.
+    </p>
+  </section>
+
+  <section class="doc-section" id="http">
+    <h2>Requests</h2>
+    <p>
+      <code>HttpTestingController</code> takes the place of the server. This test covers the case you
+      cannot see by clicking: the server refuses a cancellation.
+    </p>
+    <AppCode file="tests/bookings.spec.ts" region="store" />
+  </section>
+
+  <Practice>
+    <p>
+      Two rules have no test yet. A guest can arrive today, and cannot arrive yesterday. Write both,
+      using the <code>setup</code> function from the form rules.
+    </p>
+    <Fragment slot="answer">
+      <CodeBlock title="tests/bookings.spec.ts" lang="typescript" code={answer} />
+    </Fragment>
+  </Practice>
+
+  <SelfCheck questions={questions} />
+</LessonLayout>

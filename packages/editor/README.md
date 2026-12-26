@@ -89,6 +89,65 @@ export class SpecDocComponent {
 </n-editor-root>
 ```
 
+## Forms
+
+Import `NEditorFormsDirective` to use the editor with `formControl`, `formControlName` or `ngModel`. The value is the Markdown of the document. This entry needs `@angular/forms`.
+
+```ts
+import { Component } from '@angular/core';
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { NEditor } from '@neuralangular/angular-editor';
+import { NEditorFormsDirective } from '@neuralangular/angular-editor/forms';
+
+@Component({
+  selector: 'app-post-form',
+  imports: [NEditor, NEditorFormsDirective, ReactiveFormsModule],
+  template: `<n-editor ariaLabel="Post" [formControl]="post" />`,
+})
+export class PostForm {
+  readonly post = new FormControl('', { nonNullable: true, validators: Validators.required });
+}
+```
+
+A disabled control makes the document read-only.
+
+## Languages
+
+The texts are in English. `N_EDITOR_MESSAGES_ES` has them in Spanish, and any text can be changed:
+
+```ts
+import { N_EDITOR_MESSAGES_ES, provideNEditorMessages } from '@neuralangular/angular-editor';
+
+export const appConfig = {
+  providers: [provideNEditorMessages({ ...N_EDITOR_MESSAGES_ES, placeholder: 'Escribe tu informe…' })],
+};
+```
+
+## Keyboard
+
+On a Mac, use Cmd instead of Ctrl.
+
+| Keys | Action |
+| --- | --- |
+| `/` and `@` | Open the menu of blocks or of people |
+| Ctrl+K | Add, change or remove a link |
+| Ctrl+Alt+M | Comment on the selection |
+| Ctrl+Shift+H | Find and replace |
+| Ctrl+Shift+M | Change between the document and its Markdown |
+| Ctrl+Shift+F | Focus mode |
+| Alt+F10 | Go to the toolbar. The arrow keys move through it, and Escape returns to the document |
+| Alt+Shift+↑ or ↓ | Move the block |
+| Tab and Shift+Tab in a code block | Indent or remove the indentation |
+| Ctrl+Enter in a code block | Continue below the block |
+
+## Images
+
+Without `uploadImage`, images are saved inside the document as data URLs. If `uploadImage` fails, nothing is inserted and `(imageUploadError)` has the file and the error.
+
+## AI
+
+`createFetchSseAiProvider` reads plain text and server-sent events, including the formats of OpenAI and Gemini. Send the requests to your own server, so that your API key does not reach the browser. Without `aiProvider`, the panel shows a sample text and says so.
+
 ## Yjs Collaboration & Exporters
 
 ```ts
@@ -107,5 +166,9 @@ const collab = createYjsCollabBridge({
   yText: ydoc.getText('markdown'),
 });
 ```
+
+The room keeps the text in Yjs, and only the letters that change are written, so two people can write in the same paragraph.
+
+The `.html` and PDF files have the formulas, diagrams and charts as they are drawn in the editor. If you call `buildStandaloneExportHtml` yourself, pass `renderBlock` to draw them. Without it, the file has their source.
 
 See [docs/editor/architecture.md](../../docs/editor/architecture.md) for architecture diagrams and portable Markdown block specs.

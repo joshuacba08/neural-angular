@@ -1,0 +1,137 @@
+---
+import LessonLayout from '../../components/learn/LessonLayout.astro';
+import AppCode from '../../components/learn/AppCode.astro';
+import BookingsDemo from '../../components/learn/BookingsDemo.astro';
+import Practice from '../../components/learn/Practice.astro';
+import SelfCheck from '../../components/learn/SelfCheck.astro';
+
+const toc = [
+  { id: 'model', label: 'The form is your signal' },
+  { id: 'rules', label: 'Rules in a schema' },
+  { id: 'template', label: 'The template' },
+  { id: 'server', label: 'Ask the server' },
+  { id: 'submit', label: 'Submit' },
+  { id: 'controls', label: 'Your own controls' },
+];
+
+const questions = [
+  {
+    q: 'What is the difference between bookingForm.email and bookingForm.email()?',
+    a: 'Without parentheses it is the field, which you pass to [formField]. With them it is the state of the field: value, errors, touched, pending.',
+  },
+  {
+    q: 'Why is the availability check not sent when check-out is before check-in?',
+    a: 'Async rules run only when the normal rules of that field pass.',
+  },
+  {
+    q: 'The form checked the dates. Why can the server still refuse them?',
+    a: 'Someone else can book them between the check and the click. The form helps the guest. The server decides.',
+  },
+];
+---
+
+<LessonLayout
+  slug="signal-forms"
+  goal="Build a typed form with rules between fields, a server check, and useful errors."
+  toc={toc}
+>
+  <section class="doc-section" id="model">
+    <h2>The form is your signal</h2>
+    <p>
+      Signal Forms are stable since 22.0. You start with a signal that holds the draft, and{' '}
+      <code>form()</code> gives you a tree of fields with the same shape. The form has no copy of the
+      data. When the guest types, your signal changes.
+    </p>
+    <AppCode file="app/bookings/booking-form.ts" region="form" />
+    <p>
+      Start with real empty values, such as <code>''</code>, not <code>undefined</code>. The app keeps
+      dates as <code>YYYY-MM-DD</code> text. It is what a date input and most APIs use, it compares
+      correctly, and a time zone cannot move it to another day.
+    </p>
+  </section>
+
+  <section class="doc-section" id="rules">
+    <h2>Rules in a schema</h2>
+    <p>
+      A schema lists the rules of the form in one place, outside the component. It runs once to
+      register them. The functions inside run again when the values they read change.
+    </p>
+    <AppCode file="app/bookings/booking-rules.ts" region="rules" />
+    <ul class="doc-list">
+      <li><code>valueOf(path.checkIn)</code> reads another field. That is how rules between fields work.</li>
+      <li><code>max</code> takes a function here, because the limit depends on the stay.</li>
+      <li><code>when</code> decides if a rule applies. Check-out stays disabled until there is a check-in.</li>
+      <li>Each error has a <code>kind</code> for your code and a <code>message</code> for the guest.</li>
+    </ul>
+  </section>
+
+  <section class="doc-section" id="template">
+    <h2>The template</h2>
+    <p>
+      <code>[formField]</code> connects a control with a field. It also sets <code>required</code>,{' '}
+      <code>disabled</code>, and the limits, so you do not repeat them in the HTML.
+    </p>
+    <AppCode file="app/bookings/booking-form.ts" region="template" />
+    <p>
+      Errors appear after the guest leaves the field, not while they are typing the first letter. One
+      small component does it for all fields.
+    </p>
+    <AppCode file="app/shared/field-errors.ts" region="errors" />
+  </section>
+
+  <section class="doc-section" id="server">
+    <h2>Ask the server</h2>
+    <p>
+      Only the server knows if the days are free. <code>validateHttp</code> sends a request and turns
+      the answer into an error. Meanwhile the field is <code>pending()</code>.
+    </p>
+    <AppCode file="app/bookings/booking-rules.ts" region="availability" />
+    <p>
+      In the demo, every stay is taken for three nights starting seven days from today. Choose a day
+      in that range to see the error.
+    </p>
+    <BookingsDemo route="/stays/alfama-loft" title="Booking a stay" height={640} />
+  </section>
+
+  <section class="doc-section" id="submit">
+    <h2>Submit</h2>
+    <p>
+      <code>[formRoot]</code> handles the submit event. If there are errors, it marks the fields as
+      touched so they are shown, and calls <code>onInvalid</code>. The app uses that to move the focus
+      to the first problem. If everything is valid, it calls <code>action</code>.
+    </p>
+    <p>
+      The action can return errors too. If the dates were taken a second ago, the message appears next
+      to the check-out field like any other. While it runs, <code>submitting()</code> is true and the
+      button is disabled, so nobody books twice.
+    </p>
+  </section>
+
+  <section class="doc-section" id="controls">
+    <h2>Your own controls</h2>
+    <p>
+      The guest stepper is not an input, but it works with <code>[formField]</code>. It implements{' '}
+      <code>FormValueControl</code>, which asks for one thing: a <code>model</code> called{' '}
+      <code>value</code>. If it also declares <code>min</code>, <code>max</code>, or{' '}
+      <code>disabled</code> as inputs, the form fills them in from the rules.
+    </p>
+    <AppCode file="app/shared/guest-stepper.ts" region="stepper" />
+    <p>
+      Controls written for the older forms with <code>ControlValueAccessor</code> also work with{' '}
+      <code>[formField]</code>, so you can move one form at a time.
+    </p>
+  </section>
+
+  <Practice solution="arrival-rules.ts">
+    <p>
+      Some guests arrive late. Write a schema for <code>{'{ late: boolean; note: string }'}</code>. The
+      note can have up to 200 characters. It is required only when the guest arrives late.
+    </p>
+    <p slot="answer">
+      For one rule, <code>required(path.note, {'{ when: … }'})</code> is enough. Use{' '}
+      <code>applyWhen</code> when several rules share a condition.
+    </p>
+  </Practice>
+
+  <SelfCheck questions={questions} />
+</LessonLayout>

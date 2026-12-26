@@ -1,0 +1,47 @@
+---
+import DocPageLayout, { type TocItem } from '../DocPageLayout.astro';
+import { lessonHref, lessons } from '../../data/learn';
+import '../../styles/learn.css';
+
+interface Props {
+  slug: string;
+  /** What the reader will be able to do at the end. */
+  goal: string;
+  toc: TocItem[];
+}
+
+const { slug, goal, toc } = Astro.props;
+const index = lessons.findIndex((lesson) => lesson.slug === slug);
+if (index < 0) throw new Error(`Unknown lesson "${slug}"`);
+
+const lesson = lessons[index];
+const prev = lessons[index - 1];
+const next = lessons[index + 1];
+---
+
+<DocPageLayout
+  title={`${lesson.title} · Learn Angular 22 | Neural Angular`}
+  description={lesson.summary}
+  pathname={lessonHref(lesson)}
+  sourcePath={`learn/${slug}.astro`}
+  sidebar="learn"
+  sectionLabel="Learn Angular"
+  eyebrow={`Lesson ${index + 1} of ${lessons.length}`}
+  headline={lesson.title}
+  lede={lesson.summary}
+  tip={goal}
+  tipLabel="GOAL"
+  toc={[
+    ...toc,
+    { id: 'practice', label: 'Practice' },
+    { id: 'self-check', label: 'Check yourself' },
+  ]}
+  prev={prev
+    ? { href: lessonHref(prev), label: prev.label, eyebrow: 'Previous lesson' }
+    : { href: '/learn', label: 'Study guide home', eyebrow: 'Start' }}
+  next={next
+    ? { href: lessonHref(next), label: next.label, eyebrow: 'Next lesson' }
+    : { href: '/ssr', label: 'SSR and hydration', eyebrow: 'When you need it' }}
+>
+  <slot />
+</DocPageLayout>

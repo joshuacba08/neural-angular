@@ -78,11 +78,18 @@ input, button {
   border-radius: var(--n-radius-md);
   background: var(--n-surface-2);
 }
-input { width: 100%; font-weight: 400; color-scheme: dark; }
+main label input[type],
+main label input {
+  width: 100%;
+  font-weight: 400;
+  background: var(--n-surface-2);
+  border: 1px solid var(--n-border-3);
+  color-scheme: dark;
+}
 :root[data-n-theme='light'] input { color-scheme: light; }
 button { cursor: pointer; font-weight: 600; }
 button:disabled, input:disabled { opacity: 0.5; cursor: not-allowed; }
-.primary { color: #fff; background: #5b45d6; border-color: transparent; }
+main .primary { color: #fff; background: #5b45d6; border-color: transparent; }
 :focus-visible { outline: 2px solid var(--n-color-primary); outline-offset: 2px; }
 
 app-guest-stepper { display: inline-flex; align-items: center; gap: 0.6rem; }

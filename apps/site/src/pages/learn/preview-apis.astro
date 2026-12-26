@@ -1,0 +1,129 @@
+---
+import LessonLayout from '../../components/learn/LessonLayout.astro';
+import AppCode from '../../components/learn/AppCode.astro';
+import BookingsDemo from '../../components/learn/BookingsDemo.astro';
+import Practice from '../../components/learn/Practice.astro';
+import SelfCheck from '../../components/learn/SelfCheck.astro';
+
+const toc = [
+  { id: 'status', label: 'Status of each API' },
+  { id: 'try', label: 'Try them' },
+  { id: 'router-resources', label: 'Router resources' },
+  { id: 'route-errors', label: 'An error screen per route' },
+  { id: 'boundary', label: '@boundary' },
+  { id: 'debounced', label: 'debounced()' },
+];
+
+const questions = [
+  {
+    q: 'What does developer preview mean for your project?',
+    a: 'The API works and is documented, but it can change in a minor release. Use it where you can afford to rewrite that part.',
+  },
+  {
+    q: 'A route resource fails to load. Does errorComponent appear?',
+    a: 'No. A failed blocking resource cancels the navigation, and withNavigationErrorHandler handles that. errorComponent is for a screen that fails when it is created or shown.',
+  },
+  {
+    q: 'When do you choose @boundary over a route error screen?',
+    a: 'When one part of the screen can fail and the rest is still useful.',
+  },
+];
+---
+
+<LessonLayout
+  slug="preview-apis"
+  goal="Know what is not stable yet, what it solves, and when it is worth trying."
+  toc={toc}
+>
+  <section class="doc-section" id="status">
+    <h2>Status of each API</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead><tr><th>API</th><th>Status in 22.3</th><th>What it solves</th></tr></thead>
+        <tbody>
+          <tr><td><code>withRouterResources()</code></td><td>Developer preview since 22.2</td><td>Load the data of a screen before showing it</td></tr>
+          <tr><td><code>@boundary</code></td><td>Developer preview since 22.2</td><td>Contain a failure inside one part of a template</td></tr>
+          <tr><td><code>withErrorBoundaries()</code></td><td>Developer preview since 22.3</td><td>Show an error screen for one route</td></tr>
+          <tr><td><code>debounced()</code></td><td>Experimental since 22.0</td><td>Wait until a signal stops changing</td></tr>
+          <tr><td><code>resourceFromSnapshots()</code></td><td>Experimental</td><td>Build your own resource from another one</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="try">
+    <h2>Try them</h2>
+    <BookingsDemo route="/labs" title="The labs in the bookings app" height={640} />
+  </section>
+
+  <section class="doc-section" id="router-resources">
+    <h2>Router resources</h2>
+    <p>
+      In lesson 6, the stay screen opens at once and shows that it is loading. Here the route declares
+      its data, and the router waits for it before leaving the current screen.
+    </p>
+    <AppCode file="app/app.routes.ts" region="labs" />
+    <p>
+      The screen receives an input with the same name. The value is ready, so there is no loading
+      branch.
+    </p>
+    <AppCode file="app/labs/resolved-stay-page.ts" region="page" />
+    <div class="doc-callout warn">
+      The type of that input is not checked against the route. A resource that blocks arrives as its
+      value. One marked with <code>nonBlocking()</code> arrives as a <code>Resource</code>. If you
+      declare the wrong one, the app compiles and fails when you open the screen.
+    </div>
+    <p>
+      If the request fails, the navigation is cancelled. The app sends the guest to a “not found” page
+      with <code>withNavigationErrorHandler</code>. Waiting also has a cost: on a slow connection, a
+      click seems to do nothing. Show that a navigation is in progress.
+    </p>
+  </section>
+
+  <section class="doc-section" id="route-errors">
+    <h2>An error screen per route</h2>
+    <p>
+      If a screen fails when it is created, the guest used to see an empty page. With{' '}
+      <code>withErrorBoundaries()</code>, the <code>errorComponent</code> of the route takes its place
+      and receives the error.
+    </p>
+    <AppCode file="app/shared/route-error.ts" region="route-error" />
+  </section>
+
+  <section class="doc-section" id="boundary">
+    <h2>@boundary</h2>
+    <p>
+      The same idea, inside a template. If the widget fails, the <code>@error</code> block replaces it
+      and the rest of the screen keeps working. <code>$reset()</code> tries again, so fix the cause
+      before you call it.
+    </p>
+    <AppCode file="app/labs/labs-page.ts" region="boundary" />
+    <p>
+      It is not for failed requests. A resource already tells you about those with{' '}
+      <code>error()</code>.
+    </p>
+  </section>
+
+  <section class="doc-section" id="debounced">
+    <h2>debounced()</h2>
+    <p>
+      It returns a resource that follows a signal with a delay. While it waits,{' '}
+      <code>isLoading()</code> is true. As it is a resource, another one can use <code>chain</code> to
+      follow it.
+    </p>
+    <AppCode file="app/labs/labs-page.ts" region="debounced" />
+    <p>
+      If the text is already in a form, the stable <code>debounce()</code> rule of Signal Forms does
+      the job. The search screen uses that one.
+    </p>
+  </section>
+
+  <Practice solution="non-blocking-route.ts">
+    <p>
+      Change the stay route so that the screen opens at once and loads the stay in view. Keep the
+      resource in the route.
+    </p>
+  </Practice>
+
+  <SelfCheck questions={questions} />
+</LessonLayout>

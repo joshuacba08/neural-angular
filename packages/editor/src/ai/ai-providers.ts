@@ -18,9 +18,49 @@ function delay(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
+/** Joins the `data:` lines of a Server-Sent Event. */
+function readEventData(event: string): string | null {
+  const lines = event
+    .split(/\r?\n/)
+    .filter((line) => line.startsWith('data:'))
+    .map((line) => line.slice(5).replace(/^ /, ''));
+  return lines.length ? lines.join('\n') : null;
+}
+
+/** Reads the text of an event, in the formats of the most common providers. */
+function readChunk(payload: string): string {
+  let data: unknown;
+  try {
+    data = JSON.parse(payload);
+  } catch {
+    return payload;
+  }
+  if (typeof data === 'string') return data;
+  if (typeof data !== 'object' || data === null) return payload;
+  const get = (value: unknown, ...path: (string | number)[]): unknown =>
+    path.reduce<unknown>(
+      (current, key) => (current as Record<string | number, unknown> | undefined | null)?.[key],
+      value,
+    );
+  const error = get(data, 'error');
+  if (error) {
+    throw new Error(String(get(error, 'message') ?? error));
+  }
+  const found = [
+    get(data, 'text'),
+    get(data, 'delta'),
+    get(data, 'content'),
+    get(data, 'delta', 'text'),
+    get(data, 'choices', 0, 'delta', 'content'),
+    get(data, 'candidates', 0, 'content', 'parts', 0, 'text'),
+  ].find((value) => typeof value === 'string');
+  return typeof found === 'string' ? found : '';
+}
+
 /**
  * Connects Neural Editor's `/ai` and Bubble Menu actions to any server endpoint
- * returning plain streamed text or Server-Sent Events (`data: {"text":"..."}`).
+ * returning plain streamed text or Server-Sent Events. The events can have plain
+ * text or JSON: `{"text":"..."}`, `delta`, `content`, or the format of OpenAI or Gemini.
  * Compatible with `@neuralangular/angular-ssr` `defineNeuralApiRoute()`, Gemini, and OpenAI.
  */
 export function createFetchSseAiProvider(
@@ -49,39 +89,37 @@ export function createFetchSseAiProvider(
 
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
+    const type = response.headers.get('content-type') ?? '';
+    let isEvents: boolean | null = type.includes('text/event-stream') ? true : null;
     let buffer = '';
 
     try {
       while (true) {
         const { value, done } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop() ?? '';
+        buffer += done ? decoder.decode() : decoder.decode(value, { stream: true });
 
-        for (const rawLine of lines) {
-          const line = rawLine.trim();
-          if (!line) continue;
-          if (line.startsWith('data:')) {
-            const payload = line.slice(5).trim();
+        // Without the header, the first characters say which format it is.
+        if (isEvents === null && (done || buffer.trimStart().length >= 6)) {
+          isEvents = /^\s*(?:data|event|id|retry)?:/.test(buffer);
+        }
+        if (isEvents === false) {
+          if (buffer) yield buffer;
+          buffer = '';
+        } else if (isEvents) {
+          const events = buffer.split(/\r?\n\r?\n/);
+          buffer = done ? '' : (events.pop() ?? '');
+          for (const event of events) {
+            const payload = readEventData(event);
             if (payload === '[DONE]') return;
-            try {
-              const parsed = JSON.parse(payload) as { text?: string; delta?: string; content?: string };
-              const chunk = parsed.text ?? parsed.delta ?? parsed.content ?? '';
-              if (chunk) yield chunk;
-            } catch {
-              yield payload;
-            }
-          } else {
-            yield `${rawLine}\n`;
+            const chunk = payload === null ? '' : readChunk(payload);
+            if (chunk) yield chunk;
           }
         }
-      }
-      if (buffer.trim()) {
-        yield buffer;
+        if (done) return;
       }
     } finally {
-      reader.releaseLock();
+      // Stopping early must also stop the server.
+      await reader.cancel().catch(() => undefined);
     }
   };
 }

@@ -1,0 +1,139 @@
+---
+import LessonLayout from '../../components/learn/LessonLayout.astro';
+import AppCode from '../../components/learn/AppCode.astro';
+import Practice from '../../components/learn/Practice.astro';
+import SelfCheck from '../../components/learn/SelfCheck.astro';
+
+const toc = [
+  { id: 'spa-first', label: 'Start with a client app' },
+  { id: 'shift', label: 'What changed' },
+  { id: 'four-places', label: 'Four places for state' },
+  { id: 'loop', label: 'One loop for every feature' },
+  { id: 'domain', label: 'The bookings model' },
+];
+
+const questions = [
+  {
+    q: 'Why does a component in Angular 22 update without zone.js?',
+    a: 'Its template reads signals. When one of those signals changes, Angular knows which views read it and schedules an update for them.',
+  },
+  {
+    q: 'The total price of a booking is shown on screen. Where do you store it?',
+    a: 'Nowhere. It follows from the dates and the price per night, so it is a computed signal. A stored copy could disagree with them.',
+  },
+  {
+    q: 'When is the URL the right place for a value?',
+    a: 'When someone would expect it to survive a reload, the Back button, or a shared link.',
+  },
+];
+---
+
+<LessonLayout
+  slug="mental-model"
+  goal="Look at any screen and say where each piece of its state should live."
+  toc={toc}
+>
+  <section class="doc-section" id="spa-first">
+    <h2>Start with a client app</h2>
+    <p>
+      A single-page app loads once and then runs in the browser. It keeps its own state and talks to
+      an API. That is the simplest Angular app you can design, and it is where this guide stays.
+    </p>
+    <p>
+      Server rendering is a later decision about delivery. Add it when public pages need to appear
+      faster or be indexed. The design you learn here does not change when you do.
+    </p>
+  </section>
+
+  <section class="doc-section" id="shift">
+    <h2>What changed</h2>
+    <p>
+      Older Angular apps were built around events. Something happened, code ran, and Angular checked
+      the screen to see what was different. In Angular 22 you describe state and what follows from
+      it. The framework tracks who reads what.
+    </p>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead><tr><th>You used to</th><th>Now</th><th>Why it is better</th></tr></thead>
+        <tbody>
+          <tr><td>Rely on zone.js to notice changes</td><td>Signals notify the views that read them. New apps have no zone.js.</td><td>An update has a cause you can find.</td></tr>
+          <tr><td>Add <code>OnPush</code> to be efficient</td><td><code>OnPush</code> is the default. The old behavior is called <code>Eager</code>.</td><td>The efficient option needs no code.</td></tr>
+          <tr><td>Subscribe, store the result, unsubscribe</td><td>Declare a resource that depends on signals</td><td>Loading, errors, and cancellation come with it.</td></tr>
+          <tr><td>Build a <code>FormGroup</code> next to your model</td><td>Create a form over the signal that holds the model</td><td>There is one copy of the data, and it is typed.</td></tr>
+          <tr><td>Group things in an <code>NgModule</code></td><td>Each component imports what its template uses</td><td>You can read one file and know what it needs.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="four-places">
+    <h2>Four places for state</h2>
+    <p>
+      Before you write a component, list what it needs to remember. Each item belongs in one of four
+      places, and each place has its own tool.
+    </p>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead><tr><th>Place</th><th>In the bookings app</th><th>Tool</th></tr></thead>
+        <tbody>
+          <tr><td>The URL</td><td>The city and number of guests in the search, the stay you opened</td><td>Router, read as component inputs</td></tr>
+          <tr><td>The server</td><td>Stays, bookings, whether some dates are free</td><td><code>httpResource</code></td></tr>
+          <tr><td>A draft</td><td>The dates, name, and email you are typing</td><td>Signal Forms</td></tr>
+          <tr><td>The screen</td><td>The message shown when a cancellation fails</td><td><code>signal</code> in the component</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Everything else is derived. The number of nights, the total, and the list of active bookings
+      come from the state above with <code>computed</code>. If you can calculate a value, do not
+      store it.
+    </p>
+  </section>
+
+  <section class="doc-section" id="loop">
+    <h2>One loop for every feature</h2>
+    <ol class="doc-list">
+      <li>The guest does something: types a city, picks a day, presses Book.</li>
+      <li>Your code writes to one piece of state.</li>
+      <li>Everything derived from it is recalculated, including requests to the server.</li>
+      <li>Angular updates the views that read those values.</li>
+    </ol>
+    <p>
+      You write steps 1 and 2. When you find yourself writing step 4 by hand, for example by copying
+      a value so that the screen changes, some state is in the wrong place.
+    </p>
+  </section>
+
+  <section class="doc-section" id="domain">
+    <h2>The bookings model</h2>
+    <p>
+      Plain interfaces describe the data. <code>BookingDraft</code> is what the guest types, and{' '}
+      <code>Booking</code> is what the server returns. They are separate because a draft can be
+      incomplete and a booking cannot.
+    </p>
+    <AppCode file="app/core/models.ts" region="models" />
+  </section>
+
+  <Practice>
+    <p>
+      The team wants these additions to the bookings app. For each one, decide where the state lives:
+      the URL, the server, a draft, the screen, or nowhere because it is derived.
+    </p>
+    <ol class="doc-list">
+      <li>Sort the results by price.</li>
+      <li>Show how many trips are waiting for the host.</li>
+      <li>Open and close a panel with the house rules.</li>
+      <li>Leave a review with a text and a score.</li>
+      <li>Show the average price of the results.</li>
+    </ol>
+    <ol slot="answer" class="doc-list">
+      <li><strong>The URL.</strong> People share a sorted list and expect Back to work.</li>
+      <li><strong>Derived.</strong> Count the bookings whose status is pending.</li>
+      <li><strong>The screen.</strong> Nobody needs it after leaving the page.</li>
+      <li><strong>A draft</strong> while it is written, then <strong>the server</strong>.</li>
+      <li><strong>Derived</strong> from the results.</li>
+    </ol>
+  </Practice>
+
+  <SelfCheck questions={questions} />
+</LessonLayout>

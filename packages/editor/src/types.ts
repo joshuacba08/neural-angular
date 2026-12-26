@@ -178,21 +178,24 @@ export interface NEditorCollabAdapter {
   disconnect: () => void;
 }
 
-/** Callback that supplies already-rendered markup (MathML/SVG) for an embedded block during HTML export. */
+/** Block of the document that needs a library to be drawn. */
+export type NEditorDrawnBlock = 'math' | 'mermaid' | 'chart' | 'flow';
+
+/** Returns the HTML of a drawn block from its source, or nothing to show the source. */
 export type NEditorExportBlockRenderer = (
-  kind: 'math' | 'mermaid' | 'chart',
+  kind: NEditorDrawnBlock,
   source: string,
 ) => string | undefined;
 
-/** Options for standalone HTML and print/PDF export. */
+/** Options of the HTML file and of the printed document. */
 export interface NEditorExportHtmlOptions {
-  /** Document title used in `<title>`. */
   title?: string;
-  /** BCP-47 language attribute applied to `<html lang="...">`. */
-  lang?: string;
-  /** Visual polarity of the exported document. */
   theme?: 'dark' | 'light';
-  /** Optional renderer supplying already-drawn MathML or SVG for math, mermaid, and chart blocks. */
+  /** Language of the document, such as `en`. */
+  lang?: string;
+  /** Theme of the drawings, if it is not the one of the file. */
+  drawnTheme?: 'dark' | 'light';
+  /** Draws the formulas, diagrams and charts. Without it, the file has their source. */
   renderBlock?: NEditorExportBlockRenderer;
 }
 

@@ -1,35 +1,32 @@
 import { markdownToHtml } from '../markdown/markdown-codec.js';
-import type { NEditorExportBlockRenderer, NEditorExportHtmlOptions } from '../types.js';
-
-export type { NEditorExportBlockRenderer };
-
-function escapeHtmlAttr(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-}
+import type {
+  NEditorDrawnBlock,
+  NEditorExportBlockRenderer,
+  NEditorExportHtmlOptions,
+} from '../types.js';
 
 function escapeHtmlTitle(raw: string): string {
-  return raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-function decodeHtmlAttr(raw: string): string {
-  return raw
+const unescapeAttr = (raw: string): string =>
+  raw
+    .replace(/&#10;/g, '\n')
     .replace(/&quot;/g, '"')
-    .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
+    .replace(/&lt;/g, '<')
     .replace(/&amp;/g, '&');
-}
 
-function applyBlockRenderer(html: string, renderBlock?: NEditorExportBlockRenderer): string {
-  if (!renderBlock) return html;
+/** Changes the formulas, diagrams and charts for their drawing. */
+function drawBlocks(html: string, theme: string, render?: NEditorExportBlockRenderer): string {
   return html.replace(
-    /<div\b([^>]*)\bdata-n-(math|mermaid|chart)="([^"]*)"([^>]*)>[\s\S]*?<\/div>/g,
-    (full, _before, kind: 'math' | 'mermaid' | 'chart', encodedSource: string) => {
-      const rendered = renderBlock(kind, decodeHtmlAttr(encodedSource));
-      return rendered ? `<div class="n-ed-export-${kind}">${rendered}</div>` : full;
+    /<div data-n-(math|mermaid|chart|flow)(?:-block)?="" data-(?:latex|code|spec)="([^"]*)"[^>]*>(?:<code[^>]*>[^<]*<\/code>|<pre><code[^>]*>[^<]*<\/code><\/pre>|<div[^>]*>[^<]*<\/div>)<\/div>/g,
+    (_match, kind: NEditorDrawnBlock, attribute: string) => {
+      const source = unescapeAttr(attribute);
+      const drawing = render?.(kind, source);
+      return drawing
+        ? `<figure class="n-ed-figure n-ed-figure--${theme}">${drawing}</figure>`
+        : `<pre><code>${escapeHtmlTitle(source)}</code></pre>`;
     },
   );
 }
@@ -44,12 +41,12 @@ export function buildStandaloneExportHtml(
   options: NEditorExportHtmlOptions = {},
 ): string {
   const title = options.title ?? 'Neural Editor Document';
-  const lang = escapeHtmlAttr(options.lang ?? 'en');
   const isLight = options.theme === 'light';
-  const bodyHtml = applyBlockRenderer(markdownToHtml(markdown), options.renderBlock);
+  const drawnTheme = options.drawnTheme ?? options.theme ?? 'dark';
+  const bodyHtml = drawBlocks(markdownToHtml(markdown), drawnTheme, options.renderBlock);
 
   return `<!doctype html>
-<html lang="${lang}">
+<html lang="${escapeHtmlTitle(options.lang ?? 'en')}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -110,10 +107,27 @@ export function buildStandaloneExportHtml(
     th { background: var(--surface); }
     .n-ed-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
     .n-ed-column { padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; }
+    details { margin: 1.2em 0; padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; }
+    summary { font-weight: 600; cursor: pointer; }
+    ul[data-type="taskList"] { list-style: none; padding-left: 0; }
+    ul[data-type="taskList"] li { display: flex; gap: 8px; }
+    ul[data-type="taskList"] p { margin: 0; }
+    img, .n-ed-figure svg { max-width: 100%; height: auto; }
+    a { color: var(--accent); overflow-wrap: anywhere; }
+    mark { border-radius: 4px; padding: 0 3px; }
+    .n-ed-figure { margin: 1.2em 0; padding: 12px; border: 1px solid var(--border); border-radius: 12px; overflow-x: auto; text-align: center; }
+    .n-ed-figure--dark { background: #0e101c; color: #f1f5f9; }
+    .n-ed-figure--light { background: #ffffff; color: #0f1224; }
+    .n-ed-flow-edge { stroke: #8b8fa8; stroke-width: 1.6; }
+    .n-ed-flow-port { fill: #8b8fa8; }
+    .n-ed-flow-card { fill: none; stroke: #8b8fa8; }
+    .n-ed-flow-pill { fill: rgba(123, 92, 246, 0.2); }
+    .n-ed-flow-svg text { fill: currentColor; font: 600 11px system-ui, sans-serif; }
+    .n-ed-flow-svg .n-ed-flow-kind { font-size: 8px; }
     .n-ed-mention { color: var(--accent); font-weight: 600; }
     @media print {
       body { background: #ffffff; color: #0f172a; padding: 0; }
-      pre, aside, th { break-inside: avoid; }
+      pre, aside, tr, figure, img { break-inside: avoid; }
     }
   </style>
 </head>
@@ -141,7 +155,8 @@ export function downloadEditorFile(
   doc.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  // Some browsers read the file a moment later.
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
   return true;
 }
 
@@ -173,13 +188,22 @@ export function printEditorPdf(
 ): boolean {
   const view = doc?.defaultView;
   if (!view) return false;
-  const html = buildStandaloneExportHtml(markdown, { ...options, theme: 'light' });
+  const html = buildStandaloneExportHtml(markdown, {
+    ...options,
+    theme: 'light',
+    drawnTheme: options?.theme,
+  });
   const popup = view.open('', '_blank', 'width=920,height=780');
   if (!popup) return false;
   popup.document.open();
   popup.document.write(html);
   popup.document.close();
-  popup.focus();
-  popup.print();
+  // The images must be there before the page is printed.
+  const print = () => {
+    popup.focus();
+    popup.print();
+  };
+  if (popup.document.readyState === 'complete') print();
+  else popup.addEventListener('load', print, { once: true });
   return true;
 }

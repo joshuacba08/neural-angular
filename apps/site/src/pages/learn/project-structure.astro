@@ -1,0 +1,122 @@
+---
+import LessonLayout from '../../components/learn/LessonLayout.astro';
+import AppCode from '../../components/learn/AppCode.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import Practice from '../../components/learn/Practice.astro';
+import SelfCheck from '../../components/learn/SelfCheck.astro';
+
+const toc = [
+  { id: 'create', label: 'Create the project' },
+  { id: 'bootstrap', label: 'Bootstrap and providers' },
+  { id: 'folders', label: 'Folders by feature' },
+  { id: 'services', label: 'Services' },
+];
+
+const tree = `app/
+  app.ts               the shell: header and router outlet
+  app.config.ts        what the whole app provides
+  app.routes.ts        one lazy route per screen
+  core/                models and rules with no user interface
+  shared/              small components any feature can use
+  stays/               search and detail
+  bookings/            form, rules, store, trips
+  labs/                preview APIs`;
+
+const questions = [
+  {
+    q: 'What does @Service() do that a plain class does not?',
+    a: 'It lets Angular create the class and share one instance across the app. Any component or service can ask for it with inject().',
+  },
+  {
+    q: 'Why does each route use loadComponent?',
+    a: 'The code of a screen is downloaded when someone goes there, so the first load stays small.',
+  },
+  {
+    q: 'A component in stays/ needs a function from bookings/. What should make you stop?',
+    a: 'Two features that import each other are hard to change apart. Here the stay screen uses the booking form, and nothing in bookings/ imports from stays/. Keep it going one way, or move the shared part to core/ or shared/.',
+  },
+];
+---
+
+<LessonLayout
+  slug="project-structure"
+  goal="Create an Angular 22 app and know which file each new piece belongs in."
+  toc={toc}
+>
+  <section class="doc-section" id="create">
+    <h2>Create the project</h2>
+    <p>
+      The CLI asks a few questions and creates an app that is standalone, without zone.js, with
+      strict templates and Vitest. Turn server rendering off for now.
+    </p>
+    <CodeBlock title="Terminal" lang="bash" code="npx @angular/cli@22 new bookings --style=css --ssr=false" />
+    <p>
+      Angular 22.3 needs TypeScript 6.0 and Node 22.22.3, 24.15, or 26 and later.
+    </p>
+  </section>
+
+  <section class="doc-section" id="bootstrap">
+    <h2>Bootstrap and providers</h2>
+    <p>
+      An app starts with one component and one configuration. There is no root module.
+    </p>
+    <AppCode file="main.ts" region="bootstrap" />
+    <p>
+      The configuration lists the features the app turns on. Each <code>with…</code> function adds
+      one, and what you leave out is not included in the download.
+    </p>
+    <AppCode file="app/app.config.ts" region="config" />
+    <p>
+      Notice what is missing. There is no zone provider, no change detection setting, and no{' '}
+      <code>withFetch()</code>. Those are defaults now.
+    </p>
+  </section>
+
+  <section class="doc-section" id="folders">
+    <h2>Folders by feature</h2>
+    <p>
+      Group files by what they are for the guest, not by what they are for Angular. A folder called{' '}
+      <code>components</code> tells you nothing about the product.
+    </p>
+    <CodeBlock title="apps/site/bookings-app" lang="plaintext" code={tree} />
+    <ul class="doc-list">
+      <li>Features can import from <code>core</code> and <code>shared</code>. Those two never import from a feature.</li>
+      <li>If one feature uses another, keep it in one direction.</li>
+      <li>Create a folder when you have something to put in it. Start flat.</li>
+    </ul>
+    <p>
+      Each screen is a lazy route. The build creates one file per screen, and the browser downloads
+      it on the first visit.
+    </p>
+    <AppCode file="app/app.routes.ts" region="routes" />
+  </section>
+
+  <section class="doc-section" id="services">
+    <h2>Services</h2>
+    <p>
+      A service holds logic or state that more than one component needs. <code>@Service()</code>{' '}
+      arrived in Angular 22 and replaces{' '}
+      <code>{"@Injectable({ providedIn: 'root' })"}</code>. Dependencies come from{' '}
+      <code>inject()</code>, not from the constructor.
+    </p>
+    <AppCode file="app/bookings/calendar-export.ts" region="export" />
+    <p>
+      A component gets it with <code>inject(CalendarExport)</code>. The app has one instance, created
+      the first time someone asks for it.
+    </p>
+  </section>
+
+  <Practice solution="saved-stays.ts">
+    <p>
+      Add a way to save stays for later. Write a <code>SavedStays</code> service with{' '}
+      <code>has(id)</code>, <code>toggle(id)</code>, and a <code>count</code>. It should remember
+      them after a reload. Decide which folder it goes in.
+    </p>
+    <p slot="answer">
+      It goes in <code>stays/</code>, because only that feature uses it. Signals and effects are the
+      subject of the next lesson, so do not worry if you wrote it another way.
+    </p>
+  </Practice>
+
+  <SelfCheck questions={questions} />
+</LessonLayout>

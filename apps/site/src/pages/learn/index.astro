@@ -1,0 +1,88 @@
+---
+import DocPageLayout from '../../components/DocPageLayout.astro';
+import BookingsDemo from '../../components/learn/BookingsDemo.astro';
+import { lessonHref, lessonParts, lessons } from '../../data/learn';
+import { angularVersion } from '../../lib/bookings-source';
+import { siteConfig } from '../../data/site';
+import '../../styles/learn.css';
+
+const first = lessons[0];
+---
+
+<DocPageLayout
+  title="Learn Angular 22 by building a bookings app | Neural Angular"
+  description="A study guide to Angular 22: signals, resources, Signal Forms, routing, patterns and testing, taught with one bookings app that runs in the page."
+  pathname="/learn"
+  sourcePath="learn/index.astro"
+  sidebar="learn"
+  sectionLabel="Learn Angular"
+  eyebrow="Study guide"
+  headline="Learn Angular 22 by building a bookings app"
+  lede="One single-page app, built the way Angular works today. Each lesson takes a part of it, explains the idea, and gives you something to build."
+  tip="Use the app below first: search a city, open a stay, and try to book days that are taken."
+  tipLabel="START HERE"
+  toc={[
+    { id: 'app', label: 'The app you will build' },
+    { id: 'lessons', label: 'Lessons' },
+    { id: 'how', label: 'How to study' },
+    { id: 'status', label: 'Stable and preview APIs' },
+  ]}
+  next={{ href: lessonHref(first), label: first.label, eyebrow: 'First lesson' }}
+>
+  <section class="doc-section" id="app">
+    <h2>The app you will build</h2>
+    <p>
+      Guests search for a stay, book it, and manage their trips. It is a small app, but it has what
+      most products have: a search, a detail screen, a form with rules, and a list that changes.
+    </p>
+    <BookingsDemo title="The bookings app, running with a simulated API" height={620} />
+    <p>
+      Most of the code in the lessons is read from this app, and the app is compiled each time the
+      site is built. A broken example would stop the build. You can{' '}
+      <a class="doc-link" href={`${siteConfig.githubUrl}/tree/develop/apps/site/bookings-app`}>read all of it on GitHub</a>.
+    </p>
+  </section>
+
+  <section class="doc-section" id="lessons">
+    <h2>Lessons</h2>
+    {lessonParts.map((part) => (
+      <>
+        <h3>{part.title}</h3>
+        <ol class="learn-path">
+          {part.lessons.map((lesson) => (
+            <li>
+              <a href={lessonHref(lesson)}>
+                <span>{lessons.indexOf(lesson) + 1}</span>
+                <strong>{lesson.title}</strong>
+                <span>{lesson.summary}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </>
+    ))}
+  </section>
+
+  <section class="doc-section" id="how">
+    <h2>How to study</h2>
+    <p>
+      You need to know TypeScript and basic HTML. You do not need to know Angular. If you come from
+      an older version, read lesson 1 and then go to{' '}
+      <a class="doc-link" href="/learn/upgrading">From older Angular</a>.
+    </p>
+    <ol class="doc-list">
+      <li>Read the lesson with the app open next to it.</li>
+      <li>Do the practice before you open the solution. Each one adds something to the app.</li>
+      <li>Answer the questions at the end. If one is hard, read that section again.</li>
+    </ol>
+  </section>
+
+  <section class="doc-section" id="status">
+    <h2>Stable and preview APIs</h2>
+    <p>
+      The guide targets Angular {angularVersion}. Lessons 1 to 9 use only stable APIs, so you can
+      take them to a real project. APIs in developer preview, or marked experimental, can change
+      without a major version. They have their own lesson and their own screens under Labs.
+    </p>
+  </section>
+</DocPageLayout>

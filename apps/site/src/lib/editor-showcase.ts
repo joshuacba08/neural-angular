@@ -16,6 +16,7 @@ import {
   filterMentions,
   filterSlashCommands,
   findEditorMatches,
+  highlightEditorMatches,
   handleEditorImageFiles,
   insertParagraphAfterBlock,
   jumpToCommentMark,
@@ -621,7 +622,8 @@ export function mountEditorShowcase(): void {
     mentionOpen = false;
     if (slashEl) slashEl.hidden = true;
     if (mentionEl) mentionEl.hidden = true;
-    if (!bubbleEl || ed.isActive('codeBlock')) {
+    // A search also selects text, but the focus is in its field.
+    if (!bubbleEl || findOpen || ed.isActive('codeBlock')) {
       if (bubbleEl) bubbleEl.hidden = true;
       return;
     }
@@ -997,12 +999,14 @@ export function mountEditorShowcase(): void {
     const matches = findEditorMatches(editor, query);
     if (matches.length === 0) {
       findActiveIdx = 0;
+      highlightEditorMatches(editor, '');
       if (findCountEl) findCountEl.textContent = '0 / 0';
       return;
     }
     findActiveIdx = Math.min(findActiveIdx, matches.length - 1);
     if (findCountEl) findCountEl.textContent = `${findActiveIdx + 1} / ${matches.length}`;
     if (jump) selectEditorMatch(editor, matches[findActiveIdx]);
+    highlightEditorMatches(editor, query, findActiveIdx);
   }
 
   findToggleBtn?.addEventListener('click', () => {
@@ -1011,11 +1015,14 @@ export function mountEditorShowcase(): void {
     if (findOpen) {
       findQueryInput?.focus();
       updateFindMatches(false);
+    } else {
+      highlightEditorMatches(editor, '');
     }
   });
 
   findCloseBtn?.addEventListener('click', () => {
     findOpen = false;
+    highlightEditorMatches(editor, '');
     syncUiState();
   });
 

@@ -697,6 +697,12 @@
       "definition": "interface NEditorCommentThread {\n  id: string;\n  quote: string;\n  author: string;\n  avatar: string;\n  text: string;\n  createdAt: string;\n  resolved: boolean;\n  replies: NEditorCommentReply[];\n}"
     },
     {
+      "name": "NEditorDrawnBlock",
+      "description": "Block of the document that needs a library to be drawn.",
+      "source": "src/types.ts",
+      "definition": "type NEditorDrawnBlock = 'math' | 'mermaid' | 'chart' | 'flow';"
+    },
+    {
       "name": "NEditorDropIndicator",
       "description": "Line that shows where a dragged block goes.",
       "source": "src/types.ts",
@@ -704,15 +710,15 @@
     },
     {
       "name": "NEditorExportBlockRenderer",
-      "description": "Callback that supplies already-rendered markup (MathML/SVG) for an embedded block during HTML export.",
+      "description": "Returns the HTML of a drawn block from its source, or nothing to show the source.",
       "source": "src/types.ts",
-      "definition": "type NEditorExportBlockRenderer = (\n  kind: 'math' | 'mermaid' | 'chart',\n  source: string,\n) => string | undefined;"
+      "definition": "type NEditorExportBlockRenderer = (\n  kind: NEditorDrawnBlock,\n  source: string,\n) => string | undefined;"
     },
     {
       "name": "NEditorExportHtmlOptions",
-      "description": "Options for standalone HTML and print/PDF export.",
+      "description": "Options of the HTML file and of the printed document.",
       "source": "src/types.ts",
-      "definition": "interface NEditorExportHtmlOptions {\n  /** Document title used in `<title>`. */\n  title?: string;\n  /** BCP-47 language attribute applied to `<html lang=\"...\">`. */\n  lang?: string;\n  /** Visual polarity of the exported document. */\n  theme?: 'dark' | 'light';\n  /** Optional renderer supplying already-drawn MathML or SVG for math, mermaid, and chart blocks. */\n  renderBlock?: NEditorExportBlockRenderer;\n}"
+      "definition": "interface NEditorExportHtmlOptions {\n  title?: string;\n  theme?: 'dark' | 'light';\n  /** Language of the document, such as `en`. */\n  lang?: string;\n  /** Theme of the drawings, if it is not the one of the file. */\n  drawnTheme?: 'dark' | 'light';\n  /** Draws the formulas, diagrams and charts. Without it, the file has their source. */\n  renderBlock?: NEditorExportBlockRenderer;\n}"
     },
     {
       "name": "NEditorFindState",
@@ -982,7 +988,7 @@
       "name": "applyMarkdown",
       "kind": "function",
       "type": "(editor: Editor, markdown: string, options?: { addToHistory?: boolean; }): boolean",
-      "description": "Changes the document to match `markdown`. Only the part that is different changes, so the cursor, the comments and the open blocks stay as they are.",
+      "description": "Changes the document to match `markdown`. Only the parts that are different change, so the cursor, the comments and the open blocks stay as they are.",
       "source": "src/extensions/apply-markdown.ts"
     },
     {
@@ -1017,7 +1023,7 @@
       "name": "createFetchSseAiProvider",
       "kind": "function",
       "type": "(endpoint: string, options?: { headers?: Record<string, string>; }): NEditorAiProvider",
-      "description": "Connects Neural Editor's `/ai` and Bubble Menu actions to any server endpoint returning plain streamed text or Server-Sent Events (`data: {\"text\":\"...\"}`). Compatible with `@neuralangular/angular-ssr` `defineNeuralApiRoute()`, Gemini, and OpenAI.",
+      "description": "Connects Neural Editor's `/ai` and Bubble Menu actions to any server endpoint returning plain streamed text or Server-Sent Events. The events can have plain text or JSON: `{\"text\":\"...\"}`, `delta`, `content`, or the format of OpenAI or Gemini. Compatible with `@neuralangular/angular-ssr` `defineNeuralApiRoute()`, Gemini, and OpenAI.",
       "source": "src/ai/ai-providers.ts"
     },
     {

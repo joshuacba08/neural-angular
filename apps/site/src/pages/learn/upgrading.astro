@@ -1,0 +1,159 @@
+---
+import LessonLayout from '../../components/learn/LessonLayout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import Practice from '../../components/learn/Practice.astro';
+import SelfCheck from '../../components/learn/SelfCheck.astro';
+
+const toc = [
+  { id: 'translate', label: 'Old and new' },
+  { id: 'breaking', label: 'What breaks in 22' },
+  { id: 'order', label: 'An order that works' },
+  { id: 'minors', label: 'What each minor added' },
+];
+
+const update = `npx ng update @angular/core@22 @angular/cli@22`;
+const migrations = `npx ng generate @angular/core:control-flow
+npx ng generate @angular/core:signals
+npx ng generate @angular/core:inject
+npx ng generate @angular/core:service`;
+
+const before = `export class TripsComponent implements OnInit, OnDestroy {
+  bookings: Booking[] = [];
+  loading = false;
+  private readonly destroy$ = new Subject<void>();
+
+  constructor(private readonly http: HttpClient) {}
+
+  ngOnInit() {
+    this.loading = true;
+    this.http
+      .get<Booking[]>('/api/bookings')
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((bookings) => {
+        this.bookings = bookings;
+        this.loading = false;
+      });
+  }
+
+  ngOnDestroy() {
+    this.destroy$.next();
+  }
+}`;
+const after = `export class TripsPage {
+  protected readonly bookings = httpResource<Booking[]>(() => '/api/bookings');
+}`;
+
+const questions = [
+  {
+    q: 'After updating to 22, your components have ChangeDetectionStrategy.Eager. Is something wrong?',
+    a: 'No. The update adds it so that they keep working as before. Remove it from one component at a time, once its state is in signals.',
+  },
+  {
+    q: 'Do you have to rewrite your reactive forms?',
+    a: 'No. They still work. Use Signal Forms for new forms, and move an old one when you have to change it anyway.',
+  },
+  {
+    q: 'Is RxJS gone?',
+    a: 'No. It is still the right tool for streams of events, such as a WebSocket. For state and simple requests, signals and resources need less code.',
+  },
+];
+---
+
+<LessonLayout
+  slug="upgrading"
+  goal="Update an existing app to Angular 22 and modernize it in small steps."
+  toc={toc}
+>
+  <section class="doc-section" id="translate">
+    <h2>Old and new</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead><tr><th>Before</th><th>In Angular 22</th><th>Lesson</th></tr></thead>
+        <tbody>
+          <tr><td><code>NgModule</code></td><td>Standalone components and <code>provide…</code> functions</td><td><a class="doc-link" href="/learn/project-structure">2</a></td></tr>
+          <tr><td><code>{"@Injectable({ providedIn: 'root' })"}</code></td><td><code>@Service()</code></td><td><a class="doc-link" href="/learn/project-structure">2</a></td></tr>
+          <tr><td><code>BehaviorSubject</code> for state</td><td><code>signal</code> and <code>computed</code></td><td><a class="doc-link" href="/learn/signals">3</a></td></tr>
+          <tr><td><code>@Input</code>, <code>@Output</code></td><td><code>input()</code>, <code>output()</code>, <code>model()</code></td><td><a class="doc-link" href="/learn/components">4</a></td></tr>
+          <tr><td><code>*ngIf</code>, <code>*ngFor</code></td><td><code>@if</code>, <code>@for</code></td><td><a class="doc-link" href="/learn/components">4</a></td></tr>
+          <tr><td><code>ActivatedRoute.params</code></td><td>Inputs filled by the router</td><td><a class="doc-link" href="/learn/routing">5</a></td></tr>
+          <tr><td><code>subscribe</code> in <code>ngOnInit</code></td><td><code>httpResource</code></td><td><a class="doc-link" href="/learn/server-data">6</a></td></tr>
+          <tr><td><code>FormGroup</code>, <code>ControlValueAccessor</code></td><td><code>form()</code>, <code>FormValueControl</code></td><td><a class="doc-link" href="/learn/signal-forms">7</a></td></tr>
+          <tr><td>Karma, <code>fakeAsync</code></td><td>Vitest, <code>await whenStable()</code></td><td><a class="doc-link" href="/learn/testing">9</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="breaking">
+    <h2>What breaks in 22</h2>
+    <p>The update command adjusts most of these so that the app behaves as before.</p>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead><tr><th>Change</th><th>What the update does</th></tr></thead>
+        <tbody>
+          <tr><td><code>OnPush</code> is the default</td><td>Adds <code>Eager</code> to components that had no strategy</td></tr>
+          <tr><td><code>HttpClient</code> uses <code>fetch</code></td><td>Adds <code>withXhr()</code> where it is needed</td></tr>
+          <tr><td>Strict templates are on</td><td>Adds <code>strictTemplates: false</code> if you had not set it</td></tr>
+          <tr><td><code>?.</code> in templates gives <code>undefined</code>, not <code>null</code></td><td>Wraps those expressions to keep the old result</td></tr>
+          <tr><td>Child routes inherit parameters</td><td>Nothing. Check routes that use the same parameter name twice.</td></tr>
+          <tr><td>TypeScript 6 is required, and Node 20 is not supported</td><td>Update Node yourself first</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="order">
+    <h2>An order that works</h2>
+    <p>Update one major version at a time. First make it run on 22 without changing how it works.</p>
+    <CodeBlock title="Terminal" lang="bash" code={update} />
+    <p>
+      Then modernize with the migrations. Run one, read the changes, test, and commit before the next.
+    </p>
+    <CodeBlock title="Terminal" lang="bash" code={migrations} />
+    <p>
+      The rest is by hand, one screen at a time: state to signals, loading to resources, and then
+      remove <code>Eager</code>. When no component needs it, remove zone.js.
+    </p>
+  </section>
+
+  <section class="doc-section" id="minors">
+    <h2>What each minor added</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead><tr><th>Version</th><th>Most useful for an app like this one</th></tr></thead>
+        <tbody>
+          <tr><td>22.0, June 2026</td><td>Stable Signal Forms and resources, <code>chain</code>, <code>@Service</code>, <code>injectAsync</code>, <code>@default never</code>, stable Angular Aria</td></tr>
+          <tr><td>22.1, July 2026</td><td><code>linkedSignal</code> with its own <code>set</code>, a migration to <code>@Service</code></td></tr>
+          <tr><td>22.2, September 2026</td><td><code>@boundary</code> and router resources in developer preview</td></tr>
+          <tr><td>22.3, November 2026</td><td>Stable view transitions, <code>HttpClient.query()</code>, <code>++</code> and <code>--</code> in template events, error screens per route in developer preview</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Sources: the types of the installed packages, and the release notes by Ninja Squad for{' '}
+      <a class="doc-link" href="https://blog.ninja-squad.com/2026/06/03/what-is-new-angular-22.0">22.0</a>,{' '}
+      <a class="doc-link" href="https://blog.ninja-squad.com/2026/07/29/what-is-new-angular-22.1">22.1</a>,{' '}
+      <a class="doc-link" href="https://blog.ninja-squad.com/2026/09/23/what-is-new-angular-22.2">22.2</a>, and{' '}
+      <a class="doc-link" href="https://blog.ninja-squad.com/2026/11/18/what-is-new-angular-22.3">22.3</a>.
+      The official reference is <a class="doc-link" href="https://angular.dev">angular.dev</a>.
+    </p>
+  </section>
+
+  <Practice>
+    <p>
+      This component is from an older app. Rewrite it for Angular 22. What does the new version handle
+      that this one does not?
+    </p>
+    <CodeBlock title="trips.component.ts" lang="typescript" code={before} />
+    <Fragment slot="answer">
+      <CodeBlock title="trips-page.ts" lang="typescript" code={after} />
+      <p>
+        The old version stays loading forever if the request fails. The resource gives you{' '}
+        <code>error()</code>, <code>isLoading()</code>, and <code>reload()</code>, and cancels the
+        request when the component is destroyed.
+      </p>
+    </Fragment>
+  </Practice>
+
+  <SelfCheck questions={questions} />
+</LessonLayout>

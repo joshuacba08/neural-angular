@@ -51,14 +51,37 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 
 ## Angular Editor 0.6.0
 
+### Added
+
+- **Forms:** `NEditorFormsDirective`, in `@neuralangular/angular-editor/forms`, connects the editor with `formControl`, `formControlName` and `ngModel`.
+- **Languages:** `provideNEditorMessages()` changes every text, and `N_EDITOR_MESSAGES_ES` has them in Spanish.
+- **Links:** Ctrl+K, the toolbar and the selection bar open a form to add, change, open or remove a link.
+- **Keyboard:** Alt+F10 goes to the toolbar, Alt+Shift+↑ and ↓ move a block, and Ctrl+Alt+M comments on the selection. In a code block, Tab indents and Ctrl+Enter continues below it.
+- **Find and replace:** The matches are marked in the document, with options for upper case and whole words. It finds text that has several formats.
+- `ariaLabel` and `(imageUploadError)` in `<n-editor>` and `<n-editor-root>`.
+- `buildStandaloneExportHtml` has `lang`, `drawnTheme` and `renderBlock`, and comments can be opened again after they are resolved.
+- `createFetchSseAiProvider` reads the formats of OpenAI and Gemini, and says why the server failed.
+
 ### Changed
 
+- `/` and `@` show the best match first, and ignore accents. The commands have groups.
+- Mermaid diagrams run in strict mode, so they cannot have HTML labels or links that run code.
+- The colors of the small texts and buttons have more contrast in the six themes.
+- The Yjs bridge gives the text of the room when it connects. Before, the editor waited for the next change.
 - The editor has a limited height, between 560px and 760px, and the document scrolls inside it, as do the outline and the comments. Before, the editor grew with the document. Set `height` in `.n-ed-workspace` to change it.
 - Inline code uses the text color with a border, instead of the accent color, and does not wrap. The headings, the text and the side panels have new sizes and spacing.
 
 ### Fixed
 
 - The menus of `/` and `@` stay inside the editor when the cursor is near its top or bottom.
+- Some Markdown stopped the page, such as a line with only `:::`. Nested lists, links with symbols, text such as `@angular/core`, line breaks and mixed formats are the same after saving and opening a document.
+- Changes from other people no longer move the cursor or enter your undo history. Two people can write in the same paragraph with Yjs, and who joins a room of `createBroadcastChannelCollabAdapter` gets the document.
+- A read-only document cannot be changed from the toolbar, the menus, the blocks or the shortcuts.
+- The `.html` and PDF files have the formulas, diagrams and charts drawn, instead of their source.
+- A diagram, chart or flow with an error says so and keeps its source, instead of showing sample data.
+- The AI panel keeps the paragraphs of the answer, and Stop cancels the request.
+- An image that cannot be uploaded is no longer saved inside the document.
+- The menus, the panels and the toolbar work with the keyboard and with screen readers. On a phone, the toolbar is one row that scrolls.
 
 ## Angular UI 0.4.0
 

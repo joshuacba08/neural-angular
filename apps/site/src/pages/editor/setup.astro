@@ -23,6 +23,8 @@ export const appConfig: ApplicationConfig = {
       aiProvider: createFetchSseAiProvider('/api/ai/editor'),
       uploadImage: async (file) => {
         const res = await fetch('/api/uploads', { method: 'POST', body: file });
+        // An error here arrives in (imageUploadError), and no image is inserted.
+        if (!res.ok) throw new Error('The image could not be uploaded.');
         const { url } = await res.json();
         return url;
       },
@@ -39,7 +41,8 @@ export const geminiAiProvider: NEditorAiProvider = async function* (req) {
     body: JSON.stringify(req),
     signal: req.signal,
   });
-  const reader = res.body!.getReader();
+  if (!res.ok || !res.body) throw new Error('The model did not answer.');
+  const reader = res.body.getReader();
   const decoder = new TextDecoder();
   while (true) {
     const { value, done } = await reader.read();
@@ -72,6 +75,42 @@ const yjsCollab = createYjsCollabBridge({
   user: { id: 'arthur', name: 'Arthur', avatar: 'AR', color: '#7b5cf6' },
   yText: ydoc.getText('markdown'),
 });`;
+
+const formsCode = `import { Component } from '@angular/core';
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { NEditor } from '@neuralangular/angular-editor';
+import { NEditorFormsDirective } from '@neuralangular/angular-editor/forms';
+
+@Component({
+  selector: 'app-post-form',
+  imports: [NEditor, NEditorFormsDirective, ReactiveFormsModule],
+  template: \`<n-editor ariaLabel="Post" [formControl]="post" />\`,
+})
+export class PostForm {
+  // The value is the Markdown of the document.
+  readonly post = new FormControl('', { nonNullable: true, validators: Validators.required });
+}`;
+
+const messagesCode = `import { N_EDITOR_MESSAGES_ES, provideNEditorMessages } from '@neuralangular/angular-editor';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideNEditorMessages({ ...N_EDITOR_MESSAGES_ES, placeholder: 'Escribe tu informe…' }),
+  ],
+};`;
+
+const shortcuts = [
+  ['/ and @', 'Open the menu of blocks or of people'],
+  ['Ctrl+K', 'Add, change or remove a link'],
+  ['Ctrl+Alt+M', 'Comment on the selection'],
+  ['Ctrl+Shift+H', 'Find and replace'],
+  ['Ctrl+Shift+M', 'Change between the document and its Markdown'],
+  ['Ctrl+Shift+F', 'Focus mode'],
+  ['Alt+F10', 'Go to the toolbar. The arrow keys move through it, and Escape returns to the document'],
+  ['Alt+Shift+↑ or ↓', 'Move the block'],
+  ['Tab, in a code block', 'Indent. Shift+Tab removes the indentation'],
+  ['Ctrl+Enter, in a code block', 'Continue below the block'],
+];
 
 const compoundCode = `<n-editor-root [(markdown)]="doc" mode="notion" [aiProvider]="aiProvider" [collabAdapter]="yjsCollab">
   <n-editor-presence-bar />    <!-- Live sync dot, peers, Comments & .MD/.HTML/PDF export -->
@@ -162,6 +201,33 @@ const compoundCode = `<n-editor-root [(markdown)]="doc" mode="notion" [aiProvide
           <pre><code>{compoundCode}</code></pre>
         </section>
 
+        <section class="ned-code-card">
+          <div class="ned-code-head">
+            <span>7. Use It in a Form</span>
+          </div>
+          <pre><code>{formsCode}</code></pre>
+        </section>
+
+        <section class="ned-code-card">
+          <div class="ned-code-head">
+            <span>8. Change the Language</span>
+          </div>
+          <pre><code>{messagesCode}</code></pre>
+        </section>
+
+        <section id="keyboard" class="ned-keys">
+          <h2>Keyboard</h2>
+          <p>On a Mac, use Cmd instead of Ctrl.</p>
+          <dl>
+            {shortcuts.map(([keys, action]) => (
+              <div>
+                <dt>{keys}</dt>
+                <dd>{action}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
         <section id="roadmap" style="display:grid;gap:14px;">
           <h2 style="margin:0;font-size:1.5rem;letter-spacing:-0.02em;color:var(--ed-ink);">
             Completed Architecture (Phase 1 → Phase 4)
@@ -213,3 +279,45 @@ const compoundCode = `<n-editor-root [(markdown)]="doc" mode="notion" [aiProvide
     </div>
   </div>
 </SiteLayout>
+
+<style>
+  .ned-keys {
+    scroll-margin-top: calc(var(--header-height) + 1rem);
+    display: grid;
+    gap: 10px;
+    color: var(--ed-ink);
+  }
+
+  .ned-keys h2 {
+    margin: 0;
+    font-size: 1.5rem;
+    letter-spacing: -0.02em;
+  }
+
+  .ned-keys p,
+  .ned-keys dl {
+    margin: 0;
+  }
+
+  .ned-keys dl > div {
+    display: grid;
+    grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+    gap: 4px 20px;
+    padding: 10px 0;
+    border-top: 1px solid color-mix(in srgb, var(--ed-ink) 14%, transparent);
+  }
+
+  .ned-keys dt {
+    font-weight: 600;
+  }
+
+  .ned-keys dd {
+    margin: 0;
+  }
+
+  @media (max-width: 600px) {
+    .ned-keys dl > div {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

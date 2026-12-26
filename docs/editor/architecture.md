@@ -1,6 +1,6 @@
 # Neural Editor — Architecture & Design Specification (`@neuralangular/angular-editor`)
 
-`@neuralangular/angular-editor` (`v0.4.0`) is Neural Angular’s standalone, SSR-safe, **Typora-fluid + Notion-modular** rich text and Markdown editor built natively on **Tiptap v3 (ProseMirror)** and **Angular 22 Signals**.
+`@neuralangular/angular-editor` (`v0.6.0`) is Neural Angular’s standalone, SSR-safe, **Typora-fluid + Notion-modular** rich text and Markdown editor built natively on **Tiptap v3 (ProseMirror)** and **Angular 22 Signals**.
 
 ## 1. High-Level Architecture
 
@@ -43,6 +43,15 @@ flowchart TD
 - **SSR Initial Paint:** `<n-editor-content>` renders clean semantic HTML via pure TypeScript `markdownToHtml()` on the server.
 - **Browser Hydration:** `new Editor(...)` mounts strictly inside `afterNextRender()`, and heavy visual renderers (**KaTeX**, **Mermaid**, **ECharts**) load lazily via dynamic `import()` only when those blocks exist in the document.
 - **NodeView Safety:** All custom NodeViews (`NToggleExtension`, `NMathBlockExtension`, `NMermaidBlockExtension`, `NChartBlockExtension`, `NFlowBlockExtension`) derive their `Document` from ProseMirror’s `view.dom.ownerDocument` — never reading unguarded global `window` or `document`.
+
+- **Forms:** `@neuralangular/angular-editor/forms` is a separate entry, so applications without `@angular/forms` do not load it.
+- **Untrusted content:** The codec escapes HTML and only accepts safe link and image addresses. Mermaid runs with `securityLevel: 'strict'`, so a diagram cannot run code or have HTML.
+
+### How the document changes from outside
+
+A new value of `markdown`, a change from another person and a restored form all go through `applyMarkdown`. It compares the blocks and replaces only the ones that are different, so the cursor and the open menus stay where they are. These changes are not in the undo history of the person who writes.
+
+`jsonDocToMarkdown(doc)` and `markdownToHtml(markdown)` must give the same document again. When Markdown cannot say something, such as bold that starts in the middle of a word, the codec writes the HTML tag. It accepts `u`, `strong`, `b`, `em`, `i`, `s`, `del` and `mark`.
 
 ## 3. Inline `/ai` Streaming Lifecycle
 
@@ -90,6 +99,7 @@ flowchart LR
 | 2–3 Column Grid | `NColumnsExtension` | `:::columns\n...\n|||\n...\n:::` |
 | Inline `@mention` | `NMentionExtension` | `@handle` |
 | Inline Comment Mark | `NCommentMarkExtension` | `<mark data-n-comment-id="...">` |
+| Underline and formats inside a word | StarterKit | `<u>`, `<strong>`, `<em>`, `<s>`, `<mark>` |
 | KaTeX Display Formula | `NMathBlockExtension` | `$$\n...\n$$` |
 | Live Mermaid Diagram | `NMermaidBlockExtension` | ```` ```mermaid\n...\n``` ```` |
 | Embedded Live `<n-chart>` | `NChartBlockExtension` | `:::chart\n{...}\n:::` |

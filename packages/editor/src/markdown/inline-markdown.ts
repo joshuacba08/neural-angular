@@ -47,7 +47,8 @@ const WORD = /[\p{L}\p{N}]/u;
 const MENTION = /@([a-zA-Z0-9_-]{2,30})(?![a-zA-Z0-9_-]|[/.][a-zA-Z0-9])/y;
 const AUTOLINK = /<((?:https?:\/\/|mailto:)[^\s<>]+)>/iy;
 const LINE_BREAK = /<br\s*\/?>/iy;
-const UNDERLINE_OPEN = /<u>/iy;
+/** HTML tags that a paragraph can have. They make marks that Markdown cannot write. */
+const INLINE_TAG = /<(u|strong|b|em|i|s|del|mark)>/iy;
 
 function matchAt(pattern: RegExp, text: string, index: number): RegExpExecArray | null {
   pattern.lastIndex = index;
@@ -186,6 +187,7 @@ export function renderInlineMarkdown(text: string, insideLink = false): string {
   const parts: (string | Delimiter)[] = [];
   const brackets = matchBrackets(text);
   const lower = text.toLowerCase();
+  const unclosed = new Set<string>();
   let i = 0;
 
   while (i < text.length) {
@@ -265,14 +267,17 @@ export function renderInlineMarkdown(text: string, insideLink = false): string {
         i += br[0].length;
         continue;
       }
-      const close = matchAt(UNDERLINE_OPEN, text, i)
-        ? lower.indexOf('</u>', i + 3)
-        : -1;
-      if (close !== -1) {
-        parts.push(`<u>${renderInlineMarkdown(text.slice(i + 3, close), insideLink)}</u>`);
-        i = close + 4;
+      const tag = matchAt(INLINE_TAG, text, i)?.[1]?.toLowerCase();
+      const start = i + (tag?.length ?? 0) + 2;
+      // After one search without a result, the next ones would not find it either.
+      const close = tag && !unclosed.has(tag) ? lower.indexOf(`</${tag}>`, start) : -1;
+      if (tag && close !== -1) {
+        const content = renderInlineMarkdown(text.slice(start, close), insideLink);
+        parts.push(`<${tag}>${content}</${tag}>`);
+        i = close + tag.length + 3;
         continue;
       }
+      if (tag) unclosed.add(tag);
     }
 
     if (char === '@' && !insideLink && !/[a-zA-Z0-9_.@/-]/.test(previous)) {
@@ -322,10 +327,11 @@ export function renderInlineMarkdown(text: string, insideLink = false): string {
 /** Escapes the characters of plain text that Markdown would read as a mark. */
 function escapeText(text: string, insideLink: boolean): string {
   return text.replace(
-    /\\(?=[!-/:-@[-`{-~])|`|\*|_|~~|==|[[\]]|<(?=u>|br\s*\/?>|https?:\/\/|mailto:)/gi,
+    /\\(?=[!-/:-@[-`{-~])|`|\*|_|~~|==|[[\]]|<(?=\/?(?:u|strong|b|em|i|s|del|mark)>|br\s*\/?>|https?:\/\/|mailto:)/gi,
     (match: string, offset: number) => {
-      const previous = text[offset - 1] ?? ' ';
-      const next = text[offset + match.length] ?? ' ';
+      // At the edges there can be a mark, so an asterisk there is not alone.
+      const previous = text[offset - 1] ?? '';
+      const next = text[offset + match.length] ?? '';
       if (match === '*' && /\s/.test(previous) && /\s/.test(next)) return match;
       if (match === '_' && WORD.test(previous) && WORD.test(next)) return match;
       if (match === '_' && /\s/.test(previous) && /\s/.test(next)) return match;
@@ -359,6 +365,60 @@ const MARK_SYNTAX: Record<string, readonly [string, string]> = {
   highlight: ['==', '=='],
 };
 
+const HTML_SYNTAX: Record<string, readonly [string, string]> = {
+  bold: ['<strong>', '</strong>'],
+  italic: ['<em>', '</em>'],
+  strike: ['<s>', '</s>'],
+  underline: ['<u>', '</u>'],
+  highlight: ['<mark>', '</mark>'],
+};
+
+const TAG_MARKS: Record<string, string> = {
+  strong: 'bold',
+  em: 'italic',
+  s: 'strike',
+  u: 'underline',
+  mark: 'highlight',
+  a: 'link',
+  code: 'code',
+};
+
+/** Writes each text with its marks, without the spaces, to compare two paragraphs. */
+function describeRuns(runs: readonly (readonly [text: string, marks: readonly string[]])[]): string {
+  let out = '';
+  let last = '';
+  for (const [text, marks] of runs) {
+    const visible = text.replace(/\s+/g, '');
+    if (!visible) continue;
+    const key = [...marks].sort().join();
+    out += key === last ? visible : `\n${key}\t${visible}`;
+    last = key;
+  }
+  return out;
+}
+
+/** Whether `markdown` gives the same text and marks as `nodes`. */
+function isFaithful(nodes: readonly JSONContent[], markdown: string): boolean {
+  const open: string[] = [];
+  const actual: [string, string[]][] = [];
+  for (const [token, end, tag] of renderInlineMarkdown(markdown).matchAll(
+    /<(\/?)([a-z]+)[^>]*>|[^<]+/g,
+  )) {
+    if (!tag) actual.push([token, [...open]]);
+    else if (tag in TAG_MARKS) {
+      if (end) open.pop();
+      else open.push(TAG_MARKS[tag] as string);
+    }
+  }
+  const expected = nodes.map((node): [string, string[]] => [
+    node.type === 'mention'
+      ? `@${String(node.attrs?.['handle'] || node.attrs?.['id'] || 'user')}`
+      : escapeHtml(node.text ?? ''),
+    (node.marks ?? []).map((mark) => mark.type).filter((type) => type !== 'comment'),
+  ]);
+  return describeRuns(actual) === describeRuns(expected);
+}
+
 const markKey = (mark: JsonMark): string =>
   mark.type === 'link' ? `link:${String(mark.attrs?.['href'] ?? '')}` : mark.type;
 
@@ -366,15 +426,22 @@ const markKey = (mark: JsonMark): string =>
 export function serializeInline(
   nodes: readonly JSONContent[] | undefined,
   lineBreak = '  \n',
+  syntax: Record<string, readonly [string, string]> = MARK_SYNTAX,
 ): string {
   if (!nodes || nodes.length === 0) return '';
+  // `*a***b**` has two readings, so marks that touch other text need a check.
+  let touching = false;
+  let closedAt = -1;
   let out = '';
   const open: { key: string; close: string }[] = [];
   // Spaces wait outside the marks: `**bold** next`, not `**bold **next`.
   let spaces = '';
 
   const closeFrom = (index: number) => {
-    while (open.length > index) out += open.pop()?.close ?? '';
+    while (open.length > index) {
+      out += open.pop()?.close ?? '';
+      closedAt = out.length;
+    }
   };
 
   nodes.forEach((node, index) => {
@@ -403,7 +470,9 @@ export function serializeInline(
         content = escapeText(trimmed, keys.size > 0 && marks.some((m) => m.type === 'link'));
       }
     } else if (node.type === 'hardBreak') {
-      content = lineBreak;
+      // An empty line would start another paragraph.
+      const alone = out === '' || out.endsWith(lineBreak) || out.endsWith('<br>');
+      content = alone || index === nodes.length - 1 ? '<br>' : lineBreak;
       spaces = '';
     } else if (node.type === 'mention') {
       content = `@${String(node.attrs?.['handle'] || node.attrs?.['id'] || 'user')}`;
@@ -415,6 +484,7 @@ export function serializeInline(
 
     out += spaces;
     spaces = trailing;
+    if (closedAt === out.length) touching = true;
 
     // The marks that last longer go outside.
     const runLength = (key: string): number => {
@@ -427,11 +497,14 @@ export function serializeInline(
       .sort((a, b) => runLength(markKey(b)) - runLength(markKey(a)))
       .forEach((mark) => {
         if (mark.type === 'link') {
+          // `![` starts an image.
+          if (out.endsWith('!')) out = `${out.slice(0, -1)}\\!`;
           out += '[';
           const href = linkTarget(String(mark.attrs?.['href'] ?? ''));
           open.push({ key: markKey(mark), close: `](${href})` });
         } else {
-          const [start, close] = MARK_SYNTAX[mark.type] as readonly [string, string];
+          const [start, close] = syntax[mark.type] as readonly [string, string];
+          if (/\S$/.test(out)) touching = true;
           out += start;
           open.push({ key: mark.type, close });
         }
@@ -440,6 +513,9 @@ export function serializeInline(
   });
 
   closeFrom(0);
+  if (touching && syntax === MARK_SYNTAX && !isFaithful(nodes, out)) {
+    return serializeInline(nodes, lineBreak, HTML_SYNTAX);
+  }
   return out + spaces;
 }
 

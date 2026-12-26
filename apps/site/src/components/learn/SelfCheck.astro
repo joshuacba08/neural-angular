@@ -1,0 +1,18 @@
+---
+interface Props {
+  questions: { q: string; a: string }[];
+}
+
+const { questions } = Astro.props;
+---
+
+<section class="doc-section" id="self-check">
+  <h2>Check yourself</h2>
+  <p>Answer each one out loud before you open it.</p>
+  {questions.map(({ q, a }) => (
+    <details class="learn-reveal">
+      <summary>{q}</summary>
+      <div class="learn-reveal-body"><p>{a}</p></div>
+    </details>
+  ))}
+</section>

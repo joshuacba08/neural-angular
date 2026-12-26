@@ -55,6 +55,8 @@ jobs:
             run: pnpm nx run-many -t test-consumer,test-starter --projects @neural/angular-mobile --parallel=1
           - name: MCP npm consumer
             run: pnpm nx run @neural/mcp:external-check
+          - name: Editor in the browser
+            run: pnpm nx run @neural/angular-editor:browser-check
           - name: SSR example
             run: |
               NEURAL_API_SECRET=NEURAL_CI_SENTINEL pnpm nx run angular-ssr:vercel-check

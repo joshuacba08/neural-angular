@@ -11,7 +11,10 @@
   --ne-border-strong: var(--n-border-2, rgba(255, 255, 255, 0.16));
   --ne-text: var(--n-text-1, rgba(255, 255, 255, 0.93));
   --ne-muted: var(--n-text-2, rgba(255, 255, 255, 0.64));
-  --ne-subtle: var(--n-text-3, rgba(255, 255, 255, 0.42));
+  --ne-subtle: color-mix(in srgb, var(--ne-text) 62%, transparent);
+  /* Accent for text, and text over the accent. */
+  --ne-accent-text: color-mix(in srgb, var(--ne-accent) 62%, var(--ne-text));
+  --ne-on-accent: #ffffff;
   --ne-accent: var(--n-color-secondary, #7b5cf6);
   --ne-blue: var(--n-color-primary, #4f8eff);
   --ne-green: var(--n-color-success, #34d399);
@@ -35,6 +38,8 @@
   font-family: var(--ne-font-body);
   -webkit-font-smoothing: antialiased;
   overflow: visible;
+  /* The panels depend on the width of the editor, not of the window. */
+  container: n-ed / inline-size;
 }
 
 [data-n-theme='light'] .n-ed-root[data-editor-theme='auto'],
@@ -52,7 +57,7 @@
   --ne-border-strong: rgba(15, 18, 36, 0.18);
   --ne-text: #161822;
   --ne-muted: rgba(22, 24, 34, 0.68);
-  --ne-subtle: rgba(22, 24, 34, 0.46);
+  --ne-subtle: rgba(22, 24, 34, 0.66);
   --ne-accent: #4f46e5;
   --ne-blue: #1a5fd0;
   --ne-green: #137333;
@@ -71,7 +76,7 @@
   --ne-border-strong: rgba(255, 255, 255, 0.16);
   --ne-text: rgba(255, 255, 255, 0.93);
   --ne-muted: rgba(255, 255, 255, 0.64);
-  --ne-subtle: rgba(255, 255, 255, 0.42);
+  --ne-subtle: rgba(255, 255, 255, 0.6);
   --ne-accent: #7b5cf6;
   --ne-blue: #4f8eff;
   --ne-green: #34d399;
@@ -90,7 +95,7 @@
   --ne-border-strong: rgba(86, 60, 32, 0.24);
   --ne-text: #2c2116;
   --ne-muted: #5d4a36;
-  --ne-subtle: #88735b;
+  --ne-subtle: #6f5b45;
   --ne-accent: #b45309;
   --ne-blue: #0f766e;
   --ne-green: #15803d;
@@ -115,7 +120,9 @@
   --ne-border-strong: rgba(216, 222, 233, 0.22);
   --ne-text: #eceff4;
   --ne-muted: #d8dee9;
-  --ne-subtle: #9aa7bd;
+  --ne-subtle: #b4bfd1;
+  --ne-on-accent: #1b202a;
+  --ne-accent-text: color-mix(in srgb, var(--ne-accent) 50%, var(--ne-text));
   --ne-accent: #88c0d0;
   --ne-blue: #81a1c1;
   --ne-green: #a3be8c;
@@ -134,7 +141,8 @@
   --ne-border-strong: rgba(255, 255, 255, 0.18);
   --ne-text: #f5f5f7;
   --ne-muted: rgba(245, 245, 247, 0.66);
-  --ne-subtle: rgba(245, 245, 247, 0.44);
+  --ne-subtle: rgba(245, 245, 247, 0.62);
+  --ne-on-accent: #0b0714;
   --ne-accent: #a78bfa;
   --ne-blue: #38bdf8;
   --ne-green: #34d399;
@@ -225,7 +233,7 @@
 .n-ed-tb-btn.is-active {
   background: color-mix(in srgb, var(--ne-accent) 18%, transparent);
   border-color: color-mix(in srgb, var(--ne-accent) 44%, transparent);
-  color: var(--ne-accent);
+  color: var(--ne-accent-text);
 }
 
 /* ── Workspace (Bounded App Window: Outline + Scrollable Canvas + Comments) ── */
@@ -271,7 +279,7 @@
   padding: 1px 6px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--ne-accent) 16%, transparent);
-  color: var(--ne-accent);
+  color: var(--ne-accent-text);
 }
 
 .n-ed-outline-empty {
@@ -312,6 +320,13 @@
 .n-ed-outline-link[data-level='2'] { padding-left: 16px; }
 .n-ed-outline-link[data-level='3'] { padding-left: 26px; font-size: 0.74rem; }
 .n-ed-outline-link[data-level='4'] { padding-left: 34px; font-size: 0.72rem; }
+.n-ed-outline-link[data-level='5'],
+.n-ed-outline-link[data-level='6'] { padding-left: 42px; font-size: 0.72rem; }
+
+.n-ed-outline-link.is-active {
+  background: color-mix(in srgb, var(--ne-accent) 14%, transparent);
+  color: var(--ne-accent-text);
+}
 
 /* ── Main Document Canvas ── */
 .n-ed-content-host {
@@ -377,6 +392,18 @@
   margin-top: 1.25em;
 }
 
+.n-ed-prosemirror :is(h4, h5, h6) {
+  margin-top: 1.2em;
+  font-size: 0.96rem;
+  font-weight: 680;
+  line-height: 1.4;
+}
+
+.n-ed-prosemirror :is(h5, h6) {
+  font-size: 0.86rem;
+  color: var(--ne-muted);
+}
+
 .n-ed-prosemirror p {
   margin: 0;
 }
@@ -394,6 +421,7 @@
   color: var(--ne-blue);
   text-decoration: underline;
   text-underline-offset: 3px;
+  overflow-wrap: anywhere;
 }
 
 .n-ed-prosemirror code {
@@ -431,6 +459,7 @@
 }
 
 .n-ed-prosemirror pre code {
+  border: 0;
   padding: 0;
   background: transparent;
   color: var(--ne-text);
@@ -628,8 +657,8 @@
 }
 
 .n-ed-bubble-btn.is-active {
-  background: var(--ne-accent);
-  color: #ffffff;
+  background: color-mix(in srgb, var(--ne-accent) 90%, #000000);
+  color: var(--ne-on-accent);
 }
 
 .n-ed-bubble-sep {
@@ -669,7 +698,7 @@
 }
 
 .n-ed-slash-query {
-  color: var(--ne-accent);
+  color: var(--ne-accent-text);
 }
 
 .n-ed-slash-list {
@@ -718,7 +747,7 @@
   font-family: var(--ne-font-mono);
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--ne-accent);
+  color: var(--ne-accent-text);
   flex-shrink: 0;
 }
 
@@ -795,11 +824,12 @@
 .n-ed-status-btn.is-active {
   background: color-mix(in srgb, var(--ne-accent) 18%, transparent);
   border-color: color-mix(in srgb, var(--ne-accent) 44%, transparent);
-  color: var(--ne-accent);
+  color: var(--ne-accent-text);
 }
 
-@media (max-width: 820px) {
-  .n-ed-outline {
+@container n-ed (max-width: 760px) {
+  .n-ed-outline,
+  .n-ed-status-btn--outline {
     display: none;
   }
   .n-ed-columns--2,
@@ -835,7 +865,7 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--ne-accent);
+  color: var(--ne-accent-text);
   font-size: 0.88rem;
   display: inline-flex;
   align-items: center;
@@ -910,7 +940,7 @@
   border-radius: 7px;
   background: color-mix(in srgb, var(--ne-accent) 18%, transparent);
   border: 1px solid color-mix(in srgb, var(--ne-accent) 34%, transparent);
-  color: var(--ne-accent);
+  color: var(--ne-accent-text);
   font-weight: 600;
   font-size: 0.9em;
   white-space: nowrap;
@@ -920,8 +950,8 @@
   width: 28px;
   height: 28px;
   border-radius: 999px;
-  background: linear-gradient(135deg, var(--ne-accent), var(--ne-blue));
-  color: #ffffff;
+  background: color-mix(in srgb, var(--ne-accent) 90%, #000000);
+  color: var(--ne-on-accent);
   font-family: var(--ne-font-mono);
   font-size: 0.68rem;
   font-weight: 700;
@@ -1123,13 +1153,13 @@
 
 .n-ed-bubble-btn--ai {
   background: linear-gradient(135deg, color-mix(in srgb, var(--ne-accent) 26%, transparent), color-mix(in srgb, var(--ne-blue) 26%, transparent));
-  color: var(--ne-accent);
+  color: var(--ne-accent-text);
   font-weight: 700;
 }
 
 .n-ed-bubble-btn--ai:hover {
-  background: linear-gradient(135deg, var(--ne-accent), var(--ne-blue));
-  color: #ffffff;
+  background: color-mix(in srgb, var(--ne-accent) 90%, #000000);
+  color: var(--ne-on-accent);
 }
 
 .n-ed-ai-panel {
@@ -1160,7 +1190,7 @@
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: var(--ne-accent);
+  color: var(--ne-accent-text);
 }
 
 .n-ed-ai-close {
@@ -1207,8 +1237,8 @@
   padding: 7px 12px;
   border-radius: 9px;
   border: 0;
-  background: linear-gradient(135deg, var(--ne-accent), var(--ne-blue));
-  color: #ffffff;
+  background: color-mix(in srgb, var(--ne-accent) 90%, #000000);
+  color: var(--ne-on-accent);
   font-family: var(--ne-font-mono);
   font-size: 0.72rem;
   font-weight: 700;
@@ -1285,7 +1315,7 @@
 
 .n-ed-ai-cursor {
   display: inline-block;
-  color: var(--ne-accent);
+  color: var(--ne-accent-text);
   animation: n-ed-blink 0.9s steps(2, start) infinite;
 }
 
@@ -1349,7 +1379,7 @@
 }
 
 .n-ed-rich-tag--accent {
-  color: var(--ne-accent);
+  color: var(--ne-accent-text);
 }
 
 .n-ed-rich-tag--cyan {
@@ -1526,14 +1556,14 @@
 .n-ed-presence-btn:hover,
 .n-ed-presence-btn.is-active {
   border-color: var(--ne-accent);
-  color: var(--ne-accent);
+  color: var(--ne-accent-text);
 }
 
 .n-ed-presence-badge {
   padding: 0 5px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--ne-accent) 20%, transparent);
-  color: var(--ne-accent);
+  color: var(--ne-accent-text);
   font-size: 0.64rem;
 }
 
@@ -1659,7 +1689,7 @@
   gap: 10px;
 }
 
-@media (max-width: 960px) {
+@container n-ed (max-width: 880px) {
   .n-ed-comments {
     display: none !important;
   }
@@ -1790,9 +1820,227 @@
   border: 0;
   background: transparent;
   padding: 2px 0;
-  color: var(--ne-accent);
+  color: var(--ne-accent-text);
   font-family: var(--ne-font-mono);
   font-size: 0.69rem;
   font-weight: 600;
   cursor: pointer;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   Focus, Search Matches, Links, Drop Line & Touch
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* The document shows its cursor, so it needs no outline. */
+.n-ed-root :is(button, input, select, textarea, [tabindex='0']):focus-visible:not(.n-ed-prosemirror) {
+  outline: 2px solid var(--ne-accent-text);
+  outline-offset: 1px;
+}
+
+.n-ed-root :is(.n-ed-source-textarea, .n-ed-rich-textarea):focus-visible {
+  outline-offset: -3px;
+}
+
+.n-ed-root [aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.n-ed-prosemirror[contenteditable='false'] .n-ed-edit-only {
+  display: none;
+}
+
+.n-ed-prosemirror[contenteditable='false'] .n-ed-math-preview {
+  cursor: auto;
+}
+
+.n-ed-prosemirror .ProseMirror-selectednode {
+  outline: 2px solid var(--ne-accent-text);
+  outline-offset: 2px;
+}
+
+.n-ed-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.n-ed-match {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ne-amber) 34%, transparent);
+}
+
+.n-ed-match--active {
+  background: color-mix(in srgb, var(--ne-amber) 62%, transparent);
+  box-shadow: 0 0 0 2px var(--ne-amber);
+}
+
+.n-ed-findbar .n-ed-rich-btn.is-active {
+  border-color: var(--ne-accent);
+  background: color-mix(in srgb, var(--ne-accent) 18%, transparent);
+  color: var(--ne-accent-text);
+}
+
+.n-ed-find-count {
+  white-space: nowrap;
+}
+
+.n-ed-link {
+  width: min(380px, calc(100% - 20px));
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px;
+}
+
+.n-ed-link-error {
+  flex-basis: 100%;
+  margin: 2px 4px;
+  font-size: 0.74rem;
+  color: var(--ne-danger);
+}
+
+.n-ed-slash-group {
+  padding: 8px 9px 3px;
+  font-family: var(--ne-font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--ne-subtle);
+}
+
+.n-ed-slash-item:not(.is-selected):hover {
+  background: transparent;
+}
+
+.n-ed-drop-line {
+  position: absolute;
+  z-index: 35;
+  height: 3px;
+  margin-top: -2px;
+  border-radius: 3px;
+  background: var(--ne-accent);
+  pointer-events: none;
+}
+
+.n-ed-block-error {
+  margin: 0;
+  padding: 8px 14px;
+  border-top: 1px solid var(--ne-border);
+  font-size: 0.76rem;
+  color: var(--ne-amber);
+}
+
+.n-ed-rich-bar > .n-ed-embed-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.n-ed-embed .n-ed-flow-svg {
+  margin-inline: auto;
+}
+
+.n-ed-ai-note {
+  margin: 0 13px 10px;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: var(--ne-subtle);
+}
+
+.n-ed-comment-card.is-resolved {
+  opacity: 1;
+  border-style: dashed;
+}
+
+.n-ed-comment-card.is-resolved .n-ed-comment-body {
+  color: var(--ne-muted);
+}
+
+.n-ed-comment-card.is-active {
+  border-color: var(--ne-amber);
+}
+
+.n-ed-comment-mark[data-resolved] {
+  background: transparent;
+  border-bottom-style: dotted;
+}
+
+.n-ed-comment-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.n-ed-comment-who time {
+  font-size: 0.66rem;
+  color: var(--ne-subtle);
+}
+
+.n-ed-comment-quote {
+  overflow-wrap: anywhere;
+}
+
+.n-ed-comment-quote-btn {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+@media (pointer: coarse) {
+  .n-ed-root :is(.n-ed-tb-btn, .n-ed-bubble-btn, .n-ed-status-btn, .n-ed-rich-btn, .n-ed-ai-close, .n-ed-presence-btn, .n-ed-ai-chip) {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .n-ed-root :is(input[type='text'], textarea) {
+    /* A smaller text makes phones zoom in. */
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .n-ed-root *,
+  .n-ed-root *::before,
+  .n-ed-root *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Works in applications that do not reset the box model. */
+.n-ed-root,
+.n-ed-root *,
+.n-ed-root *::before,
+.n-ed-root *::after {
+  box-sizing: border-box;
+}
+
+.n-ed-peer-avatar--accent {
+  background: color-mix(in srgb, var(--ne-accent) 90%, #000000);
+  color: var(--ne-on-accent);
+}
+
+.n-ed-comment-quote-btn {
+  border-left: 2px solid var(--ne-amber);
+}
+
+/* One row that scrolls, so the document keeps its space. */
+@container n-ed (max-width: 760px) {
+  .n-ed-toolbar,
+  .n-ed-status-left {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .n-ed-toolbar > *,
+  .n-ed-status-left > * {
+    flex-shrink: 0;
+  }
+
+  .n-ed-status-right {
+    display: none;
+  }
 }

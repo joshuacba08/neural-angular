@@ -1,0 +1,14 @@
+---
+import CodeBlock from '../CodeBlock.astro';
+import { bookingsSource } from '../../lib/bookings-source';
+
+interface Props {
+  /** Path inside apps/site/bookings-app. */
+  file: string;
+  region?: string;
+}
+
+const { file, region } = Astro.props;
+---
+
+<CodeBlock title={file} lang="typescript" code={bookingsSource(file, region)} />

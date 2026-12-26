@@ -1,0 +1,133 @@
+---
+import LessonLayout from '../../components/learn/LessonLayout.astro';
+import AppCode from '../../components/learn/AppCode.astro';
+import BookingsDemo from '../../components/learn/BookingsDemo.astro';
+import Practice from '../../components/learn/Practice.astro';
+import SelfCheck from '../../components/learn/SelfCheck.astro';
+
+const toc = [
+  { id: 'resource', label: 'A request that follows state' },
+  { id: 'states', label: 'Show every state' },
+  { id: 'chain', label: 'Requests that depend on another' },
+  { id: 'writes', label: 'Reading is not writing' },
+  { id: 'interceptors', label: 'Interceptors' },
+  { id: 'family', label: 'The resource family' },
+];
+
+const questions = [
+  {
+    q: 'The guest types quickly and three searches start. Which result is shown?',
+    a: 'The last one. When its request changes, the resource cancels the one in progress.',
+  },
+  {
+    q: 'What happens if you read value() after an error?',
+    a: 'It throws. Check hasValue() or error() first, in the template too.',
+  },
+  {
+    q: 'How do you tell a resource that there is nothing to load yet?',
+    a: 'Return undefined from the request function. The resource stays idle and sends nothing.',
+  },
+];
+---
+
+<LessonLayout
+  slug="server-data"
+  goal="Load data that follows the state of the screen, and handle loading and errors."
+  toc={toc}
+>
+  <section class="doc-section" id="resource">
+    <h2>A request that follows state</h2>
+    <p>
+      A resource describes what to load as a function of signals. You do not call it when something
+      changes. It reads the filters, so when they change it sends a new request and cancels the old one.
+    </p>
+    <AppCode file="app/stays/search-page.ts" region="results" />
+    <p>
+      <code>httpResource</code> uses <code>HttpClient</code>, so your interceptors apply. It is stable
+      since 22.0. The type between the angle brackets is a promise about the server that TypeScript
+      cannot check. If you do not control the API, pass a <code>parse</code> function that validates
+      the response.
+    </p>
+  </section>
+
+  <section class="doc-section" id="states">
+    <h2>Show every state</h2>
+    <p>
+      The stay screen has three branches: there is a value, there is an error, or it is still
+      loading. The error offers a way out with <code>reload()</code>.
+    </p>
+    <AppCode file="app/stays/stay-page.ts" region="template" />
+    <div class="doc-callout warn">
+      Reading <code>value()</code> when the resource failed throws an error. Ask{' '}
+      <code>hasValue()</code> first. It also tells TypeScript that the value is not undefined.
+    </div>
+    <BookingsDemo route="/stays/nowhere" title="A stay that does not exist" height={260} />
+  </section>
+
+  <section class="doc-section" id="chain">
+    <h2>Requests that depend on another</h2>
+    <p>
+      To show more stays in the same city, you need the city, and that comes from another request.
+      Inside the request function, <code>chain</code> waits for the other resource.
+    </p>
+    <AppCode file="app/stays/stay-page.ts" region="data" />
+    <p>
+      While the first is loading, the second waits. If the first fails, the second fails with a{' '}
+      <code>ResourceDependencyError</code>. Use <code>chain</code> only when there is a real
+      dependency. Requests that do not need each other should start together.
+    </p>
+  </section>
+
+  <section class="doc-section" id="writes">
+    <h2>Reading is not writing</h2>
+    <p>
+      A resource can cancel and repeat its request at any time. That is fine for reading, and
+      dangerous for creating a booking. To write, call <code>HttpClient</code> from the code that
+      handles the action, and then refresh the resource.
+    </p>
+    <AppCode file="app/bookings/booking-store.ts" region="create" />
+  </section>
+
+  <section class="doc-section" id="interceptors">
+    <h2>Interceptors</h2>
+    <p>
+      An interceptor is a function that sees each request on its way out. Use it for what all requests
+      share, such as a session header. This app uses one to simulate the API, which is why the rest of
+      the code is the same as with a real server.
+    </p>
+    <AppCode file="app/core/fake-backend.ts" region="interceptor" />
+  </section>
+
+  <section class="doc-section" id="family">
+    <h2>The resource family</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead><tr><th>Function</th><th>Use it when</th></tr></thead>
+        <tbody>
+          <tr><td><code>httpResource</code></td><td>One HTTP request gives you the data</td></tr>
+          <tr><td><code>rxResource</code></td><td>The data comes from an observable, or from several requests you combine</td></tr>
+          <tr><td><code>resource</code></td><td>The data comes from a promise, such as a browser API or an SDK. Pass on its <code>abortSignal</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Two changes in <code>HttpClient</code> matter here. It uses <code>fetch</code> by default since
+      22.0, and <code>fetch</code> does not report upload progress. If you need that, add{' '}
+      <code>withXhr()</code>. Since 22.3 there is also a <code>query()</code> method for searches that
+      are too long for a URL, if your server supports HTTP QUERY.
+    </p>
+  </section>
+
+  <Practice solution="compare-stays.ts">
+    <p>
+      Build a <code>CompareStays</code> component that receives a list of ids and loads all those stays
+      at the same time. It should send nothing when the list is empty.
+    </p>
+    <p slot="answer">
+      <code>forkJoin</code> starts the requests together and waits for all of them. When the ids
+      change, <code>rxResource</code> unsubscribes, and that cancels the ones in progress.
+    </p>
+  </Practice>
+
+  <SelfCheck questions={questions} />
+</LessonLayout>

@@ -37,6 +37,15 @@ export function observeTheme(view: EditorView, callback: () => void): () => void
   return () => observer.disconnect();
 }
 
+/** Calls `callback` now, and when the document becomes read-only or editable. */
+export function observeEditable(view: EditorView, callback: () => void): () => void {
+  callback();
+  if (typeof MutationObserver === 'undefined') return () => undefined;
+  const observer = new MutationObserver(callback);
+  observer.observe(view.dom, { attributes: true, attributeFilter: ['contenteditable'] });
+  return () => observer.disconnect();
+}
+
 export interface RichBlockOptions {
   node: ProseMirrorNode;
   view: EditorView;

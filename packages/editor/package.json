@@ -44,12 +44,17 @@
       "types": "./dist/types/neuralangular-angular-editor.d.ts",
       "default": "./dist/fesm2022/neuralangular-angular-editor.mjs"
     },
+    "./forms": {
+      "types": "./dist/types/neuralangular-angular-editor-forms.d.ts",
+      "default": "./dist/fesm2022/neuralangular-angular-editor-forms.mjs"
+    },
     "./styles": "./src/styles/neural-editor.css",
     "./ai/manifest.json": "./ai/manifest.json"
   },
   "peerDependencies": {
     "@angular/common": "^21.0.0 || ^22.0.0",
     "@angular/core": "^21.0.0 || ^22.0.0",
+    "@angular/forms": "^21.0.0 || ^22.0.0",
     "@tiptap/core": "^3.0.0",
     "@tiptap/extension-highlight": "^3.0.0",
     "@tiptap/extension-image": "^3.0.0",
@@ -59,5 +64,10 @@
     "@tiptap/extensions": "^3.0.0",
     "@tiptap/pm": "^3.0.0",
     "@tiptap/starter-kit": "^3.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@angular/forms": {
+      "optional": true
+    }
   }
 }

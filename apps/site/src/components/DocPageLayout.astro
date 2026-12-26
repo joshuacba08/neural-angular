@@ -5,6 +5,7 @@ import FoundationsSidebar from './FoundationsSidebar.astro';
 import FlowSidebar from './FlowSidebar.astro';
 import ChartsSidebar from './ChartsSidebar.astro';
 import MobileSidebar from './MobileSidebar.astro';
+import LearnSidebar from './LearnSidebar.astro';
 import SiteFooter from './SiteFooter.astro';
 import { siteConfig } from '../data/site';
 
@@ -35,7 +36,8 @@ interface Props {
   packageVersion?: string;
   installCommand?: string;
   tip?: string;
-  sidebar?: 'docs' | 'foundations' | 'flow' | 'charts' | 'mobile';
+  tipLabel?: string;
+  sidebar?: 'docs' | 'foundations' | 'flow' | 'charts' | 'mobile' | 'learn';
   sectionLabel?: string;
   sourcePath?: string;
   toc: TocItem[];
@@ -58,6 +60,7 @@ const {
   packageVersion,
   installCommand,
   tip,
+  tipLabel = 'TIP',
   sidebar = 'docs',
   sectionLabel = 'Docs',
   sourcePath,
@@ -76,6 +79,7 @@ const sectionHomeMap: Record<NonNullable<Props['sidebar']>, string> = {
   flow: '/flow',
   charts: '/charts',
   mobile: '/mobile',
+  learn: '/learn',
 };
 const sectionHref = sectionHomeMap[sidebar] ?? '/get-started';
 const defaultTip =
@@ -94,6 +98,8 @@ const defaultTip =
       <ChartsSidebar activePath={pathname} />
     ) : sidebar === 'mobile' ? (
       <MobileSidebar activePath={pathname} />
+    ) : sidebar === 'learn' ? (
+      <LearnSidebar activePath={pathname} />
     ) : (
       <DocsSidebar activePath={pathname} />
     )}
@@ -150,7 +156,7 @@ const defaultTip =
         <!-- angular.dev-style Subtle TIP Strip -->
         <div class="ngd-tip-bar">
           <i data-lucide="sparkles" class="ngd-tip-icon"></i>
-          <p><strong>TIP:</strong> {defaultTip}</p>
+          <p><strong>{tipLabel}:</strong> {defaultTip}</p>
         </div>
 
         <!-- Optional Compact Visual / Scientific Figure Banner -->

@@ -1,0 +1,122 @@
+---
+import LessonLayout from '../../components/learn/LessonLayout.astro';
+import AppCode from '../../components/learn/AppCode.astro';
+import BookingsDemo from '../../components/learn/BookingsDemo.astro';
+import Practice from '../../components/learn/Practice.astro';
+import SelfCheck from '../../components/learn/SelfCheck.astro';
+
+const toc = [
+  { id: 'store', label: 'A store is a service' },
+  { id: 'optimistic', label: 'Optimistic changes' },
+  { id: 'lazy-service', label: 'Services on demand' },
+  { id: 'defer', label: 'Views on demand' },
+  { id: 'where', label: 'Where the state goes' },
+];
+
+const questions = [
+  {
+    q: 'Why is the resource private in BookingStore?',
+    a: 'If it were public, any component could change the bookings. With read-only signals and named methods, every change has one place where you can look for it.',
+  },
+  {
+    q: 'When a cancellation fails, why restore one booking and not the whole list?',
+    a: 'Other changes may have happened while the request was in progress. Putting the old list back would erase them.',
+  },
+  {
+    q: 'When is an optimistic update a bad idea?',
+    a: 'When the server often says no, or when being wrong is expensive. The app waits for the server to confirm a new booking.',
+  },
+];
+---
+
+<LessonLayout
+  slug="patterns"
+  goal="Share state between screens, change it safely, and load code only when it is used."
+  toc={toc}
+>
+  <section class="doc-section" id="store">
+    <h2>A store is a service</h2>
+    <p>
+      The form creates bookings and the trips screen lists them, so neither can own them. A store is a
+      service with private state, public signals to read, and methods to change it. You do not need a
+      library for that.
+    </p>
+    <AppCode file="app/bookings/booking-store.ts" region="store" />
+    <p>
+      Name the methods after what the guest does: <code>create</code>, <code>cancel</code>. A method
+      called <code>setBookings</code> would let anyone put anything there.
+    </p>
+  </section>
+
+  <section class="doc-section" id="optimistic">
+    <h2>Optimistic changes</h2>
+    <p>
+      A new booking waits for the server, because it can be refused. A cancellation almost always
+      works, so the app shows it at once and undoes it if the server refuses.
+    </p>
+    <AppCode file="app/bookings/booking-store.ts" region="cancel" />
+    <p>
+      The method returns <code>false</code> when it failed. The screen has to tell the guest. A change
+      that is undone without a word looks like a bug.
+    </p>
+  </section>
+
+  <section class="doc-section" id="lazy-service">
+    <h2>Services on demand</h2>
+    <p>
+      Few guests add a trip to their calendar. With <code>injectAsync</code>, new in 22.0, the code of
+      that service is downloaded the first time someone does.
+    </p>
+    <AppCode file="app/bookings/trips-page.ts" region="lazy" />
+    <p>
+      It makes sense for heavy things, such as a PDF generator. This one is tiny, and here only to show
+      the shape. To avoid the wait on the first click, add <code>{'{ prefetch: onIdle }'}</code>.
+    </p>
+  </section>
+
+  <section class="doc-section" id="defer">
+    <h2>Views on demand</h2>
+    <p>
+      <code>@defer</code> does the same for a part of a template. The other stays in the city are below
+      the form, so their code arrives when that part of the page is about to be seen.
+    </p>
+    <AppCode file="app/stays/stay-page.ts" region="template" />
+    <p>
+      Give the placeholder a size close to the final one, so the page does not jump. Do not defer what
+      people see first. That makes it slower.
+    </p>
+    <BookingsDemo route="/trips" title="Trips. Book a stay here first, then cancel it." height={420} />
+  </section>
+
+  <section class="doc-section" id="where">
+    <h2>Where the state goes</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead><tr><th>Who needs it</th><th>Where to keep it</th></tr></thead>
+        <tbody>
+          <tr><td>One component</td><td>A signal in that component</td></tr>
+          <tr><td>A component and its children</td><td>A signal in the parent, passed with inputs</td></tr>
+          <tr><td>One screen with many parts</td><td>A service provided by that screen</td></tr>
+          <tr><td>Several screens</td><td>A service for the whole app</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Begin at the top of the table and move down only when you need to. If the app grows and many
+      people change the same stores, a library such as NgRx SignalStore gives everyone the same shape.
+    </p>
+  </section>
+
+  <Practice solution="compare-selection.ts">
+    <p>
+      Guests want to pick up to three stays and compare them. Write a store for the selection. It
+      belongs to the compare screen: when the guest leaves, it starts again.
+    </p>
+    <p slot="answer">
+      <code>{'@Service({ autoProvided: false })'}</code> means that the service exists only where you
+      provide it. Here the component provides it, so both are created and destroyed together.
+    </p>
+  </Practice>
+
+  <SelfCheck questions={questions} />
+</LessonLayout>

@@ -7,9 +7,10 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "pnpm build:blocks && astro dev",
-    "build": "pnpm build:blocks && astro build",
+    "dev": "pnpm build:blocks && pnpm build:bookings && astro dev",
+    "build": "pnpm build:blocks && pnpm build:bookings && astro build",
     "build:blocks": "pnpm --dir ../.. exec nx run site:build-blocks",
+    "build:bookings": "pnpm --dir ../.. exec nx run site:build-bookings",
     "preview": "astro preview",
     "astro": "astro"
   },

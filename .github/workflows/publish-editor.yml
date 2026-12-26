@@ -61,10 +61,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Install Chromium for the browser tests
+        run: pnpm exec playwright install --with-deps chromium
+
       - name: Verify Editor package
         run: |
           pnpm nx run @neural/angular-editor:lint
           pnpm nx run @neural/angular-editor:test
+          pnpm nx run @neural/angular-editor:browser-check
 
       - name: Build @neuralangular/angular-editor
         run: pnpm nx run @neural/angular-editor:build

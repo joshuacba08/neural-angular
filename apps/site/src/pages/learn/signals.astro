@@ -1,0 +1,131 @@
+---
+import LessonLayout from '../../components/learn/LessonLayout.astro';
+import AppCode from '../../components/learn/AppCode.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import Practice from '../../components/learn/Practice.astro';
+import SelfCheck from '../../components/learn/SelfCheck.astro';
+
+const toc = [
+  { id: 'signal', label: 'signal and computed' },
+  { id: 'linked', label: 'linkedSignal' },
+  { id: 'write-back', label: 'A linked signal that writes back' },
+  { id: 'effect', label: 'effect' },
+  { id: 'choose', label: 'Which one to use' },
+];
+
+const basics = `const nights = signal(2);
+const price = signal(118);
+const total = computed(() => nights() * price());
+
+total();        // 236
+nights.set(3);
+total();        // 354`;
+
+const questions = [
+  {
+    q: 'A computed reads three signals, one of them inside an if that is false. What does it depend on?',
+    a: 'Only on the signals it read the last time it ran. Dependencies are found while the function runs, so the one inside the if does not count yet.',
+  },
+  {
+    q: 'Why does pushing to an array inside a signal not update the screen?',
+    a: 'The signal still holds the same array, so nothing changed for Angular. Create a new array with update().',
+  },
+  {
+    q: 'You wrote an effect that reads one signal and sets another. What should it be?',
+    a: 'A computed, or a linkedSignal if the user can also change the value.',
+  },
+];
+---
+
+<LessonLayout
+  slug="signals"
+  goal="Choose between signal, computed, linkedSignal and effect without guessing."
+  toc={toc}
+>
+  <section class="doc-section" id="signal">
+    <h2>signal and computed</h2>
+    <p>
+      A signal is a value that knows who reads it. You read it by calling it and change it with{' '}
+      <code>set</code> or <code>update</code>. A <code>computed</code> is a value that follows from
+      others.
+    </p>
+    <CodeBlock title="The basics" lang="typescript" code={basics} />
+    <p>
+      A computed runs when someone reads it, and remembers the result until one of its inputs
+      changes. In the booking form, the nights and the total work like this. Nobody has to remember
+      to update them.
+    </p>
+    <AppCode file="app/bookings/booking-form.ts" region="derived" />
+    <p>
+      Treat what is inside a signal as read-only. To change a list or an object, make a new one:{' '}
+      <code>{'bookings.update((list) => [...list, booking])'}</code>.
+    </p>
+  </section>
+
+  <section class="doc-section" id="linked">
+    <h2>linkedSignal</h2>
+    <p>
+      Sometimes a value follows from another one, but only up to a point. A{' '}
+      <code>linkedSignal</code> is calculated like a computed and can also be written. When its
+      source changes, it is calculated again.
+    </p>
+    <p>
+      It can also see its previous value. The search uses that to keep the old results on screen
+      while the new ones load, so the page does not flash empty on each search.
+    </p>
+    <AppCode file="app/stays/search-page.ts" region="keep-previous" />
+  </section>
+
+  <section class="doc-section" id="write-back">
+    <h2>A linked signal that writes back</h2>
+    <p>
+      Since Angular 22.1 a linked signal accepts its own <code>set</code>. The search filters come
+      from the URL, and changing them has to change the URL. This signal does both, so the rest of
+      the screen can treat the filters as one ordinary value.
+    </p>
+    <AppCode file="app/stays/search-page.ts" region="url-state" />
+    <p>
+      <code>rawSet</code> stores the new value now. The navigation follows, and when the URL arrives
+      with the same filters, <code>equal</code> prevents a second search.
+    </p>
+  </section>
+
+  <section class="doc-section" id="effect">
+    <h2>effect</h2>
+    <p>
+      An effect runs code when signals change. Use it to reach something outside Angular that does
+      not know about signals: local storage, a chart library, analytics. The solution of the last
+      practice uses one to save to local storage.
+    </p>
+    <div class="doc-callout warn">
+      Do not use an effect to copy one signal into another. For a moment the two disagree, and with
+      several effects it becomes hard to know what ran first.
+    </div>
+  </section>
+
+  <section class="doc-section" id="choose">
+    <h2>Which one to use</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead><tr><th>Question</th><th>Use</th></tr></thead>
+        <tbody>
+          <tr><td>Can I calculate it from other state?</td><td><code>computed</code></td></tr>
+          <tr><td>Can I calculate it, but the user can change it too?</td><td><code>linkedSignal</code></td></tr>
+          <tr><td>Does it come from the server?</td><td><code>httpResource</code>, in lesson 6</td></tr>
+          <tr><td>Does it start here, and nowhere else?</td><td><code>signal</code></td></tr>
+          <tr><td>Do I need to tell something outside Angular?</td><td><code>effect</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <Practice solution="price-summary.ts">
+    <p>
+      Build a <code>PriceSummary</code> component that receives a list of stays and shows the lowest
+      and highest price per night. When the list is empty it shows nothing. Use one{' '}
+      <code>computed</code> and no effects.
+    </p>
+  </Practice>
+
+  <SelfCheck questions={questions} />
+</LessonLayout>

@@ -22,7 +22,6 @@ import { TextSelection } from '@tiptap/pm/state';
 
 import { createDemoNeuralAiProvider } from '../ai/ai-providers.js';
 import {
-  type NEditorExportBlockRenderer,
   exportEditorHtml,
   exportEditorMarkdown,
   printEditorPdf,
@@ -70,6 +69,7 @@ import type {
   NEditorCollabStatus,
   NEditorCommentThread,
   NEditorDropIndicator,
+  NEditorExportBlockRenderer,
   NEditorExportHtmlOptions,
   NEditorFindState,
   NEditorHeadingItem,
@@ -291,7 +291,7 @@ export class NEditorRoot {
   private lastMarkdown: string | null = null;
   private sourceEdited = false;
   /** Start of the `/` or `@` that people closed with Escape. */
-  private dismissedTrigger: number | null = null;
+  private dismissedTrigger: { from: number; query: string } | null = null;
   private draggingBlockIndex: number | null = null;
   private handleHeld = false;
   private aiAbort: AbortController | null = null;
@@ -1388,7 +1388,10 @@ export class NEditorRoot {
   ): boolean {
     if (event.key === 'Escape') {
       // It stays closed until people write another `/` or `@`.
-      this.dismissedTrigger = trigger;
+      this.dismissedTrigger = {
+        from: trigger,
+        query: this.slashState().query || this.mentionState().query,
+      };
       this.slashState.set(CLOSED_SLASH);
       this.mentionState.set(CLOSED_MENTION);
       return true;
@@ -1460,8 +1463,14 @@ export class NEditorRoot {
       const mentionMatch = /(?:^|\s)@([\p{L}\p{N}_-]*)$/u.exec(textBefore);
       const query = (slashMatch ?? mentionMatch)?.[1] ?? '';
       const trigger = slashMatch || mentionMatch ? selection.from - query.length - 1 : null;
-      if (trigger !== this.dismissedTrigger) this.dismissedTrigger = null;
-      const dismissed = trigger !== null && trigger === this.dismissedTrigger;
+      const closed = this.dismissedTrigger;
+      // Another `/` in the same place opens the menu again.
+      if (closed && (trigger !== closed.from || (closed.query && !query))) {
+        this.dismissedTrigger = null;
+      } else if (closed) {
+        closed.query = query;
+      }
+      const dismissed = this.dismissedTrigger !== null;
       if (slashMatch && !dismissed && $from.parent.type.name === 'paragraph') {
         this.mentionState.set(CLOSED_MENTION);
         const slashFrom = selection.from - query.length - 1;

@@ -27,6 +27,11 @@ export function createBroadcastChannelCollabAdapter(
   let emitPeers: ((list: NEditorPeerPresence[]) => void) | null = null;
   let emitStatus: ((status: NEditorCollabStatus) => void) | null = null;
 
+  // The last text of this tab or of another one, for the people who join later.
+  let latest: string | null = null;
+  const sayGoodbye = () =>
+    channel?.postMessage({ type: 'bye', sender: user, ts: Date.now() } satisfies BroadcastPacket);
+
   const pushPeers = () => {
     emitPeers?.(Array.from(peers.values()));
   };
@@ -69,9 +74,18 @@ export function createBroadcastChannelCollabAdapter(
             type: 'cursor',
             sender: user,
             cursorLabel: 'Active in room',
-            ts: Number(new Date()),
+            ts: Date.now(),
           } satisfies BroadcastPacket);
+          if (latest !== null) {
+            channel?.postMessage({
+              type: 'doc',
+              sender: user,
+              markdown: latest,
+              ts: Date.now(),
+            } satisfies BroadcastPacket);
+          }
         } else if (msg.type === 'doc' && typeof msg.markdown === 'string') {
+          latest = msg.markdown;
           onRemoteMarkdown(msg.markdown, msg.sender);
         }
       };
@@ -80,19 +94,22 @@ export function createBroadcastChannelCollabAdapter(
         type: 'hello',
         sender: user,
         cursorLabel: 'Joined room',
-        ts: Number(new Date()),
+        ts: Date.now(),
       } satisfies BroadcastPacket);
 
+      // A tab that closes does not disconnect the adapter.
+      globalThis.addEventListener?.('pagehide', sayGoodbye);
       onStatusChange('synced');
     },
 
     broadcastMarkdown(markdown: string) {
+      latest = markdown;
       channel?.postMessage({
         type: 'doc',
         sender: user,
         markdown,
         cursorLabel: 'Typing…',
-        ts: Number(new Date()),
+        ts: Date.now(),
       } satisfies BroadcastPacket);
     },
 
@@ -101,17 +118,14 @@ export function createBroadcastChannelCollabAdapter(
         type: 'cursor',
         sender: user,
         cursorLabel,
-        ts: Number(new Date()),
+        ts: Date.now(),
       } satisfies BroadcastPacket);
     },
 
     disconnect() {
       if (channel) {
-        channel.postMessage({
-          type: 'bye',
-          sender: user,
-          ts: Number(new Date()),
-        } satisfies BroadcastPacket);
+        sayGoodbye();
+        globalThis.removeEventListener?.('pagehide', sayGoodbye);
         channel.close();
         channel = null;
       }
@@ -154,11 +168,13 @@ export function createYjsCollabBridge(options: YjsCollabBridgeOptions): NEditorC
   let observerFn: ((event: unknown, tx: { origin?: unknown }) => void) | null = null;
   let awarenessFn: (() => void) | null = null;
   let isApplyingLocal = false;
+  let emitStatus: ((status: NEditorCollabStatus) => void) | null = null;
 
   return {
     roomId: options.roomId,
     user: options.user,
     connect({ onRemoteMarkdown, onPeersChange, onStatusChange }) {
+      emitStatus = onStatusChange;
       onStatusChange('connecting');
 
       observerFn = (_event, tx) => {
@@ -166,6 +182,9 @@ export function createYjsCollabBridge(options: YjsCollabBridgeOptions): NEditorC
         onRemoteMarkdown(options.yText.toString(), options.user);
       };
       options.yText.observe(observerFn);
+      // The room can have a text already.
+      const existing = options.yText.toString();
+      if (existing) onRemoteMarkdown(existing, options.user);
 
       if (options.awareness) {
         options.awareness.setLocalStateField('user', options.user);
@@ -177,7 +196,7 @@ export function createYjsCollabBridge(options: YjsCollabBridgeOptions): NEditorC
                 ...state.user,
                 status: 'active',
                 cursorLabel: state.cursorLabel ?? 'Connected',
-                lastSeen: Number(new Date()),
+                lastSeen: Date.now(),
               });
             }
           });
@@ -196,8 +215,24 @@ export function createYjsCollabBridge(options: YjsCollabBridgeOptions): NEditorC
       isApplyingLocal = true;
       try {
         const apply = () => {
-          options.yText.delete(0, current.length);
-          options.yText.insert(0, markdown);
+          // Only the part that changed, so the edits of other people are kept.
+          let start = 0;
+          const shortest = Math.min(current.length, markdown.length);
+          while (start < shortest && current[start] === markdown[start]) start++;
+          let end = 0;
+          while (
+            end < shortest - start &&
+            current[current.length - 1 - end] === markdown[markdown.length - 1 - end]
+          ) {
+            end++;
+          }
+          // Do not cut a character, such as an emoji, in two.
+          if (/[\uD800-\uDBFF]/.test(current[start - 1] ?? '')) start--;
+          if (/[\uDC00-\uDFFF]/.test(current[current.length - end] ?? '')) end--;
+          const removed = current.length - end - start;
+          const added = markdown.slice(start, markdown.length - end);
+          if (removed > 0) options.yText.delete(start, removed);
+          if (added) options.yText.insert(start, added);
         };
         if (options.transact) {
           options.transact(apply, localOrigin);
@@ -222,6 +257,8 @@ export function createYjsCollabBridge(options: YjsCollabBridgeOptions): NEditorC
         options.awareness.off('change', awarenessFn);
         awarenessFn = null;
       }
+      emitStatus?.('offline');
+      emitStatus = null;
     },
   };
 }

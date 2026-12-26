@@ -1,4 +1,5 @@
 import { blocks } from './blocks';
+import { lessonHref, lessons } from './learn';
 
 export interface NavDestination {
   href: string;
@@ -109,6 +110,14 @@ export const siteConfig = {
           icon: 'file-text',
           summary: 'Guides for Get Started, Tutorials, SSR Core, Security, Vercel Adapters & UI System',
           matchPrefixes: ['/get-started', '/tutorials', '/ssr', '/security', '/vercel', '/ui'],
+        },
+        {
+          href: '/learn',
+          label: 'Learn',
+          shortLabel: 'Learn',
+          icon: 'graduation-cap',
+          summary: 'Study guide to Angular 22: build a bookings app with signals, resources, and Signal Forms',
+          matchPrefixes: ['/learn'],
         },
       ],
     },
@@ -296,7 +305,8 @@ export const docsSidebarGroups: DocsTreeGroup[] = [
     title: 'Start Here',
     items: [
       { label: 'Get Started', href: '/get-started', icon: 'rocket' },
-      { label: 'Guided Tutorials', href: '/tutorials', icon: 'graduation-cap' },
+      { label: 'Guided Tutorials', href: '/tutorials', icon: 'list-checks' },
+      { label: 'Learn Angular 22', href: '/learn', icon: 'graduation-cap', badge: 'New', badgeTone: 'new' },
     ],
   },
   {
@@ -440,6 +450,20 @@ export const showcaseCaptures: ShowcaseCapture[] = [
 ];
 
 export const searchIndex: SearchItem[] = [
+  {
+    title: 'Learn Angular 22 — Bookings App',
+    category: 'Guide',
+    description: 'A study guide to Angular 22 in 11 lessons, with one single-page app that runs in the page.',
+    href: '/learn',
+    keywords: 'learn study guide course angular 22 bookings spa guia estudio aprender reservas',
+  },
+  ...lessons.map((lesson) => ({
+    title: `Learn Angular — ${lesson.label}`,
+    category: 'Guide' as const,
+    description: lesson.summary,
+    href: lessonHref(lesson),
+    keywords: `learn angular 22 bookings ${lesson.keywords}`,
+  })),
   ...blocks.map(block => ({
     title: block.title,
     category: 'Block' as const,

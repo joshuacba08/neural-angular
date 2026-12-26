@@ -1,0 +1,114 @@
+---
+import LessonLayout from '../../components/learn/LessonLayout.astro';
+import AppCode from '../../components/learn/AppCode.astro';
+import Practice from '../../components/learn/Practice.astro';
+import SelfCheck from '../../components/learn/SelfCheck.astro';
+
+const toc = [
+  { id: 'inputs', label: 'Data in: input' },
+  { id: 'model', label: 'Data both ways: model' },
+  { id: 'control-flow', label: 'Control flow' },
+  { id: 'switch', label: 'A switch that cannot forget' },
+  { id: 'split', label: 'When to split a component' },
+];
+
+const questions = [
+  {
+    q: 'What is the difference between input() and input.required()?',
+    a: 'With input.required() the template that uses the component must pass a value, or the build fails. With input() you give a default, or the value can be undefined.',
+  },
+  {
+    q: 'Why does @for need track?',
+    a: 'It tells Angular which item is which when the list changes, so it can move or keep the existing elements. Use the id of the data.',
+  },
+  {
+    q: 'When do you use model() instead of input() and output()?',
+    a: 'When the component edits a value that belongs to its parent, as a form control does. The parent binds it with [(value)].',
+  },
+];
+---
+
+<LessonLayout
+  slug="components"
+  goal="Write components that say what they need, and templates that cover every case."
+  toc={toc}
+>
+  <section class="doc-section" id="inputs">
+    <h2>Data in: input</h2>
+    <p>
+      The stay card shows one stay. It does not load data or know where it is used. Its contract is
+      one required input.
+    </p>
+    <AppCode file="app/stays/stay-card.ts" region="card" />
+    <ul class="doc-list">
+      <li>An input is a signal, so you can use it in a <code>computed</code>.</li>
+      <li>There is no <code>standalone: true</code> and no <code>changeDetection</code>. Both are defaults.</li>
+      <li><code>host</code> sets attributes, styles, and listeners on the element of the component. It replaces <code>@HostBinding</code> and <code>@HostListener</code>.</li>
+      <li><code>protected</code> marks what only the template uses.</li>
+    </ul>
+  </section>
+
+  <section class="doc-section" id="model">
+    <h2>Data both ways: model</h2>
+    <p>
+      The guest stepper edits a number that belongs to someone else. A <code>model</code> is an input
+      that the component can also write, and the parent is told about it.
+    </p>
+    <AppCode file="app/shared/guest-stepper.ts" region="stepper" />
+    <p>
+      Use it as <code>{'<app-guest-stepper [(value)]="guests" [max]="4" />'}</code>. Because it follows
+      the <code>FormValueControl</code> contract, it also works inside a form. That is in lesson 7.
+    </p>
+    <p>
+      For something that happened, such as a click on Delete, use <code>output()</code>. An output
+      announces an event and holds no value.
+    </p>
+  </section>
+
+  <section class="doc-section" id="control-flow">
+    <h2>Control flow</h2>
+    <p>
+      Conditions and loops are part of the template syntax, so there is nothing to import. This is
+      the search screen. Look for the four situations it covers: error, results, loading, and no
+      results.
+    </p>
+    <AppCode file="app/stays/search-page.ts" region="template" />
+    <ul class="doc-list">
+      <li><code>@empty</code> is shown when the list has no items.</li>
+      <li><code>{'@let current = stay.value();'}</code> names a value inside the template. The stay screen uses it.</li>
+      <li>Since 22.0 you can write comments between the attributes of an element.</li>
+    </ul>
+  </section>
+
+  <section class="doc-section" id="switch">
+    <h2>A switch that cannot forget</h2>
+    <p>
+      A booking is confirmed, pending, or cancelled. In the trips screen, <code>@default never;</code>{' '}
+      tells the compiler that every case is covered. If someone adds a fourth status to the type, the
+      build fails here and shows you the template that needs a decision.
+    </p>
+    <AppCode file="app/bookings/trips-page.ts" region="template" />
+  </section>
+
+  <section class="doc-section" id="split">
+    <h2>When to split a component</h2>
+    <p>
+      Screens know about the router and the server. The components inside them receive data and
+      announce changes. That keeps most of your components easy to reuse and to test.
+    </p>
+    <p>
+      Split when a part has its own name in the product, is used twice, or has state that the rest
+      does not need. The length of a file is not a reason by itself.
+    </p>
+  </section>
+
+  <Practice solution="star-rating.ts">
+    <p>
+      Build a <code>StarRating</code> control. It shows a number of stars, five by default, and the
+      parent can bind the score with <code>[(value)]</code>. It has to work with the keyboard and tell
+      a screen reader which star is which.
+    </p>
+  </Practice>
+
+  <SelfCheck questions={questions} />
+</LessonLayout>

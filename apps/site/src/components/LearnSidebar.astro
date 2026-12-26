@@ -1,0 +1,60 @@
+---
+import { lessonHref, lessonParts } from '../data/learn';
+import { angularVersion } from '../lib/bookings-source';
+
+interface Props {
+  activePath: string;
+}
+
+const { activePath } = Astro.props;
+const norm = (p: string) => p.replace(/\/$/, '') || '/';
+const current = norm(activePath);
+const groups = [
+  { title: 'Start', items: [{ label: 'Study guide home', href: '/learn', icon: 'graduation-cap' }] },
+  ...lessonParts.map((part) => ({
+    title: part.title,
+    items: part.lessons.map((lesson) => ({
+      label: lesson.label,
+      href: lessonHref(lesson),
+      icon: lesson.icon,
+    })),
+  })),
+];
+---
+
+<aside class="ngd-sidebar fnd-sidebar" id="ngd-sidebar" aria-label="Study guide navigation">
+  <div class="ngd-sidebar-inner fnd-sidebar-inner">
+    <div class="fnd-sidebar-head">
+      <div class="fnd-sidebar-kicker">
+        <span>Learn Angular</span>
+        <span class="ngd-badge tone-new">v{angularVersion}</span>
+      </div>
+      <p class="fnd-sidebar-sub">Build a bookings app, one idea at a time</p>
+    </div>
+
+    {groups.map((group) => (
+      <div class="fnd-sidebar-group">
+        <div class="fnd-sidebar-group-title">{group.title}</div>
+        <ul class="fnd-sidebar-list">
+          {group.items.map((item) => {
+            const active = norm(item.href) === current;
+            return (
+              <li>
+                <a
+                  class={`ngd-tree-link fnd-sidebar-link ${active ? 'is-active' : ''}`}
+                  href={item.href}
+                  aria-current={active ? 'page' : undefined}
+                >
+                  <span class="fnd-sidebar-icon">
+                    <i data-lucide={item.icon} style="width:14px;height:14px;"></i>
+                  </span>
+                  <span class="ngd-tree-label">{item.label}</span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    ))}
+  </div>
+</aside>

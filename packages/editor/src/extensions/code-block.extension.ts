@@ -1,7 +1,7 @@
 import { type Editor, Node, mergeAttributes, textblockTypeInputRule } from '@tiptap/core';
 
 import { N_EDITOR_MESSAGES_EN, type NEditorMessages } from '../i18n/editor-messages.js';
-import { isControlEvent } from './rich-block.js';
+import { isControlEvent, observeEditable } from './rich-block.js';
 
 export const CODE_BLOCK_LANGUAGES: readonly { value: string; label: string }[] = [
   { value: '', label: 'Plain text' },
@@ -187,7 +187,6 @@ export const NCodeBlockExtension = Node.create<{ messages: NEditorMessages }>({
           select.append(custom);
         }
         select.value = lang;
-        select.disabled = !view.editable;
         contentDOM.className = lang ? `language-${lang}` : '';
       };
 
@@ -223,10 +222,14 @@ export const NCodeBlockExtension = Node.create<{ messages: NEditorMessages }>({
       });
 
       syncLang();
+      const stop = observeEditable(view, () => {
+        select.disabled = !view.editable;
+      });
 
       return {
         dom,
         contentDOM,
+        destroy: stop,
         stopEvent: isControlEvent,
         ignoreMutation: (mutation) => !contentDOM.contains(mutation.target),
         update: (updated) => {

@@ -1,0 +1,122 @@
+---
+import LessonLayout from '../../components/learn/LessonLayout.astro';
+import AppCode from '../../components/learn/AppCode.astro';
+import BookingsDemo from '../../components/learn/BookingsDemo.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import Practice from '../../components/learn/Practice.astro';
+import SelfCheck from '../../components/learn/SelfCheck.astro';
+
+const toc = [
+  { id: 'screens', label: 'One route per screen' },
+  { id: 'inputs', label: 'Route data as inputs' },
+  { id: 'url-state', label: 'A search in the URL' },
+  { id: 'transitions', label: 'Transitions between screens' },
+  { id: 'defaults', label: 'Defaults that changed' },
+];
+
+const inputExample = `// /stays/alfama-loft
+readonly id = input.required<string>();
+
+// /trips?booked=B-001
+readonly booked = input<string>();`;
+
+const questions = [
+  {
+    q: 'The guest opens a link with ?guests=99. What does the app do?',
+    a: 'The transform of the input rejects it and uses 1. The URL is user input, so check it where it enters.',
+  },
+  {
+    q: 'Why does the search replace the current history entry?',
+    a: 'Otherwise each pause while typing would add an entry, and Back would go through every one of them.',
+  },
+  {
+    q: 'Is a guard enough to protect private data?',
+    a: 'No. A guard decides what the browser shows, and anyone can change that code. The server has to check each request.',
+  },
+];
+---
+
+<LessonLayout
+  slug="routing"
+  goal="Build a screen that keeps its state after a reload, Back, or a shared link."
+  toc={toc}
+>
+  <section class="doc-section" id="screens">
+    <h2>One route per screen</h2>
+    <p>
+      Each route has a path, a title for the browser tab, and a function that loads the screen. The
+      last one catches any address that does not exist.
+    </p>
+    <AppCode file="app/app.routes.ts" region="routes" />
+    <p>
+      Link with <code>{`[routerLink]="['/stays', stay.id]"`}</code>. It creates a real link, so it
+      can be opened in a new tab.
+    </p>
+  </section>
+
+  <section class="doc-section" id="inputs">
+    <h2>Route data as inputs</h2>
+    <p>
+      With <code>withComponentInputBinding()</code>, the router writes path and query parameters into
+      inputs that have the same name. The screen does not need to know about the router to read them.
+    </p>
+    <CodeBlock title="Two inputs filled by the router" lang="typescript" code={inputExample} />
+    <p>
+      The address is text that anyone can edit. Give those inputs a <code>transform</code> that turns
+      bad values into good ones.
+    </p>
+    <AppCode file="app/stays/search-page.ts" region="params" />
+  </section>
+
+  <section class="doc-section" id="url-state">
+    <h2>A search in the URL</h2>
+    <p>
+      The filters have one home, the URL. The screen reads them from the inputs. When they change, it
+      navigates to the same screen with other parameters.
+    </p>
+    <AppCode file="app/stays/search-page.ts" region="url-state" />
+    <p>
+      Because of that, reload, Back, and shared links work without any more code. Try it: search for a
+      city, open the app in a new tab, and look at the address while you type.
+    </p>
+    <BookingsDemo route="/?city=Lisbon&guests=2" title="A search opened from a link" height={480} />
+    <p>
+      This demo uses addresses with <code>#</code> because it lives inside a static page. In your app,
+      leave out <code>withHashLocation()</code> and have the server return <code>index.html</code> for
+      unknown paths.
+    </p>
+  </section>
+
+  <section class="doc-section" id="transitions">
+    <h2>Transitions between screens</h2>
+    <p>
+      <code>withViewTransitions()</code> is stable since 22.3. When two screens give the same{' '}
+      <code>view-transition-name</code> to an element, the browser animates from one to the other. The
+      card and the stay screen share <code>stay-</code> plus the id. Turn the animation off for people
+      who ask for less motion, as the app does in its styles.
+    </p>
+  </section>
+
+  <section class="doc-section" id="defaults">
+    <h2>Defaults that changed</h2>
+    <ul class="doc-list">
+      <li>Child routes now receive the parameters of their parents. In the past you had to set <code>paramsInheritanceStrategy: 'always'</code>.</li>
+      <li>When a query parameter disappears from the URL, its input becomes <code>undefined</code>.</li>
+      <li>A <code>canMatch</code> guard receives a third argument with the current snapshot.</li>
+    </ul>
+  </section>
+
+  <Practice solution="trips-guard.ts">
+    <p>
+      Only people who signed in should see their trips. Write a guard called <code>signedIn</code>. If
+      there is no user, send them to <code>/sign-in</code> and remember where they wanted to go. You
+      can assume a <code>Session</code> service with a <code>user</code> signal.
+    </p>
+    <p slot="answer">
+      Add it to the route with <code>canActivate: [signedIn]</code>. After signing in, check that{' '}
+      <code>returnTo</code> is a path of your own app before you navigate to it.
+    </p>
+  </Practice>
+
+  <SelfCheck questions={questions} />
+</LessonLayout>

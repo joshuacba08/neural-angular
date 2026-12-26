@@ -16,6 +16,7 @@ Astro documentation and landing site for every Neural Angular package. It reads 
 - `/mobile` — Mobile screens, the starter app, and Android with Capacitor.
 - `/blocks` & `/blocks/[family]/[category]/[slug]` — Complete workflows with a live preview and a download.
 - `/playground` — Monaco IDE with guided tracks for UI, Flow, SSR, and security.
+- `/learn` — Study guide to Angular 22 in 11 lessons. The bookings app in `apps/site/bookings-app` is compiled by `site:build-bookings`, runs inside the lessons, and is the source of their code samples. Mark a sample with `// #region name` and show it with `<AppCode file="…" region="name" />`.
 - `/tutorials` — Interactive Core Playground (live SSR/CDN multi-domain simulator, `neural-verify` security threat lab, live `--n-*` token studio) and 3 step-by-step production tutorials.
 - `/components` & `/components/[slug]` — Catalog of the `@neuralangular/angular-ui` components with live embedded Angular 22 Storybook previews (`iframe.html`), 4-tab documentation (*Overview*, *Specs*, *Guidelines*, *Accessibility*), and keyboard/ARIA specs.
 

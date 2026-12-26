@@ -99,6 +99,8 @@
       "@neural/angular-charts": ["packages/charts/src/index.ts"],
       "@neuralangular/angular-charts": ["packages/charts/src/index.ts"],
       "@neural/angular-editor": ["packages/editor/src/index.ts"],
+      "@neural/angular-editor/forms": ["packages/editor/forms/index.ts"],
+      "@neuralangular/angular-editor/forms": ["packages/editor/forms/index.ts"],
       "@neuralangular/angular-editor": ["packages/editor/src/index.ts"],
       "@neural/angular-ui/command-palette": [
         "packages/ui/src/command-palette/index.ts"

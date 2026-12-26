@@ -417,7 +417,11 @@ function serializeText(nodes: readonly JSONContent[] | undefined): string {
   return serializeInline(nodes)
     .trim()
     .split('\n')
-    .map((line, index) => escapeLineStart(index ? line.trimStart() : line))
+    .map((line, index, lines) => {
+      const text = index ? line.trimStart() : line;
+      // A line with `:::` is a paragraph of its own, so it cannot have others.
+      return lines.length > 1 && text.startsWith(':::') ? `\\${text}` : escapeLineStart(text);
+    })
     .join('\n');
 }
 
@@ -428,10 +432,12 @@ function serializeListItem(item: JSONContent, marker: string): string {
   const indent = ' '.repeat(marker.length + 1);
   const task = item.type === 'taskItem' ? `[${item.attrs?.['checked'] ? 'x' : ' '}] ` : '';
   let out = '';
+  let alternate = false;
   (item.content ?? []).forEach((child, index, all) => {
+    alternate = all[index - 1]?.type === child.type && !alternate;
     // A numbered list that does not start at 1 needs a blank line before it.
     const isList = /List$/.test(child.type ?? '') && Number(child.attrs?.['start'] ?? 1) === 1;
-    const body = serializeNode(child, all[index - 1]);
+    const body = serializeNode(child, alternate);
     if (index === 0) out = body;
     else if (body) out += (isList && all[index - 1]?.type === 'paragraph' ? '\n' : '\n\n') + body;
   });
@@ -454,11 +460,16 @@ function serializeTableRow(row: JSONContent): string {
 }
 
 function serializeBlocks(nodes: readonly JSONContent[] | undefined): string {
-  let previous: JSONContent | undefined;
+  let previous: string | undefined;
+  let alternate = false;
   return (nodes ?? [])
     .map((node) => {
-      const text = serializeNode(node, previous);
-      if (text) previous = node;
+      const next = previous === node.type && !alternate;
+      const text = serializeNode(node, next);
+      if (text) {
+        previous = node.type;
+        alternate = next;
+      }
       return text;
     })
     .filter(Boolean)
@@ -466,7 +477,7 @@ function serializeBlocks(nodes: readonly JSONContent[] | undefined): string {
 }
 
 /** Converts one block. A list after another list of its type uses other markers. */
-function serializeNode(node: JSONContent, previous?: JSONContent): string {
+function serializeNode(node: JSONContent, alternate = false): string {
   const attr = (name: string, fallback = '') => String(node.attrs?.[name] ?? fallback);
   const container = (name: string, body: string) => `:::${name}\n${body}\n:::`;
 
@@ -527,12 +538,12 @@ function serializeNode(node: JSONContent, previous?: JSONContent): string {
 
     case 'bulletList':
     case 'taskList': {
-      const marker = previous?.type === node.type ? '*' : '-';
+      const marker = alternate ? '*' : '-';
       return (node.content ?? []).map((item) => serializeListItem(item, marker)).join('\n');
     }
 
     case 'orderedList': {
-      const end = previous?.type === 'orderedList' ? ')' : '.';
+      const end = alternate ? ')' : '.';
       const first = Number(node.attrs?.['start'] ?? 1);
       return (node.content ?? [])
         .map((item, index) => serializeListItem(item, `${first + index}${end}`))

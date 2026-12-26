@@ -1,4 +1,4 @@
-import { booleanAttribute, ChangeDetectionStrategy, Component, inject, input, model, output } from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, inject, input, model, output, signal } from '@angular/core';
 import type { AnyExtension, Editor } from '@tiptap/core';
 
 import { NEURAL_EDITOR_CONFIG } from '../provide-editor.js';
@@ -70,7 +70,7 @@ import { NEditorToolbar } from './editor-toolbar.component.js';
       [(showComments)]="showComments"
       [placeholder]="placeholder()"
       [ariaLabel]="ariaLabel()"
-      [readOnly]="readOnly()"
+      [readOnly]="readOnly() || disabledByForm()"
       [showBlockHandle]="showBlockHandle()"
       [mentions]="mentions()"
       [uploadImage]="uploadImage()"
@@ -114,6 +114,9 @@ import { NEditorToolbar } from './editor-toolbar.component.js';
 })
 export class NEditor {
   private readonly defaults = inject(NEURAL_EDITOR_CONFIG);
+
+  /** Whether a form control has disabled the editor. `@neuralangular/angular-editor/forms` sets it. */
+  readonly disabledByForm = signal(false);
 
   /** Content of the document, as Markdown. */
   readonly markdown = model<string>('');
