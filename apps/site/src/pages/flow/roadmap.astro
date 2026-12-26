@@ -6,37 +6,37 @@ const toc: TocItem[] = [
   { id: 'vision', label: 'What stays free' },
   { id: 'upcoming', label: 'Next releases' },
   { id: 'stable', label: 'v1.0.0 release criteria' },
-  { id: 'milestones', label: 'Implemented through v0.8.0' },
+  { id: 'milestones', label: 'Implemented through v0.9.0' },
   { id: 'ai-differentiators', label: 'Available today' },
 ];
 
 const upcoming = [
   {
-    version: 'v0.9.0',
+    version: 'v0.10.0',
     title: 'Branches, parallel work and recovery',
     details: 'Route typed results through if/else and switch nodes. Run branches in parallel, join all results or take the first success. Bound loops and route failures to explicit recovery paths.',
     demo: 'Check inventory and payment in parallel, retry only the failed check and ship once both pass.',
   },
   {
-    version: 'v0.10.0',
+    version: 'v0.11.0',
     title: 'Prompt versions and evaluations',
     details: 'Bind typed variables to prompt templates, compare model and prompt versions on the same dataset and track quality, latency, tokens and cost per branch. Keep provider choice in the host application.',
     demo: 'Compare two classifiers and flag a cheaper prompt that misses urgent tickets.',
   },
   {
-    version: 'v0.11.0',
+    version: 'v0.12.0',
     title: 'Agents, tools and human approval',
     details: 'Define agent roles, allowed tools, memory scope and handoff rules. Discover tools through MCP, set step and spending limits, and pause for approval before a tool changes external data.',
     demo: 'Let an agent draft a refund, show the proposed tool arguments and resume only after a reviewer approves.',
   },
   {
-    version: 'v0.12.0',
+    version: 'v0.13.0',
     title: 'Debugging and reproducible runs',
     details: 'Set breakpoints, inspect redacted inputs and replay a branch from a checkpoint with recorded tool responses. Compare the executed code, prompt versions and outputs across runs.',
     demo: 'Reproduce a failed order without charging the customer or calling a live API again.',
   },
   {
-    version: 'v0.13.0',
+    version: 'v0.14.0',
     title: 'Team review and release history',
     details: 'Attach comments to nodes and runs, review changes to code and connections side by side, and resolve conflicting edits. Save a release snapshot with pinned modules, prompts and connector versions.',
     demo: 'Restore a previous workflow and verify it against recorded events before promotion.',
@@ -113,6 +113,13 @@ const milestones = [
     details:
       'Versioned JS/TS code modules (createCodeModuleRegistry, immutable version pinning, FNV-1a checksums), typed I/O schema validation, independent fixture test runner (runCodeModuleTests), host-isolated guarded runner enforcing timeout/memory/network limits, and <n-flow-code-node> (Pricing module pin & reuse in Flow B demo).',
   },
+  {
+    version: 'v0.9.0',
+    status: 'Shipped',
+    milestone: 'Keyboard, touch and languages',
+    details:
+      'Connect, resize and enter nodes from the keyboard, pinch to zoom, panOnScroll, auto-pan at the edges, reconnectable edges, and translatable texts and announcements (provideNFlowMessages, N_FLOW_MESSAGES_ES).',
+  },
 ];
 ---
 
@@ -125,7 +132,7 @@ const milestones = [
   sectionLabel="Neural Flow"
   eyebrow="Roadmap · v1.0"
   headline="From a visual editor to executable workflows"
-  lede="Follow the path from v0.8 to v1.0. Build automations that connect APIs, run code, branch on results and hand work to agents or people."
+  lede="Follow the path from v0.9 to v1.0. Build automations that connect APIs, run code, branch on results and hand work to agents or people."
   packageName={ecosystemMeta.flow.name}
   packageVersion={ecosystemMeta.flow.version}
   toc={toc}
@@ -165,7 +172,7 @@ const milestones = [
   </section>
 
   <section class="doc-section" id="milestones">
-    <h2>Implemented through v0.8.0</h2>
+    <h2>Implemented through v0.9.0</h2>
     <p><a href="/playground?track=neural-flow&step=6">Try the approval shape palette</a></p>
     <div class="doc-table-wrap">
       <table class="doc-table">

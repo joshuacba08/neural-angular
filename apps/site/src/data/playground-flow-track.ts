@@ -93,7 +93,7 @@ export const neuralFlowExtraLibs: { filePath: string; content: string }[] = [
 
 export const neuralFlowTrack: PlaygroundTrack = {
   id: 'neural-flow',
-  badge: 'Track 01 · Neural Flow v0.8.0',
+  badge: 'Track 01 · Neural Flow v0.9.0',
   title: 'Neural Flow — Interactive AI Workflow Engine',
   shortTitle: 'Neural Flow',
   description:

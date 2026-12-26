@@ -2,8 +2,9 @@
 
 Angular-first node-based workflow and graph editor powered by **Angular Signals** and a **zero-dependency TypeScript engine** (`@neuralangular/angular-flow/core`).
 
-## Highlights (`v0.8.0`)
+## Highlights (`v0.9.0`)
 
+- **Keyboard, Touch & Languages (`v0.9.0`)**: Connect (`C`), follow connections (`E`), enter node controls (`Enter`) and resize from the keyboard, pinch to zoom, `panOnScroll`, `autoPan`, and translatable texts with `provideNFlowMessages()` (`N_FLOW_MESSAGES_ES` included).
 - **Executable Code Nodes (`v0.8.0`)**: Versioned JS/TS modules (`<n-flow-code-node>`, `createCodeModuleRegistry`) with typed I/O schemas, independent fixture tests (`runCodeModuleTests`), immutable version pinning across flows, and host-isolated runner limits (timeout, memory, network).
 - **Triggers & Integrations (`v0.7.0`)**: Schedule, webhook, and event trigger nodes (`<n-flow-trigger-node>`), HTTP integration nodes (`<n-flow-http-node>`), dot-path & template field mapping with redacted sample previews, host-resolved named credentials, exponential backoff retries, and idempotent deduplication.
 - [Editable shapes](#shape-nodes) with named ports, avatars, thumbnails and projected Angular actions.

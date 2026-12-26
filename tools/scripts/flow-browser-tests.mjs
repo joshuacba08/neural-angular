@@ -366,7 +366,10 @@ export async function runFlowBrowserTests({ browser, script, css }) {
           },
         ]);
       });
-      const corner = await center(page.locator('.nf-resizer__handle--nw'));
+      // The corner of the first node is on the page until Angular draws this one.
+      const corner = await center(
+        node(page, 'x').locator('.nf-resizer__handle--nw'),
+      );
       await page.mouse.move(corner.x, corner.y);
       await page.mouse.down();
       await page.mouse.move(corner.x - 20, corner.y - 20, { steps: 3 });

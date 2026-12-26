@@ -7,39 +7,58 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 ### Added
 
 - **Mobile starter:** `templates/mobile-starter` is an Angular app with tabs, a list, a detail screen, a form, theme settings, and Capacitor for Android. The site has new guides to use it and to release an app on Android.
-- **Angular Flow keyboard:** Press C to connect the selected node and E to move through the connections. Enter goes into the controls of a node, and the arrow keys resize it from its corners. Ctrl+X cuts.
-- **Angular Flow pointer and touch:** Two fingers zoom the canvas. `panOnScroll` moves it with the wheel. A drag that reaches the edge moves the canvas, which `autoPan` turns off.
-- **Angular Flow languages:** `provideNFlowMessages()` changes every text and announcement, and `N_FLOW_MESSAGES_ES` has them in Spanish. Times, sizes and costs follow `LOCALE_ID`.
-- `revealNode()` and `cutSelected()` in `NFlowComponent`, and a speed button in `NFlowExecutionBarComponent`.
 
 ### Security
 
 - The workspace builds and tests with Angular 22.3.3 and Astro 7.5. Angular 22.0.1 has published vulnerabilities in server rendering. Apps that use Angular SSR or Adapters need Angular 22.2.1 or later, or 21.2.25 or later on Angular 21.
-
-### Changed
-
-- **Angular Flow:** Tab leaves the canvas after the last node, instead of starting again. A node is a labelled group, without `aria-selected`, and a handle is an image instead of a button. The canvas says which node is active with `aria-activedescendant`.
-- The labels and payload chips of the connections, and the telemetry of the nodes, react to `click` instead of `pointerdown`. The buttons of `NFlowControlsComponent` use `aria-disabled` instead of `disabled`, so they keep the focus.
-- A locked canvas of Angular Flow also ignores undo, layout and quick add.
 
 ### Improved
 
 - Added release workflows with npm Trusted Publishing (OIDC) for Angular Mobile, Flow, Charts, Editor, and MCP.
 - A manual run of any release workflow no longer publishes by default. Set `dry_run` to `false` to publish. Release tags still publish.
 - **Blocks:** The block templates keep their state private and change it through methods. The views call `selection.search()`, `report.selectPeriod()` and `store.showArchived()` instead of writing a signal, and `SignInFacade` and `RegistrationStore` expose `state`, `pending` and `error` as read-only signals. `docs/architecture/state.md` describes the state pattern and when to use each block's variant.
-- **Angular Flow:** The canvas moves to show the node that receives the focus. The wheel scrolls the content of a node before it zooms. The minimap keeps its scale during a drag.
+
+## Angular Flow 0.9.0
+
+### Added
+
+- **Keyboard:** Press C to connect the selected node and E to move through the connections. Enter goes into the controls of a node, and the arrow keys resize it from its corners. Ctrl+X cuts.
+- **Pointer and touch:** Two fingers zoom the canvas. `panOnScroll` moves it with the wheel. A drag that reaches the edge moves the canvas, which `autoPan` turns off.
+- **Languages:** `provideNFlowMessages()` changes every text and announcement, and `N_FLOW_MESSAGES_ES` has them in Spanish. Times, sizes and costs follow `LOCALE_ID`.
+- `revealNode()` and `cutSelected()` in `NFlowComponent`, and a speed button in `NFlowExecutionBarComponent`.
+
+### Changed
+
+- Tab leaves the canvas after the last node, instead of starting again. A node is a labelled group, without `aria-selected`, and a handle is an image instead of a button. The canvas says which node is active with `aria-activedescendant`.
+- The labels and payload chips of the connections, and the telemetry of the nodes, react to `click` instead of `pointerdown`. The buttons of `NFlowControlsComponent` use `aria-disabled` instead of `disabled`, so they keep the focus.
+- A locked canvas also ignores undo, layout and quick add.
+
+### Improved
+
+- The canvas moves to show the node that receives the focus. The wheel scrolls the content of a node before it zooms. The minimap keeps its scale during a drag.
 - `NFlowQuickAddComponent` takes the focus when it opens and returns it when it closes. `NFlowPayloadInspectorComponent` closes with Escape and says when it cannot copy.
 - With `canvasEdgeLayer`, connections can be selected and edited, and follow the colors of the theme.
 
 ### Fixed
 
-- **Angular Flow:** Connections can be moved to another node. Before, the handle of the node covered the grip.
+- Connections can be moved to another node. Before, the handle of the node covered the grip.
 - Handles, resizers and toolbars inside `nFlowNodeTemplate` know their node.
 - The keys that people press in a field or button inside a node no longer move or delete the node.
 - Deleting a group also deletes the groups inside it and their nodes. Moving a node with the keyboard respects its group, and several presses are one undo step.
 - The replay of `NFlowExecutionBarComponent` stops at the last step. The bar no longer covers the controls and the minimap.
 - The status texts of the replay bar, the inspector and the graph diff can be read in the light theme.
 - `NFlowTriggerNodeComponent` says that it is not configured, instead of showing an invented schedule or path.
+
+## Angular Editor 0.6.0
+
+### Changed
+
+- The editor has a limited height, between 560px and 760px, and the document scrolls inside it, as do the outline and the comments. Before, the editor grew with the document. Set `height` in `.n-ed-workspace` to change it.
+- Inline code uses the text color with a border, instead of the accent color, and does not wrap. The headings, the text and the side panels have new sizes and spacing.
+
+### Fixed
+
+- The menus of `/` and `@` stay inside the editor when the cursor is near its top or bottom.
 
 ## Angular UI 0.4.0
 

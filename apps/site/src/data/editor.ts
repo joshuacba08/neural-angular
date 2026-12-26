@@ -169,7 +169,7 @@ export const editorNavGroups: EditorNavGroup[] = [
   {
     title: 'Editor Docs',
     items: [
-      { label: 'Live Studio', href: '/editor', icon: 'pen-tool', badge: 'v0.5', badgeTone: 'new' },
+      { label: 'Live Studio', href: '/editor', icon: 'pen-tool', badge: 'v0.6', badgeTone: 'new' },
       { label: 'Setup & AI API', href: '/editor/setup', icon: 'book-open' },
     ],
   },

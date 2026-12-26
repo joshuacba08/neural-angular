@@ -19,8 +19,8 @@ flowchart TD
     V001 --> V010 --> V020 --> V030 --> V040 --> V050
     V050 --> V060["0.6 Subflujos"] --> V065["0.6.5 Formas y contenido"]
     V065 --> V070["0.7 Integraciones"] --> V080["0.8 Código"]
-    V080 --> V090["0.9 Ramas"] --> V0100["0.10 Prompts"] --> V0110["0.11 Agentes"]
-    V0110 --> V0120["0.12 Depuración"] --> V0130["0.13 Revisión"] --> V100
+    V080 --> V090["0.9 Teclado, táctil e idiomas"] --> V0100["0.10 Ramas"] --> V0110["0.11 Prompts"]
+    V0110 --> V0120["0.12 Agentes"] --> V0130["0.13 Depuración"] --> V0140["0.14 Revisión"] --> V100
 ```
 
 ---
@@ -124,31 +124,37 @@ Asociar a cada nodo un módulo JavaScript o TypeScript versionado (`<n-flow-code
 
 - [x] **Criterio de entrega:** Probar un cálculo de precios con pedidos de ejemplo, fijar la versión del módulo (`pinCodeModuleVersion`) y reutilizarlo en otro flujo (verificado en tests y ambos Playgrounds).
 
-## v0.9.0 — Bifurcaciones, paralelismo y recuperación *(Próximo)*
+## v0.9.0 — Teclado, táctil e idiomas *(Completado)*
+
+Conectar nodos (`C`), recorrer conexiones (`E`), entrar en los controles de un nodo (`Enter`) y redimensionarlo con el teclado. Ampliar con dos dedos, mover el lienzo con la rueda (`panOnScroll`) o al llegar al borde (`autoPan`), y mover una conexión a otro nodo. Traducir los textos y anuncios con `provideNFlowMessages()`.
+
+- [x] **Criterio de entrega:** Conectar y redimensionar nodos solo con el teclado, y usar el editor con textos en español (verificado en las pruebas de navegador).
+
+## v0.10.0 — Bifurcaciones, paralelismo y recuperación *(Próximo)*
 
 Encaminar resultados tipados con if/else y switch. Abrir ramas paralelas y reunir todos los resultados o tomar el primer éxito. Limitar iteraciones y definir rutas de recuperación.
 
 - [ ] **Criterio de entrega:** Consultar stock y pago en paralelo, reintentar solo la consulta fallida y despachar cuando ambas aprueben.
 
-## v0.10.0 — Versiones y evaluación de prompts *(Planificado)*
+## v0.11.0 — Versiones y evaluación de prompts *(Planificado)*
 
 Vincular variables tipadas a plantillas y comparar modelos y prompts con el mismo conjunto de datos. Medir calidad, latencia, tokens y costo por rama. La aplicación elige el proveedor.
 
 - [ ] **Criterio de entrega:** Comparar dos clasificadores y detectar que el prompt más barato omite tickets urgentes.
 
-## v0.11.0 — Agentes, herramientas y aprobación humana *(Planificado)*
+## v0.12.0 — Agentes, herramientas y aprobación humana *(Planificado)*
 
 Definir roles, herramientas permitidas, memoria y delegación entre agentes. Descubrir herramientas vía MCP, limitar pasos y gasto, y pausar las acciones externas para revisión.
 
 - [ ] **Criterio de entrega:** Un agente propone un reembolso, muestra los argumentos de la herramienta y continúa tras la aprobación humana.
 
-## v0.12.0 — Depuración y ejecuciones reproducibles *(Planificado)*
+## v0.13.0 — Depuración y ejecuciones reproducibles *(Planificado)*
 
 Agregar puntos de interrupción, inspeccionar entradas con datos sensibles ocultos y repetir una rama desde un punto de control con respuestas grabadas. Comparar código, prompts y resultados entre ejecuciones.
 
 - [ ] **Criterio de entrega:** Reproducir un pedido fallido sin volver a cobrar ni invocar la API real.
 
-## v0.13.0 — Revisión en equipo e historial de versiones *(Planificado)*
+## v0.14.0 — Revisión en equipo e historial de versiones *(Planificado)*
 
 Comentar nodos y ejecuciones, comparar cambios de código y conexiones, y resolver conflictos. Guardar una versión del flujo con módulos, prompts y conectores fijados.
 
