@@ -77,7 +77,7 @@ jobs:
           tar -tzf release-artifacts/neuralangular-angular-charts-*.tgz
 
       - name: Upload Charts tarball
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: neural-angular-charts-tarball
           path: release-artifacts/neuralangular-angular-charts-*.tgz
