@@ -7,19 +7,6 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 ### Added
 
 - **Mobile starter:** `templates/mobile-starter` is an Angular app with tabs, a list, a detail screen, a form, theme settings, and Capacitor for Android. The site has new guides to use it and to release an app on Android.
-- **Angular Charts data:** The x axis of `<n-chart>` can have dates and numbers, and `xAxisType` chooses it. `horizontal` draws bars from left to right, `secondaryYAxisName` names the second axis, and `valueFormat` writes the values. `showValues` in `<n-chart-series>` writes them next to the bars.
-- **Angular Charts accessibility:** The arrow keys read the values of a chart, and screen readers get the data as a table. `patterns` adds a pattern to each color.
-- **Angular Charts languages:** `provideNChartsMessages()` changes every text, and `N_CHARTS_MESSAGES_ES` has them in Spanish. Numbers and dates follow `LOCALE_ID`.
-- **Angular Charts 3D:** `<n-chart-3d>` draws your data with `values`, `places` and `routes`, shows the value under the pointer, and works with the keyboard. Without WebGL2, it draws the same chart with less detail.
-- `downloadImage()` and `highlightPoint()` in `NChart`. `options` accepts a function that gets the colors of the theme, and `loadModules` in `provideNeuralCharts()` adds more ECharts modules.
-- `valueFormat`, `headingLevel`, `theme` and `nChartCardAction` in the cards of Angular Charts, `formattedValue` in the parts of `NRingQuotaCard`, and `labels` in the periods of `NActivityMatrixCard`.
-
-### Changed
-
-- In Angular Charts, the wheel zooms a chart or a 3D chart with Ctrl, so it does not stop the scroll of the page. A 3D chart also zooms with the wheel after a click.
-- The bands and reference lines of `<n-chart>` have their own series, after yours. `optionOverrides` merges the series, axes and other lists by position, instead of replacing them.
-- `exportDataUrl()` fills the background with the color of the theme. Pass `{ background: 'transparent' }` to leave it out.
-- The periods of `NActivityMatrixCard` are buttons with `aria-pressed`, instead of tabs.
 
 ### Security
 
@@ -30,6 +17,33 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - Added release workflows with npm Trusted Publishing (OIDC) for Angular Mobile, Flow, Charts, Editor, and MCP.
 - A manual run of any release workflow no longer publishes by default. Set `dry_run` to `false` to publish. Release tags still publish.
 - **Blocks:** The block templates keep their state private and change it through methods. The views call `selection.search()`, `report.selectPeriod()` and `store.showArchived()` instead of writing a signal, and `SignInFacade` and `RegistrationStore` expose `state`, `pending` and `error` as read-only signals. `docs/architecture/state.md` describes the state pattern and when to use each block's variant.
+
+### Fixed
+
+- **Angular Editor:** The keyboard scrolls the flows, diagrams and formulas that are wider than the document, and the code in read-only mode.
+
+## Angular Charts 0.3.0
+
+It includes the changes of 0.2.0, which is not on npm.
+
+### Added
+
+- **Data:** The x axis of `<n-chart>` can have dates and numbers, and `xAxisType` chooses it. `horizontal` draws bars from left to right, `secondaryYAxisName` names the second axis, and `valueFormat` writes the values. `showValues` in `<n-chart-series>` writes them next to the bars.
+- **Accessibility:** The arrow keys read the values of a chart, and screen readers get the data as a table. `patterns` adds a pattern to each color.
+- **Languages:** `provideNChartsMessages()` changes every text, and `N_CHARTS_MESSAGES_ES` has them in Spanish. Numbers and dates follow `LOCALE_ID`.
+- **3D (experimental):** `<n-chart-3d>` draws your data with `values`, `places` and `routes`, shows the value under the pointer, and works with the keyboard. Without WebGL2, it draws the same chart with less detail.
+- `downloadImage()` and `highlightPoint()` in `NChart`. `options` accepts a function that gets the colors of the theme, and `loadModules` in `provideNeuralCharts()` adds more ECharts modules.
+- `valueFormat`, `headingLevel`, `theme` and `nChartCardAction` in the cards, `formattedValue` in the parts of `NRingQuotaCard`, and `labels` in the periods of `NActivityMatrixCard`.
+
+### Changed
+
+- The wheel zooms a chart or a 3D chart with Ctrl, so it does not stop the scroll of the page. A 3D chart also zooms with the wheel after a click.
+- The bands and reference lines of `<n-chart>` have their own series, after yours. `optionOverrides` merges the series, axes and other lists by position, instead of replacing them.
+- `exportDataUrl()` fills the background with the color of the theme. Pass `{ background: 'transparent' }` to leave it out.
+- The periods of `NActivityMatrixCard` are buttons with `aria-pressed`, instead of tabs.
+
+### Improved
+
 - Raw ECharts `options` have the texts, lines and colors of the theme in `<n-chart>`.
 - A change of data or theme no longer creates the chart again. The values move to the new ones, and the hidden series and the zoom stay.
 - A 3D chart draws only when something moves and it is on screen, and it does not turn by itself with reduced motion.
@@ -46,7 +60,6 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - A chart that leaves its `syncGroup` is no longer connected to it.
 - `NRankedBarCard` draws values of less than 1 with their real size, and no bar for 0. Two rows can have the same name.
 - The `title` of the charts and cards no longer appears as a tooltip of the browser.
-- **Angular Editor:** The keyboard scrolls the flows, diagrams and formulas that are wider than the document, and the code in read-only mode.
 
 ## Angular Flow 0.9.0
 

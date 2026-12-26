@@ -1,6 +1,6 @@
 {
   "name": "@neuralangular/angular-charts",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Unified Angular charting system powered by Apache ECharts 6 with dual SVG/Canvas rendering, Signals compound API, dynamic --n-* Dark/Light theming, and synced chart groups.",
   "type": "module",
   "license": "MIT",
