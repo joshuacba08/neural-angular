@@ -119,6 +119,11 @@ const snippets = {
               Dark and Light or SVG and Canvas below, and click <strong>Code</strong> on any card to
               inspect its Angular 22 template.
             </p>
+            <p>
+              Every card takes its colors from the theme when you set none, writes its values with
+              <code>valueFormat</code>, has a title with the <code>headingLevel</code> that you choose,
+              and shows your buttons with <code>nChartCardAction</code>.
+            </p>
           </div>
 
           <div class="ncw-controls">
@@ -182,7 +187,7 @@ const snippets = {
             <article class="ncw-card ncw-card--span2">
               <div class="ncw-card-head">
                 <div>
-                  <h3>Monthly compute spend</h3>
+                  <h2>Monthly compute spend</h2>
                   <p class="ncw-card-sub">Peak highlighted in June with dashed MAX guardrail</p>
                 </div>
                 <button type="button" class="ncw-code-trigger" data-ncw-title="NCapsuleBarCard" data-ncw-code={snippets.spendCapsule}>
@@ -200,7 +205,7 @@ const snippets = {
             <article class="ncw-card">
               <div class="ncw-card-head">
                 <div>
-                  <h3>Storage of your cluster</h3>
+                  <h2>Storage of your cluster</h2>
                   <p class="ncw-card-sub">Used storage across buckets</p>
                 </div>
                 <button type="button" class="ncw-code-trigger" data-ncw-title="NRingQuotaCard" data-ncw-code={snippets.storageRing}>
@@ -240,7 +245,7 @@ const snippets = {
                     <strong class="ncw-kpi" style="font-size:1.35rem;">854</strong>
                     <span class="ncw-delta">↑ 2.4%</span>
                   </div>
-                  <h3 style="margin-top:4px;">Daily edge jobs</h3>
+                  <h2 style="margin-top:4px;">Daily edge jobs</h2>
                 </div>
                 <button type="button" class="ncw-code-trigger" data-ncw-title="NCapsuleBarCard" data-ncw-code={snippets.tealCapsules}>
                   Code
@@ -253,7 +258,7 @@ const snippets = {
             <article class="ncw-card">
               <div class="ncw-card-head">
                 <div>
-                  <h3>Top edge regions</h3>
+                  <h2>Top edge regions</h2>
                   <p class="ncw-card-sub">Throughput rank by PoP</p>
                 </div>
                 <button type="button" class="ncw-code-trigger" data-ncw-title="NRankedBarCard" data-ncw-code={snippets.rankedBars}>
@@ -288,7 +293,7 @@ const snippets = {
             <article class="ncw-card">
               <div class="ncw-card-head">
                 <div>
-                  <h3>Deployments matrix</h3>
+                  <h2>Deployments matrix</h2>
                   <p class="ncw-card-sub">Click a year to switch activity grid</p>
                 </div>
                 <button type="button" class="ncw-code-trigger" data-ncw-title="NActivityMatrixCard" data-ncw-code={snippets.activityMatrix}>
@@ -316,7 +321,7 @@ const snippets = {
             <article class="ncw-card">
               <div class="ncw-card-head">
                 <div>
-                  <h3>Browser market share</h3>
+                  <h2>Browser market share</h2>
                   <p class="ncw-card-sub">Concentric polar breakdown</p>
                 </div>
                 <button type="button" class="ncw-code-trigger" data-ncw-title="Concentric Radial Card" data-ncw-code={snippets.radialRings}>
@@ -337,7 +342,7 @@ const snippets = {
             <article class="ncw-card">
               <div class="ncw-card-head">
                 <div>
-                  <h3>Contributions</h3>
+                  <h2>Contributions</h2>
                   <p class="ncw-card-sub">5-year releases &amp; growth curve</p>
                 </div>
                 <button type="button" class="ncw-code-trigger" data-ncw-title="Split Metric Card" data-ncw-code={snippets.splitCard}>
@@ -356,7 +361,7 @@ const snippets = {
             <article class="ncw-card">
               <div class="ncw-card-head">
                 <div>
-                  <h3>Signal intensity</h3>
+                  <h2>Signal intensity</h2>
                   <p class="ncw-card-sub">Symmetric harmonic wave spectrum</p>
                 </div>
                 <button type="button" class="ncw-code-trigger" data-ncw-title="Intensity Wave Card" data-ncw-code={snippets.intensityWave}>
@@ -380,7 +385,7 @@ const snippets = {
             <!-- 10. Personal Diagnostics Equalizer -->
             <article class="ncw-card">
               <div class="ncw-card-head">
-                <h3>Personal diagnostics</h3>
+                <h2>Personal diagnostics</h2>
                 <button type="button" class="ncw-code-trigger" data-ncw-title="Diagnostics Card" data-ncw-code={snippets.diagnostics}>
                   Code
                 </button>
@@ -410,7 +415,7 @@ const snippets = {
             <article class="ncw-card">
               <div class="ncw-card-head">
                 <div>
-                  <h3>Stacked column</h3>
+                  <h2>Stacked column</h2>
                   <p class="ncw-card-sub">Compute vs. storage allocation</p>
                 </div>
                 <button type="button" class="ncw-code-trigger" data-ncw-title="Stacked Column Card" data-ncw-code={snippets.stackedCols}>
@@ -433,7 +438,7 @@ const snippets = {
             <!-- 12. Branded Accent Header Card (span 2) -->
             <article class="ncw-card ncw-card--span2 ncw-card--flush-top">
               <div class="ncw-accent-banner">
-                <h3>Estimated global traffic</h3>
+                <h2>Estimated global traffic</h2>
                 <button type="button" class="ncw-code-trigger" data-ncw-title="Branded Accent Card" data-ncw-code={snippets.brandedArea}>
                   Code
                 </button>
@@ -460,7 +465,7 @@ const snippets = {
             <article class="ncw-card">
               <div class="ncw-card-head">
                 <div>
-                  <h3>USD → EUR rate</h3>
+                  <h2>USD → EUR rate</h2>
                   <p class="ncw-card-sub">Spot vs. 30-day baseline</p>
                 </div>
                 <button type="button" class="ncw-code-trigger" data-ncw-title="Dual-Line Telemetry Card" data-ncw-code={snippets.fxRate}>
@@ -482,7 +487,7 @@ const snippets = {
             <article class="ncw-card">
               <div class="ncw-card-head">
                 <div>
-                  <h3>Status of imports</h3>
+                  <h2>Status of imports</h2>
                   <p class="ncw-card-sub">Pipeline batch verification</p>
                 </div>
                 <button type="button" class="ncw-code-trigger" data-ncw-title="NRingQuotaCard (Imports)" data-ncw-code={snippets.importStatus}>

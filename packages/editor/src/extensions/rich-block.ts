@@ -46,6 +46,61 @@ export function observeEditable(view: EditorView, callback: () => void): () => v
   return () => observer.disconnect();
 }
 
+/**
+ * Lets the keyboard scroll `preview` while its content is wider than it.
+ * With `readOnly`, only while the document cannot be edited.
+ * Returns a function that stops it.
+ */
+export function observeScroll(
+  view: EditorView,
+  preview: HTMLElement,
+  label: string,
+  readOnly = false,
+): () => void {
+  const { ResizeObserver, MutationObserver } = globalThis;
+  if (!ResizeObserver || !MutationObserver) return () => undefined;
+  const fonts = preview.ownerDocument.fonts as FontFaceSet | undefined;
+  let scrolls = false;
+
+  const update = () => {
+    const allowed = !readOnly || !view.editable;
+    const next =
+      allowed &&
+      preview.scrollWidth > preview.clientWidth + 1 &&
+      /auto|scroll/.test(getComputedStyle(preview).overflowX);
+    // Without its tabindex, the preview would lose the focus.
+    if (next === scrolls || (allowed && !next && preview.matches(':focus'))) return;
+    scrolls = next;
+    if (scrolls) {
+      preview.tabIndex = 0;
+      preview.setAttribute('role', 'group');
+      preview.setAttribute('aria-label', label);
+    } else {
+      for (const name of ['tabindex', 'role', 'aria-label']) preview.removeAttribute(name);
+    }
+  };
+
+  preview.addEventListener('blur', update);
+  preview.addEventListener('focus', () => {
+    // A click selects the block, so the document keeps the focus.
+    if (view.editable && !preview.matches(':focus-visible')) view.focus();
+  });
+
+  const sizes = new ResizeObserver(update);
+  sizes.observe(preview);
+  const content = new MutationObserver(update);
+  content.observe(preview, { childList: true, characterData: true, subtree: true });
+  if (readOnly) {
+    content.observe(view.dom, { attributes: true, attributeFilter: ['contenteditable'] });
+  }
+  fonts?.addEventListener?.('loadingdone', update);
+  return () => {
+    sizes.disconnect();
+    content.disconnect();
+    fonts?.removeEventListener?.('loadingdone', update);
+  };
+}
+
 export interface RichBlockOptions {
   node: ProseMirrorNode;
   view: EditorView;
@@ -159,9 +214,14 @@ export function createRichBlock(options: RichBlockOptions): RichBlock {
     },
     nodeView: (extra) => ({
       dom,
-      stopEvent: isControlEvent,
+      // With the focus in the preview, the keys scroll it and do not edit the document.
+      stopEvent: (event) =>
+        isControlEvent(event) || (event.target === preview && event.type.startsWith('key')),
       ignoreMutation: () => true,
-      destroy: () => extra?.destroy?.(),
+      destroy: () => {
+        stopScroll();
+        extra?.destroy?.();
+      },
       update: (updated) => {
         if (updated.type !== node.type) return false;
         node = updated;
@@ -198,5 +258,6 @@ export function createRichBlock(options: RichBlockOptions): RichBlock {
 
   setEditing(false);
   options.render(source, block);
+  const stopScroll = observeScroll(view, preview, options.tag);
   return block;
 }

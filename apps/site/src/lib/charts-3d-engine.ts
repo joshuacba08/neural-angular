@@ -45,6 +45,7 @@ export function mountChart3D(
     toEngineType(initialType),
     initialTheme,
     {
+      label: `Sample 3D ${toEngineType(initialType)}`,
       compact: options?.compact,
       autoRotate: options?.autoRotate ?? true,
       streaming: true,

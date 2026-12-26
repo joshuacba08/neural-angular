@@ -1,11 +1,7 @@
-import {
-  HttpClient,
-  HttpErrorResponse,
-  httpResource,
-} from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Service } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
 import type { Booking, BookingRequest, BookingStatus } from '../core/models';
+import { BookingRepository } from './booking-repository';
 
 export type CreateResult =
   | { ok: true; booking: Booking }
@@ -14,8 +10,8 @@ export type CreateResult =
 // #region store
 @Service()
 export class BookingStore {
-  private readonly http = inject(HttpClient);
-  private readonly resource = httpResource<Booking[]>(() => '/api/bookings');
+  private readonly repo = inject(BookingRepository);
+  private readonly resource = this.repo.listResource();
 
   // Public: read-only signals.
   readonly isLoading = this.resource.isLoading;
@@ -35,9 +31,7 @@ export class BookingStore {
   // #region create
   async create(request: BookingRequest): Promise<CreateResult> {
     try {
-      const booking = await firstValueFrom(
-        this.http.post<Booking>('/api/bookings', request),
-      );
+      const booking = await this.repo.create(request);
       this.resource.reload();
       return { ok: true, booking };
     } catch (error) {
@@ -51,7 +45,7 @@ export class BookingStore {
   async cancel(booking: Booking): Promise<boolean> {
     this.setStatus(booking.id, 'cancelled');
     try {
-      await firstValueFrom(this.http.delete(`/api/bookings/${booking.id}`));
+      await this.repo.cancel(booking.id);
       return true;
     } catch {
       this.setStatus(booking.id, booking.status);

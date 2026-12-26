@@ -6,6 +6,7 @@ import Practice from '../../components/learn/Practice.astro';
 import SelfCheck from '../../components/learn/SelfCheck.astro';
 
 const toc = [
+  { id: 'repository', label: 'Separate HTTP with a Repository' },
   { id: 'store', label: 'A store is a service' },
   { id: 'optimistic', label: 'Optimistic changes' },
   { id: 'lazy-service', label: 'Services on demand' },
@@ -34,12 +35,28 @@ const questions = [
   goal="Share state between screens, change it safely, and load code only when it is used."
   toc={toc}
 >
+  <section class="doc-section" id="repository">
+    <h2>Separate HTTP with a Repository</h2>
+    <p>
+      As a feature grows, keep URL paths, headers, and DTO mapping out of your components and
+      stores. A <strong>Repository</strong> is a thin <code>@Service()</code> that owns the HTTP
+      boundary for one domain aggregate: declarative <code>httpResource</code> factories for reads,
+      and typed <code>Promise</code> methods for writes.
+    </p>
+    <AppCode file="app/bookings/booking-repository.ts" region="repository" />
+    <ul class="doc-list">
+      <li><strong>Single place for endpoints:</strong> changing <code>/api/bookings</code> touches one file, never ten components.</li>
+      <li><strong>Testable boundary:</strong> swap or fake <code>BookingRepository</code> in unit tests without mocking every URL.</li>
+      <li><strong>No UI state inside:</strong> repositories do not hold loading banners, selections, or optimistic rollbacks — that belongs to the store.</li>
+    </ul>
+  </section>
+
   <section class="doc-section" id="store">
     <h2>A store is a service</h2>
     <p>
-      The form creates bookings and the trips screen lists them, so neither can own them. A store is a
-      service with private state, public signals to read, and methods to change it. You do not need a
-      library for that.
+      The form creates bookings and the trips screen lists them, so neither can own them. A store
+      injects the repository, keeps the resource private, exposes read-only signals, and offers
+      intent-named methods for mutations. You do not need a library for that.
     </p>
     <AppCode file="app/bookings/booking-store.ts" region="store" />
     <p>

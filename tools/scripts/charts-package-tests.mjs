@@ -10,6 +10,8 @@ import {
   NRankedBarCard,
   NRingQuotaCard,
   NSyncedCharts,
+  N_CHARTS_MESSAGES_EN,
+  N_CHARTS_MESSAGES_ES,
   NEURAL_CHART_DARK_PALETTE,
   NEURAL_CHART_LIGHT_PALETTE,
   buildCompoundChartOption,
@@ -61,16 +63,66 @@ const compiled = buildCompoundChartOption(
 );
 
 assert.equal(Array.isArray(compiled.series), true);
-assert.equal(compiled.series.length, 2);
-assert.ok(compiled.series[0].markArea);
-assert.ok(compiled.series[0].markLine);
+// The bands and the lines have their own series, so they stay when the legend hides another one.
+assert.equal(compiled.series.length, 3);
+const marks = compiled.series[2];
+assert.ok(marks.markArea);
+assert.ok(marks.markLine);
+assert.deepEqual(marks.data, [['Jan', 100]]);
 assert.ok(compiled.series[0].markPoint);
+assert.deepEqual(compiled.legend.data, ['Expansion ARR', 'Retention']);
 
 // 3. Deep option override merge
 const merged = mergeChartOptions(compiled, {
   grid: { right: 48 },
+  series: [{ step: 'end' }],
+  yAxis: [{ min: 50 }],
 });
 assert.equal(merged.grid.right, 48);
-assert.equal(merged.grid.containLabel, true);
+assert.equal(merged.grid.left, compiled.grid.left);
+assert.equal(merged.series.length, 3);
+assert.equal(merged.series[0].step, 'end');
+assert.equal(merged.series[0].name, 'Expansion ARR');
+assert.equal(merged.yAxis[0].min, 50);
+assert.equal(merged.yAxis[0].type, 'value');
+assert.equal(compiled.series[0].step, undefined);
+
+// 4. The x axis depends on the data
+const xAxis = (data, input = {}) =>
+  buildCompoundChartOption({ ...input, series: [{ name: 'A', data }] }, dark).xAxis;
+assert.equal(xAxis([5, 9]).type, 'category');
+assert.deepEqual(xAxis([5, 9]).data, ['1', '2']);
+assert.equal(xAxis([['2026-05-01', 5]]).type, 'time');
+assert.equal(xAxis([[3, 5]]).type, 'value');
+assert.equal(xAxis([['North', 5]]).type, 'category');
+assert.equal(xAxis([[10, 5]], { xAxisType: 'log' }).type, 'log');
+
+// 5. Horizontal bars, stacks and a second axis
+const bars = buildCompoundChartOption(
+  {
+    categories: ['North', 'South'],
+    horizontal: true,
+    referenceLines: [{ label: 'Goal', value: 9 }],
+    series: [
+      { name: 'A', type: 'bar', stack: 'all', data: [1, 2] },
+      { name: 'B', type: 'bar', stack: 'all', data: [3, 4] },
+    ],
+  },
+  dark,
+);
+assert.equal(bars.yAxis.type, 'category');
+assert.equal(bars.xAxis.type, 'value');
+assert.equal(bars.series[0].itemStyle.borderRadius, undefined);
+assert.deepEqual(bars.series[1].itemStyle.borderRadius, [0, 6, 6, 0]);
+assert.deepEqual(bars.series[2].data, [[9, 'North']]);
+const twoAxes = buildCompoundChartOption(
+  { series: [{ name: 'A', data: [1] }, { name: 'B', data: [2], yAxisIndex: 1 }] },
+  dark,
+);
+assert.equal(twoAxes.yAxis.length, 2);
+assert.equal(twoAxes.series[1].yAxisIndex, 1);
+
+// 6. All the texts are translated
+assert.deepEqual(Object.keys(N_CHARTS_MESSAGES_ES), Object.keys(N_CHARTS_MESSAGES_EN));
 
 console.log('Neural Charts package tests passed (SSR-safe palettes, compound builder, merge).');

@@ -94,3 +94,24 @@ const { variant = 'full' } = Astro.props;
     </div>
   </div>
 </footer>
+
+<style>
+  .site-footer-expanded {
+    container-type: inline-size;
+  }
+
+  .footer-col a {
+    flex-wrap: wrap;
+  }
+
+  /* The footer is narrower than the window when there is a sidebar. */
+  @container (min-width: 641px) and (max-width: 1000px) {
+    .site-footer-inner--ia {
+      grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    }
+
+    .footer-brand-col {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

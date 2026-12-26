@@ -1,13 +1,32 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  LOCALE_ID,
+  numberAttribute,
+  viewChild,
+} from '@angular/core';
 
 import { NChart } from '../components/chart.component.js';
-import type { NChartOption, NChartRenderer, NChartThemeMode } from '../types.js';
+import { NEURAL_CHART_DARK_PALETTE } from '../theme-adapter.js';
+import type {
+  NChartOptionSource,
+  NChartRenderer,
+  NChartThemeMode,
+  NChartValueFormat,
+} from '../types.js';
+import { createChartValueFormatter } from '../value-format.js';
 import { NChartCard } from './chart-card.component.js';
 
 export interface NRingQuotaSegment {
   label: string;
   value: number;
-  color: string;
+  /** By default, the next color of the theme. */
+  color?: string;
+  /** Text of the legend instead of `value`, such as `'12 GB'`. */
+  formattedValue?: string;
 }
 
 /**
@@ -19,6 +38,8 @@ export interface NRingQuotaSegment {
   standalone: true,
   imports: [NChartCard, NChart],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // The input is also an attribute, which the browser would show as a tooltip.
+  host: { '[attr.title]': 'null' },
   template: `
     <n-chart-card
       [eyebrow]="eyebrow()"
@@ -26,7 +47,10 @@ export interface NRingQuotaSegment {
       [subtitle]="subtitle()"
       [delta]="delta()"
       [deltaTone]="deltaTone()"
+      [headingLevel]="headingLevel()"
+      [theme]="theme()"
     >
+      <ng-content select="[nChartCardAction]" ngProjectAs="[nChartCardAction]" />
       <div class="n-ring-quota__layout">
         <div class="n-ring-quota__chart">
           <n-chart
@@ -34,7 +58,8 @@ export interface NRingQuotaSegment {
             [renderer]="renderer()"
             [theme]="theme()"
             [height]="chartHeight()"
-            [ariaLabel]="title() ?? 'Quota ring chart'"
+            [valueFormat]="valueFormat()"
+            [ariaLabel]="title()"
           />
           <div class="n-ring-quota__center">
             <strong>{{ centerValue() }}</strong>
@@ -45,11 +70,11 @@ export interface NRingQuotaSegment {
         </div>
 
         <ul class="n-ring-quota__legend">
-          @for (seg of segments(); track seg.label) {
-            <li>
-              <span class="n-ring-quota__dot" [style.background]="seg.color"></span>
+          @for (seg of rows(); track $index) {
+            <li (mouseenter)="highlight($index)" (mouseleave)="highlight(null)">
+              <span class="n-ring-quota__dot" aria-hidden="true" [style.background]="seg.color"></span>
               <span class="n-ring-quota__lbl">{{ seg.label }}</span>
-              <strong>{{ seg.value }}</strong>
+              <strong>{{ seg.display }}</strong>
             </li>
           }
         </ul>
@@ -61,7 +86,7 @@ export interface NRingQuotaSegment {
     `
       .n-ring-quota__layout {
         display: grid;
-        grid-template-columns: minmax(120px, 148px) 1fr;
+        grid-template-columns: repeat(auto-fit, minmax(min(132px, 100%), 1fr));
         align-items: center;
         gap: 14px;
       }
@@ -91,7 +116,7 @@ export interface NRingQuotaSegment {
 
       .n-ring-quota__center span {
         font-size: 0.7rem;
-        color: var(--n-text-3, rgba(255, 255, 255, 0.5));
+        color: var(--n-text-2, rgba(255, 255, 255, 0.64));
       }
 
       .n-ring-quota__legend {
@@ -119,6 +144,8 @@ export interface NRingQuotaSegment {
       .n-ring-quota__lbl {
         color: var(--n-text-2, rgba(255, 255, 255, 0.68));
         flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
       }
 
       .n-ring-quota__legend strong {
@@ -130,6 +157,8 @@ export interface NRingQuotaSegment {
   ],
 })
 export class NRingQuotaCard {
+  private readonly locale = inject(LOCALE_ID);
+
   /** Small text above the title. */
   readonly eyebrow = input<string | undefined>(undefined);
   /** Title of the card. */
@@ -144,33 +173,64 @@ export class NRingQuotaCard {
   readonly centerValue = input.required<string>();
   /** Text below the center value. */
   readonly centerLabel = input<string | undefined>(undefined);
-  /** Parts of the ring, with their color. */
+  /** Parts of the ring. */
   readonly segments = input.required<readonly NRingQuotaSegment[]>();
+  /** How the values are written. By default, as numbers in the language of the application. */
+  readonly valueFormat = input<NChartValueFormat | undefined>(undefined);
+  /** Level of the heading that has the title, from 1 to 6. */
+  readonly headingLevel = input(3, { transform: numberAttribute });
   /** CSS height of the chart. */
   readonly chartHeight = input<string>('136px');
   /** Rendering backend: `'svg'` or `'canvas'`. */
   readonly renderer = input<NChartRenderer>('svg');
-  /** Theme of the chart. `'auto'` follows the page. */
+  /** Theme of the card. `'auto'` follows the page. */
   readonly theme = input<NChartThemeMode>('auto');
 
-  readonly ringOption = computed<NChartOption>(() => ({
-    backgroundColor: 'transparent',
-    animationDuration: 420,
-    tooltip: { trigger: 'item', confine: true, formatter: '{b}: <b>{c}</b> ({d}%)' },
-    series: [
-      {
-        type: 'pie',
-        radius: ['66%', '88%'],
-        center: ['50%', '50%'],
-        padAngle: 3,
-        itemStyle: { borderRadius: 6 },
-        label: { show: false },
-        data: this.segments().map((s) => ({
-          name: s.label,
-          value: s.value,
-          itemStyle: { color: s.color },
-        })),
+  private readonly chart = viewChild(NChart);
+  private readonly write = computed(() => createChartValueFormatter(this.locale, this.valueFormat()));
+
+  protected readonly rows = computed(() => {
+    const colors = this.chart()?.activePalette().series ?? NEURAL_CHART_DARK_PALETTE.series;
+    return this.segments().map((segment, i) => ({
+      label: segment.label,
+      color: segment.color ?? colors[i % colors.length],
+      display: segment.formattedValue ?? this.write()(segment.value),
+    }));
+  });
+
+  readonly ringOption = computed<NChartOptionSource>(() => {
+    const segments = this.segments();
+    const write = this.write();
+    const name = this.title();
+    return (palette) => ({
+      animationDuration: 420,
+      tooltip: {
+        trigger: 'item',
+        confine: true,
+        valueFormatter: (value: unknown) => write(Number(value)),
       },
-    ],
-  }));
+      series: [
+        {
+          type: 'pie',
+          name,
+          radius: ['66%', '88%'],
+          center: ['50%', '50%'],
+          // One part alone is a whole ring.
+          padAngle: segments.filter(({ value }) => value > 0).length > 1 ? 3 : 0,
+          itemStyle: { borderRadius: 6 },
+          label: { show: false },
+          emphasis: { scaleSize: 4 },
+          data: segments.map((segment, i) => ({
+            name: segment.label,
+            value: segment.value,
+            itemStyle: { color: segment.color ?? palette.series[i % palette.series.length] },
+          })),
+        },
+      ],
+    });
+  });
+
+  protected highlight(index: number | null): void {
+    this.chart()?.highlightPoint(index);
+  }
 }

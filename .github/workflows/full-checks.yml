@@ -57,6 +57,8 @@ jobs:
             run: pnpm nx run @neural/mcp:external-check
           - name: Editor in the browser
             run: pnpm nx run @neural/angular-editor:browser-check
+          - name: Charts in the browser
+            run: pnpm nx run @neural/angular-charts:browser-check
           - name: SSR example
             run: |
               NEURAL_API_SECRET=NEURAL_CI_SENTINEL pnpm nx run angular-ssr:vercel-check

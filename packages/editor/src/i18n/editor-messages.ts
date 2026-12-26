@@ -106,7 +106,6 @@ export interface NEditorMessages {
   aiStop: string;
   aiWriting: string;
   aiReady: string;
-  aiSample: string;
   aiError: string;
   aiImprove: string;
   aiSummarize: string;
@@ -271,7 +270,6 @@ export const N_EDITOR_MESSAGES_EN: NEditorMessages = {
   aiStop: 'Stop',
   aiWriting: 'Writing…',
   aiReady: 'The text is ready.',
-  aiSample: 'This is sample text. Set aiProvider to connect a model.',
   aiError: 'The AI could not answer. Try again.',
   aiImprove: 'Improve writing',
   aiSummarize: 'Summarize',

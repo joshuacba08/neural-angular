@@ -11,6 +11,7 @@ declare module '@tiptap/core' {
   }
 }
 
+/** Sample people, for demos and tests. Pass them in `mentions` to use them. */
 export const DEFAULT_NEURAL_MENTIONS: readonly NEditorMentionItem[] = [
   { id: 'arthur', label: 'Arthur', handle: 'arthur', role: 'Staff Engineer', avatar: 'AR' },
   { id: 'marvin', label: 'Marvin McKinney', handle: 'marvin', role: 'Principal Model Ops', avatar: 'MM' },

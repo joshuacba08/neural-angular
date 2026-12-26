@@ -1,65 +1,110 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, inject, injectAsync, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import {
+  NButton,
+  NEmptyState,
+  NIcon,
+  NMessage,
+  NTag,
+} from '@neuralangular/angular-ui';
 import type { Booking } from '../core/models';
 import { BookingStore } from './booking-store';
 
 @Component({
   selector: 'app-trips-page',
-  imports: [CurrencyPipe, RouterLink],
+  imports: [
+    CurrencyPipe,
+    NButton,
+    NEmptyState,
+    NIcon,
+    NMessage,
+    NTag,
+    RouterLink,
+  ],
   // #region template
   template: `
-    <h1>Your trips</h1>
+    <div class="page-head">
+      <div>
+        <span class="page-kicker">YOUR ITINERARY</span>
+        <h1>Upcoming &amp; past trips</h1>
+      </div>
+      <a class="ghost-btn" routerLink="/">
+        Explore stays
+        <n-icon name="arrow-right" size="xs" />
+      </a>
+    </div>
 
     @if (booked()) {
-      <p class="notice success" role="status">Booking {{ booked() }} is in.</p>
+      <n-message severity="success">
+        Booking <strong>{{ booked() }}</strong> is confirmed and added to your itinerary.
+      </n-message>
     }
     @if (problem()) {
-      <p class="notice" role="alert">{{ problem() }}</p>
+      <n-message severity="error" [text]="problem()" />
     }
 
     @if (store.error()) {
-      <div class="notice" role="alert">
-        <p>We could not load your trips.</p>
-        <button type="button" (click)="store.reload()">Try again</button>
-      </div>
+      <n-message severity="error" text="We could not load your trips.">
+        <n-button variant="outline" size="sm" (click)="store.reload()">
+          Try again
+        </n-button>
+      </n-message>
     } @else {
       <ul class="trips" [attr.aria-busy]="store.isLoading()">
         @for (booking of store.bookings(); track booking.id) {
-          <li>
-            <h2>{{ booking.stayTitle }}</h2>
-            <p>{{ booking.checkIn }} to {{ booking.checkOut }}</p>
-            <p>
-              {{ booking.total | currency: 'USD' : 'symbol' : '1.0-0' }} ·
-              @switch (booking.status) {
-                @case ('confirmed') {
-                  <span class="tag ok">Confirmed</span>
+          <li class="trip-card" [class.is-cancelled]="booking.status === 'cancelled'">
+            <img class="trip-thumb" [src]="booking.stayImage" [alt]="booking.stayTitle" />
+            <div class="trip-body">
+              <div class="trip-top">
+                <div>
+                  <span class="trip-city">{{ booking.stayCity }}</span>
+                  <h2>{{ booking.stayTitle }}</h2>
+                </div>
+                @switch (booking.status) {
+                  @case ('confirmed') {
+                    <n-tag severity="success" rounded icon="check" value="Confirmed" />
+                  }
+                  @case ('pending') {
+                    <n-tag severity="warn" rounded icon="clock" value="Waiting for host" />
+                  }
+                  @case ('cancelled') {
+                    <n-tag severity="secondary" rounded value="Cancelled" />
+                  }
+                  @default never;
                 }
-                @case ('pending') {
-                  <span class="tag wait">Waiting for the host</span>
-                }
-                @case ('cancelled') {
-                  <span class="tag">Cancelled</span>
-                }
-                @default never;
-              }
-            </p>
-            @if (booking.status !== 'cancelled') {
-              <p class="row">
-                <button type="button" (click)="addToCalendar(booking)">
-                  Add to calendar
-                </button>
-                <button type="button" (click)="cancel(booking)">Cancel</button>
+              </div>
+
+              <p class="trip-meta">
+                {{ booking.checkIn }} → {{ booking.checkOut }} ·
+                {{ booking.guests }} {{ booking.guests === 1 ? 'guest' : 'guests' }} ·
+                <strong>{{ booking.total | currency: 'USD' : 'symbol' : '1.0-0' }}</strong>
               </p>
-            }
+
+              @if (booking.status !== 'cancelled') {
+                <div class="row trip-actions">
+                  <n-button variant="tonal" size="sm" (click)="addToCalendar(booking)">
+                    <n-icon name="calendar" size="xs" />
+                    Add to calendar (.ics)
+                  </n-button>
+                  <n-button variant="danger" size="sm" (click)="cancel(booking)">
+                    Cancel trip
+                  </n-button>
+                </div>
+              }
+            </div>
           </li>
         } @empty {
           <li>
-            @if (store.isLoading()) {
-              Loading your trips…
-            } @else {
-              No trips yet. <a routerLink="/">Find a stay</a>
-            }
+            <n-empty-state
+              icon="calendar"
+              [title]="store.isLoading() ? 'Loading your trips…' : 'No trips booked yet'"
+              description="Explore curated stays and reserve your next getaway."
+            >
+              @if (!store.isLoading()) {
+                <a class="ghost-btn" routerLink="/">Find a stay →</a>
+              }
+            </n-empty-state>
           </li>
         }
       </ul>

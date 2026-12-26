@@ -6,8 +6,13 @@ import { ecosystemMeta } from '../../lib/library-meta';
 const toc = [
   { id: 'installation', label: 'Installation & provider' },
   { id: 'compound-api', label: 'Compound Angular API' },
+  { id: 'data-axes', label: 'Data, axes & number format' },
+  { id: 'raw-options', label: 'Raw ECharts options' },
   { id: 'dual-renderer', label: 'Dual SVG & Canvas' },
   { id: 'synced-charts', label: 'Synced multi-chart groups' },
+  { id: 'accessibility', label: 'Keyboard & screen readers' },
+  { id: 'languages', label: 'Languages' },
+  { id: 'charts-3d', label: '3D with your data' },
   { id: 'theming-ssr', label: 'Dynamic --n-* theming & SSR' },
 ];
 ---
@@ -108,6 +113,110 @@ export class ReleaseHealthComponent {
     />
   </section>
 
+  <section class="doc-section" id="data-axes">
+    <h2>Data, axes &amp; number format</h2>
+    <p>
+      The x axis depends on the data. Set <code>xAxisType</code> to <code>category</code>,
+      <code>value</code>, <code>time</code> or <code>log</code> to choose another one:
+    </p>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr><th>Data of the series</th><th>X axis</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>[5, 9, 7]</code> with <code>categories</code></td><td>The names in <code>categories</code></td></tr>
+          <tr><td><code>[5, 9, 7]</code></td><td>1, 2, 3</td></tr>
+          <tr><td><code>[['2026-05-01', 5], ['2026-05-04', 9]]</code></td><td>Dates, at their real distance</td></tr>
+          <tr><td><code>[[1.5, 5], [3, 9]]</code></td><td>Numbers</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <CodeBlock
+      title="Horizontal bars in euros, with a goal"
+      lang="html"
+      code={`<n-chart
+  title="Sales by store"
+  horizontal
+  [categories]="['Barcelona', 'Lima', 'Madrid']"
+  [valueFormat]="{ style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }"
+>
+  <n-chart-series name="Sales" type="bar" [data]="[5200, 9100, 7400]" showValues />
+  <n-chart-reference-line label="Goal" [value]="10000" />
+</n-chart>`}
+    />
+    <ul class="doc-list">
+      <li>
+        <code>valueFormat</code> takes the options of <code>Intl.NumberFormat</code>, or a function. It
+        writes the axis, the tooltip and the table for screen readers.
+      </li>
+      <li>
+        A series with <code>yAxisIndex="1"</code> uses a second axis, which
+        <code>secondaryYAxisName</code> names.
+      </li>
+      <li>The axis always reaches the reference lines, also when they are higher than the data.</li>
+      <li>
+        <code>patterns</code> adds a pattern to each color, for people who do not see the difference.
+      </li>
+      <li>
+        When the data changes, the bars and lines move to their new values. The hidden series and the
+        zoom stay as they were.
+      </li>
+    </ul>
+  </section>
+
+  <section class="doc-section" id="raw-options">
+    <h2>Raw ECharts options</h2>
+    <p>
+      <code>options</code> takes any ECharts option. Its texts, lines and colors come from the theme,
+      so set only what is different. Pass a function to use the colors of the theme yourself:
+    </p>
+
+    <CodeBlock
+      title="share.component.ts"
+      lang="typescript"
+      code={`import { Component } from '@angular/core';
+import { NChart, type NChartOptionSource } from '@neuralangular/angular-charts';
+
+@Component({
+  selector: 'app-share',
+  imports: [NChart],
+  template: \`
+    <n-chart [options]="share" ariaLabel="Share by plan" />
+  \`,
+})
+export class Share {
+  protected readonly share: NChartOptionSource = (palette) => ({
+    tooltip: { trigger: 'item' },
+    series: [
+      {
+        type: 'pie',
+        radius: ['60%', '85%'],
+        data: [
+          { name: 'Free', value: 40, itemStyle: { color: palette.border } },
+          { name: 'Pro', value: 60, itemStyle: { color: palette.series[0] } },
+        ],
+      },
+    ],
+  });
+}`}
+    />
+    <p>
+      <code>optionOverrides</code> changes parts of a chart. The series and axes are merged by
+      position, so <code>&#123; series: [&#123; step: 'end' &#125;] &#125;</code> changes the first series only.
+      For a type of chart that is not included, such as Sankey, load its ECharts module:
+    </p>
+
+    <CodeBlock
+      title="app.config.ts"
+      lang="typescript"
+      code={`provideNeuralCharts({
+  loadModules: async () => [(await import('echarts/charts')).SankeyChart],
+});`}
+    />
+  </section>
+
   <section class="doc-section" id="dual-renderer">
     <h2>Dual SVG &amp; Canvas rendering</h2>
     <div class="doc-table-wrap">
@@ -123,16 +232,32 @@ export class ReleaseHealthComponent {
           <tr>
             <td><code>renderer="svg"</code></td>
             <td>Crisp vector dashboards, reports, print/PDF, smaller memory footprint on mobile, CSS inspectability</td>
-            <td><code>chart.exportDataUrl('svg')</code></td>
+            <td>SVG or PNG</td>
           </tr>
           <tr>
             <td><code>renderer="canvas"</code></td>
             <td>High-density telemetry (&gt;2,000 points), LTTB decimation (<code>sampling="lttb"</code>), heatmaps, live 60fps streams</td>
-            <td><code>chart.exportDataUrl('png')</code></td>
+            <td>PNG or SVG</td>
           </tr>
         </tbody>
       </table>
     </div>
+    <p>
+      Both renderers export both images. <code>chart.downloadImage('sales')</code> downloads a PNG, and
+      <code>chart.exportDataUrl('svg')</code> returns the image as a data URL. The background is the one
+      of the theme, or the one you pass:
+    </p>
+
+    <CodeBlock
+      title="Download button"
+      lang="html"
+      code={`<n-chart #sales title="Sales" [categories]="months">
+  <n-chart-series name="Sales" [data]="values" />
+</n-chart>
+<button type="button" (click)="sales.downloadImage('sales', 'png', { background: 'transparent' })">
+  Download
+</button>`}
+    />
   </section>
 
   <section class="doc-section" id="synced-charts">
@@ -153,6 +278,89 @@ export class ReleaseHealthComponent {
     />
   </section>
 
+  <section class="doc-section" id="accessibility">
+    <h2>Keyboard &amp; screen readers</h2>
+    <p>A chart has one stop for Tab. Its keys read the values, which are also announced:</p>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr><th>Key</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Shows the previous or next value</td></tr>
+          <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>Changes the series</td></tr>
+          <tr><td><kbd>Home</kbd> <kbd>End</kbd></td><td>Goes to the first or last value</td></tr>
+          <tr><td><kbd>Enter</kbd> <kbd>Space</kbd></td><td>Emits <code>pointClick</code></td></tr>
+          <tr><td><kbd>Esc</kbd></td><td>Hides the tooltip</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Screen readers also get the data as a table. With more than 200 rows, it has the first, last,
+      lowest and highest values instead. This works for the declarative charts and for most types of raw
+      <code>options</code>. A tree map gives its first level. For the others, such as Sankey, describe the data in
+      <code>ariaLabel</code> or next to the chart. Charts do not move if the user prefers reduced motion.
+    </p>
+  </section>
+
+  <section class="doc-section" id="languages">
+    <h2>Languages</h2>
+    <p>
+      Numbers, dates and the names of the months follow the <code>LOCALE_ID</code> of the application.
+      <code>provideNChartsMessages()</code> changes the texts, and
+      <code>N_CHARTS_MESSAGES_ES</code> has them in Spanish:
+    </p>
+
+    <CodeBlock
+      title="app.config.ts"
+      lang="typescript"
+      code={`import { type ApplicationConfig, LOCALE_ID } from '@angular/core';
+import { N_CHARTS_MESSAGES_ES, provideNChartsMessages } from '@neuralangular/angular-charts';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    { provide: LOCALE_ID, useValue: 'es' },
+    provideNChartsMessages(N_CHARTS_MESSAGES_ES),
+  ],
+};`}
+    />
+  </section>
+
+  <section class="doc-section" id="charts-3d">
+    <h2>3D with your data</h2>
+    <p>
+      <code>&lt;n-chart-3d&gt;</code> is experimental. A surface and bars take rows of
+      <code>values</code>, and a globe takes <code>places</code> and <code>routes</code>. Without data,
+      it shows a sample shape. Exact values are easier to compare in a 2D chart.
+    </p>
+
+    <CodeBlock
+      title="3D bars"
+      lang="html"
+      code={`<n-chart-3d
+  type="bar"
+  title="Orders by day and store"
+  [values]="[[12, 30, 24], [18, 22, 41]]"
+  [rowLabels]="['North', 'South']"
+  [columnLabels]="['Mon', 'Tue', 'Wed']"
+  [autoRotate]="false"
+/>`}
+    />
+    <ul class="doc-list">
+      <li>
+        Drag it or use the arrow keys to turn it. <kbd>+</kbd> and <kbd>-</kbd> zoom, and <kbd>0</kbd>
+        goes back to the start. The wheel zooms with <kbd>Ctrl</kbd> or after a click, so it does not
+        stop the scroll of the page.
+      </li>
+      <li>The pointer shows the value of a bar, a point or a place. Screen readers get a table.</li>
+      <li>
+        It draws only when something moves and it is on screen. It does not turn by itself if the user
+        prefers reduced motion.
+      </li>
+      <li>Without WebGL2, it draws the same chart with less detail.</li>
+    </ul>
+  </section>
+
   <section class="doc-section" id="theming-ssr">
     <h2>Dynamic <code>--n-*</code> theming &amp; SSR safety</h2>
     <ul class="doc-list">
@@ -166,7 +374,16 @@ export class ReleaseHealthComponent {
       <li>
         <strong>Automatic Dark / Light reactivity:</strong> a scoped <code>MutationObserver</code>
         tracks <code>data-n-theme</code>, <code>data-site-theme</code>, and theme classes so charts
-        repaint immediately when the user toggles Dark/Light mode.
+        repaint immediately when the user toggles Dark/Light mode. The chart is not created again.
+      </li>
+      <li>
+        <strong>No theme on the page:</strong> the color of the text decides if the chart is light or
+        dark. A chart with another <code>theme</code> than the page has its own background.
+      </li>
+      <li>
+        <strong>States:</strong> the chart shows a text when no series has data, and with
+        <code>loading</code> while your data loads. If ECharts cannot be loaded, it shows a button to
+        retry.
       </li>
       <li>
         <strong>SSR-safe hydration:</strong> ECharts modules are dynamically imported strictly inside
@@ -176,3 +393,15 @@ export class ReleaseHealthComponent {
     </ul>
   </section>
 </DocPageLayout>
+
+<style>
+  kbd {
+    display: inline-block;
+    padding: 1px 7px;
+    border: 1px solid var(--ed-border);
+    border-radius: 6px;
+    background: var(--ed-surface);
+    font-family: var(--font-mono, monospace);
+    font-size: 0.8em;
+  }
+</style>

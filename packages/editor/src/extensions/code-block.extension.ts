@@ -1,7 +1,7 @@
 import { type Editor, Node, mergeAttributes, textblockTypeInputRule } from '@tiptap/core';
 
 import { N_EDITOR_MESSAGES_EN, type NEditorMessages } from '../i18n/editor-messages.js';
-import { isControlEvent, observeEditable } from './rich-block.js';
+import { isControlEvent, observeEditable, observeScroll } from './rich-block.js';
 
 export const CODE_BLOCK_LANGUAGES: readonly { value: string; label: string }[] = [
   { value: '', label: 'Plain text' },
@@ -222,14 +222,19 @@ export const NCodeBlockExtension = Node.create<{ messages: NEditorMessages }>({
       });
 
       syncLang();
-      const stop = observeEditable(view, () => {
+      const stopEditable = observeEditable(view, () => {
         select.disabled = !view.editable;
       });
+      // While the document is edited, the cursor scrolls the code.
+      const stopScroll = observeScroll(view, pre, messages.codeBlock, true);
 
       return {
         dom,
         contentDOM,
-        destroy: stop,
+        destroy: () => {
+          stopEditable();
+          stopScroll();
+        },
         stopEvent: isControlEvent,
         ignoreMutation: (mutation) => !contentDOM.contains(mutation.target),
         update: (updated) => {

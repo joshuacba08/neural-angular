@@ -9,6 +9,9 @@ import type {
   NChartSeriesType,
 } from '../types.js';
 
+const optionalNumber = (value: unknown): number | undefined =>
+  value === undefined || value === null ? undefined : numberAttribute(value);
+
 /**
  * Declarative series child for `<n-chart>`.
  *
@@ -26,7 +29,10 @@ export class NChartSeries {
   readonly name = input.required<string>();
   /** How the series is drawn. */
   readonly type = input<NChartSeriesType>('line');
-  /** Values in the order of `categories`. Use `null` for a gap. */
+  /**
+   * Values in the order of `categories`, or pairs of `[x, y]`. The x can be a date, such as
+   * `'2026-05-01'`. Use `null` for a gap.
+   */
   readonly data = input.required<NChartSeriesConfig['data']>();
   /** Color of the series. By default it comes from the palette. */
   readonly color = input<string | undefined>(undefined);
@@ -38,12 +44,14 @@ export class NChartSeries {
   readonly stack = input<string | undefined>(undefined);
   /** Stroke of the line. */
   readonly lineStyle = input<NChartLineStyle>('solid');
-  /** Index of the y axis that the series uses. */
+  /** Y axis that the series uses: 0, or 1 for a second axis with its own scale. */
   readonly yAxisIndex = input(0, { transform: numberAttribute });
-  /** Maximum width of each bar, in pixels. */
-  readonly barMaxWidth = input<number | undefined>(undefined);
+  /** Maximum width of each bar, in pixels. By default, 64. */
+  readonly barMaxWidth = input<number | undefined, unknown>(undefined, { transform: optionalNumber });
   /** Shows a mark on every data point of a line. */
   readonly showSymbol = input(false, { transform: booleanAttribute });
+  /** Writes the value next to each point or bar. */
+  readonly showValues = input(false, { transform: booleanAttribute });
   /** How to reduce the points of a long line. */
   readonly sampling = input<NChartSeriesConfig['sampling']>(undefined);
 
@@ -60,6 +68,7 @@ export class NChartSeries {
       yAxisIndex: this.yAxisIndex(),
       barMaxWidth: this.barMaxWidth(),
       showSymbol: this.showSymbol(),
+      showValues: this.showValues(),
       sampling: this.sampling(),
     };
   }
@@ -113,7 +122,7 @@ export class NChartAnnotation {
   /** Second line of the callout. */
   readonly sublabel = input<string | undefined>(undefined);
   /** Position as `[category or x value, y value]`. */
-  readonly coord = input.required<[string | number, number]>();
+  readonly coord = input.required<readonly [string | number, number]>();
   /** Name of the series that the callout belongs to. */
   readonly seriesName = input<string | undefined>(undefined);
   /** Color of the callout. */

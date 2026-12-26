@@ -17,6 +17,13 @@ if (index < 0) throw new Error(`Unknown lesson "${slug}"`);
 const lesson = lessons[index];
 const prev = lessons[index - 1];
 const next = lessons[index + 1];
+
+const stabilityLabel =
+  lesson.stability === 'stable'
+    ? 'Stable 22.3'
+    : lesson.stability === 'preview'
+      ? 'Preview / Labs'
+      : 'Migration';
 ---
 
 <DocPageLayout
@@ -43,5 +50,187 @@ const next = lessons[index + 1];
     ? { href: lessonHref(next), label: next.label, eyebrow: 'Next lesson' }
     : { href: '/ssr', label: 'SSR and hydration', eyebrow: 'When you need it' }}
 >
+  <!-- Fixed top reading progress indicator -->
+  <div class="lrn-read-progress" aria-hidden="true">
+    <div class="lrn-read-progress-fill" data-lrn-read-fill></div>
+  </div>
+
+  <!-- Lesson Meta + 11-Step Journey Stepper -->
+  <div class="lrn-lesson-meta-stack">
+    <div class="lrn-lesson-meta" aria-label="Lesson details">
+      <div class="lrn-lesson-meta-left">
+        <span class="lrn-lesson-part-pill">{lesson.part}</span>
+        <span class={`lrn-stability-pill lrn-stability-pill--${lesson.stability}`}>
+          {stabilityLabel}
+        </span>
+        <span class="lrn-time-pill">~{lesson.minutes} min read</span>
+      </div>
+      <div class="lrn-api-chips">
+        {lesson.apis.map((api) => (
+          <span class="lrn-api-chip">{api}</span>
+        ))}
+      </div>
+    </div>
+
+    <nav class="lrn-journey-bar" aria-label="Lesson journey">
+      <span class="lrn-journey-label">Journey</span>
+      <ol class="lrn-journey-dots">
+        {lessons.map((item, i) => {
+          const isCurrent = item.slug === lesson.slug;
+          return (
+            <li>
+              <a
+                href={lessonHref(item)}
+                class={`lrn-journey-dot ${isCurrent ? 'is-current' : ''}`}
+                data-journey-slug={item.slug}
+                aria-current={isCurrent ? 'step' : undefined}
+                title={`Lesson ${i + 1}: ${item.label}`}
+              >
+                {i + 1}
+              </a>
+            </li>
+          );
+        })}
+      </ol>
+      <span class="lrn-journey-step-text">{index + 1} / {lessons.length}</span>
+    </nav>
+  </div>
+
   <slot />
+
+  <div class="lrn-complete-card" data-lrn-complete-card data-slug={lesson.slug}>
+    <div class="lrn-complete-copy">
+      <span class="lrn-complete-eyebrow" data-lrn-complete-eyebrow>
+        LESSON {String(index + 1).padStart(2, '0')} MILESTONE
+      </span>
+      <strong data-lrn-complete-title>Finished Lesson {index + 1}?</strong>
+      <span data-lrn-complete-sub>
+        {lesson.outcome} Track your progress locally across the study guide.
+      </span>
+    </div>
+    <div class="lrn-complete-actions">
+      <button
+        type="button"
+        class="lrn-complete-btn"
+        data-lrn-complete-btn
+        aria-pressed="false"
+      >
+        <i data-lucide="check-circle-2"></i>
+        <span data-lrn-complete-label>Mark lesson complete</span>
+      </button>
+      {next && (
+        <a
+          class="lrn-complete-next"
+          href={lessonHref(next)}
+          data-lrn-complete-next
+          hidden
+        >
+          Next: {next.label} &rarr;
+        </a>
+      )}
+    </div>
+  </div>
 </DocPageLayout>
+
+<script is:inline define:vars={{ lessonSlug: lesson.slug, lessonNum: index + 1, totalCount: lessons.length, nextLabel: next?.label ?? 'SSR & Hydration', outcomeText: lesson.outcome }}>
+  (() => {
+    const STORAGE_KEY = 'neural-learn-progress';
+    const card = document.querySelector('[data-lrn-complete-card]');
+    const btn = document.querySelector('[data-lrn-complete-btn]');
+    const label = document.querySelector('[data-lrn-complete-label]');
+    const title = document.querySelector('[data-lrn-complete-title]');
+    const sub = document.querySelector('[data-lrn-complete-sub]');
+    const nextLink = document.querySelector('[data-lrn-complete-next]');
+    const readFill = document.querySelector('[data-lrn-read-fill]');
+
+    // Smooth reading progress bar
+    if (readFill) {
+      let ticking = false;
+      const updateReadBar = () => {
+        ticking = false;
+        const doc = document.documentElement;
+        const max = Math.max(1, doc.scrollHeight - window.innerHeight);
+        const pct = Math.min(100, Math.max(0, (window.scrollY / max) * 100));
+        readFill.style.width = `${pct.toFixed(1)}%`;
+      };
+      window.addEventListener(
+        'scroll',
+        () => {
+          if (!ticking) {
+            ticking = true;
+            requestAnimationFrame(updateReadBar);
+          }
+        },
+        { passive: true },
+      );
+      updateReadBar();
+    }
+
+    function readDone() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? new Set(parsed) : new Set();
+      } catch {
+        return new Set();
+      }
+    }
+
+    function writeDone(set) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([...set]));
+      } catch {}
+      window.dispatchEvent(new CustomEvent('neural-learn-progress-change'));
+    }
+
+    function render() {
+      const doneSet = readDone();
+      const done = doneSet.has(lessonSlug);
+
+      // Sync journey dots
+      document.querySelectorAll('[data-journey-slug]').forEach((dot) => {
+        const slug = dot.getAttribute('data-journey-slug');
+        dot.classList.toggle('is-done', !!slug && doneSet.has(slug));
+      });
+
+      if (!card || !btn) return;
+      card.classList.toggle('is-done', done);
+      btn.setAttribute('aria-pressed', done ? 'true' : 'false');
+      if (label) label.textContent = done ? 'Completed' : 'Mark lesson complete';
+      if (title) {
+        title.textContent = done
+          ? doneSet.size >= totalCount
+            ? 'All 11 lessons completed — Angular 22 unlocked!'
+            : `Lesson ${lessonNum} completed — great momentum!`
+          : `Finished Lesson ${lessonNum}?`;
+      }
+      if (sub) {
+        sub.textContent = done
+          ? `Up next: ${nextLabel}. (${doneSet.size} / ${totalCount} completed in this browser.)`
+          : `${outcomeText} Track your progress locally across the study guide.`;
+      }
+      if (nextLink) nextLink.hidden = !done;
+    }
+
+    btn?.addEventListener('click', () => {
+      const done = readDone();
+      const willComplete = !done.has(lessonSlug);
+      if (willComplete) done.add(lessonSlug);
+      else done.delete(lessonSlug);
+      writeDone(done);
+      render();
+      if (willComplete && card) {
+        card.classList.remove('is-celebrating');
+        void card.offsetWidth;
+        card.classList.add('is-celebrating');
+        window.__neuralShowToast?.(`Lesson ${lessonNum} marked complete! (${done.size}/${totalCount})`);
+      }
+    });
+
+    render();
+    window.addEventListener('neural-learn-progress-change', render);
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY) render();
+    });
+  })();
+</script>

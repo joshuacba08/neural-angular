@@ -1,4 +1,4 @@
-import { Component, InjectionToken, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, InjectionToken, input } from '@angular/core';
 
 let nextSyncGroupId = 0;
 
@@ -26,11 +26,13 @@ export const NEURAL_CHART_SYNC_GROUP = new InjectionToken<() => string>(
       },
     },
   ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<ng-content />`,
   styles: [
     `
       :host {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: var(--n-space-4, 16px);
         width: 100%;
       }

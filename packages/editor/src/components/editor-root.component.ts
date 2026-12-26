@@ -20,7 +20,6 @@ import {
 import { type AnyExtension, Editor } from '@tiptap/core';
 import { TextSelection } from '@tiptap/pm/state';
 
-import { createDemoNeuralAiProvider } from '../ai/ai-providers.js';
 import {
   exportEditorHtml,
   exportEditorMarkdown,
@@ -312,14 +311,15 @@ export class NEditorRoot {
   private readonly activeAiProvider = computed(
     () => this.aiProvider() ?? this.globalConfig.aiProvider,
   );
-  /** Whether the AI answers with sample text, because it has no provider. */
-  readonly usesSampleAi = computed(() => !this.activeAiProvider());
+  /** Whether there is an `aiProvider`. Without it, the AI actions are not shown. */
+  readonly hasAi = computed(() => !!this.activeAiProvider());
 
   /** Commands of the `/` menu. A command replaces the one before it with the same `id`. */
   readonly allSlashCommands = computed<readonly NEditorSlashCommand[]>(() => {
     const { commands } = this.messages;
     const all = new Map<string, NEditorSlashCommand>();
     for (const command of DEFAULT_NEURAL_SLASH_COMMANDS) {
+      if (command === AI_COMMAND && !this.hasAi()) continue;
       all.set(command.id, { ...command, ...commands[command.id] });
     }
     for (const command of [...this.globalConfig.slashCommands, ...this.slashCommands()]) {
@@ -794,10 +794,13 @@ export class NEditorRoot {
     this.txTick.update((n) => n + 1);
   }
 
-  /** Opens the inline AI streaming assistant anchored to the current selection or cursor. */
+  /**
+   * Opens the inline AI streaming assistant anchored to the current selection or cursor.
+   * Without an `aiProvider`, it does nothing.
+   */
   openAiPanel(): void {
     const ed = this.editor();
-    if (!ed || this.sourceMode() || this.readOnly()) return;
+    if (!ed || !this.hasAi() || this.sourceMode() || this.readOnly()) return;
     this.stopAiStream();
     this.slashState.set(CLOSED_SLASH);
     this.mentionState.set(CLOSED_MENTION);
@@ -849,17 +852,17 @@ export class NEditorRoot {
     if (!this.sourceMode()) this.editor()?.commands.focus();
   }
 
-  /** Streams tokens from the configured `NEditorAiProvider` (or demo simulator) into the AI preview panel. */
+  /** Streams tokens from the configured `NEditorAiProvider` into the AI preview panel. */
   async runAiAction(action: NEditorAiAction, customPrompt?: string): Promise<void> {
     const ed = this.editor();
     const state = this.aiPanelState();
-    if (!ed) return;
+    const provider = this.activeAiProvider();
+    if (!ed || !provider) return;
 
     this.stopAiStream();
     const abort = new AbortController();
     this.aiAbort = abort;
 
-    const provider = this.activeAiProvider() ?? createDemoNeuralAiProvider();
     const prompt = customPrompt ?? state.prompt;
 
     this.aiPanelState.update((s) => ({

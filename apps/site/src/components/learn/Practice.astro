@@ -10,10 +10,22 @@ const { solution } = Astro.props;
 ---
 
 <section class="doc-section learn-practice" id="practice">
+  <div class="learn-practice-head">
+    <span class="learn-practice-badge">
+      <i data-lucide="code-2"></i>
+      Hands-on challenge
+    </span>
+  </div>
   <h2>Practice</h2>
   <slot />
   <details class="learn-reveal">
-    <summary>Show a solution</summary>
+    <summary>
+      <span class="learn-reveal-q">
+        <span class="learn-reveal-idx">SOLUTION</span>
+        <span>Show a working Angular 22 solution</span>
+      </span>
+      <i data-lucide="chevron-down" class="learn-reveal-chev"></i>
+    </summary>
     <div class="learn-reveal-body">
       {solution && <AppCode file={`solutions/${solution}`} region="solution" />}
       <slot name="answer" />

@@ -48,7 +48,26 @@
           "name": "columns",
           "type": "number",
           "default": "10",
+          "transform": "numberAttribute",
           "description": "Number of columns of the matrix."
+        },
+        {
+          "name": "headingLevel",
+          "type": "number",
+          "default": "3",
+          "transform": "numberAttribute",
+          "description": "Level of the heading that has the title, from 1 to 6."
+        },
+        {
+          "name": "theme",
+          "type": "NChartThemeMode",
+          "values": [
+            "auto",
+            "dark",
+            "light"
+          ],
+          "default": "'auto'",
+          "description": "Theme of the card. `'auto'` follows the page."
         },
         {
           "name": "periods",
@@ -66,6 +85,7 @@
       ],
       "outputs": [],
       "slots": [
+        "[nChartCardAction]",
         "[nChartCardFooter]"
       ],
       "tokens": [
@@ -75,8 +95,8 @@
         "--n-color-tertiary",
         "--n-font-mono",
         "--n-progress-bg",
-        "--n-text-2",
-        "--n-text-3"
+        "--n-text-1",
+        "--n-text-2"
       ]
     },
     {
@@ -153,15 +173,28 @@
         },
         {
           "name": "color",
-          "type": "string",
-          "default": "'#7b5cf6'",
-          "description": "Color of the bars when none is highlighted."
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Color of the bars when none is highlighted. By default, the first one of the theme."
         },
         {
           "name": "highlightColor",
-          "type": "string",
-          "default": "'#4285f4'",
-          "description": "Color of the highlighted bar and of the target line."
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Color of the highlighted bar and of the target line. By default, the second one of the theme."
+        },
+        {
+          "name": "valueFormat",
+          "type": "NChartValueFormat | undefined",
+          "default": "undefined",
+          "description": "How the values are written. By default, as numbers in the language of the application."
+        },
+        {
+          "name": "headingLevel",
+          "type": "number",
+          "default": "3",
+          "transform": "numberAttribute",
+          "description": "Level of the heading that has the title, from 1 to 6."
         },
         {
           "name": "targetLine",
@@ -194,11 +227,12 @@
             "light"
           ],
           "default": "'auto'",
-          "description": "Theme of the chart. `'auto'` follows the page."
+          "description": "Theme of the card. `'auto'` follows the page."
         }
       ],
       "outputs": [],
       "slots": [
+        "[nChartCardAction]",
         "[nChartCardFooter]"
       ]
     },
@@ -249,15 +283,15 @@
         },
         {
           "name": "options",
-          "type": "EChartsCore.EChartsCoreOption | null",
+          "type": "NChartOptionSource | null",
           "default": "null",
-          "description": "Raw ECharts option object (used when not composing `<n-chart-series>` children)."
+          "description": "Raw ECharts option, or a function that makes it with the colors of the theme (used when not composing `<n-chart-series>` children)."
         },
         {
           "name": "optionOverrides",
           "type": "Record<string, unknown> | null",
           "default": "null",
-          "description": "Deep-merged overrides applied on top of either compound or raw `options`."
+          "description": "Deep-merged overrides applied on top of either compound or raw `options`. The series and axes are merged by position."
         },
         {
           "name": "title",
@@ -278,10 +312,34 @@
           "description": "Labels of the x axis, one per data point."
         },
         {
+          "name": "xAxisType",
+          "type": "'category' | 'log' | 'time' | 'value' | undefined",
+          "values": [
+            "category",
+            "log",
+            "time",
+            "value"
+          ],
+          "default": "undefined",
+          "description": "How the x axis reads its values. By default it depends on the data."
+        },
+        {
+          "name": "xAxisName",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Name of the x axis."
+        },
+        {
           "name": "yAxisName",
           "type": "string | undefined",
           "default": "undefined",
           "description": "Name of the y axis."
+        },
+        {
+          "name": "secondaryYAxisName",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Name of the second y axis, which the series with `yAxisIndex=\"1\"` use."
         },
         {
           "name": "yAxisMin",
@@ -302,16 +360,37 @@
           "description": "Shows the legend. By default it depends on the number of series."
         },
         {
+          "name": "horizontal",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Draws the bars from left to right, for long names."
+        },
+        {
+          "name": "patterns",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Adds a pattern to each color, for people who do not see the difference."
+        },
+        {
+          "name": "valueFormat",
+          "type": "NChartValueFormat | undefined",
+          "default": "undefined",
+          "description": "How the values are written in the axis, the tooltip and the table for screen readers. By default, as numbers in the language of the application (`LOCALE_ID`)."
+        },
+        {
           "name": "showDataZoom",
           "type": "boolean",
           "default": "false",
           "transform": "booleanAttribute",
-          "description": "Lets the user zoom in on a range of the x axis."
+          "description": "Lets the user zoom in on a range of the x axis. The wheel zooms with Ctrl."
         },
         {
           "name": "animations",
           "type": "boolean",
           "default": "this.globalConfig.animations",
+          "transform": "booleanAttribute",
           "description": "Animates changes, unless the user prefers reduced motion."
         },
         {
@@ -329,16 +408,15 @@
         },
         {
           "name": "empty",
-          "type": "boolean",
-          "default": "false",
-          "transform": "booleanAttribute",
-          "description": "Displays an empty state overlay."
+          "type": "boolean | undefined",
+          "default": "undefined",
+          "description": "Displays an empty state overlay. By default, when no `<n-chart-series>` has data."
         },
         {
           "name": "emptyText",
-          "type": "string",
-          "default": "'No data available'",
-          "description": "Message displayed when `empty` is true."
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Message displayed when the chart is empty."
         },
         {
           "name": "ariaLabel",
@@ -356,7 +434,7 @@
         {
           "name": "pointClick",
           "type": "NChartPointEvent",
-          "description": "Emits when the user clicks a plotted data point or bar."
+          "description": "Emits when the user clicks a plotted data point or bar, or presses Enter on it."
         },
         {
           "name": "themeResolved",
@@ -377,8 +455,18 @@
         },
         {
           "name": "exportDataUrl",
-          "signature": "(type?: \"png\" | \"svg\"): string | null",
-          "description": "Exports the currently rendered chart as a data URL (PNG for Canvas, SVG for SVG)."
+          "signature": "(type?: \"png\" | \"svg\", options?: NChartImageOptions): string | null",
+          "description": "Exports the currently rendered chart as a data URL. Both renderers can make both types. By default, PNG for Canvas and SVG for SVG."
+        },
+        {
+          "name": "downloadImage",
+          "signature": "(fileName?: string, type?: \"png\" | \"svg\", options?: NChartImageOptions): void",
+          "description": "Downloads the chart as an image. The name has no extension."
+        },
+        {
+          "name": "highlightPoint",
+          "signature": "(dataIndex: number | null, seriesIndex?: number): void",
+          "description": "Marks a data point, such as the one of a list next to the chart. `null` marks none."
         }
       ],
       "slots": [
@@ -435,18 +523,60 @@
           "description": "Color scheme (`'auto'` tracks `data-n-theme` / `data-site-theme`)."
         },
         {
+          "name": "values",
+          "type": "readonly (readonly (number | null)[])[] | undefined",
+          "default": "undefined",
+          "description": "Rows of values for the surface and the bars. Without them, or without `places` in a globe, the chart shows a sample shape."
+        },
+        {
+          "name": "rowLabels",
+          "type": "readonly string[] | undefined",
+          "default": "undefined",
+          "description": "Names of the rows of `values`."
+        },
+        {
+          "name": "columnLabels",
+          "type": "readonly string[] | undefined",
+          "default": "undefined",
+          "description": "Names of the columns of `values`."
+        },
+        {
+          "name": "places",
+          "type": "readonly NeuralChart3DPlace[] | undefined",
+          "default": "undefined",
+          "description": "Places of the globe."
+        },
+        {
+          "name": "routes",
+          "type": "readonly (readonly [number, number])[] | undefined",
+          "default": "undefined",
+          "description": "Lines of the globe, as pairs of positions in `places`."
+        },
+        {
+          "name": "valueFormat",
+          "type": "NChartValueFormat | undefined",
+          "default": "undefined",
+          "description": "How the values are written. By default, as numbers in the language of the application."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Accessible label for screen readers. By default, the title."
+        },
+        {
           "name": "streaming",
           "type": "boolean",
           "default": "true",
           "transform": "booleanAttribute",
-          "description": "Enables continuous wave/telemetry animation."
+          "description": "Moves the sample shapes, and the points along the lines of the globe."
         },
         {
           "name": "autoRotate",
           "type": "boolean",
           "default": "true",
           "transform": "booleanAttribute",
-          "description": "Slowly orbits the camera when the user is not dragging."
+          "description": "Slowly orbits the camera, unless the user drags it or prefers reduced motion."
         },
         {
           "name": "height",
@@ -482,8 +612,12 @@
       ],
       "tokens": [
         "--n-border-1",
+        "--n-border-2",
+        "--n-color-primary",
+        "--n-font-body",
         "--n-radius-lg",
         "--n-surface-1",
+        "--n-surface-2",
         "--n-text-1",
         "--n-text-2"
       ]
@@ -509,7 +643,7 @@
         },
         {
           "name": "coord",
-          "type": "[string | number, number]",
+          "type": "readonly [string | number, number]",
           "required": true,
           "description": "Position as `[category or x value, y value]`."
         },
@@ -627,7 +761,26 @@
           "name": "accentHeader",
           "type": "boolean",
           "default": "false",
+          "transform": "booleanAttribute",
           "description": "Draws an accent line along the top of the card."
+        },
+        {
+          "name": "theme",
+          "type": "NChartThemeMode",
+          "values": [
+            "auto",
+            "dark",
+            "light"
+          ],
+          "default": "'auto'",
+          "description": "Theme of the card. `'auto'` follows the page."
+        },
+        {
+          "name": "headingLevel",
+          "type": "number",
+          "default": "3",
+          "transform": "numberAttribute",
+          "description": "Level of the heading that has the title, from 1 to 6."
         }
       ],
       "outputs": [],
@@ -645,14 +798,14 @@
         "--n-color-success",
         "--n-color-success-alpha-10",
         "--n-elevation-1",
+        "--n-font-body",
         "--n-font-display",
         "--n-font-mono",
         "--n-radius-lg",
         "--n-surface-1",
         "--n-surface-3",
         "--n-text-1",
-        "--n-text-2",
-        "--n-text-3"
+        "--n-text-2"
       ]
     },
     {
@@ -722,9 +875,9 @@
         },
         {
           "name": "data",
-          "type": "readonly (number | Record<string, unknown> | [string | number, number] | null)[]",
+          "type": "readonly (number | Record<string, unknown> | readonly [string | number, number | null] | null)[]",
           "required": true,
-          "description": "Values in the order of `categories`. Use `null` for a gap."
+          "description": "Values in the order of `categories`, or pairs of `[x, y]`. The x can be a date, such as `'2026-05-01'`. Use `null` for a gap."
         },
         {
           "name": "color",
@@ -768,13 +921,14 @@
           "type": "number",
           "default": "0",
           "transform": "numberAttribute",
-          "description": "Index of the y axis that the series uses."
+          "description": "Y axis that the series uses: 0, or 1 for a second axis with its own scale."
         },
         {
           "name": "barMaxWidth",
           "type": "number | undefined",
           "default": "undefined",
-          "description": "Maximum width of each bar, in pixels."
+          "transform": "optionalNumber",
+          "description": "Maximum width of each bar, in pixels. By default, 64."
         },
         {
           "name": "showSymbol",
@@ -782,6 +936,13 @@
           "default": "false",
           "transform": "booleanAttribute",
           "description": "Shows a mark on every data point of a line."
+        },
+        {
+          "name": "showValues",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Writes the value next to each point or bar."
         },
         {
           "name": "sampling",
@@ -867,9 +1028,22 @@
         },
         {
           "name": "color",
-          "type": "string",
-          "default": "'#7b5cf6'",
-          "description": "Color of the trend line."
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Color of the trend line. By default, the first one of the theme."
+        },
+        {
+          "name": "valueFormat",
+          "type": "NChartValueFormat | undefined",
+          "default": "undefined",
+          "description": "How the values are written. By default, as numbers in the language of the application."
+        },
+        {
+          "name": "headingLevel",
+          "type": "number",
+          "default": "3",
+          "transform": "numberAttribute",
+          "description": "Level of the heading that has the title, from 1 to 6."
         },
         {
           "name": "chartHeight",
@@ -896,11 +1070,12 @@
             "light"
           ],
           "default": "'auto'",
-          "description": "Theme of the chart. `'auto'` follows the page."
+          "description": "Theme of the card. `'auto'` follows the page."
         }
       ],
       "outputs": [],
       "slots": [
+        "[nChartCardAction]",
         "[nChartCardFooter]"
       ]
     },
@@ -959,6 +1134,30 @@
           "description": "Rows, in the order in which they are shown."
         },
         {
+          "name": "valueFormat",
+          "type": "NChartValueFormat | undefined",
+          "default": "undefined",
+          "description": "How the values are written. By default, as numbers in the language of the application."
+        },
+        {
+          "name": "headingLevel",
+          "type": "number",
+          "default": "3",
+          "transform": "numberAttribute",
+          "description": "Level of the heading that has the title, from 1 to 6."
+        },
+        {
+          "name": "theme",
+          "type": "NChartThemeMode",
+          "values": [
+            "auto",
+            "dark",
+            "light"
+          ],
+          "default": "'auto'",
+          "description": "Theme of the card. `'auto'` follows the page."
+        },
+        {
           "name": "palette",
           "type": "readonly string[]",
           "default": "[ '#ec4899', '#d946ef', '#a855f7', '#7b5cf6', '#4f8eff', '#06b6d4', ]",
@@ -967,9 +1166,11 @@
       ],
       "outputs": [],
       "slots": [
+        "[nChartCardAction]",
         "[nChartCardFooter]"
       ],
       "tokens": [
+        "--n-color-primary",
         "--n-font-mono",
         "--n-progress-bg",
         "--n-text-1",
@@ -1034,7 +1235,20 @@
           "name": "segments",
           "type": "readonly NRingQuotaSegment[]",
           "required": true,
-          "description": "Parts of the ring, with their color."
+          "description": "Parts of the ring."
+        },
+        {
+          "name": "valueFormat",
+          "type": "NChartValueFormat | undefined",
+          "default": "undefined",
+          "description": "How the values are written. By default, as numbers in the language of the application."
+        },
+        {
+          "name": "headingLevel",
+          "type": "number",
+          "default": "3",
+          "transform": "numberAttribute",
+          "description": "Level of the heading that has the title, from 1 to 6."
         },
         {
           "name": "chartHeight",
@@ -1061,19 +1275,19 @@
             "light"
           ],
           "default": "'auto'",
-          "description": "Theme of the chart. `'auto'` follows the page."
+          "description": "Theme of the card. `'auto'` follows the page."
         }
       ],
       "outputs": [],
       "slots": [
+        "[nChartCardAction]",
         "[nChartCardFooter]"
       ],
       "tokens": [
         "--n-font-display",
         "--n-font-mono",
         "--n-text-1",
-        "--n-text-2",
-        "--n-text-3"
+        "--n-text-2"
       ]
     },
     {
@@ -1104,17 +1318,29 @@
     {
       "name": "NActivityMatrixPeriod",
       "source": "src/widgets/activity-matrix-card.component.ts",
-      "definition": "interface NActivityMatrixPeriod {\n  label: string;\n  /** Intensity levels 0..4 (flattened row-major grid). */\n  levels: readonly number[];\n  summary?: string;\n}"
+      "definition": "interface NActivityMatrixPeriod {\n  label: string;\n  /** Intensity levels 0..4 (flattened row-major grid). */\n  levels: readonly number[];\n  /** Text of each cell, such as `'3 June: 4 releases'`. By default, its level. */\n  labels?: readonly string[];\n  summary?: string;\n}"
     },
     {
       "name": "NChartAnnotationConfig",
       "source": "src/types.ts",
-      "definition": "interface NChartAnnotationConfig {\n  label: string;\n  sublabel?: string;\n  coord: [string | number, number];\n  seriesName?: string;\n  color?: string;\n}"
+      "definition": "interface NChartAnnotationConfig {\n  label: string;\n  sublabel?: string;\n  coord: readonly [string | number, number];\n  seriesName?: string;\n  color?: string;\n}"
+    },
+    {
+      "name": "NChartAxisType",
+      "description": "How the x axis reads its values.",
+      "source": "src/types.ts",
+      "definition": "type NChartAxisType = 'category' | 'value' | 'time' | 'log';"
     },
     {
       "name": "NChartBandConfig",
       "source": "src/types.ts",
       "definition": "interface NChartBandConfig {\n  label: string;\n  from: string | number;\n  to: string | number;\n  color?: string;\n  opacity?: number;\n}"
+    },
+    {
+      "name": "NChartImageOptions",
+      "description": "Options of an exported image.",
+      "source": "src/types.ts",
+      "definition": "interface NChartImageOptions {\n  /** Pixels of a PNG for each CSS pixel. */\n  pixelRatio?: number;\n  /** Color behind the chart. By default, the one of the surface. Use `'transparent'` for none. */\n  background?: string;\n}"
     },
     {
       "name": "NChartKind",
@@ -1130,6 +1356,12 @@
       "name": "NChartOption",
       "source": "src/types.ts",
       "definition": "type NChartOption = EChartsCoreOption;"
+    },
+    {
+      "name": "NChartOptionSource",
+      "description": "An ECharts option, or a function that makes it with the colors of the theme.",
+      "source": "src/types.ts",
+      "definition": "type NChartOptionSource = NChartOption | ((palette: NChartPalette) => NChartOption);"
     },
     {
       "name": "NChartPalette",
@@ -1169,7 +1401,7 @@
     {
       "name": "NChartSeriesConfig",
       "source": "src/types.ts",
-      "definition": "interface NChartSeriesConfig {\n  name: string;\n  type?: NChartSeriesType;\n  data: ReadonlyArray<number | null | [number | string, number] | Record<string, unknown>>;\n  color?: string;\n  smooth?: boolean;\n  area?: boolean;\n  stack?: string;\n  lineStyle?: NChartLineStyle;\n  yAxisIndex?: number;\n  barMaxWidth?: number;\n  showSymbol?: boolean;\n  sampling?: 'lttb' | 'average' | 'min' | 'max' | 'sum';\n}"
+      "definition": "interface NChartSeriesConfig {\n  name: string;\n  type?: NChartSeriesType;\n  data: ReadonlyArray<\n    number | null | readonly [number | string, number | null] | Record<string, unknown>\n  >;\n  color?: string;\n  smooth?: boolean;\n  area?: boolean;\n  stack?: string;\n  lineStyle?: NChartLineStyle;\n  yAxisIndex?: number;\n  barMaxWidth?: number;\n  showSymbol?: boolean;\n  /** Writes the value next to each point or bar. */\n  showValues?: boolean;\n  sampling?: 'lttb' | 'average' | 'min' | 'max' | 'sum';\n}"
     },
     {
       "name": "NChartSeriesType",
@@ -1182,9 +1414,27 @@
       "definition": "type NChartThemeMode = 'auto' | 'dark' | 'light';"
     },
     {
+      "name": "NChartValueFormat",
+      "description": "How the values are written: options of `Intl.NumberFormat`, or a function.",
+      "source": "src/types.ts",
+      "definition": "type NChartValueFormat = Intl.NumberFormatOptions | ((value: number) => string);"
+    },
+    {
+      "name": "NChartsMessages",
+      "description": "Texts of the chart components.",
+      "source": "src/i18n/charts-messages.ts",
+      "definition": "interface NChartsMessages {\n  /** Name of a chart that has no title. */\n  chart: string;\n  loading: string;\n  empty: string;\n  error: string;\n  retry: string;\n  /** Says how to read the values with the keyboard. */\n  chartHelp: string;\n  /** Header of the column with the names, in the table for screen readers. */\n  category: string;\n  /** Header of the column with the values, if the series has no name. */\n  value: string;\n  noValue: string;\n  /** Rows that summarize a long series. */\n  first: string;\n  last: string;\n  lowest: string;\n  highest: string;\n  /** Name of a 3D chart that has no title. */\n  chart3d: string;\n  /** Says how to turn a 3D chart with the keyboard. */\n  chart3dHelp: string;\n  row: (index: number) => string;\n  column: (index: number) => string;\n  /** Name of the buttons that choose the period of the activity matrix. */\n  periods: string;\n  activity: string;\n  /** Name of a cell of the activity matrix. */\n  level: (level: number) => string;\n  /** How many cells of the activity matrix are not empty. */\n  activeCells: (active: number, total: number) => string;\n  less: string;\n  more: string;\n}"
+    },
+    {
       "name": "NCompoundChartInput",
       "source": "src/option-builders.ts",
-      "definition": "interface NCompoundChartInput {\n  title?: string;\n  subtitle?: string;\n  categories?: readonly string[];\n  yAxisName?: string;\n  yAxisMin?: number;\n  yAxisMax?: number;\n  showLegend?: boolean;\n  showDataZoom?: boolean;\n  animations?: boolean;\n  series: readonly NChartSeriesConfig[];\n  bands?: readonly NChartBandConfig[];\n  annotations?: readonly NChartAnnotationConfig[];\n  referenceLines?: readonly NChartReferenceLineConfig[];\n}"
+      "definition": "interface NCompoundChartInput {\n  title?: string;\n  subtitle?: string;\n  categories?: readonly string[];\n  /** Type of the x axis. By default it depends on the data. */\n  xAxisType?: NChartAxisType;\n  xAxisName?: string;\n  yAxisName?: string;\n  /** Name of the y axis with index 1. */\n  secondaryYAxisName?: string;\n  yAxisMin?: number;\n  yAxisMax?: number;\n  /** Draws the bars from left to right. */\n  horizontal?: boolean;\n  showLegend?: boolean;\n  showDataZoom?: boolean;\n  /** Adds a pattern to each color, for people who do not see the difference. */\n  patterns?: boolean;\n  animations?: boolean;\n  /** Width of the chart, to divide a long title into lines. */\n  width?: number;\n  /** Writes the values. */\n  formatValue?: (value: number) => string;\n  series: readonly NChartSeriesConfig[];\n  bands?: readonly NChartBandConfig[];\n  annotations?: readonly NChartAnnotationConfig[];\n  referenceLines?: readonly NChartReferenceLineConfig[];\n}"
+    },
+    {
+      "name": "NEChartsModules",
+      "description": "Parts of ECharts that `echarts.use()` accepts.",
+      "source": "src/types.ts",
+      "definition": "type NEChartsModules = Extract<Parameters<typeof use>[0], unknown[]>;"
     },
     {
       "name": "NRankedBarItem",
@@ -1194,7 +1444,7 @@
     {
       "name": "NRingQuotaSegment",
       "source": "src/widgets/ring-quota-card.component.ts",
-      "definition": "interface NRingQuotaSegment {\n  label: string;\n  value: number;\n  color: string;\n}"
+      "definition": "interface NRingQuotaSegment {\n  label: string;\n  value: number;\n  /** By default, the next color of the theme. */\n  color?: string;\n  /** Text of the legend instead of `value`, such as `'12 GB'`. */\n  formattedValue?: string;\n}"
     },
     {
       "name": "NeuralChart3DBackend",
@@ -1206,19 +1456,37 @@
       "name": "NeuralChart3DController",
       "description": "Imperative controller returned by `mountNeuralChart3D`.",
       "source": "src/webgl3d-engine.ts",
-      "definition": "interface NeuralChart3DController {\n  readonly backend: NeuralChart3DBackend;\n  setType(type: NeuralChart3DType): void;\n  setTheme(theme: NeuralChart3DTheme): void;\n  setPalette(palette: NeuralChart3DPalette): void;\n  setStreaming(streaming: boolean): void;\n  setAutoRotate(autoRotate: boolean): void;\n  resetCamera(): void;\n  getCanvas(): HTMLCanvasElement;\n  resize(): void;\n  dispose(): void;\n}"
+      "definition": "interface NeuralChart3DController {\n  readonly backend: NeuralChart3DBackend;\n  setType(type: NeuralChart3DType): void;\n  setTheme(theme: NeuralChart3DTheme): void;\n  setPalette(palette: NeuralChart3DPalette): void;\n  setStreaming(streaming: boolean): void;\n  setAutoRotate(autoRotate: boolean): void;\n  setData(data: NeuralChart3DData | null): void;\n  resetCamera(): void;\n  getCanvas(): HTMLCanvasElement;\n  resize(): void;\n  dispose(): void;\n}"
+    },
+    {
+      "name": "NeuralChart3DData",
+      "description": "Data of a 3D chart. Without it, the chart shows a sample shape.",
+      "source": "src/webgl3d-engine.ts",
+      "definition": "interface NeuralChart3DData {\n  /** Rows of values, for the surface and the bars. */\n  readonly values?: readonly (readonly (number | null)[])[];\n  /** Places of the globe. */\n  readonly places?: readonly NeuralChart3DPlace[];\n  /** Lines of the globe, as positions in `places`. */\n  readonly routes?: readonly (readonly [number, number])[];\n}"
+    },
+    {
+      "name": "NeuralChart3DHover",
+      "description": "The value under the pointer, with its position in the chart in pixels.",
+      "source": "src/webgl3d-engine.ts",
+      "definition": "interface NeuralChart3DHover {\n  /** Position in `places`, or `row * columns + column`. */\n  readonly index: number;\n  readonly x: number;\n  readonly y: number;\n}"
     },
     {
       "name": "NeuralChart3DMountOptions",
       "description": "Options accepted when mounting a 3D chart canvas.",
       "source": "src/webgl3d-engine.ts",
-      "definition": "interface NeuralChart3DMountOptions {\n  readonly compact?: boolean;\n  readonly autoRotate?: boolean;\n  readonly streaming?: boolean;\n  readonly palette?: NeuralChart3DPalette;\n}"
+      "definition": "interface NeuralChart3DMountOptions {\n  readonly compact?: boolean;\n  readonly autoRotate?: boolean;\n  readonly streaming?: boolean;\n  readonly palette?: NeuralChart3DPalette;\n  readonly data?: NeuralChart3DData | null;\n  /** Accessible name, if the container has none. */\n  readonly label?: string;\n  /** Runs when the pointer enters or leaves a value of `data`. */\n  readonly onHover?: (hover: NeuralChart3DHover | null) => void;\n}"
     },
     {
       "name": "NeuralChart3DPalette",
       "description": "Supported color palettes for 3D charts.",
       "source": "src/webgl3d-engine.ts",
       "definition": "type NeuralChart3DPalette = 'neural' | 'emerald' | 'sunset' | 'mono';"
+    },
+    {
+      "name": "NeuralChart3DPlace",
+      "description": "A place of the globe.",
+      "source": "src/webgl3d-engine.ts",
+      "definition": "interface NeuralChart3DPlace {\n  readonly label: string;\n  /** Latitude, from -90 to 90. */\n  readonly lat: number;\n  /** Longitude, from -180 to 180. */\n  readonly lon: number;\n  readonly value?: number;\n}"
     },
     {
       "name": "NeuralChart3DTheme",
@@ -1235,7 +1503,7 @@
     {
       "name": "NeuralChartsConfig",
       "source": "src/types.ts",
-      "definition": "interface NeuralChartsConfig {\n  /** Default rendering engine. Both SVG and Canvas share the exact same API. */\n  renderer: NChartRenderer;\n  /** Default theme behavior ('auto' tracks data-n-theme / data-site-theme / OS). */\n  theme: NChartThemeMode;\n  /** Default series color palette preset ('neural', 'ocean', or 'emerald'). */\n  palette: NChartPalettePreset;\n  /** Enables smooth enter and update transitions (automatically respects reduced motion). */\n  animations: boolean;\n}"
+      "definition": "interface NeuralChartsConfig {\n  /** Default rendering engine. Both SVG and Canvas share the exact same API. */\n  renderer: NChartRenderer;\n  /** Default theme behavior ('auto' tracks data-n-theme / data-site-theme / OS). */\n  theme: NChartThemeMode;\n  /** Default series color palette preset ('neural', 'ocean', or 'emerald'). */\n  palette: NChartPalettePreset;\n  /** Enables smooth enter and update transitions (automatically respects reduced motion). */\n  animations: boolean;\n  /**\n   * Loads more parts of ECharts for raw `options`, such as\n   * `async () => [(await import('echarts/charts')).SankeyChart]`.\n   */\n  loadModules?: () => Promise<NEChartsModules>;\n}"
     }
   ],
   "symbols": [
@@ -1271,9 +1539,27 @@
       "source": "src/components/synced-charts.component.ts"
     },
     {
+      "name": "N_CHARTS_MESSAGES",
+      "kind": "constant",
+      "description": "Texts that the chart components use.",
+      "source": "src/i18n/charts-messages.provider.ts"
+    },
+    {
+      "name": "N_CHARTS_MESSAGES_EN",
+      "kind": "constant",
+      "description": "Texts in English. They are the default.",
+      "source": "src/i18n/charts-messages.ts"
+    },
+    {
+      "name": "N_CHARTS_MESSAGES_ES",
+      "kind": "constant",
+      "description": "Texts in Spanish.",
+      "source": "src/i18n/charts-messages.es.ts"
+    },
+    {
       "name": "buildBaseChartChrome",
       "kind": "function",
-      "type": "(palette: NChartPalette, options?: { title?: string; subtitle?: string; showLegend?: boolean; animations?: boolean; }): Record<string, unknown>",
+      "type": "(palette: NChartPalette, options?: { title?: string; subtitle?: string; showLegend?: boolean; animations?: boolean; width?: number; }): Record<string, unknown>",
       "description": "Builds common Neural-themed chrome (typography, legend, tooltip, axis styles) shared by compound and preset builders.",
       "source": "src/option-builders.ts"
     },
@@ -1285,16 +1571,30 @@
       "source": "src/option-builders.ts"
     },
     {
+      "name": "buildNeuralEChartsTheme",
+      "kind": "function",
+      "type": "(palette: NChartPalette): Record<string, unknown>",
+      "description": "Makes an ECharts theme from a palette. `<n-chart>` uses it, so raw options that set no colors can be read in dark and light mode.",
+      "source": "src/theme-adapter.ts"
+    },
+    {
       "name": "detectHostChartTheme",
       "kind": "function",
       "type": "(doc: Document | null | undefined, host?: HTMLElement | null): NChartResolvedTheme",
-      "description": "Detects whether the nearest ancestor theme scope or document root is in dark or light mode.",
+      "description": "Detects whether the nearest ancestor theme scope or document root is in dark or light mode. If nothing says it, the color of the text decides: light text needs a dark theme.",
+      "source": "src/theme-adapter.ts"
+    },
+    {
+      "name": "findChartThemeScope",
+      "kind": "function",
+      "type": "(host?: HTMLElement | null): Element | null",
+      "description": "The nearest element that sets a theme for its content.",
       "source": "src/theme-adapter.ts"
     },
     {
       "name": "loadNeuralECharts",
       "kind": "function",
-      "type": "(): Promise<typeof EChartsCore>",
+      "type": "(loadModules?: () => Promise<NEChartsModules>): Promise<typeof EChartsCore>",
       "description": "Lazily loads `echarts/core` with tree-shakeable chart modules and both SVG + Canvas renderers. Safe to import on the server; only executes in the browser.",
       "source": "src/registry.ts"
     },
@@ -1302,15 +1602,22 @@
       "name": "mergeChartOptions",
       "kind": "function",
       "type": "(base: Record<string, unknown>, overrides?: Record<string, unknown> | null): NChartOption",
-      "description": "Deeply merges user option overrides onto a base Neural chart option without mutating either object.",
+      "description": "Deeply merges user option overrides onto a base Neural chart option without mutating either object. The series, axes and other lists are merged by position.",
       "source": "src/option-builders.ts"
     },
     {
       "name": "mountNeuralChart3D",
       "kind": "function",
       "type": "(container: HTMLElement, initialType: NeuralChart3DType, initialTheme: NeuralChart3DTheme, options?: NeuralChart3DMountOptions): NeuralChart3DController",
-      "description": "Mounts an interactive GPU-accelerated WebGL2 3D chart (with automatic Canvas 2D fallback) into the given container element. Browser-only; call inside `afterNextRender`.",
+      "description": "Mounts an interactive GPU-accelerated WebGL2 3D chart (with automatic Canvas 2D fallback) into the given container element. Browser-only; call inside `afterNextRender`. It only draws when something changes, stops when it is not on screen, and does not move by itself if the user prefers reduced motion. People turn it with a drag or the arrow keys, and zoom with a pinch, the plus and minus keys, or the wheel after a click or with Ctrl.",
       "source": "src/webgl3d-engine.ts"
+    },
+    {
+      "name": "provideNChartsMessages",
+      "kind": "function",
+      "type": "(messages: Partial<NChartsMessages>): EnvironmentProviders",
+      "description": "Sets the texts of the chart components. Texts that are left out stay in English.",
+      "source": "src/i18n/charts-messages.provider.ts"
     },
     {
       "name": "provideNeuralCharts",

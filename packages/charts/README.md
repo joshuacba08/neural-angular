@@ -76,23 +76,91 @@ export const appConfig: ApplicationConfig = {
 - Combo (dual-axis Line + Bar + Area)
 - Synced Charts (`<n-synced-charts>`)
 
-## 3D Charts (experimental)
+## Data and axes
 
-`<n-chart-3d>` draws a surface, bars, or a globe with WebGL2. People drag it to turn it and use the wheel to zoom.
+The x axis depends on the data: names with `categories`, dates with `[['2026-05-01', 5]]`, and numbers with `[[1.5, 5]]`. `xAxisType` chooses another one.
 
 ```html
-<n-chart-3d type="globe" palette="emerald" title="Sample globe" [streaming]="false" height="420px" />
+<n-chart
+  title="Sales by store"
+  horizontal
+  [categories]="['Barcelona', 'Lima', 'Madrid']"
+  [valueFormat]="{ style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }"
+>
+  <n-chart-series name="Sales" type="bar" [data]="[5200, 9100, 7400]" showValues />
+  <n-chart-reference-line label="Goal" [value]="10000" />
+</n-chart>
 ```
 
-It shows sample shapes and does not take your data yet. Without WebGL2, it shows a short text instead of the chart. `mountNeuralChart3D()` mounts the same chart without Angular.
+- `valueFormat` takes the options of `Intl.NumberFormat`, or a function.
+- A series with `yAxisIndex="1"` uses a second axis, which `secondaryYAxisName` names.
+- `patterns` adds a pattern to each color, for people who do not see the difference.
+- When the data changes, the hidden series and the zoom stay as they were.
+
+## Raw ECharts options
+
+`options` takes any ECharts option, with the texts, lines and colors of the theme. It also takes a function that gets the colors: `(palette) => option`. `optionOverrides` merges the series and axes by position.
+
+Load the ECharts modules that are not included, such as Sankey, in the provider:
+
+```ts
+provideNeuralCharts({
+  loadModules: async () => [(await import('echarts/charts')).SankeyChart],
+});
+```
+
+## Export
+
+`chart.downloadImage('sales')` downloads a PNG, and `chart.exportDataUrl('svg')` returns a data URL. Both renderers export both types. The background is the one of the theme, or `{ background: 'transparent' }`.
+
+## Accessibility
+
+- The arrow keys read the values, with the tooltip and an announcement. Enter emits `pointClick`.
+- Screen readers get the data as a table. With more than 200 rows, it has the first, last, lowest and highest values. A tree map gives its first level. For the types of chart that it cannot read, such as Sankey, describe the data in `ariaLabel`.
+- Charts do not move if the user prefers reduced motion.
+
+## Languages
+
+Numbers and dates follow `LOCALE_ID`. `provideNChartsMessages()` changes the texts:
+
+```ts
+providers: [
+  { provide: LOCALE_ID, useValue: 'es' },
+  provideNChartsMessages(N_CHARTS_MESSAGES_ES),
+];
+```
+
+## 3D Charts (experimental)
+
+`<n-chart-3d>` draws a surface, bars, or a globe with WebGL2.
+
+```html
+<n-chart-3d
+  type="bar"
+  title="Orders by day and store"
+  [values]="[[12, 30, 24], [18, 22, 41]]"
+  [rowLabels]="['North', 'South']"
+  [columnLabels]="['Mon', 'Tue', 'Wed']"
+  [autoRotate]="false"
+/>
+
+<n-chart-3d
+  type="globe"
+  title="Shipments"
+  [places]="[{ label: 'Lima', lat: -12, lon: -77 }, { label: 'Madrid', lat: 40.4, lon: -3.7 }]"
+  [routes]="[[0, 1]]"
+/>
+```
+
+Without data, it shows a sample shape. People drag it or use the arrow keys to turn it. The plus and minus keys zoom, and so does the wheel with Ctrl or after a click. Without WebGL2, it draws the same chart with less detail. `mountNeuralChart3D()` mounts it without Angular.
 
 ## Dashboard Widget Organisms
 
-Ready-to-compose Bento dashboard cards with automatic Dark & Light `--n-*` token support:
+Ready-to-compose Bento dashboard cards with automatic Dark & Light `--n-*` token support. They take `valueFormat`, `headingLevel`, `theme` and your buttons with `nChartCardAction`:
 
 - `NChartCard` (`<n-chart-card>`) — Composable card shell with header, optional gradient accent header, KPI + delta pill, actions, and footer slots.
 - `NKpiChartCard` (`<n-kpi-chart-card>`) — Executive KPI metric card with trend badge and smooth area sparkline.
 - `NCapsuleBarCard` (`<n-capsule-bar-card>`) — Rounded capsule bar chart with full-height background tracks, highlighted peak column, and dashed target/MAX guardrail line.
-- `NRingQuotaCard` (`<n-ring-quota-card>`) — Donut ring quota widget with centered metric readout and interactive segment legend.
+- `NRingQuotaCard` (`<n-ring-quota-card>`) — Donut ring quota widget with centered metric readout and a legend that marks its segment.
 - `NRankedBarCard` (`<n-ranked-bar-card>`) — Ranked horizontal capsule bars for regional throughput, leaderboards, and top breakdowns.
-- `NActivityMatrixCard` (`<n-activity-matrix-card>`) — Contribution / deployment heat matrix with interactive period tabs and intensity legend.
+- `NActivityMatrixCard` (`<n-activity-matrix-card>`) — Contribution / deployment heat matrix with buttons for the period, a text for each cell, and intensity legend.

@@ -1,88 +1,1363 @@
 ---
-import DocPageLayout from '../../components/DocPageLayout.astro';
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import LearnSidebar from '../../components/LearnSidebar.astro';
+import SiteFooter from '../../components/SiteFooter.astro';
 import BookingsDemo from '../../components/learn/BookingsDemo.astro';
-import { lessonHref, lessonParts, lessons } from '../../data/learn';
+import {
+  lessonHref,
+  lessonParts,
+  lessons,
+  totalStudyMinutes,
+} from '../../data/learn';
 import { angularVersion } from '../../lib/bookings-source';
 import { siteConfig } from '../../data/site';
 import '../../styles/learn.css';
 
 const first = lessons[0];
+const totalHours = Math.floor(totalStudyMinutes / 60);
+const remMinutes = totalStudyMinutes % 60;
+const totalDurationLabel = `${totalHours}h ${remMinutes}m`;
+
+const stateLayers = [
+  {
+    id: 'url',
+    title: 'The URL',
+    tool: 'Router inputs',
+    icon: 'route',
+    file: 'app/stays/search-page.ts',
+    lessonHref: '/learn/routing',
+    lessonLabel: 'Lesson 5 · Routing',
+    code: `// URL params bind to signal inputs
+readonly city = input('');
+readonly guests = input(1, {
+  transform: numberAttribute,
+});`,
+    why: 'Put filters and IDs in the URL so reloads, Back navigation, and shared links always restore the exact screen.',
+  },
+  {
+    id: 'server',
+    title: 'The Server',
+    tool: 'httpResource()',
+    icon: 'database',
+    file: 'app/stays/stay-page.ts',
+    lessonHref: '/learn/server-data',
+    lessonLabel: 'Lesson 6 · Server data',
+    code: `// Auto-refetches & cancels stale calls
+readonly stay = httpResource<Stay>(
+  () => \`/api/stays/\${this.id()}\`,
+);
+// stay.value() · isLoading() · error()`,
+    why: 'Declarative resources replace ngOnInit subscriptions and manual loading booleans with built-in cancellation.',
+  },
+  {
+    id: 'draft',
+    title: 'A Draft',
+    tool: 'Signal Forms',
+    icon: 'text-cursor-input',
+    file: 'app/bookings/booking-form.ts',
+    lessonHref: '/learn/signal-forms',
+    lessonLabel: 'Lesson 7 · Signal Forms',
+    code: `// One typed model + schema & HTTP checks
+readonly draft = signal<BookingDraft>(init);
+readonly bookingForm = form(this.draft, (p) => {
+  required(p.guestName);
+  validateHttp(p, checkAvailability);
+});`,
+    why: 'No duplicate FormGroup mirroring your model. Your signal is the single source of truth, fully typed.',
+  },
+  {
+    id: 'screen',
+    title: 'The Screen',
+    tool: 'signal & computed',
+    icon: 'activity',
+    file: 'app/bookings/booking-form.ts',
+    lessonHref: '/learn/signals',
+    lessonLabel: 'Lesson 3 · Signals',
+    code: `// Derive values — never sync copies
+readonly nights = computed(
+  () => nightsBetween(this.draft()),
+);
+readonly total = computed(
+  () => this.nights() * this.price(),
+);`,
+    why: 'Angular 22 tracks every signal read in your template and updates only affected views — with zero zone.js.',
+  },
+];
+
+const comparisons = [
+  {
+    id: 'fetch',
+    tab: 'Server Fetching',
+    delta: '−80% boilerplate',
+    lessonHref: '/learn/server-data',
+    lessonLabel: 'Master in Lesson 6 · Server data',
+    beforeLabel: 'Older Angular (RxJS + lifecycle)',
+    afterLabel: `Angular ${angularVersion} (httpResource)`,
+    beforeCode: `export class TripsComponent implements OnInit, OnDestroy {
+  bookings: Booking[] = [];
+  loading = false;
+  private destroy$ = new Subject<void>();
+
+  constructor(private http: HttpClient) {}
+
+  ngOnInit() {
+    this.loading = true;
+    this.http.get<Booking[]>('/api/bookings')
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((data) => {
+        this.bookings = data;
+        this.loading = false;
+      });
+  }
+  ngOnDestroy() { this.destroy$.next(); }
+}`,
+    afterCode: `export class TripsPage {
+  protected readonly bookings = httpResource<Booking[]>(
+    () => '/api/bookings',
+  );
+}
+
+// Built-in:
+// • bookings.value()      (typed data)
+// • bookings.isLoading()  (live status)
+// • bookings.error()      (recoverable)
+// • Auto-cancel on destroy or param change`,
+    takeaway: 'No manual loading booleans, no forgotten error branches, and no subscriptions to tear down.',
+  },
+  {
+    id: 'state',
+    tab: 'Derived State',
+    delta: 'Zero manual sync',
+    lessonHref: '/learn/signals',
+    lessonLabel: 'Master in Lesson 3 · Signals',
+    beforeLabel: 'Older Angular (BehaviorSubject)',
+    afterLabel: `Angular ${angularVersion} (signal + computed)`,
+    beforeCode: `nights$ = new BehaviorSubject(2);
+price$ = new BehaviorSubject(118);
+
+total$ = combineLatest([
+  this.nights$,
+  this.price$,
+]).pipe(
+  map(([nights, price]) => nights * price),
+  distinctUntilChanged(),
+);
+// Plus | async pipe in every template slot`,
+    afterCode: `readonly nights = signal(2);
+readonly price = signal(118);
+
+readonly total = computed(
+  () => this.nights() * this.price(),
+);
+
+// Lazy, memoized, glitch-free.
+// Template reads total() directly —
+// no zone.js, no async pipe, no leaks.`,
+    takeaway: 'Computed signals track dependencies dynamically and recalculate only when an input they actually read changes.',
+  },
+  {
+    id: 'forms',
+    tab: 'Typed Forms',
+    delta: '1 source of truth',
+    lessonHref: '/learn/signal-forms',
+    lessonLabel: 'Master in Lesson 7 · Signal Forms',
+    beforeLabel: 'Older Angular (FormGroup copy)',
+    afterLabel: `Angular ${angularVersion} (Signal Forms)`,
+    beforeCode: `form = this.fb.nonNullable.group({
+  guestName: ['', Validators.required],
+  checkIn: ['', Validators.required],
+  checkOut: ['', Validators.required],
+}, {
+  validators: [checkOutAfterCheckIn],
+  asyncValidators: [this.checkDates()],
+});
+// Separate model copy + manual valueChanges`,
+    afterCode: `readonly draft = signal<BookingDraft>(emptyDraft);
+
+readonly bookingForm = form(this.draft, (path) => {
+  required(path.guestName);
+  validate(path.checkOut, afterCheckIn);
+  validateHttp(path, checkAvailability);
+});
+
+// <input [formField]="bookingForm.guestName" />
+// Signal draft & form state never drift apart.`,
+    takeaway: 'Signal Forms bind directly over your model signal, syncing required, disabled, and async HTTP checks automatically.',
+  },
+  {
+    id: 'di',
+    tab: 'Services & Inputs',
+    delta: 'Zero ceremony',
+    lessonHref: '/learn/components',
+    lessonLabel: 'Master in Lesson 4 · Components',
+    beforeLabel: 'Older Angular (Decorators + NgModule)',
+    afterLabel: `Angular ${angularVersion} (@Service + input())`,
+    beforeCode: `@Injectable({ providedIn: 'root' })
+export class BookingStore {
+  constructor(private http: HttpClient) {}
+}
+
+@Component({
+  selector: 'app-stay-card',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class StayCard {
+  @Input({ required: true }) stay!: Stay;
+}`,
+    afterCode: `@Service()
+export class BookingStore {
+  private readonly http = inject(HttpClient);
+}
+
+@Component({ selector: 'app-stay-card' })
+export class StayCard {
+  readonly stay = input.required<Stay>();
+}
+// Standalone & OnPush are defaults in v22.`,
+    takeaway: 'Standalone components and OnPush change detection are the default — write only what makes your component unique.',
+  },
+];
+
+const archLayers = [
+  {
+    id: 'ui',
+    step: '01',
+    name: 'Screens & UI',
+    role: 'Presentation',
+    icon: 'layout-template',
+    files: 'stays/search-page.ts · stays/stay-page.ts · bookings/trips-page.ts · shared/guest-stepper.ts',
+    owns: 'Renders signal templates, binds URL inputs, captures guest intent, and delegates mutations to stores.',
+    allows: 'Imports from its own feature store, shared/, and core/ models.',
+    forbids: 'Hardcoded /api/* URLs, raw HttpClient writes, or cross-feature circular imports.',
+    lessonHref: '/learn/components',
+    lessonLabel: 'Lesson 4 · Components',
+  },
+  {
+    id: 'store',
+    step: '02',
+    name: 'Signal Store',
+    role: 'Domain State',
+    icon: 'boxes',
+    files: 'bookings/booking-store.ts',
+    owns: 'Holds private resources, exposes read-only computed() signals (bookings, active), and orchestrates optimistic cancel + rollback.',
+    allows: 'Injects BookingRepository and pure core/ utilities.',
+    forbids: 'DOM manipulation, Router redirects inside state mutations, or leaking mutable signal setters.',
+    lessonHref: '/learn/patterns',
+    lessonLabel: 'Lesson 8 · App patterns',
+  },
+  {
+    id: 'repo',
+    step: '03',
+    name: 'Repository',
+    role: 'Data Access',
+    icon: 'server',
+    files: 'bookings/booking-repository.ts',
+    owns: 'Isolates /api/bookings endpoints, exposes httpResource() factories for reads, and executes typed HttpClient writes (POST / DELETE).',
+    allows: 'Injects HttpClient and imports core/ domain contracts.',
+    forbids: 'UI state, optimistic rollbacks, toast alerts, or component-specific view flags.',
+    lessonHref: '/learn/patterns#repository',
+    lessonLabel: 'Lesson 8 · Repository pattern',
+  },
+  {
+    id: 'core',
+    step: '04',
+    name: 'Core & Transport',
+    role: 'Domain & HTTP',
+    icon: 'cpu',
+    files: 'core/models.ts · core/dates.ts · core/fake-backend.ts',
+    owns: 'Pure TypeScript interfaces, date overlap math, and functional HttpInterceptorFn cross-cutting concerns (auth, headers, simulated API).',
+    allows: 'Zero UI dependencies — pure TypeScript + Angular HTTP primitives.',
+    forbids: 'Importing anything from feature folders (stays/, bookings/, labs/).',
+    lessonHref: '/learn/project-structure',
+    lessonLabel: 'Lesson 2 · Project structure',
+  },
+];
+
+const missions = [
+  {
+    id: 'm1',
+    num: '01',
+    title: 'Filter by city & guests',
+    desc: 'Watch URL query params drive an automatic httpResource refetch without flashing empty.',
+    tag: 'URL state · Lesson 5',
+    route: '/?city=Lisbon&guests=2',
+  },
+  {
+    id: 'm2',
+    num: '02',
+    title: 'Book taken dates (days 7–10)',
+    desc: 'Open Alfama rooftop loft and try booking days 7–10 to see Signal Forms + live 409 validation.',
+    tag: 'Signal Forms · Lesson 7',
+    route: '/stays/alfama-loft',
+  },
+  {
+    id: 'm3',
+    num: '03',
+    title: 'Break & recover a widget',
+    desc: 'Jump into Labs to test Angular 22.3 @boundary, route error screens, and router resources.',
+    tag: 'Labs 22.3 · Lesson 10',
+    route: '/labs',
+  },
+];
+
+const lessonClientMeta = lessons.map((l, idx) => ({
+  slug: l.slug,
+  num: idx + 1,
+  label: l.label,
+  href: lessonHref(l),
+  minutes: l.minutes,
+  part: l.part,
+  searchHay: `${l.label} ${l.title} ${l.summary} ${l.keywords} ${l.apis.join(' ')} ${l.part}`.toLowerCase(),
+}));
 ---
 
-<DocPageLayout
+<SiteLayout
   title="Learn Angular 22 by building a bookings app | Neural Angular"
-  description="A study guide to Angular 22: signals, resources, Signal Forms, routing, patterns and testing, taught with one bookings app that runs in the page."
+  description="A hands-on, motivational study guide to Angular 22: zoneless signals, httpResource, Signal Forms, routing, patterns, and Vitest — taught with one live bookings app."
   pathname="/learn"
-  sourcePath="learn/index.astro"
-  sidebar="learn"
-  sectionLabel="Learn Angular"
-  eyebrow="Study guide"
-  headline="Learn Angular 22 by building a bookings app"
-  lede="One single-page app, built the way Angular works today. Each lesson takes a part of it, explains the idea, and gives you something to build."
-  tip="Use the app below first: search a city, open a stay, and try to book days that are taken."
-  tipLabel="START HERE"
-  toc={[
-    { id: 'app', label: 'The app you will build' },
-    { id: 'lessons', label: 'Lessons' },
-    { id: 'how', label: 'How to study' },
-    { id: 'status', label: 'Stable and preview APIs' },
-  ]}
-  next={{ href: lessonHref(first), label: first.label, eyebrow: 'First lesson' }}
 >
-  <section class="doc-section" id="app">
-    <h2>The app you will build</h2>
-    <p>
-      Guests search for a stay, book it, and manage their trips. It is a small app, but it has what
-      most products have: a search, a detail screen, a form with rules, and a list that changes.
-    </p>
-    <BookingsDemo title="The bookings app, running with a simulated API" height={620} />
-    <p>
-      Most of the code in the lessons is read from this app, and the app is compiled each time the
-      site is built. A broken example would stop the build. You can{' '}
-      <a class="doc-link" href={`${siteConfig.githubUrl}/tree/develop/apps/site/bookings-app`}>read all of it on GitHub</a>.
-    </p>
-  </section>
+  <div class="ngd-shell" id="top">
+    <LearnSidebar activePath="/learn" />
 
-  <section class="doc-section" id="lessons">
-    <h2>Lessons</h2>
-    {lessonParts.map((part) => (
-      <>
-        <h3>{part.title}</h3>
-        <ol class="learn-path">
-          {part.lessons.map((lesson) => (
-            <li>
-              <a href={lessonHref(lesson)}>
-                <span>{lessons.indexOf(lesson) + 1}</span>
-                <strong>{lesson.title}</strong>
-                <span>{lesson.summary}</span>
+    <div class="ngd-content-pane">
+      <main class="lrn-wrap">
+        <!-- ═══════════════════════════════════════════════════════════════
+             1. HERO SPLIT — Motivational Headline + Interactive State Map
+             ═══════════════════════════════════════════════════════════════ -->
+        <section class="lrn-hero" aria-label="Learn Angular 22 overview">
+          <div class="lrn-hero-copy">
+            <span class="lrn-eyebrow">
+              <span class="lrn-eyebrow-dot" aria-hidden="true"></span>
+              ANGULAR v{angularVersion} · ZONELESS BY DEFAULT · HANDS-ON GUIDE
+            </span>
+
+            <h1>
+              Master Angular 22 by building one
+              <span class="lrn-hero-grad">real bookings app.</span>
+            </h1>
+
+            <p class="lrn-hero-lede">
+              Skip toy counters and outdated patterns. Build a complete, production-shaped single-page
+              app with signals, <code>httpResource</code>, Signal Forms, and Vitest — where every
+              snippet in the guide is compiled directly from the live app running below.
+            </p>
+
+            <div class="lrn-hero-specs" aria-label="Course highlights">
+              <span class="lrn-spec-pill">
+                <i data-lucide="book-open"></i>
+                <strong>{lessons.length}</strong> focused lessons
+              </span>
+              <span class="lrn-spec-pill">
+                <i data-lucide="clock"></i>
+                <strong>~{totalDurationLabel}</strong> self-paced
+              </span>
+              <span class="lrn-spec-pill">
+                <i data-lucide="zap"></i>
+                <strong>0</strong> zone.js overhead
+              </span>
+              <span class="lrn-spec-pill">
+                <i data-lucide="shield-check"></i>
+                <strong>100%</strong> compiled code
+              </span>
+            </div>
+
+            <div class="lrn-hero-actions">
+              <a
+                class="lrn-btn lrn-btn--primary"
+                href={lessonHref(first)}
+                id="lrn-hero-cta"
+              >
+                <span data-lrn-cta-text>Start Lesson 1: {first.label}</span>
+                <i data-lucide="arrow-right" style="width:16px;height:16px;"></i>
               </a>
-            </li>
-          ))}
-        </ol>
-      </>
-    ))}
-  </section>
+              <a class="lrn-btn lrn-btn--ghost" href="#app">
+                <i data-lucide="play" style="width:15px;height:15px;"></i>
+                Try the live app
+              </a>
+              <a class="lrn-btn lrn-btn--ghost" href="/learn/upgrading">
+                Upgrading from older Angular?
+              </a>
+            </div>
 
-  <section class="doc-section" id="how">
-    <h2>How to study</h2>
-    <p>
-      You need to know TypeScript and basic HTML. You do not need to know Angular. If you come from
-      an older version, read lesson 1 and then go to{' '}
-      <a class="doc-link" href="/learn/upgrading">From older Angular</a>.
-    </p>
-    <ol class="doc-list">
-      <li>Read the lesson with the app open next to it.</li>
-      <li>Do the practice before you open the solution. Each one adds something to the app.</li>
-      <li>Answer the questions at the end. If one is hard, read that section again.</li>
-    </ol>
-  </section>
+            <!-- Live Mastery Progress Card + 3 Phase Milestone Badges -->
+            <div class="lrn-progress-card" aria-live="polite">
+              <div class="lrn-progress-top">
+                <span class="lrn-progress-label">
+                  <i data-lucide="trophy"></i>
+                  <span data-lrn-hero-status>Ready to start your Angular 22 streak</span>
+                </span>
+                <span class="lrn-progress-meta" data-lrn-hero-count>
+                  0 / {lessons.length} lessons · ~{totalDurationLabel} left
+                </span>
+              </div>
+              <div class="lrn-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax={lessons.length} aria-valuenow="0" data-lrn-hero-bar-wrap>
+                <div class="lrn-progress-fill" data-lrn-hero-fill></div>
+              </div>
+              <div class="lrn-phase-milestones" aria-label="Course milestones">
+                {lessonParts.map((part) => (
+                  <span class="lrn-phase-badge" data-phase-badge={part.title}>
+                    <span class="lrn-phase-dot" aria-hidden="true"></span>
+                    <span>{part.title}</span>
+                    <span class="lrn-phase-frac" data-phase-frac={part.title}>0/{part.lessons.length}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
 
-  <section class="doc-section" id="status">
-    <h2>Stable and preview APIs</h2>
-    <p>
-      The guide targets Angular {angularVersion}. Lessons 1 to 9 use only stable APIs, so you can
-      take them to a real project. APIs in developer preview, or marked experimental, can change
-      without a major version. They have their own lesson and their own screens under Labs.
-    </p>
-  </section>
-</DocPageLayout>
+          <!-- Interactive 4 Places of State Architecture Explorer -->
+          <div class="lrn-state-panel" id="lrn-state-explorer" aria-label="Interactive Angular 22 state architecture">
+            <div class="lrn-state-head">
+              <span class="lrn-state-kicker">
+                <i data-lucide="layers" style="width:13px;height:13px;color:var(--ed-accent);"></i>
+                The Angular 22 Mental Model
+              </span>
+              <span class="lrn-state-badge">4 places for state</span>
+            </div>
+
+            <div class="lrn-state-tabs" role="tablist" aria-label="Four places for state in Angular 22">
+              {stateLayers.map((layer, idx) => (
+                <button
+                  type="button"
+                  role="tab"
+                  class={`lrn-state-tab ${idx === 0 ? 'is-active' : ''}`}
+                  aria-selected={idx === 0 ? 'true' : 'false'}
+                  data-state-tab={layer.id}
+                >
+                  <span class="lrn-state-tab-icon">
+                    <i data-lucide={layer.icon}></i>
+                  </span>
+                  <span class="lrn-state-tab-meta">
+                    <strong>{layer.title}</strong>
+                    <span>{layer.tool}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            <div class="lrn-state-preview">
+              <div class="lrn-state-preview-bar">
+                <span data-state-file>{stateLayers[0].file}</span>
+                <a class="lrn-state-preview-link" href={stateLayers[0].lessonHref} data-state-link>
+                  {stateLayers[0].lessonLabel} &rarr;
+                </a>
+              </div>
+              <pre class="lrn-state-code"><code class="language-typescript" data-state-code>{stateLayers[0].code}</code></pre>
+              <p class="lrn-state-why" data-state-why>{stateLayers[0].why}</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════════════════════
+             2. LIVE BOOKINGS APP WORKBENCH + 3 GUIDED MICRO-MISSIONS
+             ═══════════════════════════════════════════════════════════════ -->
+        <section class="lrn-section" id="app">
+          <div class="lrn-section-head">
+            <div>
+              <span class="lrn-section-kicker">
+                <i data-lucide="sparkles" style="width:13px;height:13px;"></i>
+                Interactive Sandbox · Start Here
+              </span>
+              <h2>Play with the app you will build</h2>
+              <p class="lrn-section-sub">
+                Guests search stays, check live availability, book a trip, and cancel with optimistic
+                updates. Try one of the three 30-second missions below to see Angular {angularVersion}
+                in action before writing a single line.
+              </p>
+            </div>
+          </div>
+
+          <div class="lrn-missions" role="group" aria-label="Guided warm-up missions">
+            {missions.map((m, idx) => (
+              <button
+                type="button"
+                class={`lrn-mission-card ${idx === 0 ? 'is-active' : ''}`}
+                data-lrn-mission={m.id}
+                data-mission-route={m.route}
+              >
+                <span class="lrn-mission-num" data-mission-num>{m.num}</span>
+                <span class="lrn-mission-body">
+                  <strong>{m.title}</strong>
+                  <span>{m.desc}</span>
+                  <span class="lrn-mission-tag">{m.tag}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+
+          <BookingsDemo
+            id="lrn-main-demo"
+            route="/"
+            title={`Wanderstay running live on Angular ${angularVersion} with a simulated HTTP backend`}
+            height={780}
+            interactive={true}
+          />
+
+          <div class="lrn-compiled-note">
+            <span class="lrn-compiled-note-main">
+              <i data-lucide="shield-check"></i>
+              <span>
+                <strong>Always up to date:</strong> every code block in Lessons 1–10 is sliced
+                directly from this app and compiled on every site build. A broken snippet fails CI.
+              </span>
+            </span>
+            <a
+              class="doc-link"
+              href={`${siteConfig.githubUrl}/tree/develop/apps/site/bookings-app`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Browse bookings-app on GitHub &rarr;
+            </a>
+          </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════════════════════
+             3. BEFORE / AFTER ANGULAR 22 CODE SPOTLIGHT
+             ═══════════════════════════════════════════════════════════════ -->
+        <section class="lrn-section" id="compare">
+          <div class="lrn-section-head">
+            <div>
+              <span class="lrn-section-kicker">
+                <i data-lucide="wand-2" style="width:13px;height:13px;"></i>
+                Why Developers Love Angular 22
+              </span>
+              <h2>Less ceremony. Clearer intent.</h2>
+              <p class="lrn-section-sub">
+                Compare how everyday features looked before with how you will write them in this
+                guide. Signals, resources, and modern defaults remove entire categories of bugs.
+              </p>
+            </div>
+          </div>
+
+          <div class="lrn-diff-studio" id="lrn-diff-studio">
+            <div class="lrn-diff-toolbar">
+              <div class="lrn-diff-tabs" role="tablist" aria-label="Before and after Angular 22 examples">
+                {comparisons.map((cmp, idx) => (
+                  <button
+                    type="button"
+                    role="tab"
+                    class={`lrn-diff-tab ${idx === 0 ? 'is-active' : ''}`}
+                    aria-selected={idx === 0 ? 'true' : 'false'}
+                    data-diff-tab={cmp.id}
+                  >
+                    {cmp.tab}
+                  </button>
+                ))}
+              </div>
+              <span class="lrn-diff-delta" data-diff-delta>{comparisons[0].delta}</span>
+            </div>
+
+            <div class="lrn-diff-grid">
+              <div class="lrn-diff-pane lrn-diff-pane--before">
+                <div class="lrn-diff-pane-head">
+                  <span class="lrn-diff-pill lrn-diff-pill--before">BEFORE</span>
+                  <span data-diff-before-label>{comparisons[0].beforeLabel}</span>
+                </div>
+                <pre class="lrn-diff-code"><code class="language-typescript" data-diff-before-code>{comparisons[0].beforeCode}</code></pre>
+              </div>
+
+              <div class="lrn-diff-pane lrn-diff-pane--after">
+                <div class="lrn-diff-pane-head">
+                  <span class="lrn-diff-pill lrn-diff-pill--after">ANGULAR {angularVersion}</span>
+                  <span data-diff-after-label>{comparisons[0].afterLabel}</span>
+                </div>
+                <pre class="lrn-diff-code"><code class="language-typescript" data-diff-after-code>{comparisons[0].afterCode}</code></pre>
+              </div>
+            </div>
+
+            <div class="lrn-diff-foot">
+              <p data-diff-takeaway>{comparisons[0].takeaway}</p>
+              <a class="doc-link" href={comparisons[0].lessonHref} data-diff-link>
+                {comparisons[0].lessonLabel} &rarr;
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════════════════════
+             3.5 CLEAN ARCHITECTURE & REPOSITORY BLUEPRINT
+             ═══════════════════════════════════════════════════════════════ -->
+        <section class="lrn-section" id="architecture">
+          <div class="lrn-section-head">
+            <div>
+              <span class="lrn-section-kicker">
+                <i data-lucide="network" style="width:13px;height:13px;"></i>
+                Architecture &amp; Repositories
+              </span>
+              <h2>Clean layers that scale from one app to a monorepo</h2>
+              <p class="lrn-section-sub">
+                Every feature in the bookings app follows strict one-way dependencies: Screens read
+                from Signal Stores, Stores delegate HTTP transport to Repositories, and Core stays
+                pure TypeScript. Click any layer to inspect its contract.
+              </p>
+            </div>
+          </div>
+
+          <div class="lrn-arch-shell" id="lrn-arch-explorer">
+            <div class="lrn-arch-flow" role="tablist" aria-label="Four architecture layers">
+              {archLayers.map((layer, idx) => (
+                <button
+                  type="button"
+                  role="tab"
+                  class={`lrn-arch-node ${idx === 2 ? 'is-active' : ''}`}
+                  aria-selected={idx === 2 ? 'true' : 'false'}
+                  data-arch-tab={layer.id}
+                >
+                  <div class="lrn-arch-node-top">
+                    <span class="lrn-arch-step">{layer.step}</span>
+                    <span class="lrn-arch-icon">
+                      <i data-lucide={layer.icon}></i>
+                    </span>
+                  </div>
+                  <strong>{layer.name}</strong>
+                  <span class="lrn-arch-role">{layer.role}</span>
+                </button>
+              ))}
+            </div>
+
+            <div class="lrn-arch-detail">
+              <div class="lrn-arch-detail-head">
+                <div>
+                  <span class="lrn-arch-detail-role" data-arch-role>{archLayers[2].role}</span>
+                  <h3 data-arch-name>{archLayers[2].name}</h3>
+                </div>
+                <a class="doc-link" href={archLayers[2].lessonHref} data-arch-link>
+                  {archLayers[2].lessonLabel} &rarr;
+                </a>
+              </div>
+
+              <p class="lrn-arch-owns" data-arch-owns>{archLayers[2].owns}</p>
+
+              <div class="lrn-arch-rules">
+                <div class="lrn-arch-rule lrn-arch-rule--allow">
+                  <span>ALLOWED DEPENDENCIES</span>
+                  <p data-arch-allows>{archLayers[2].allows}</p>
+                </div>
+                <div class="lrn-arch-rule lrn-arch-rule--forbid">
+                  <span>KEPT OUT OF THIS LAYER</span>
+                  <p data-arch-forbids>{archLayers[2].forbids}</p>
+                </div>
+              </div>
+
+              <div class="lrn-arch-files">
+                <span>FILES IN BOOKINGS-APP</span>
+                <code data-arch-files>{archLayers[2].files}</code>
+              </div>
+            </div>
+          </div>
+
+          <div class="lrn-stability-grid">
+            <div class="lrn-stability-card">
+              <h3>
+                <span class="lrn-stability-pill lrn-stability-pill--migration">Repository</span>
+                BookingRepository · Owns HTTP &amp; Endpoints
+              </h3>
+              <p>
+                Wraps <code>/api/bookings</code> behind typed methods (<code>listResource()</code>,
+                <code>create()</code>, <code>cancel()</code>). If your backend changes URLs, auth
+                headers, or DTO shapes, only the repository changes — stores and tests stay untouched.
+              </p>
+            </div>
+            <div class="lrn-stability-card">
+              <h3>
+                <span class="lrn-stability-pill lrn-stability-pill--stable">Signal Store</span>
+                BookingStore · Owns Reactive State &amp; Rollback
+              </h3>
+              <p>
+                Injects <code>BookingRepository</code>, holds the private <code>httpResource</code>,
+                derives read-only signals (<code>bookings</code>, <code>active</code>), and applies
+                optimistic UI updates with automatic rollback when the server refuses.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════════════════════
+             4. INTERACTIVE 3-TRACK CURRICULUM ROADMAP + LIVE SEARCH
+             ═══════════════════════════════════════════════════════════════ -->
+        <section class="lrn-section" id="lessons">
+          <div class="lrn-section-head">
+            <div>
+              <span class="lrn-section-kicker">
+                <i data-lucide="map" style="width:13px;height:13px;"></i>
+                Structured Roadmap · 3 Parts
+              </span>
+              <h2>Curriculum &amp; milestones</h2>
+              <p class="lrn-section-sub">
+                Each lesson tackles one real feature of the bookings app, ends with a hands-on
+                practice challenge, and lets you check your mental model. Click the circle on any
+                card to track your progress.
+              </p>
+            </div>
+          </div>
+
+          <div class="lrn-filter-bar">
+            <div class="lrn-filter-pills" role="group" aria-label="Filter lessons">
+              <button type="button" class="lrn-filter-btn is-active" data-lrn-filter="all">
+                All ({lessons.length})
+              </button>
+              <button type="button" class="lrn-filter-btn" data-lrn-filter="Foundations">
+                Foundations (4)
+              </button>
+              <button type="button" class="lrn-filter-btn" data-lrn-filter="Building the app">
+                Building the app (4)
+              </button>
+              <button type="button" class="lrn-filter-btn" data-lrn-filter="Going further">
+                Going further (3)
+              </button>
+              <button type="button" class="lrn-filter-btn" data-lrn-filter="stable">
+                Stable 22.3 only
+              </button>
+              <button type="button" class="lrn-filter-btn" data-lrn-filter="remaining">
+                Remaining
+              </button>
+            </div>
+
+            <div class="lrn-filter-right">
+              <label class="lrn-search-wrap" aria-label="Search lessons and Angular 22 APIs">
+                <i data-lucide="search"></i>
+                <input
+                  type="search"
+                  id="lrn-lesson-search"
+                  class="lrn-search-input"
+                  placeholder="Filter APIs (httpResource, Vitest, @boundary...)"
+                  autocomplete="off"
+                />
+              </label>
+              <button type="button" class="lrn-reset-btn" id="lrn-reset-progress" hidden>
+                Reset progress
+              </button>
+            </div>
+          </div>
+
+          <div class="lrn-empty-state" id="lrn-empty-state" hidden>
+            <p>No lessons match your current filter.</p>
+            <button type="button" class="lrn-btn lrn-btn--ghost" id="lrn-clear-filters">
+              Show all {lessons.length} lessons
+            </button>
+          </div>
+
+          <div class="lrn-tracks-stack" id="lrn-roadmap-list">
+            {lessonParts.map((part) => (
+              <div
+                class="lrn-track"
+                data-lrn-track={part.title}
+                data-track-accent={part.accent}
+              >
+                <div class="lrn-track-head">
+                  <div class="lrn-track-title-wrap">
+                    <span class="lrn-track-step">{part.step}</span>
+                    <div>
+                      <h3>{part.title}</h3>
+                      <p class="lrn-track-tagline">{part.tagline}</p>
+                    </div>
+                  </div>
+                  <span class="lrn-track-count" data-track-count={part.title}>
+                    0 / {part.lessons.length} done
+                  </span>
+                </div>
+
+                <div class="lrn-lesson-grid">
+                  {part.lessons.map((lesson) => {
+                    const num = lessons.indexOf(lesson) + 1;
+                    const stabilityLabel =
+                      lesson.stability === 'stable'
+                        ? 'Stable'
+                        : lesson.stability === 'preview'
+                          ? 'Preview'
+                          : 'Migration';
+                    return (
+                      <article
+                        class="lrn-lesson-card"
+                        data-lrn-card-slug={lesson.slug}
+                        data-lrn-card-part={lesson.part}
+                        data-lrn-card-stability={lesson.stability}
+                      >
+                        <div class="lrn-lesson-top">
+                          <div class="lrn-lesson-id">
+                            <span class="lrn-lesson-icon">
+                              <i data-lucide={lesson.icon}></i>
+                            </span>
+                            <span class="lrn-lesson-num">
+                              LESSON {String(num).padStart(2, '0')}
+                            </span>
+                          </div>
+
+                          <div class="lrn-lesson-meta-right">
+                            <span class="lrn-time-pill">~{lesson.minutes}m</span>
+                            <span class={`lrn-stability-pill lrn-stability-pill--${lesson.stability}`}>
+                              {stabilityLabel}
+                            </span>
+                            <button
+                              type="button"
+                              class="lrn-check-toggle"
+                              data-lrn-toggle-slug={lesson.slug}
+                              aria-label={`Mark lesson ${num} (${lesson.label}) as complete`}
+                              aria-pressed="false"
+                              title="Toggle completed"
+                            >
+                              <i data-lucide="check"></i>
+                            </button>
+                          </div>
+                        </div>
+
+                        <a class="lrn-lesson-link" href={lessonHref(lesson)}>
+                          <span class="lrn-lesson-kicker">{lesson.label}</span>
+                          <h4>{lesson.title}</h4>
+                          <p>{lesson.summary}</p>
+                        </a>
+
+                        <div class="lrn-lesson-footer">
+                          <div class="lrn-api-chips">
+                            {lesson.apis.map((api) => (
+                              <span class="lrn-api-chip">{api}</span>
+                            ))}
+                          </div>
+                          <span class="lrn-lesson-arrow" aria-hidden="true">
+                            Start &rarr;
+                          </span>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════════════════════
+             5. HOW TO STUDY & CHOOSE YOUR FAST PATH
+             ═══════════════════════════════════════════════════════════════ -->
+        <section class="lrn-section" id="how">
+          <div class="lrn-section-head">
+            <div>
+              <span class="lrn-section-kicker">
+                <i data-lucide="compass" style="width:13px;height:13px;"></i>
+                Study Rhythm
+              </span>
+              <h2>How to get the most out of this guide</h2>
+              <p class="lrn-section-sub">
+                You only need TypeScript and basic HTML — no prior Angular experience required.
+                Follow this tight feedback loop to make the patterns stick permanently.
+              </p>
+            </div>
+          </div>
+
+          <div class="lrn-bento-3">
+            <div class="lrn-habit-card">
+              <span class="lrn-habit-step">
+                <i data-lucide="monitor-play" style="width:15px;height:15px;"></i>
+                STEP 01 · OBSERVE
+              </span>
+              <h3>Keep the live app open</h3>
+              <p>
+                Every concept maps to a real interaction in the bookings app. Trigger the behavior
+                first, then read how Angular 22 wires it together.
+              </p>
+            </div>
+            <div class="lrn-habit-card">
+              <span class="lrn-habit-step">
+                <i data-lucide="terminal" style="width:15px;height:15px;"></i>
+                STEP 02 · BUILD
+              </span>
+              <h3>Attempt the practice first</h3>
+              <p>
+                Each lesson ends with a concrete feature addition. Sketch or code your own solution
+                before opening the compiled reference answer.
+              </p>
+            </div>
+            <div class="lrn-habit-card">
+              <span class="lrn-habit-step">
+                <i data-lucide="message-circle" style="width:15px;height:15px;"></i>
+                STEP 03 · EXPLAIN
+              </span>
+              <h3>Answer checks out loud</h3>
+              <p>
+                If a self-check question feels fuzzy, re-read that 2-minute section. Being able to
+                explain why an update happens is the real superpower.
+              </p>
+            </div>
+          </div>
+
+          <div class="lrn-fastpaths" aria-label="Recommended entry points by experience">
+            <a class="lrn-path-card" href="/learn/mental-model">
+              <div class="lrn-path-card-head">
+                <span>NEW TO ANGULAR</span>
+                <span>&rarr;</span>
+              </div>
+              <strong>Start from Lesson 1</strong>
+              <p>Build the reactive mental model from scratch and work through Lessons 1 to 9 in order.</p>
+            </a>
+
+            <a class="lrn-path-card" href="/learn/upgrading">
+              <div class="lrn-path-card-head">
+                <span>ANGULAR 14–19 VETERAN</span>
+                <span>&rarr;</span>
+              </div>
+              <strong>Translate your instincts</strong>
+              <p>Read Lesson 1, then jump to From older Angular for side-by-side migrations and breaking changes.</p>
+            </a>
+
+            <a class="lrn-path-card" href="/learn/preview-apis">
+              <div class="lrn-path-card-head">
+                <span>EXPLORING 22.2 &amp; 22.3</span>
+                <span>&rarr;</span>
+              </div>
+              <strong>Jump straight to Labs</strong>
+              <p>Test router resources, per-route error boundaries, <code>@boundary</code>, and <code>debounced()</code> live.</p>
+            </a>
+          </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════════════════════
+             6. STABLE VS PREVIEW APIs (ANGULAR 22.3.3 ACCURACY)
+             ═══════════════════════════════════════════════════════════════ -->
+        <section class="lrn-section" id="status">
+          <div class="lrn-section-head">
+            <div>
+              <span class="lrn-section-kicker">
+                <i data-lucide="git-branch" style="width:13px;height:13px;"></i>
+                Production Confidence
+              </span>
+              <h2>Stable and preview APIs in Angular {angularVersion}</h2>
+            </div>
+          </div>
+
+          <div class="lrn-stability-grid">
+            <div class="lrn-stability-card lrn-stability-card--stable">
+              <h3>
+                <span class="lrn-stability-pill lrn-stability-pill--stable">Stable</span>
+                Lessons 1–9 · Ship to production today
+              </h3>
+              <p>
+                Every pattern in the core track uses stable Angular {angularVersion} APIs covered by
+                semver guarantees. Take them straight into production codebases without churn risk.
+              </p>
+              <div class="lrn-release-pills">
+                <span class="lrn-release-pill"><strong>22.0</strong> Signal Forms · httpResource · @Service</span>
+                <span class="lrn-release-pill"><strong>22.1</strong> linkedSignal custom set</span>
+                <span class="lrn-release-pill"><strong>22.3</strong> View Transitions · HttpClient.query()</span>
+              </div>
+            </div>
+
+            <div class="lrn-stability-card lrn-stability-card--preview">
+              <h3>
+                <span class="lrn-stability-pill lrn-stability-pill--preview">Preview &amp; Labs</span>
+                Lesson 10 · Isolated in /labs
+              </h3>
+              <p>
+                Developer preview and experimental APIs can evolve before stabilizing. We keep them
+                in their own dedicated lesson and isolated Labs screens so you always know the boundary.
+              </p>
+              <div class="lrn-release-pills">
+                <span class="lrn-release-pill"><strong>22.2</strong> withRouterResources · @boundary</span>
+                <span class="lrn-release-pill"><strong>22.3</strong> withErrorBoundaries</span>
+                <span class="lrn-release-pill"><strong>Exp.</strong> debounced()</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════════════════════
+             7. MOTIVATIONAL FINAL CTA BANNER
+             ═══════════════════════════════════════════════════════════════ -->
+        <section class="lrn-cta-banner" aria-label="Begin study guide">
+          <div>
+            <h3>Ready to build the modern Angular way?</h3>
+            <p>
+              Ten minutes from now you will see every UI screen as four clean layers of reactive state.
+            </p>
+          </div>
+          <a class="lrn-btn lrn-btn--primary" href={lessonHref(first)} id="lrn-bottom-cta">
+            <span data-lrn-cta-text>Start Lesson 1: {first.label}</span>
+            <i data-lucide="arrow-right" style="width:16px;height:16px;"></i>
+          </a>
+        </section>
+      </main>
+
+      <SiteFooter variant="embedded" />
+    </div>
+  </div>
+</SiteLayout>
+
+<script is:inline define:vars={{ stateLayers, comparisons, archLayers, lessonClientMeta, totalStudyMinutes }}>
+  (() => {
+    const STORAGE_KEY = 'neural-learn-progress';
+    const MISSIONS_KEY = 'neural-learn-missions';
+
+    function highlightCodeEl(el, code) {
+      if (!el) return;
+      el.removeAttribute('data-highlighted');
+      el.textContent = code;
+      if (window.hljs) {
+        window.hljs.highlightElement(el);
+      }
+    }
+
+    // ─── 1. Interactive 4 Places of State Explorer ───
+    const explorer = document.getElementById('lrn-state-explorer');
+    if (explorer) {
+      const layerMap = new Map(stateLayers.map((l) => [l.id, l]));
+      const fileEl = explorer.querySelector('[data-state-file]');
+      const linkEl = explorer.querySelector('[data-state-link]');
+      const codeEl = explorer.querySelector('[data-state-code]');
+      const whyEl = explorer.querySelector('[data-state-why]');
+
+      explorer.addEventListener('click', (e) => {
+        const tab = e.target.closest('[data-state-tab]');
+        if (!tab) return;
+        const id = tab.getAttribute('data-state-tab');
+        const layer = layerMap.get(id);
+        if (!layer) return;
+
+        explorer.querySelectorAll('[data-state-tab]').forEach((btn) => {
+          const active = btn === tab;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        if (fileEl) fileEl.textContent = layer.file;
+        if (linkEl) {
+          linkEl.setAttribute('href', layer.lessonHref);
+          linkEl.textContent = `${layer.lessonLabel} →`;
+        }
+        highlightCodeEl(codeEl, layer.code);
+        if (whyEl) whyEl.textContent = layer.why;
+      });
+    }
+
+    // ─── 2. Interactive Before / After Code Spotlight ───
+    const diffStudio = document.getElementById('lrn-diff-studio');
+    if (diffStudio) {
+      const diffMap = new Map(comparisons.map((c) => [c.id, c]));
+      const deltaEl = diffStudio.querySelector('[data-diff-delta]');
+      const beforeLbl = diffStudio.querySelector('[data-diff-before-label]');
+      const afterLbl = diffStudio.querySelector('[data-diff-after-label]');
+      const beforeCode = diffStudio.querySelector('[data-diff-before-code]');
+      const afterCode = diffStudio.querySelector('[data-diff-after-code]');
+      const takeawayEl = diffStudio.querySelector('[data-diff-takeaway]');
+      const linkEl = diffStudio.querySelector('[data-diff-link]');
+
+      diffStudio.addEventListener('click', (e) => {
+        const tab = e.target.closest('[data-diff-tab]');
+        if (!tab) return;
+        const id = tab.getAttribute('data-diff-tab');
+        const item = diffMap.get(id);
+        if (!item) return;
+
+        diffStudio.querySelectorAll('[data-diff-tab]').forEach((btn) => {
+          const active = btn === tab;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        if (deltaEl) deltaEl.textContent = item.delta;
+        if (beforeLbl) beforeLbl.textContent = item.beforeLabel;
+        if (afterLbl) afterLbl.textContent = item.afterLabel;
+        highlightCodeEl(beforeCode, item.beforeCode);
+        highlightCodeEl(afterCode, item.afterCode);
+        if (takeawayEl) takeawayEl.textContent = item.takeaway;
+        if (linkEl) {
+          linkEl.setAttribute('href', item.lessonHref);
+          linkEl.textContent = `${item.lessonLabel} →`;
+        }
+      });
+    }
+
+    // ─── 2.5 Interactive Architecture & Repository Explorer ───
+    const archExplorer = document.getElementById('lrn-arch-explorer');
+    if (archExplorer) {
+      const archMap = new Map(archLayers.map((a) => [a.id, a]));
+      const roleEl = archExplorer.querySelector('[data-arch-role]');
+      const nameEl = archExplorer.querySelector('[data-arch-name]');
+      const linkEl = archExplorer.querySelector('[data-arch-link]');
+      const ownsEl = archExplorer.querySelector('[data-arch-owns]');
+      const allowsEl = archExplorer.querySelector('[data-arch-allows]');
+      const forbidsEl = archExplorer.querySelector('[data-arch-forbids]');
+      const filesEl = archExplorer.querySelector('[data-arch-files]');
+
+      archExplorer.addEventListener('click', (e) => {
+        const tab = e.target.closest('[data-arch-tab]');
+        if (!tab) return;
+        const layer = archMap.get(tab.getAttribute('data-arch-tab'));
+        if (!layer) return;
+
+        archExplorer.querySelectorAll('[data-arch-tab]').forEach((btn) => {
+          const active = btn === tab;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        if (roleEl) roleEl.textContent = layer.role;
+        if (nameEl) nameEl.textContent = layer.name;
+        if (linkEl) {
+          linkEl.setAttribute('href', layer.lessonHref);
+          linkEl.textContent = `${layer.lessonLabel} →`;
+        }
+        if (ownsEl) ownsEl.textContent = layer.owns;
+        if (allowsEl) allowsEl.textContent = layer.allows;
+        if (forbidsEl) forbidsEl.textContent = layer.forbids;
+        if (filesEl) filesEl.textContent = layer.files;
+      });
+    }
+
+    // ─── 3. Guided Warm-up Missions wired to Live Bookings Demo ───
+    function readMissions() {
+      try {
+        const raw = localStorage.getItem(MISSIONS_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? new Set(arr) : new Set();
+      } catch {
+        return new Set();
+      }
+    }
+
+    function writeMissions(set) {
+      try {
+        localStorage.setItem(MISSIONS_KEY, JSON.stringify([...set]));
+      } catch {}
+    }
+
+    const doneMissions = readMissions();
+    const missionCards = Array.from(document.querySelectorAll('[data-lrn-mission]'));
+    const demoEl = document.getElementById('lrn-main-demo');
+
+    function syncMissions() {
+      missionCards.forEach((card, idx) => {
+        const id = card.getAttribute('data-lrn-mission');
+        const done = !!id && doneMissions.has(id);
+        card.classList.toggle('is-done', done);
+        const badge = card.querySelector('[data-mission-num]');
+        if (badge) badge.textContent = done ? '✓' : String(idx + 1).padStart(2, '0');
+      });
+    }
+
+    missionCards.forEach((card) => {
+      card.addEventListener('click', () => {
+        const id = card.getAttribute('data-lrn-mission');
+        const route = card.getAttribute('data-mission-route') || '/';
+        missionCards.forEach((c) => c.classList.toggle('is-active', c === card));
+        if (id) {
+          doneMissions.add(id);
+          writeMissions(doneMissions);
+          syncMissions();
+        }
+        if (demoEl && window.__neuralNavigateBookingsDemo) {
+          window.__neuralNavigateBookingsDemo(demoEl, route);
+        }
+      });
+    });
+    syncMissions();
+
+    // ─── 4. Lesson Progress Sync + Smart CTAs + Filtering & Search ───
+    const metaBySlug = new Map(lessonClientMeta.map((l) => [l.slug, l]));
+    const searchInput = document.getElementById('lrn-lesson-search');
+    const emptyState = document.getElementById('lrn-empty-state');
+
+    function readDone() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? new Set(arr) : new Set();
+      } catch {
+        return new Set();
+      }
+    }
+
+    function writeDone(set) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([...set]));
+      } catch {}
+      window.dispatchEvent(new CustomEvent('neural-learn-progress-change'));
+    }
+
+    let activeFilter = 'all';
+    let searchQuery = '';
+
+    function formatMins(mins) {
+      if (mins <= 0) return 'all done';
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return h > 0 ? `~${h}h ${m}m left` : `~${m}m left`;
+    }
+
+    function applyFilter(done) {
+      const q = searchQuery.trim().toLowerCase();
+      const cards = Array.from(document.querySelectorAll('[data-lrn-card-slug]'));
+      let totalVisible = 0;
+
+      cards.forEach((card) => {
+        const slug = card.getAttribute('data-lrn-card-slug') || '';
+        const part = card.getAttribute('data-lrn-card-part');
+        const stability = card.getAttribute('data-lrn-card-stability');
+        const meta = metaBySlug.get(slug);
+
+        let visible = true;
+        if (activeFilter === 'stable') visible = stability === 'stable';
+        else if (activeFilter === 'remaining') visible = !done.has(slug);
+        else if (activeFilter !== 'all') visible = part === activeFilter;
+
+        if (visible && q) {
+          visible = !!meta && meta.searchHay.includes(q);
+        }
+
+        card.hidden = !visible;
+        if (visible) totalVisible++;
+      });
+
+      document.querySelectorAll('[data-lrn-track]').forEach((track) => {
+        const visibleCards = track.querySelectorAll('[data-lrn-card-slug]:not([hidden])');
+        track.hidden = visibleCards.length === 0;
+      });
+
+      if (emptyState) emptyState.hidden = totalVisible > 0;
+    }
+
+    function syncProgress() {
+      const done = readDone();
+      const total = lessonClientMeta.length;
+      const doneCount = lessonClientMeta.filter((l) => done.has(l.slug)).length;
+      const remMins = lessonClientMeta
+        .filter((l) => !done.has(l.slug))
+        .reduce((acc, l) => acc + l.minutes, 0);
+      const pct = Math.round((doneCount / total) * 100);
+
+      // Hero progress bar
+      const fill = document.querySelector('[data-lrn-hero-fill]');
+      const wrap = document.querySelector('[data-lrn-hero-bar-wrap]');
+      const countEl = document.querySelector('[data-lrn-hero-count]');
+      const statusEl = document.querySelector('[data-lrn-hero-status]');
+
+      if (fill) fill.style.width = `${pct}%`;
+      if (wrap) wrap.setAttribute('aria-valuenow', String(doneCount));
+      if (countEl) {
+        countEl.textContent = `${doneCount} / ${total} lessons · ${formatMins(remMins)}`;
+      }
+      if (statusEl) {
+        if (doneCount === 0) statusEl.textContent = 'Ready to start your Angular 22 streak';
+        else if (doneCount === total) statusEl.textContent = 'All 11 lessons completed — Angular 22 unlocked!';
+        else statusEl.textContent = `${pct}% complete — keep the momentum going`;
+      }
+
+      // Phase milestone badges inside Hero
+      document.querySelectorAll('[data-phase-badge]').forEach((badge) => {
+        const partName = badge.getAttribute('data-phase-badge');
+        const partLessons = lessonClientMeta.filter((l) => l.part === partName);
+        const partDone = partLessons.filter((l) => done.has(l.slug)).length;
+        badge.classList.toggle('is-complete', partDone === partLessons.length && partLessons.length > 0);
+        badge.classList.toggle('is-started', partDone > 0 && partDone < partLessons.length);
+        const frac = badge.querySelector('[data-phase-frac]');
+        if (frac) frac.textContent = `${partDone}/${partLessons.length}`;
+      });
+
+      // Smart CTA links
+      const nextLesson = lessonClientMeta.find((l) => !done.has(l.slug));
+      const heroCta = document.getElementById('lrn-hero-cta');
+      const bottomCta = document.getElementById('lrn-bottom-cta');
+      const ctaTargets = [heroCta, bottomCta].filter(Boolean);
+
+      ctaTargets.forEach((cta) => {
+        const textSpan = cta.querySelector('[data-lrn-cta-text]');
+        if (!nextLesson) {
+          cta.setAttribute('href', '/learn/preview-apis');
+          if (textSpan) textSpan.textContent = 'Review Labs & Preview APIs';
+        } else if (doneCount === 0) {
+          cta.setAttribute('href', nextLesson.href);
+          if (textSpan) textSpan.textContent = `Start Lesson 1: ${nextLesson.label}`;
+        } else {
+          cta.setAttribute('href', nextLesson.href);
+          if (textSpan) textSpan.textContent = `Continue Lesson ${nextLesson.num}: ${nextLesson.label}`;
+        }
+      });
+
+      // Reset button visibility
+      const resetBtn = document.getElementById('lrn-reset-progress');
+      if (resetBtn) resetBtn.hidden = doneCount === 0;
+
+      // Per-card check state
+      document.querySelectorAll('[data-lrn-card-slug]').forEach((card) => {
+        const slug = card.getAttribute('data-lrn-card-slug');
+        const completed = !!slug && done.has(slug);
+        card.classList.toggle('is-completed', completed);
+        const toggle = card.querySelector('[data-lrn-toggle-slug]');
+        if (toggle) toggle.setAttribute('aria-pressed', completed ? 'true' : 'false');
+        const arrow = card.querySelector('.lrn-lesson-arrow');
+        if (arrow) arrow.textContent = completed ? 'Review →' : 'Start →';
+      });
+
+      // Per-track counts
+      document.querySelectorAll('[data-track-count]').forEach((el) => {
+        const partName = el.getAttribute('data-track-count');
+        const partLessons = lessonClientMeta.filter((l) => l.part === partName);
+        const partDone = partLessons.filter((l) => done.has(l.slug)).length;
+        el.textContent = `${partDone} / ${partLessons.length} done`;
+      });
+
+      applyFilter(done);
+    }
+
+    // Filter button clicks
+    document.querySelectorAll('[data-lrn-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.getAttribute('data-lrn-filter') || 'all';
+        document.querySelectorAll('[data-lrn-filter]').forEach((b) => {
+          b.classList.toggle('is-active', b === btn);
+        });
+        applyFilter(readDone());
+      });
+    });
+
+    // Live curriculum search
+    searchInput?.addEventListener('input', (e) => {
+      searchQuery = e.target.value || '';
+      applyFilter(readDone());
+    });
+
+    // Clear filters from empty state
+    document.getElementById('lrn-clear-filters')?.addEventListener('click', () => {
+      activeFilter = 'all';
+      searchQuery = '';
+      if (searchInput) searchInput.value = '';
+      document.querySelectorAll('[data-lrn-filter]').forEach((b) => {
+        b.classList.toggle('is-active', b.getAttribute('data-lrn-filter') === 'all');
+      });
+      applyFilter(readDone());
+    });
+
+    // Toggle check clicks on lesson cards
+    document.getElementById('lrn-roadmap-list')?.addEventListener('click', (e) => {
+      const toggle = e.target.closest('[data-lrn-toggle-slug]');
+      if (!toggle) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const slug = toggle.getAttribute('data-lrn-toggle-slug');
+      if (!slug) return;
+      const done = readDone();
+      const added = !done.has(slug);
+      if (added) done.add(slug);
+      else done.delete(slug);
+      writeDone(done);
+      if (added) {
+        const meta = metaBySlug.get(slug);
+        window.__neuralShowToast?.(
+          meta ? `Lesson ${meta.num} marked complete!` : 'Lesson marked complete!',
+        );
+      }
+    });
+
+    // Reset progress
+    document.getElementById('lrn-reset-progress')?.addEventListener('click', () => {
+      writeDone(new Set());
+      doneMissions.clear();
+      writeMissions(doneMissions);
+      syncMissions();
+      window.__neuralShowToast?.('Study progress reset');
+    });
+
+    syncProgress();
+    window.addEventListener('neural-learn-progress-change', syncProgress);
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY) syncProgress();
+    });
+  })();
+</script>

@@ -1,6 +1,5 @@
 import { InjectionToken, type EnvironmentProviders, makeEnvironmentProviders } from '@angular/core';
 
-import { DEFAULT_NEURAL_MENTIONS } from './extensions/mention.extension.js';
 import type { NeuralEditorConfig } from './types.js';
 
 export const NEURAL_EDITOR_DEFAULT_CONFIG: NeuralEditorConfig = {
@@ -13,7 +12,7 @@ export const NEURAL_EDITOR_DEFAULT_CONFIG: NeuralEditorConfig = {
   showOutline: true,
   showStatusBar: true,
   showBlockHandle: true,
-  mentions: DEFAULT_NEURAL_MENTIONS,
+  mentions: [],
   extensions: [],
   slashCommands: [],
 };

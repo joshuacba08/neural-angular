@@ -50,6 +50,12 @@ bootstrapApplication(Demo, { providers: [
 ] });
 `;
 
+/** Flow that does not fit in a phone. */
+const WIDE_FLOW = JSON.stringify({
+  nodes: ['a', 'b', 'c', 'd'].map((id) => ({ id })),
+  edges: [{ from: 'a', to: 'b' }, { from: 'b', to: 'c' }, { from: 'c', to: 'd' }],
+});
+
 const PNG =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
@@ -307,6 +313,22 @@ const TESTS = {
     await expect(page.locator('.ProseMirror')).toBeFocused();
   },
 
+  async 'Without a provider or people, their menus are not shown'(open) {
+    const page = await open({ md: 'One two' });
+    await select(page, { from: 1, to: 4 });
+    await expect(page.locator('.n-ed-bubble')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Ask AI' })).toHaveCount(0);
+    await page.evaluate(() => demo.root().openAiPanel());
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await select(page, 8);
+    await page.keyboard.type(' @a');
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('/');
+    await expect(page.getByRole('option', { name: 'Heading 1' })).toBeVisible();
+    await expect(page.getByRole('option', { name: 'Neural AI' })).toHaveCount(0);
+  },
+
   async 'The global configuration works'(open) {
     const page = await open({ md: '', global: '' });
     await expect(page.locator('.n-ed-outline')).toBeHidden();
@@ -337,6 +359,76 @@ const TESTS = {
     await page.keyboard.press('Escape');
     await expect(source).toBeHidden();
     await expect(chart.getByRole('button').last()).toBeFocused();
+  },
+
+  async 'The keyboard scrolls a wide diagram or formula'(open) {
+    const wide = Array.from({ length: 30 }, (_, index) => `x_{${index}}`).join('+');
+    const md = `Text\n\n:::flow\n${WIDE_FLOW}\n:::\n\n$$\n${wide}\n$$\n\n$$\nx\n$$`;
+    for (const query of [{ md }, { md, readonly: '' }]) {
+      const page = await open(query);
+      await page.setViewportSize({ width: 420, height: 900 });
+      const stage = page.locator('.n-ed-flow-stage');
+      const formulas = page.locator('.n-ed-math-preview');
+      const before = await page.evaluate(() => demo.md());
+      for (const [preview, name] of [[stage, /flow/i], [formulas.first(), /formula/i]]) {
+        await expect(preview).toHaveAttribute('tabindex', '0');
+        await expect(preview).toHaveRole('group');
+        await expect(preview).toHaveAccessibleName(name);
+        await preview.focus();
+        await page.keyboard.press('ArrowRight');
+        await expect.poll(() => preview.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+        await page.keyboard.press('Backspace');
+        await page.keyboard.press('x');
+        await expect(preview).toBeFocused();
+      }
+      assert.equal(await page.evaluate(() => demo.md()), before);
+      await expect(formulas.last()).not.toHaveAttribute('tabindex');
+
+      await page.getByRole('button', { name: 'Before' }).focus();
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await expect(stage).not.toHaveAttribute('tabindex');
+      await expect(stage).not.toHaveAttribute('role');
+    }
+  },
+
+  async 'Tab reaches wide code only in read-only mode'(open) {
+    const md = `\`\`\`ts\n${'word '.repeat(80)}\n\`\`\`\n\n\`\`\`ts\nshort\n\`\`\``;
+    const page = await open({ md, readonly: '' });
+    const [wide, short] = [page.locator('pre').first(), page.locator('pre').last()];
+    await expect(wide).toHaveAttribute('tabindex', '0');
+    await expect(wide).toHaveRole('group');
+    await expect(wide).toHaveAccessibleName('Code block');
+    await expect(short).not.toHaveAttribute('tabindex');
+
+    await page.locator('.n-ed-codeblock .n-ed-rich-btn').first().focus();
+    await page.keyboard.press('Tab');
+    await expect(wide).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => wide.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+
+    // The code is edited as before, also when the document stops being read-only.
+    await page.evaluate(() => demo.readOnly.set(false));
+    await expect(wide).not.toHaveAttribute('tabindex');
+    await expect(wide).not.toHaveAttribute('role');
+    await wide.click({ position: { x: 30, y: 20 } });
+    await expect(page.locator('.ProseMirror')).toBeFocused();
+    await page.keyboard.type('new');
+    assert.match(await page.evaluate(() => demo.md()), /^```ts\n[word ]*new[word ]*\n```/);
+    await expect(wide).not.toHaveAttribute('tabindex');
+    await page.evaluate(() => demo.readOnly.set(true));
+    await expect(wide).toHaveAttribute('tabindex', '0');
+  },
+
+  async 'A click on a wide diagram selects its block'(open) {
+    const page = await open({ md: `Text\n\n:::flow\n${WIDE_FLOW}\n:::` });
+    await page.setViewportSize({ width: 420, height: 900 });
+    const stage = page.locator('.n-ed-flow-stage');
+    await expect(stage).toHaveAttribute('tabindex', '0');
+    await stage.click();
+    await expect(page.locator('.ProseMirror')).toBeFocused();
+    await page.keyboard.press('Backspace');
+    await expect(stage).toHaveCount(0);
+    assert.equal(await page.evaluate(() => demo.md()), 'Text');
   },
 
   async 'A diagram cannot run scripts and says when it has an error'(open) {

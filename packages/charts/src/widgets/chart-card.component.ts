@@ -1,4 +1,12 @@
-import { Component, input } from '@angular/core';
+import {
+  booleanAttribute,
+  ChangeDetectionStrategy,
+  Component,
+  input,
+  numberAttribute,
+} from '@angular/core';
+
+import type { NChartThemeMode } from '../types.js';
 
 /**
  * Composable organism card shell for analytics widgets.
@@ -8,10 +16,14 @@ import { Component, input } from '@angular/core';
 @Component({
   selector: 'n-chart-card',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  // The input is also an attribute, which the browser would show as a tooltip.
+  host: { '[attr.title]': 'null' },
   template: `
     <article
       class="n-chart-card"
       [class.n-chart-card--accent]="accentHeader()"
+      [attr.data-n-theme]="theme() === 'auto' ? null : theme()"
     >
       <header class="n-chart-card__header">
         <div class="n-chart-card__titles">
@@ -19,7 +31,7 @@ import { Component, input } from '@angular/core';
             <span class="n-chart-card__eyebrow">{{ eyebrow() }}</span>
           }
           @if (title()) {
-            <h3 class="n-chart-card__title">{{ title() }}</h3>
+            <div class="n-chart-card__title" role="heading" [attr.aria-level]="headingLevel()">{{ title() }}</div>
           }
           @if (subtitle()) {
             <p class="n-chart-card__subtitle">{{ subtitle() }}</p>
@@ -63,6 +75,7 @@ import { Component, input } from '@angular/core';
       :host {
         display: block;
         width: 100%;
+        min-width: 0;
       }
 
       .n-chart-card {
@@ -74,6 +87,7 @@ import { Component, input } from '@angular/core';
         border: 1px solid var(--n-border-1, rgba(255, 255, 255, 0.08));
         background: var(--n-surface-1, #0f0f1c);
         color: var(--n-text-1, rgba(255, 255, 255, 0.92));
+        font-family: var(--n-font-body, system-ui, sans-serif);
         box-shadow: var(--n-elevation-1, 0 1px 4px rgba(0, 0, 0, 0.45));
         box-sizing: border-box;
       }
@@ -101,11 +115,12 @@ import { Component, input } from '@angular/core';
         font-weight: 600;
         text-transform: uppercase;
         letter-spacing: 0.06em;
-        color: var(--n-text-3, rgba(255, 255, 255, 0.5));
+        color: var(--n-text-2, rgba(255, 255, 255, 0.64));
       }
 
       .n-chart-card__title {
         margin: 0;
+        overflow-wrap: anywhere;
         font-family: var(--n-font-display, system-ui, sans-serif);
         font-size: 0.96rem;
         font-weight: 600;
@@ -144,7 +159,8 @@ import { Component, input } from '@angular/core';
 
       .n-chart-card__delta--down {
         background: var(--n-color-danger-alpha-10, rgba(234, 67, 53, 0.12));
-        color: var(--n-color-danger, #ea4335);
+        /* A little nearer to the text color, so it can be read on its background. */
+        color: color-mix(in srgb, var(--n-color-danger, #ea4335) 88%, var(--n-text-1, #ffffff));
       }
 
       .n-chart-card__kpi {
@@ -165,7 +181,7 @@ import { Component, input } from '@angular/core';
 
       .n-chart-card__value-label {
         font-size: 0.76rem;
-        color: var(--n-text-3, rgba(255, 255, 255, 0.5));
+        color: var(--n-text-2, rgba(255, 255, 255, 0.64));
       }
 
       .n-chart-card__body {
@@ -206,5 +222,9 @@ export class NChartCard {
   /** Color of the change pill. */
   readonly deltaTone = input<'neutral' | 'positive' | 'negative'>('neutral');
   /** Draws an accent line along the top of the card. */
-  readonly accentHeader = input<boolean>(false);
+  readonly accentHeader = input(false, { transform: booleanAttribute });
+  /** Theme of the card. `'auto'` follows the page. */
+  readonly theme = input<NChartThemeMode>('auto');
+  /** Level of the heading that has the title, from 1 to 6. */
+  readonly headingLevel = input(3, { transform: numberAttribute });
 }

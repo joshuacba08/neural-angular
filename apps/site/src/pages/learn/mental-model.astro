@@ -92,12 +92,28 @@ const questions = [
 
   <section class="doc-section" id="loop">
     <h2>One loop for every feature</h2>
-    <ol class="doc-list">
-      <li>The guest does something: types a city, picks a day, presses Book.</li>
-      <li>Your code writes to one piece of state.</li>
-      <li>Everything derived from it is recalculated, including requests to the server.</li>
-      <li>Angular updates the views that read those values.</li>
-    </ol>
+    <div class="lrn-loop-grid" role="list" aria-label="Four steps of the reactive loop">
+      <div class="lrn-loop-step" role="listitem">
+        <span class="lrn-loop-num">01</span>
+        <strong>Guest acts</strong>
+        <span>Types a city, picks dates, or clicks Book.</span>
+      </div>
+      <div class="lrn-loop-step" role="listitem">
+        <span class="lrn-loop-num">02</span>
+        <strong>Write one state</strong>
+        <span>Your handler updates one signal or URL param.</span>
+      </div>
+      <div class="lrn-loop-step" role="listitem">
+        <span class="lrn-loop-num">03</span>
+        <strong>Derive &amp; fetch</strong>
+        <span><code>computed</code> and <code>httpResource</code> recalculate automatically.</span>
+      </div>
+      <div class="lrn-loop-step" role="listitem">
+        <span class="lrn-loop-num">04</span>
+        <strong>Targeted update</strong>
+        <span>Angular refreshes only the views that read those signals.</span>
+      </div>
+    </div>
     <p>
       You write steps 1 and 2. When you find yourself writing step 4 by hand, for example by copying
       a value so that the screen changes, some state is in the wrong place.

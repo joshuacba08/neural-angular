@@ -230,16 +230,18 @@ export const chartScenarios: ChartScenarioMeta[] = [
     tabLabel: '3D SURFACE',
     title: '3D surface (experimental)',
     subtitle: 'Sample 48×48 elevation mesh with WebGL2 lighting.',
-    caption: 'Experimental: it shows a sample shape and does not take your data yet. Drag to turn it or scroll to zoom. <n-chart-3d> needs WebGL2, and shows a short text without it.',
+    caption: 'Experimental: this one is a sample shape, and the code shows your data. Drag it or use the arrow keys to turn it, and Ctrl with the wheel to zoom. Without WebGL2, <n-chart-3d> draws the same shape with less detail.',
     supportsStream: true,
     angularCode: `import { NChart3D } from '@neuralangular/angular-charts';
 
 <n-chart-3d
   type="surface"
-  title="Sample surface"
+  title="Response time by hour and region"
   palette="neural"
-  [streaming]="true"
-  [autoRotate]="true"
+  [values]="[[120, 90, 140], [80, 60, 110], [95, 70, 180]]"
+  [rowLabels]="['Americas', 'EMEA', 'APAC']"
+  [columnLabels]="['8:00', '12:00', '16:00']"
+  [autoRotate]="false"
   height="440px"
 />`,
   },
@@ -248,16 +250,18 @@ export const chartScenarios: ChartScenarioMeta[] = [
     tabLabel: '3D BAR',
     title: '3D bars (experimental)',
     subtitle: 'Sample 7×7 columns with WebGL2 lighting.',
-    caption: 'Experimental: it shows a sample shape and does not take your data yet. Drag to turn it or change the palette of <n-chart-3d type="bar">.',
+    caption: 'Experimental: this one is a sample shape, and the code shows your data. Drag it or use the arrow keys to turn it, and Ctrl with the wheel to zoom.',
     supportsStream: true,
     angularCode: `import { NChart3D } from '@neuralangular/angular-charts';
 
 <n-chart-3d
   type="bar"
-  title="Sample bars"
+  title="Orders by day and store"
   palette="neural"
-  [streaming]="true"
-  [autoRotate]="true"
+  [values]="[[12, 30, 24], [18, 22, 41]]"
+  [rowLabels]="['North', 'South']"
+  [columnLabels]="['Mon', 'Tue', 'Wed']"
+  [autoRotate]="false"
   height="440px"
 />`,
   },
@@ -266,16 +270,19 @@ export const chartScenarios: ChartScenarioMeta[] = [
     tabLabel: '3D GLOBE',
     title: '3D globe (experimental)',
     subtitle: 'Sample sphere with points and animated arcs.',
-    caption: 'Experimental: it shows a sample shape and does not take your data yet. Drag to turn the globe of <n-chart-3d type="globe">.',
+    caption: 'Experimental: this one shows sample places, and the code shows yours. Drag it or use the arrow keys to turn it, and Ctrl with the wheel to zoom.',
     supportsStream: true,
     angularCode: `import { NChart3D } from '@neuralangular/angular-charts';
 
 <n-chart-3d
   type="globe"
-  title="Sample globe"
+  title="Shipments"
   palette="neural"
-  [streaming]="true"
-  [autoRotate]="true"
+  [places]="[
+    { label: 'Lima', lat: -12, lon: -77, value: 40 },
+    { label: 'Madrid', lat: 40.4, lon: -3.7, value: 65 }
+  ]"
+  [routes]="[[0, 1]]"
   height="440px"
 />`,
   },

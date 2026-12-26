@@ -56,7 +56,7 @@
   /* ── Text ── */
   --nn-t1: rgba(255,255,255,0.92);
   --nn-t2: rgba(255,255,255,0.58);
-  --nn-t3: rgba(255,255,255,0.34);
+  --nn-t3: rgba(255,255,255,0.54);
   --nn-t4: rgba(255,255,255,0.16);
 
   /* ── Gradient System ── */
@@ -889,7 +889,7 @@ code {
 }
 
 .nn-btn-fd {
-  background: var(--nn-error);
+  background: #d32f2f;
   color: #fff;
 }
 
@@ -1795,8 +1795,7 @@ code {
   font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
-  color: var(--nn-t3);
-  opacity: 0.45;
+  color: rgba(255, 255, 255, 0.54);
   letter-spacing: 0.1em;
   padding: 0.5rem 0.75rem;
   margin-bottom: 0.5rem;
@@ -1977,6 +1976,18 @@ code.hljs {
   font-family: var(--font-mono) !important;
   font-size: 0.85rem !important;
   line-height: 1.6 !important;
+}
+
+/* The comments of the highlight.js theme are too dark to read. */
+.hljs-comment,
+.hljs-meta {
+  color: #8c95c0 !important;
+}
+
+/* scrollable-regions.ts puts these parts in the order of the Tab key. */
+[data-scroll-region]:focus-visible {
+  outline: 2px solid var(--ed-accent);
+  outline-offset: -2px;
 }
 
 .code-wrapper pre code.hljs,

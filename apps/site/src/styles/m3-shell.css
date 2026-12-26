@@ -16,9 +16,13 @@
   --ed-border-strong: rgba(255, 255, 255, 0.16);
   --ed-ink: #f1f1f5;
   --ed-ink-2: #a5a5b6;
-  --ed-ink-3: #6f6f82;
+  --ed-ink-3: #9090a4;
   --ed-accent: #8f7bff;
-  --ed-accent-soft: rgba(143, 123, 255, 0.16);
+  --ed-accent-soft: rgba(143, 123, 255, 0.1);
+  /* Text on a background with the accent color. */
+  --ed-on-accent: #141024;
+  --ed-text: var(--ed-ink);
+  --ed-text-muted: var(--ed-ink-2);
   --ed-blue: #6fa4ff;
   --ed-cyan: #57d5e8;
   --ed-green: #58d68d;
@@ -474,7 +478,7 @@ body.motion-paused .ed-poster::after {
   cursor: pointer;
   padding: 0;
   text-align: left;
-  color: inherit;
+  color: var(--ed-ink);
   font-family: inherit;
   position: relative;
   display: block;
@@ -976,7 +980,7 @@ body.motion-paused .ed-poster::after {
 }
 
 .ed-lab-tab.is-active {
-  color: #141024;
+  color: var(--ed-on-accent);
   background: var(--ed-accent);
 }
 
@@ -1427,7 +1431,7 @@ body.motion-paused .ed-poster::after {
   gap: 16px;
   padding: 20px;
   border-radius: 20px;
-  background: rgba(14, 14, 20, 0.78);
+  background: #12121a;
   border: 1px solid var(--ed-border);
 }
 
@@ -1695,7 +1699,7 @@ body.motion-paused .ed-poster::after {
 .ed-tut-step-btn.is-active {
   background: var(--ed-accent);
   border-color: var(--ed-accent);
-  color: #130f22;
+  color: var(--ed-on-accent);
   font-weight: 700;
 }
 
@@ -2489,9 +2493,15 @@ html[data-site-theme='light'] {
   --ed-border-strong: rgba(15, 23, 42, 0.2);
   --ed-ink: #12131a;
   --ed-ink-2: #4b5063;
-  --ed-ink-3: #757b91;
-  --ed-accent: #7c3aed;
-  --ed-blue: #2563eb;
+  --ed-ink-3: #5b6177;
+  --ed-accent: #6d28d9;
+  --ed-on-accent: #ffffff;
+  --ed-blue: #1d4ed8;
+  --ed-green: #166534;
+  --ed-cyan: #0e7490;
+  --ed-text: var(--ed-ink);
+  --ed-text-muted: var(--ed-ink-2);
+  --brand-primary-bright: #1d4ed8;
   --ngd-accent: #a21caf;
   --ngd-accent-bar: #c026d3;
   --ngd-tip-bg: #f0fdf6;
@@ -2500,7 +2510,7 @@ html[data-site-theme='light'] {
   --ngd-header-bg: linear-gradient(155deg, #f6f7fb 0%, #eff1f7 100%);
   --text-primary: #12131a;
   --text-secondary: #4b5063;
-  --text-muted: #757b91;
+  --text-muted: #5b6177;
   --panel-line: rgba(15, 23, 42, 0.1);
   color-scheme: light;
 }
@@ -2575,8 +2585,48 @@ html[data-site-theme='light'] .ngd-install-strip {
 }
 
 /* Code blocks stay dark in the light theme. */
-html[data-site-theme='light'] .doc-code-title {
-  color: #f1f1f5;
+.doc-code-card,
+.ned-code-card,
+.ntg-export-pre,
+.ia-mcp-terminal,
+.ed-pg-controls,
+.ed-pg-result-card,
+.fl-showcase,
+.fl-install-pill,
+.sandbox-container,
+.nc-hero--banner,
+.ed-mosaic-tile,
+.ed-pair-visual,
+.ed-sci-canvas {
+  --text-primary: #f1f1f5;
+  --text-secondary: #a5a5b6;
+  --text-muted: #9090a4;
+  --panel-line: rgba(255, 255, 255, 0.1);
+  --ed-ink: #f1f1f5;
+  --ed-ink-2: #a5a5b6;
+  --ed-ink-3: #9090a4;
+  --ed-blue: #6fa4ff;
+  --ed-cyan: #57d5e8;
+  --ed-green: #58d68d;
+  --ed-bg: #111114;
+  --ed-surface: #1c1c22;
+  --ed-border: rgba(255, 255, 255, 0.1);
+  --ed-text: #f1f1f5;
+  --ed-text-muted: #a5a5b6;
+}
+
+html[data-site-theme='light'] .ed-pg-result-card .ed-spec-chip {
+  background: rgba(255, 255, 255, 0.08);
+  color: #c9c9d6;
+}
+
+html[data-site-theme='light'] .hero-actions .nn-btn-o {
+  color: #1d4ed8;
+}
+
+html[data-site-theme='light'] .ned-code-card,
+html[data-site-theme='light'] .ntg-export-pre {
+  background: #080814;
 }
 
 html[data-site-theme='light'] .doc-section p code,
@@ -2605,6 +2655,45 @@ html[data-site-theme='light'] .doc-table td {
 
 html[data-site-theme='light'] .doc-table td:first-child {
   color: #12131a;
+}
+
+html[data-site-theme='light'] .arch-flow {
+  background: #eef0f6;
+}
+
+html[data-site-theme='light'] .arch-node,
+html[data-site-theme='light'] .tokens-layout-board {
+  background: #f8f9fc;
+}
+
+html[data-site-theme='light'] .tokens-nav-tabs,
+html[data-site-theme='light'] .tokens-display-table th {
+  background: #f1f3f9;
+}
+
+/* These parts of the study guides sit on a dark or an accent background. */
+html[data-site-theme] .lrn-state-preview-link {
+  color: #c4b5fd;
+}
+
+html[data-site-theme='dark'] .lrn-mission-num {
+  color: #c4b5fd;
+}
+
+html[data-site-theme] :is(.lrn-journey-dot.is-current, .learn-demo-route-btn.is-active, .lrn-diff-tab.is-active, .lrn-filter-btn.is-active, .lrn-sig-preset.is-active, .lrn-btn--primary) {
+  color: var(--ed-on-accent);
+}
+
+html[data-site-theme='light'] .arch-node code {
+  color: #6d28d9;
+}
+
+html[data-site-theme='light'] .lrn-track[data-track-accent='blue'] .lrn-track-step {
+  color: #1d4ed8;
+}
+
+html[data-site-theme='light'] .lrn-track[data-track-accent='emerald'] .lrn-track-step {
+  color: #166534;
 }
 
 html[data-site-theme='light'] .site-footer-expanded {
@@ -2778,7 +2867,6 @@ html[data-site-theme='light'] .ed-spec-chip {
   font-size: 0.68rem;
   font-weight: 600;
   color: var(--ed-ink-3);
-  opacity: 0.85;
 }
 
 .m3c-group-items {
@@ -3930,7 +4018,7 @@ html[data-site-theme='light'] .m3c-resources-pill a {
 .m3c-live-var-btn.is-active {
   background: var(--ed-accent);
   border-color: var(--ed-accent);
-  color: #141024;
+  color: var(--ed-on-accent);
 }
 
 .m3c-live-actions {
@@ -3973,7 +4061,7 @@ html[data-site-theme='light'] .m3c-resources-pill a {
 .m3c-live-theme-btn.is-active,
 .m3c-hero-theme-btn.is-active {
   background: var(--ed-accent);
-  color: #ffffff;
+  color: var(--ed-on-accent);
 }
 
 .m3c-live-ext {
@@ -4071,6 +4159,10 @@ html[data-site-theme='light'] .m3c-live-badge {
   padding: 0;
 }
 
+html:not([data-site-theme='light']) .m3c-card-stage.has-real-capture .m3c-pill-outline {
+  color: #d5d0eb;
+}
+
 .m3c-real-capture {
   position: relative;
   width: 100%;
@@ -4128,6 +4220,10 @@ html[data-site-theme='light'] .m3c-real-capture.has-light-capture:not([data-hero
 
 .m3c-hero-theme-switch .m3c-hero-theme-btn:hover {
   color: #ffffff;
+}
+
+.m3c-hero-theme-switch .m3c-hero-theme-btn.is-active {
+  color: var(--ed-on-accent);
 }
 
 html[data-site-theme='light'] .m3c-real-capture.has-light-capture:not([data-hero-theme='dark']) .m3c-hero-theme-switch,

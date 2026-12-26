@@ -73,7 +73,9 @@ import { NEditorToolbarKeys } from './toolbar-keys.directive.js';
         [style.top.px]="root.bubbleState().top"
         [style.left.px]="root.bubbleState().left"
       >
-        <button type="button" class="n-ed-bubble-btn n-ed-bubble-btn--ai" (mousedown)="$event.preventDefault()" (click)="root.openAiPanel()">✦ {{ text.askAi }}</button>
+        @if (root.hasAi()) {
+          <button type="button" class="n-ed-bubble-btn n-ed-bubble-btn--ai" (mousedown)="$event.preventDefault()" (click)="root.openAiPanel()">✦ {{ text.askAi }}</button>
+        }
         <button type="button" class="n-ed-bubble-btn" [title]="text.addComment + ' (Ctrl+Alt+M)'" [attr.aria-label]="text.addComment" (mousedown)="$event.preventDefault()" (click)="root.openCommentComposer()">💬</button>
         <span class="n-ed-bubble-sep" aria-hidden="true"></span>
         @for (item of marks; track item.action) {

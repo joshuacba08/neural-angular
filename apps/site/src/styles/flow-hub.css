@@ -52,7 +52,7 @@
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.04em;
-  color: #8ab4f8;
+  color: var(--ed-blue);
   background: rgba(66, 133, 244, 0.14);
   border: 1px solid rgba(102, 157, 246, 0.3);
 }
@@ -96,7 +96,7 @@
 }
 
 .fl-btn--primary {
-  background: linear-gradient(135deg, #4285f4 0%, #7b5cf6 55%, #d946ef 100%);
+  background: linear-gradient(135deg, #2563eb 0%, #6d4fe8 55%, #b832cc 100%);
   color: #ffffff;
 }
 
@@ -118,7 +118,7 @@
   padding: 7px 12px;
   border-radius: 10px;
   border: 1px solid var(--ed-border, rgba(255, 255, 255, 0.1));
-  background: rgba(6, 6, 14, 0.65);
+  background: #12121c;
   font-family: var(--ed-mono, 'JetBrains Mono', monospace);
   font-size: 12px;
   color: #a5b4fc;
@@ -298,7 +298,7 @@
   margin: 0;
   font-size: clamp(1.6rem, 2.6vw, 2.3rem);
   letter-spacing: -0.025em;
-  color: #f8fafc;
+  color: var(--ed-ink);
 }
 
 .fl-showcase-head p {
@@ -354,7 +354,7 @@
 .fl-usecase-tab strong {
   display: block;
   font-size: 14px;
-  color: #f8fafc;
+  color: var(--ed-ink);
   margin-bottom: 4px;
 }
 
@@ -467,7 +467,7 @@
   display: inline-block;
   font-family: var(--ed-mono, monospace);
   font-size: 11px;
-  color: #8ab4f8;
+  color: var(--ed-blue);
   margin-bottom: 8px;
 }
 

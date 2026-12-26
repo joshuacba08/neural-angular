@@ -28,6 +28,7 @@
       "options": {
         "outputPath": { "base": "apps/site/public/_bookings-app", "browser": "" },
         "browser": "apps/site/bookings-app/main.ts",
+        "assets": [{ "glob": "**/*", "input": "apps/site/bookings-app/assets", "output": "assets" }],
         "index": "apps/site/bookings-app/index.html",
         "tsConfig": "apps/site/bookings-app/tsconfig.json",
         "styles": ["packages/ui/src/styles/index.css", "apps/site/bookings-app/styles.css"],

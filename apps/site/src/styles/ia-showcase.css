@@ -1875,6 +1875,35 @@ html[data-site-theme='light'] .ia-block-stage {
   .ed-topbar {
     display: none;
   }
+
+  /* Bottom bar: the groups dissolve so every link sits in one scrollable row. */
+  .ed-rail {
+    padding: 0 6px;
+  }
+  .ed-rail-nav {
+    align-self: stretch;
+    margin: 0;
+    padding: 0;
+    gap: 2px;
+  }
+  .ed-rail-group {
+    display: contents;
+  }
+  .ed-rail-group-label {
+    display: none;
+  }
+  .ed-rail-link {
+    flex: 1 0 auto;
+    width: auto;
+    min-width: 60px;
+    padding-inline: 4px;
+    gap: 3px;
+  }
+  .ed-rail-indicator {
+    width: 44px;
+    height: 26px;
+  }
+
   .ed-hero-copy {
     min-height: auto;
   }

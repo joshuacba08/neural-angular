@@ -94,6 +94,41 @@ function isActive(item: NavDestination): boolean {
   </div>
 </aside>
 
+<!-- Inline so the bar (side on desktop, bottom on mobile) is already at the active link on the first paint. -->
+<script is:inline>
+  (() => {
+    const nav = document.querySelector('.ed-rail-nav');
+    const active = nav?.querySelector('.ed-rail-link.is-active');
+    if (!active) return;
+
+    const centerActive = () => {
+      const bar = nav.getBoundingClientRect();
+      const link = active.getBoundingClientRect();
+      nav.scrollLeft += link.left + link.width / 2 - (bar.left + bar.width / 2);
+      nav.scrollTop += link.top + link.height / 2 - (bar.top + bar.height / 2);
+    };
+
+    centerActive();
+
+    // A page that changes its layout while it loads (the playground editor does) resets
+    // the scroll position. Hold the link in place until the visitor moves the bar.
+    const hold = new AbortController();
+    nav.addEventListener('scroll', centerActive, { signal: hold.signal });
+    for (const type of ['pointerdown', 'touchstart', 'wheel', 'focusin']) {
+      nav.addEventListener(type, () => hold.abort(), { passive: true, signal: hold.signal });
+    }
+
+    // Rotating the device or resizing the window changes the bar, so center the link again.
+    const barSize = () => `${nav.clientWidth}x${nav.clientHeight}`;
+    let size = barSize();
+    new ResizeObserver(() => {
+      if (barSize() === size) return;
+      size = barSize();
+      centerActive();
+    }).observe(nav);
+  })();
+</script>
+
 <!-- Minimal mobile header -->
 <header class="ed-mobile-bar">
   <a class="ed-mobile-brand" href="/">

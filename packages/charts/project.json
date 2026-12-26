@@ -33,6 +33,14 @@
       "cache": true,
       "outputs": []
     },
+    "browser-check": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "node tools/scripts/charts-browser-check.mjs"
+      },
+      "cache": false
+    },
     "lint": {
       "executor": "nx:run-commands",
       "options": {

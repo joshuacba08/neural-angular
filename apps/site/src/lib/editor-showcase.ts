@@ -1178,7 +1178,7 @@ export function mountEditorShowcase(): void {
     id: `tab-${Math.floor(Math.random() * 100000)}`,
     name: 'You (Active Tab)',
     avatar: 'YO',
-    color: '#7b5cf6',
+    color: '#6d28d9',
   };
   const collab = createBroadcastChannelCollabAdapter('neural-editor-studio', sessionPeer);
 
@@ -1189,8 +1189,8 @@ export function mountEditorShowcase(): void {
       ...(remotePeers.length > 0
         ? remotePeers
         : [
-            { name: 'Arthur · Reviewing Spec', avatar: 'AR', color: '#4f8eff', cursorLabel: 'Reviewing' },
-            { name: 'Marvin · Online', avatar: 'MM', color: '#10b981', cursorLabel: 'Viewing' },
+            { name: 'Arthur · Reviewing Spec', avatar: 'AR', color: '#1d4ed8', cursorLabel: 'Reviewing' },
+            { name: 'Marvin · Online', avatar: 'MM', color: '#047857', cursorLabel: 'Viewing' },
           ]),
     ];
     peerStackEl.innerHTML = displayPeers

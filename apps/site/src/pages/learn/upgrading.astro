@@ -6,6 +6,7 @@ import SelfCheck from '../../components/learn/SelfCheck.astro';
 
 const toc = [
   { id: 'translate', label: 'Old and new' },
+  { id: 'deprecations', label: 'Deprecation radar (19 → 22.3)' },
   { id: 'breaking', label: 'What breaks in 22' },
   { id: 'order', label: 'An order that works' },
   { id: 'minors', label: 'What each minor added' },
@@ -79,6 +80,31 @@ const questions = [
           <tr><td><code>subscribe</code> in <code>ngOnInit</code></td><td><code>httpResource</code></td><td><a class="doc-link" href="/learn/server-data">6</a></td></tr>
           <tr><td><code>FormGroup</code>, <code>ControlValueAccessor</code></td><td><code>form()</code>, <code>FormValueControl</code></td><td><a class="doc-link" href="/learn/signal-forms">7</a></td></tr>
           <tr><td>Karma, <code>fakeAsync</code></td><td>Vitest, <code>await whenStable()</code></td><td><a class="doc-link" href="/learn/testing">9</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="deprecations">
+    <h2>Deprecation radar (Angular 19 → 22.3)</h2>
+    <p>
+      These symbols are officially marked <code>@deprecated</code> in the installed Angular 22.3
+      type definitions. Clean them up as you touch each file so future major upgrades stay painless.
+    </p>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead><tr><th>Deprecated API</th><th>Use in Angular 22.3</th><th>Since</th></tr></thead>
+        <tbody>
+          <tr><td><code>ENVIRONMENT_INITIALIZER</code> / <code>APP_INITIALIZER</code></td><td><code>provideEnvironmentInitializer()</code> / <code>provideAppInitializer()</code></td><td>v19.0</td></tr>
+          <tr><td><code>withFetch()</code> in <code>provideHttpClient()</code></td><td>Omit it — <code>FetchBackend</code> is now the default (<code>withXhr()</code> opts out)</td><td>v22.0</td></tr>
+          <tr><td><code>withIncrementalHydration()</code></td><td>Omit it — incremental hydration is enabled by default in <code>provideClientHydration()</code></td><td>v22.0</td></tr>
+          <tr><td><code>ChangeDetectionStrategy.Default</code></td><td>Omit it (<code>OnPush</code> is default) or use <code>ChangeDetectionStrategy.Eager</code></td><td>v22.0</td></tr>
+          <tr><td><code>allowSignalWrites: true</code> in <code>effect()</code></td><td>Remove the option — signal writes are allowed by default</td><td>v19+</td></tr>
+          <tr><td><code>TestBed.flushEffects()</code></td><td><code>TestBed.tick()</code></td><td>v20+</td></tr>
+          <tr><td><code>Router.getCurrentNavigation()</code></td><td><code>router.currentNavigation()</code> signal</td><td>v20.2</td></tr>
+          <tr><td><code>Router.isActive()</code></td><td>Standalone <code>isActive()</code> function</td><td>v21.1</td></tr>
+          <tr><td><code>CanLoad</code> route guard</td><td><code>canMatch</code> functional guard</td><td>v15+</td></tr>
+          <tr><td><code>@angular/animations</code> module</td><td><code>animate.enter</code> / <code>animate.leave</code> CSS-first animations</td><td>v20.2</td></tr>
         </tbody>
       </table>
     </div>

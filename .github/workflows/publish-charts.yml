@@ -61,11 +61,15 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Install Chromium for the browser tests
+        run: pnpm exec playwright install --with-deps chromium
+
       - name: Verify Charts package
         run: |
           pnpm nx run @neural/angular-charts:typecheck
           pnpm nx run @neural/angular-charts:lint
           pnpm nx run @neural/angular-charts:test
+          pnpm nx run @neural/angular-charts:browser-check
 
       - name: Build @neuralangular/angular-charts
         run: pnpm nx run @neural/angular-charts:build

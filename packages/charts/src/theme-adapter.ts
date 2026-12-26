@@ -24,7 +24,7 @@ export const NEURAL_CHART_DARK_PALETTE: NChartPalette = {
   surfaceAlt: '#141426',
   text: 'rgba(255, 255, 255, 0.92)',
   textMuted: 'rgba(255, 255, 255, 0.64)',
-  textSubtle: 'rgba(255, 255, 255, 0.44)',
+  textSubtle: 'rgba(255, 255, 255, 0.54)',
   border: 'rgba(255, 255, 255, 0.1)',
   gridLine: 'rgba(255, 255, 255, 0.06)',
   tooltipBg: 'rgba(15, 15, 28, 0.96)',
@@ -49,7 +49,7 @@ export const NEURAL_CHART_LIGHT_PALETTE: NChartPalette = {
   surfaceAlt: '#f9fafe',
   text: 'rgba(15, 18, 36, 0.92)',
   textMuted: 'rgba(15, 18, 36, 0.72)',
-  textSubtle: 'rgba(15, 18, 36, 0.52)',
+  textSubtle: 'rgba(15, 18, 36, 0.62)',
   border: 'rgba(15, 18, 36, 0.12)',
   gridLine: 'rgba(15, 18, 36, 0.08)',
   tooltipBg: 'rgba(255, 255, 255, 0.98)',
@@ -94,7 +94,25 @@ export function resolveNeuralChartPalette(
     };
   }
 
-  const style = globalThis.getComputedStyle(host);
+  // A chart with its own theme does not use the colors of the page.
+  let probe: HTMLElement | undefined;
+  if (detectHostChartTheme(host.ownerDocument, host) !== theme) {
+    probe = host.ownerDocument.createElement('span');
+    probe.hidden = true;
+    probe.setAttribute('data-n-theme', theme);
+    host.appendChild(probe);
+  }
+  const palette = readPalette(globalThis.getComputedStyle(probe ?? host), base, preset, presetSeries);
+  probe?.remove();
+  return palette;
+}
+
+function readPalette(
+  style: CSSStyleDeclaration,
+  base: NChartPalette,
+  preset: NChartPalettePreset,
+  presetSeries: readonly string[],
+): NChartPalette {
   const primary = readCssVar(style, '--n-color-primary', base.series[1]);
   const secondary = readCssVar(style, '--n-color-secondary', base.series[0]);
   const success = readCssVar(style, '--n-color-success', base.series[2]);
@@ -124,20 +142,108 @@ export function resolveNeuralChartPalette(
 }
 
 /**
+ * Makes an ECharts theme from a palette. `<n-chart>` uses it, so raw options that
+ * set no colors can be read in dark and light mode.
+ */
+export function buildNeuralEChartsTheme(palette: NChartPalette): Record<string, unknown> {
+  const label = { color: palette.textMuted, fontFamily: palette.fontBody };
+  const axis = {
+    axisLine: { lineStyle: { color: palette.border } },
+    axisTick: { lineStyle: { color: palette.border } },
+    axisLabel: { color: palette.textMuted, fontFamily: palette.fontMono, fontSize: 11 },
+    nameTextStyle: { color: palette.textMuted },
+    splitLine: { lineStyle: { color: palette.gridLine } },
+    minorSplitLine: { lineStyle: { color: palette.gridLine } },
+    splitArea: { areaStyle: { color: ['transparent', palette.surfaceAlt] } },
+  };
+  const outline = { label: { color: palette.text }, labelLine: { lineStyle: { color: palette.border } } };
+  return {
+    color: [...palette.series],
+    backgroundColor: 'transparent',
+    textStyle: { fontFamily: palette.fontBody, color: palette.text },
+    title: { textStyle: { color: palette.text }, subtextStyle: { color: palette.textMuted } },
+    legend: {
+      textStyle: label,
+      inactiveColor: palette.textSubtle,
+      pageTextStyle: { color: palette.textMuted },
+      pageIconColor: palette.textMuted,
+      pageIconInactiveColor: palette.border,
+    },
+    tooltip: {
+      backgroundColor: palette.tooltipBg,
+      borderColor: palette.tooltipBorder,
+      borderWidth: 1,
+      textStyle: { color: palette.tooltipText, fontFamily: palette.fontBody, fontSize: 12 },
+      axisPointer: { lineStyle: { color: palette.border }, crossStyle: { color: palette.textMuted } },
+    },
+    axisPointer: {
+      lineStyle: { color: palette.border },
+      label: { backgroundColor: palette.surfaceAlt, color: palette.text },
+    },
+    categoryAxis: axis,
+    valueAxis: axis,
+    timeAxis: axis,
+    logAxis: axis,
+    visualMap: { textStyle: label },
+    dataZoom: { borderColor: palette.border, textStyle: label },
+    radar: {
+      axisName: { color: palette.textMuted },
+      axisLine: { lineStyle: { color: palette.border } },
+      splitLine: { lineStyle: { color: palette.border } },
+      splitArea: { areaStyle: { color: ['transparent'] } },
+    },
+    pie: outline,
+    funnel: outline,
+    gauge: {
+      title: { color: palette.textMuted },
+      detail: { color: palette.text },
+      axisLabel: { color: palette.textMuted },
+      axisLine: { lineStyle: { color: [[1, palette.border]] } },
+    },
+    candlestick: {
+      itemStyle: {
+        color: palette.series[2],
+        borderColor: palette.series[2],
+        color0: palette.series[3],
+        borderColor0: palette.series[3],
+      },
+    },
+  };
+}
+
+/** Whether a CSS color is light, or `undefined` if it cannot tell. */
+function isLightColor(color: string): boolean | undefined {
+  const hex = /^#([\da-f]{3,8})$/i.exec(color)?.[1];
+  let channels: number[] | undefined;
+  if (hex) {
+    const size = hex.length < 6 ? 1 : 2;
+    channels = [0, 1, 2].map((i) => {
+      const part = hex.slice(i * size, (i + 1) * size);
+      return parseInt(size === 1 ? part + part : part, 16);
+    });
+  } else {
+    channels = /^rgba?\(([^)]+)\)/i
+      .exec(color)?.[1]
+      .split(/[\s,/]+/)
+      .slice(0, 3)
+      .map(Number);
+  }
+  if (!channels || channels.length < 3 || channels.some(Number.isNaN)) return undefined;
+  return 0.299 * channels[0] + 0.587 * channels[1] + 0.114 * channels[2] > 140;
+}
+
+const LIGHT_SCOPE = '[data-n-theme="light"], .n-theme-light';
+
+/**
  * Detects whether the nearest ancestor theme scope or document root is in dark or light mode.
+ * If nothing says it, the color of the text decides: light text needs a dark theme.
  */
 export function detectHostChartTheme(
   doc: Document | null | undefined,
   host?: HTMLElement | null,
 ): NChartResolvedTheme {
-  if (host && typeof host.closest === 'function') {
-    const scoped = host.closest('[data-n-theme], .n-theme-light, .n-theme-dark');
-    if (scoped) {
-      const attr = scoped.getAttribute('data-n-theme');
-      if (attr === 'light' || scoped.classList.contains('n-theme-light')) return 'light';
-      if (attr === 'dark' || scoped.classList.contains('n-theme-dark')) return 'dark';
-    }
-  }
+  const scope = findChartThemeScope(host);
+  if (scope) return scope.matches(LIGHT_SCOPE) ? 'light' : 'dark';
 
   const root = doc?.documentElement;
   if (root) {
@@ -150,5 +256,18 @@ export function detectHostChartTheme(
     if (siteTheme === 'dark') return 'dark';
   }
 
+  if (host && typeof globalThis.getComputedStyle === 'function') {
+    const style = globalThis.getComputedStyle(host);
+    const isLight = isLightColor(style.getPropertyValue('--n-text-1').trim() || style.color);
+    if (isLight !== undefined) return isLight ? 'dark' : 'light';
+  }
   return 'dark';
+}
+
+/** The nearest element that sets a theme for its content. */
+export function findChartThemeScope(host?: HTMLElement | null): Element | null {
+  if (!host || typeof host.closest !== 'function') return null;
+  return host.closest(
+    '[data-n-theme="light"], [data-n-theme="dark"], .n-theme-light, .n-theme-dark',
+  );
 }

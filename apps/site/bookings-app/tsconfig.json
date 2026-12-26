@@ -9,7 +9,9 @@
     "module": "preserve",
     "moduleResolution": "bundler",
     "types": [],
-    "paths": {}
+    "paths": {
+      "@neuralangular/angular-ui": ["packages/ui/src/index.ts"]
+    }
   },
   "angularCompilerOptions": {
     "strictInjectionParameters": true

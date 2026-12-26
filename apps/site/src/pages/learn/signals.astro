@@ -50,6 +50,50 @@ const questions = [
       others.
     </p>
     <CodeBlock title="The basics" lang="typescript" code={basics} />
+
+    <!-- Interactive Signal Reactivity Mini-Lab -->
+    <div class="lrn-sig-lab" id="lrn-sig-lab" aria-label="Interactive signal and computed playground">
+      <div class="lrn-sig-lab-head">
+        <span class="lrn-sig-lab-kicker">
+          <i data-lucide="activity" style="width:14px;height:14px;"></i>
+          Live Signal Dependency Graph
+        </span>
+        <span class="lrn-sig-lab-badge" data-sig-runs>computed() runs: 1</span>
+      </div>
+
+      <div class="lrn-sig-grid">
+        <div class="lrn-sig-node">
+          <span class="lrn-sig-tag">signal</span>
+          <code>nights()</code>
+          <div class="lrn-sig-ctrl">
+            <button type="button" class="lrn-sig-btn" data-sig-nights="-1" aria-label="Decrease nights">−</button>
+            <output data-sig-nights-val>2</output>
+            <button type="button" class="lrn-sig-btn" data-sig-nights="1" aria-label="Increase nights">+</button>
+          </div>
+        </div>
+
+        <div class="lrn-sig-node">
+          <span class="lrn-sig-tag">signal</span>
+          <code>price()</code>
+          <div class="lrn-sig-presets" role="group" aria-label="Select nightly price">
+            <button type="button" class="lrn-sig-preset" data-sig-price="89">$89</button>
+            <button type="button" class="lrn-sig-preset is-active" data-sig-price="118">$118</button>
+            <button type="button" class="lrn-sig-preset" data-sig-price="164">$164</button>
+          </div>
+        </div>
+
+        <div class="lrn-sig-node lrn-sig-node--derived" data-sig-derived>
+          <span class="lrn-sig-tag lrn-sig-tag--computed">computed</span>
+          <code>total() = nights() * price()</code>
+          <strong class="lrn-sig-total" data-sig-total>$236</strong>
+        </div>
+      </div>
+
+      <p class="lrn-sig-note" data-sig-log>
+        Change <code>nights</code> or <code>price</code> — only <code>total()</code> recalculates, with zero manual sync.
+      </p>
+    </div>
+
     <p>
       A computed runs when someone reads it, and remembers the result until one of its inputs
       changes. In the booking form, the nights and the total work like this. Nobody has to remember
@@ -128,4 +172,60 @@ const questions = [
   </Practice>
 
   <SelfCheck questions={questions} />
+
+  <script is:inline>
+    (() => {
+      const lab = document.getElementById('lrn-sig-lab');
+      if (!lab) return;
+      let nights = 2;
+      let price = 118;
+      let runs = 1;
+
+      const nightsOut = lab.querySelector('[data-sig-nights-val]');
+      const totalOut = lab.querySelector('[data-sig-total]');
+      const runsOut = lab.querySelector('[data-sig-runs]');
+      const logOut = lab.querySelector('[data-sig-log]');
+      const derivedCard = lab.querySelector('[data-sig-derived]');
+
+      function recompute(sourceName) {
+        runs += 1;
+        const total = nights * price;
+        if (nightsOut) nightsOut.textContent = String(nights);
+        if (totalOut) totalOut.textContent = `$${total}`;
+        if (runsOut) runsOut.textContent = `computed() runs: ${runs}`;
+        if (logOut) {
+          logOut.innerHTML = `<code>${sourceName}.set(${sourceName === 'nights' ? nights : price})</code> notified <code>total()</code> → <strong>$${total}</strong> (recomputed cleanly).`;
+        }
+        if (derivedCard) {
+          derivedCard.classList.remove('is-pulsing');
+          void derivedCard.offsetWidth;
+          derivedCard.classList.add('is-pulsing');
+        }
+      }
+
+      lab.addEventListener('click', (e) => {
+        const stepBtn = e.target.closest('[data-sig-nights]');
+        if (stepBtn) {
+          const delta = Number(stepBtn.getAttribute('data-sig-nights') || 0);
+          const next = Math.min(14, Math.max(1, nights + delta));
+          if (next !== nights) {
+            nights = next;
+            recompute('nights');
+          }
+          return;
+        }
+        const priceBtn = e.target.closest('[data-sig-price]');
+        if (priceBtn) {
+          const next = Number(priceBtn.getAttribute('data-sig-price') || 118);
+          lab.querySelectorAll('[data-sig-price]').forEach((b) => {
+            b.classList.toggle('is-active', b === priceBtn);
+          });
+          if (next !== price) {
+            price = next;
+            recompute('price');
+          }
+        }
+      });
+    })();
+  </script>
 </LessonLayout>

@@ -130,7 +130,6 @@ export const N_EDITOR_MESSAGES_ES: NEditorMessages = {
   aiStop: 'Parar',
   aiWriting: 'Escribiendo…',
   aiReady: 'El texto está listo.',
-  aiSample: 'Este texto es de muestra. Configura aiProvider para conectar un modelo.',
   aiError: 'La IA no pudo responder. Inténtalo de nuevo.',
   aiImprove: 'Mejorar',
   aiSummarize: 'Resumir',

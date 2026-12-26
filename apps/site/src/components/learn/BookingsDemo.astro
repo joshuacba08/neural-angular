@@ -4,16 +4,181 @@ interface Props {
   route?: string;
   title: string;
   height?: number;
+  /** Optional interactive route switcher & viewport toggle for the main hub workbench. */
+  interactive?: boolean;
+  id?: string;
 }
 
-const { route = '/', title, height = 560 } = Astro.props;
-const src = `/_bookings-app/index.html#${route}`;
+const {
+  route = '/',
+  title,
+  height = 560,
+  interactive = false,
+  id,
+} = Astro.props;
+
+const baseSrc = '/_bookings-app/index.html#';
+const src = `${baseSrc}${route}`;
+
+const quickRoutes = [
+  { label: 'Stays', route: '/' },
+  { label: 'Stay Detail', route: '/stays/alfama-loft' },
+  { label: 'Trips', route: '/trips' },
+  { label: 'Labs 22.3', route: '/labs' },
+];
 ---
 
-<figure class="learn-demo">
-  <iframe src={src} title={title} loading="lazy" style={`height: ${height}px`}></iframe>
+<figure class="learn-demo" id={id} data-learn-demo data-base-src={baseSrc}>
+  <div class="learn-demo-chrome">
+    <div class="learn-demo-left">
+      <span class="learn-demo-dots" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </span>
+
+      {interactive ? (
+        <div class="learn-demo-routes" role="group" aria-label="Quick app routes">
+          {quickRoutes.map((item) => (
+            <button
+              type="button"
+              class={`learn-demo-route-btn ${item.route === route ? 'is-active' : ''}`}
+              data-demo-route={item.route}
+              aria-pressed={item.route === route ? 'true' : 'false'}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <span class="learn-demo-url" title={`bookings-app #${route}`}>
+          <span class="learn-demo-url-dot" aria-hidden="true"></span>
+          <span data-demo-url-text>bookings.app#{route}</span>
+        </span>
+      )}
+    </div>
+
+    <div class="learn-demo-tools">
+      {interactive && (
+        <span class="learn-demo-url" title={`bookings-app #${route}`}>
+          <span class="learn-demo-url-dot" aria-hidden="true"></span>
+          <span data-demo-url-text>bookings.app#{route}</span>
+        </span>
+      )}
+      {interactive && (
+        <button
+          type="button"
+          class="learn-demo-icon-btn"
+          data-demo-viewport
+          aria-pressed="false"
+          title="Toggle compact mobile preview"
+        >
+          <i data-lucide="smartphone"></i>
+          <span>Mobile</span>
+        </button>
+      )}
+      <button
+        type="button"
+        class="learn-demo-icon-btn"
+        data-demo-reload
+        title="Reset simulated app state"
+      >
+        <i data-lucide="rotate-cw"></i>
+        <span>Reset</span>
+      </button>
+      <a
+        class="learn-demo-icon-btn"
+        href={src}
+        target="_blank"
+        rel="noreferrer"
+        data-demo-ext
+        title="Open bookings app in a new tab"
+      >
+        <i data-lucide="external-link"></i>
+        <span>Open</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="learn-demo-stage">
+    <iframe
+      src={src}
+      title={title}
+      loading="lazy"
+      data-demo-iframe
+      style={`height: ${height}px`}
+    ></iframe>
+  </div>
+
   <figcaption>
-    <span>{title}</span>
-    <a class="doc-link" href={src} target="_blank">Open in a new tab</a>
+    <span class="learn-demo-cap-left">
+      <span class="learn-demo-live-pill">LIVE ANGULAR 22</span>
+      <span>{title}</span>
+    </span>
+    <a class="doc-link" href={src} target="_blank" rel="noreferrer" data-demo-ext-cap>
+      Open in a new tab &rarr;
+    </a>
   </figcaption>
 </figure>
+
+<script is:inline>
+  (() => {
+    if (window.__neuralLearnDemoBound) return;
+    window.__neuralLearnDemoBound = true;
+
+    function navigateDemo(demoEl, route) {
+      const iframe = demoEl.querySelector('[data-demo-iframe]');
+      const base = demoEl.getAttribute('data-base-src') || '/_bookings-app/index.html#';
+      if (!iframe) return;
+      const nextUrl = `${base}${route}`;
+      iframe.src = nextUrl;
+
+      const urlText = demoEl.querySelector('[data-demo-url-text]');
+      if (urlText) urlText.textContent = `bookings.app#${route}`;
+
+      demoEl.querySelectorAll('[data-demo-ext], [data-demo-ext-cap]').forEach((a) => {
+        a.setAttribute('href', nextUrl);
+      });
+
+      demoEl.querySelectorAll('[data-demo-route]').forEach((btn) => {
+        const active = btn.getAttribute('data-demo-route') === route;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+    }
+
+    window.__neuralNavigateBookingsDemo = navigateDemo;
+
+    document.addEventListener('click', (e) => {
+      const routeBtn = e.target.closest('[data-demo-route]');
+      if (routeBtn) {
+        const demo = routeBtn.closest('[data-learn-demo]');
+        const route = routeBtn.getAttribute('data-demo-route') || '/';
+        if (demo) navigateDemo(demo, route);
+        return;
+      }
+
+      const reloadBtn = e.target.closest('[data-demo-reload]');
+      if (reloadBtn) {
+        const demo = reloadBtn.closest('[data-learn-demo]');
+        const iframe = demo?.querySelector('[data-demo-iframe]');
+        if (iframe) {
+          const current = iframe.src;
+          iframe.src = 'about:blank';
+          requestAnimationFrame(() => {
+            iframe.src = current;
+          });
+          window.__neuralShowToast?.('Simulated bookings API reset');
+        }
+        return;
+      }
+
+      const vpBtn = e.target.closest('[data-demo-viewport]');
+      if (vpBtn) {
+        const demo = vpBtn.closest('[data-learn-demo]');
+        if (!demo) return;
+        const compact = demo.classList.toggle('is-compact');
+        vpBtn.classList.toggle('is-active', compact);
+        vpBtn.setAttribute('aria-pressed', compact ? 'true' : 'false');
+      }
+    });
+  })();
+</script>

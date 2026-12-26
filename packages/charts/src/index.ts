@@ -2,7 +2,15 @@ export * from './types.js';
 export * from './theme-adapter.js';
 export * from './registry.js';
 export * from './provide-charts.js';
-export * from './option-builders.js';
+export * from './i18n/charts-messages.js';
+export * from './i18n/charts-messages.es.js';
+export { N_CHARTS_MESSAGES, provideNChartsMessages } from './i18n/charts-messages.provider.js';
+export {
+  buildBaseChartChrome,
+  buildCompoundChartOption,
+  mergeChartOptions,
+  type NCompoundChartInput,
+} from './option-builders.js';
 export * from './components/chart-directives.js';
 export * from './components/synced-charts.component.js';
 export * from './components/chart.component.js';

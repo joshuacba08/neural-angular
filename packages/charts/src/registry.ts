@@ -1,5 +1,7 @@
 import type * as EChartsCore from 'echarts/core';
 
+import type { NEChartsModules } from './types.js';
+
 let registered = false;
 let corePromise: Promise<typeof EChartsCore> | null = null;
 
@@ -7,9 +9,11 @@ let corePromise: Promise<typeof EChartsCore> | null = null;
  * Lazily loads `echarts/core` with tree-shakeable chart modules and both
  * SVG + Canvas renderers. Safe to import on the server; only executes in the browser.
  */
-export async function loadNeuralECharts(): Promise<typeof EChartsCore> {
+export async function loadNeuralECharts(
+  loadModules?: () => Promise<NEChartsModules>,
+): Promise<typeof EChartsCore> {
   if (!corePromise) {
-    corePromise = Promise.all([
+    const loading = Promise.all([
       import('echarts/core'),
       import('echarts/charts'),
       import('echarts/components'),
@@ -38,6 +42,7 @@ export async function loadNeuralECharts(): Promise<typeof EChartsCore> {
           components.MarkLineComponent,
           components.MarkPointComponent,
           components.AxisPointerComponent,
+          components.AriaComponent,
           renderers.SVGRenderer,
           renderers.CanvasRenderer,
         ]);
@@ -45,7 +50,14 @@ export async function loadNeuralECharts(): Promise<typeof EChartsCore> {
       }
       return echarts;
     });
+    corePromise = loading;
+    // A network failure must not stay until the page is loaded again.
+    loading.catch(() => {
+      if (corePromise === loading) corePromise = null;
+    });
   }
 
-  return corePromise;
+  const core = await corePromise;
+  if (loadModules) core.use(await loadModules());
+  return core;
 }

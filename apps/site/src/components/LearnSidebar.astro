@@ -1,5 +1,5 @@
 ---
-import { lessonHref, lessonParts } from '../data/learn';
+import { lessonHref, lessonParts, lessons } from '../data/learn';
 import { angularVersion } from '../lib/bookings-source';
 
 interface Props {
@@ -9,14 +9,27 @@ interface Props {
 const { activePath } = Astro.props;
 const norm = (p: string) => p.replace(/\/$/, '') || '/';
 const current = norm(activePath);
+const totalLessons = lessons.length;
+
 const groups = [
-  { title: 'Start', items: [{ label: 'Study guide home', href: '/learn', icon: 'graduation-cap' }] },
+  {
+    title: 'Start',
+    items: [
+      {
+        label: 'Study guide home',
+        href: '/learn',
+        icon: 'graduation-cap',
+        slug: '',
+      },
+    ],
+  },
   ...lessonParts.map((part) => ({
     title: part.title,
     items: part.lessons.map((lesson) => ({
       label: lesson.label,
       href: lessonHref(lesson),
       icon: lesson.icon,
+      slug: lesson.slug,
     })),
   })),
 ];
@@ -30,6 +43,16 @@ const groups = [
         <span class="ngd-badge tone-new">v{angularVersion}</span>
       </div>
       <p class="fnd-sidebar-sub">Build a bookings app, one idea at a time</p>
+
+      <div class="lrn-side-progress" data-lrn-side-progress>
+        <div class="lrn-side-progress-row">
+          <span>Your progress</span>
+          <strong data-lrn-side-count>0 / {totalLessons}</strong>
+        </div>
+        <div class="lrn-side-progress-bar" aria-hidden="true">
+          <div class="lrn-side-progress-fill" data-lrn-side-fill></div>
+        </div>
+      </div>
     </div>
 
     {groups.map((group) => (
@@ -44,11 +67,15 @@ const groups = [
                   class={`ngd-tree-link fnd-sidebar-link ${active ? 'is-active' : ''}`}
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
+                  data-lrn-nav-slug={item.slug || undefined}
                 >
                   <span class="fnd-sidebar-icon">
                     <i data-lucide={item.icon} style="width:14px;height:14px;"></i>
                   </span>
                   <span class="ngd-tree-label">{item.label}</span>
+                  {item.slug && (
+                    <span class="lrn-side-check" aria-hidden="true">✓</span>
+                  )}
                 </a>
               </li>
             );
@@ -58,3 +85,39 @@ const groups = [
     ))}
   </div>
 </aside>
+
+<script is:inline define:vars={{ totalLessons }}>
+  (() => {
+    const STORAGE_KEY = 'neural-learn-progress';
+    function readDone() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? new Set(parsed) : new Set();
+      } catch {
+        return new Set();
+      }
+    }
+
+    function syncSidebar() {
+      const done = readDone();
+      const countEl = document.querySelector('[data-lrn-side-count]');
+      const fillEl = document.querySelector('[data-lrn-side-fill]');
+      if (countEl) countEl.textContent = `${done.size} / ${totalLessons}`;
+      if (fillEl) {
+        const pct = Math.min(100, Math.round((done.size / totalLessons) * 100));
+        fillEl.style.width = `${pct}%`;
+      }
+      document.querySelectorAll('[data-lrn-nav-slug]').forEach((link) => {
+        const slug = link.getAttribute('data-lrn-nav-slug');
+        link.classList.toggle('is-lesson-done', !!slug && done.has(slug));
+      });
+    }
+
+    syncSidebar();
+    window.addEventListener('neural-learn-progress-change', syncSidebar);
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY) syncSidebar();
+    });
+  })();
+</script>

@@ -1,11 +1,22 @@
-import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  model,
+  numberAttribute,
+} from '@angular/core';
 
+import { injectNChartsMessages } from '../i18n/charts-messages.provider.js';
+import type { NChartThemeMode } from '../types.js';
 import { NChartCard } from './chart-card.component.js';
 
 export interface NActivityMatrixPeriod {
   label: string;
   /** Intensity levels 0..4 (flattened row-major grid). */
   levels: readonly number[];
+  /** Text of each cell, such as `'3 June: 4 releases'`. By default, its level. */
+  labels?: readonly string[];
   summary?: string;
 }
 
@@ -18,6 +29,8 @@ export interface NActivityMatrixPeriod {
   standalone: true,
   imports: [NChartCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // The input is also an attribute, which the browser would show as a tooltip.
+  host: { '[attr.title]': 'null' },
   template: `
     <n-chart-card
       [eyebrow]="eyebrow()"
@@ -25,16 +38,18 @@ export interface NActivityMatrixPeriod {
       [subtitle]="activeSummary()"
       [delta]="delta()"
       [deltaTone]="deltaTone()"
+      [headingLevel]="headingLevel()"
+      [theme]="theme()"
     >
+      <ng-content select="[nChartCardAction]" ngProjectAs="[nChartCardAction]" />
       @if (periods().length > 1) {
-        <div class="n-act-matrix__periods" role="tablist" aria-label="Period selector">
-          @for (p of periods(); track p.label; let idx = $index) {
+        <div class="n-act-matrix__periods" role="group" [attr.aria-label]="text.periods">
+          @for (p of periods(); track idx; let idx = $index) {
             <button
               type="button"
-              role="tab"
               class="n-act-matrix__pill"
-              [class.is-active]="selectedPeriod() === idx"
-              [attr.aria-selected]="selectedPeriod() === idx"
+              [class.is-active]="activePeriod() === p"
+              [attr.aria-pressed]="activePeriod() === p"
               (click)="selectedPeriod.set(idx)"
             >
               {{ p.label }}
@@ -47,25 +62,25 @@ export interface NActivityMatrixPeriod {
         class="n-act-matrix__grid"
         [style.grid-template-columns]="'repeat(' + columns() + ', minmax(0, 1fr))'"
         role="img"
-        [attr.aria-label]="title() ?? 'Activity matrix'"
+        [attr.aria-label]="description()"
       >
-        @for (lvl of activeLevels(); track $index) {
+        @for (cell of cells(); track $index) {
           <span
             class="n-act-matrix__cell"
-            [attr.data-level]="lvl"
-            [title]="'Level ' + lvl + ' / 4'"
+            [attr.data-level]="cell.level"
+            [title]="cell.label"
           ></span>
         }
       </div>
 
       <div class="n-act-matrix__legend" aria-hidden="true">
-        <span>Less</span>
+        <span>{{ text.less }}</span>
         <span class="n-act-matrix__cell" data-level="0"></span>
         <span class="n-act-matrix__cell" data-level="1"></span>
         <span class="n-act-matrix__cell" data-level="2"></span>
         <span class="n-act-matrix__cell" data-level="3"></span>
         <span class="n-act-matrix__cell" data-level="4"></span>
-        <span>More</span>
+        <span>{{ text.more }}</span>
       </div>
 
       <ng-content select="[nChartCardFooter]" ngProjectAs="[nChartCardFooter]" />
@@ -81,6 +96,7 @@ export interface NActivityMatrixPeriod {
       }
 
       .n-act-matrix__pill {
+        min-height: 26px;
         padding: 4px 10px;
         border-radius: 999px;
         border: 1px solid var(--n-border-1, rgba(255, 255, 255, 0.1));
@@ -94,9 +110,14 @@ export interface NActivityMatrixPeriod {
       }
 
       .n-act-matrix__pill.is-active {
-        background: var(--n-color-primary, #4285f4);
+        background: color-mix(in srgb, var(--n-color-primary, #4285f4) 18%, transparent);
         border-color: var(--n-color-primary, #4285f4);
-        color: #ffffff;
+        color: var(--n-text-1, rgba(255, 255, 255, 0.92));
+      }
+
+      .n-act-matrix__pill:focus-visible {
+        outline: 2px solid var(--n-color-primary, #4285f4);
+        outline-offset: 2px;
       }
 
       .n-act-matrix__grid {
@@ -135,7 +156,7 @@ export interface NActivityMatrixPeriod {
         margin-top: 10px;
         font-family: var(--n-font-mono, ui-monospace, monospace);
         font-size: 0.68rem;
-        color: var(--n-text-3, rgba(255, 255, 255, 0.5));
+        color: var(--n-text-2, rgba(255, 255, 255, 0.64));
       }
 
       .n-act-matrix__legend .n-act-matrix__cell {
@@ -146,6 +167,8 @@ export interface NActivityMatrixPeriod {
   ],
 })
 export class NActivityMatrixCard {
+  protected readonly text = injectNChartsMessages();
+
   /** Small text above the title. */
   readonly eyebrow = input<string | undefined>(undefined);
   /** Title of the card. */
@@ -157,7 +180,11 @@ export class NActivityMatrixCard {
   /** Color of the change pill. */
   readonly deltaTone = input<'neutral' | 'positive' | 'negative'>('neutral');
   /** Number of columns of the matrix. */
-  readonly columns = input<number>(10);
+  readonly columns = input(10, { transform: numberAttribute });
+  /** Level of the heading that has the title, from 1 to 6. */
+  readonly headingLevel = input(3, { transform: numberAttribute });
+  /** Theme of the card. `'auto'` follows the page. */
+  readonly theme = input<NChartThemeMode>('auto');
   /** Periods that the user can choose, with their levels. */
   readonly periods = input.required<readonly NActivityMatrixPeriod[]>();
   /** Index of the selected period. */
@@ -170,4 +197,19 @@ export class NActivityMatrixCard {
 
   readonly activeLevels = computed(() => this.activePeriod()?.levels ?? []);
   readonly activeSummary = computed(() => this.activePeriod()?.summary ?? this.subtitle());
+
+  protected readonly cells = computed(() => {
+    const labels = this.activePeriod()?.labels;
+    return this.activeLevels().map((value, i) => {
+      const level = Math.max(0, Math.min(4, Math.round(value) || 0));
+      return { level, label: labels?.[i] ?? this.text.level(level) };
+    });
+  });
+
+  protected readonly description = computed(() => {
+    const cells = this.cells();
+    const active = cells.filter(({ level }) => level > 0).length;
+    const name = this.title() ?? this.text.activity;
+    return `${name}. ${this.text.activeCells(active, cells.length)}`;
+  });
 }

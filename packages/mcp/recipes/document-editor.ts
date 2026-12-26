@@ -19,7 +19,6 @@ import {
     <n-editor
       placeholder="Write, or type / to add a block"
       [(markdown)]="draft"
-      [mentions]="[]"
       [aiProvider]="aiProvider"
       [uploadImage]="uploadImage"
     />

@@ -108,7 +108,7 @@
 }
 
 .ide-btn--primary {
-  background: linear-gradient(135deg, #4285f4, #7b5cf6);
+  background: linear-gradient(135deg, #2563eb, #6d4fe8);
   border-color: transparent;
   color: #fff;
 }
@@ -169,7 +169,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.44);
+  color: rgba(255, 255, 255, 0.58);
   margin-bottom: 8px;
 }
 
@@ -622,7 +622,7 @@ html[data-site-theme='light'] .ide-readme-prose code {
   padding: 0 14px;
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.71rem;
-  color: rgba(255, 255, 255, 0.44);
+  color: rgba(255, 255, 255, 0.58);
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
   white-space: nowrap;
   overflow: hidden;
@@ -913,8 +913,12 @@ html[data-site-theme='light'] .ide-btn {
   color: #0f172a;
 }
 
+html[data-site-theme='light'] .ide-mini-btn.is-on {
+  color: #1d4ed8;
+}
+
 html[data-site-theme='light'] .ide-btn--primary {
-  background: linear-gradient(135deg, #4285f4, #7b5cf6);
+  background: linear-gradient(135deg, #2563eb, #6d4fe8);
   border-color: transparent;
   color: #fff;
 }
@@ -922,6 +926,33 @@ html[data-site-theme='light'] .ide-btn--primary {
 html[data-site-theme='light'] .ide-insp-card {
   background: #f8fafc;
   border-color: #e2e8f0;
+}
+
+html[data-site-theme='light'] .ide-brand-pill,
+html[data-site-theme='light'] .ide-readme-prose h2 {
+  color: #6d28d9;
+}
+
+html[data-site-theme='light'] .ide-next-banner,
+html[data-site-theme='light'] .ide-check-item.is-pass {
+  color: #166534;
+}
+
+html[data-site-theme='light'] .ide-icon-mini {
+  border-color: #cbd5e1;
+  color: #475569;
+}
+
+html[data-site-theme='light'] .ide-icon-mini:hover {
+  color: #0f172a;
+}
+
+html[data-site-theme='light'] .ide-status-pill.is-pass {
+  color: #166534;
+}
+
+html[data-site-theme='light'] .ide-status-pill.is-fail {
+  color: #b91c1c;
 }
 
 html[data-site-theme='light'] .ide-insp-pre {

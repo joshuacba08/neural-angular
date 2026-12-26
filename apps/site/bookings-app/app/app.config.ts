@@ -16,12 +16,14 @@ import {
   withRouterResources,
   withViewTransitions,
 } from '@angular/router';
+import { provideNeuralIcons } from '@neuralangular/angular-ui';
 import { routes } from './app.routes';
 import { fakeBackend } from './core/fake-backend';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    provideNeuralIcons(),
     provideHttpClient(withInterceptors([fakeBackend])),
     provideRouter(
       routes,

@@ -26,17 +26,17 @@ import '../../styles/charts-hub.css';
               <h1>Dashboard Blueprints</h1>
               <p>
                 Blueprints with sample data that combine ECharts 6 and Neural UI surfaces. Three of them
-                also show <code>&lt;n-chart-3d&gt;</code>, which is experimental and does not take your data yet. Launch any preset directly in the interactive workbench or
+                also show <code>&lt;n-chart-3d&gt;</code>, which is experimental. Launch any preset directly in the interactive workbench or
                 copy its Angular 22 template.
               </p>
             </div>
 
-            <div class="nc-wl-filters" id="nc-wl-filters" role="tablist" aria-label="Filter workload blueprints">
-              <button type="button" class="nc-wl-filter is-active" data-wl-filter="all">All (6)</button>
-              <button type="button" class="nc-wl-filter" data-wl-filter="edge">Edge &amp; Cloud</button>
-              <button type="button" class="nc-wl-filter" data-wl-filter="ai">AI &amp; ML Ops</button>
-              <button type="button" class="nc-wl-filter" data-wl-filter="finance">Finance &amp; BI</button>
-              <button type="button" class="nc-wl-filter" data-wl-filter="devtools">DevTools</button>
+            <div class="nc-wl-filters" id="nc-wl-filters" role="group" aria-label="Filter workload blueprints">
+              <button type="button" class="nc-wl-filter is-active" aria-pressed="true" data-wl-filter="all">All (6)</button>
+              <button type="button" class="nc-wl-filter" aria-pressed="false" data-wl-filter="edge">Edge &amp; Cloud</button>
+              <button type="button" class="nc-wl-filter" aria-pressed="false" data-wl-filter="ai">AI &amp; ML Ops</button>
+              <button type="button" class="nc-wl-filter" aria-pressed="false" data-wl-filter="finance">Finance &amp; BI</button>
+              <button type="button" class="nc-wl-filter" aria-pressed="false" data-wl-filter="devtools">DevTools</button>
             </div>
           </div>
 
@@ -253,7 +253,7 @@ import '../../styles/charts-hub.css';
             <span class="nc-eyebrow">EXPERIMENTAL · WEBGL2</span>
             <h2>3D Gallery</h2>
             <p>
-              <code>&lt;n-chart-3d&gt;</code> shows sample shapes and does not take your data yet. Drag a
+              These are the sample shapes of <code>&lt;n-chart-3d&gt;</code>, which also draws your <code>values</code> and <code>places</code>. Drag a
               card to turn it, or open it in the workbench.
             </p>
           </div>
@@ -314,8 +314,10 @@ import '../../styles/charts-hub.css';
       const btn = (e.target as HTMLElement)?.closest<HTMLButtonElement>('[data-wl-filter]');
       if (!btn) return;
       const filter = btn.getAttribute('data-wl-filter') || 'all';
-      filtersEl.querySelectorAll('.nc-wl-filter').forEach((b) => b.classList.remove('is-active'));
-      btn.classList.add('is-active');
+      filtersEl.querySelectorAll('.nc-wl-filter').forEach((b) => {
+        b.classList.toggle('is-active', b === btn);
+        b.setAttribute('aria-pressed', String(b === btn));
+      });
       cards.forEach((card) => {
         card.hidden = !(filter === 'all' || card.getAttribute('data-wl-cat') === filter);
       });

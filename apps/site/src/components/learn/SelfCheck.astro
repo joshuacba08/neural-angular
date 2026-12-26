@@ -6,13 +6,105 @@ interface Props {
 const { questions } = Astro.props;
 ---
 
-<section class="doc-section" id="self-check">
-  <h2>Check yourself</h2>
-  <p>Answer each one out loud before you open it.</p>
-  {questions.map(({ q, a }) => (
-    <details class="learn-reveal">
-      <summary>{q}</summary>
-      <div class="learn-reveal-body"><p>{a}</p></div>
+<section class="doc-section learn-check" id="self-check" data-learn-check>
+  <div class="learn-check-head">
+    <div>
+      <h2>Check yourself</h2>
+      <p style="margin-top:4px;">Answer each one out loud before you reveal the explanation, then rate your confidence.</p>
+    </div>
+    <div class="learn-check-controls">
+      <span class="learn-check-score" data-check-score aria-live="polite">
+        0 / {questions.length} mastered
+      </span>
+      <button type="button" class="learn-check-toggle-all" data-check-toggle-all>
+        Reveal all ({questions.length})
+      </button>
+    </div>
+  </div>
+
+  {questions.map(({ q, a }, idx) => (
+    <details class="learn-reveal" data-check-item={idx}>
+      <summary>
+        <span class="learn-reveal-q">
+          <span class="learn-reveal-idx" data-check-idx>Q{idx + 1}</span>
+          <span>{q}</span>
+        </span>
+        <i data-lucide="chevron-down" class="learn-reveal-chev"></i>
+      </summary>
+      <div class="learn-reveal-body">
+        <p>{a}</p>
+        <div class="learn-check-rate" role="group" aria-label={`Confidence for question ${idx + 1}`}>
+          <span>Did you nail this?</span>
+          <div class="learn-check-rate-btns">
+            <button type="button" class="learn-rate-btn" data-rate="got" aria-pressed="false">
+              Got it ✓
+            </button>
+            <button type="button" class="learn-rate-btn" data-rate="review" aria-pressed="false">
+              Review again
+            </button>
+          </div>
+        </div>
+      </div>
     </details>
   ))}
 </section>
+
+<script is:inline>
+  (() => {
+    if (window.__neuralLearnCheckBound) return;
+    window.__neuralLearnCheckBound = true;
+
+    function updateScore(root) {
+      const items = Array.from(root.querySelectorAll('[data-check-item]'));
+      const mastered = items.filter((item) => item.classList.contains('is-mastered')).length;
+      const scoreEl = root.querySelector('[data-check-score]');
+      if (scoreEl) {
+        scoreEl.textContent =
+          mastered === items.length
+            ? `All ${items.length} mastered ★`
+            : `${mastered} / ${items.length} mastered`;
+        scoreEl.classList.toggle('is-complete', mastered === items.length);
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      const toggleBtn = e.target.closest('[data-check-toggle-all]');
+      if (toggleBtn) {
+        const root = toggleBtn.closest('[data-learn-check]');
+        if (!root) return;
+        const items = Array.from(root.querySelectorAll('details.learn-reveal'));
+        const allOpen = items.every((d) => d.open);
+        items.forEach((d) => {
+          d.open = !allOpen;
+        });
+        toggleBtn.textContent = allOpen
+          ? `Reveal all (${items.length})`
+          : `Collapse all (${items.length})`;
+        return;
+      }
+
+      const rateBtn = e.target.closest('[data-rate]');
+      if (rateBtn) {
+        const item = rateBtn.closest('[data-check-item]');
+        const root = rateBtn.closest('[data-learn-check]');
+        if (!item || !root) return;
+        const val = rateBtn.getAttribute('data-rate');
+        const wasActive = rateBtn.classList.contains('is-selected');
+
+        item.querySelectorAll('[data-rate]').forEach((b) => {
+          b.classList.remove('is-selected');
+          b.setAttribute('aria-pressed', 'false');
+        });
+        item.classList.remove('is-mastered', 'is-review');
+
+        if (!wasActive) {
+          rateBtn.classList.add('is-selected');
+          rateBtn.setAttribute('aria-pressed', 'true');
+          if (val === 'got') item.classList.add('is-mastered');
+          else item.classList.add('is-review');
+        }
+        updateScore(root);
+      }
+    });
+  })();
+</script>

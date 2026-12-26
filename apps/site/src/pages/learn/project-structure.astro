@@ -13,14 +13,14 @@ const toc = [
 ];
 
 const tree = `app/
-  app.ts               the shell: header and router outlet
-  app.config.ts        what the whole app provides
-  app.routes.ts        one lazy route per screen
-  core/                models and rules with no user interface
-  shared/              small components any feature can use
-  stays/               search and detail
-  bookings/            form, rules, store, trips
-  labs/                preview APIs`;
+  app.ts                      the shell: header and router outlet
+  app.config.ts               what the whole app provides
+  app.routes.ts               one lazy route per screen
+  core/                       models, pure date rules, HTTP interceptors
+  shared/                     small UI primitives any feature can use
+  stays/                      search and detail screens
+  bookings/                   repository, store, form, rules, trips
+  labs/                       preview APIs`;
 
 const questions = [
   {
@@ -79,6 +79,28 @@ const questions = [
       <code>components</code> tells you nothing about the product.
     </p>
     <CodeBlock title="apps/site/bookings-app" lang="plaintext" code={tree} />
+    <div class="lrn-loop-grid" role="list" aria-label="Layered feature dependency flow">
+      <div class="lrn-loop-step" role="listitem">
+        <span class="lrn-loop-num">LAYER 01</span>
+        <strong>Screens &amp; UI</strong>
+        <span><code>stays/</code>, <code>trips-page.ts</code> — read signals, trigger intents.</span>
+      </div>
+      <div class="lrn-loop-step" role="listitem">
+        <span class="lrn-loop-num">LAYER 02</span>
+        <strong>Signal Store</strong>
+        <span><code>booking-store.ts</code> — owns shared state &amp; optimistic rollback.</span>
+      </div>
+      <div class="lrn-loop-step" role="listitem">
+        <span class="lrn-loop-num">LAYER 03</span>
+        <strong>Repository</strong>
+        <span><code>booking-repository.ts</code> — isolates <code>/api/*</code> &amp; <code>HttpClient</code>.</span>
+      </div>
+      <div class="lrn-loop-step" role="listitem">
+        <span class="lrn-loop-num">LAYER 04</span>
+        <strong>Core &amp; Shared</strong>
+        <span><code>core/</code>, <code>shared/</code> — pure types, dates, reusable controls.</span>
+      </div>
+    </div>
     <ul class="doc-list">
       <li>Features can import from <code>core</code> and <code>shared</code>. Those two never import from a feature.</li>
       <li>If one feature uses another, keep it in one direction.</li>

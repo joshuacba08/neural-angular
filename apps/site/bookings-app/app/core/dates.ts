@@ -22,7 +22,19 @@ export function overlaps(a: DateRange, b: DateRange): boolean {
 export function isoDay(offset = 0): string {
   const date = new Date();
   date.setDate(date.getDate() + offset);
+  return toIsoDay(date);
+}
+
+export function toIsoDay(date: Date | null | undefined): string {
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) return '';
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${date.getFullYear()}-${month}-${day}`;
+}
+
+export function parseIsoDay(iso: string | undefined): Date | null {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  const [y, m, d] = iso.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  return Number.isNaN(date.getTime()) ? null : date;
 }

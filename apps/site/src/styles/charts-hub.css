@@ -7,6 +7,7 @@
   margin: 0 auto;
   padding: clamp(1.6rem, 3vw, 2.6rem) clamp(1.25rem, 3vw, 2.5rem) 4rem;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 36px;
 }
 
@@ -448,10 +449,16 @@
   color: var(--ed-ink);
 }
 
+.nc-code-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 10px 14px 0;
+}
+
 .nc-code-hint {
   font-weight: 500;
   font-size: 0.68rem;
-  color: var(--ed-ink-3);
+  color: var(--ed-ink-2);
   padding: 2px 7px;
   border-radius: 999px;
   border: 1px solid var(--ed-border);
@@ -653,7 +660,7 @@
   border-radius: 9px;
   border: 1px solid rgba(123, 92, 246, 0.4);
   background: rgba(123, 92, 246, 0.14);
-  color: var(--ed-accent);
+  color: var(--ed-ink);
   font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
@@ -804,8 +811,8 @@
   background: linear-gradient(
     to top,
     rgba(5, 7, 16, 0.94) 10%,
-    rgba(9, 14, 34, 0.68) 54%,
-    rgba(12, 18, 44, 0.28) 100%
+    rgba(8, 12, 30, 0.8) 54%,
+    rgba(8, 12, 30, 0.72) 100%
   );
 }
 
@@ -1067,7 +1074,7 @@
 }
 
 /* ── Light Mode Support ── */
-html[data-site-theme='light'] .nc-eyebrow {
+html[data-site-theme='light'] .nc-eyebrow:not(.nc-eyebrow--hero) {
   color: #5b21b6;
   background: rgba(103, 65, 217, 0.09);
   border-color: rgba(103, 65, 217, 0.28);

@@ -135,6 +135,18 @@
   border-color: rgba(217, 70, 239, 0.26);
 }
 
+html[data-site-theme='light'] .stack-card-ver {
+  color: #1d4ed8 !important;
+}
+
+html[data-site-theme='light'] .stack-card-ver.violet {
+  color: #6d28d9 !important;
+}
+
+html[data-site-theme='light'] .stack-card-ver.pink {
+  color: #a21caf !important;
+}
+
 .stack-card p {
   font-size: 0.84rem;
   color: var(--text-secondary);
@@ -493,6 +505,7 @@
 }
 
 .doc-code-body pre {
+  color: #c9d1f5;
   margin: 0;
   padding: 1.1rem 1.25rem;
   overflow-x: auto;
@@ -692,7 +705,7 @@
 }
 
 .doc-callout strong {
-  color: #fff;
+  color: var(--text-primary);
 }
 
 .doc-table-wrap {
@@ -736,6 +749,11 @@
 .doc-table td:first-child {
   color: var(--text-primary);
   font-weight: 600;
+}
+
+.fnd-iso-grid p code {
+  background: rgba(127, 127, 140, 0.14) !important;
+  color: inherit !important;
 }
 
 .doc-table td:first-child code {

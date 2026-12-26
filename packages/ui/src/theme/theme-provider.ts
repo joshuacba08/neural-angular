@@ -1,8 +1,8 @@
 import {
-  ENVIRONMENT_INITIALIZER,
   type EnvironmentProviders,
   inject,
   makeEnvironmentProviders,
+  provideEnvironmentInitializer,
 } from '@angular/core';
 
 import {
@@ -22,12 +22,8 @@ export function provideNeuralTheme(
       useValue: normalizeNeuralThemeConfig(config),
     },
     NeuralThemeService,
-    {
-      provide: ENVIRONMENT_INITIALIZER,
-      multi: true,
-      useValue: () => {
-        inject(NeuralThemeService).initialize();
-      },
-    },
+    provideEnvironmentInitializer(() => {
+      inject(NeuralThemeService).initialize();
+    }),
   ]);
 }

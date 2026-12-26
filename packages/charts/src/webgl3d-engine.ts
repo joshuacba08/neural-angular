@@ -10,12 +10,45 @@ export type NeuralChart3DTheme = 'dark' | 'light';
 /** Active rendering backend selected at runtime. */
 export type NeuralChart3DBackend = 'webgl2' | 'canvas2d';
 
+/** A place of the globe. */
+export interface NeuralChart3DPlace {
+  readonly label: string;
+  /** Latitude, from -90 to 90. */
+  readonly lat: number;
+  /** Longitude, from -180 to 180. */
+  readonly lon: number;
+  readonly value?: number;
+}
+
+/** Data of a 3D chart. Without it, the chart shows a sample shape. */
+export interface NeuralChart3DData {
+  /** Rows of values, for the surface and the bars. */
+  readonly values?: readonly (readonly (number | null)[])[];
+  /** Places of the globe. */
+  readonly places?: readonly NeuralChart3DPlace[];
+  /** Lines of the globe, as positions in `places`. */
+  readonly routes?: readonly (readonly [number, number])[];
+}
+
+/** The value under the pointer, with its position in the chart in pixels. */
+export interface NeuralChart3DHover {
+  /** Position in `places`, or `row * columns + column`. */
+  readonly index: number;
+  readonly x: number;
+  readonly y: number;
+}
+
 /** Options accepted when mounting a 3D chart canvas. */
 export interface NeuralChart3DMountOptions {
   readonly compact?: boolean;
   readonly autoRotate?: boolean;
   readonly streaming?: boolean;
   readonly palette?: NeuralChart3DPalette;
+  readonly data?: NeuralChart3DData | null;
+  /** Accessible name, if the container has none. */
+  readonly label?: string;
+  /** Runs when the pointer enters or leaves a value of `data`. */
+  readonly onHover?: (hover: NeuralChart3DHover | null) => void;
 }
 
 /** Imperative controller returned by `mountNeuralChart3D`. */
@@ -26,6 +59,7 @@ export interface NeuralChart3DController {
   setPalette(palette: NeuralChart3DPalette): void;
   setStreaming(streaming: boolean): void;
   setAutoRotate(autoRotate: boolean): void;
+  setData(data: NeuralChart3DData | null): void;
   resetCamera(): void;
   getCanvas(): HTMLCanvasElement;
   resize(): void;
@@ -263,37 +297,88 @@ function surfaceY(u: number, v: number, phase: number): number {
   return wave + ridge;
 }
 
+/** Size of the floor of the surface and the bars, from the center. */
+const FLOOR_SPAN = 1.65;
+
+type Matrix = readonly (readonly (number | null)[])[];
+
+/** The values as rows with the same length, and the range that they need. */
+function readMatrix(values: Matrix) {
+  const rows = values.length;
+  const cols = Math.max(0, ...values.map((row) => row.length));
+  let min = Infinity;
+  let max = -Infinity;
+  for (const row of values) {
+    for (const value of row) {
+      if (value === null || !Number.isFinite(value)) continue;
+      min = Math.min(min, value);
+      max = Math.max(max, value);
+    }
+  }
+  if (min > max) min = max = 0;
+  const at = (r: number, c: number): number | null => {
+    const value = values[r]?.[c];
+    return value === undefined || value === null || !Number.isFinite(value) ? null : value;
+  };
+  return { rows, cols, min, max, at };
+}
+
+/** Height of a surface of data between its points. */
+function dataHeight(values: Matrix): (x: number, z: number) => number {
+  const { rows, cols, min, max, at } = readMatrix(values);
+  const range = max - min || 1;
+  const height = (r: number, c: number) => -0.62 + (((at(r, c) ?? min) - min) / range) * 1.35;
+  const locate = (position: number, count: number): [number, number, number] => {
+    const p = Math.max(0, Math.min(1, (position + FLOOR_SPAN) / (2 * FLOOR_SPAN))) * (count - 1);
+    const low = Math.min(count - 1, Math.floor(p));
+    return [low, Math.min(count - 1, low + 1), p - low];
+  };
+  return (x, z) => {
+    const [c0, c1, fc] = locate(x, cols);
+    const [r0, r1, fr] = locate(z, rows);
+    const near = height(r0, c0) * (1 - fc) + height(r0, c1) * fc;
+    const far = height(r1, c0) * (1 - fc) + height(r1, c1) * fc;
+    return near * (1 - fr) + far * fr;
+  };
+}
+
+/** Divides the cells of the data, so that each point of them is a corner. */
+function divisions(count: number, detail: number): number {
+  const cells = Math.max(1, count - 1);
+  return Math.min(120, cells * Math.max(1, Math.round(detail / cells)));
+}
+
 function buildSurfaceGeometry(
-  N: number,
-  phase: number,
+  nx: number,
+  nz: number,
+  heightAt: (x: number, z: number) => number,
   stops: readonly [number, number, number][],
 ): Float32Array {
-  const span = 1.65;
-  const step = (2 * span) / N;
+  const span = FLOOR_SPAN;
   const eps = 0.04;
-  const verts = new Float32Array(N * N * 6 * 9);
+  const verts = new Float32Array(nx * nz * 6 * 9);
   let ptr = 0;
 
   const samplePoint = (i: number, j: number) => {
-    const x = -span + i * step;
-    const z = -span + j * step;
-    const y = surfaceY(x, z, phase);
-    const dx = (surfaceY(x + eps, z, phase) - surfaceY(x - eps, z, phase)) / (2 * eps);
-    const dz = (surfaceY(x, z + eps, phase) - surfaceY(x, z - eps, phase)) / (2 * eps);
+    const x = -span + (2 * span * i) / nx;
+    const z = -span + (2 * span * j) / nz;
+    const y = heightAt(x, z);
+    const dx = (heightAt(x + eps, z) - heightAt(x - eps, z)) / (2 * eps);
+    const dz = (heightAt(x, z + eps) - heightAt(x, z - eps)) / (2 * eps);
     const len = Math.hypot(-dx, 1, -dz) || 1;
     const [r, g, b] = sampleRgb01((y + 0.85) / 1.85, stops);
     return [x, y, z, -dx / len, 1 / len, -dz / len, r, g, b] as const;
   };
 
-  const grid: (readonly [number, number, number, number, number, number, number, number, number])[][] = [];
-  for (let i = 0; i <= N; i++) {
+  const grid: (readonly number[])[][] = [];
+  for (let i = 0; i <= nx; i++) {
     const row = [];
-    for (let j = 0; j <= N; j++) row.push(samplePoint(i, j));
+    for (let j = 0; j <= nz; j++) row.push(samplePoint(i, j));
     grid.push(row);
   }
 
-  for (let i = 0; i < N; i++) {
-    for (let j = 0; j < N; j++) {
+  for (let i = 0; i < nx; i++) {
+    for (let j = 0; j < nz; j++) {
       const a = grid[i][j];
       const b = grid[i + 1][j];
       const c = grid[i + 1][j + 1];
@@ -306,15 +391,48 @@ function buildSurfaceGeometry(
   return verts;
 }
 
+/** Values of the sample bars. */
+function sampleBars(phase: number): number[][] {
+  return Array.from({ length: 7 }, (_, r) =>
+    Array.from({ length: 7 }, (_, c) => {
+      const base = 0.25 + 0.62 * Math.abs(Math.sin(r * 0.65 + c * 0.45 + phase * 0.65));
+      return Math.min(1.55, base + (r === 3 && c === 4 ? 0.48 : 0));
+    }),
+  );
+}
+
+const BAR_FLOOR = -0.68;
+const BAR_HEIGHT = 1.55;
+
+/** Where each bar goes. `scale` is the height of one unit. */
+function layoutBars(values: Matrix, scale?: number) {
+  const { rows, cols, min, max, at } = readMatrix(values);
+  const low = Math.min(0, min);
+  const unit = scale ?? BAR_HEIGHT / (Math.max(0, max) - low || 1);
+  const step = 2.94 / Math.max(rows, cols, 4);
+  const zero = BAR_FLOOR - low * unit;
+  return {
+    rows,
+    cols,
+    step,
+    zero,
+    range: Math.max(0, max) - low || 1,
+    low,
+    unit,
+    at,
+    x: (c: number) => (c - (cols - 1) / 2) * step,
+    z: (r: number) => (r - (rows - 1) / 2) * step,
+  };
+}
+
 function buildBarsGeometry(
-  phase: number,
+  values: Matrix,
   stops: readonly [number, number, number][],
+  scale?: number,
 ): Float32Array {
-  const rows = 7;
-  const cols = 7;
-  const step = 0.42;
-  const half = step * 0.34;
-  const floorY = -0.68;
+  const layout = layoutBars(values, scale);
+  const { rows, cols } = layout;
+  const half = layout.step * 0.34;
   // 5 visible faces per bar * 2 tris * 3 verts * 9 floats
   const verts = new Float32Array(rows * cols * 30 * 9);
   let ptr = 0;
@@ -336,14 +454,16 @@ function buildBarsGeometry(
 
   for (let r = 0; r < rows; r++) {
     for (let cIdx = 0; cIdx < cols; cIdx++) {
-      const x = (cIdx - (cols - 1) / 2) * step;
-      const z = (r - (rows - 1) / 2) * step;
-      const baseVal = 0.25 + 0.62 * Math.abs(Math.sin(r * 0.65 + cIdx * 0.45 + phase * 0.65));
-      const spike = r === 3 && cIdx === 4 ? 0.48 : 0;
-      const h = Math.min(1.55, baseVal + spike);
-      const y0 = floorY;
-      const y1 = floorY + h;
-      const col = sampleRgb01(h / 1.55, stops);
+      const value = layout.at(r, cIdx);
+      if (value === null) continue;
+      const x = layout.x(cIdx);
+      const z = layout.z(r);
+      const end = layout.zero + value * layout.unit;
+      const y0 = Math.min(layout.zero, end);
+      // A zero is still a thin tile.
+      const y1 = Math.max(layout.zero, end, y0 + 0.012);
+      const share = scale ? (value * scale) / BAR_HEIGHT : (value - layout.low) / layout.range;
+      const col = sampleRgb01(share, stops);
 
       const t0: [number, number, number] = [x - half, y1, z - half];
       const t1: [number, number, number] = [x + half, y1, z - half];
@@ -361,7 +481,7 @@ function buildBarsGeometry(
       pushQuad(b3, b0, t0, t3, [-1, 0, 0], col);
     }
   }
-  return verts;
+  return verts.subarray(0, ptr);
 }
 
 function buildSphereGeometry(
@@ -412,6 +532,8 @@ function buildGlobeLinesAndPackets(
   phase: number,
   stops: readonly [number, number, number][],
   gridRgba: [number, number, number, number],
+  places: readonly { lat: number; lon: number }[],
+  routes: readonly (readonly [number, number])[],
 ): { lines: Float32Array; points: Float32Array } {
   const lineData: number[] = [];
   const pointData: number[] = [];
@@ -434,10 +556,12 @@ function buildGlobeLinesAndPackets(
   }
 
   // Curved telemetry arcs + animated packets
-  for (let idx = 0; idx < GLOBE_ARCS.length; idx++) {
-    const [iA, iB] = GLOBE_ARCS[idx];
-    const a = latLonToXyz(GLOBE_NODES[iA].lat, GLOBE_NODES[iA].lon, radius * 1.01);
-    const b = latLonToXyz(GLOBE_NODES[iB].lat, GLOBE_NODES[iB].lon, radius * 1.01);
+  for (let idx = 0; idx < routes.length; idx++) {
+    const from = places[routes[idx][0]];
+    const to = places[routes[idx][1]];
+    if (!from || !to) continue;
+    const a = latLonToXyz(from.lat, from.lon, radius * 1.01);
+    const b = latLonToXyz(to.lat, to.lon, radius * 1.01);
     const mx = (a[0] + b[0]) * 0.5;
     const my = (a[1] + b[1]) * 0.5;
     const mz = (a[2] + b[2]) * 0.5;
@@ -447,7 +571,7 @@ function buildGlobeLinesAndPackets(
     const cy = (my / mLen) * lift;
     const cz = (mz / mLen) * lift;
 
-    const [cr, cg, cb] = sampleRgb01(idx / GLOBE_ARCS.length, stops);
+    const [cr, cg, cb] = sampleRgb01(idx / routes.length, stops);
     const steps = 22;
     let prev = a;
     const pktStep = Math.floor(((phase * 0.38 + idx * 0.17) % 1) * steps);
@@ -468,18 +592,210 @@ function buildGlobeLinesAndPackets(
   }
 
   // Edge POP nodes
-  for (let i = 0; i < GLOBE_NODES.length; i++) {
-    const pos = latLonToXyz(GLOBE_NODES[i].lat, GLOBE_NODES[i].lon, radius * 1.025);
-    const [r, g, b] = sampleRgb01(i / GLOBE_NODES.length, stops);
+  for (let i = 0; i < places.length; i++) {
+    const pos = latLonToXyz(places[i].lat, places[i].lon, radius * 1.025);
+    const [r, g, b] = sampleRgb01(i / places.length, stops);
     pointData.push(...pos, r, g, b, 1.0);
   }
 
   return { lines: new Float32Array(lineData), points: new Float32Array(pointData) };
 }
 
+const GLOBE_RADIUS = 1.38;
+
+interface Gpu {
+  gl: WebGL2RenderingContext;
+  lit: WebGLProgram;
+  line: WebGLProgram;
+  litVao: WebGLVertexArrayObject;
+  lineVao: WebGLVertexArrayObject;
+  litBuf: WebGLBuffer;
+  lineBuf: WebGLBuffer;
+}
+
+function createGpu(canvas: HTMLCanvasElement): Gpu | null {
+  const gl = canvas.getContext('webgl2', {
+    antialias: true,
+    alpha: false,
+    preserveDrawingBuffer: true,
+  });
+  if (!gl) return null;
+  const lit = createProgram(gl, LIT_VS, LIT_FS);
+  const line = createProgram(gl, LINE_VS, LINE_FS);
+  const litBuf = gl.createBuffer();
+  const lineBuf = gl.createBuffer();
+  const litVao = gl.createVertexArray();
+  const lineVao = gl.createVertexArray();
+  if (!lit || !line || !litBuf || !lineBuf || !litVao || !lineVao) return null;
+
+  gl.bindVertexArray(litVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, litBuf);
+  for (let i = 0; i < 3; i++) {
+    gl.enableVertexAttribArray(i);
+    gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 36, i * 12);
+  }
+  gl.bindVertexArray(lineVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
+  gl.enableVertexAttribArray(1);
+  gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 28, 12);
+  gl.bindVertexArray(null);
+  return { gl, lit, line, litVao, lineVao, litBuf, lineBuf };
+}
+
+/** Everything that a renderer needs for one frame. */
+interface Scene {
+  mvp: Float32Array;
+  view: Float32Array;
+  distance: number;
+  mesh: Float32Array;
+  /** Whether the mesh is not the one of the frame before. */
+  meshChanged: boolean;
+  lines: Float32Array;
+  points: Float32Array;
+  pointSize: number;
+  light: boolean;
+  globe: boolean;
+}
+
+function drawWithGpu(gpu: Gpu, canvas: HTMLCanvasElement, scene: Scene): void {
+  const { gl, lit, line } = gpu;
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  if (scene.light) gl.clearColor(0.968, 0.973, 0.992, 1);
+  else gl.clearColor(0.039, 0.043, 0.086, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+  // 1. Lit 3D mesh (Surface, Bars, or Globe sphere)
+  gl.useProgram(lit);
+  gl.uniformMatrix4fv(gl.getUniformLocation(lit, 'uMvp'), false, scene.mvp);
+  gl.uniformMatrix4fv(gl.getUniformLocation(lit, 'uView'), false, scene.view);
+  gl.uniform1f(gl.getUniformLocation(lit, 'uAmbient'), scene.light ? 0.42 : 0.28);
+  gl.uniform1f(gl.getUniformLocation(lit, 'uFresnel'), scene.globe ? 0.95 : 0.28);
+  gl.bindVertexArray(gpu.litVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gpu.litBuf);
+  if (scene.meshChanged) gl.bufferData(gl.ARRAY_BUFFER, scene.mesh, gl.DYNAMIC_DRAW);
+  gl.drawArrays(gl.TRIANGLES, 0, scene.mesh.length / 9);
+
+  // 2. Lines / Floor Grid / Globe Arcs & GPU Points
+  gl.useProgram(line);
+  gl.uniformMatrix4fv(gl.getUniformLocation(line, 'uMvp'), false, scene.mvp);
+  gl.bindVertexArray(gpu.lineVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gpu.lineBuf);
+  gl.uniform1i(gl.getUniformLocation(line, 'uRoundPoint'), 0);
+  gl.uniform1f(gl.getUniformLocation(line, 'uPointSize'), 1);
+  gl.bufferData(gl.ARRAY_BUFFER, scene.lines, gl.DYNAMIC_DRAW);
+  gl.drawArrays(gl.LINES, 0, scene.lines.length / 7);
+  if (scene.points.length > 0) {
+    gl.uniform1i(gl.getUniformLocation(line, 'uRoundPoint'), 1);
+    gl.uniform1f(gl.getUniformLocation(line, 'uPointSize'), scene.pointSize);
+    gl.bufferData(gl.ARRAY_BUFFER, scene.points, gl.DYNAMIC_DRAW);
+    gl.drawArrays(gl.POINTS, 0, scene.points.length / 7);
+  }
+  gl.bindVertexArray(null);
+}
+
+function transform(m: Float32Array, x: number, y: number, z: number): [number, number, number, number] {
+  return [
+    m[0] * x + m[4] * y + m[8] * z + m[12],
+    m[1] * x + m[5] * y + m[9] * z + m[13],
+    m[2] * x + m[6] * y + m[10] * z + m[14],
+    m[3] * x + m[7] * y + m[11] * z + m[15],
+  ];
+}
+
+/** Draws the same scene without WebGL2, from the farthest triangle to the nearest one. */
+function drawWithCanvas(ctx: CanvasRenderingContext2D, scene: Scene): void {
+  const { width, height } = ctx.canvas;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = scene.light ? '#f7f8fd' : '#0a0b16';
+  ctx.fillRect(0, 0, width, height);
+  ctx.lineJoin = 'round';
+  const project = (x: number, y: number, z: number) => {
+    const p = transform(scene.mvp, x, y, z);
+    return { x: (p[0] / p[3] + 1) * 0.5 * width, y: (1 - p[1] / p[3]) * 0.5 * height, w: p[3] };
+  };
+  const css = (rgb: ArrayLike<number>, at: number, alpha = 1, shade = 1) =>
+    `rgba(${[0, 1, 2].map((i) => Math.round(Math.min(1, rgb[at + i] * shade) * 255)).join()},${alpha})`;
+  const isBehindGlobe = (x: number, y: number, z: number) => {
+    const p = transform(scene.view, x, y, z);
+    return scene.globe && p[2] < -scene.distance && Math.hypot(p[0], p[1]) < GLOBE_RADIUS;
+  };
+  const drawLines = () => {
+    const { lines } = scene;
+    ctx.lineWidth = width / 600;
+    for (let i = 0; i < lines.length; i += 14) {
+      if (isBehindGlobe(lines[i], lines[i + 1], lines[i + 2])) continue;
+      const a = project(lines[i], lines[i + 1], lines[i + 2]);
+      const b = project(lines[i + 7], lines[i + 8], lines[i + 9]);
+      ctx.strokeStyle = css(lines, i + 3, lines[i + 6]);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+  };
+  if (!scene.globe) drawLines();
+
+  const { mesh, view } = scene;
+  const triangles: { depth: number; at: number }[] = [];
+  for (let at = 0; at < mesh.length; at += 27) {
+    let depth = 0;
+    for (let v = 0; v < 27; v += 9) {
+      depth += transform(scene.mvp, mesh[at + v], mesh[at + v + 1], mesh[at + v + 2])[3];
+    }
+    triangles.push({ depth, at });
+  }
+  triangles.sort((a, b) => b.depth - a.depth);
+  const ambient = scene.light ? 0.55 : 0.42;
+  for (const { at } of triangles) {
+    const [nx, ny, nz] = [mesh[at + 3], mesh[at + 4], mesh[at + 5]];
+    // The same light as in the shader, turned with the camera.
+    const facing =
+      (view[0] * nx + view[4] * ny + view[8] * nz) * 0.47 +
+      (view[1] * nx + view[5] * ny + view[9] * nz) * 0.69 +
+      (view[2] * nx + view[6] * ny + view[10] * nz) * 0.55;
+    ctx.fillStyle = css(mesh, at + 6, 1, ambient + Math.max(0, facing) * 0.72);
+    ctx.strokeStyle = ctx.fillStyle;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let v = 0; v < 27; v += 9) {
+      const p = project(mesh[at + v], mesh[at + v + 1], mesh[at + v + 2]);
+      if (v === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  if (scene.globe) drawLines();
+  const { points } = scene;
+  for (let i = 0; i < points.length; i += 7) {
+    if (isBehindGlobe(points[i], points[i + 1], points[i + 2])) continue;
+    const p = project(points[i], points[i + 1], points[i + 2]);
+    ctx.fillStyle = css(points, i + 3);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, scene.pointSize * 0.36, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+const MIN_ZOOM = 0.65;
+const MAX_ZOOM = 1.8;
+/** Distance from the pointer to a value, in pixels, to show it. */
+const HOVER_DISTANCE = 26;
+
 /**
  * Mounts an interactive GPU-accelerated WebGL2 3D chart (with automatic Canvas 2D fallback)
  * into the given container element. Browser-only; call inside `afterNextRender`.
+ *
+ * It only draws when something changes, stops when it is not on screen, and does not move by
+ * itself if the user prefers reduced motion. People turn it with a drag or the arrow keys, and
+ * zoom with a pinch, the plus and minus keys, or the wheel after a click or with Ctrl.
  */
 export function mountNeuralChart3D(
   container: HTMLElement,
@@ -492,255 +808,391 @@ export function mountNeuralChart3D(
   let palette: NeuralChart3DPalette = options?.palette ?? 'neural';
   let streaming = options?.streaming ?? true;
   let autoRotate = options?.autoRotate ?? true;
+  let data = options?.data ?? null;
   const compact = options?.compact ?? false;
+  const doc = container.ownerDocument;
+  const win = doc.defaultView;
 
-  const canvas = container.ownerDocument.createElement('canvas');
-  canvas.style.width = '100%';
-  canvas.style.height = '100%';
-  canvas.style.display = 'block';
-  canvas.style.cursor = 'grab';
-  container.innerHTML = '';
-  container.appendChild(canvas);
-
-  const gl = canvas.getContext('webgl2', {
-    antialias: true,
-    alpha: false,
-    preserveDrawingBuffer: true,
-  });
-
-  const litProg = gl ? createProgram(gl, LIT_VS, LIT_FS) : null;
-  const lineProg = gl ? createProgram(gl, LINE_VS, LINE_FS) : null;
-  const useWebGL2 = Boolean(gl && litProg && lineProg);
-
-  const litBuf = gl && useWebGL2 ? gl.createBuffer() : null;
-  const lineBuf = gl && useWebGL2 ? gl.createBuffer() : null;
-  const litVao = gl && useWebGL2 ? gl.createVertexArray() : null;
-  const lineVao = gl && useWebGL2 ? gl.createVertexArray() : null;
-
-  if (gl && useWebGL2 && litVao && litBuf && lineVao && lineBuf) {
-    gl.bindVertexArray(litVao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, litBuf);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 36, 0);
-    gl.enableVertexAttribArray(1);
-    gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 36, 12);
-    gl.enableVertexAttribArray(2);
-    gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 36, 24);
-
-    gl.bindVertexArray(lineVao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
-    gl.enableVertexAttribArray(1);
-    gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 28, 12);
-    gl.bindVertexArray(null);
+  const createCanvas = () => {
+    const element = doc.createElement('canvas');
+    element.style.cssText =
+      'width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y;outline-offset:-3px';
+    if (!container.hasAttribute('tabindex')) element.tabIndex = 0;
+    if (options?.label) {
+      element.setAttribute('role', 'img');
+      element.setAttribute('aria-label', options.label);
+    }
+    container.replaceChildren(element);
+    return element;
+  };
+  let canvas = createCanvas();
+  let gpu = createGpu(canvas);
+  const usesGpu = gpu !== null;
+  let ctx: CanvasRenderingContext2D | null = null;
+  if (!usesGpu) {
+    // A canvas that tried WebGL2 cannot change to 2D.
+    canvas = createCanvas();
+    ctx = canvas.getContext('2d');
   }
 
   let width = 600;
   let height = 400;
-  let dpr = Math.min(2, container.ownerDocument.defaultView?.devicePixelRatio || 1);
-  let yaw = initialType === 'globe' ? -0.4 : -0.68;
-  let pitch = initialType === 'globe' ? 0.22 : 0.56;
+  let dpr = 1;
+  let yaw = 0;
+  let pitch = 0;
   let zoom = 1;
   let phase = 0;
-  let dragging = false;
-  let lastX = 0;
-  let lastY = 0;
   let rafId = 0;
+  let lastFrame = 0;
   let disposed = false;
+  let visible = true;
+  let hovered = -1;
+  /** Whether the person moved the camera. */
+  let turned = false;
+  let meshKey = '';
+  let mesh: Float32Array = new Float32Array(0);
+  let uploadedMesh: Float32Array | null = null;
+  let dataVersion = 0;
+  const pointers = new Map<number, { x: number; y: number }>();
+  const motion = win?.matchMedia?.('(prefers-reduced-motion: reduce)');
+
+  function resetCamera(): void {
+    yaw = type === 'globe' ? yawOfPlaces() : -0.68;
+    pitch = type === 'globe' ? 0.22 : 0.56;
+    zoom = 1;
+    turned = false;
+  }
+
+  /** Side of the globe where most of the places are. */
+  function yawOfPlaces(): number {
+    const points = (data?.places ?? []).map((p) => latLonToXyz(p.lat, p.lon, 1));
+    let best = { yaw: -0.4, score: -Infinity };
+    for (let i = 0; points.length > 0 && i < 72; i++) {
+      const candidate = (i * Math.PI) / 36;
+      const view = mat4OrbitView(candidate, 0.22, 0);
+      const score = points.reduce((sum, point) => sum + transform(view, ...point)[2], 0);
+      if (score > best.score) best = { yaw: candidate, score };
+    }
+    return best.yaw;
+  }
+
+  const matrix = (): Matrix | null =>
+    type !== 'globe' && data?.values && data.values.some((row) => row.length > 0)
+      ? data.values
+      : null;
+  const places = () => data?.places ?? GLOBE_NODES;
+  const routes = () => (data?.places ? (data.routes ?? []) : GLOBE_ARCS);
+
+  /** Whether the shape itself moves. Data does not, except the points along the routes. */
+  const flows = () => streaming && (type === 'globe' ? routes().length > 0 : !matrix());
+  const isMoving = () =>
+    visible && !motion?.matches && pointers.size === 0 && hovered < 0 && (autoRotate || flows());
+
+  function camera() {
+    const aspect = width / Math.max(1, height);
+    // On a narrow screen the camera goes back, so the sides are not cut.
+    const fit = Math.max(1, 1.15 / aspect);
+    const distance = ((type === 'globe' ? 4.6 : 5.8) * fit) / zoom;
+    const view = mat4OrbitView(yaw, pitch, distance);
+    // The floor is under the center, so the scene goes up a little.
+    if (type !== 'globe') view[13] += 0.3;
+    const mvp = mat4Multiply(mat4Perspective((42 * Math.PI) / 180, aspect, 0.1, 60), view);
+    return { distance, view, mvp };
+  }
+
+  function currentMesh(): Float32Array {
+    const values = matrix();
+    const key = [type, palette, dataVersion, values || type === 'globe' ? '' : phase].join('|');
+    if (key === meshKey) return mesh;
+    meshKey = key;
+    const stops = PALETTE_STOPS[palette];
+    const detail = compact || !usesGpu ? 28 : 48;
+    if (type === 'globe') {
+      mesh = buildSphereGeometry(detail === 28 ? 22 : 34, detail === 28 ? 28 : 44, GLOBE_RADIUS, stops);
+    } else if (type === 'bar') {
+      mesh = values ? buildBarsGeometry(values, stops) : buildBarsGeometry(sampleBars(phase), stops, 1);
+    } else if (values) {
+      const { rows, cols } = readMatrix(values);
+      mesh = buildSurfaceGeometry(divisions(cols, detail), divisions(rows, detail), dataHeight(values), stops);
+    } else {
+      mesh = buildSurfaceGeometry(detail, detail, (x, z) => surfaceY(x, z, phase), stops);
+    }
+    return mesh;
+  }
+
+  function render(): void {
+    if (disposed || (usesGpu && !gpu)) return;
+    const light = theme === 'light';
+    const { distance, view, mvp } = camera();
+    const gridRgba: [number, number, number, number] = light
+      ? [0.1, 0.37, 0.82, 0.16]
+      : [0.54, 0.71, 0.97, 0.18];
+    const globe = type === 'globe';
+    const { lines, points } = globe
+      ? buildGlobeLinesAndPackets(GLOBE_RADIUS, phase, PALETTE_STOPS[palette], gridRgba, places(), routes())
+      : {
+          lines: buildFloorGridLines(type === 'bar' ? BAR_FLOOR : -0.78, FLOOR_SPAN, 8, gridRgba),
+          points: new Float32Array(0),
+        };
+    const shape = currentMesh();
+    const scene: Scene = {
+      mvp,
+      view,
+      distance,
+      mesh: shape,
+      meshChanged: shape !== uploadedMesh,
+      lines,
+      points,
+      pointSize: (compact ? 9 : 13) * dpr,
+      light,
+      globe,
+    };
+    if (gpu) {
+      drawWithGpu(gpu, canvas, scene);
+      uploadedMesh = shape;
+    } else if (ctx) {
+      drawWithCanvas(ctx, scene);
+    }
+  }
+
+  function frame(now: number): void {
+    rafId = 0;
+    if (disposed) return;
+    // The speed does not depend on the refresh rate of the screen.
+    const seconds = lastFrame ? Math.min(0.1, (now - lastFrame) / 1000) : 0;
+    if (isMoving()) {
+      if (autoRotate) yaw += seconds * (type === 'globe' ? 0.33 : 0.2);
+      if (flows()) phase += seconds * 1.56;
+      lastFrame = now;
+    } else {
+      lastFrame = 0;
+    }
+    render();
+    if (isMoving()) requestFrame();
+  }
+
+  function requestFrame(): void {
+    if (!rafId && !disposed && visible && win) rafId = win.requestAnimationFrame(frame);
+  }
 
   function resize(): void {
     const rect = container.getBoundingClientRect();
-    width = Math.max(200, Math.floor(rect.width));
-    height = Math.max(160, Math.floor(rect.height));
-    dpr = Math.min(2, container.ownerDocument.defaultView?.devicePixelRatio || 1);
+    width = Math.max(1, Math.floor(rect.width));
+    height = Math.max(1, Math.floor(rect.height));
+    dpr = Math.min(2, win?.devicePixelRatio || 1);
     canvas.width = Math.floor(width * dpr);
     canvas.height = Math.floor(height * dpr);
+    // A canvas is empty after it changes its size.
+    render();
+    requestFrame();
   }
 
-  function renderWebGL2(): void {
-    if (!gl || !litProg || !lineProg || !litVao || !litBuf || !lineVao || !lineBuf) return;
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    if (theme === 'light') {
-      gl.clearColor(0.968, 0.973, 0.992, 1);
-    } else {
-      gl.clearColor(0.039, 0.043, 0.086, 1);
-    }
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.enable(gl.DEPTH_TEST);
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-
-    const aspect = canvas.width / Math.max(1, canvas.height);
-    const proj = mat4Perspective((42 * Math.PI) / 180, aspect, 0.1, 40);
-    const dist = (type === 'globe' ? 4.3 : 4.9) / zoom;
-    const view = mat4OrbitView(yaw, pitch, dist);
-    const mvp = mat4Multiply(proj, view);
-    const stops = PALETTE_STOPS[palette];
-    const gridRgba: [number, number, number, number] =
-      theme === 'light' ? [0.1, 0.37, 0.82, 0.16] : [0.54, 0.71, 0.97, 0.18];
-
-    // 1. Lit 3D mesh (Surface, Bars, or Globe sphere)
-    const meshData =
-      type === 'surface'
-        ? buildSurfaceGeometry(compact ? 30 : 48, phase, stops)
-        : type === 'bar'
-          ? buildBarsGeometry(phase, stops)
-          : buildSphereGeometry(compact ? 22 : 34, compact ? 28 : 44, 1.38, stops);
-
-    gl.useProgram(litProg);
-    gl.uniformMatrix4fv(gl.getUniformLocation(litProg, 'uMvp'), false, mvp);
-    gl.uniformMatrix4fv(gl.getUniformLocation(litProg, 'uView'), false, view);
-    gl.uniform1f(gl.getUniformLocation(litProg, 'uAmbient'), theme === 'light' ? 0.42 : 0.28);
-    gl.uniform1f(gl.getUniformLocation(litProg, 'uFresnel'), type === 'globe' ? 0.95 : 0.28);
-
-    gl.bindVertexArray(litVao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, litBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, meshData, gl.DYNAMIC_DRAW);
-    gl.drawArrays(gl.TRIANGLES, 0, meshData.length / 9);
-
-    // 2. Lines / Floor Grid / Globe Arcs & GPU Points
-    gl.useProgram(lineProg);
-    gl.uniformMatrix4fv(gl.getUniformLocation(lineProg, 'uMvp'), false, mvp);
-    gl.bindVertexArray(lineVao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf);
-
+  /** Positions of the values of the data. The sample shapes have none. */
+  function anchors(): (readonly [number, number, number] | null)[] {
     if (type === 'globe') {
-      const { lines, points } = buildGlobeLinesAndPackets(1.38, phase, stops, gridRgba);
-      gl.uniform1i(gl.getUniformLocation(lineProg, 'uRoundPoint'), 0);
-      gl.uniform1f(gl.getUniformLocation(lineProg, 'uPointSize'), 1);
-      gl.bufferData(gl.ARRAY_BUFFER, lines, gl.DYNAMIC_DRAW);
-      gl.drawArrays(gl.LINES, 0, lines.length / 7);
-
-      gl.uniform1i(gl.getUniformLocation(lineProg, 'uRoundPoint'), 1);
-      gl.uniform1f(gl.getUniformLocation(lineProg, 'uPointSize'), (compact ? 9 : 13) * dpr);
-      gl.bufferData(gl.ARRAY_BUFFER, points, gl.DYNAMIC_DRAW);
-      gl.drawArrays(gl.POINTS, 0, points.length / 7);
-    } else {
-      const floorLines = buildFloorGridLines(type === 'bar' ? -0.68 : -0.78, 1.65, 8, gridRgba);
-      gl.uniform1i(gl.getUniformLocation(lineProg, 'uRoundPoint'), 0);
-      gl.uniform1f(gl.getUniformLocation(lineProg, 'uPointSize'), 1);
-      gl.bufferData(gl.ARRAY_BUFFER, floorLines, gl.DYNAMIC_DRAW);
-      gl.drawArrays(gl.LINES, 0, floorLines.length / 7);
+      return (data?.places ?? []).map((p) => latLonToXyz(p.lat, p.lon, GLOBE_RADIUS * 1.025));
     }
-    gl.bindVertexArray(null);
+    const values = matrix();
+    if (!values) return [];
+    const { rows, cols, at } = readMatrix(values);
+    const bars = layoutBars(values);
+    const heightAt = dataHeight(values);
+    const along = (i: number, count: number) =>
+      count > 1 ? -FLOOR_SPAN + (2 * FLOOR_SPAN * i) / (count - 1) : 0;
+    return Array.from({ length: rows * cols }, (_, i) => {
+      const [r, c] = [Math.floor(i / cols), i % cols];
+      const value = at(r, c);
+      if (value === null) return null;
+      if (type === 'bar') {
+        return [bars.x(c), bars.zero + Math.max(0, value * bars.unit), bars.z(r)] as const;
+      }
+      const [x, z] = [along(c, cols), along(r, rows)];
+      return [x, heightAt(x, z), z] as const;
+    });
   }
 
-  function renderFallback2D(): void {
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = theme === 'light' ? '#f7f8fd' : '#0a0b16';
-    ctx.fillRect(0, 0, width, height);
-    ctx.fillStyle = theme === 'light' ? '#1a5fd0' : '#8ab4f8';
-    ctx.font = '600 13px system-ui, sans-serif';
-    ctx.fillText(`Neural 3D (${type}) — Canvas fallback`, 18, 28);
+  function hover(clientX: number, clientY: number): void {
+    if (!options?.onHover || !data) return;
+    const rect = canvas.getBoundingClientRect();
+    const { view, mvp, distance } = camera();
+    let best: { index: number; x: number; y: number; score: number } | null = null;
+    anchors().forEach((anchor, index) => {
+      if (!anchor) return;
+      const p = transform(mvp, ...anchor);
+      // The other side of the globe is not visible.
+      if (type === 'globe' && transform(view, ...anchor)[2] < -distance + 0.25) return;
+      const x = (p[0] / p[3] + 1) * 0.5 * rect.width;
+      const y = (1 - p[1] / p[3]) * 0.5 * rect.height;
+      const far = Math.hypot(x - (clientX - rect.left), y - (clientY - rect.top));
+      const score = far + p[3] * 4;
+      if (far <= HOVER_DISTANCE && (!best || score < best.score)) best = { index, x, y, score };
+    });
+    const next = best as { index: number; x: number; y: number } | null;
+    setHover(next && { index: next.index, x: next.x, y: next.y });
   }
 
-  const win = container.ownerDocument.defaultView;
-  function frame(): void {
-    if (disposed) return;
-    if (autoRotate && !dragging) {
-      yaw += type === 'globe' ? 0.0055 : 0.0034;
-    }
-    if (streaming) {
-      phase += 0.026;
-    }
-    if (useWebGL2) {
-      renderWebGL2();
-    } else {
-      renderFallback2D();
-    }
-    if (win) {
-      rafId = win.requestAnimationFrame(frame);
-    }
+  function setHover(next: NeuralChart3DHover | null): void {
+    const index = next?.index ?? -1;
+    if (index === hovered) return;
+    hovered = index;
+    options?.onHover?.(next);
+    requestFrame();
   }
+
+  const zoomTo = (next: number): boolean => {
+    const value = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, next));
+    if (value === zoom) return false;
+    zoom = value;
+    setHover(null);
+    requestFrame();
+    return true;
+  };
+  const turn = (dx: number, dy: number) => {
+    turned = true;
+    yaw += dx;
+    pitch = Math.max(-1.2, Math.min(1.25, pitch + dy));
+    setHover(null);
+    requestFrame();
+  };
+  const spread = () => {
+    const [a, b] = [...pointers.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y) || 1;
+  };
 
   const onPointerDown = (e: PointerEvent) => {
-    dragging = true;
-    lastX = e.clientX;
-    lastY = e.clientY;
+    if (e.button !== 0) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     canvas.style.cursor = 'grabbing';
-    canvas.setPointerCapture(e.pointerId);
-  };
-  const onPointerMove = (e: PointerEvent) => {
-    if (!dragging) return;
-    const dx = e.clientX - lastX;
-    const dy = e.clientY - lastY;
-    lastX = e.clientX;
-    lastY = e.clientY;
-    yaw += dx * 0.008;
-    pitch = Math.max(-1.2, Math.min(1.25, pitch + dy * 0.008));
-  };
-  const onPointerUp = (e: PointerEvent) => {
-    dragging = false;
-    canvas.style.cursor = 'grab';
-    if (canvas.hasPointerCapture(e.pointerId)) {
-      canvas.releasePointerCapture(e.pointerId);
+    setHover(null);
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {
+      // The pointer has already gone.
     }
   };
+  const onPointerMove = (e: PointerEvent) => {
+    const last = pointers.get(e.pointerId);
+    if (!last) {
+      hover(e.clientX, e.clientY);
+      return;
+    }
+    const before = pointers.size === 2 ? spread() : 0;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (before) zoomTo((zoom * spread()) / before);
+    else turn((e.clientX - last.x) * 0.008, (e.clientY - last.y) * 0.008);
+  };
+  const onPointerEnd = (e: PointerEvent) => {
+    if (!pointers.delete(e.pointerId)) return;
+    if (pointers.size === 0) canvas.style.cursor = 'grab';
+    requestFrame();
+  };
+  const onPointerLeave = () => setHover(null);
   const onWheel = (e: WheelEvent) => {
     if (compact) return;
+    // The wheel moves the page, unless the person asks for the zoom.
+    if (!e.ctrlKey && !e.metaKey && !container.contains(doc.activeElement)) return;
+    if (zoomTo(zoom - e.deltaY * 0.0008)) e.preventDefault();
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'ArrowLeft') turn(-0.14, 0);
+    else if (e.key === 'ArrowRight') turn(0.14, 0);
+    else if (e.key === 'ArrowUp') turn(0, -0.12);
+    else if (e.key === 'ArrowDown') turn(0, 0.12);
+    else if (e.key === '+' || e.key === '=') zoomTo(zoom + 0.12);
+    else if (e.key === '-') zoomTo(zoom - 0.12);
+    else if (e.key === '0') controller.resetCamera();
+    else return;
     e.preventDefault();
-    zoom = Math.max(0.65, Math.min(1.8, zoom - e.deltaY * 0.0008));
+  };
+  const onContextLost = (e: Event) => {
+    e.preventDefault();
+    gpu = null;
+  };
+  const onContextRestored = () => {
+    gpu = createGpu(canvas);
+    uploadedMesh = null;
+    requestFrame();
   };
 
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);
-  canvas.addEventListener('pointerup', onPointerUp);
+  canvas.addEventListener('pointerup', onPointerEnd);
+  canvas.addEventListener('pointercancel', onPointerEnd);
+  canvas.addEventListener('pointerleave', onPointerLeave);
   canvas.addEventListener('wheel', onWheel, { passive: false });
+  canvas.addEventListener('webglcontextlost', onContextLost);
+  canvas.addEventListener('webglcontextrestored', onContextRestored);
+  container.addEventListener('keydown', onKeyDown);
+  motion?.addEventListener('change', requestFrame);
 
-  resize();
-  if (win) {
-    rafId = win.requestAnimationFrame(frame);
-  }
+  const intersection =
+    win && 'IntersectionObserver' in win
+      ? new win.IntersectionObserver((entries) => {
+          visible = entries[entries.length - 1].isIntersecting;
+          lastFrame = 0;
+          requestFrame();
+        })
+      : null;
+  intersection?.observe(container);
 
-  return {
-    backend: useWebGL2 ? 'webgl2' : 'canvas2d',
+  const controller: NeuralChart3DController = {
+    backend: usesGpu ? 'webgl2' : 'canvas2d',
     setType(next) {
       if (next === type) return;
       type = next;
-      yaw = next === 'globe' ? -0.4 : -0.68;
-      pitch = next === 'globe' ? 0.22 : 0.56;
-      zoom = 1;
+      setHover(null);
+      controller.resetCamera();
     },
     setTheme(next) {
       theme = next;
+      requestFrame();
     },
     setPalette(next) {
       palette = next;
+      requestFrame();
     },
     setStreaming(next) {
       streaming = next;
+      requestFrame();
     },
     setAutoRotate(next) {
       autoRotate = next;
+      requestFrame();
+    },
+    setData(next) {
+      if (next === data) return;
+      data = next;
+      dataVersion++;
+      if (type === 'globe' && !turned && zoom === 1) resetCamera();
+      setHover(null);
+      requestFrame();
     },
     resetCamera() {
-      yaw = type === 'globe' ? -0.4 : -0.68;
-      pitch = type === 'globe' ? 0.22 : 0.56;
-      zoom = 1;
+      resetCamera();
+      setHover(null);
+      requestFrame();
     },
     getCanvas() {
       return canvas;
     },
     resize,
     dispose() {
+      if (disposed) return;
       disposed = true;
       win?.cancelAnimationFrame(rafId);
-      canvas.removeEventListener('pointerdown', onPointerDown);
-      canvas.removeEventListener('pointermove', onPointerMove);
-      canvas.removeEventListener('pointerup', onPointerUp);
-      canvas.removeEventListener('wheel', onWheel);
-      if (gl && useWebGL2) {
-        if (litBuf) gl.deleteBuffer(litBuf);
-        if (lineBuf) gl.deleteBuffer(lineBuf);
-        if (litVao) gl.deleteVertexArray(litVao);
-        if (lineVao) gl.deleteVertexArray(lineVao);
-        if (litProg) gl.deleteProgram(litProg);
-        if (lineProg) gl.deleteProgram(lineProg);
-      }
+      intersection?.disconnect();
+      motion?.removeEventListener('change', requestFrame);
+      container.removeEventListener('keydown', onKeyDown);
+      // The canvas goes away with its other listeners.
+      canvas.removeEventListener('webglcontextlost', onContextLost);
+      gpu?.gl.getExtension('WEBGL_lose_context')?.loseContext();
+      gpu = null;
       canvas.remove();
     },
   };
+
+  resetCamera();
+  resize();
+  return controller;
 }

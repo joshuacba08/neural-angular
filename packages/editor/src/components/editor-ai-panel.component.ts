@@ -71,9 +71,6 @@ import { NEditorRoot } from './editor-root.component.js';
           <div class="n-ed-ai-output" [attr.aria-busy]="panel.streaming" tabindex="0" role="group" [attr.aria-label]="text.aiReady">
             <pre>{{ panel.output }}@if (panel.streaming) {<span class="n-ed-ai-cursor" aria-hidden="true">▍</span>}</pre>
           </div>
-          @if (root.usesSampleAi()) {
-            <p class="n-ed-ai-note">{{ text.aiSample }}</p>
-          }
 
           @if (!panel.streaming && panel.output) {
             <div class="n-ed-ai-actions">

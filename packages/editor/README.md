@@ -139,6 +139,7 @@ On a Mac, use Cmd instead of Ctrl.
 | Alt+Shift+↑ or ↓ | Move the block |
 | Tab and Shift+Tab in a code block | Indent or remove the indentation |
 | Ctrl+Enter in a code block | Continue below the block |
+| ← and → in a wide diagram or formula, and in wide code in read-only mode | Scroll it. Tab reaches it only when it does not fit |
 
 ## Images
 
@@ -146,7 +147,15 @@ Without `uploadImage`, images are saved inside the document as data URLs. If `up
 
 ## AI
 
-`createFetchSseAiProvider` reads plain text and server-sent events, including the formats of OpenAI and Gemini. Send the requests to your own server, so that your API key does not reach the browser. Without `aiProvider`, the panel shows a sample text and says so.
+`createFetchSseAiProvider` reads plain text and server-sent events, including the formats of OpenAI and Gemini. Send the requests to your own server, so that your API key does not reach the browser. Without `aiProvider`, the editor does not show the AI actions. `createDemoNeuralAiProvider()` answers with a sample text, for demos.
+
+## People
+
+Typing `@` shows the people in `mentions`. Without them, there is no menu:
+
+```html
+<n-editor [mentions]="[{ id: '7', label: 'Eve Lee', handle: 'eve', role: 'Design', avatar: 'EL' }]" />
+```
 
 ## Yjs Collaboration & Exporters
 

@@ -1837,7 +1837,7 @@
   outline-offset: 1px;
 }
 
-.n-ed-root :is(.n-ed-source-textarea, .n-ed-rich-textarea):focus-visible {
+.n-ed-root :is(.n-ed-source-textarea, .n-ed-rich-textarea, .n-ed-math-preview, .n-ed-mermaid-preview, .n-ed-flow-stage, .n-ed-codeblock-pre):focus-visible {
   outline-offset: -3px;
 }
 
@@ -1939,13 +1939,6 @@
 
 .n-ed-embed .n-ed-flow-svg {
   margin-inline: auto;
-}
-
-.n-ed-ai-note {
-  margin: 0 13px 10px;
-  font-size: 0.72rem;
-  line-height: 1.45;
-  color: var(--ne-subtle);
 }
 
 .n-ed-comment-card.is-resolved {
