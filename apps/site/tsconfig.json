@@ -1,7 +1,7 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist", "blocks-preview", "bookings-app", "public/_block-preview"],
+  "exclude": ["dist", "blocks-preview", "bookings-app", "public/_block-preview", "public/_bookings-app"],
   "references": [
     {
       "path": "../../packages/flow"
