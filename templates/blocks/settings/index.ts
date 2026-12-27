@@ -38,9 +38,6 @@ export * from './settings.store';
       flex-direction: column;
       gap: 6px;
     }
-    .menu n-button {
-      width: 100%;
-    }
     .fields {
       display: flex;
       flex-direction: column;
@@ -60,9 +57,9 @@ export * from './settings.store';
       }
       .menu {
         flex-direction: row;
-        flex-wrap: wrap;
+        overflow-x: auto;
       }
-      .menu n-button {
+      .menu .nav-btn {
         width: auto;
       }
     }
@@ -85,6 +82,7 @@ export class SettingsPanel implements OnChanges {
   }
 
   save() {
+    if (!this.store.dirty() || !this.store.valid()) return;
     this.saved.emit(this.store.commit());
   }
 }

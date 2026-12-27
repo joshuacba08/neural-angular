@@ -71,7 +71,7 @@ export interface NOrgChartNode {
             [attr.aria-label]="isExpanded() ? t.collapseItem(node.label) : t.expandItem(node.label)"
             (click)="toggleCollapse($event)"
           >
-            {{ isExpanded() ? '−' : '+' + node.children!.length }}
+            <bdi dir="ltr">{{ isExpanded() ? '−' : '+' + node.children!.length }}</bdi>
           </button>
         }
       </div>
@@ -287,21 +287,20 @@ export class NOrgChartNodeComponent implements OnInit {
         content: '';
         position: absolute;
         top: 0;
-        left: 0;
-        right: 0;
+        inset-inline: 0;
         height: 1.5px;
         background: var(--n-border-1, rgba(255, 255, 255, 0.07));
         z-index: 0;
       }
 
       .n-org-node__branch:first-child::after {
-        left: 50%;
-        right: 0;
+        inset-inline-start: 50%;
+        inset-inline-end: 0;
       }
 
       .n-org-node__branch:last-child::after {
-        left: 0;
-        right: 50%;
+        inset-inline-start: 0;
+        inset-inline-end: 50%;
       }
 
       .n-org-node__branch:only-child::after {
@@ -399,7 +398,7 @@ export class NOrgChartNodeComponent implements OnInit {
       }
 
       .nn-org-box--selected {
-        box-shadow: 0 0 0 2px var(--n-color-primary), 0 8px 24px rgba(123, 92, 246, 0.28);
+        box-shadow: 0 0 0 2px var(--n-color-primary), 0 8px 24px color-mix(in srgb, var(--n-color-secondary) 28%, transparent);
       }
 
       .nn-org-toggle {
@@ -419,6 +418,14 @@ export class NOrgChartNodeComponent implements OnInit {
         font-weight: 700;
         cursor: pointer;
         z-index: 2;
+      }
+
+      @media (forced-colors: active) {
+        .n-org-node__children::before,
+        .n-org-node__branch::before,
+        .n-org-node__branch::after {
+          background: CanvasText;
+        }
       }
     `,
   ],

@@ -29,6 +29,7 @@ export class InboxStore {
   private readonly archivedState = signal(false);
   private readonly itemsState = signal<readonly Notice[]>([]);
   readonly archived = this.archivedState.asReadonly();
+  readonly folder = computed(() => (this.archived() ? 'archive' : 'inbox'));
   readonly items = this.itemsState.asReadonly();
   readonly visible = computed(() =>
     this.items().filter((item) => item.archived === this.archived()),

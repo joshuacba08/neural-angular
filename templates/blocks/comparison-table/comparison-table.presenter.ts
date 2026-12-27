@@ -1,59 +1,56 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { computed, signal, type Signal } from '@angular/core';
 
+/** Yes, no, or a short text such as "Partial". */
 export type ComparisonCell = boolean | string;
+
+export interface ComparisonColumn {
+  readonly id: string;
+  readonly label: string;
+}
 
 export interface ComparisonRow {
   readonly id: string;
   readonly category: string;
   readonly feature: string;
   readonly note?: string;
-  readonly neural: ComparisonCell;
-  readonly legacy: ComparisonCell;
-  readonly diy: ComparisonCell;
+  /** One value for each column, by the id of the column. */
+  readonly values: Readonly<Record<string, ComparisonCell>>;
 }
 
-@Injectable()
 export class ComparisonPresenter {
-  readonly rows = signal<readonly ComparisonRow[]>([]);
-  readonly category = signal('All');
-  readonly differencesOnly = signal(false);
+  private readonly categoryState = signal('All');
+  private readonly differencesState = signal(false);
+  readonly category = this.categoryState.asReadonly();
+  readonly differencesOnly = this.differencesState.asReadonly();
 
-  readonly categories = computed(() => {
-    const seen = new Set<string>();
-    for (const row of this.rows()) {
-      seen.add(row.category);
-    }
-    return ['All', ...seen];
-  });
-
+  readonly categories = computed(() => [
+    'All',
+    ...new Set(this.rows().map((row) => row.category)),
+  ]);
   readonly visibleRows = computed(() => {
-    const activeCat = this.category();
-    const diffOnly = this.differencesOnly();
-    return this.rows().filter((row) => {
-      if (activeCat !== 'All' && row.category !== activeCat) return false;
-      if (diffOnly && row.neural === row.legacy && row.neural === row.diy) {
-        return false;
-      }
-      return true;
-    });
+    const category = this.category();
+    return this.rows().filter(
+      (row) =>
+        (category === 'All' || row.category === category) &&
+        (!this.differencesOnly() || this.isDifferent(row)),
+    );
   });
 
-  readonly neuralWins = computed(
-    () =>
-      this.rows().filter(
-        (row) => row.neural === true && (row.legacy === false || row.diy === false),
-      ).length,
-  );
+  constructor(
+    private readonly rows: Signal<readonly ComparisonRow[]>,
+    private readonly columns: Signal<readonly ComparisonColumn[]>,
+  ) {}
 
-  load(rows: readonly ComparisonRow[]) {
-    this.rows.set(rows);
-  }
-
-  selectCategory(cat: string) {
-    this.category.set(cat);
+  selectCategory(category: string) {
+    this.categoryState.set(category);
   }
 
   setDifferencesOnly(value: boolean) {
-    this.differencesOnly.set(value);
+    this.differencesState.set(value);
+  }
+
+  private isDifferent(row: ComparisonRow) {
+    const values = this.columns().map((column) => row.values[column.id]);
+    return new Set(values).size > 1;
   }
 }

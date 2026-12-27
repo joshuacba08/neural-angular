@@ -1,34 +1,46 @@
 <n-card>
   <header>
-    <div class="actions">
+    <div>
       <h1>Workspace settings</h1>
+      <p>Configure identity, notifications and access policies.</p>
+    </div>
+    <div role="status">
       @if (store.dirty()) {
-        <n-badge variant="primary">Unsaved changes</n-badge>
+        <n-badge variant="warning">Unsaved changes</n-badge>
       }
     </div>
-    <p>Configure identity, notifications and access policies.</p>
   </header>
 
   <div class="split">
     <nav class="menu" aria-label="Settings sections">
       @for (item of sections; track item.id) {
-        <n-button
-          size="sm"
-          [variant]="store.section() === item.id ? 'tonal' : 'ghost'"
+        <button
+          type="button"
+          class="nav-btn"
+          [attr.aria-current]="store.section() === item.id ? 'true' : null"
           (click)="store.selectSection(item.id)"
         >
-          <n-icon [name]="item.icon" size="xs" />
-          {{ item.label }}
-        </n-button>
+          <span class="nav-text">
+            <n-icon [name]="item.icon" size="sm" />
+            {{ item.label }}
+          </span>
+        </button>
       }
     </nav>
 
-    <div class="fields">
+    <form
+      class="fields"
+      novalidate
+      (submit)="$event.preventDefault(); save()"
+    >
       @let model = store.draft();
       @switch (store.section()) {
         @case ('general') {
           <n-input
             label="Workspace name"
+            autocomplete="organization"
+            required
+            [error]="store.valid() ? undefined : 'Enter a name.'"
             [value]="model.workspaceName"
             (valueChange)="store.patch({ workspaceName: $event })"
           />
@@ -50,6 +62,7 @@
               <p>Notify the team when production builds succeed or fail.</p>
             </div>
             <n-switch
+              ariaLabel="Deployment alerts"
               [checked]="model.deployAlerts"
               (checkedChange)="store.patch({ deployAlerts: $event })"
             />
@@ -60,6 +73,7 @@
               <p>Receive a Monday summary of traffic, latency and errors.</p>
             </div>
             <n-switch
+              ariaLabel="Weekly digest"
               [checked]="model.weeklyDigest"
               (checkedChange)="store.patch({ weeklyDigest: $event })"
             />
@@ -72,6 +86,7 @@
               <p>Require all workspace members to authenticate via your IdP.</p>
             </div>
             <n-switch
+              ariaLabel="Enforce SAML SSO"
               [checked]="model.enforceSso"
               (checkedChange)="store.patch({ enforceSso: $event })"
             />
@@ -89,14 +104,13 @@
         >
         <n-button
           size="sm"
-          variant="primary"
-          [disabled]="!store.dirty()"
-          (click)="save()"
+          type="submit"
+          [disabled]="!store.dirty() || !store.valid()"
         >
           <n-icon name="check" size="xs" />
           Save changes
         </n-button>
       </footer>
-    </div>
+    </form>
   </div>
 </n-card>

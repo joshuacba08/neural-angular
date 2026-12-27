@@ -27,6 +27,9 @@
       ],
       "@neuralangular/angular-flow/core": [
         "packages/flow/dist/types/neuralangular-angular-flow-core.d.ts"
+      ],
+      "@neuralangular/angular-mobile": [
+        "packages/mobile/dist/types/neuralangular-angular-mobile.d.ts"
       ]
     }
   },

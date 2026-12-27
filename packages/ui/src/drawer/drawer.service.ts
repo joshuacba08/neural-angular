@@ -1,8 +1,9 @@
-import { Injectable, Injector, TemplateRef, inject } from '@angular/core';
+import { DOCUMENT, Injectable, Injector, TemplateRef, inject } from '@angular/core';
 import { Overlay } from '@angular/cdk/overlay';
 import { ComponentPortal, type ComponentType } from '@angular/cdk/portal';
 
 import { normalizePanelClass } from '../overlay/overlay-utils.js';
+import { directionOf, physicalPosition } from '../overlay/direction.js';
 import { NDrawerComponent } from './drawer.component.js';
 import {
   drawerOverlayWidth,
@@ -17,18 +18,20 @@ import type { NDrawerConfig, NDrawerContainerData } from './drawer.types.js';
 export class NDrawerService {
   private readonly overlay = inject(Overlay);
   private readonly injector = inject(Injector);
+  private readonly document = inject(DOCUMENT);
 
   open<TData = unknown, TResult = unknown>(
     componentOrTemplate: ComponentType<unknown> | TemplateRef<unknown>,
     config: NDrawerConfig<TData> = {},
   ): NDrawerRef<TResult> {
+    const direction = directionOf(this.document.body);
     const drawerConfig = {
       title: config.header ?? config.title,
       header: config.header ?? config.title,
       ariaLabel: config.ariaLabel,
       description: config.description,
       data: config.data,
-      position: config.position ?? 'right',
+      position: physicalPosition(config.position ?? 'end', direction),
       size: config.size ?? 'md',
       modal: config.modal ?? true,
       closeOnBackdropClick:
@@ -38,6 +41,7 @@ export class NDrawerService {
       panelClass: config.panelClass,
     };
     const overlayRef = this.overlay.create({
+      direction,
       hasBackdrop: drawerConfig.modal,
       backdropClass: 'n-overlay-backdrop',
       panelClass: normalizePanelClass('n-drawer-overlay-panel', drawerConfig.panelClass),

@@ -22,14 +22,14 @@ import {
 
 ## API
 
-| Input alias         | Type                                     | Default  | Description                 |
-| ------------------- | ---------------------------------------- | -------- | --------------------------- |
-| `nTooltip`          | `string`                                 | `''`     | Tooltip text.               |
-| `nTooltipPosition`  | `'top' \| 'bottom' \| 'left' \| 'right'` | `'top'`  | Preferred position.         |
-| `nTooltipEvent`     | `'both' \| 'hover' \| 'focus'`           | `'both'` | Interaction that shows it.  |
-| `nTooltipDisabled`  | `boolean`                                | `false`  | Disables tooltip behavior.  |
-| `nTooltipShowDelay` | `number`                                 | `120`    | Show delay in milliseconds. |
-| `nTooltipHideDelay` | `number`                                 | `80`     | Hide delay in milliseconds. |
+| Input alias         | Type                                                         | Default  | Description                                                         |
+| ------------------- | ------------------------------------------------------------ | -------- | ------------------------------------------------------------------- |
+| `nTooltip`          | `string`                                                     | `''`     | Tooltip text.                                                       |
+| `nTooltipPosition`  | `'top' \| 'bottom' \| 'start' \| 'end' \| 'left' \| 'right'` | `'top'`  | Preferred position. `start` and `end` follow the reading direction. |
+| `nTooltipEvent`     | `'both' \| 'hover' \| 'focus'`                               | `'both'` | Interaction that shows it.                                          |
+| `nTooltipDisabled`  | `boolean`                                                    | `false`  | Disables tooltip behavior.                                          |
+| `nTooltipShowDelay` | `number`                                                     | `120`    | Show delay in milliseconds.                                         |
+| `nTooltipHideDelay` | `number`                                                     | `80`     | Hide delay in milliseconds.                                         |
 
 ## Example
 

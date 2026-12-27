@@ -1,68 +1,116 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { computed, linkedSignal, signal, type Signal } from '@angular/core';
 
-export type CheckoutStep = 'shipping' | 'payment' | 'confirmed';
-export type DeliveryOption = 'standard' | 'express';
+export type CheckoutStep = 'shipping' | 'review' | 'done';
+
+export interface CheckoutAddress {
+  readonly fullName: string;
+  readonly street: string;
+  readonly city: string;
+}
+
+export interface DeliveryOption {
+  readonly id: string;
+  readonly label: string;
+  readonly detail: string;
+  readonly price: number;
+}
 
 export interface CheckoutOrder {
-  readonly fullName: string;
-  readonly address: string;
-  readonly city: string;
+  readonly address: CheckoutAddress;
   readonly delivery: DeliveryOption;
   readonly subtotal: number;
-  readonly shipping: number;
   readonly total: number;
 }
 
-@Injectable()
+const REQUIRED: CheckoutAddress = {
+  fullName: 'Enter your name.',
+  street: 'Enter your street and number.',
+  city: 'Enter your city.',
+};
+
 export class CheckoutMachine {
-  readonly step = signal<CheckoutStep>('shipping');
-  readonly fullName = signal('Sofia Rocha');
-  readonly address = signal('420 Market St, Suite 800');
-  readonly city = signal('San Francisco, CA');
-  readonly delivery = signal<DeliveryOption>('standard');
-  readonly subtotal = signal(205);
+  private readonly stepState = signal<CheckoutStep>('shipping');
+  private readonly addressState = linkedSignal(() => this.saved());
+  private readonly deliveryId = signal('');
+  private readonly checked = signal(false);
+  private readonly placingState = signal(false);
+  private readonly errorState = signal('');
 
-  readonly shippingCost = computed(() =>
-    this.delivery() === 'express' ? 18 : 0,
-  );
-
-  readonly total = computed(() => this.subtotal() + this.shippingCost());
-
-  readonly shippingValid = computed(
+  readonly step = this.stepState.asReadonly();
+  readonly address = this.addressState.asReadonly();
+  readonly placing = this.placingState.asReadonly();
+  readonly error = this.errorState.asReadonly();
+  readonly delivery = computed(
     () =>
-      this.fullName().trim().length > 1 &&
-      this.address().trim().length > 4 &&
-      this.city().trim().length > 1,
+      this.deliveries().find((item) => item.id === this.deliveryId()) ??
+      this.deliveries()[0],
+  );
+  readonly total = computed(
+    () => this.subtotal() + (this.delivery()?.price ?? 0),
+  );
+  readonly complete = computed(() =>
+    Object.values(this.address()).every((value) => value.trim()),
   );
 
-  setSubtotal(amount: number) {
-    this.subtotal.set(amount);
+  constructor(
+    private readonly saved: Signal<CheckoutAddress>,
+    private readonly deliveries: Signal<readonly DeliveryOption[]>,
+    private readonly subtotal: Signal<number>,
+  ) {}
+
+  /** The error of a field, once the person has tried to continue. */
+  errorOf(field: keyof CheckoutAddress) {
+    return this.checked() && !this.address()[field].trim()
+      ? REQUIRED[field]
+      : undefined;
   }
 
-  continueToPayment() {
-    if (this.shippingValid()) {
-      this.step.set('payment');
-    }
+  edit(field: keyof CheckoutAddress, value: string) {
+    this.addressState.update((address) => ({ ...address, [field]: value }));
   }
 
-  backToShipping() {
-    this.step.set('shipping');
+  selectDelivery(id: string) {
+    this.deliveryId.set(id);
   }
 
-  placeOrder(): CheckoutOrder {
-    this.step.set('confirmed');
-    return {
-      fullName: this.fullName().trim(),
-      address: this.address().trim(),
-      city: this.city().trim(),
-      delivery: this.delivery(),
+  toReview() {
+    this.checked.set(true);
+    if (!this.complete()) return false;
+    this.stepState.set('review');
+    return true;
+  }
+
+  toShipping() {
+    if (this.step() === 'review' && !this.placing())
+      this.stepState.set('shipping');
+  }
+
+  /** Places the order once. Returns it, or null if it did not work. */
+  async place(send: (order: CheckoutOrder) => Promise<void>) {
+    const delivery = this.delivery();
+    if (this.step() !== 'review' || this.placing() || !delivery) return null;
+    const { fullName, street, city } = this.address();
+    const order: CheckoutOrder = {
+      address: {
+        fullName: fullName.trim(),
+        street: street.trim(),
+        city: city.trim(),
+      },
+      delivery,
       subtotal: this.subtotal(),
-      shipping: this.shippingCost(),
       total: this.total(),
     };
-  }
-
-  reset() {
-    this.step.set('shipping');
+    this.placingState.set(true);
+    this.errorState.set('');
+    try {
+      await send(order);
+      this.stepState.set('done');
+      return order;
+    } catch {
+      this.errorState.set('We could not place your order. Please try again.');
+      return null;
+    } finally {
+      this.placingState.set(false);
+    }
   }
 }

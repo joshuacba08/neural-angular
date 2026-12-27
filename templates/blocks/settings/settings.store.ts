@@ -11,38 +11,44 @@ export interface WorkspaceSettings {
   readonly enforceSso: boolean;
 }
 
+const EMPTY: WorkspaceSettings = {
+  workspaceName: '',
+  domain: '',
+  region: '',
+  deployAlerts: false,
+  weeklyDigest: false,
+  enforceSso: false,
+};
+
 @Injectable()
 export class SettingsFormStore {
-  readonly section = signal<SettingsSection>('general');
-  private readonly baseline = signal<WorkspaceSettings>({
-    workspaceName: 'Neural Studio',
-    domain: 'studio.neural.dev',
-    region: 'us-east-1',
-    deployAlerts: true,
-    weeklyDigest: false,
-    enforceSso: true,
-  });
-  readonly draft = signal<WorkspaceSettings>(this.baseline());
+  private readonly sectionState = signal<SettingsSection>('general');
+  private readonly baseline = signal<WorkspaceSettings>(EMPTY);
+  private readonly draftState = signal<WorkspaceSettings>(EMPTY);
+  readonly section = this.sectionState.asReadonly();
+  readonly draft = this.draftState.asReadonly();
 
   readonly dirty = computed(
     () => JSON.stringify(this.draft()) !== JSON.stringify(this.baseline()),
   );
 
+  readonly valid = computed(() => this.draft().workspaceName.trim() !== '');
+
   load(initial: WorkspaceSettings) {
     this.baseline.set(initial);
-    this.draft.set(initial);
+    this.draftState.set(initial);
   }
 
   selectSection(section: SettingsSection) {
-    this.section.set(section);
+    this.sectionState.set(section);
   }
 
   patch(partial: Partial<WorkspaceSettings>) {
-    this.draft.update((current) => ({ ...current, ...partial }));
+    this.draftState.update((current) => ({ ...current, ...partial }));
   }
 
   discard() {
-    this.draft.set(this.baseline());
+    this.draftState.set(this.baseline());
   }
 
   commit(): WorkspaceSettings {

@@ -71,6 +71,8 @@ Las plantillas de bloques que se copian a los proyectos ([`templates/blocks`](..
 | **Presenter** | Convertir datos de entrada en lo que muestra la vista (series, totales, porcentajes) a partir de un filtro. | [`analytics.presenter.ts`](../../templates/blocks/analytics/analytics.presenter.ts) |
 | **Navigator** | Moverse por una jerarquía y derivar la ruta (breadcrumb) de la posición actual. | [`library.navigator.ts`](../../templates/blocks/library/library.navigator.ts) |
 
+**El backend entra como función.** Un bloque que habla con un servidor recibe una función como `input.required` y la pasa a la acción: `store.confirm(this.changePlan())`. La función devuelve una promesa. Mientras espera, la acción ignora otra llamada; si la promesa se rechaza, guarda un mensaje en `errorState` y conserva lo que la persona escribió. Ejemplos: [`checkout.machine.ts`](../../templates/blocks/checkout/checkout.machine.ts) y [`ai-chat.store.ts`](../../templates/blocks/ai-chat/ai-chat.store.ts), que además cancela con `AbortSignal`. Un bloque no lleva dentro datos de ejemplo, precios ni códigos: van en la demo ([`services.ts`](../../apps/site/blocks-preview/services.ts) y `samples.ts`).
+
 Un filtro de la vista también pasa por una acción: la plantilla llama `selection.search($event)` o `report.selectPeriod(period)`, no `query.set(...)`.
 
 ---
@@ -121,7 +123,6 @@ La sincronización también se expone como una acción del store (`syncExternalI
 
 | Dónde | Desviación | Propuesta |
 |---|---|---|
-| `NFlowStore` | **En transición.** El estado ya es privado (`xxxState`) y el propio paquete solo lo cambia con acciones (`configure`, `setContainerBounds`, `setNodes`, `setViewport`…). Los 52 signals públicos siguen siendo el mismo signal escribible, tipado como `NFlowStoreSignal<T>`: `set()` y `update()` funcionan pero están marcados `@deprecated`, para no romper a quien los use. | En la próxima versión mayor, `exposeState()` devuelve `state.asReadonly()` y el tipo pasa a `Signal<T>`. Es un cambio de una línea en [`flow.store.ts`](../../packages/flow/src/store/flow.store.ts). |
 | `NToastService` | Guarda los toasts abiertos en un array normal, no en un signal. | Sin impacto hoy porque nadie lo lee de forma reactiva. Pasarlo a signal si se expone la lista. |
 
 El código nuevo sigue las reglas de §3 aunque el código vecino no lo haga.

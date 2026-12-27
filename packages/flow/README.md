@@ -170,9 +170,7 @@ flow.configure({ snapToGrid: true, snapGrid: [16, 16] });
 inputs set the options, so use `configure()` for a store without a component,
 such as in a test.
 
-Calling `set()` or `update()` on a store signal, such as
-`flow.snapToGrid.set(true)`, still works but is deprecated. The next major
-version makes the store signals read-only.
+The store signals are read-only, so they do not have `set()` or `update()`.
 
 ## MCP and versioned API metadata
 

@@ -1,57 +1,115 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { computed, linkedSignal, signal, type Signal } from '@angular/core';
 
-@Injectable()
+export interface PromptPreset {
+  readonly system: string;
+  /** Text with variables, such as {{name}}. */
+  readonly template: string;
+  readonly variables: Readonly<Record<string, string>>;
+}
+
+export interface PromptRequest {
+  readonly model: string;
+  readonly temperature: number;
+  readonly system: string;
+  readonly prompt: string;
+}
+
+export interface PromptResult {
+  readonly text: string;
+  readonly tokens?: number;
+}
+
+export type PromptRunner = (request: PromptRequest) => Promise<PromptResult>;
+
+const VARIABLE = /\{\{\s*(\w+)\s*\}\}/g;
+
 export class PromptPlaygroundStore {
-  readonly models = ['Gemini 2.5 Pro', 'Gemini 2.5 Flash', 'GPT-4.1'] as const;
-  readonly model = signal<(typeof this.models)[number]>('Gemini 2.5 Pro');
-  readonly temperature = signal(0.3);
-  readonly systemPrompt = signal(
-    'You are a senior Angular 22 architect. Answer concisely with standalone code and SSR-safe patterns.',
-  );
-  readonly userTemplate = signal(
-    'Design a {{pattern}} state manager for a {{feature}} workflow with {{constraint}}.',
-  );
-  readonly variables = signal<Record<string, string>>({
-    pattern: 'Signal reducer',
-    feature: 'shopping cart',
-    constraint: 'zero browser globals',
-  });
-  readonly running = signal(false);
-  readonly outputText = signal(
-    'Create an injectable CartStore holding items in signal<readonly CartItem[]>([]), expose computed() totals, and dispatch pure CartAction updates without reading window or localStorage.',
-  );
-  readonly lastLatencyMs = signal(380);
-  readonly lastTokens = signal(112);
+  private readonly modelState = linkedSignal(() => this.models()[0] ?? '');
+  private readonly temperatureState = signal(0.3);
+  private readonly systemState = linkedSignal(() => this.preset().system);
+  private readonly templateState = linkedSignal(() => this.preset().template);
+  private readonly variablesState = linkedSignal(() => this.preset().variables);
+  private readonly runningState = signal(false);
+  private readonly errorState = signal('');
+  private readonly resultState = signal<
+    (PromptResult & { readonly latencyMs: number }) | null
+  >(null);
 
-  readonly detectedVars = computed(() => {
-    const matches = this.userTemplate().matchAll(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g);
-    return Array.from(new Set(Array.from(matches, (m) => m[1])));
-  });
+  readonly model = this.modelState.asReadonly();
+  readonly temperature = this.temperatureState.asReadonly();
+  readonly system = this.systemState.asReadonly();
+  readonly template = this.templateState.asReadonly();
+  readonly variables = this.variablesState.asReadonly();
+  readonly running = this.runningState.asReadonly();
+  readonly error = this.errorState.asReadonly();
+  readonly result = this.resultState.asReadonly();
 
-  readonly renderedPrompt = computed(() => {
-    const vars = this.variables();
-    return this.userTemplate().replace(
-      /\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g,
-      (_, key: string) => vars[key] || `{{${key}}}`,
-    );
-  });
+  readonly detectedVars = computed(() => [
+    ...new Set(Array.from(this.template().matchAll(VARIABLE), (m) => m[1])),
+  ]);
+  readonly missingVars = computed(() =>
+    this.detectedVars().filter((key) => !this.variables()[key]?.trim()),
+  );
+  readonly prompt = computed(() =>
+    this.template().replace(
+      VARIABLE,
+      (text, key: string) => this.variables()[key]?.trim() || text,
+    ),
+  );
+  readonly canRun = computed(
+    () =>
+      !this.running() &&
+      this.template().trim() !== '' &&
+      !this.missingVars().length,
+  );
 
-  setVar(key: string, value: string) {
-    this.variables.update((prev) => ({ ...prev, [key]: value }));
+  constructor(
+    private readonly models: Signal<readonly string[]>,
+    private readonly preset: Signal<PromptPreset>,
+  ) {}
+
+  selectModel(model: string) {
+    this.modelState.set(model);
   }
 
-  run(): Promise<string> {
-    this.running.set(true);
-    const prompt = this.renderedPrompt();
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        const result = `[${this.model()} · temp ${this.temperature()}]\nPrompt: "${prompt}"\n\nRecommended architecture:\n1. Isolate pure state transitions in a dedicated .store.ts file.\n2. Expose readonly computed() view-models to the template.\n3. Keep host navigation and HTTP adapters injected via DI tokens.`;
-        this.outputText.set(result);
-        this.lastLatencyMs.set(290 + Math.round(this.temperature() * 240));
-        this.lastTokens.set(96 + Math.round(prompt.length / 2));
-        this.running.set(false);
-        resolve(result);
-      }, 350);
-    });
+  selectTemperature(temperature: number) {
+    this.temperatureState.set(temperature);
+  }
+
+  editSystem(text: string) {
+    this.systemState.set(text);
+  }
+
+  editTemplate(text: string) {
+    this.templateState.set(text);
+  }
+
+  setVar(key: string, value: string) {
+    this.variablesState.update((variables) => ({ ...variables, [key]: value }));
+  }
+
+  /** Returns the request and its result, or null if there is none. */
+  async run(runner: PromptRunner) {
+    if (!this.canRun()) return null;
+    const request: PromptRequest = {
+      model: this.model(),
+      temperature: this.temperature(),
+      system: this.system(),
+      prompt: this.prompt(),
+    };
+    this.runningState.set(true);
+    this.errorState.set('');
+    const start = performance.now();
+    try {
+      const result = await runner(request);
+      const latencyMs = Math.round(performance.now() - start);
+      this.resultState.set({ ...result, latencyMs });
+      return { request, result };
+    } catch {
+      this.errorState.set('The prompt did not run. Please try again.');
+      return null;
+    } finally {
+      this.runningState.set(false);
+    }
   }
 }

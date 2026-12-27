@@ -10,7 +10,7 @@ const toc: TocItem[] = [
   { id: 'render-modes', label: 'Choosing a Render Mode' },
   { id: 'ssr-safe-components', label: 'Writing SSR-Safe Components' },
   { id: 'data-fetching', label: 'Data Fetching & Transfer Cache' },
-  { id: 'api-routes', label: 'API Endpoints (Full-Stack)' },
+  { id: 'api-routes', label: 'API Routes with Express' },
   { id: 'cache-policies', label: 'Edge Caching & ETags' },
   { id: 'domains-locales', label: 'Request Context & i18n' },
   { id: 'testing', label: 'Entry Points & Testing' },
@@ -190,58 +190,40 @@ export class ProductDetailPage {
   });
 }`;
 
-const apiEndpointsCode = `// 1. src/server/routes/chat.route.ts (server-only — NEVER import from src/app)
-import {
+const chatRouteCode = `import {
   defineNeuralApiRoute,
   NeuralApiError,
 } from '@neuralangular/angular-ssr/server';
 
-interface ChatPayload {
-  prompt: string;
-}
-
-export const chatApiRoute = defineNeuralApiRoute<ChatPayload>({
+export const chatApiRoute = defineNeuralApiRoute<{ prompt: string }>({
   name: 'ai-chat',
   methods: ['POST'],
   body: {
     maxBytes: 4_000,
-    parse: (raw) => {
-      const data = raw as Partial<ChatPayload>;
-      if (!data?.prompt?.trim()) {
-        throw new NeuralApiError(400, 'missing_prompt', 'Prompt is required.');
+    parse(raw) {
+      if (
+        typeof raw !== 'object' || raw === null ||
+        !('prompt' in raw) || typeof raw.prompt !== 'string' ||
+        !raw.prompt.trim()
+      ) {
+        throw new NeuralApiError(400, 'invalid_prompt', 'Enter a prompt.');
       }
-      return { prompt: data.prompt.trim() };
+      return { prompt: raw.prompt.trim() };
     },
   },
   rateLimit: { limit: 15, windowMs: 60_000 },
   timeoutMs: 15_000,
-  handler: async ({ body, signal }) => {
-    // Call DBs, internal services, or AI SDKs safely with server secrets.
-    // Return plain JSON, undefined (204), or a streaming Web Response (SSE).
-    const reply = await generateCompletion(body.prompt, { signal });
-    return { reply };
-  },
-});
+  handler: ({ body }) => ({ reply: body.prompt }),
+});`;
 
-// 2. src/server.ts — mount explicitly BEFORE express.json() and Angular SSR
-import express from 'express';
-import { AngularNodeAppEngine } from '@angular/ssr/node';
-import { toNeuralNodeHandler } from '@neuralangular/angular-ssr/server';
+const mountChatRouteCode = `import { toNeuralNodeHandler } from '@neuralangular/angular-ssr/server';
 import { chatApiRoute } from './server/routes/chat.route';
 
-const app = express();
-const angularApp = new AngularNodeAppEngine();
+// Insert after the existing const app = express()
+app.all('/api/ai/chat', toNeuralNodeHandler(chatApiRoute));`;
 
-// Mount your API endpoints (works in Express, plain Node, or Vercel Functions)
-app.post('/api/ai/chat', toNeuralNodeHandler(chatApiRoute));
-
-// Everything else goes to Angular SSR / hybrid routes
-app.use('/**', (req, res, next) => {
-  angularApp
-    .handle(req)
-    .then((response) => (response ? writeResponseToNodeResponse(response, res) : next()))
-    .catch(next);
-});`;
+const callChatRouteCode = `this.http.post<{ reply: string }>('/api/ai/chat', { prompt: ' Hello ' })
+  .subscribe(({ reply }) => console.log(reply)); // Hello`;
 
 const cacheCode = `import {
   cachePolicyToHeaders,
@@ -563,58 +545,94 @@ expectSafePrivateCache({
     </ul>
   </section>
 
-  <!-- 6. API ENDPOINTS (NEXT.JS-STYLE ROUTE HANDLERS) -->
+  <!-- 6. API ROUTES -->
   <section class="doc-section" id="api-routes">
-    <h2>6. Full-Stack API Endpoints (Like Next.js Route Handlers)</h2>
+    <h2>6. API Routes with Express</h2>
     <p>
-      Yes — you can build backend JSON and streaming (SSE) API endpoints right inside your Angular SSR project using
-      <code>defineNeuralApiRoute()</code> and <code>toNeuralNodeHandler()</code> from
-      <code>@neuralangular/angular-ssr/server</code>.
-    </p>
-    <p>
-      Unlike Next.js file-based <code>app/api/*/route.ts</code> discovery, Neural Angular keeps endpoint registration
-      <strong>explicit in <code>src/server.ts</code></strong> so your browser bundle can never accidentally import
-      database clients or API keys—while shipping built-in production hardening out of the box:
+      The same Node server can serve Angular pages and JSON endpoints. In this example, Express sends
+      <code>/api/ai/chat</code> to a Neural API handler before Angular renders a page.
+      <code>app.routes.server.ts</code> controls how Angular renders pages. It does not register API endpoints.
+      A static export alone cannot run this handler.
     </p>
 
+    <h3>Define the handler</h3>
+    <p>
+      <code>defineNeuralApiRoute()</code> defines the HTTP methods, input checks and response.
+      This example echoes the trimmed prompt so you can test it without an AI provider.
+    </p>
+    <CodeBlock title="src/server/routes/chat.route.ts" lang="typescript" code={chatRouteCode} />
+
+    <h3>Register the URL in Express</h3>
+    <p>
+      Add these imports to your existing <code>src/server.ts</code>. Place the registration before
+      <code>express.json()</code> and Angular's fallback handler. <code>toNeuralNodeHandler()</code>
+      adapts the route to Node and needs the original request body.
+    </p>
+    <CodeBlock title="src/server.ts · Add to the existing server" lang="typescript" code={mountChatRouteCode} />
+    <p>
+      <code>app.all()</code> forwards every method on this path to the route. With <code>app.post()</code>,
+      a <code>GET</code> would skip the route and could reach Angular instead.
+      The file name and the route's <code>name</code> do not determine the URL.
+    </p>
+
+    <h3>Call it from Angular</h3>
+    <p>
+      In a component with <code>HttpClient</code> injected as <code>this.http</code>, call the endpoint
+      from a submit handler. A blank or non-string prompt returns <code>400</code>.
+    </p>
+    <CodeBlock title="Angular component · Inside the submit handler" lang="typescript" code={callChatRouteCode} />
+    <div class="doc-callout">
+      <strong>Keep server imports out of browser code.</strong> Import
+      <code>@neuralangular/angular-ssr/server</code>, database clients and secrets only in server modules.
+      Explicit registration does not enforce this boundary. See how to
+      <a href="/security#secret-scan">scan the browser build</a>.
+    </div>
+
+    <h3>Defaults and overrides</h3>
     <div class="doc-table-wrap">
       <table class="doc-table">
         <thead>
           <tr>
-            <th>Built-in Guard</th>
-            <th>Default Behavior</th>
+            <th>Behavior</th>
+            <th>Route default</th>
+            <th>Chat example</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td><code>Methods &amp; CSRF</code></td>
-            <td>Allows only declared HTTP verbs (<code>405</code> otherwise) and blocks cross-origin <code>POST/PUT/PATCH/DELETE</code> requests (<code>403</code>) unless listed in <code>allowedOrigins</code>.</td>
+            <td>Methods</td>
+            <td>Declare allowed methods. Others receive <code>405</code> with an <code>Allow</code> header.</td>
+            <td><code>POST</code> only</td>
           </tr>
           <tr>
-            <td><code>JSON &amp; Size Limit</code></td>
-            <td>Enforces <code>application/json</code> (<code>415</code>), caps streaming body size at 100 KB or <code>body.maxBytes</code> (<code>413</code>), and validates via Zod or custom <code>body.parse</code> (<code>400</code>).</td>
+            <td>Request body</td>
+            <td>Without <code>body</code>, a nonempty JSON body is rejected. The size limit is 100,000 bytes. Set <code>body.parse</code> to validate the payload.</td>
+            <td>Up to 4,000 bytes of JSON with a required <code>prompt</code></td>
           </tr>
           <tr>
-            <td><code>Rate Limit &amp; Timeout</code></td>
-            <td>Built-in per-IP rate limiting (<code>429</code> + <code>Retry-After</code>, Upstash/Redis ready) and <code>AbortSignal</code> timeouts (<code>504</code>) that also cancel on client disconnect.</td>
+            <td>Rate limit</td>
+            <td>Off until you set <code>rateLimit</code>. The default store counts requests in memory per process.</td>
+            <td>15 requests per IP per minute, then <code>429</code> with <code>Retry-After</code></td>
           </tr>
           <tr>
-            <td><code>Safe Errors &amp; Streaming</code></td>
-            <td>Return plain JSON, <code>undefined</code> (<code>204</code>), or a Web <code>Response</code> (including <code>text/event-stream</code>). Unexpected errors become generic <code>500</code> with redacted logs.</td>
+            <td>Timeout</td>
+            <td>60 seconds, including any response stream. Pass <code>signal</code> to upstream calls so they can stop on timeout or client disconnect.</td>
+            <td>15 seconds</td>
           </tr>
         </tbody>
       </table>
     </div>
-
-    <CodeBlock title="Defining & mounting a full-stack API endpoint in src/server.ts" lang="typescript" code={apiEndpointsCode} />
-
-    <div class="doc-callout">
-      <strong>Server-only boundary:</strong> Never import <code>@neuralangular/angular-ssr/server</code> inside
-      <code>src/app/</code>. Always call your endpoint from Angular components via
-      <code>this.http.post('/api/ai/chat', {'{ prompt }'})</code>. See the
-      <a href="/security#api-routes">Security &amp; Canary Verify guide</a> for distributed Redis rate limits and
-      <code>defineNeuralServerEnv()</code> secrets.
-    </div>
+    <p>
+      A handler can return a JSON value, <code>undefined</code> (<code>204</code>), or a Web
+      <code>Response</code>. For server-sent events (SSE), supply a stream of formatted events with
+      <code>Content-Type: text/event-stream</code>. A timeout while waiting for the handler returns
+      <code>504</code>. Once streaming starts, a timeout ends the stream without changing its status.
+    </p>
+    <p>
+      Before connecting a paid service, add authentication and authorization. Review the
+      <a href="/security#api-routes">origin and body checks</a> and use a
+      <a href="/security#rate-limiting">shared rate limit store</a> across multiple instances.
+    </p>
   </section>
 
   <!-- 7. EDGE CACHING & ETAGS -->

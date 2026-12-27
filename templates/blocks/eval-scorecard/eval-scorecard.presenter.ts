@@ -10,46 +10,70 @@ export interface EvalCase {
   readonly note: string;
 }
 
+/** A regression is a case that the baseline passes and the candidate does not. */
+export type EvalOutcome = 'Passed' | 'Fixed' | 'Regressed' | 'Failed';
+export type EvalFilter = 'All' | EvalOutcome;
+
+function outcome(item: EvalCase): EvalOutcome {
+  if (item.candidatePass) return item.baselinePass ? 'Passed' : 'Fixed';
+  return item.baselinePass ? 'Regressed' : 'Failed';
+}
+
+function rate(list: readonly EvalCase[], passed: (item: EvalCase) => boolean) {
+  return list.length
+    ? Math.round((100 * list.filter(passed).length) / list.length)
+    : 0;
+}
+
 export class EvalScorecardPresenter {
-  readonly filter = signal<'All' | 'Passed' | 'Regressed'>('All');
-  readonly selectedId = signal<string | null>(null);
+  private readonly filterState = signal<EvalFilter>('All');
+  private readonly openedState = signal<string | null>(null);
+  readonly filter = this.filterState.asReadonly();
+  readonly opened = this.openedState.asReadonly();
 
-  readonly passRate = computed(() => {
-    const list = this.cases();
-    if (!list.length) return 0;
-    const passed = list.filter((c) => c.candidatePass).length;
-    return Math.round((passed / list.length) * 100);
-  });
-
-  readonly baselineRate = computed(() => {
-    const list = this.cases();
-    if (!list.length) return 0;
-    const passed = list.filter((c) => c.baselinePass).length;
-    return Math.round((passed / list.length) * 100);
-  });
-
+  readonly results = computed(() =>
+    this.cases().map((item) => ({ ...item, outcome: outcome(item) })),
+  );
+  readonly passRate = computed(() =>
+    rate(this.cases(), (item) => item.candidatePass),
+  );
+  readonly baselineRate = computed(() =>
+    rate(this.cases(), (item) => item.baselinePass),
+  );
   readonly delta = computed(() => this.passRate() - this.baselineRate());
-
+  readonly regressions = computed(
+    () => this.results().filter((item) => item.outcome === 'Regressed').length,
+  );
   readonly avgLatencyMs = computed(() => {
     const list = this.cases();
-    if (!list.length) return 0;
-    return Math.round(
-      list.reduce((sum, c) => sum + c.latencyMs, 0) / list.length,
+    const total = list.reduce((sum, item) => sum + item.latencyMs, 0);
+    return list.length ? Math.round(total / list.length) : 0;
+  });
+  /** Only the outcomes that exist in this run. */
+  readonly filters = computed<readonly EvalFilter[]>(() => {
+    const found = new Set(this.results().map((item) => item.outcome));
+    const order: readonly EvalOutcome[] = [
+      'Passed',
+      'Fixed',
+      'Regressed',
+      'Failed',
+    ];
+    return ['All', ...order.filter((name) => found.has(name))];
+  });
+  readonly visible = computed(() => {
+    const filter = this.filter();
+    return this.results().filter(
+      (item) => filter === 'All' || item.outcome === filter,
     );
   });
 
-  readonly visible = computed(() => {
-    const f = this.filter();
-    if (f === 'Passed') return this.cases().filter((c) => c.candidatePass);
-    if (f === 'Regressed') return this.cases().filter((c) => !c.candidatePass);
-    return this.cases();
-  });
-
-  readonly activeCase = computed(() => {
-    const list = this.visible();
-    const id = this.selectedId();
-    return list.find((c) => c.id === id) ?? list[0] ?? null;
-  });
-
   constructor(private readonly cases: Signal<readonly EvalCase[]>) {}
+
+  show(filter: EvalFilter) {
+    this.filterState.set(filter);
+  }
+
+  toggle(id: string) {
+    this.openedState.update((current) => (current === id ? null : id));
+  }
 }

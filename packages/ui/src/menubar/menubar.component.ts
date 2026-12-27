@@ -73,7 +73,7 @@ import type { NMenuItem } from '../menu/menu.types.js';
                     }}</n-badge>
                   }
                   @if (item.shortcut) {
-                    <kbd class="n-menubar__shortcut">{{ item.shortcut }}</kbd>
+                    <kbd class="n-menubar__shortcut"><bdi dir="ltr">{{ item.shortcut }}</bdi></kbd>
                   }
                 </a>
               } @else {
@@ -104,7 +104,7 @@ import type { NMenuItem } from '../menu/menu.types.js';
                     }}</n-badge>
                   }
                   @if (item.shortcut) {
-                    <kbd class="n-menubar__shortcut">{{ item.shortcut }}</kbd>
+                    <kbd class="n-menubar__shortcut"><bdi dir="ltr">{{ item.shortcut }}</bdi></kbd>
                   }
                   @if (item.items?.length) {
                     <n-icon
@@ -187,7 +187,7 @@ import type { NMenuItem } from '../menu/menu.types.js';
         <n-badge variant="primary" size="sm">{{ sub.badge }}</n-badge>
       }
       @if (sub.shortcut) {
-        <kbd class="n-menubar__shortcut">{{ sub.shortcut }}</kbd>
+        <kbd class="n-menubar__shortcut"><bdi dir="ltr">{{ sub.shortcut }}</bdi></kbd>
       }
     </ng-template>
   `,
@@ -222,7 +222,7 @@ import type { NMenuItem } from '../menu/menu.types.js';
       }
 
       .n-menubar__end {
-        margin-left: auto;
+        margin-inline-start: auto;
       }
 
       .n-menubar__root {
@@ -288,7 +288,7 @@ import type { NMenuItem } from '../menu/menu.types.js';
       .n-menubar__dropdown {
         position: absolute;
         top: calc(100% + 8px);
-        left: 0;
+        inset-inline-start: 0;
         z-index: var(--n-z-overlay, 300);
         list-style: none;
         margin: 0;
@@ -322,7 +322,7 @@ import type { NMenuItem } from '../menu/menu.types.js';
         color: var(--n-text-2);
         font: inherit;
         font-size: var(--n-font-size-13);
-        text-align: left;
+        text-align: start;
         cursor: pointer;
         transition:
           background-color var(--n-transition-fast),

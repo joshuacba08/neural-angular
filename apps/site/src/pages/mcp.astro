@@ -1,43 +1,145 @@
 ---
 import recipes from '../../../../packages/mcp/recipes/index.json';
+import {
+  designNeuralTheme,
+  THEME_PRESETS,
+} from '../../../../packages/mcp/src/blueprint-theme';
+import { PAGE_BLUEPRINTS } from '../../../../packages/mcp/src/blueprints';
 import CodeBlock from '../components/CodeBlock.astro';
 import DocPageLayout, { type TocItem } from '../components/DocPageLayout.astro';
 import { ecosystemMeta } from '../lib/library-meta';
 
 const toc: TocItem[] = [
-  { id: 'connect', label: 'Connect your agent' },
-  { id: 'tools', label: 'Tools' },
-  { id: 'example', label: 'What an agent does' },
-  { id: 'recipes', label: 'Recipes' },
-  { id: 'versions', label: 'Versions' },
-  { id: 'options', label: 'Options' },
-  { id: 'safety', label: 'Safety' },
+  { id: 'overview', label: 'Why Blueprint' },
+  { id: 'workflow', label: '6-step pipeline' },
+  { id: 'connect', label: 'Setup by client' },
+  { id: 'blueprints', label: 'Page blueprints' },
+  { id: 'themes', label: 'Theme studio' },
+  { id: 'prompts', label: 'Prompts & examples' },
+  { id: 'inspector', label: 'Quality inspector' },
+  { id: 'tools', label: 'Tool reference' },
+  { id: 'recipes', label: 'Compilable recipes' },
+  { id: 'options', label: 'Options & safety' },
 ];
 
-const tools = [
+const designedPresets = THEME_PRESETS.map((preset) => ({
+  preset,
+  designed: designNeuralTheme({ preset: preset.name }),
+}));
+
+const blueprintCategories = [
+  'all',
+  ...Array.from(new Set(PAGE_BLUEPRINTS.map((bp) => bp.category))),
+];
+
+const workflowSteps = [
   {
-    name: 'get_project_context',
-    use: 'Reads the installed versions, and whether styles and providers are set up.',
+    id: 'setup',
+    step: '01',
+    role: 'Setup Expert',
+    tool: 'get_project_context',
+    summary:
+      'Reads your actual repo first — package versions, global styles, active theme/motion, Tailwind, SSR and route files.',
+    call: `get_project_context({})`,
+    output: `# Project
+- @angular/core: 22.3.3
+- @neuralangular/angular-ssr: 0.1.0
+
+## @neuralangular/angular-ui
+API: @neuralangular/angular-ui 0.9.0 (installed in this project)
+Styles: loaded in src/styles.css
+provideNeuralTheme(): in src/app.config.ts
+
+## Design & runtime environment
+- Theme config: defaultTheme=dark, motionScheme=expressive
+- SSR: enabled (src/app.routes.server.ts) — guard browser globals`,
   },
   {
-    name: 'search',
-    use: 'Finds components, services, types, functions and recipes by what they do.',
+    id: 'rules',
+    step: '02',
+    role: 'Rules Enforcer',
+    tool: 'get_design_rules',
+    summary:
+      'Loads Neural Angular --n-* token discipline, anti-AI-slop restraint, required loading/empty/error states, WCAG a11y, SSR safety and Angular 22 idioms.',
+    call: `get_design_rules({ topics: ['tokens', 'anti-slop', 'accessibility', 'ssr'] })`,
+    output: `# Neural Angular Design & Implementation Rules
+
+## Design Tokens (--n-*)
+- Follow surface ladder: --n-bg-canvas -> --n-bg-base -> --n-surface-1..4
+- Never hardcode #hex/rgb() in component styles so light & dark stay coherent.
+
+## Visual Restraint (Anti-AI-Slop)
+- Reserve --n-gradient-gemini and n-glow-card for at most ONE focal element.
+- Keep at most ONE variant="primary" CTA per header, card footer or dialog.`,
   },
   {
-    name: 'get_api',
-    use: 'Gives the inputs, outputs, methods, content slots and types of a component.',
+    id: 'architect',
+    step: '03',
+    role: 'Page Architect & Creative Director',
+    tool: 'get_page_blueprint',
+    summary:
+      'Matches your goal to 14 curated page architectures with surface strategy, typography focus, layout anatomy, responsive rules and verified symbols.',
+    call: `get_page_blueprint({ query: 'saas analytics dashboard', colorScheme: 'dark' })`,
+    output: `# Page Blueprint: Executive & Product Analytics Dashboard (\`analytics-dashboard\`)
+Domains: ui, charts | Recommended motionScheme: \`standard\`
+
+## Creative Direction
+- Mood: Editorial data clarity — crisp grid alignment, unmistakable primary metric.
+- Accent Budget: At most 2-3 coordinated series colors; deltas strictly semantic.
+
+## Layout Anatomy
+1. Workspace Chrome & Filters (NShell, NSidebar, NPageHeader, NDatePicker)
+2. KPI Band (NKpiChartCard)
+3. Primary Visualization Row (NChartCard, NChart, NRankedBarCard)
+4. Drill-Down Table (NTable, NBadge)`,
   },
   {
-    name: 'get_recipe',
-    use: 'Gives a complete component for a common task, with its setup.',
+    id: 'theme',
+    step: '04',
+    role: 'Theme Designer',
+    tool: 'design_theme',
+    summary:
+      'Designs custom defineNeuralTheme() palettes or starter presets and verifies every foreground/background pair against WCAG 2.1 contrast ratios.',
+    call: `design_theme({ preset: 'obsidian-emerald', radiusMd: 10 })`,
+    output: `# Theme: Obsidian Emerald (\`obsidian-emerald\`)
+Color scheme: \`dark\` | Motion: \`standard\` | Base radius: \`10px\`
+
+## WCAG 2.1 Contrast Audit
+- [PASS] Primary on --n-bg-base: 10.67:1 (target >= 4.5:1)
+- [PASS] Primary on --n-surface-1: 10.17:1 (target >= 4.5:1)
+- [PASS] Button text (#0f1224) on Primary: 10.22:1 (target >= 4.5:1)
+All contrast checks passed.`,
   },
   {
-    name: 'validate_usage',
-    use: 'Checks a component or template: names, values, required inputs and imports.',
+    id: 'syntax',
+    step: '05',
+    role: 'Component Syntax Expert',
+    tool: 'get_api / get_recipe',
+    summary:
+      'Fetches exact inputs, outputs, two-way models, slots and types directly from the installed package manifest — zero hallucinated props.',
+    call: `get_api({ names: ['NTable', 'NKpiChartCard'] })`,
+    output: `# NTable (\`<n-table>\`)
+import { NTable } from '@neuralangular/angular-ui';
+Inputs:
+- data: readonly T[] (required)
+- columns: readonly NTableColumn<T>[] (required)
+- [(selection)]: T[]
+- loading: boolean = false
+Slots: [nTableCell], [nTableEmpty]`,
   },
   {
-    name: 'validate_flow',
-    use: 'Checks the nodes, edges, handles and groups of a Neural Flow graph.',
+    id: 'inspector',
+    step: '06',
+    role: 'Quality Inspector',
+    tool: 'audit_ui / validate_flow',
+    summary:
+      'Runs @angular/compiler template validation plus static checks for hardcoded colors, icon-only button labels, SSR globals, OnPush and visual restraint.',
+    call: `audit_ui({ code: componentSource, strictSsr: true })`,
+    output: `PASS: No API, accessibility, token, SSR or design issues found.
+
+Templates checked: 1.
+API: @neuralangular/angular-ui (installed in this project)
+API: @neuralangular/angular-charts (installed in this project)`,
   },
 ];
 
@@ -62,60 +164,596 @@ const vscodeConfig = `{
   }
 }`;
 
-const validateExample = `validate_usage({ code: '<n-button colour="red" variant="huge">Save</n-button>' })
+const antigravityConfig = `{
+  "mcpServers": {
+    "neural-angular": {
+      "command": "npx",
+      "args": ["-y", "${ecosystemMeta.mcp.name}"]
+    }
+  }
+}`;
 
-2 problem(s):
-- <n-button> has no input "colour".
-- <n-button> does not accept variant="huge". Use one of: primary, gemini, accent, …`;
+const windowsConfig = `{
+  "mcpServers": {
+    "neural-angular": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "${ecosystemMeta.mcp.name}"]
+    }
+  }
+}`;
+
+const clientTabs = [
+  {
+    id: 'claude',
+    label: 'Claude Code',
+    title: 'Terminal (Claude Code)',
+    lang: 'bash',
+    code: claudeCode,
+    note: 'Adds the server to your project or user MCP config in one command.',
+  },
+  {
+    id: 'cursor',
+    label: 'Cursor',
+    title: '.cursor/mcp.json',
+    lang: 'json',
+    code: cursorConfig,
+    note: 'Place in your repository root or ~/.cursor/mcp.json.',
+  },
+  {
+    id: 'vscode',
+    label: 'VS Code',
+    title: '.vscode/mcp.json',
+    lang: 'json',
+    code: vscodeConfig,
+    note: 'VS Code Copilot MCP uses a top-level "servers" key with type "stdio".',
+  },
+  {
+    id: 'antigravity',
+    label: 'Antigravity / Windsurf',
+    title: 'mcp_config.json',
+    lang: 'json',
+    code: antigravityConfig,
+    note: 'Works with any standard stdio MCP client without API keys or env vars.',
+  },
+  {
+    id: 'windows',
+    label: 'Windows (cmd)',
+    title: 'Windows fallback (.cursor/mcp.json)',
+    lang: 'json',
+    code: windowsConfig,
+    note: 'Use cmd /c if your Windows client cannot spawn npx directly.',
+  },
+];
+
+const examplePrompts = [
+  {
+    tag: 'Dashboard · UI + Charts',
+    title: 'SaaS analytics dashboard',
+    prompt:
+      'Build a SaaS analytics dashboard with KPI sparkline cards, a daily request chart with an error threshold line, a regional breakdown and a filterable table. Use Neural Angular Blueprint MCP.',
+  },
+  {
+    tag: 'AI · Streaming UI',
+    title: 'AI assistant workspace',
+    prompt:
+      'Create an AI chat workspace with a collapsible thread sidebar, streaming responses, stop generation button, starter prompt chips and error retry. Follow the Neural Angular Blueprint workflow.',
+  },
+  {
+    tag: 'Theming · WCAG AA',
+    title: 'Accessible brand theme',
+    prompt:
+      'Design a light Neural Angular theme with a warm paper background and copper primary accent. Verify WCAG 2.1 contrast with design_theme and wire it into app.config.ts.',
+  },
+  {
+    tag: 'Flow · Node Canvas',
+    title: 'AI workflow studio',
+    prompt:
+      'Build a visual AI workflow studio with trigger, HTTP and custom agent nodes, minimap, zoom controls and a payload inspector. Validate the graph with validate_flow and audit with audit_ui.',
+  },
+];
+
+const mcpPrompts = [
+  {
+    name: 'blueprint-page',
+    args: 'goal, colorScheme?, density?',
+    use: 'Runs the full 6-step Blueprint pipeline from project setup inspection through final audit_ui verification.',
+  },
+  {
+    name: 'blueprint-theme',
+    args: 'brief, colorScheme?',
+    use: 'Inspects current theme setup, creates a WCAG-verified defineNeuralTheme() config and wires provideNeuralTheme().',
+  },
+  {
+    name: 'blueprint-audit',
+    args: 'target?',
+    use: 'Audits existing Neural Angular components and stylesheets with audit_ui and fixes every reported issue.',
+  },
+];
+
+const tools = [
+  {
+    name: 'get_project_context',
+    role: 'Setup Expert',
+    use: 'Installed versions, styles, theme/motion config, Tailwind, SSR, routes and providers.',
+  },
+  {
+    name: 'get_design_rules',
+    role: 'Rules Enforcer',
+    use: '--n-* token reference, anti-slop restraint, layout, required states, a11y, SSR and Angular 22 rules.',
+  },
+  {
+    name: 'get_page_blueprint',
+    role: 'Page Architect',
+    use: '14 curated page architectures with creative direction, layout anatomy, verified components and checklists.',
+  },
+  {
+    name: 'design_theme',
+    role: 'Theme Designer',
+    use: 'WCAG 2.1 contrast-verified defineNeuralTheme() + CSS custom properties and 6 starter presets.',
+  },
+  {
+    name: 'search',
+    role: 'Discovery',
+    use: 'Finds components, directives, services, types, functions and recipes by intent.',
+  },
+  {
+    name: 'get_api',
+    role: 'Syntax Expert',
+    use: 'Exact inputs, outputs, two-way bindings, methods, slots and types from your installed version.',
+  },
+  {
+    name: 'get_recipe',
+    role: 'Starters',
+    use: '10 complete standalone Angular 22 components compiled with strict templates.',
+  },
+  {
+    name: 'validate_usage',
+    role: 'API Validator',
+    use: 'Checks selectors, inputs, outputs, union values, required inputs and imports via @angular/compiler.',
+  },
+  {
+    name: 'audit_ui',
+    role: 'Quality Inspector',
+    use: 'API validation plus static checks for hardcoded colors, a11y, SSR globals, OnPush and visual restraint.',
+  },
+  {
+    name: 'validate_flow',
+    role: 'Graph Validator',
+    use: 'Checks nodes, edges, ports/handles, groups and cycles of Neural Flow graphs.',
+  },
+];
 
 const optionsCode = `# Read an app inside a monorepo
 npx -y ${ecosystemMeta.mcp.name} --project apps/shop
 
-# Offer only the UI tools and recipes
-npx -y ${ecosystemMeta.mcp.name} --domains ui`;
+# Limit tools, blueprints and recipes to UI only
+npx -y ${ecosystemMeta.mcp.name} --domains ui
+
+# Combine UI + Charts + Flow
+npx -y ${ecosystemMeta.mcp.name} --domains ui,charts,flow`;
 ---
 
 <DocPageLayout
-  title="MCP Server | Neural Angular"
-  description="Give AI agents the exact API of the Neural Angular packages in your project: search, API details, complete recipes, and checks for templates and Flow graphs."
+  title="Neural Blueprint MCP Server | Neural Angular"
+  description="Official Neural Angular MCP server: 6-step Blueprint workflow, 14 curated page architectures, WCAG-verified theme designer, exact installed APIs and static UI quality auditing."
   pathname="/mcp"
-  eyebrow="AI Agents"
-  headline="Give your AI agent the API you have installed"
-  lede="The Neural Angular MCP server lets Claude Code, Cursor, VS Code and other agents read the components of your project, and check the code they write against them."
+  eyebrow="AI Agents · Blueprint MCP"
+  headline="Stop getting generic AI UI. Ship real Neural Angular."
+  lede="An open-source, zero-key MCP server that turns Claude Code, Cursor, VS Code and Antigravity into a Neural Angular architect — reading your installed manifests, planning full page layouts, verifying WCAG contrast and auditing every component before it lands."
   packageName={ecosystemMeta.mcp.name}
   packageVersion={ecosystemMeta.mcp.version}
   installCommand={claudeCode}
+  tip="Free & MIT-licensed: runs 100% locally over stdio with zero API keys, zero network calls and zero telemetry. Pair it with the Angular CLI MCP server for builds and tests."
   toc={toc}
   prev={{ href: '/vercel', label: 'Vercel Deployment', eyebrow: 'Previous guide' }}
   next={{ href: '/ui', label: 'UI System & Tokens', eyebrow: 'Next guide' }}
 >
-  <section class="doc-section" id="connect">
-    <h2>Connect your agent</h2>
+  <!-- Overview: KPI strip + Before vs After -->
+  <section class="doc-section" id="overview">
+    <div class="bp-kpi-strip">
+      <div class="bp-kpi">
+        <span class="bp-kpi-val">10</span>
+        <span class="bp-kpi-lbl">Read-only MCP tools</span>
+      </div>
+      <div class="bp-kpi">
+        <span class="bp-kpi-val">{PAGE_BLUEPRINTS.length}</span>
+        <span class="bp-kpi-lbl">Page blueprints</span>
+      </div>
+      <div class="bp-kpi">
+        <span class="bp-kpi-val">{THEME_PRESETS.length}</span>
+        <span class="bp-kpi-lbl">WCAG theme presets</span>
+      </div>
+      <div class="bp-kpi">
+        <span class="bp-kpi-val">{recipes.length}</span>
+        <span class="bp-kpi-lbl">Strict-compiled recipes</span>
+      </div>
+    </div>
+
+    <h2>Why Blueprint instead of raw prompting</h2>
     <p>
-      The server runs on your computer with Node.js <code>{ecosystemMeta.mcp.nodeRange}</code>.
-      Start it from the folder of your Angular project. It covers the UI, Flow, Charts,
-      Editor and Mobile packages.
+      Standard AI coding agents guess component inputs from memory, hardcode hex colors that break
+      light mode, repeat generic gradient cards and skip empty/error/SSR states.
+      <code>@neuralangular/mcp</code> replaces guesswork with a deterministic, manifest-backed
+      workflow.
     </p>
-    <CodeBlock title="Claude Code" lang="bash" code={claudeCode} />
-    <CodeBlock title="Cursor: .cursor/mcp.json" lang="json" code={cursorConfig} />
-    <CodeBlock title="VS Code: .vscode/mcp.json" lang="json" code={vscodeConfig} />
-    <p>
-      If your client cannot start <code>npx</code> on Windows, use <code>cmd</code> as the command,
-      with <code>/c</code> and <code>npx</code> as the first two arguments.
-    </p>
+
+    <div class="bp-compare">
+      <article class="bp-compare-card bp-compare-before">
+        <div class="bp-compare-head">
+          <span class="bp-dot bp-dot-bad" aria-hidden="true"></span>
+          <h3>Without Blueprint</h3>
+        </div>
+        <ul>
+          <li>Hallucinates outdated inputs (<code>colour="red"</code>, <code>variant="huge"</code>) and deep import paths.</li>
+          <li>Hardcodes <code>#141426</code> / <code>#ffffff</code> instead of theme-aware <code>--n-*</code> tokens.</li>
+          <li>Spams purple gradients and identical 3-column icon cards across every page.</li>
+          <li>Forgets loading skeletons, empty states, <code>aria-label</code> on icon buttons and SSR guards.</li>
+        </ul>
+      </article>
+
+      <article class="bp-compare-card bp-compare-after">
+        <div class="bp-compare-head">
+          <span class="bp-dot bp-dot-good" aria-hidden="true"></span>
+          <h3>With Neural Blueprint MCP</h3>
+        </div>
+        <ul>
+          <li>Reads exact <code>ai/manifest.json</code> from your installed <code>node_modules</code> version.</li>
+          <li>Plans layout anatomy, surface elevation ladder and typography before writing markup.</li>
+          <li>Generates WCAG 2.1 contrast-checked <code>defineNeuralTheme()</code> palettes automatically.</li>
+          <li>Audits templates, styles and TS with <code>@angular/compiler</code> via <code>audit_ui</code> before finishing.</li>
+        </ul>
+      </article>
+    </div>
   </section>
 
-  <section class="doc-section" id="tools">
-    <h2>Tools</h2>
+  <!-- Interactive 6-Step Blueprint Pipeline -->
+  <section class="doc-section" id="workflow">
+    <h2>The 6-step Blueprint pipeline</h2>
+    <p>
+      For new pages and features, the agent progresses through six focused stages. For small
+      single-component edits, it stays fast and jumps straight to <code>search</code>,
+      <code>get_api</code> and <code>validate_usage</code>. Click any stage to inspect a real MCP
+      exchange:
+    </p>
+
+    <div class="bp-pipeline" id="mcp-pipeline">
+      <div class="bp-steps-col" role="tablist" aria-label="Blueprint pipeline stages">
+        {workflowSteps.map((item, idx) => (
+          <button
+            type="button"
+            role="tab"
+            class={`bp-step-btn ${idx === 0 ? 'is-active' : ''}`}
+            aria-selected={idx === 0 ? 'true' : 'false'}
+            data-bp-step={item.id}
+          >
+            <span class="bp-step-num">{item.step}</span>
+            <span class="bp-step-body">
+              <span class="bp-step-title">{item.role}</span>
+              <code class="bp-step-tool">{item.tool}</code>
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <div class="bp-stage-preview">
+        {workflowSteps.map((item, idx) => (
+          <div
+            class={`bp-stage-panel ${idx === 0 ? 'is-active' : ''}`}
+            data-bp-panel={item.id}
+          >
+            <div class="bp-stage-meta">
+              <span class="bp-badge-step">Step {item.step} · {item.role}</span>
+              <p>{item.summary}</p>
+            </div>
+            <div class="bp-terminal">
+              <div class="bp-terminal-bar">
+                <div class="terminal-dots" aria-hidden="true">
+                  <span></span><span></span><span></span>
+                </div>
+                <span class="bp-terminal-title">MCP · {item.tool}</span>
+              </div>
+              <pre class="bp-terminal-pre"><span class="bp-term-call">&gt; {item.call}</span>{`\n\n${item.output}`}</pre>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <div class="bp-modes-note">
+      <div>
+        <strong>Blueprint mode</strong> — New pages, dashboards, flows or custom themes run the full
+        6-step sequence.
+      </div>
+      <div>
+        <strong>Fast mode</strong> — Small tweaks skip planning and run
+        <code>search</code> &rarr; <code>get_api</code> &rarr; <code>validate_usage</code>.
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Client Setup Tabs -->
+  <section class="doc-section" id="connect">
+    <h2>Connect in 10 seconds</h2>
+    <p>
+      Requires Node.js <code>{ecosystemMeta.mcp.nodeRange}</code>. No license key, no account, no
+      cloud proxy — choose your editor or CLI below:
+    </p>
+
+    <div class="bp-tabs" role="tablist" aria-label="MCP client setup">
+      {clientTabs.map((tab, idx) => (
+        <button
+          type="button"
+          role="tab"
+          class={`bp-tab-btn ${idx === 0 ? 'is-active' : ''}`}
+          aria-selected={idx === 0 ? 'true' : 'false'}
+          data-client-tab={tab.id}
+        >
+          {tab.label}
+        </button>
+      ))}
+    </div>
+
+    <div class="bp-client-panels">
+      {clientTabs.map((tab, idx) => (
+        <div
+          class={`bp-client-panel ${idx === 0 ? 'is-active' : ''}`}
+          data-client-panel={tab.id}
+        >
+          <CodeBlock title={tab.title} lang={tab.lang} code={tab.code} />
+          <p class="bp-client-note">{tab.note}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- Interactive Page Blueprint Explorer -->
+  <section class="doc-section" id="blueprints">
+    <h2>Page Blueprint Explorer ({PAGE_BLUEPRINTS.length})</h2>
+    <p>
+      Every blueprint defines creative direction, layout anatomy, loading/empty/error states and a
+      component map automatically verified against package manifests in CI. Filter by category or
+      click a blueprint to inspect its anatomy and copy a ready-to-run prompt:
+    </p>
+
+    <div class="bp-filter-bar" role="group" aria-label="Filter blueprints by category">
+      {blueprintCategories.map((cat, idx) => (
+        <button
+          type="button"
+          class={`bp-filter-pill ${idx === 0 ? 'is-active' : ''}`}
+          data-bp-filter={cat}
+        >
+          {cat === 'all' ? `All (${PAGE_BLUEPRINTS.length})` : cat}
+        </button>
+      ))}
+    </div>
+
+    <div class="bp-grid" id="mcp-bp-grid">
+      {PAGE_BLUEPRINTS.map((bp, idx) => (
+        <button
+          type="button"
+          class={`bp-card ${idx === 0 ? 'is-selected' : ''}`}
+          data-bp-card={bp.id}
+          data-bp-category={bp.category}
+        >
+          <div class="bp-card-top">
+            <code class="bp-pill-code">{bp.id}</code>
+            <span class="bp-domain-tag">{bp.domains.join(' + ')}</span>
+          </div>
+          <h3>{bp.title}</h3>
+          <p>{bp.summary}</p>
+          <span class="bp-card-foot">
+            {bp.components.length} verified symbols · {bp.creativeDirection.motionScheme}
+          </span>
+        </button>
+      ))}
+    </div>
+
+    <div class="bp-detail-box" id="mcp-bp-detail">
+      {PAGE_BLUEPRINTS.map((bp, idx) => {
+        const readyPrompt = `Build a ${bp.title} page using Neural Angular Blueprint MCP (blueprint: ${bp.id}). Follow get_project_context, get_design_rules, get_page_blueprint, get_api and finish with audit_ui.`;
+        return (
+          <div
+            class={`bp-detail-panel ${idx === 0 ? 'is-active' : ''}`}
+            data-bp-detail={bp.id}
+          >
+            <div class="bp-detail-head">
+              <div>
+                <div class="bp-detail-eyebrow">
+                  <code>{bp.id}</code> · {bp.category} · {bp.domains.join(' + ')}
+                </div>
+                <h3>{bp.title}</h3>
+              </div>
+              <button
+                type="button"
+                class="copy-code-btn bp-inline-copy"
+                data-copy-text={readyPrompt}
+              >
+                Copy agent prompt
+              </button>
+            </div>
+
+            <p class="bp-detail-mood">
+              <strong>Creative direction:</strong> {bp.creativeDirection.mood}
+            </p>
+
+            <div class="bp-detail-cols">
+              <div>
+                <h4>Layout anatomy</h4>
+                <ol class="bp-anatomy-list">
+                  {bp.layoutAnatomy.map((part) => (
+                    <li>
+                      <strong>{part.region}:</strong> {part.role}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+              <div>
+                <h4>Required states &amp; anti-slop</h4>
+                <ul class="bp-states-list">
+                  <li><strong>Loading:</strong> {bp.states.loading}</li>
+                  <li><strong>Empty:</strong> {bp.states.empty}</li>
+                  <li><strong>Error:</strong> {bp.states.error}</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="bp-chips-row">
+              {bp.components.map((sym) => (
+                <code class="bp-sym-chip">{sym}</code>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  </section>
+
+  <!-- Interactive Theme Designer Studio -->
+  <section class="doc-section" id="themes">
+    <h2>WCAG-verified Theme Studio</h2>
+    <p>
+      <code>design_theme</code> computes exact derived tokens matching
+      <code>defineNeuralTheme()</code> and audits every surface/text/accent ratio against WCAG 2.1.
+      Click a curated preset to preview its live contrast report and generated TypeScript:
+    </p>
+
+    <div class="bp-theme-grid">
+      {designedPresets.map(({ preset }, idx) => (
+        <button
+          type="button"
+          class={`bp-theme-btn ${idx === 0 ? 'is-active' : ''}`}
+          data-theme-btn={preset.name}
+        >
+          <div class="bp-swatches" aria-hidden="true">
+            <span class="bp-swatch" style={`background:${preset.base}`}></span>
+            <span class="bp-swatch" style={`background:${preset.primary}`}></span>
+            <span class="bp-swatch" style={`background:${preset.secondary}`}></span>
+          </div>
+          <div class="bp-theme-meta">
+            <strong>{preset.label}</strong>
+            <span>{preset.colorScheme} · {preset.motionScheme} · {preset.radiusMd}px</span>
+          </div>
+        </button>
+      ))}
+    </div>
+
+    <div class="bp-theme-stage">
+      {designedPresets.map(({ preset, designed }, idx) => {
+        const isDark = preset.colorScheme === 'dark';
+        const fg = isDark ? 'rgba(255,255,255,0.92)' : 'rgba(15,18,36,0.92)';
+        const muted = isDark ? 'rgba(255,255,255,0.66)' : 'rgba(15,18,36,0.72)';
+        const border = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(15,18,36,0.14)';
+        const btnCheck = designed.checks.find((c) => c.pair.startsWith('Button text'));
+        const btnFg = btnCheck?.foreground ?? '#ffffff';
+        return (
+          <div
+            class={`bp-theme-panel ${idx === 0 ? 'is-active' : ''}`}
+            data-theme-panel={preset.name}
+          >
+            <div class="bp-theme-top">
+              <div
+                class="bp-live-mock"
+                style={`background:${designed.tokens['--n-bg-base']}; color:${fg}; border-color:${border}; border-radius:${preset.radiusMd}px;`}
+              >
+                <div
+                  class="bp-mock-card"
+                  style={`background:${designed.tokens['--n-surface-1']}; border-color:${border}; border-radius:${Math.max(4, Math.round(preset.radiusMd * 0.85))}px;`}
+                >
+                  <div class="bp-mock-eyebrow" style={`color:${preset.primary};`}>
+                    {preset.name}
+                  </div>
+                  <div class="bp-mock-title">{preset.label}</div>
+                  <div class="bp-mock-desc" style={`color:${muted};`}>
+                    {preset.description}
+                  </div>
+                  <div class="bp-mock-actions">
+                    <span
+                      class="bp-mock-btn"
+                      style={`background:${preset.primary}; color:${btnFg}; border-radius:${Math.max(4, Math.round(preset.radiusMd * 0.7))}px;`}
+                    >
+                      Primary action
+                    </span>
+                    <span
+                      class="bp-mock-btn-sec"
+                      style={`background:${designed.tokens['--n-surface-2']}; color:${fg}; border-color:${border}; border-radius:${Math.max(4, Math.round(preset.radiusMd * 0.7))}px;`}
+                    >
+                      Secondary
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bp-contrast-list">
+                <h4>WCAG 2.1 contrast audit</h4>
+                <ul>
+                  {designed.checks.slice(0, 5).map((check) => (
+                    <li>
+                      <span class={`bp-wcag-pill ${check.passed ? 'is-pass' : 'is-warn'}`}>
+                        {check.passed ? 'PASS' : 'WARN'} {check.ratio}:1
+                      </span>
+                      <span class="bp-wcag-pair">{check.pair}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            <CodeBlock
+              title={`defineNeuralTheme — ${preset.label}`}
+              lang="typescript"
+              code={designed.typescript}
+            />
+          </div>
+        );
+      })}
+    </div>
+  </section>
+
+  <!-- Ready-to-copy Prompts + Built-in MCP Prompts -->
+  <section class="doc-section" id="prompts">
+    <h2>Prompts you can try right now</h2>
+    <p>
+      Copy any prompt directly into Claude Code, Cursor or VS Code after connecting
+      <code>@neuralangular/mcp</code>:
+    </p>
+
+    <div class="bp-prompt-grid">
+      {examplePrompts.map((item) => (
+        <article class="bp-prompt-card">
+          <div class="bp-card-top">
+            <span class="bp-domain-tag">{item.tag}</span>
+            <button
+              type="button"
+              class="copy-code-btn bp-inline-copy"
+              data-copy-text={item.prompt}
+            >
+              Copy
+            </button>
+          </div>
+          <h3>{item.title}</h3>
+          <p class="bp-prompt-quote">“{item.prompt}”</p>
+        </article>
+      ))}
+    </div>
+
+    <h3>Built-in MCP slash prompts</h3>
+    <p>
+      Clients with MCP prompt support also surface three structured slash workflows:
+    </p>
     <div class="doc-table-wrap">
       <table class="doc-table">
         <thead>
-          <tr><th scope="col">Tool</th><th scope="col">What it does</th></tr>
+          <tr>
+            <th scope="col">Prompt</th>
+            <th scope="col">Arguments</th>
+            <th scope="col">Workflow</th>
+          </tr>
         </thead>
         <tbody>
-          {tools.map(({ name, use }) => (
+          {mcpPrompts.map(({ name, args, use }) => (
             <tr>
               <td><code>{name}</code></td>
+              <td><code>{args}</code></td>
               <td>{use}</td>
             </tr>
           ))}
@@ -124,57 +762,965 @@ npx -y ${ecosystemMeta.mcp.name} --domains ui`;
     </div>
   </section>
 
-  <section class="doc-section" id="example">
-    <h2>What an agent does</h2>
+  <!-- Quality Inspector Terminal -->
+  <section class="doc-section" id="inspector">
+    <h2>Quality Inspector (<code>audit_ui</code>)</h2>
     <p>
-      Ask for what you need, such as “add a chat with streamed answers to the support page”. The
-      agent reads your project, finds a recipe or the right components, and reads their API before
-      it writes code. Then it checks the result:
+      Unlike prompt-only guidelines that agents can forget, <code>audit_ui</code> runs real static
+      analysis over Angular templates, TypeScript classes and CSS — catching API errors, missing
+      accessibility labels, hardcoded colors and unguarded SSR globals in one deterministic report:
     </p>
-    <CodeBlock title="validate_usage" lang="text" code={validateExample} />
-    <p>
-      The check does not replace the Angular compiler, which also finds type errors. For builds,
-      tests and general Angular guidance, use the MCP server of the Angular CLI as well.
+
+    <div class="bp-terminal">
+      <div class="bp-terminal-bar">
+        <div class="terminal-dots" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+        <span class="bp-terminal-title">audit_ui · before &amp; after repair</span>
+      </div>
+      <pre class="bp-terminal-pre"><span class="bp-term-call">&gt; audit_ui(&#123; code: componentTs, styles: componentCss, strictSsr: true &#125;)</span>
+
+<span class="term-fail">Audit found 3 error(s) and 2 warning(s).</span>
+
+<span class="term-fail">## Errors (must fix)</span>
+<span class="term-fail">- [api] &lt;n-button&gt; does not accept variant="huge". Use one of: primary, gemini, accent, …</span>
+<span class="term-fail">- [accessibility] Icon-only &lt;n-button&gt; is missing an accessible label. Fix: Add `aria-label="..."`.</span>
+<span class="term-fail">- [ssr] Unguarded browser global(s) detected: localStorage. Fix: Guard with isPlatformBrowser().</span>
+
+<span class="term-warn">## Warnings (recommended fixes)</span>
+<span class="term-warn">- [tokens] Styles contain hardcoded color value(s) (#121528) instead of Neural tokens.</span>
+<span class="term-warn">- [angular] Component does not declare ChangeDetectionStrategy.OnPush.</span>
+
+<span class="term-dim">--- agent applies fixes and re-runs audit_ui ---</span>
+
+<span class="term-pass">PASS: No API, accessibility, token, SSR or design issues found.</span>
+<span class="term-dim">Templates checked: 1.</span></pre>
+    </div>
+
+    <p class="bp-footnote">
+      <code>audit_ui</code> and <code>validate_usage</code> complement — rather than replace — the
+      Angular compiler (<code>ng build</code> / <code>tsc</code>).
     </p>
   </section>
 
+  <!-- Full Tool Reference -->
+  <section class="doc-section" id="tools">
+    <h2>Complete tool reference (10 tools)</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th scope="col">Tool</th>
+            <th scope="col">Role</th>
+            <th scope="col">Purpose</th>
+          </tr>
+        </thead>
+        <tbody>
+          {tools.map(({ name, role, use }) => (
+            <tr>
+              <td><code>{name}</code></td>
+              <td>{role}</td>
+              <td>{use}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Compilable Recipes -->
   <section class="doc-section" id="recipes">
-    <h2>Recipes</h2>
+    <h2>Compilable starter recipes ({recipes.length})</h2>
     <p>
-      Each recipe is a complete standalone component. Every release compiles them with strict
-      templates.
+      Every recipe is a standalone Angular 22 component compiled with <code>strictTemplates</code>,
+      <code>unusedStandaloneImports</code>, <code>validate_usage</code> and
+      <code>audit_ui</code> on every release:
     </p>
-    <ul class="doc-list">
-      {recipes.map(({ id, title, description }) => (
-        <li><strong>{title}</strong> (<code>{id}</code>): {description}</li>
+    <div class="bp-recipe-grid">
+      {recipes.map(({ id, title, description, domains }) => (
+        <article class="bp-recipe-card">
+          <div class="bp-card-top">
+            <code class="bp-pill-code">{id}</code>
+            <span class="bp-domain-tag">{domains.join(' + ')}</span>
+          </div>
+          <h3>{title}</h3>
+          <p>{description}</p>
+        </article>
       ))}
-    </ul>
+    </div>
   </section>
 
-  <section class="doc-section" id="versions">
-    <h2>Versions</h2>
-    <p>
-      Each Neural Angular package includes a description of its API. The server reads the one in
-      your <code>node_modules</code>, so its answers match the version you have. If a package is
-      missing, or is too old to include it, the server uses its own copy and says so in the answer.
-    </p>
-  </section>
-
+  <!-- Options, Versions & Safety -->
   <section class="doc-section" id="options">
-    <h2>Options</h2>
+    <h2>CLI options, versioning &amp; safety</h2>
     <ul class="doc-list">
-      <li><code>--project</code>: folder of the Angular project. By default, the current folder.</li>
-      <li><code>--domains</code>: <code>ui</code>, <code>flow</code>, <code>charts</code>, <code>editor</code> and <code>mobile</code>, separated by commas. By default, all.</li>
+      <li><code>--project &lt;folder&gt;</code>: Angular project directory to inspect (defaults to current folder).</li>
+      <li><code>--domains &lt;list&gt;</code>: Comma-separated subset of <code>ui</code>, <code>flow</code>, <code>charts</code>, <code>editor</code>, <code>mobile</code>.</li>
+      <li><strong>Version-accurate:</strong> reads <code>ai/manifest.json</code> from your installed <code>node_modules</code> first, falling back to its bundled copy with an explicit note when a package is absent.</li>
+      <li><strong>Strict read-only sandbox:</strong> never writes files, never spawns shell commands and makes zero network requests.</li>
     </ul>
-    <CodeBlock title="Examples" lang="bash" code={optionsCode} />
-  </section>
-
-  <section class="doc-section" id="safety">
-    <h2>Safety</h2>
-    <p>
-      The server only reads files: the stylesheets, app configs and workspace files of your project,
-      and the <code>package.json</code> and API description of installed packages. It does not write
-      files, run commands or use the network. What it reads goes to the agent that you connected.
-    </p>
+    <CodeBlock title="CLI flags" lang="bash" code={optionsCode} />
   </section>
 </DocPageLayout>
+
+<script>
+  // 1. Interactive 6-step Blueprint pipeline
+  const stepBtns = document.querySelectorAll<HTMLButtonElement>('[data-bp-step]');
+  const stepPanels = document.querySelectorAll<HTMLElement>('[data-bp-panel]');
+  stepBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.getAttribute('data-bp-step');
+      stepBtns.forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      stepPanels.forEach((panel) => {
+        panel.classList.toggle('is-active', panel.getAttribute('data-bp-panel') === target);
+      });
+    });
+  });
+
+  // 2. Client setup tabs
+  const clientBtns = document.querySelectorAll<HTMLButtonElement>('[data-client-tab]');
+  const clientPanels = document.querySelectorAll<HTMLElement>('[data-client-panel]');
+  clientBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.getAttribute('data-client-tab');
+      clientBtns.forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      clientPanels.forEach((panel) => {
+        panel.classList.toggle('is-active', panel.getAttribute('data-client-panel') === target);
+      });
+    });
+  });
+
+  // 3. Page Blueprint category filter & detail inspector
+  const filterBtns = document.querySelectorAll<HTMLButtonElement>('[data-bp-filter]');
+  const bpCards = document.querySelectorAll<HTMLButtonElement>('[data-bp-card]');
+  const bpDetails = document.querySelectorAll<HTMLElement>('[data-bp-detail]');
+
+  function selectBlueprint(id: string | null) {
+    if (!id) return;
+    bpCards.forEach((card) => {
+      card.classList.toggle('is-selected', card.getAttribute('data-bp-card') === id);
+    });
+    bpDetails.forEach((detail) => {
+      detail.classList.toggle('is-active', detail.getAttribute('data-bp-detail') === id);
+    });
+  }
+
+  bpCards.forEach((card) => {
+    card.addEventListener('click', () => {
+      selectBlueprint(card.getAttribute('data-bp-card'));
+    });
+  });
+
+  filterBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cat = btn.getAttribute('data-bp-filter') || 'all';
+      filterBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+      let firstVisible: string | null = null;
+      let selectedStillVisible = false;
+      bpCards.forEach((card) => {
+        const match = cat === 'all' || card.getAttribute('data-bp-category') === cat;
+        card.hidden = !match;
+        if (match && !firstVisible) firstVisible = card.getAttribute('data-bp-card');
+        if (match && card.classList.contains('is-selected')) selectedStillVisible = true;
+      });
+      if (!selectedStillVisible && firstVisible) {
+        selectBlueprint(firstVisible);
+      }
+    });
+  });
+
+  // 4. Theme preset switcher
+  const themeBtns = document.querySelectorAll<HTMLButtonElement>('[data-theme-btn]');
+  const themePanels = document.querySelectorAll<HTMLElement>('[data-theme-panel]');
+  themeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.getAttribute('data-theme-btn');
+      themeBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+      themePanels.forEach((panel) => {
+        panel.classList.toggle('is-active', panel.getAttribute('data-theme-panel') === target);
+      });
+    });
+  });
+</script>
+
+<style>
+  /* KPI strip */
+  .bp-kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 2rem;
+  }
+
+  .bp-kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.95rem 1.05rem;
+    border-radius: var(--radius-md);
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+  }
+
+  .bp-kpi-val {
+    font-family: var(--font-mono);
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.1;
+  }
+
+  .bp-kpi-lbl {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+  }
+
+  /* Before vs After comparison */
+  .bp-compare {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: 1.15rem;
+  }
+
+  .bp-compare-card {
+    padding: 1.15rem 1.25rem;
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .bp-compare-after {
+    border-color: rgba(66, 133, 244, 0.32);
+    background: linear-gradient(180deg, rgba(66, 133, 244, 0.06) 0%, var(--panel) 55%);
+  }
+
+  .bp-compare-head {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+
+  .bp-compare-head h3 {
+    margin: 0;
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .bp-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: var(--radius-full);
+    flex-shrink: 0;
+  }
+
+  .bp-dot-bad {
+    background: var(--nn-error);
+  }
+
+  .bp-dot-good {
+    background: var(--nn-success);
+  }
+
+  .bp-compare-card ul {
+    margin: 0;
+    padding-left: 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  /* Interactive 6-step pipeline */
+  .bp-pipeline {
+    display: grid;
+    grid-template-columns: 245px minmax(0, 1fr);
+    gap: 1rem;
+    margin-top: 1.25rem;
+    align-items: start;
+  }
+
+  .bp-steps-col {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .bp-step-btn {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7rem;
+    width: 100%;
+    text-align: left;
+    padding: 0.72rem 0.85rem;
+    border-radius: var(--radius-md);
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+  }
+
+  .bp-step-btn:hover {
+    background: var(--panel-hover);
+    border-color: var(--panel-line-hover);
+  }
+
+  .bp-step-btn.is-active {
+    background: rgba(66, 133, 244, 0.1);
+    border-color: rgba(66, 133, 244, 0.4);
+  }
+
+  .bp-step-num {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--brand-primary-bright);
+    background: var(--nn-blue-10);
+    border: 1px solid var(--nn-blue-20);
+    border-radius: var(--radius-xs);
+    padding: 0.15rem 0.4rem;
+    line-height: 1.2;
+    flex-shrink: 0;
+  }
+
+  .bp-step-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.18rem;
+    min-width: 0;
+  }
+
+  .bp-step-title {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.25;
+  }
+
+  .bp-step-tool {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    background: transparent;
+    border: 0;
+    padding: 0;
+  }
+
+  .bp-stage-panel {
+    display: none;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .bp-stage-panel.is-active {
+    display: flex;
+  }
+
+  .bp-stage-meta {
+    padding: 0.95rem 1.1rem;
+    border-radius: var(--radius-md);
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .bp-stage-meta p {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    line-height: 1.55;
+  }
+
+  .bp-badge-step {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--brand-primary-bright);
+  }
+
+  /* Terminal box */
+  .bp-terminal {
+    background: #080814;
+    border: 1px solid var(--panel-line);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+
+  .bp-terminal-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.6rem 1rem;
+    background: rgba(255, 255, 255, 0.03);
+    border-bottom: 1px solid var(--panel-line);
+  }
+
+  .bp-terminal-title {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  .bp-terminal-pre {
+    margin: 0;
+    padding: 1rem 1.15rem;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    line-height: 1.65;
+    color: #c9d1f5;
+    overflow-x: auto;
+    white-space: pre;
+  }
+
+  .bp-term-call {
+    color: #8ab4f8;
+    font-weight: 600;
+  }
+
+  .bp-modes-note {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-top: 1rem;
+    padding: 0.9rem 1.1rem;
+    border-radius: var(--radius-md);
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  .bp-modes-note strong {
+    color: var(--text-primary);
+  }
+
+  /* Tabs & filters */
+  .bp-tabs,
+  .bp-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin: 1rem 0;
+  }
+
+  .bp-tab-btn,
+  .bp-filter-pill {
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+    border-radius: var(--radius-full);
+    padding: 0.4rem 0.9rem;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    text-transform: capitalize;
+  }
+
+  .bp-tab-btn:hover,
+  .bp-filter-pill:hover {
+    color: var(--text-primary);
+    border-color: var(--panel-line-hover);
+  }
+
+  .bp-tab-btn.is-active,
+  .bp-filter-pill.is-active {
+    color: var(--brand-primary-bright);
+    background: rgba(66, 133, 244, 0.12);
+    border-color: rgba(66, 133, 244, 0.4);
+  }
+
+  .bp-client-panel {
+    display: none;
+  }
+
+  .bp-client-panel.is-active {
+    display: block;
+  }
+
+  .bp-client-note {
+    margin-top: 0.55rem;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  /* Blueprint cards grid + detail panel */
+  .bp-grid,
+  .bp-prompt-grid,
+  .bp-recipe-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
+    margin-block: 1rem;
+  }
+
+  .bp-card,
+  .bp-prompt-card,
+  .bp-recipe-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 1rem 1.1rem;
+    border-radius: var(--radius-md);
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+    text-align: left;
+    min-width: 0;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+  }
+
+  .bp-card {
+    cursor: pointer;
+  }
+
+  .bp-card:hover,
+  .bp-prompt-card:hover,
+  .bp-recipe-card:hover {
+    background: var(--panel-hover);
+    border-color: var(--panel-line-hover);
+  }
+
+  .bp-card.is-selected {
+    border-color: rgba(66, 133, 244, 0.48);
+    background: rgba(66, 133, 244, 0.08);
+  }
+
+  .bp-card[hidden] {
+    display: none;
+  }
+
+  .bp-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .bp-pill-code {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--brand-primary-bright);
+    background: var(--nn-blue-10);
+    border: 1px solid var(--nn-blue-20);
+    border-radius: var(--radius-xs);
+    padding: 0.14rem 0.45rem;
+  }
+
+  .bp-domain-tag {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text-muted);
+  }
+
+  .bp-card h3,
+  .bp-prompt-card h3,
+  .bp-recipe-card h3 {
+    margin: 0.1rem 0 0;
+    font-size: 0.94rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.3;
+  }
+
+  .bp-card p,
+  .bp-recipe-card p {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  .bp-card-foot {
+    margin-top: auto;
+    padding-top: 0.35rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text-muted);
+  }
+
+  /* Blueprint inspector panel */
+  .bp-detail-box {
+    margin-top: 1rem;
+    padding: 1.2rem 1.3rem;
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+    border: 1px solid rgba(66, 133, 244, 0.32);
+  }
+
+  .bp-detail-panel {
+    display: none;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+
+  .bp-detail-panel.is-active {
+    display: flex;
+  }
+
+  .bp-detail-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .bp-detail-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-bottom: 0.2rem;
+  }
+
+  .bp-detail-head h3 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .bp-detail-mood {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    line-height: 1.55;
+  }
+
+  .bp-detail-mood strong {
+    color: var(--text-primary);
+  }
+
+  .bp-detail-cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .bp-detail-cols h4 {
+    margin: 0 0 0.45rem;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+  }
+
+  .bp-anatomy-list,
+  .bp-states-list {
+    margin: 0;
+    padding-left: 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-size: 0.81rem;
+    color: var(--text-secondary);
+    line-height: 1.48;
+  }
+
+  .bp-anatomy-list strong,
+  .bp-states-list strong {
+    color: var(--text-primary);
+  }
+
+  .bp-chips-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--panel-line);
+  }
+
+  .bp-sym-chip {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text-secondary);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--panel-line);
+    border-radius: var(--radius-xs);
+    padding: 0.14rem 0.42rem;
+  }
+
+  .bp-inline-copy {
+    position: static;
+    padding: 0.28rem 0.65rem;
+    font-size: 0.74rem;
+    flex-shrink: 0;
+  }
+
+  /* Interactive Theme Studio */
+  .bp-theme-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.65rem;
+    margin: 1rem 0;
+  }
+
+  .bp-theme-btn {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.8rem 0.9rem;
+    border-radius: var(--radius-md);
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+
+  .bp-theme-btn:hover {
+    background: var(--panel-hover);
+    border-color: var(--panel-line-hover);
+  }
+
+  .bp-theme-btn.is-active {
+    border-color: rgba(66, 133, 244, 0.48);
+    background: rgba(66, 133, 244, 0.08);
+  }
+
+  .bp-swatches {
+    display: flex;
+    gap: 0.35rem;
+  }
+
+  .bp-swatch {
+    width: 18px;
+    height: 18px;
+    border-radius: var(--radius-full);
+    border: 1px solid var(--panel-line-hover);
+  }
+
+  .bp-theme-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.12rem;
+  }
+
+  .bp-theme-meta strong {
+    font-size: 0.84rem;
+    color: var(--text-primary);
+  }
+
+  .bp-theme-meta span {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--text-muted);
+  }
+
+  .bp-theme-panel {
+    display: none;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+
+  .bp-theme-panel.is-active {
+    display: flex;
+  }
+
+  .bp-theme-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 1rem;
+    align-items: stretch;
+  }
+
+  .bp-live-mock {
+    padding: 1rem;
+    border: 1px solid;
+    display: flex;
+    align-items: stretch;
+  }
+
+  .bp-mock-card {
+    padding: 1rem 1.1rem;
+    border: 1px solid;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    width: 100%;
+  }
+
+  .bp-mock-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .bp-mock-title {
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .bp-mock-desc {
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
+
+  .bp-mock-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: auto;
+    padding-top: 0.55rem;
+    flex-wrap: wrap;
+  }
+
+  .bp-mock-btn,
+  .bp-mock-btn-sec {
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 0.38rem 0.75rem;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .bp-mock-btn-sec {
+    border: 1px solid;
+  }
+
+  .bp-contrast-list {
+    padding: 1rem 1.1rem;
+    border-radius: var(--radius-md);
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .bp-contrast-list h4 {
+    margin: 0;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+  }
+
+  .bp-contrast-list ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .bp-contrast-list li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+  }
+
+  .bp-wcag-pill {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 0.14rem 0.42rem;
+    border-radius: var(--radius-xs);
+    flex-shrink: 0;
+  }
+
+  .bp-wcag-pill.is-pass {
+    color: var(--nn-success);
+    background: var(--nn-success-10);
+    border: 1px solid rgba(52, 168, 83, 0.28);
+  }
+
+  .bp-wcag-pill.is-warn {
+    color: var(--nn-warning);
+    background: var(--nn-warning-10);
+    border: 1px solid rgba(251, 188, 5, 0.28);
+  }
+
+  .bp-wcag-pair {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Prompt quote */
+  .bp-prompt-quote {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    line-height: 1.55;
+    font-style: italic;
+  }
+
+  .bp-footnote {
+    margin-top: 0.75rem;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  /* Light theme calibration */
+  :global(html[data-site-theme='light']) .bp-step-num,
+  :global(html[data-site-theme='light']) .bp-pill-code,
+  :global(html[data-site-theme='light']) .bp-badge-step,
+  :global(html[data-site-theme='light']) .bp-tab-btn.is-active,
+  :global(html[data-site-theme='light']) .bp-filter-pill.is-active {
+    color: #1d4ed8;
+  }
+
+  :global(html[data-site-theme='light']) .bp-sym-chip {
+    background: rgba(15, 18, 36, 0.04);
+  }
+
+  :global(html[data-site-theme='light']) .bp-wcag-pill.is-pass {
+    color: #137333;
+  }
+
+  :global(html[data-site-theme='light']) .bp-wcag-pill.is-warn {
+    color: #8a5300;
+  }
+
+  @media (max-width: 820px) {
+    .bp-kpi-strip {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .bp-pipeline,
+    .bp-compare,
+    .bp-modes-note,
+    .bp-detail-cols,
+    .bp-theme-top,
+    .bp-grid,
+    .bp-prompt-grid,
+    .bp-recipe-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .bp-theme-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 520px) {
+    .bp-theme-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

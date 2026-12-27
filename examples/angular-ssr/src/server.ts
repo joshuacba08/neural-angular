@@ -14,8 +14,11 @@ import { createHmac } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { toNeuralNodeHandler } from '@neural/angular-ssr/server';
+import { mountApi } from '@neuralangular/angular-api/server';
 import { chatRoute } from './ai-routes';
+import { readProductWithExpress } from './comparison/express-product.route';
 import { serverEnv } from './server-env';
+import { apiRoutes } from './server/api.generated';
 
 const serverDistFolder = dirname(fileURLToPath(import.meta.url));
 const browserDistFolder = resolve(serverDistFolder, '../browser');
@@ -141,6 +144,10 @@ app.get('/api/ai/status', (_req, res) => {
 
 // Mounted before any body parser: the route reads and limits the body itself.
 app.all('/api/ai/chat', toNeuralNodeHandler(chatRoute));
+
+// Shared contracts. The Express route answers the same way, written by hand.
+mountApi(app, apiRoutes);
+app.all('/api/express/products/:id', readProductWithExpress);
 
 /**
  * Serve static files from /browser

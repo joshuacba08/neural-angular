@@ -1,6 +1,7 @@
 import { isPlatformBrowser } from '@angular/common';
 import {
   afterNextRender,
+  DOCUMENT,
   Injectable,
   Injector,
   PLATFORM_ID,
@@ -16,6 +17,7 @@ import { ComponentPortal } from '@angular/cdk/portal';
 import { Subscription } from 'rxjs';
 
 import { safeAreaGap } from '../overlay/safe-area.js';
+import { directionOf, physicalPosition } from '../overlay/direction.js';
 import { NToastComponent } from './toast.component.js';
 import { NToastRef } from './toast-ref.js';
 import { N_TOAST_DATA } from './toast.tokens.js';
@@ -42,6 +44,7 @@ interface OpenToast {
 export class NToastService {
   private readonly overlay = inject(Overlay);
   private readonly injector = inject(Injector);
+  private readonly document = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly viewport = inject(ViewportRuler);
   private readonly toasts: OpenToast[] = [];
@@ -50,18 +53,20 @@ export class NToastService {
   show(message: string, config: NToastConfig = {}): NToastRef {
     const variant = config.severity ?? config.variant ?? 'neutral';
     const duration = config.sticky ? 0 : (config.life ?? config.duration ?? 4000);
+    const direction = directionOf(this.document.body);
     const data: NToastData = {
       title: config.summary ?? config.title ?? '',
       icon: config.icon ?? this.defaultIcon(variant),
       variant,
       duration,
-      position: config.position ?? 'bottom-right',
+      position: physicalPosition(config.position ?? 'bottom-end', direction),
       dismissible: config.closable ?? config.dismissible ?? true,
       message,
     };
 
     const strategy = this.toastPosition(data.position);
     const overlayRef = this.overlay.create({
+      direction,
       hasBackdrop: false,
       panelClass: ['n-toast-overlay-panel', `n-toast-pos--${data.position}`],
       positionStrategy: strategy,

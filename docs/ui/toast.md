@@ -42,7 +42,7 @@ export const appConfig = {
 | `icon`        | `string \| undefined`                                       | Variant default icon |
 | `variant`     | `'neutral' \| 'success' \| 'info' \| 'warning' \| 'danger'` | `'neutral'`          |
 | `duration`    | `number`                                                    | `4000`               |
-| `position`    | `NToastPosition`                                            | `'bottom-right'`     |
+| `position`    | `NToastPosition`                                            | `'bottom-end'`       |
 | `dismissible` | `boolean`                                                   | `true`               |
 
 ## Example
@@ -50,12 +50,13 @@ export const appConfig = {
 ```ts
 this.toast.success('Project saved', {
   title: 'Saved',
-  position: 'bottom-right',
+  position: 'bottom-end',
 });
 ```
 
 ## Behavior
 
+- `top-start`, `top-end`, `bottom-start` and `bottom-end` follow the reading direction. `top-left`, `top-right`, `bottom-left` and `bottom-right` are always the same corners.
 - Toasts in the same position stack by their height, and move when one closes.
 - The time stops while the pointer or the focus is on a toast. `show()` returns an `NToastRef` with `dismiss()`, `pause()` and `resume()`.
 

@@ -12,7 +12,7 @@ import {
   imports: [NAvatar, NCard, NCardFooter, NCarousel, NCarouselItemTemplate],
   styleUrl: '../shared/feature.css',
   template: `
-    <aside>
+    <aside data-n-theme="dark">
       <h2>From our community</h2>
       <n-carousel
         [value]="stories"

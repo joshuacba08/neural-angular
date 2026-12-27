@@ -5,6 +5,7 @@ import {
   NCard,
   NEmptyState,
 } from '@neuralangular/angular-ui';
+import { injectStepFocus } from '../shared/focus';
 import { AlbumNavigator, type Album, type Photo } from './library.navigator';
 export * from './library.navigator';
 
@@ -34,4 +35,8 @@ export class AssetLibrary {
   readonly albums = input.required<readonly Album[]>();
   readonly picked = output<Photo>();
   readonly nav = new AlbumNavigator(this.albums);
+
+  constructor() {
+    injectStepFocus(this.nav.album);
+  }
 }

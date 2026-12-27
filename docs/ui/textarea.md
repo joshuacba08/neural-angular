@@ -35,7 +35,7 @@ import { NTextarea } from '@neuralangular/angular-ui';
 | `resize`      | `'none' \| 'vertical' \| 'horizontal' \| 'both'` | `'vertical'` | CSS resize behavior.                                     |
 | `ariaLabel`   | `string \| undefined`                            | `undefined`  | Accessible name without a visible label.                 |
 | `name`        | `string \| undefined`                            | `undefined`  | Native name.                                             |
-| `maxlength`   | `number \| undefined`                            | `undefined`  | Most characters that the user can type. Shows a counter. |
+| `maxLength`   | `number \| undefined`                            | `undefined`  | Most characters that the user can type. Shows a counter. |
 
 | Output        | Type     | Description                                      |
 | ------------- | -------- | ------------------------------------------------ |

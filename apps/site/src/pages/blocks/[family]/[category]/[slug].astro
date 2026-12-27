@@ -33,12 +33,20 @@ const files = blockFiles(block).map((file) => ({
   code: readSource(file),
 }));
 
+// The types of the block that the example uses.
+const source = files.map((file) => file.code).join('\n');
+const host = 'host' in block ? block.host : '';
+const types = [...new Set(host.match(/\b[A-Z]\w+/g) ?? [])]
+  .filter((name) => new RegExp(`export (interface|type) ${name}\\b`).test(source))
+  .map((name) => `, type ${name}`)
+  .join('');
+
 const example =
   'component' in block
-    ? `import { ${block.component} } from './${block.slug}';
+    ? `import { ${block.component}${types} } from './${block.slug}';
 
 // Add ${block.component} to the host component's imports.
-${block.markup}`
+${block.markup}${host && '\n\n// In the host component.\n' + host}`
     : `import { ${signup ? 'SignUp, StoriesPanel' : 'SignIn, ActivityPanel'}, ${provider} } from './${block.slug}';
 
 // Application or route providers. AuthService implements ${block.contract}.

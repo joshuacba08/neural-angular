@@ -43,13 +43,14 @@ import {
 
 ## API
 
-| Input         | Type                                   | Default     | Description                                   |
-| ------------- | -------------------------------------- | ----------- | --------------------------------------------- |
-| `name`        | `NIconName \| ''`                      | `''`        | Registered Neural icon name.                  |
-| `size`        | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | `'md'`      | Token-backed icon size.                       |
-| `label`       | `string \| undefined`                  | `undefined` | Accessible label for semantic icons.          |
-| `decorative`  | `boolean`                              | `true`      | Hides the icon from assistive tech when true. |
-| `strokeWidth` | `number`                               | `2`         | Lucide SVG stroke width.                      |
+| Input         | Type                                   | Default     | Description                                                                                                                      |
+| ------------- | -------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `name`        | `NIconName \| ''`                      | `''`        | Registered Neural icon name.                                                                                                     |
+| `size`        | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | `'md'`      | Token-backed icon size.                                                                                                          |
+| `label`       | `string \| undefined`                  | `undefined` | Accessible label for semantic icons.                                                                                             |
+| `decorative`  | `boolean`                              | `true`      | Hides the icon from assistive tech when true.                                                                                    |
+| `strokeWidth` | `number`                               | `2`         | Lucide SVG stroke width.                                                                                                         |
+| `flipRtl`     | `boolean \| undefined`                 | `undefined` | Turns the icon where the text reads from right to left. Without a value, only the arrows and chevrons to the left or right turn. |
 
 ## Examples
 

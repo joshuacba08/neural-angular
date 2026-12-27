@@ -20,12 +20,12 @@ let sparklineId = 0;
       >
         <defs>
           <linearGradient [attr.id]="id + '-bv'" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#4285F4" stop-opacity="0.5" />
-            <stop offset="100%" stop-color="#7B5CF6" />
+            <stop offset="0%" stop-color="var(--n-color-primary)" stop-opacity="0.5" />
+            <stop offset="100%" stop-color="var(--n-color-secondary)" />
           </linearGradient>
           <linearGradient [attr.id]="id + '-vp'" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#7B5CF6" stop-opacity="0.5" />
-            <stop offset="100%" stop-color="#D946EF" />
+            <stop offset="0%" stop-color="var(--n-color-secondary)" stop-opacity="0.5" />
+            <stop offset="100%" stop-color="var(--n-color-tertiary)" />
           </linearGradient>
           <linearGradient [attr.id]="id + '-gg'" x1="0" y1="0" x2="1" y2="0">
             <stop offset="0%" stop-color="#4F8EFF" stop-opacity="0.5" />

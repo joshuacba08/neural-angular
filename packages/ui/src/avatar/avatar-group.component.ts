@@ -48,7 +48,7 @@ import { NAvatar } from './avatar.component.js';
       }
 
       .n-avatar-group > :not(:first-child) {
-        margin-right: -10px;
+        margin-inline-end: -10px;
       }
 
       /* With a limit the avatars go in reading order and the count goes last. */
@@ -57,8 +57,8 @@ import { NAvatar } from './avatar.component.js';
       }
 
       .n-avatar-group--limited > :not(:first-child) {
-        margin-right: 0;
-        margin-left: -7px;
+        margin-inline-end: 0;
+        margin-inline-start: -7px;
       }
     `,
   ],
@@ -67,7 +67,7 @@ export class NAvatarGroup {
   protected readonly t = injectNeuralMessages();
   /**
    * Avatars to show before a "+N" with the rest. Also puts them in reading
-   * order, from left to right. `0` shows all of them, the last one first.
+   * reading order. `0` shows all of them, the last one first.
    */
   readonly max = input(0, { transform: numberAttribute });
   /** Accessible name of the group, such as the team it shows. */

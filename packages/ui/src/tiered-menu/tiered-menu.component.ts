@@ -167,7 +167,7 @@ import type { NOverlayPosition } from '../overlay/overlay.types.js';
         <n-badge variant="primary" size="sm">{{ item.badge }}</n-badge>
       }
       @if (item.shortcut) {
-        <kbd class="n-tiered-menu__shortcut">{{ item.shortcut }}</kbd>
+        <kbd class="n-tiered-menu__shortcut"><bdi dir="ltr">{{ item.shortcut }}</bdi></kbd>
       }
     </ng-template>
   `,
@@ -216,7 +216,7 @@ import type { NOverlayPosition } from '../overlay/overlay.types.js';
         box-sizing: content-box;
         position: absolute;
         top: -5px;
-        left: calc(100% + 8px);
+        inset-inline-start: calc(100% + 8px);
         z-index: var(--n-z-overlay, 300);
         min-width: 210px;
         padding: 5px;
@@ -247,7 +247,7 @@ import type { NOverlayPosition } from '../overlay/overlay.types.js';
         font: inherit;
         font-size: var(--n-font-size-13);
         font-weight: var(--n-font-weight-medium);
-        text-align: left;
+        text-align: start;
         cursor: pointer;
         transition:
           background-color var(--n-transition-fast),

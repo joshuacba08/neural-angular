@@ -16,6 +16,15 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
 import { NSpeedDialItem } from './speed-dial-item.component.js';
 
+/** Side to which the actions of `n-speed-dial` open. */
+export type NSpeedDialDirection =
+  | 'up'
+  | 'down'
+  | 'start'
+  | 'end'
+  | 'left'
+  | 'right';
+
 /**
  * Floating button that reveals a few actions. Add each one as a
  * `button[n-speed-dial-item]`.
@@ -40,6 +49,8 @@ import { NSpeedDialItem } from './speed-dial-item.component.js';
         [class.n-speed-dial__actions--down]="direction() === 'down'"
         [class.n-speed-dial__actions--left]="direction() === 'left'"
         [class.n-speed-dial__actions--right]="direction() === 'right'"
+        [class.n-speed-dial__actions--start]="direction() === 'start'"
+        [class.n-speed-dial__actions--end]="direction() === 'end'"
       >
         <ng-content />
       </div>
@@ -111,11 +122,14 @@ import { NSpeedDialItem } from './speed-dial-item.component.js';
 
       .n-speed-dial__btn--primary {
         background: var(--n-progress-fill-primary);
-        box-shadow: 0 4px 14px rgba(66, 133, 244, 0.4);
+        box-shadow: 0 4px 14px color-mix(in srgb, var(--n-color-primary) 40%, transparent);
       }
 
       .n-speed-dial__btn--gemini {
-        background: var(--n-gradient-gemini, linear-gradient(135deg, #4f8eff, #7b5cf6, #d946ef, #f43f5e));
+        background: var(
+          --n-gradient-gemini,
+          linear-gradient(135deg, #4f8eff, #7b5cf6, #d946ef, #f43f5e)
+        );
         box-shadow: 0 4px 16px rgba(123, 92, 246, 0.45);
       }
 
@@ -155,15 +169,30 @@ import { NSpeedDialItem } from './speed-dial-item.component.js';
       }
 
       .n-speed-dial__actions--linear.n-speed-dial__actions--left {
+        /* The side is of the screen, so the order does not follow the text. */
+        direction: ltr;
         flex-direction: row-reverse;
         right: 100%;
         padding-right: 8px;
       }
 
       .n-speed-dial__actions--linear.n-speed-dial__actions--right {
+        direction: ltr;
         flex-direction: row;
         left: 100%;
         padding-left: 8px;
+      }
+
+      .n-speed-dial__actions--linear.n-speed-dial__actions--start {
+        flex-direction: row-reverse;
+        inset-inline-end: 100%;
+        padding-inline-end: 8px;
+      }
+
+      .n-speed-dial__actions--linear.n-speed-dial__actions--end {
+        flex-direction: row;
+        inset-inline-start: 100%;
+        padding-inline-start: 8px;
       }
 
       .n-speed-dial__actions--semi {
@@ -210,8 +239,11 @@ export class NSpeedDial implements AfterContentInit {
   readonly buttonVariant = input<'primary' | 'gemini' | 'secondary'>('primary');
   /** Item positioning layout type. */
   readonly type = input<'linear' | 'semi' | 'radial'>('linear');
-  /** Spread direction of items. */
-  readonly direction = input<'up' | 'down' | 'left' | 'right'>('up');
+  /**
+   * Side to which the actions open. `start` and `end` follow the reading
+   * direction; `left` and `right` are sides of the screen.
+   */
+  readonly direction = input<NSpeedDialDirection>('up');
   /** Radius in px for radial layout. */
   readonly radius = input(80, { transform: numberAttribute });
   /** Stagger transition delay step in milliseconds. */
@@ -283,6 +315,11 @@ export class NSpeedDial implements AfterContentInit {
     const layout = this.type();
     const isRadial = layout === 'radial';
     const dir = this.direction();
+    // The angles are for text from left to right, and the rest mirrors them.
+    const toLeft = dir === 'left' || dir === 'start';
+    const toRight = dir === 'right' || dir === 'end';
+    const mirror =
+      dir === 'left' || dir === 'right' ? '' : ' * var(--n-dir, 1)';
     const radVal = this.radius();
     const delayStep = this.stagger();
 
@@ -303,19 +340,13 @@ export class NSpeedDial implements AfterContentInit {
         const count = list.length;
         if (count === 1) {
           const angle =
-            dir === 'up'
-              ? 90
-              : dir === 'down'
-                ? 270
-                : dir === 'left'
-                  ? 180
-                  : 0;
+            dir === 'up' ? 90 : dir === 'down' ? 270 : toLeft ? 180 : 0;
           const rad = (angle * Math.PI) / 180;
           const x = Math.round(radVal * Math.cos(rad));
           const y = Math.round(radVal * Math.sin(rad));
           item.transformStyle.set(
             isOpen
-              ? `translate(calc(-50% + ${x}px), calc(-50% - ${y}px)) scale(1)`
+              ? `translate(calc(-50% + ${x}px${mirror}), calc(-50% - ${y}px)) scale(1)`
               : `translate(-50%, -50%) scale(0.8)`,
           );
         } else {
@@ -325,10 +356,10 @@ export class NSpeedDial implements AfterContentInit {
           if (dir === 'down') {
             startAngle = 180;
             endAngle = 360;
-          } else if (dir === 'left') {
+          } else if (toLeft) {
             startAngle = 90;
             endAngle = 270;
-          } else if (dir === 'right') {
+          } else if (toRight) {
             startAngle = 90;
             endAngle = -90;
           }
@@ -341,7 +372,7 @@ export class NSpeedDial implements AfterContentInit {
 
           item.transformStyle.set(
             isOpen
-              ? `translate(calc(-50% + ${x}px), calc(-50% - ${y}px)) scale(1)`
+              ? `translate(calc(-50% + ${x}px${mirror}), calc(-50% - ${y}px)) scale(1)`
               : `translate(-50%, -50%) scale(0.8)`,
           );
         }

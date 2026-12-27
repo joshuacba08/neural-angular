@@ -32,6 +32,7 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 | `stepValue` | `number`               | `1`         | Increment/decrement step. |
 | `size`      | `'sm' \| 'md' \| 'lg'` | `'md'`      | Control size.             |
 | `disabled`  | `boolean`              | `false`     | Disables the control.     |
+| `readonly`  | `boolean`              | `false`     | Keeps the value: the field takes the focus, but people cannot change it. |
 | `ariaLabel` | `string \| undefined` | `undefined` | Accessible name without a visible label. |
 
 | Output        | Payload  | Description                     |

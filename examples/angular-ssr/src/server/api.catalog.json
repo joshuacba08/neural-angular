@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "operations": [
+    {
+      "id": "products.create",
+      "method": "POST",
+      "path": "/api/products",
+      "status": 201,
+      "errors": {
+        "product_name_taken": 409
+      }
+    },
+    {
+      "id": "products.get",
+      "method": "GET",
+      "path": "/api/products/:id",
+      "status": 200,
+      "errors": {}
+    },
+    {
+      "id": "products.list",
+      "method": "GET",
+      "path": "/api/products",
+      "status": 200,
+      "errors": {}
+    }
+  ]
+}

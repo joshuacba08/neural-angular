@@ -37,7 +37,7 @@ import { NInput } from '@neuralangular/angular-ui';
 | `name`         | `string \| undefined`              | `undefined` | Native name.                                 |
 | `autocomplete` | `string \| undefined`              | `undefined` | Native autofill hint.                        |
 | `inputmode`    | `string \| undefined`              | `undefined` | On-screen keyboard to show.                  |
-| `maxlength`    | `number \| undefined`              | `undefined` | Most characters that the user can type.      |
+| `maxLength`    | `number \| undefined`              | `undefined` | Most characters that the user can type.      |
 
 | Output        | Type     | Description                                   |
 | ------------- | -------- | --------------------------------------------- |

@@ -6,23 +6,26 @@ export type TaskPriority = 'High' | 'Medium' | 'Low';
 export interface KanbanTask {
   readonly id: string;
   readonly title: string;
-  readonly tag: string;
   readonly priority: TaskPriority;
-  readonly assignee: string;
+  readonly tag?: string;
+  readonly assignee?: string;
   readonly column: KanbanColumnId;
 }
 
-const ORDER: readonly KanbanColumnId[] = ['backlog', 'progress', 'done'];
-
 @Injectable()
 export class KanbanBoardStore {
-  readonly tasks = signal<readonly KanbanTask[]>([]);
-  readonly priorityFilter = signal<'All' | TaskPriority>('All');
-  readonly draftTitle = signal('');
+  private readonly tasksState = signal<readonly KanbanTask[]>([]);
+  private readonly filterState = signal<'All' | TaskPriority>('All');
+  private readonly draftState = signal('');
+  private nextId = 0;
+
+  readonly tasks = this.tasksState.asReadonly();
+  readonly priorityFilter = this.filterState.asReadonly();
+  readonly draftTitle = this.draftState.asReadonly();
 
   readonly columns: readonly { id: KanbanColumnId; label: string }[] = [
     { id: 'backlog', label: 'Backlog' },
-    { id: 'progress', label: 'In Progress' },
+    { id: 'progress', label: 'In progress' },
     { id: 'done', label: 'Done' },
   ];
 
@@ -33,44 +36,61 @@ export class KanbanBoardStore {
     'Low',
   ];
 
-  readonly filtered = computed(() => {
-    const p = this.priorityFilter();
-    return p === 'All'
-      ? this.tasks()
-      : this.tasks().filter((t) => t.priority === p);
+  /** The tasks of each column that pass the filter. */
+  readonly board = computed(() => {
+    const filter = this.priorityFilter();
+    const shown = this.tasks().filter(
+      (task) => filter === 'All' || task.priority === filter,
+    );
+    return this.columns.map((column) => ({
+      ...column,
+      tasks: shown.filter((task) => task.column === column.id),
+    }));
   });
 
   load(items: readonly KanbanTask[]) {
-    this.tasks.set(items);
+    this.tasksState.set(items);
   }
 
-  tasksIn(column: KanbanColumnId): readonly KanbanTask[] {
-    return this.filtered().filter((t) => t.column === column);
+  filter(priority: 'All' | TaskPriority) {
+    this.filterState.set(priority);
   }
 
-  move(id: string, delta: -1 | 1) {
-    this.tasks.update((list) =>
-      list.map((task) => {
-        if (task.id !== id) return task;
-        const idx = ORDER.indexOf(task.column);
-        const next = ORDER[idx + delta];
-        return next ? { ...task, column: next } : task;
-      }),
-    );
+  write(title: string) {
+    this.draftState.set(title);
+  }
+
+  /** The column at the left (-1) or at the right (1), if there is one. */
+  neighbor(column: KanbanColumnId, delta: -1 | 1) {
+    const index = this.columns.findIndex((item) => item.id === column);
+    return this.columns[index + delta];
+  }
+
+  /** Puts the task in a column, before the task `beforeId` or at the end. */
+  move(id: string, column: KanbanColumnId, beforeId?: string) {
+    const task = this.tasks().find((item) => item.id === id);
+    if (!task || id === beforeId) return null;
+    const moved: KanbanTask = { ...task, column };
+    const rest = this.tasks().filter((item) => item.id !== id);
+    const index = rest.findIndex((item) => item.id === beforeId);
+    rest.splice(index < 0 ? rest.length : index, 0, moved);
+    this.tasksState.set(rest);
+    return moved;
   }
 
   addTask() {
     const title = this.draftTitle().trim();
-    if (!title) return;
-    const next: KanbanTask = {
-      id: 't-' + Date.now(),
+    if (!title) return null;
+    const filter = this.priorityFilter();
+    const task: KanbanTask = {
+      id: `local-${this.nextId++}`,
       title,
-      tag: 'UI',
-      priority: 'Medium',
-      assignee: 'Sofia',
-      column: 'backlog',
+      // With a filter on, any other priority would hide the new task.
+      priority: filter === 'All' ? 'Medium' : filter,
+      column: this.columns[0].id,
     };
-    this.tasks.update((list) => [next, ...list]);
-    this.draftTitle.set('');
+    this.tasksState.update((list) => [task, ...list]);
+    this.draftState.set('');
+    return task;
   }
 }

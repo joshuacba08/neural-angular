@@ -190,6 +190,16 @@ let progressRingId = 0;
           transform: rotate(270deg);
         }
       }
+
+      @media (forced-colors: active) {
+        .n-progress-ring .n-progress-ring__track {
+          stroke: GrayText;
+        }
+
+        .n-progress-ring .n-progress-ring__arc {
+          stroke: Highlight;
+        }
+      }
     `,
   ],
 })
@@ -297,8 +307,8 @@ export class NProgressRing {
     switch (this.variant()) {
       case 'secondary':
         return [
-          { offset: '0%', color: '#7b5cf6' },
-          { offset: '100%', color: '#d946ef' },
+          { offset: '0%', color: 'var(--n-color-secondary)' },
+          { offset: '100%', color: 'var(--n-color-tertiary)' },
         ];
       case 'gemini':
         return [
@@ -313,8 +323,8 @@ export class NProgressRing {
         ];
       default:
         return [
-          { offset: '0%', color: '#4285f4' },
-          { offset: '100%', color: '#7b5cf6' },
+          { offset: '0%', color: 'var(--n-color-primary)' },
+          { offset: '100%', color: 'var(--n-color-secondary)' },
         ];
     }
   });

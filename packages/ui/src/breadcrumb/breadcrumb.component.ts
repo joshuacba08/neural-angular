@@ -199,6 +199,12 @@ import type { NBreadcrumbItem } from './breadcrumb.types.js';
         background: var(--n-text-4, #555577);
         display: inline-block;
       }
+
+      @media (forced-colors: active) {
+        .n-breadcrumb__dot {
+          background: CanvasText;
+        }
+      }
     `,
   ],
 })

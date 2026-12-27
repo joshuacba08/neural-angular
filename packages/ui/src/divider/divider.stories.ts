@@ -18,7 +18,7 @@ const meta: Meta<NDivider> = {
     type: { control: 'select', options: ['solid', 'dashed', 'dotted'], table: { category: 'Inputs' } },
     align: {
       control: 'select',
-      options: ['left', 'center', 'right', 'top', 'bottom'],
+      options: ['start', 'center', 'end', 'top', 'bottom'],
       table: { category: 'Inputs' },
     },
   },
@@ -38,7 +38,7 @@ export const TypesAndAlignment: Story = {
     template: `
       <div style="width:min(540px,90vw);display:grid;gap:4px">
         <p style="margin:0;font-size:13px;color:var(--n-text-2)">Primary SSR route manifest configuration</p>
-        <n-divider type="solid" align="left">
+        <n-divider type="solid" align="start">
           <n-icon name="shield" size="xs" />
           <span>Security Layer</span>
         </n-divider>
@@ -47,7 +47,7 @@ export const TypesAndAlignment: Story = {
           <n-badge variant="primary" size="sm">OR</n-badge>
         </n-divider>
         <p style="margin:0;font-size:13px;color:var(--n-text-2)">Fallback edge caching with Stale-While-Revalidate.</p>
-        <n-divider type="dotted" align="right">
+        <n-divider type="dotted" align="end">
           <span>Edge Metadata</span>
         </n-divider>
       </div>

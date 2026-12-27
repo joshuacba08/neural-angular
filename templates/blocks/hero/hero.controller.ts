@@ -9,6 +9,11 @@ export interface HeroHighlight {
   readonly image?: string;
 }
 
+export interface HeroStat {
+  readonly value: string;
+  readonly label: string;
+}
+
 export class HeroController {
   private readonly activeId = signal<string | null>(null);
 

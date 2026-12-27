@@ -3,7 +3,6 @@ import {
   computed,
   inject,
   signal,
-  type Signal,
   type WritableSignal,
 } from '@angular/core';
 import {
@@ -252,27 +251,6 @@ function cloneGraphState(
   };
 }
 
-/**
- * A state signal of `NFlowStore`. Read it like any signal. `set()` and
- * `update()` still work, but are deprecated: change the state through the
- * store's actions, such as `configure()`, `setNodes()` or `setViewport()`.
- * The next major version exposes these signals as read-only `Signal<T>`.
- */
-export interface NFlowStoreSignal<T> extends Signal<T> {
-  /**
-   * @deprecated Writing a store signal directly skips the store's actions.
-   * Use `configure()`, `setNodes()`, `setEdges()`, `setViewport()` or
-   * another action. Removed in the next major version.
-   */
-  set(value: T): void;
-  /**
-   * @deprecated Writing a store signal directly skips the store's actions.
-   * Use `configure()`, `setNodes()`, `setEdges()`, `setViewport()` or
-   * another action. Removed in the next major version.
-   */
-  update(updateFn: (value: T) => T): void;
-}
-
 /** A handle that the keyboard can connect to. */
 interface KeyboardTarget {
   point: NFlowPoint;
@@ -309,12 +287,6 @@ export interface NFlowStoreConfig {
   autoPan: boolean;
 }
 
-// Until the next major version the public signal is the private writable one,
-// typed so that writing it is deprecated. Then it becomes `state.asReadonly()`.
-function exposeState<T>(state: WritableSignal<T>): NFlowStoreSignal<T> {
-  return state;
-}
-
 let storeInstanceCounter = 0;
 
 /** State and actions of an `n-flow`: nodes, edges, selection, viewport, history and execution. Inject it in a child of the flow. */
@@ -325,112 +297,112 @@ export class NFlowStore {
 
   // Core reactive state
   private readonly nodesState = signal<NFlowNode[]>([]);
-  readonly nodes = exposeState(this.nodesState);
+  readonly nodes = this.nodesState.asReadonly();
   private readonly edgesState = signal<NFlowEdge[]>([]);
-  readonly edges = exposeState(this.edgesState);
+  readonly edges = this.edgesState.asReadonly();
   private readonly viewportState = signal<NFlowViewport>({ x: 0, y: 0, zoom: 1 });
-  readonly viewport = exposeState(this.viewportState);
+  readonly viewport = this.viewportState.asReadonly();
   private readonly containerSizeState = signal<NFlowDimensions>({ width: 0, height: 0 });
-  readonly containerSize = exposeState(this.containerSizeState);
+  readonly containerSize = this.containerSizeState.asReadonly();
   private readonly containerOriginState = signal<NFlowPoint>({ x: 0, y: 0 });
-  readonly containerOrigin = exposeState(this.containerOriginState);
+  readonly containerOrigin = this.containerOriginState.asReadonly();
 
   // Configuration signals synced from <n-flow>
   private readonly minZoomState = signal(0.1);
-  readonly minZoom = exposeState(this.minZoomState);
+  readonly minZoom = this.minZoomState.asReadonly();
   private readonly maxZoomState = signal(3);
-  readonly maxZoom = exposeState(this.maxZoomState);
+  readonly maxZoom = this.maxZoomState.asReadonly();
   private readonly snapToGridState = signal(false);
-  readonly snapToGrid = exposeState(this.snapToGridState);
+  readonly snapToGrid = this.snapToGridState.asReadonly();
   private readonly snapGridState = signal<readonly [number, number]>([16, 16]);
-  readonly snapGrid = exposeState(this.snapGridState);
+  readonly snapGrid = this.snapGridState.asReadonly();
   private readonly enableHelperLinesState = signal(true);
-  readonly enableHelperLines = exposeState(this.enableHelperLinesState);
+  readonly enableHelperLines = this.enableHelperLinesState.asReadonly();
   private readonly helperLineThresholdState = signal(7);
-  readonly helperLineThreshold = exposeState(this.helperLineThresholdState);
+  readonly helperLineThreshold = this.helperLineThresholdState.asReadonly();
   private readonly connectionRadiusState = signal(38);
-  readonly connectionRadius = exposeState(this.connectionRadiusState);
+  readonly connectionRadius = this.connectionRadiusState.asReadonly();
   private readonly connectionLineTypeState = signal<NFlowEdgeType>('bezier');
-  readonly connectionLineType = exposeState(this.connectionLineTypeState);
+  readonly connectionLineType = this.connectionLineTypeState.asReadonly();
   private readonly connectionModeState = signal<'strict' | 'loose'>('strict');
-  readonly connectionMode = exposeState(this.connectionModeState);
+  readonly connectionMode = this.connectionModeState.asReadonly();
   private readonly allowSelfConnectionsState = signal(false);
-  readonly allowSelfConnections = exposeState(this.allowSelfConnectionsState);
+  readonly allowSelfConnections = this.allowSelfConnectionsState.asReadonly();
   private readonly reconnectableEdgesState = signal(true);
-  readonly reconnectableEdges = exposeState(this.reconnectableEdgesState);
+  readonly reconnectableEdges = this.reconnectableEdgesState.asReadonly();
   private readonly deleteEdgeOnReconnectDropState = signal(true);
-  readonly deleteEdgeOnReconnectDrop = exposeState(this.deleteEdgeOnReconnectDropState);
+  readonly deleteEdgeOnReconnectDrop = this.deleteEdgeOnReconnectDropState.asReadonly();
   private readonly editableWaypointsState = signal(true);
-  readonly editableWaypoints = exposeState(this.editableWaypointsState);
+  readonly editableWaypoints = this.editableWaypointsState.asReadonly();
   private readonly proximityConnectState = signal(false);
-  readonly proximityConnect = exposeState(this.proximityConnectState);
+  readonly proximityConnect = this.proximityConnectState.asReadonly();
   private readonly proximityRadiusState = signal(130);
-  readonly proximityRadius = exposeState(this.proximityRadiusState);
+  readonly proximityRadius = this.proximityRadiusState.asReadonly();
   private readonly onlyRenderVisibleElementsState = signal(false);
-  readonly onlyRenderVisibleElements = exposeState(this.onlyRenderVisibleElementsState);
+  readonly onlyRenderVisibleElements = this.onlyRenderVisibleElementsState.asReadonly();
   private readonly viewportOverscanState = signal(240);
-  readonly viewportOverscan = exposeState(this.viewportOverscanState);
+  readonly viewportOverscan = this.viewportOverscanState.asReadonly();
   private readonly lodEnabledState = signal(false);
-  readonly lodEnabled = exposeState(this.lodEnabledState);
+  readonly lodEnabled = this.lodEnabledState.asReadonly();
   private readonly lodThresholdsState = signal<NFlowLodThresholds>({
     ...DEFAULT_LOD_THRESHOLDS,
   });
-  readonly lodThresholds = exposeState(this.lodThresholdsState);
+  readonly lodThresholds = this.lodThresholdsState.asReadonly();
   private readonly canvasEdgeLayerState = signal(false);
-  readonly canvasEdgeLayer = exposeState(this.canvasEdgeLayerState);
+  readonly canvasEdgeLayer = this.canvasEdgeLayerState.asReadonly();
   private readonly defaultEdgeOptionsState = signal<NFlowDefaultEdgeOptions>({});
-  readonly defaultEdgeOptions = exposeState(this.defaultEdgeOptionsState);
+  readonly defaultEdgeOptions = this.defaultEdgeOptionsState.asReadonly();
   private readonly isValidConnectionState = signal<NFlowValidConnectionFn | undefined>(
     undefined,
   );
-  readonly isValidConnection = exposeState(this.isValidConnectionState);
+  readonly isValidConnection = this.isValidConnectionState.asReadonly();
   private readonly interactiveState = signal(true);
-  readonly interactive = exposeState(this.interactiveState);
+  readonly interactive = this.interactiveState.asReadonly();
   private readonly autoConnectState = signal(true);
-  readonly autoConnect = exposeState(this.autoConnectState);
+  readonly autoConnect = this.autoConnectState.asReadonly();
   private readonly autoPanState = signal(true);
-  readonly autoPan = exposeState(this.autoPanState);
+  readonly autoPan = this.autoPanState.asReadonly();
 
   // Runtime interaction state
   private readonly nodeMeasurementsState = signal<ReadonlyMap<string, NFlowDimensions>>(
     new Map(),
   );
-  readonly nodeMeasurements = exposeState(this.nodeMeasurementsState);
+  readonly nodeMeasurements = this.nodeMeasurementsState.asReadonly();
   private readonly handlesState = signal<ReadonlyMap<string, NFlowHandleBounds>>(new Map());
-  readonly handles = exposeState(this.handlesState);
+  readonly handles = this.handlesState.asReadonly();
   private readonly draggingNodeIdsState = signal<ReadonlySet<string>>(new Set());
-  readonly draggingNodeIds = exposeState(this.draggingNodeIdsState);
+  readonly draggingNodeIds = this.draggingNodeIdsState.asReadonly();
   private readonly connectionStateState = signal<NFlowConnectionState | null>(null);
-  readonly connectionState = exposeState(this.connectionStateState);
+  readonly connectionState = this.connectionStateState.asReadonly();
   private readonly helperLinesState = signal<NFlowHelperLine[]>([]);
-  readonly helperLines = exposeState(this.helperLinesState);
+  readonly helperLines = this.helperLinesState.asReadonly();
   private readonly proximityCandidateState = signal<NFlowProximityCandidate | null>(null);
-  readonly proximityCandidate = exposeState(this.proximityCandidateState);
+  readonly proximityCandidate = this.proximityCandidateState.asReadonly();
   private readonly selectionBoxState = signal<NFlowRect | null>(null);
-  readonly selectionBox = exposeState(this.selectionBoxState);
+  readonly selectionBox = this.selectionBoxState.asReadonly();
   private readonly hoveredEdgeIdState = signal<string | null>(null);
-  readonly hoveredEdgeId = exposeState(this.hoveredEdgeIdState);
+  readonly hoveredEdgeId = this.hoveredEdgeIdState.asReadonly();
   private readonly isPanningState = signal(false);
-  readonly isPanning = exposeState(this.isPanningState);
+  readonly isPanning = this.isPanningState.asReadonly();
 
   // v0.4.0 Execution Telemetry, Time-Travel Replay & Visual Graph Diff
   private readonly showExecutionTelemetryState = signal(true);
-  readonly showExecutionTelemetry = exposeState(this.showExecutionTelemetryState);
+  readonly showExecutionTelemetry = this.showExecutionTelemetryState.asReadonly();
   private readonly executionStateState = signal<NFlowExecutionState>(
     createEmptyExecutionState(),
   );
-  readonly executionState = exposeState(this.executionStateState);
+  readonly executionState = this.executionStateState.asReadonly();
   private readonly activeTraceState = signal<NFlowExecutionTrace | null>(null);
-  readonly activeTrace = exposeState(this.activeTraceState);
+  readonly activeTrace = this.activeTraceState.asReadonly();
   private readonly isReplayingState = signal(false);
-  readonly isReplaying = exposeState(this.isReplayingState);
+  readonly isReplaying = this.isReplayingState.asReadonly();
   private readonly inspectedTargetState = signal<{
     kind: 'node' | 'edge';
     id: string;
   } | null>(null);
-  readonly inspectedTarget = exposeState(this.inspectedTargetState);
+  readonly inspectedTarget = this.inspectedTargetState.asReadonly();
   private readonly graphDiffState = signal<NFlowGraphDiff | null>(null);
-  readonly graphDiff = exposeState(this.graphDiffState);
+  readonly graphDiff = this.graphDiffState.asReadonly();
 
   readonly executionSummary = computed<NFlowExecutionSummary>(() =>
     summarizeExecutionState(this.executionState()),
@@ -455,16 +427,16 @@ export class NFlowStore {
     flowPosition: NFlowPoint;
     dropEvent: NFlowConnectionDropEvent | null;
   } | null>(null);
-  readonly quickAddState = exposeState(this.quickAddPaletteState);
+  readonly quickAddState = this.quickAddPaletteState.asReadonly();
 
   private readonly remotePeersState = signal<ReadonlyMap<string, NFlowRemotePeer>>(
     new Map(),
   );
-  readonly remotePeers = exposeState(this.remotePeersState);
+  readonly remotePeers = this.remotePeersState.asReadonly();
   private readonly localPeerState = signal<Omit<NFlowRemotePeer, 'lastSeen'> | null>(null);
-  readonly localPeer = exposeState(this.localPeerState);
+  readonly localPeer = this.localPeerState.asReadonly();
   private readonly ariaAnnouncementState = signal('');
-  readonly ariaAnnouncement = exposeState(this.ariaAnnouncementState);
+  readonly ariaAnnouncement = this.ariaAnnouncementState.asReadonly();
 
   readonly remotePeerList = computed(() => [...this.remotePeers().values()]);
   readonly remoteSelectedPeerByNodeId = computed(() => {
@@ -491,23 +463,23 @@ export class NFlowStore {
 
   // v0.6.0 Reusable Subflow Library
   private readonly savedSubflowsState = signal<NFlowSubflowDefinition[]>([]);
-  readonly savedSubflows = exposeState(this.savedSubflowsState);
+  readonly savedSubflows = this.savedSubflowsState.asReadonly();
   private subflowCounter = 0;
   private subflowInstanceCounts = new Map<string, number>();
 
   // v0.7.0 Triggers, Field Mapping, Retries & Deduplication
   private readonly deduplicationLogState = signal<NFlowDeduplicationRecord[]>([]);
-  readonly deduplicationLog = exposeState(this.deduplicationLogState);
+  readonly deduplicationLog = this.deduplicationLogState.asReadonly();
   private readonly dedupStore = createInMemoryDeduplicationStore();
   private integrationRunCounter = 0;
 
   // v0.8.0 Versioned Executable Code Modules & Fixture Tests
   private readonly codeModulesState = signal<NFlowCodeModuleVersion[]>([]);
-  readonly codeModules = exposeState(this.codeModulesState);
+  readonly codeModules = this.codeModulesState.asReadonly();
   private readonly codeTestResultsState = signal<Record<string, NFlowCodeTestSuiteResult>>(
     {},
   );
-  readonly codeTestResults = exposeState(this.codeTestResultsState);
+  readonly codeTestResults = this.codeTestResultsState.asReadonly();
   private readonly codeRegistry = createCodeModuleRegistry();
   private codeNodeCounter = 0;
 

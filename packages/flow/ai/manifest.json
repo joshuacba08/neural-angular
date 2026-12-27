@@ -1936,12 +1936,6 @@
       "definition": "interface NFlowStoreConfig {\n  minZoom: number;\n  maxZoom: number;\n  snapToGrid: boolean;\n  snapGrid: readonly [number, number];\n  enableHelperLines: boolean;\n  helperLineThreshold: number;\n  connectionRadius: number;\n  connectionLineType: NFlowEdgeType;\n  connectionMode: 'strict' | 'loose';\n  allowSelfConnections: boolean;\n  reconnectableEdges: boolean;\n  deleteEdgeOnReconnectDrop: boolean;\n  editableWaypoints: boolean;\n  proximityConnect: boolean;\n  proximityRadius: number;\n  onlyRenderVisibleElements: boolean;\n  viewportOverscan: number;\n  lodEnabled: boolean;\n  lodThresholds: NFlowLodThresholds;\n  canvasEdgeLayer: boolean;\n  showExecutionTelemetry: boolean;\n  defaultEdgeOptions: NFlowDefaultEdgeOptions;\n  isValidConnection: NFlowValidConnectionFn | undefined;\n  interactive: boolean;\n  autoConnect: boolean;\n  autoPan: boolean;\n}"
     },
     {
-      "name": "NFlowStoreSignal",
-      "description": "A state signal of `NFlowStore`. Read it like any signal. `set()` and `update()` still work, but are deprecated: change the state through the store's actions, such as `configure()`, `setNodes()` or `setViewport()`. The next major version exposes these signals as read-only `Signal<T>`.",
-      "source": "src/store/flow.store.ts",
-      "definition": "interface NFlowStoreSignal<T> extends Signal<T> {\n  /**\n   * @deprecated Writing a store signal directly skips the store's actions.\n   * Use `configure()`, `setNodes()`, `setEdges()`, `setViewport()` or\n   * another action. Removed in the next major version.\n   */\n  set(value: T): void;\n  /**\n   * @deprecated Writing a store signal directly skips the store's actions.\n   * Use `configure()`, `setNodes()`, `setEdges()`, `setViewport()` or\n   * another action. Removed in the next major version.\n   */\n  update(updateFn: (value: T) => T): void;\n}"
-    },
-    {
       "name": "NFlowStressGraphOptions",
       "source": "core/src/virtualization.ts",
       "definition": "interface NFlowStressGraphOptions {\n  columns?: number;\n  horizontalSpacing?: number;\n  verticalSpacing?: number;\n  nodeType?: string;\n}"

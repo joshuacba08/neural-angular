@@ -2,7 +2,6 @@ import { Component, computed, input, linkedSignal, signal } from '@angular/core'
 
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import type {
-  NAvatarShape,
   NAvatarSize,
   NAvatarStatus,
   NAvatarVariant,
@@ -21,8 +20,7 @@ import type {
       [class.n-avatar--md]="size() === 'md'"
       [class.n-avatar--lg]="size() === 'lg'"
       [class.n-avatar--xl]="size() === 'xl'"
-      [class.n-avatar--rounded]="shape() === 'rounded'"
-      [class.n-avatar--away]="resolvedStatus() === 'away'"
+      [class.n-avatar--away]="status() === 'away'"
       [attr.role]="accessibleName() ? 'img' : null"
       [attr.aria-label]="accessibleName()"
     >
@@ -50,13 +48,13 @@ import type {
         }
       </span>
 
-      @if (resolvedStatus()) {
+      @if (status()) {
         <span
           class="n-avatar__status"
-          [class.n-avatar__status--online]="resolvedStatus() === 'online'"
-          [class.n-avatar__status--active]="resolvedStatus() === 'active'"
-          [class.n-avatar__status--away]="resolvedStatus() === 'away'"
-          [class.n-avatar__status--offline]="resolvedStatus() === 'offline'"
+          [class.n-avatar__status--online]="status() === 'online'"
+          [class.n-avatar__status--active]="status() === 'active'"
+          [class.n-avatar__status--away]="status() === 'away'"
+          [class.n-avatar__status--offline]="status() === 'offline'"
           aria-hidden="true"
         ></span>
       }
@@ -150,11 +148,6 @@ import type {
         box-shadow: 0 0 0 2.5px var(--n-bg-canvas);
       }
 
-      .n-avatar--rounded,
-      .n-avatar--rounded .n-avatar__surface {
-        border-radius: var(--n-radius-lg);
-      }
-
       .n-avatar--away {
         opacity: 0.8;
       }
@@ -181,7 +174,7 @@ import type {
 
       .n-avatar__status {
         position: absolute;
-        right: 0;
+        inset-inline-end: 0;
         bottom: 0;
         z-index: 1;
         width: 10px;
@@ -202,6 +195,26 @@ import type {
       .n-avatar__status--offline {
         background: var(--n-text-4);
       }
+
+      @media (forced-colors: active) {
+        .n-avatar__surface {
+          outline: 1px solid CanvasText;
+          outline-offset: -1px;
+        }
+
+        .n-avatar__status {
+          outline: 2px solid Canvas;
+          background: CanvasText;
+        }
+
+        /* A hollow dot for people who are not there. */
+        .n-avatar__status--away,
+        .n-avatar__status--offline {
+          box-sizing: border-box;
+          border: 2px solid CanvasText;
+          background: Canvas;
+        }
+      }
     `,
   ],
 })
@@ -216,23 +229,8 @@ export class NAvatar {
   readonly size = input<NAvatarSize>('md');
   /** Surface treatment for initials, icons, and fallback content. */
   readonly variant = input<NAvatarVariant>('blue-violet');
-  /**
-   * Avatar outline. Rounded is supported but deprecated in the design
-   * reference.
-   */
-  readonly shape = input<NAvatarShape>('circle');
-  /** Optional presence indicator dot. `busy` is normalized to `active`. */
+  /** Optional presence indicator dot. */
   readonly status = input<NAvatarStatus>(null);
-
-  readonly resolvedStatus = computed(() => {
-    const value = this.status();
-
-    if (value === 'busy') {
-      return 'active';
-    }
-
-    return value;
-  });
 
   private readonly t = injectNeuralMessages();
   /** Image to show. Empty when it cannot load, so the initials take its place. */
@@ -242,7 +240,7 @@ export class NAvatar {
 
   protected readonly accessibleName = computed(() => {
     const name = this.alt() || this.name();
-    const status = this.resolvedStatus();
+    const status = this.status();
     if (!name || !status) {
       return name || null;
     }

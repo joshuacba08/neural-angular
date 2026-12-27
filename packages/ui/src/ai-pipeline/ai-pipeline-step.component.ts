@@ -203,7 +203,8 @@ const STATUS_ICONS: Partial<Record<NAIPipelineStepStatus, string>> = {
         display: grid;
         gap: var(--n-space-2);
         min-width: 0;
-        padding: var(--n-space-2) var(--n-space-3) var(--n-space-2) 0;
+        padding-block: var(--n-space-2);
+        padding-inline: 0 var(--n-space-3);
         border-radius: var(--n-radius-lg);
         background: transparent;
       }
@@ -256,7 +257,7 @@ const STATUS_ICONS: Partial<Record<NAIPipelineStepStatus, string>> = {
 
       .n-ai-pipeline-step__connector {
         position: absolute;
-        left: 11px;
+        inset-inline-start: 11px;
         top: 28px;
         bottom: calc(var(--n-space-4) * -1);
         width: 2px;
@@ -270,13 +271,13 @@ const STATUS_ICONS: Partial<Record<NAIPipelineStepStatus, string>> = {
 
       .n-ai-pipeline-step--horizontal .n-ai-pipeline-step__connector {
         top: 11px;
-        right: calc(var(--n-space-5) * -1);
+        inset-inline-end: calc(var(--n-space-5) * -1);
         bottom: auto;
-        left: calc(50% + 16px);
+        inset-inline-start: calc(50% + 16px);
         width: auto;
         height: 2px;
         background: linear-gradient(
-          90deg,
+          calc(90deg * var(--n-dir, 1)),
           color-mix(in srgb, var(--n-ai-pipeline-status-color) 44%, transparent),
           var(--n-pipeline-line)
         );
@@ -321,9 +322,9 @@ const STATUS_ICONS: Partial<Record<NAIPipelineStepStatus, string>> = {
 
       .n-ai-pipeline-step--queue .n-ai-pipeline-step__connector {
         top: 11px;
-        right: -50%;
+        inset-inline-end: -50%;
         bottom: auto;
-        left: 50%;
+        inset-inline-start: 50%;
         width: auto;
         height: 2px;
         background: color-mix(in srgb, var(--n-ai-pipeline-status-color) 35%, transparent);
@@ -351,6 +352,31 @@ const STATUS_ICONS: Partial<Record<NAIPipelineStepStatus, string>> = {
 
         50% {
           box-shadow: 0 0 0 10px color-mix(in srgb, var(--n-ai-pipeline-status-color) 16%, transparent);
+        }
+      }
+
+      @media (forced-colors: active) {
+        .n-ai-pipeline-step .n-ai-pipeline-step__connector {
+          background: CanvasText;
+        }
+
+        /* The line goes behind the circles. */
+        .n-ai-pipeline-step .n-ai-pipeline-step__marker-core {
+          background: Canvas;
+        }
+
+        .n-ai-pipeline-step--queue.n-ai-pipeline-step--pending .n-ai-pipeline-step__marker {
+          opacity: 1;
+        }
+
+        .n-ai-pipeline-step--pending .n-ai-pipeline-step__marker-core {
+          border-color: GrayText;
+          color: GrayText;
+        }
+
+        .n-ai-pipeline-step--running .n-ai-pipeline-step__marker-core {
+          border-color: Highlight;
+          outline: 2px solid Highlight;
         }
       }
     `,

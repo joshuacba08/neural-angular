@@ -3,6 +3,7 @@ import {
   afterNextRender,
   booleanAttribute,
   Component,
+  computed,
   effect,
   ElementRef,
   inject,
@@ -22,6 +23,7 @@ import { NIcon } from '../icon/icon.component.js';
 import type { NIconName } from '../icon/icon.types.js';
 import { NMessageService } from '../message/message.service.js';
 import type { NMessageSeverity, NToastMessage } from '../message/message.types.js';
+import { directionOf, physicalPosition } from '../overlay/direction.js';
 import { Countdown } from './countdown.js';
 import { NToastRef } from './toast-ref.js';
 import { N_TOAST_DATA } from './toast.tokens.js';
@@ -88,13 +90,13 @@ let nextManagedToastId = 0;
     } @else if (items().length > 0) {
       <div
         class="n-toast-container"
-        [class.n-toast-container--top-right]="position() === 'top-right'"
-        [class.n-toast-container--top-left]="position() === 'top-left'"
-        [class.n-toast-container--top-center]="position() === 'top-center'"
-        [class.n-toast-container--bottom-right]="position() === 'bottom-right'"
-        [class.n-toast-container--bottom-left]="position() === 'bottom-left'"
-        [class.n-toast-container--bottom-center]="position() === 'bottom-center'"
-        [class.n-toast-container--center]="position() === 'center'"
+        [class.n-toast-container--top-right]="side() === 'top-right'"
+        [class.n-toast-container--top-left]="side() === 'top-left'"
+        [class.n-toast-container--top-center]="side() === 'top-center'"
+        [class.n-toast-container--bottom-right]="side() === 'bottom-right'"
+        [class.n-toast-container--bottom-left]="side() === 'bottom-left'"
+        [class.n-toast-container--bottom-center]="side() === 'bottom-center'"
+        [class.n-toast-container--center]="side() === 'center'"
         [style.z-index]="baseZIndex() || null"
       >
         @for (item of items(); track item.uid) {
@@ -358,11 +360,8 @@ export class NToastComponent implements OnDestroy {
   protected readonly t = injectNeuralMessages();
   /** Filters NMessageService messages targeting this specific container. */
   readonly key = input<string | undefined>(undefined);
-  /**
-   * Viewport corner or edge anchor (also controls directional slide-in
-   * animation).
-   */
-  readonly position = input<NToastPosition>('top-right');
+  /** Corner or edge of the screen where the messages appear. */
+  readonly position = input<NToastPosition>('top-end');
   /**
    * Default auto-dismiss timeout unless overridden per message or sticky: true.
    */
@@ -395,6 +394,14 @@ export class NToastComponent implements OnDestroy {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly serviceSubs = new Subscription();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** Side of the screen for the position. New messages read the direction again. */
+  protected readonly side = computed(() => {
+    this.items();
+    return physicalPosition(
+      this.position(),
+      directionOf(this.host.nativeElement),
+    );
+  });
   private readonly injector = inject(Injector);
   private readonly countdowns = new Map<number, Countdown>();
   private readonly exits = new Subscription();

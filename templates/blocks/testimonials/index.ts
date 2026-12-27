@@ -1,5 +1,10 @@
 import { Component, input } from '@angular/core';
-import { NAvatar, NBadge, NButton, NCard } from '@neuralangular/angular-ui';
+import {
+  NAvatar,
+  NBadge,
+  NCard,
+  NSelectButton,
+} from '@neuralangular/angular-ui';
 import {
   TestimonialsFilterModel,
   type TestimonialItem,
@@ -8,22 +13,27 @@ export * from './testimonials.filter';
 
 @Component({
   selector: 'n-testimonials-grid',
-  imports: [NAvatar, NBadge, NButton, NCard],
+  imports: [NAvatar, NBadge, NCard, NSelectButton],
   styleUrl: '../shared/workspace.css',
   styles: `
     .quotes {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
       gap: 14px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
     }
-    .quote-card {
+    figure {
+      box-sizing: border-box;
+      height: 100%;
+      margin: 0;
       display: flex;
       flex-direction: column;
       gap: 14px;
       padding: 18px;
       border-radius: 14px;
       border: 1px solid var(--n-border-1);
-      justify-content: space-between;
     }
     blockquote {
       margin: 0;
@@ -31,10 +41,11 @@ export * from './testimonials.filter';
       line-height: 1.65;
       color: var(--n-text-1);
     }
-    .author {
+    figcaption {
       display: flex;
       align-items: center;
       gap: 10px;
+      margin-top: auto;
       padding-top: 12px;
       border-top: 1px solid var(--n-border-1);
     }
@@ -43,5 +54,7 @@ export * from './testimonials.filter';
 })
 export class TestimonialsGrid {
   readonly items = input.required<readonly TestimonialItem[]>();
+  readonly title = input('What our customers say');
+  readonly subtitle = input('');
   readonly model = new TestimonialsFilterModel(this.items);
 }

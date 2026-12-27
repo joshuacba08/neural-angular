@@ -33,7 +33,7 @@ import type { NToastPosition } from './toast.types.js';
         Contrast
       </n-button>
     </div>
-    <n-toast key="toast-basic" position="top-right" />
+    <n-toast key="toast-basic" position="top-end" />
   `,
 })
 class ToastBasicDemo {
@@ -67,14 +67,14 @@ class ToastBasicDemo {
 })
 class ToastPositionsDemo {
   private readonly messageService = inject(NMessageService);
-  readonly activePosition = signal<NToastPosition>('top-right');
+  readonly activePosition = signal<NToastPosition>('top-end');
   readonly positions: NToastPosition[] = [
-    'top-left',
+    'top-start',
     'top-center',
-    'top-right',
-    'bottom-left',
+    'top-end',
+    'bottom-start',
     'bottom-center',
-    'bottom-right',
+    'bottom-end',
     'center',
   ];
 
@@ -106,7 +106,7 @@ class ToastPositionsDemo {
         Clear All
       </n-button>
     </div>
-    <n-toast key="toast-sticky" position="bottom-right" />
+    <n-toast key="toast-sticky" position="bottom-end" />
   `,
 })
 class ToastStickyDemo {
@@ -210,6 +210,10 @@ const meta: Meta<NToastComponent> = {
     position: {
       control: 'select',
       options: [
+        'top-start',
+        'top-end',
+        'bottom-start',
+        'bottom-end',
         'top-right',
         'top-left',
         'top-center',
@@ -225,7 +229,7 @@ const meta: Meta<NToastComponent> = {
     preventOpenDuplicates: { control: 'boolean', table: { category: 'Inputs' } },
   },
   args: {
-    position: 'top-right',
+    position: 'top-end',
     life: 3000,
     closable: true,
     preventOpenDuplicates: false,

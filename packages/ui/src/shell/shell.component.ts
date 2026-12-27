@@ -54,7 +54,7 @@ import type { NShellSidebarMode, NShellVariant } from './shell.types.js';
         position: absolute;
         z-index: var(--n-z-overlay, 300);
         top: var(--n-space-3);
-        left: var(--n-space-3);
+        inset-inline-start: var(--n-space-3);
         padding: 10px 16px;
         border: 1px solid var(--n-color-primary-bright);
         border-radius: var(--n-radius-md);

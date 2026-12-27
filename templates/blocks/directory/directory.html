@@ -4,38 +4,51 @@
       <h1>Project team</h1>
       <p>Choose who will work on this project.</p>
     </div>
-    <n-badge variant="primary"
+    <n-badge variant="primary" role="status"
       >{{ selection.selected().length }} selected</n-badge
     >
   </header>
   <n-input
     label="Find members"
+    type="search"
     placeholder="Name, email or role"
     [value]="selection.query()"
     (valueChange)="selection.search($event)"
   />
-  @for (member of selection.visible(); track member.id) {
-    <div class="line">
-      <div class="identity">
-        <n-avatar
-          [name]="member.name"
-          [variant]="$even ? 'blue-violet' : 'violet-pink'"
-        />
-        <div>
-          <strong>{{ member.name }}</strong>
-          <p>{{ member.email }}</p>
+  <ul class="lines">
+    @for (member of selection.visible(); track member.id) {
+      <li class="line">
+        <div class="identity">
+          <n-avatar
+            [name]="member.name"
+            [variant]="$even ? 'blue-violet' : 'violet-pink'"
+          />
+          <div>
+            <strong>{{ member.name }}</strong>
+            <p>{{ member.email }}</p>
+          </div>
         </div>
-      </div>
-      <n-badge>{{ member.role }}</n-badge>
-      <n-button
-        size="sm"
-        [variant]="selection.has(member.id) ? 'tonal' : 'outline'"
-        (click)="selection.toggle(member.id)"
-        >{{ selection.has(member.id) ? 'Remove' : 'Add' }}</n-button
-      >
-    </div>
-  } @empty {
-    <n-empty-state title="No matching members" />
+        <div class="actions">
+          <n-badge>{{ member.role }}</n-badge>
+          <n-button
+            size="sm"
+            [variant]="selection.has(member.id) ? 'tonal' : 'outline'"
+            [ariaLabel]="
+              (selection.has(member.id) ? 'Remove ' : 'Add ') + member.name
+            "
+            (click)="selection.toggle(member.id)"
+            >{{ selection.has(member.id) ? 'Remove' : 'Add' }}</n-button
+          >
+        </div>
+      </li>
+    }
+  </ul>
+  @if (!selection.visible().length) {
+    <n-empty-state
+      icon="users"
+      title="No matching members"
+      description="Try another name, email or role."
+    />
   }
   <footer>
     <n-button

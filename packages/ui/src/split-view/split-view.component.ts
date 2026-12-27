@@ -11,6 +11,7 @@ import {
 
 import { keepTouch } from '../drag/keep-touch.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
+import { isRtl, logicalKey } from '../overlay/direction.js';
 
 /** Two resizable panels. Mark them with `panelFirst` and `panelSecond`. */
 @Component({
@@ -140,12 +141,12 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
       }
 
       .n-split-view__gutter--active {
-        background: rgba(66, 133, 244, 0.35) !important;
+        background: color-mix(in srgb, var(--n-color-primary) 35%, transparent) !important;
       }
 
       @media (hover: hover) {
         .n-split-view__gutter:hover {
-          background: rgba(66, 133, 244, 0.35) !important;
+          background: color-mix(in srgb, var(--n-color-primary) 35%, transparent) !important;
         }
       }
 
@@ -163,6 +164,12 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
       .n-split-view--vertical > .n-split-view__gutter > .n-split-view__gutter-handle {
         width: 24px;
         height: 4px;
+      }
+
+      @media (forced-colors: active) {
+        .n-split-view__gutter-handle {
+          background: CanvasText;
+        }
       }
     `,
   ],
@@ -218,7 +225,7 @@ export class NSplitView implements OnInit {
   protected onKeydown(event: KeyboardEvent): void {
     const horizontal = this.direction() === 'horizontal';
     const step = event.shiftKey ? 10 : 2;
-    switch (event.key) {
+    switch (logicalKey(event, this.container().nativeElement)) {
       case horizontal ? 'ArrowLeft' : 'ArrowUp':
         this.setSize(this.splitSize() - step);
         break;
@@ -249,7 +256,9 @@ export class NSplitView implements OnInit {
 
     let pct = 50;
     if (this.direction() === 'horizontal') {
-      const offset = clientX - rect.left;
+      const offset = isRtl(containerEl)
+        ? rect.right - clientX
+        : clientX - rect.left;
       pct = (offset / rect.width) * 100;
     } else {
       const offset = clientY - rect.top;

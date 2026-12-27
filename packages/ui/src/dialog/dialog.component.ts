@@ -30,6 +30,7 @@ import {
 } from '../overlay/overlay-utils.js';
 import type { NOverlayContentContext } from '../overlay/overlay.types.js';
 import { focusPanelOnOpen } from '../overlay/panel-focus.js';
+import { directionOf } from '../overlay/direction.js';
 import { resolveDialogPositionStrategy } from './dialog-position.js';
 import { N_DIALOG_CONTAINER_DATA } from './dialog.tokens.js';
 import { NDialogRef } from './dialog-ref.js';
@@ -441,13 +442,16 @@ export class NDialogComponent implements OnDestroy {
     this.maximized.set(false);
 
     const isModal = this.modal();
+    const direction = directionOf(this.viewContainerRef.element.nativeElement);
     this.overlayRef = this.overlay.create({
+      direction,
       hasBackdrop: isModal,
       backdropClass: 'n-overlay-backdrop',
       panelClass: normalizePanelClass('n-dialog-overlay-panel', this.panelClass()),
       positionStrategy: resolveDialogPositionStrategy(
         this.overlay,
         this.position(),
+        direction,
       ),
       scrollStrategy: isModal
         ? this.overlay.scrollStrategies.block()

@@ -28,6 +28,7 @@ import {
   normalizePanelClass,
 } from '../overlay/overlay-utils.js';
 import { focusPanel } from '../overlay/panel-focus.js';
+import { directionOf } from '../overlay/direction.js';
 import { N_POPOVER_DATA } from './popover.tokens.js';
 import type { NPopoverPosition } from './popover.types.js';
 
@@ -124,7 +125,8 @@ import type { NPopoverPosition } from './popover.types.js';
         justify-content: center;
         width: 26px;
         height: 26px;
-        margin: -6px -6px 0 0;
+        margin-block-start: -6px;
+        margin-inline-end: -6px;
         border: 1px solid var(--n-border-1);
         border-radius: var(--n-radius-full);
         background: transparent;
@@ -228,14 +230,16 @@ export class NPopoverComponent implements OnDestroy {
     this.hide(false, false);
     this.lastTarget = resolvedTarget;
 
+    const direction = directionOf(this.viewContainerRef.element.nativeElement);
     this.overlayRef = this.overlay.create({
+      direction,
       hasBackdrop: this.dismissable(),
       backdropClass: 'n-overlay-transparent-backdrop',
       panelClass: normalizePanelClass('n-popover-overlay-panel', this.panelClass()),
       positionStrategy: this.overlay
         .position()
         .flexibleConnectedTo(resolvedTarget)
-        .withPositions(connectedPositions(this.position()))
+        .withPositions(connectedPositions(this.position(), direction))
         .withPush(true),
       scrollStrategy: this.overlay.scrollStrategies.reposition(),
       disposeOnNavigation: true,

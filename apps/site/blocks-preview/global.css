@@ -30,3 +30,8 @@ a {
   color: var(--n-color-primary);
   font-weight: 600;
 }
+.demo-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}

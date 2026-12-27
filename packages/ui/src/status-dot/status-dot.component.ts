@@ -97,6 +97,12 @@ import type { NStatusDotStatus } from './status-dot.types.js';
           opacity: 0;
         }
       }
+
+      @media (forced-colors: active) {
+        .n-status-dot:not(.n-status-dot--neutral, .n-status-dot--offline) {
+          background: CanvasText;
+        }
+      }
     `,
   ],
 })

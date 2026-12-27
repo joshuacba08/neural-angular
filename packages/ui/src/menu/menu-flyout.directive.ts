@@ -5,6 +5,7 @@ import {
   inject,
   input,
 } from '@angular/core';
+import { isRtl } from '../overlay/direction.js';
 
 /** Space to keep between a panel and the edge of the screen, in pixels. */
 const EDGE = 8;
@@ -35,19 +36,28 @@ export class MenuFlyout {
     const { clientWidth, clientHeight } = panel.ownerDocument.documentElement;
     const left = origin.left + panel.offsetLeft;
     const top = origin.top + panel.offsetTop;
-    const overflowX = left + panel.offsetWidth - (clientWidth - EDGE);
+    const rtl = isRtl(panel);
+    const width = panel.offsetWidth;
+    const freeLeft = left - EDGE;
+    const freeRight = clientWidth - EDGE - (left + width);
+    // Space at the side where the panel grows, and at the side where it starts.
+    const [freeEnd, freeStart] = rtl
+      ? [freeLeft, freeRight]
+      : [freeRight, freeLeft];
     const overflowY = top + panel.offsetHeight - (clientHeight - EDGE);
 
-    if (overflowX > 0) {
-      const gap = panel.offsetLeft - entry.offsetWidth;
-      if (
-        this.side() === 'beside' &&
-        origin.left - gap - panel.offsetWidth >= EDGE
-      ) {
-        panel.style.left = 'auto';
-        panel.style.right = `calc(100% + ${gap}px)`;
+    if (freeEnd < 0) {
+      const gap = rtl
+        ? -(panel.offsetLeft + width)
+        : panel.offsetLeft - entry.offsetWidth;
+      const otherSide = rtl
+        ? clientWidth - EDGE - origin.right
+        : origin.left - EDGE;
+      if (this.side() === 'beside' && otherSide >= gap + width) {
+        panel.style.insetInlineStart = 'auto';
+        panel.style.insetInlineEnd = `calc(100% + ${gap}px)`;
       } else {
-        panel.style.marginLeft = `${-Math.min(overflowX, Math.max(0, left - EDGE))}px`;
+        panel.style.marginInlineStart = `${-Math.min(-freeEnd, Math.max(0, freeStart))}px`;
       }
     }
     if (this.side() === 'beside' && overflowY > 0) {

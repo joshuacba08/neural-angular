@@ -4,7 +4,7 @@
     <div class="surface">
       <div class="content">
         @if (state === 'authenticated' || state === 'sent') {
-          <h1 role="status">
+          <h1 tabindex="-1">
             {{ state === 'sent' ? 'Check your inbox' : 'Signed in' }}
           </h1>
           @if (state === 'sent') {
@@ -15,7 +15,7 @@
           >
         } @else {
           @let recovery = state === 'recovery';
-          <h1>{{ recovery ? 'Reset your password' : 'Welcome back' }}</h1>
+          <h1 tabindex="-1">{{ recovery ? 'Reset your password' : 'Welcome back' }}</h1>
           <p>
             {{
               recovery
@@ -27,6 +27,9 @@
             <n-input
               label="Email address"
               type="email"
+              name="email"
+              autocomplete="username"
+              required
               formControlName="email"
               placeholder="you@example.com"
               [error]="
@@ -40,6 +43,8 @@
                 label="Password"
                 placeholder="Enter your password"
                 formControlName="password"
+                autocomplete="current-password"
+                required
                 [showStrength]="false"
                 [error]="
                   fields.password.touched && fields.password.invalid

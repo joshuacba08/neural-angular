@@ -1,0 +1,16 @@
+{
+  "valid": { "id": "42", "name": "Notebook", "price": 12.5 },
+  "invalid": { "id": "42", "name": "Notebook", "price": "12.50" },
+  "extra": {
+    "id": "42",
+    "name": "Notebook",
+    "price": 12.5,
+    "internal": "fixture-only"
+  },
+  "missing": {
+    "id": "404",
+    "status": 404,
+    "code": "product_not_found",
+    "message": "Product not found."
+  }
+}

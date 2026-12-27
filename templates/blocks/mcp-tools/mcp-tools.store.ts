@@ -16,8 +16,9 @@ export interface McpToolServer {
 
 @Injectable()
 export class McpRegistryStore {
-  readonly servers = signal<readonly McpToolServer[]>([]);
-  readonly selectedId = signal<string | null>(null);
+  private readonly serversState = signal<readonly McpToolServer[]>([]);
+  private readonly selectedId = signal<string | null>(null);
+  readonly servers = this.serversState.asReadonly();
 
   readonly activeCount = computed(
     () => this.servers().filter((s) => s.enabled).length,
@@ -36,17 +37,21 @@ export class McpRegistryStore {
   });
 
   load(items: readonly McpToolServer[]) {
-    this.servers.set(items);
+    this.serversState.set(items);
+  }
+
+  select(id: string) {
+    this.selectedId.set(id);
   }
 
   toggleEnabled(id: string) {
-    this.servers.update((list) =>
+    this.serversState.update((list) =>
       list.map((s) => (s.id === id ? { ...s, enabled: !s.enabled } : s)),
     );
   }
 
   setPermission(id: string, permission: McpPermission) {
-    this.servers.update((list) =>
+    this.serversState.update((list) =>
       list.map((s) => (s.id === id ? { ...s, permission } : s)),
     );
   }

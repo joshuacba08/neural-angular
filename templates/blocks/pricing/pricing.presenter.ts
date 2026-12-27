@@ -6,7 +6,9 @@ export interface PricingPlan {
   readonly id: string;
   readonly name: string;
   readonly tagline: string;
+  /** Price of a month when paying each month. */
   readonly monthlyPrice: number;
+  /** Price of a month when paying the whole year. */
   readonly annualPrice: number;
   readonly featured?: boolean;
   readonly badge?: string;
@@ -21,8 +23,9 @@ export interface PlanSelection {
 }
 
 export class PricingPresenter {
-  readonly billing = signal<BillingCycle>('annual');
-  readonly selectedId = signal<string | null>(null);
+  private readonly billingState = signal<BillingCycle>('annual');
+  private readonly selectedId = signal<string | null>(null);
+  readonly billing = this.billingState.asReadonly();
 
   readonly tiers = computed(() => {
     const cycle = this.billing();
@@ -52,7 +55,9 @@ export class PricingPresenter {
   constructor(private readonly plans: Signal<readonly PricingPlan[]>) {}
 
   setBilling(cycle: BillingCycle) {
-    this.billing.set(cycle);
+    this.billingState.set(cycle);
+    // The price is different now, so the person has to choose again.
+    this.selectedId.set(null);
   }
 
   select(plan: PricingPlan): PlanSelection {

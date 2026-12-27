@@ -5,76 +5,93 @@
         <n-icon name="shield" size="md" style="color: var(--n-color-primary)" />
         <h1>Model eval scorecard</h1>
       </div>
-      <p>Comparing <strong>{{ candidateLabel() }}</strong> against {{ baselineLabel() }}.</p>
+      <p><strong>{{ candidateLabel() }}</strong> against {{ baselineLabel() }}</p>
     </div>
-    <div class="actions">
-      @for (f of filters; track f) {
-        <n-button
-          size="sm"
-          [variant]="presenter.filter() === f ? 'tonal' : 'ghost'"
-          (click)="presenter.filter.set(f)"
-          >{{ f }}</n-button
-        >
-      }
-      <n-button size="sm" variant="primary" (click)="approved.emit(candidateLabel())">
-        <n-icon name="check" size="xs" />
-        Promote model
-      </n-button>
-    </div>
+    <n-button size="sm" (click)="approved.emit(candidateLabel())">
+      <n-icon name="check" size="xs" />
+      Promote model
+    </n-button>
   </header>
 
-  <div class="metrics">
-    <div class="metric-card">
-      <small>Candidate pass rate</small>
-      <strong>{{ presenter.passRate() }}%</strong>
-      <small>vs {{ presenter.baselineRate() }}% baseline</small>
-    </div>
-    <div class="metric-card">
-      <small>Net delta</small>
-      <strong>{{ presenter.delta() >= 0 ? '+' : '' }}{{ presenter.delta() }}%</strong>
-      <small>Across {{ cases().length }} evals</small>
-    </div>
-    <div class="metric-card">
-      <small>Avg latency</small>
-      <strong>{{ presenter.avgLatencyMs() }} ms</strong>
-      <small>Within SLA target</small>
-    </div>
+  <div class="grid">
+    <n-stat-card
+      label="Pass rate"
+      [value]="presenter.passRate()"
+      unit="%"
+      [delta]="
+        presenter.delta()
+          ? (presenter.delta() > 0 ? '+' : '') + presenter.delta() + ' pts'
+          : undefined
+      "
+      [deltaTone]="presenter.delta() < 0 ? 'danger' : 'success'"
+      [description]="'Baseline: ' + presenter.baselineRate() + '%'"
+    />
+    <n-stat-card
+      label="Regressions"
+      [value]="presenter.regressions()"
+      [description]="'In ' + cases().length + ' cases'"
+    />
+    <n-stat-card
+      label="Average latency"
+      [value]="presenter.avgLatencyMs()"
+      unit="ms"
+      [description]="
+        (presenter.avgLatencyMs() <= latencyTargetMs()
+          ? 'Within the target of '
+          : 'Over the target of ') +
+        latencyTargetMs() +
+        ' ms'
+      "
+    />
   </div>
 
-  @for (item of presenter.visible(); track item.id) {
-    <div class="line">
-      <div class="identity">
-        <n-icon
-          [name]="item.candidatePass ? 'circle-check' : 'alert-circle'"
-          size="sm"
-          [style.color]="item.candidatePass ? 'var(--n-color-primary)' : 'var(--n-color-danger, #ef4444)'"
-        />
-        <div>
-          <strong>{{ item.prompt }}</strong>
-          <p>{{ item.category }} · {{ item.latencyMs }} ms</p>
-        </div>
-      </div>
-      <div class="actions">
-        <n-badge variant="primary">
-          {{ item.candidatePass ? 'Passed' : 'Regressed' }}
-        </n-badge>
-        <n-button
-          size="sm"
-          variant="ghost"
-          (click)="presenter.selectedId.set(item.id)"
-          >Inspect</n-button
-        >
-      </div>
-    </div>
-  }
+  <n-select-button
+    ariaLabel="Show"
+    required
+    [options]="presenter.filters()"
+    [value]="presenter.filter()"
+    (valueChange)="presenter.show($event)"
+  />
 
-  @if (presenter.activeCase(); as active) {
-    <div class="case-note n-motion-enter">
-      <div class="actions" style="justify-content: space-between">
-        <strong>Grader note · {{ active.id }}</strong>
-        <small>{{ active.category }}</small>
-      </div>
-      <p>{{ active.note }}</p>
-    </div>
+  <ul class="lines">
+    @for (item of presenter.visible(); track item.id) {
+      @let open = presenter.opened() === item.id;
+      <li class="line">
+        <div class="identity">
+          <n-icon
+            [name]="item.candidatePass ? 'circle-check' : 'alert-circle'"
+            size="sm"
+            [style.color]="
+              item.candidatePass
+                ? 'var(--n-color-success)'
+                : 'var(--n-color-danger)'
+            "
+          />
+          <div>
+            <strong>{{ item.prompt }}</strong>
+            <p>{{ item.id }} · {{ item.category }} · {{ item.latencyMs }} ms</p>
+          </div>
+        </div>
+        <div class="actions">
+          <n-badge [variant]="tones[item.outcome]">{{ item.outcome }}</n-badge>
+          <button
+            type="button"
+            class="note-btn"
+            [attr.aria-expanded]="open"
+            [attr.aria-label]="'Note: ' + item.id"
+            (click)="presenter.toggle(item.id)"
+          >
+            Note
+            <n-icon [name]="open ? 'chevron-up' : 'chevron-down'" size="xs" />
+          </button>
+        </div>
+        @if (open) {
+          <p class="note">{{ item.note }}</p>
+        }
+      </li>
+    }
+  </ul>
+  @if (!cases().length) {
+    <n-empty-state icon="shield" title="No cases in this run" />
   }
 </n-card>

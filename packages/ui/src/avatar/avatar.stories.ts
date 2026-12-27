@@ -64,18 +64,8 @@ const meta: Meta<NAvatar> = {
       },
       options: ['blue-violet', 'violet-pink', 'gemini', 'surface'],
     },
-    shape: {
-      description: 'Avatar outline. Rounded is supported but deprecated in the design reference.',
-      control: 'select',
-      table: {
-        category: 'Appearance',
-        type: { summary: "'circle' | 'rounded'" },
-        defaultValue: { summary: 'circle' },
-      },
-      options: ['circle', 'rounded'],
-    },
     status: {
-      description: 'Optional presence indicator dot. `busy` is normalized to `active`.',
+      description: 'Optional presence indicator dot.',
       control: 'select',
       table: {
         category: 'Status',
@@ -89,7 +79,6 @@ const meta: Meta<NAvatar> = {
     name: 'John Doe',
     size: 'md',
     variant: 'blue-violet',
-    shape: 'circle',
     status: null,
   },
 };
@@ -107,7 +96,6 @@ export const Playground: Story = {
         [src]="src"
         [size]="size"
         [variant]="variant"
-        [shape]="shape"
         [status]="status"
       />
     `,
@@ -119,7 +107,6 @@ export const Basic: Story = {
     name: 'John Doe',
     size: 'md',
     variant: 'blue-violet',
-    shape: 'circle',
     status: null,
   },
   render: (args) => ({
@@ -130,7 +117,6 @@ export const Basic: Story = {
         [src]="src"
         [size]="size"
         [variant]="variant"
-        [shape]="shape"
         [status]="status"
       />
     `,
@@ -183,7 +169,7 @@ export const WithImage: Story = {
           <div class="n-story-row">
             <n-avatar [src]="avatarImage" alt="Sofia Carter portrait" name="Sofia Carter" status="online" />
             <n-avatar [src]="avatarImage" alt="Sofia Carter portrait" name="Sofia Carter" size="lg" />
-            <n-avatar [src]="avatarImage" alt="Sofia Carter portrait" name="Sofia Carter" shape="rounded" size="xl" />
+            <n-avatar [src]="avatarImage" alt="Sofia Carter portrait" name="Sofia Carter" size="xl" />
             <n-avatar name="Fallback Only" variant="surface" />
           </div>
         </div>
@@ -209,24 +195,6 @@ export const WithStatus: Story = {
           <span class="n-avatar-status-item__label n-avatar-status-item__label--away">Away</span>
         </div>
       </div>
-    `,
-  }),
-};
-
-export const RoundedShape: Story = {
-  render: () => ({
-    template: `
-      <section class="n-avatar-showcase__block">
-        <p class="n-avatar-showcase__label">Rounded outline</p>
-        <div class="n-story-row">
-          <n-avatar name="John Doe" shape="rounded" />
-          <n-avatar name="Maria R" variant="violet-pink" shape="rounded" />
-          <n-avatar name="Eva Fox" variant="gemini" shape="rounded" status="active" />
-          <n-avatar variant="surface" shape="rounded">
-            <n-icon name="user" size="sm" />
-          </n-avatar>
-        </div>
-      </section>
     `,
   }),
 };

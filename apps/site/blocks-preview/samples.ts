@@ -1,3 +1,7 @@
+import type { DeliveryOption } from '../../../templates/blocks/checkout';
+import type { ChatMessage } from '../../../templates/blocks/ai-chat';
+import type { PromptPreset } from '../../../templates/blocks/prompt-playground';
+import type { ContextAttachment } from '../../../templates/blocks/voice-composer';
 import type { Album } from '../../../templates/blocks/library';
 import type { Notice } from '../../../templates/blocks/inbox';
 import type {
@@ -5,7 +9,7 @@ import type {
   HeaderTab,
 } from '../../../templates/blocks/page-header';
 import type { PricingPlan } from '../../../templates/blocks/pricing';
-import type { CartItem } from '../../../templates/blocks/cart';
+import type { CartItem, CartRates } from '../../../templates/blocks/cart';
 
 export const albums: Album[] = [
   {
@@ -160,7 +164,10 @@ export const cartItems: readonly CartItem[] = [
 
 import type { ShellNavItem } from '../../../templates/blocks/app-shell';
 import type { WorkspaceSettings } from '../../../templates/blocks/settings';
-import type { HeroHighlight } from '../../../templates/blocks/hero';
+import type {
+  HeroHighlight,
+  HeroStat,
+} from '../../../templates/blocks/hero';
 import type { FeatureItem } from '../../../templates/blocks/features';
 import type { ProductItem } from '../../../templates/blocks/product-grid';
 
@@ -331,17 +338,27 @@ export const productItems: readonly ProductItem[] = [
   },
 ];
 
-import type { BillingAccount } from '../../../templates/blocks/billing-page';
-import type { LandingFaq } from '../../../templates/blocks/launch-landing';
+import type {
+  BillingAccount,
+  BillingPlan,
+} from '../../../templates/blocks/billing-page';
+import type {
+  LandingFaq,
+  LandingPillar,
+} from '../../../templates/blocks/launch-landing';
 import type { CustomerOrder } from '../../../templates/blocks/order-history';
 import type { StorefrontCollection } from '../../../templates/blocks/storefront';
 
+export const billingPlans: readonly BillingPlan[] = [
+  { id: 'starter', name: 'Starter', monthlyCost: 0, seats: 3 },
+  { id: 'pro', name: 'Pro', monthlyCost: 49, seats: 15 },
+  { id: 'enterprise', name: 'Enterprise', monthlyCost: 149, seats: 50 },
+];
+
 export const billingAccountSample: BillingAccount = {
-  plan: 'Pro',
+  planId: 'pro',
   seatsUsed: 9,
-  seatLimit: 15,
-  monthlyCost: 49,
-  cardLast4: '4242',
+  paymentMethod: 'Visa •••• 4242',
   renewalDate: 'May 1, 2026',
   invoices: [
     { id: 'INV-2026-04', date: 'Apr 1, 2026', amount: 49, status: 'Paid' },
@@ -394,7 +411,6 @@ export const customerOrdersSample: readonly CustomerOrder[] = [
     status: 'Processing',
     total: 54,
     items: ['Low-Profile Switches 90-pack (×1)'],
-    tracking: 'Preparing label',
   },
 ];
 
@@ -757,8 +773,14 @@ export const evalCasesSample: readonly EvalCase[] = [
 import type { KanbanTask } from '../../../templates/blocks/kanban-board';
 import type { ApiKeyRecord } from '../../../templates/blocks/api-keys';
 import type { McpToolServer } from '../../../templates/blocks/mcp-tools';
-import type { ComparisonRow } from '../../../templates/blocks/comparison-table';
-import type { SubscriptionAddon } from '../../../templates/blocks/subscription-builder';
+import type {
+  ComparisonColumn,
+  ComparisonRow,
+} from '../../../templates/blocks/comparison-table';
+import type {
+  SeatPricing,
+  SubscriptionAddon,
+} from '../../../templates/blocks/subscription-builder';
 
 export const kanbanTasksSample: readonly KanbanTask[] = [
   {
@@ -869,60 +891,49 @@ export const comparisonRowsSample: readonly ComparisonRow[] = [
     category: 'Architecture',
     feature: 'Angular 22 Signals & Zoneless ready',
     note: 'Pure Signal stores, reducers and computed state with zero Zone.js assumptions.',
-    neural: true,
-    legacy: false,
-    diy: 'Manual',
+    values: { neural: true, legacy: false, diy: 'Manual' },
   },
   {
     id: 'cr-2',
     category: 'Architecture',
     feature: 'SSR & incremental hydration safe',
     note: 'Zero direct window/document reads during server rendering.',
-    neural: true,
-    legacy: 'Partial',
-    diy: true,
+    values: { neural: true, legacy: 'Partial', diy: true },
   },
   {
     id: 'cr-3',
     category: 'Design System',
     feature: 'Runtime --n-* Light & Dark tokens',
     note: 'Swap themes instantly without recompiling SCSS bundles.',
-    neural: true,
-    legacy: false,
-    diy: true,
+    values: { neural: true, legacy: false, diy: true },
   },
   {
     id: 'cr-4',
     category: 'Design System',
     feature: 'AI & Agentic UI blocks included',
     note: 'Chat workspaces, agent traces, MCP registries and eval scorecards.',
-    neural: true,
-    legacy: false,
-    diy: false,
+    values: { neural: true, legacy: false, diy: false },
   },
   {
     id: 'cr-5',
     category: 'DX',
     feature: 'Downloadable source ownership',
     note: 'Copy or unpack clean TypeScript & HTML blocks directly into your repo.',
-    neural: true,
-    legacy: false,
-    diy: true,
+    values: { neural: true, legacy: false, diy: true },
   },
   {
     id: 'cr-6',
     category: 'DX',
     feature: 'WCAG keyboard & focus management',
     note: 'Accessible primitives backed by Angular CDK.',
-    neural: true,
-    legacy: true,
-    diy: true,
+    values: { neural: true, legacy: true, diy: true },
   },
 ];
 
 export const subscriptionAddonsSample: readonly SubscriptionAddon[] = [
   {
     id: 'sso',
+    included: true,
     name: 'SAML SSO & SCIM',
     description: 'Okta, Entra ID and automated role provisioning.',
     monthlyPrice: 40,
@@ -944,3 +955,108 @@ export const subscriptionAddonsSample: readonly SubscriptionAddon[] = [
     icon: 'zap',
   },
 ];
+
+export const chatMessagesSample: readonly ChatMessage[] = [
+  {
+    id: 'm1',
+    role: 'user',
+    text: 'How should I keep the state of an Angular 22 block?',
+    tokens: 14,
+  },
+  {
+    id: 'm2',
+    role: 'assistant',
+    model: 'Gemini 2.5 Pro',
+    thinking:
+      'The block must work on the server, so its state cannot depend on the browser. A small class with signals is enough.',
+    toolUsed: 'Searched the docs',
+    text: 'Use a small class with private signals and methods that say what they do. Do not read window or document while it renders, and get your data through inputs.',
+    citations: ['state.md', 'ssr.md'],
+    tokens: 148,
+  },
+];
+
+export const promptPresetSample: PromptPreset = {
+  system:
+    'You are a senior Angular developer. Answer with short standalone code that works with SSR.',
+  template:
+    'Design the state of a {{feature}} with {{pattern}}. It needs {{constraint}}.',
+  variables: {
+    feature: 'shopping cart',
+    pattern: 'signals',
+    constraint: 'no browser globals',
+  },
+};
+
+export const attachmentsSample: readonly ContextAttachment[] = [
+  {
+    id: 'arch',
+    name: 'architecture.md',
+    icon: 'file-text',
+    tokens: 1240,
+    active: true,
+  },
+  {
+    id: 'shot',
+    name: 'dashboard.png',
+    icon: 'file-image',
+    tokens: 850,
+    active: true,
+  },
+  {
+    id: 'theme',
+    name: 'theme.css',
+    icon: 'code',
+    tokens: 610,
+    active: false,
+  },
+];
+
+export const cartRates: CartRates = {
+  tax: 0.08,
+  shipping: 12,
+  freeShippingFrom: 150,
+};
+
+export const comparisonColumns: readonly ComparisonColumn[] = [
+  { id: 'neural', label: 'Neural Angular' },
+  { id: 'legacy', label: 'Older UI kit' },
+  { id: 'diy', label: 'Your own components' },
+];
+
+export const deliveriesSample: readonly DeliveryOption[] = [
+  { id: 'standard', label: 'Standard', detail: '4 to 6 days', price: 0 },
+  { id: 'express', label: 'Express', detail: '2 days', price: 18 },
+];
+
+export const heroStats: readonly HeroStat[] = [
+  { value: '36', label: 'Blocks to copy' },
+  { value: 'MIT', label: 'License' },
+  { value: 'SSR', label: 'Ready' },
+];
+
+export const landingPillars: readonly LandingPillar[] = [
+  {
+    icon: 'zap',
+    title: 'Made for Angular',
+    description: 'Standalone components and signals, with no other framework.',
+  },
+  {
+    icon: 'shield',
+    title: 'Works with SSR',
+    description: 'Renders on the server and hydrates without errors.',
+  },
+  {
+    icon: 'code',
+    title: 'The code is yours',
+    description: 'Download the TypeScript, HTML and CSS into your project.',
+  },
+];
+
+export const seatPricingSample: SeatPricing = {
+  monthlyPrice: 25,
+  min: 5,
+  max: 50,
+  initial: 12,
+  annualDiscount: 0.2,
+};

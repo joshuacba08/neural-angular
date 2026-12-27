@@ -48,7 +48,7 @@ import type { NSidebarSize, NSidebarVariant } from './sidebar.types.js';
         height: 100%;
         min-height: 0;
         padding: var(--n-space-4) 0;
-        border-right: 1px solid var(--n-sidebar-border);
+        border-inline-end: 1px solid var(--n-sidebar-border);
         background: linear-gradient(180deg, var(--n-bg-canvas) 0%, var(--n-bg-base) 100%);
         position: relative;
         z-index: 0;
@@ -57,13 +57,13 @@ import type { NSidebarSize, NSidebarVariant } from './sidebar.types.js';
       .n-sidebar::after {
         position: absolute;
         top: 0;
-        right: 0;
+        inset-inline-end: 0;
         bottom: 0;
         width: 1px;
         background: linear-gradient(
           180deg,
-          rgba(66, 133, 244, 0.3) 0%,
-          rgba(123, 92, 246, 0.15) 50%,
+          color-mix(in srgb, var(--n-color-primary) 30%, transparent) 0%,
+          color-mix(in srgb, var(--n-color-secondary) 15%, transparent) 50%,
           transparent 100%
         );
         content: '';
@@ -151,7 +151,7 @@ import type { NSidebarSize, NSidebarVariant } from './sidebar.types.js';
       @media (max-width: 860px) {
         .n-sidebar {
           width: 100%;
-          border-right: 0;
+          border-inline-end: 0;
           border-bottom: 1px solid var(--n-sidebar-border);
         }
       }
@@ -281,7 +281,7 @@ export class NSidebarSection {
         font: inherit;
         font-size: var(--n-font-size-13);
         font-weight: var(--n-font-weight-medium);
-        text-align: left;
+        text-align: start;
         text-decoration: none;
         cursor: pointer;
         transition:
@@ -293,9 +293,10 @@ export class NSidebarSection {
         position: absolute;
         top: 5px;
         bottom: 5px;
-        left: 0;
+        inset-inline-start: 0;
         width: 2.5px;
-        border-radius: 0 3px 3px 0;
+        border-start-end-radius: 3px;
+        border-end-end-radius: 3px;
         background: var(--n-gradient-primary-secondary);
         opacity: 0;
         transition: opacity var(--n-transition-fast);
@@ -310,7 +311,7 @@ export class NSidebarSection {
       }
 
       .n-sidebar-item--active {
-        background: linear-gradient(90deg, rgba(66, 133, 244, 0.13) 0%, transparent 100%);
+        background: linear-gradient(calc(90deg * var(--n-dir, 1)), color-mix(in srgb, var(--n-color-primary) 13%, transparent) 0%, transparent 100%);
         color: var(--n-color-primary-bright);
       }
 

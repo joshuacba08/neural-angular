@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
+import { globSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import '@angular/compiler';
@@ -142,6 +142,14 @@ for (const exportName of [
   'NEURAL_SPRING_PRESETS',
   'evaluateNeuralSpring',
   'generateNeuralSpringLinear',
+  'stepNeuralSpringState',
+  'createNeuralSpring',
+  'createNeuralSpring2D',
+  'NEURAL_MOTION_SCHEMES',
+  'defineNeuralMotionScheme',
+  'serializeNeuralMotionSchemeToCss',
+  'NMotionScopeDirective',
+  'NFabMenu',
   'defineNeuralTheme',
   'serializeNeuralThemeToCss',
   'normalizeNeuralThemeConfig',
@@ -183,6 +191,37 @@ const normalizedExpressiveCfg = ui.normalizeNeuralThemeConfig({ motionScheme: 'e
 assert.equal(normalizedExpressiveCfg.motionScheme, 'expressive');
 assert.equal(ui.normalizeNeuralThemeConfig().motionScheme, 'standard');
 
+// Verify 6-slot MotionScheme builder, presets, and interruptible spring momentum preservation.
+const customMotion = ui.defineNeuralMotionScheme({
+  name: 'smoke-snappy',
+  base: 'expressive',
+  fastSpatial: { stiffness: 1500, dampingRatio: 0.55 },
+});
+assert.equal(customMotion.name, 'smoke-snappy');
+assert.ok(customMotion.tokens['--n-spring-spatial-fast'].startsWith('linear('));
+assert.ok(customMotion.tokens['--n-spring-effects-slow'].startsWith('linear('));
+assert.ok(
+  customMotion.specs.fastSpatial.durationMs <
+    ui.NEURAL_MOTION_SCHEMES.lowStiffness.specs.fastSpatial.durationMs,
+  'Extra-stiff spring must settle faster than low-stiffness spring.',
+);
+const motionCss = ui.serializeNeuralMotionSchemeToCss(customMotion, '[data-n-motion="smoke"]');
+assert.ok(motionCss.includes('--n-spring-spatial-fast:'));
+assert.ok(motionCss.includes('--n-spring-effects-slow:'));
+
+// Momentum preservation: starting at x=0 with positive velocity v0=120 toward target 0 must carry forward positively.
+const momentumStep = ui.stepNeuralSpringState(
+  { value: 0, velocity: 120 },
+  0,
+  { stiffness: 260, dampingRatio: 0.6 },
+  0.04,
+);
+assert.ok(
+  momentumStep.value > 2,
+  `Expected velocity-preserving spring to overshoot positively, got ${momentumStep.value}.`,
+);
+assert.equal(momentumStep.settled, false);
+
 const sampleTheme = ui.defineNeuralTheme({
   name: 'ssr-smoke-theme',
   colorScheme: 'dark',
@@ -194,6 +233,86 @@ assert.ok(sampleTheme.tokens['--n-color-primary-bright']);
 assert.equal(sampleTheme.tokens['--n-radius-md'], '10px');
 const themeCss = ui.serializeNeuralThemeToCss(sampleTheme);
 assert.ok(themeCss.includes('[data-n-theme-preset="ssr-smoke-theme"]'));
+
+// The gradients follow the accents, and white text on them is easy to read.
+const themeTokens = (colors, tokens) =>
+  ui.defineNeuralTheme({ name: 'gradients', colorScheme: 'dark', colors, tokens }).tokens;
+const whiteContrast = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((start) => {
+    const value = parseInt(hex.slice(start, start + 2), 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05);
+};
+for (const [primary, secondary] of [
+  ['#f59e0b', '#fb7185'],
+  ['#ffffff', '#ffff00'],
+  ['#000', '#3b49df'],
+]) {
+  const stops = themeTokens({ primary, secondary })[
+    '--n-gradient-primary-secondary'
+  ].match(/#[0-9a-f]{6}/g);
+  assert.equal(stops.length, 2);
+  for (const stop of stops) {
+    assert.ok(whiteContrast(stop) >= 4.5, `White text on ${stop} is hard to read.`);
+  }
+}
+const copper = themeTokens({ primary: '#b45309', secondary: '#0369a1' });
+assert.equal(
+  copper['--n-gradient-primary-secondary'],
+  'linear-gradient(135deg, #b45309, #0369a1)',
+);
+assert.equal(
+  copper['--n-gradient-border'],
+  'linear-gradient(135deg, rgba(180, 83, 9, 0.45), rgba(3, 105, 161, 0.4), rgba(3, 105, 161, 0.3))',
+);
+assert.equal(
+  copper['--n-glow-gradient-sm'],
+  '0 0 24px rgba(180, 83, 9, 0.28), 0 0 48px rgba(3, 105, 161, 0.16)',
+);
+// Without a tertiary color, the theme uses the secondary one.
+for (const suffix of ['', '-bright', '-deep', '-alpha-10']) {
+  assert.equal(
+    copper[`--n-color-tertiary${suffix}`],
+    copper[`--n-color-secondary${suffix}`],
+  );
+}
+assert.equal(
+  themeTokens({ secondary: '#0369a1', tertiary: '#84cc16' })['--n-color-tertiary'],
+  '#84cc16',
+);
+assert.ok(!('--n-color-tertiary' in themeTokens({ primary: '#b45309' })));
+// Without a secondary color, the main button stays in the primary one.
+const onlyPrimary = themeTokens({ primary: '#b45309' });
+assert.equal(
+  onlyPrimary['--n-gradient-primary-secondary'],
+  'linear-gradient(135deg, #b45309, #b45309)',
+);
+assert.ok(!('--n-gradient-secondary-tertiary' in onlyPrimary));
+assert.match(
+  themeTokens({ primary: 'oklch(0.6 0.2 40)' })['--n-gradient-surface'],
+  /color-mix\(in srgb, oklch\(0\.6 0\.2 40\) 6%, transparent\)/,
+);
+assert.equal(
+  themeTokens({ primary: '#b45309' }, { '--n-gradient-border': 'none' })['--n-gradient-border'],
+  'none',
+);
+assert.ok(!Object.keys(themeTokens({ base: '#0a0a15' })).some((key) => key.includes('gradient')));
+// Components take the accents from the theme. A fixed color is fine as the
+// fallback of a variable, and for the brands of Gemini and Google.
+const brandColors = /button\.component|speed-dial\.component/;
+const fixedAccents = globSync('packages/ui/src/**/*.component.ts').filter(
+  (file) =>
+    !brandColors.test(file) &&
+    readFileSync(file, 'utf8')
+      .split('\n')
+      .some((line) =>
+        /rgba\((66, ?133, ?244|123, ?92, ?246|217, ?70, ?239)|stop-color="#(4285f4|7b5cf6|d946ef)/i.test(
+          line.replace(/var\(--.*/, ''),
+        ),
+      ),
+);
+assert.deepEqual(fixedAccents, [], 'Use --n-color-* instead of a fixed accent');
 
 const sampleIcon = ui.defineNeuralIcon('smoke-hex', [['circle', { cx: 12, cy: 12, r: 9 }]]);
 assert.equal(sampleIcon.name, 'smoke-hex');

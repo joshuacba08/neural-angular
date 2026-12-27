@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectFieldError } from '../forms/field-error.js';
 import {
   injectFieldId,
   NFieldLabel,
@@ -39,7 +40,7 @@ import {
     }
     <div
       class="nn-selbtn"
-      [class.nn-selbtn--invalid]="!!error()"
+      [class.nn-selbtn--invalid]="!!fieldError()"
       role="group"
       [attr.aria-disabled]="isDisabled() ? 'true' : null"
       [attr.aria-label]="label() ? null : ariaLabel()"
@@ -54,6 +55,7 @@ import {
           [class.on]="isSel"
           [attr.aria-pressed]="isSel"
           [disabled]="isDisabled()"
+          [attr.aria-disabled]="readonly() ? 'true' : null"
           (click)="toggleOption(option)"
         >
           {{ getLabel(option) }}
@@ -61,7 +63,7 @@ import {
       }
     </div>
     @if (descriptionId(); as id) {
-      <n-field-message [id]="id" [hint]="hint()" [error]="error()" />
+      <n-field-message [id]="id" [hint]="hint()" [error]="fieldError()" />
     }
   `,
   styles: [
@@ -137,6 +139,7 @@ export class NSelectButton implements ControlValueAccessor {
   readonly hint = input<string | undefined>(undefined);
   /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
+  protected readonly fieldError = injectFieldError(this.error);
   /** Segmented option list. */
   readonly options = input<readonly any[]>([]);
   /** Label property for object options. */
@@ -145,6 +148,8 @@ export class NSelectButton implements ControlValueAccessor {
   readonly multiple = input(false, { transform: booleanAttribute });
   /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Keeps the value: the field takes the focus, but people cannot change it. */
+  readonly readonly = input(false, { transform: booleanAttribute });
   /**
    * Marks the field as required. Needs `label`. The user can then change the
    * option of a single selection but not remove it.
@@ -160,13 +165,16 @@ export class NSelectButton implements ControlValueAccessor {
   protected readonly labelId = `${this.fieldId}-label`;
   private readonly messageId = `${this.fieldId}-message`;
   protected readonly descriptionId = computed(() =>
-    this.error() || this.hint() ? this.messageId : null,
+    this.fieldError() || this.hint() ? this.messageId : null,
   );
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly formValue = signal<unknown>(undefined);
   private readonly formDisabled = signal(false);
   protected readonly isDisabled = computed(
     () => this.disabled() || this.formDisabled(),
+  );
+  protected readonly isLocked = computed(
+    () => this.isDisabled() || this.readonly(),
   );
   private onChange: (value: unknown) => void = () => {};
   private onTouched: () => void = () => {};
@@ -194,7 +202,7 @@ export class NSelectButton implements ControlValueAccessor {
   }
 
   toggleOption(option: any): void {
-    if (this.isDisabled()) {
+    if (this.isLocked()) {
       return;
     }
     const value = this.currentValue();

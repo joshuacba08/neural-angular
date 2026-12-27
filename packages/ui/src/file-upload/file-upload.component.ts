@@ -18,6 +18,7 @@ import {
 import { isPlatformBrowser, NgTemplateOutlet } from '@angular/common';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectFieldError } from '../forms/field-error.js';
 import {
   injectFieldId,
   NFieldLabel,
@@ -62,7 +63,7 @@ let nextUploadEntryId = 0;
       [attr.aria-disabled]="isDisabled() ? 'true' : null"
       [attr.aria-labelledby]="label() ? labelId : null"
       [attr.aria-describedby]="descriptionId()"
-      [class.n-fu--invalid]="!!error()"
+      [class.n-fu--invalid]="!!fieldError()"
       [class.n-fu--basic]="mode() === 'basic'"
       [class.n-fu--disabled]="isDisabled()"
     >
@@ -163,7 +164,7 @@ let nextUploadEntryId = 0;
             <div class="n-fu__quota">
               <div class="n-fu__quota-text">
                 <span>{{ t.quota }}</span>
-                <span>{{ formatSize(totalBytes()) }} / {{ formatSize(maxTotalSize()) }}</span>
+                <span><bdi dir="ltr">{{ formatSize(totalBytes()) }} / {{ formatSize(maxTotalSize()) }}</bdi></span>
               </div>
               <div class="n-fu__quota-bar">
                 <div
@@ -271,7 +272,7 @@ let nextUploadEntryId = 0;
       }
     </div>
     @if (descriptionId(); as id) {
-      <n-field-message [id]="id" [hint]="hint()" [error]="error()" />
+      <n-field-message [id]="id" [hint]="hint()" [error]="fieldError()" />
     }
   `,
   styles: [
@@ -432,13 +433,13 @@ let nextUploadEntryId = 0;
 
       .n-fu__dropzone--drag {
         border-color: var(--n-color-primary);
-        background: rgba(66, 133, 244, 0.08);
+        background: color-mix(in srgb, var(--n-color-primary) 8%, transparent);
       }
 
       @media (hover: hover) {
         .n-fu__dropzone:hover {
           border-color: var(--n-color-primary);
-          background: rgba(66, 133, 244, 0.08);
+          background: color-mix(in srgb, var(--n-color-primary) 8%, transparent);
         }
       }
 
@@ -446,8 +447,8 @@ let nextUploadEntryId = 0;
         width: 42px;
         height: 42px;
         border-radius: 12px;
-        background: rgba(123, 92, 246, 0.14);
-        border: 1px solid rgba(123, 92, 246, 0.32);
+        background: color-mix(in srgb, var(--n-color-secondary) 14%, transparent);
+        border: 1px solid color-mix(in srgb, var(--n-color-secondary) 32%, transparent);
         color: var(--n-color-primary-bright);
         display: inline-flex;
         align-items: center;
@@ -635,6 +636,18 @@ let nextUploadEntryId = 0;
       .n-fu--invalid .n-fu__dropzone {
         border-color: var(--n-color-danger);
       }
+
+      @media (forced-colors: active) {
+        .n-fu__progress-track,
+        .n-fu__quota-bar {
+          outline: 1px solid CanvasText;
+        }
+
+        .n-fu__progress-track .n-fu__progress-fill,
+        .n-fu__quota-bar .n-fu__quota-fill {
+          background: Highlight;
+        }
+      }
     `,
   ],
 })
@@ -655,6 +668,7 @@ export class NFileUpload implements ControlValueAccessor {
   readonly hint = input<string | undefined>(undefined);
   /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
+  protected readonly fieldError = injectFieldError(this.error);
   /** Full queue with a drop area, or a single button. */
   readonly mode = input<NFileUploadMode>('advanced');
   /** Allows more than one file. */
@@ -676,6 +690,8 @@ export class NFileUpload implements ControlValueAccessor {
   readonly deduplicate = input(true, { transform: booleanAttribute });
   /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Keeps the files: people cannot add or remove them. */
+  readonly readonly = input(false, { transform: booleanAttribute });
   /** Marks the field as required. Needs `label`. */
   readonly required = input(false, { transform: booleanAttribute });
   /** Text of the button that opens the file picker. */
@@ -707,7 +723,7 @@ export class NFileUpload implements ControlValueAccessor {
   protected readonly labelId = `${this.fieldId}-label`;
   private readonly messageId = `${this.fieldId}-message`;
   protected readonly descriptionId = computed(() =>
-    this.error() || this.hint() ? this.messageId : null,
+    this.fieldError() || this.hint() ? this.messageId : null,
   );
   private readonly formValue = signal<NFileUploadEntry[] | undefined>(undefined);
   private readonly formDisabled = signal(false);
@@ -735,7 +751,7 @@ export class NFileUpload implements ControlValueAccessor {
   }
 
   protected readonly isDisabled = computed(
-    () => this.disabled() || this.formDisabled(),
+    () => this.disabled() || this.formDisabled() || this.readonly(),
   );
 
   protected readonly currentFiles = computed<NFileUploadEntry[]>(

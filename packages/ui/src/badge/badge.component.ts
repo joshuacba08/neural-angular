@@ -141,6 +141,12 @@ import type {
         overflow: hidden;
         text-overflow: ellipsis;
       }
+
+      @media (forced-colors: active) {
+        .n-badge__dot {
+          background: CanvasText;
+        }
+      }
     `,
   ],
 })

@@ -7,6 +7,7 @@ import {
   NMessage,
   NPassword,
 } from '@neuralangular/angular-ui';
+import { injectStepFocus } from '../shared/focus';
 import { SignInFacade } from './sign-in.facade';
 
 @Component({
@@ -28,7 +29,10 @@ export class SignIn {
   readonly fields = this.access.form.controls;
   readonly authenticated = output<void>();
 
+  private readonly focus = injectStepFocus(this.access.state);
+
   async submit() {
     if (await this.access.submit()) this.authenticated.emit();
+    else this.focus.firstError();
   }
 }

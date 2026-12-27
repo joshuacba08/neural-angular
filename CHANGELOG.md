@@ -6,6 +6,11 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 
 ### Added
 
+- **CLI:** `neural init`, in the new `@neuralangular/cli`, sets up Angular UI in an Angular 22 app. It asks for CSS or SCSS and for a theme, with a sample of its colors, and shows the changes before it applies them. `--dry-run` only shows them, and `--yes` runs without questions.
+- `neural add` adds Charts, Flow, Editor or Mobile to an app, with the styles, providers and packages that they need. `neural doctor` finds what is missing in the setup, and prints the commands that fix it.
+- `neural block` copies any of the 36 blocks to an app, with the shared files that it uses, and keeps the files that you have changed. `neural theme` changes the theme of an app or creates one step by step, and offers colors that are easier to read when the contrast is low.
+- `npm create neural-angular`, or `neural new`, creates an Angular 22 app with Angular UI, a theme and the packages that you choose, with one install.
+- The CLI works in Nx workspaces. It finds the Angular apps in the `project.json` files, and saves its changes there.
 - **Mobile starter:** `templates/mobile-starter` is an Angular app with tabs, a list, a detail screen, a form, theme settings, and Capacitor for Android. The site has new guides to use it and to release an app on Android.
 
 ### Security
@@ -16,11 +21,49 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 
 - Added release workflows with npm Trusted Publishing (OIDC) for Angular Mobile, Flow, Charts, Editor, and MCP.
 - A manual run of any release workflow no longer publishes by default. Set `dry_run` to `false` to publish. Release tags still publish.
+- **Blocks:** The 36 blocks work with the keyboard and with screen readers, fit on a phone, and show their errors next to the field. The focus goes to the title when a step changes or a row goes away. `nx run site:test-blocks` tests them in a browser.
+- **Blocks:** Prices, promo codes, sample answers and people are no longer inside the blocks. Each block that needs a server gets a function that returns a promise, and shows an error with another try if it rejects. If you copied one of these blocks before, the new version needs these inputs: `models` and `respond` in `ai-chat`; `models` and `run` in `prompt-playground`; `sync` in `rag-sources`; `dictate` in `voice-composer`; `gateway` in `api-keys`; `remove` in `confirm-modal`; `plans` and `changePlan` in `billing-page`; `findPromo` in `cart`, and `rates` for its tax and shipping; `deliveries` and `place` in `checkout`; `pricing` in `subscription-builder`; `columns` in `comparison-table`, with `values` in each row; `headline` in `hero`; `headline` and `join` in `launch-landing`; and `NBreadcrumbItem` objects in the `breadcrumb` of `page-header`.
+- **Blocks:** `kanban-board` moves tasks with drag and drop, `data-table` sorts in both directions, `eval-scorecard` separates failures from regressions, `billing-page` asks before it changes the plan, and `product-detail` only offers the variants that exist.
 - **Blocks:** The block templates keep their state private and change it through methods. The views call `selection.search()`, `report.selectPeriod()` and `store.showArchived()` instead of writing a signal, and `SignInFacade` and `RegistrationStore` expose `state`, `pending` and `error` as read-only signals. `docs/architecture/state.md` describes the state pattern and when to use each block's variant.
+
+### Removed
+
+- **Angular SSR:** `provideNeuralServerRendering()`. Use `provideServerRendering(withRoutes(serverRoutes))` from Angular with `provideNeuralServerRuntime()`.
 
 ### Fixed
 
 - **Angular Editor:** The keyboard scrolls the flows, diagrams and formulas that are wider than the document, and the code in read-only mode.
+
+## Angular UI 0.5.0
+
+### Breaking changes
+
+- **Forms:** The `maxlength` input of `NInput` and `NTextarea` is now `maxLength`, like in `NPromptInput` and in Signal Forms.
+- `align` in `NDivider` and `NTimeline`, `controlsPosition` in `NOrderList` and `thumbnailsPosition` in `NGallery` use `start` and `end` instead of `left` and `right`.
+- Drawers and toasts without a position appear at the `end`. From left to right, it is the same side as before.
+- `connectedPositions()`, `connectedSide()` and `resolveDialogPositionStrategy()` need the direction of the text, `'ltr'` or `'rtl'`. `resolveDrawerPositionStrategy()` only accepts sides of the screen.
+- `NAvatar` no longer has the `shape` input, because it is always a circle, nor the `busy` status. Use `active`.
+
+### Added
+
+- **Signal Forms:** Every field works with `[formField]`. It shows its first error after the person leaves it, with your message or with a translated text, and `focusBoundControl()` moves the focus to its control. The `min`, `max` and `maxLength` of the form reach the field.
+- **Forms:** `readonly` in every field, such as `NSelect`, `NCheckbox` or `NDatePicker`. The field takes the focus, but its value cannot change. Before, only `NInput`, `NTextarea` and `NRating` had it.
+- **High contrast:** Every component works with the contrast themes of the system, such as those of Windows. The focus, the selection, the errors and the values stay visible. The rules come with `styles`, or alone in `styles/high-contrast`. Before, `NSwitch`, `NSlider` and `NProgress` were invisible.
+- **Right to left:** Every component works from right to left with `dir="rtl"`, in the page or in one part of it. The layout, the arrow keys, the swipes, the arrows and chevrons, and the panels follow it. Numbers, codes and shortcuts keep their order.
+- `start` and `end` in the positions of drawers, dialogs, toasts, tooltips, popovers and `NSpeedDial`, `flipRtl` in `NIcon`, and `--n-dir` for your own styles.
+- **Expressive:** `NButtonGroup` joins buttons, `NFloatingToolbar` has the actions for the content next to it and works with the arrow keys, `NWavyProgress` is a progress bar with the shape of a wave, `NMorphLoader` turns one shape into the next, and `NShape` draws eight shapes. `nExpressiveMorph` changes the corners of your own buttons with a spring.
+- `NFabMenu` opens a list of actions from a floating button, and `nMotionScope` changes the springs of one part of the page.
+- `selected` in `NButton` turns it into a toggle, and `expressive` changes its corners while it is pressed or selected.
+- `motionScheme` in `provideNeuralTheme`, and `setMotionScheme()` in `NeuralThemeService`, use springs in the transitions of every component. `generateNeuralSpringLinear()` creates your own.
+- `NDatePicker` marks today with a line.
+
+### Fixed
+
+- `defineNeuralTheme()` derives the gradients from the colors of the theme. Before, the main button, the borders of the cards and other parts stayed blue and violet in a custom theme. White text on them has a contrast of at least 4.5:1.
+- A theme from `defineNeuralTheme()` without a `tertiary` color uses `secondary` in its place, instead of the default pink.
+- Shadows, glows, selected and hovered rows, `NKnob`, `NSpinner`, `NProgressRing` and the charts of the cards use the accents of the theme instead of a fixed blue and violet. `NAlert` with `info` uses `--n-color-info`. In the default light theme, some of these tints are slightly darker.
+- **Forms:** `NInputNumber` and `NKnob` compile with `[formField]`.
+- `n-tabs` works when its tabs or panels come from `@for` or `@if`. Before, it could throw `NG0950` and leave the page empty.
 
 ## Angular Charts 0.3.0
 
@@ -75,6 +118,7 @@ It includes the changes of 0.2.0, which is not on npm.
 - Tab leaves the canvas after the last node, instead of starting again. A node is a labelled group, without `aria-selected`, and a handle is an image instead of a button. The canvas says which node is active with `aria-activedescendant`.
 - The labels and payload chips of the connections, and the telemetry of the nodes, react to `click` instead of `pointerdown`. The buttons of `NFlowControlsComponent` use `aria-disabled` instead of `disabled`, so they keep the focus.
 - A locked canvas also ignores undo, layout and quick add.
+- The signals of `NFlowStore` are read-only, and the `NFlowStoreSignal` type no longer exists. Change the state with `configure()`, `setNodes()` and the other actions.
 
 ### Improved
 

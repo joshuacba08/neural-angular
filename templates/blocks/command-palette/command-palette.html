@@ -1,15 +1,29 @@
-<section class="cmd-window" (keydown)="onKeydown($event)" aria-label="Command palette">
+<section class="cmd-window" aria-label="Command palette">
   <div class="cmd-searchbar">
     <n-icon class="cmd-search-icon" name="search" size="sm" />
     @if (model.currentPage(); as page) {
-      <button type="button" class="cmd-crumb" (click)="model.popPage()">
+      <button
+        type="button"
+        class="cmd-crumb"
+        [attr.aria-label]="'Back from ' + page.label"
+        (click)="model.popPage(); search.focus()"
+      >
         <n-icon name="chevron-left" size="xs" />
         {{ page.label }}
       </button>
     }
     <input
+      #search
       class="cmd-input"
       type="text"
+      role="combobox"
+      aria-expanded="true"
+      aria-autocomplete="list"
+      [attr.aria-controls]="listId()"
+      [attr.aria-activedescendant]="
+        model.activeCommand() ? optionId(model.activeIndex()) : null
+      "
+      (keydown)="onKeydown($event)"
       [value]="model.rawQuery()"
       (input)="model.setQuery($any($event.target).value)"
       [placeholder]="
@@ -25,7 +39,7 @@
         type="button"
         class="cmd-clear"
         aria-label="Clear query"
-        (click)="model.setQuery('')"
+        (click)="model.setQuery(''); search.focus()"
       >
         <n-icon name="x" size="sm" />
       </button>
@@ -35,40 +49,47 @@
 
   @if (!model.currentPage()) {
     <div class="cmd-scopes">
-      <div class="scope-pills" role="tablist" aria-label="Command scope">
+      <div class="scope-pills" role="group" aria-label="Show">
         @for (sc of scopes; track sc.id) {
           <button
             type="button"
-            role="tab"
             class="scope-pill"
             [class.is-active]="model.effectiveScope() === sc.id"
-            [attr.aria-selected]="model.effectiveScope() === sc.id"
-            (click)="model.setScope(sc.id)"
+            [attr.aria-pressed]="model.effectiveScope() === sc.id"
+            (click)="model.setScope(sc.id); search.focus()"
           >
             @if (sc.prefix) {
-              <code>{{ sc.prefix }}</code>
+              <code aria-hidden="true">{{ sc.prefix }}</code>
             }
             {{ sc.label }}
           </button>
         }
       </div>
-      <small>{{ model.grouped().ordered.length }} results</small>
+      <small role="status">{{ model.grouped().ordered.length }} results</small>
     </div>
   }
 
   <div class="cmd-body">
-    <div class="cmd-list" role="listbox" aria-label="Matching commands">
+    <div
+      #list
+      class="cmd-list"
+      role="listbox"
+      aria-label="Commands"
+      [id]="listId()"
+    >
       @for (section of model.grouped().sections; track section.group) {
-        <div>
-          <div class="cmd-group-title">{{ section.group }}</div>
+        <div role="group" [attr.aria-label]="section.group">
+          <div class="cmd-group-title" aria-hidden="true">{{ section.group }}</div>
           @for (entry of section.entries; track entry.item.id) {
-            <button
-              type="button"
+            <!-- The focus stays in the field, so the options are not buttons. -->
+            <div
               role="option"
               class="cmd-row"
+              [id]="optionId(entry.flatIndex)"
               [class.is-active]="model.activeIndex() === entry.flatIndex"
               [attr.aria-selected]="model.activeIndex() === entry.flatIndex"
-              (mouseenter)="model.activeIndex.set(entry.flatIndex)"
+              (mousemove)="model.activate(entry.flatIndex)"
+              (mousedown)="$event.preventDefault()"
               (click)="trigger(entry.item)"
             >
               <span class="cmd-icon-box">
@@ -95,11 +116,15 @@
                   }
                 </span>
               }
-            </button>
+            </div>
           }
         </div>
       } @empty {
-        <n-empty-state title="No matching commands" />
+        <n-empty-state
+          icon="search"
+          title="No matching commands"
+          description="Try another word, or show all the commands."
+        />
       }
     </div>
 
@@ -130,12 +155,12 @@
           <n-button
             size="sm"
             variant="ghost"
-            (click)="model.togglePin(active.id)"
+            (click)="togglePin(active.id)"
           >
             <n-icon name="star" size="xs" />
-            {{ model.isPinned(active.id) ? 'Pinned' : 'Pin' }}
+            {{ model.isPinned(active.id) ? 'Unpin' : 'Pin' }}
           </n-button>
-          <n-button size="sm" variant="primary" (click)="trigger(active)">
+          <n-button size="sm" variant="primary" (click)="trigger(active); search.focus()">
             {{ active.children?.length ? 'Open sub-menu' : 'Run command' }}
             <n-icon name="arrow-right" size="xs" />
           </n-button>
@@ -151,10 +176,6 @@
       <span><kbd>↑</kbd> <kbd>↓</kbd> Navigate</span>
       <span><kbd>↵</kbd> Run / Open</span>
       <span><kbd>⌫</kbd> Back</span>
-    </div>
-    <div class="actions">
-      <n-icon name="command" size="xs" />
-      <span>Neural Command</span>
     </div>
   </div>
 </section>

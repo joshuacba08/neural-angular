@@ -1,19 +1,28 @@
 import { Component, input, output } from '@angular/core';
-import { NBadge, NButton, NCard, NIcon } from '@neuralangular/angular-ui';
+import {
+  NBadge,
+  NCard,
+  NIcon,
+  NSelectButton,
+} from '@neuralangular/angular-ui';
 import { FeatureFilterModel, type FeatureItem } from './features.filter';
 export * from './features.filter';
 
 @Component({
   selector: 'n-feature-bento',
-  imports: [NBadge, NButton, NCard, NIcon],
+  imports: [NBadge, NCard, NIcon, NSelectButton],
   styleUrl: '../shared/workspace.css',
   styles: `
     .bento {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
       gap: 14px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
     }
     .feature-card {
+      position: relative;
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -21,13 +30,31 @@ export * from './features.filter';
       border-radius: 14px;
       border: 1px solid var(--n-border-1);
       background: var(--n-surface-1, transparent);
-      cursor: pointer;
-      text-align: left;
-      font: inherit;
-      color: inherit;
+      transition: border-color 0.16s ease;
     }
-    .feature-card.is-selected {
+    .feature-card:hover {
       border-color: var(--n-color-primary);
+    }
+    h2 button {
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      letter-spacing: inherit;
+      text-align: start;
+      cursor: pointer;
+      outline: none;
+    }
+    h2 button::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 13px;
+    }
+    h2 button:focus-visible::after {
+      outline: 2px solid var(--n-color-primary);
+      outline-offset: 2px;
     }
     .card-top {
       display: flex;
@@ -50,11 +77,9 @@ export * from './features.filter';
 })
 export class FeatureBento {
   readonly features = input.required<readonly FeatureItem[]>();
+  readonly title = input('Features');
+  readonly subtitle = input('');
+  /** Someone wants to know more about a feature. */
   readonly selected = output<FeatureItem>();
   readonly model = new FeatureFilterModel(this.features);
-
-  choose(item: FeatureItem) {
-    this.model.select(item.id);
-    this.selected.emit(item);
-  }
 }

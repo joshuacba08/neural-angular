@@ -33,7 +33,6 @@ const openai = new OpenAI({ apiKey: serverEnv.OPENAI_API_KEY.reveal() });`;
 
 const apiRouteCode = `import {
   defineNeuralApiRoute,
-  NeuralApiError,
   toNeuralNodeHandler,
 } from '@neuralangular/angular-ssr/server';
 
@@ -51,12 +50,12 @@ const chatRoute = defineNeuralApiRoute<{ prompt: string }>({
       },
       { signal },
     );
-    return { answer: completion.choices[0]?.message.content ?? '' };
+    return { reply: completion.choices[0]?.message.content ?? '' };
   },
 });
 
-// Mount before express.json() or any other body parser
-app.post('/api/ai/chat', toNeuralNodeHandler(chatRoute));`;
+// Register before express.json() and the Angular fallback.
+app.all('/api/ai/chat', toNeuralNodeHandler(chatRoute));`;
 
 const rateLimitCode = `import {
   createNeuralRedisRateLimitStore,
@@ -147,8 +146,11 @@ npx neural-verify dist/my-app --build "pnpm nx build my-app" --strict`;
   <section class="doc-section" id="api-routes">
     <h2>Hardened API Routes (<code>defineNeuralApiRoute</code>)</h2>
     <p>
-      Declare JSON endpoints with safe production defaults and mount them via <code>toNeuralNodeHandler</code> in
-      Express or plain Node—or invoke <code>route.fetch(request)</code> directly on Web Fetch runtimes.
+      Start with the <a href="/ssr#api-routes">Express setup</a>. This variant assumes you have configured
+      <code>openai</code>, <code>serverEnv</code> and a schema that validates the prompt.
+      Authenticate the caller and check access before making a paid request.
+      On Fetch runtimes, call <code>chatRoute.fetch(request)</code> directly and pass the client's
+      <code>signal</code> in the second argument to propagate disconnects.
     </p>
     <CodeBlock title="Hardened AI or backend endpoint" lang="typescript" code={apiRouteCode} />
 
@@ -156,34 +158,50 @@ npx neural-verify dist/my-app --build "pnpm nx build my-app" --strict`;
       <table class="doc-table">
         <thead>
           <tr>
-            <th>Default</th>
+            <th>Check</th>
             <th>Enforced Behavior</th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <td>Methods &amp; CORS</td>
-            <td>Only declared methods succeed; others (including <code>OPTIONS</code>) get <code>405</code> with no CORS headers.</td>
+            <td>Undeclared methods reaching the route, including <code>OPTIONS</code>, receive <code>405</code> and <code>Allow</code>. The route adds no CORS headers.</td>
           </tr>
           <tr>
-            <td>Origin / CSRF</td>
-            <td><code>POST</code>, <code>PUT</code>, <code>PATCH</code>, and <code>DELETE</code> from foreign origins or cross-site <code>Sec-Fetch-Site</code> get <code>403</code>.</td>
+            <td>Origin checks</td>
+            <td>
+              For <code>POST</code>, <code>PUT</code>, <code>PATCH</code> and <code>DELETE</code>, the route compares
+              the host and port in <code>Origin</code> with the request host, ignoring the scheme.
+              A different host requires an exact origin in <code>allowedOrigins</code> or the route returns <code>403</code>.
+              Invalid and <code>null</code> origins are rejected. Without <code>Origin</code>, the route accepts
+              <code>Sec-Fetch-Site</code> values of <code>same-origin</code> or <code>none</code>, or neither header.
+              These checks do not authenticate callers or enable CORS.
+            </td>
           </tr>
           <tr>
-            <td>JSON &amp; Size Limits</td>
-            <td><code>application/json</code> only (<code>415</code>), 100 KB default or <code>body.maxBytes</code> (<code>413</code>, even for chunked streams without <code>Content-Length</code>), validated by <code>body.parse</code> (<code>400</code>).</td>
+            <td>JSON bodies</td>
+            <td>
+              For those four methods, configure <code>body</code> to accept JSON. A nonempty body needs
+              <code>application/json</code> or an <code>application/*+json</code> media type (<code>415</code> otherwise).
+              The route counts bytes while reading and returns <code>413</code> above <code>body.maxBytes</code>
+              (100,000 by default). Malformed JSON returns <code>400</code>. Adding <code>body.parse</code>
+              requires a body unless <code>body.optional</code> is true.
+            </td>
           </tr>
           <tr>
             <td>Timeouts</td>
-            <td>60 s default or <code>timeoutMs</code> aborts <code>signal</code>, returns <code>504</code>, and terminates stalled streams. Client disconnect also aborts <code>signal</code>.</td>
+            <td>
+              <code>timeoutMs</code> defaults to 60,000. A timeout while awaiting the handler returns <code>504</code>.
+              An active stream ends with its original status. The Node adapter also aborts <code>signal</code> if the client disconnects.
+            </td>
           </tr>
           <tr>
             <td>Caching &amp; Sniffing</td>
-            <td>Emits <code>Cache-Control: private, no-store</code> and <code>X-Content-Type-Options: nosniff</code> unless overridden.</td>
+            <td>Defaults to <code>Cache-Control: private, no-store</code> and always sets <code>X-Content-Type-Options: nosniff</code>.</td>
           </tr>
           <tr>
             <td>Error Redaction</td>
-            <td><code>NeuralApiError</code> sends structured client errors; unexpected errors become a generic <code>500</code> with request ID while server logs pass through <code>redactNeuralSecrets</code>.</td>
+            <td>The client sees the code and message of a <code>NeuralApiError</code>. Keep them free of secrets. Unexpected handler errors return a generic <code>500</code> with a request ID. The default logger masks registered secrets and recognized credential patterns.</td>
           </tr>
         </tbody>
       </table>
@@ -193,7 +211,9 @@ npx neural-verify dist/my-app --build "pnpm nx build my-app" --strict`;
   <section class="doc-section" id="rate-limiting">
     <h2>Distributed Atomic Rate Limiting</h2>
     <p>
-      The built-in in-memory store limits per instance. For Vercel Functions and multi-instance deployments, plug in
+      Rate limiting is opt-in. With <code>rateLimit</code> enabled, each route uses an in-memory store per instance
+      unless you supply a store. The default key is the client IP, or <code>unknown</code> if unavailable.
+      For Vercel Functions and multi-instance deployments, plug in
       <code>createNeuralUpstashRateLimitStore</code> (REST-based, no SDK required) or
       <code>createNeuralRedisRateLimitStore</code>. Both execute a single atomic Lua script and hash keys with SHA-256
       so Redis never stores raw client IP addresses.

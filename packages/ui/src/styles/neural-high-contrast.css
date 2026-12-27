@@ -1,0 +1,196 @@
+/*
+ * Neural Angular high contrast layer.
+ *
+ * Contrast themes, such as those of Windows, change the colors of the page and
+ * remove shadows and gradients (`forced-colors: active`). These rules keep the
+ * states that all the components share: focus, selection and errors. Each
+ * component has the rules for its own graphics, such as the bar of NProgress.
+ *
+ * A selected element opts out of the forced colors, so its text does not get
+ * the plate that the browser paints behind text.
+ *
+ * Included in the main `@neuralangular/angular-ui/styles` bundle.
+ */
+@media (forced-colors: active) {
+  /* ── Focus ── Replaces the ring, which is a shadow. */
+  :focus-visible:not(
+    .cdk-focus-trap-anchor,
+    .n-chip__toggle,
+    .n-slider__input
+  ) {
+    outline: 2px solid Highlight !important;
+  }
+
+  /* These buttons keep the focus, and their opacity would hide the outline. */
+  [aria-disabled='true']:focus-visible {
+    opacity: 1 !important;
+  }
+
+  /* Lists that keep the focus outside of their options. */
+  .nn-ac-item.on,
+  .cmd-item.on,
+  .n-cascade__option--active,
+  .n-context-menu__item--active,
+  .n-menubar__subitem--active,
+  .n-tiered-menu__item--active,
+  .n-tiered-menu__item--open,
+  .n-context-menu__entry--open > .n-context-menu__item,
+  .n-menubar__trigger--active,
+  .n-mega-menu__trigger--open {
+    outline: 2px solid Highlight !important;
+    outline-offset: -2px;
+  }
+
+  /* ── Selection ── */
+  .n-button--selected,
+  .n-chip--selected,
+  .n-tab-item--pill.n-tab-item--selected,
+  .n-expressive-morph.is-selected,
+  .nn-selbtn-item.on,
+  .nn-btn[aria-pressed='true'],
+  .n-dv-sw-btn.is-active,
+  .n-paginator__page--active,
+  .nn-pg.on,
+  .dp-day.dp-sel,
+  .n-select-field__option--selected,
+  .nn-lb-item.on,
+  .nn-msel-item.on,
+  .nn-pl-item.on,
+  .nn-tr-row.on,
+  .n-cascade__option--selected,
+  .n-tree-select__row--selected,
+  .n-order-list__item--selected,
+  .n-menu__item--active,
+  .n-mega-menu__link--active,
+  .n-sidebar-item--active,
+  .n-bottom-nav-item--active {
+    forced-color-adjust: none;
+    border-color: Highlight !important;
+    background: Highlight !important;
+    box-shadow: none !important;
+    color: HighlightText !important;
+  }
+
+  :is(
+      .n-button--selected,
+      .n-chip--selected,
+      .n-tab-item--pill.n-tab-item--selected,
+      .n-expressive-morph.is-selected,
+      .nn-btn[aria-pressed='true'],
+      .n-dv-sw-btn.is-active,
+      .n-select-field__option--selected,
+      .nn-lb-item.on,
+      .nn-msel-item.on,
+      .nn-pl-item.on,
+      .nn-tr-row.on,
+      .n-cascade__option--selected,
+      .n-tree-select__row--selected,
+      .n-order-list__item--selected,
+      .n-menu__item--active,
+      .n-mega-menu__link--active,
+      .n-sidebar-item--active,
+      .n-bottom-nav-item--active
+    )
+    * {
+    border-color: currentColor !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    color: inherit !important;
+  }
+
+  /* The outline goes inside, where it has contrast with the selection. */
+  .n-button--selected:focus-visible,
+  .n-tab-item--pill.n-tab-item--selected:focus-visible,
+  .n-expressive-morph.is-selected:focus-visible,
+  .nn-selbtn-item.on:focus-visible,
+  .nn-btn[aria-pressed='true']:focus-visible,
+  .n-dv-sw-btn.is-active:focus-visible,
+  .n-paginator__page--active:focus-visible,
+  .nn-pg.on:focus-visible,
+  .dp-day.dp-sel:focus-visible,
+  .n-select-field__option--selected:is(
+    :focus-visible,
+    .n-select-field__option--active
+  ),
+  .nn-listbox:focus-visible .nn-lb-item--active.on,
+  .nn-msel-item.on:focus-visible,
+  .nn-pl-item.on:focus-visible,
+  .nn-tr-row.on:focus-visible,
+  .n-cascade__option--selected:is(:focus-visible, .n-cascade__option--active),
+  .n-tree-select__row--selected.n-tree-select__row--active,
+  .n-order-list__item--selected:focus-visible,
+  .n-menu__item--active:focus-visible,
+  .n-mega-menu__link--active:focus-visible,
+  .n-sidebar-item--active:focus-visible,
+  .n-bottom-nav-item--active:focus-visible {
+    outline: 2px solid HighlightText !important;
+    outline-offset: -4px !important;
+  }
+
+  .n-sidebar-item--active::before {
+    content: none !important;
+  }
+
+  /* Selected elements with their own content, such as cards and rows. */
+  .n-tree-table__row--selected,
+  .nn-org-box--selected,
+  .n-dv-card--active,
+  .n-dv-list-item--active {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+
+  /* ── Errors ── */
+  [aria-invalid='true']:not(:focus-visible) {
+    outline: 1px solid CanvasText !important;
+    outline-offset: -3px;
+  }
+
+  .n-field-message--error {
+    font-weight: var(--n-font-weight-semibold, 600);
+  }
+
+  /*
+   * ── Panels ── The browser keeps the transparency of the backgrounds, and the
+   * content behind the panel would show through.
+   */
+  .n-context-menu,
+  .n-dock,
+  .n-floating-toolbar,
+  n-floating-toolbar,
+  .n-gallery__counter,
+  .n-gallery__meta,
+  .n-gallery__nav,
+  .n-gallery__tool-btn,
+  .n-gallery__lightbox,
+  .n-glass-panel,
+  .n-image-compare__label,
+  .n-image-compare__snaps,
+  .n-mega-menu__panel,
+  .n-menu--popup,
+  .n-menubar__dropdown,
+  .n-popover,
+  .n-select-field__panel,
+  .n-tiered-menu--popup,
+  .n-tiered-menu__flyout,
+  .n-toast,
+  .n-toolbar {
+    backdrop-filter: none !important;
+    background: Canvas !important;
+  }
+
+  /* Its triangle is made of transparent borders, which become visible. */
+  .n-tooltip__arrow {
+    display: none;
+  }
+
+  /* ── Filled buttons ── Without their background they need an edge. */
+  .n-button,
+  .nn-btn,
+  .n-number__btn,
+  .n-speed-dial__btn,
+  .n-fab-menu__trigger,
+  .n-prompt-input__submit {
+    border: 1px solid ButtonBorder !important;
+  }
+}

@@ -2,7 +2,7 @@ export type NTimelineDensity = 'comfortable' | 'compact';
 
 export type NTimelineLayout = 'vertical' | 'horizontal';
 
-export type NTimelineAlign = 'left' | 'right' | 'alternate';
+export type NTimelineAlign = 'start' | 'end' | 'alternate';
 
 export type NTimelineTimeAlign = 'inline' | 'end';
 

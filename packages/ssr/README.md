@@ -141,8 +141,6 @@ provideNeuralServerRuntime((request) => ({
 For Vercel Build Output API generation and Node Function helpers, install
 `@neuralangular/angular-adapters` and import its `/vercel` entry point.
 
-`provideNeuralServerRendering({ routes })` remains available for compatibility with `0.0.1`, but it is deprecated. New applications should not use it.
-
 ## Server Routes
 
 `defineNeuralServerRoutes` and `neuralRoute` create Angular `ServerRoute` objects with cache/header helpers and validation.
@@ -502,7 +500,7 @@ threats covered and the test behind each rule.
 
 ## Migration From 0.0.1
 
-Replace this deprecated pattern:
+`provideNeuralServerRendering()` no longer exists. Replace this pattern:
 
 ```ts
 provideNeuralServerRendering({

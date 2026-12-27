@@ -1,16 +1,9 @@
 <n-card>
   @if (breadcrumb().length) {
-    <nav class="crumbs" aria-label="Breadcrumb">
-      @for (crumb of breadcrumb(); track crumb; let last = $last) {
-        <span>{{ crumb }}</span>
-        @if (!last) {
-          <span aria-hidden="true">/</span>
-        }
-      }
-    </nav>
+    <n-breadcrumb [items]="breadcrumb()" />
   }
 
-  <header style="margin-bottom: 0">
+  <header>
     <div>
       <div class="title-row">
         <h1>{{ title() }}</h1>
@@ -23,18 +16,21 @@
       }
     </div>
     <div class="actions">
-      <n-button size="sm" variant="ghost" (click)="actionTriggered.emit('share')">
-        <n-icon name="link" size="xs" />
-        Share
-      </n-button>
-      <n-button size="sm" variant="outline" (click)="actionTriggered.emit('export')">
-        <n-icon name="download" size="xs" />
-        Export
-      </n-button>
-      <n-button size="sm" variant="primary" (click)="actionTriggered.emit('publish')">
-        <n-icon name="zap" size="xs" />
-        Publish release
-      </n-button>
+      <!-- Project your own buttons with the "actions" attribute. -->
+      <ng-content select="[actions]">
+        <n-button size="sm" variant="ghost" (click)="actionTriggered.emit('share')">
+          <n-icon name="link" size="xs" />
+          Share
+        </n-button>
+        <n-button size="sm" variant="outline" (click)="actionTriggered.emit('export')">
+          <n-icon name="download" size="xs" />
+          Export
+        </n-button>
+        <n-button size="sm" variant="primary" (click)="actionTriggered.emit('publish')">
+          <n-icon name="zap" size="xs" />
+          Publish release
+        </n-button>
+      </ng-content>
     </div>
   </header>
 
@@ -50,22 +46,18 @@
   }
 
   @if (tabs().length) {
-    @let current = controller.activeTab();
-    <div class="tabs" role="tablist" aria-label="Page sections">
+    <n-tabs
+      ariaLabel="Page sections"
+      [value]="controller.activeTab()?.id ?? ''"
+      (valueChange)="chooseTab($event)"
+    >
       @for (tab of tabs(); track tab.id) {
-        <n-button
-          size="sm"
-          role="tab"
-          [attr.aria-selected]="current?.id === tab.id"
-          [variant]="current?.id === tab.id ? 'tonal' : 'ghost'"
-          (click)="chooseTab(tab)"
-        >
-          {{ tab.label }}
-          @if (tab.count !== undefined) {
-            ({{ tab.count }})
-          }
-        </n-button>
+        <n-tab-item
+          [value]="tab.id"
+          [label]="tab.label"
+          [badge]="tab.count?.toString()"
+        />
       }
-    </div>
+    </n-tabs>
   }
 </n-card>

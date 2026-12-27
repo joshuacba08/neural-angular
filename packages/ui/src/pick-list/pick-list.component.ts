@@ -421,7 +421,7 @@ export interface NPickListValue<T = any> {
         justify-content: center;
       }
       .nn-pl-btn n-icon {
-        transform: rotate(90deg);
+        transform: rotate(calc(90deg * var(--n-dir, 1)));
       }
     }
   `],

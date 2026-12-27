@@ -321,7 +321,7 @@ export const docsSidebarGroups: DocsTreeGroup[] = [
     title: 'AI & UI Guides',
     items: [
       { label: 'MCP Server', href: '/mcp', icon: 'bot', badge: 'New', badgeTone: 'new' },
-      { label: 'UI System', href: '/ui', icon: 'layers', badge: 'v0.4', badgeTone: 'updated' },
+      { label: 'UI System', href: '/ui', icon: 'layers', badge: 'v0.5', badgeTone: 'updated' },
     ],
   },
   {
@@ -735,7 +735,7 @@ export const searchIndex: SearchItem[] = [
     title: 'Storybook — Reactive Forms (27 Controls)',
     category: 'Storybook',
     description: 'ControlValueAccessor guide including NCheckbox, NRadioGroup, NSelect, and NDatePicker.',
-    href: `${siteConfig.storybookUrl}?path=/docs/getting-started-reactive-forms--docs`,
+    href: `${siteConfig.storybookUrl}?path=/docs/getting-started-forms--docs`,
     keywords: 'storybook reactive forms formcontrol checkbox radio select datepicker',
     external: true,
   },

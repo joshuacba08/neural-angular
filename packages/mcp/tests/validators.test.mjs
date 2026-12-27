@@ -1,7 +1,18 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { validateFlow, validateUsage } from '../dist/index.js';
+import {
+  auditUi,
+  contrastRatio,
+  describeDesignRules,
+  designNeuralTheme,
+  matchBlueprints,
+  PAGE_BLUEPRINTS,
+  THEME_PRESETS,
+  validateFlow,
+  validateUsage,
+} from '../dist/index.js';
+import { defineNeuralTheme } from '../../ui/src/theme/define-theme.ts';
 
 const manifestOf = (domain) =>
   JSON.parse(
@@ -14,6 +25,7 @@ const ui = manifestOf('ui');
 const flow = manifestOf('flow');
 const charts = manifestOf('charts');
 const editor = manifestOf('editor');
+const mobile = manifestOf('mobile');
 const problemsOf = (code) => validateUsage(code, [ui, flow]).problems;
 const node = (id, rest = {}) => ({
   id,
@@ -215,12 +227,18 @@ test('knows the ports that the nodes define', () => {
     },
     flow,
   );
-  assert.match(errors.join(), /appearance\.shape "star"\. Use one of: rectangle/);
+  assert.match(
+    errors.join(),
+    /appearance\.shape "star"\. Use one of: rectangle/,
+  );
   assert.equal(warnings.length, 4);
   assert.match(warnings[0], /no source handle "sum"\. Use one of: total/);
   assert.match(warnings[1], /Set "sourceHandle" to one of: approve, reject/);
   assert.match(warnings[2], /no target handle "price"\. Use one of: amount/);
-  assert.match(warnings[3], /"refund", of type "subflow", has no source handle/);
+  assert.match(
+    warnings[3],
+    /"refund", of type "subflow", has no source handle/,
+  );
 });
 
 test('checks charts', () => {
@@ -233,7 +251,9 @@ test('checks charts', () => {
     [],
   );
   assert.match(
-    check('<n-chart><n-chart-series name="2026" type="pie" /></n-chart>').join(),
+    check(
+      '<n-chart><n-chart-series name="2026" type="pie" /></n-chart>',
+    ).join(),
     /does not accept type="pie".*needs the required input "data"/,
   );
 });
@@ -315,4 +335,209 @@ test('warns about graphs that draw something unexpected', () => {
   ]) {
     assert.match(warnings, expected);
   }
+});
+
+test('every page blueprint only references real manifest symbols and recipes', () => {
+  const allManifests = [ui, flow, charts, editor, mobile];
+  const exported = new Set(
+    allManifests.flatMap((manifest) => [
+      ...manifest.declarations.map((d) => d.name),
+      ...manifest.services.map((s) => s.name),
+      ...manifest.types.map((t) => t.name),
+      ...manifest.symbols.map((s) => s.name),
+    ]),
+  );
+  const recipeIds = new Set(
+    JSON.parse(
+      readFileSync(new URL('../recipes/index.json', import.meta.url), 'utf8'),
+    ).map((recipe) => recipe.id),
+  );
+  assert.ok(PAGE_BLUEPRINTS.length >= 12);
+  for (const blueprint of PAGE_BLUEPRINTS) {
+    for (const recipeId of blueprint.relatedRecipes ?? []) {
+      assert.ok(
+        recipeIds.has(recipeId),
+        `Blueprint "${blueprint.id}" references unknown recipe "${recipeId}"`,
+      );
+    }
+    for (const symbol of blueprint.components) {
+      assert.ok(
+        exported.has(symbol),
+        `Blueprint "${blueprint.id}" references unknown symbol "${symbol}"`,
+      );
+    }
+    for (const part of blueprint.layoutAnatomy) {
+      for (const symbol of part.components) {
+        assert.ok(
+          exported.has(symbol),
+          `Blueprint "${blueprint.id}" anatomy "${part.region}" references unknown symbol "${symbol}"`,
+        );
+      }
+    }
+  }
+});
+
+test('matches page blueprints by intent and respects enabled domains', () => {
+  assert.equal(
+    matchBlueprints('streaming ai chat assistant', ['ui'])[0]?.id,
+    'ai-workspace',
+  );
+  assert.equal(
+    matchBlueprints('saas kpi charts dashboard', ['ui', 'charts'])[0]?.id,
+    'analytics-dashboard',
+  );
+  assert.equal(
+    matchBlueprints('workflow node canvas', ['ui', 'flow'])[0]?.id,
+    'workflow-studio',
+  );
+  assert.ok(
+    !matchBlueprints('workflow node canvas', ['ui']).some(
+      (bp) => bp.id === 'workflow-studio',
+    ),
+  );
+});
+
+test('designs themes with WCAG 2.1 contrast verification', () => {
+  assert.equal(contrastRatio([255, 255, 255], [0, 0, 0]), 21);
+  for (const preset of THEME_PRESETS) {
+    const designed = designNeuralTheme({ preset: preset.name });
+    assert.equal(designed.name, preset.name);
+    assert.match(designed.typescript, /defineNeuralTheme/);
+    assert.match(
+      designed.css,
+      new RegExp(`data-n-theme-preset="${preset.name}"`),
+    );
+    assert.ok(
+      designed.checks.every((check) => check.passed),
+      `Preset "${preset.name}" failed contrast: ${JSON.stringify(designed.checks.filter((c) => !c.passed))}`,
+    );
+  }
+  const lowContrast = designNeuralTheme({
+    name: 'low-contrast',
+    colorScheme: 'dark',
+    primary: '#1a1a2e',
+    base: '#0a0a15',
+  });
+  const failed = lowContrast.checks.filter((check) => !check.passed);
+  assert.ok(failed.length >= 1);
+  assert.ok(failed.some((check) => Boolean(check.suggestion)));
+
+  assert.throws(
+    () => designNeuralTheme({ primary: 'not-a-hex' }),
+    /Invalid hex color/,
+  );
+});
+
+test('derives the same tokens as defineNeuralTheme()', () => {
+  for (const input of [
+    ...THEME_PRESETS.map(({ name }) => ({ preset: name })),
+    { primary: '#f59e0b' },
+    { primary: '#b45309', tertiary: '#84cc16', colorScheme: 'light' },
+    { primary: '#fff', secondary: '#ff0', danger: '#e11d48', radiusMd: 0 },
+  ]) {
+    const { name, colorScheme, radiusMd, colors, tokens } =
+      designNeuralTheme(input);
+    assert.deepEqual(
+      tokens,
+      defineNeuralTheme({ name, colorScheme, radiusMd, colors }).tokens,
+      JSON.stringify(input),
+    );
+  }
+});
+
+test('formats filtered design rules and token groups', () => {
+  const ssrOnly = describeDesignRules({ topics: ['ssr'] });
+  assert.match(ssrOnly, /SSR & Hydration Safety/);
+  assert.doesNotMatch(ssrOnly, /Token Reference/);
+
+  const surfaceTokens = describeDesignRules({
+    topics: ['anti-slop'],
+    tokenGroups: ['surface'],
+  });
+  assert.match(surfaceTokens, /Visual Restraint/);
+  assert.match(surfaceTokens, /--n-surface-1/);
+});
+
+test('audits UI for API, tokens, accessibility, SSR, Angular and design', () => {
+  const clean = `
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { NButton, NIcon } from '@neuralangular/angular-ui';
+@Component({
+  selector: 'app-clean',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NButton, NIcon],
+  styles: [\`
+    .bar { background: var(--n-surface-1); color: var(--n-text-1); border: 1px solid var(--n-border-1); }
+  \`],
+  template: \`
+    <div class="bar">
+      <n-button variant="primary">Save</n-button>
+      <n-button variant="ghost" aria-label="Close"><n-icon name="x" /></n-button>
+    </div>
+  \`,
+})
+export class CleanComponent {}`;
+  assert.deepEqual(auditUi(clean, [ui]), {
+    errors: [],
+    warnings: [],
+    templates: 1,
+  });
+
+  const flawed = `
+import { Component } from '@angular/core';
+import { NButton, NIcon, NGlowCard } from '@neuralangular/angular-ui';
+@Component({
+  selector: 'app-flawed',
+  imports: [NButton, NIcon, NGlowCard],
+  styles: [\`.box { background: #112233; outline: none; }\`],
+  template: \`
+    <div *ngIf="ready" style="color: #ff00ff">
+      <p>Lorem ipsum dolor sit amet</p>
+      <img src="/hero.png" />
+      <n-button variant="huge">Bad</n-button>
+      <n-button><n-icon name="x" /></n-button>
+      <n-glow-card>1</n-glow-card>
+      <n-glow-card>2</n-glow-card>
+      <n-glow-card>3</n-glow-card>
+    </div>
+  \`,
+})
+export class FlawedComponent {
+  saved = localStorage.getItem('x');
+}`;
+  const report = auditUi(flawed, [ui], { strictSsr: true });
+  const errorMessages = report.errors
+    .map((e) => `${e.category}:${e.message}`)
+    .join('\n');
+  const warningMessages = report.warnings
+    .map((w) => `${w.category}:${w.message}`)
+    .join('\n');
+  assert.match(errorMessages, /api:.*variant="huge"/);
+  assert.match(errorMessages, /accessibility:.*Icon-only <n-button>/);
+  assert.match(errorMessages, /accessibility:.*<img>/);
+  assert.match(errorMessages, /ssr:.*localStorage/);
+  assert.match(warningMessages, /tokens:.*#112233/);
+  assert.match(warningMessages, /tokens:.*inline style/);
+  assert.match(warningMessages, /accessibility:.*outline/);
+  assert.match(warningMessages, /angular:.*\*ngIf/);
+  assert.match(warningMessages, /angular:.*OnPush/);
+  assert.match(warningMessages, /design:.*Lorem ipsum/);
+  assert.match(warningMessages, /design:.*3 <n-glow-card>/);
+
+  // Guarded browser access does not trigger SSR error.
+  const guarded = `
+import { afterNextRender, ChangeDetectionStrategy, Component } from '@angular/core';
+@Component({
+  selector: 'app-ssr',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<p>Hi</p>',
+})
+export class SsrSafeComponent {
+  constructor() {
+    afterNextRender(() => {
+      window.scrollTo(0, 0);
+    });
+  }
+}`;
+  assert.equal(auditUi(guarded, [ui], { strictSsr: true }).errors.length, 0);
 });

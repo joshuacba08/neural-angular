@@ -5,38 +5,42 @@
         <n-icon name="code" size="md" style="color: var(--n-color-primary)" />
         <h1>Prompt playground</h1>
       </div>
-      <p>Edit system instructions, auto-detected template variables and temperature.</p>
+      <p>Try a prompt with different models, variables and temperatures.</p>
     </div>
-    <div class="actions">
-      @for (m of store.models; track m) {
-        <n-button
-          size="sm"
-          [variant]="store.model() === m ? 'tonal' : 'ghost'"
-          (click)="store.model.set(m)"
-          >{{ m }}</n-button
-        >
-      }
-    </div>
+    <n-select-button
+      ariaLabel="Model"
+      required
+      [options]="models()"
+      [value]="store.model()"
+      (valueChange)="store.selectModel($event)"
+    />
   </header>
 
-  <div class="pg-grid">
+  <form class="pg-grid" (submit)="$event.preventDefault(); execute()">
     <div class="col">
-      <n-input
+      <n-textarea
         label="System instruction"
-        [value]="store.systemPrompt()"
-        (valueChange)="store.systemPrompt.set($event)"
+        [rows]="3"
+        [value]="store.system()"
+        (valueChange)="store.editSystem($event)"
       />
-      <n-input
+      <n-textarea
         label="Prompt template"
-        [value]="store.userTemplate()"
-        (valueChange)="store.userTemplate.set($event)"
+        [hint]="variableHint"
+        [rows]="3"
+        [value]="store.template()"
+        (valueChange)="store.editTemplate($event)"
       />
 
       @if (store.detectedVars().length) {
-        <div class="vars-grid">
+        <div class="vars-grid" role="group" aria-label="Variables">
           @for (key of store.detectedVars(); track key) {
             <n-input
-              [label]="'{{' + key + '}}'"
+              [label]="key"
+              autocomplete="off"
+              [error]="
+                store.missingVars().includes(key) ? 'Enter a value.' : undefined
+              "
               [value]="store.variables()[key] ?? ''"
               (valueChange)="store.setVar(key, $event)"
             />
@@ -44,23 +48,19 @@
         </div>
       }
 
-      <div class="actions" style="justify-content: space-between">
-        <div class="actions" role="group" aria-label="Temperature">
-          <small>Temp:</small>
-          @for (t of temps; track t) {
-            <n-button
-              size="sm"
-              [variant]="store.temperature() === t ? 'tonal' : 'ghost'"
-              (click)="store.temperature.set(t)"
-              >{{ t }}</n-button
-            >
-          }
-        </div>
+      <div class="run-row">
+        <n-slider
+          label="Temperature"
+          [min]="0"
+          [max]="1"
+          [step]="0.1"
+          [value]="store.temperature()"
+          (valueChange)="store.selectTemperature($event)"
+        />
         <n-button
-          size="sm"
-          variant="primary"
+          type="submit"
+          [disabled]="!store.canRun() && !store.running()"
           [loading]="store.running()"
-          (click)="execute()"
         >
           <n-icon name="play" size="xs" />
           Run prompt
@@ -68,17 +68,26 @@
       </div>
     </div>
 
-    <div class="output-box">
+    <section class="output-box" aria-label="Response" aria-live="polite">
       <div class="actions" style="justify-content: space-between">
-        <div class="actions" style="gap: 6px">
-          <n-icon name="sparkles" size="xs" style="color: var(--n-color-primary)" />
-          <strong>Response preview</strong>
-        </div>
-        <n-badge variant="primary">
-          {{ store.lastLatencyMs() }} ms · {{ store.lastTokens() }} tok
-        </n-badge>
+        <h2>Response</h2>
+        @if (store.result(); as result) {
+          <n-badge variant="primary">
+            {{ result.latencyMs | number }} ms
+            @if (result.tokens) {
+              · {{ result.tokens | number }} tokens
+            }
+          </n-badge>
+        }
       </div>
-      <pre class="n-motion-enter">{{ store.outputText() }}</pre>
-    </div>
-  </div>
+      @if (store.error()) {
+        <n-message severity="error" [text]="store.error()" />
+      } @else if (store.result(); as result) {
+        <pre>{{ result.text }}</pre>
+      } @else {
+        <p>Run the prompt to see the response here. This is what the model gets:</p>
+        <pre>{{ store.prompt() }}</pre>
+      }
+    </section>
+  </form>
 </n-card>

@@ -22,6 +22,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectFieldError } from '../forms/field-error.js';
 import { NFieldMessage, NRequiredMark } from '../forms/field-parts.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { FIELD_PANEL_POSITIONS } from '../forms/panel-positions.js';
@@ -29,6 +30,7 @@ import { NMatchText } from '../forms/match-text.component.js';
 import { groupOptions, matchesQuery } from '../forms/option-groups.js';
 import { OptionTypeahead } from '../forms/option-typeahead.js';
 import { NIcon } from '../icon/icon.component.js';
+import { provideHostDirection } from '../overlay/direction.js';
 
 const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
   providedIn: 'root',
@@ -56,6 +58,7 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
       useExisting: forwardRef(() => NMultiSelect),
       multi: true,
     },
+    provideHostDirection(),
   ],
   host: {
     '(focusout)': 'handleFocusOut($event)',
@@ -65,7 +68,7 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
     <div
       class="n-multi-select"
       [class.n-multi-select--disabled]="isDisabled()"
-      [class.n-multi-select--invalid]="!!error()"
+      [class.n-multi-select--invalid]="!!fieldError()"
     >
       @if (label()) {
         <div class="n-multi-select__label">
@@ -89,7 +92,7 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
               type="button"
               class="nn-msel-chip-close"
               [attr.aria-label]="t.removeItem(getLabel(item))"
-              [disabled]="isDisabled()"
+              [disabled]="isLocked()"
               (click)="trigger.focus(); removeItem(item)"
             >
               ×
@@ -112,6 +115,7 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
             selectionStatusId + (descriptionId() ? ' ' + messageId : '')
           "
           [disabled]="isDisabled()"
+          [attr.aria-disabled]="readonly() ? 'true' : null"
           (keydown)="handleTriggerKeydown($event)"
         >
           {{ triggerText() }}
@@ -236,7 +240,7 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
       </ng-template>
     </div>
     @if (descriptionId(); as id) {
-      <n-field-message [id]="id" [hint]="hint()" [error]="error()" />
+      <n-field-message [id]="id" [hint]="hint()" [error]="fieldError()" />
     }
   `,
   styles: [
@@ -309,7 +313,7 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
         padding: 2px 8px;
         border-radius: 99px;
         background: var(--n-color-primary-alpha-10, rgba(66, 133, 244, 0.1));
-        border: 1px solid rgba(66, 133, 244, 0.22);
+        border: 1px solid color-mix(in srgb, var(--n-color-primary) 22%, transparent);
         color: var(--n-color-primary-bright);
         font-size: 11px;
         line-height: 1.2;
@@ -484,7 +488,7 @@ const MULTI_SELECT_IDS = new InjectionToken('Neural multi-select IDs', {
       }
 
       .nn-msel-item.on {
-        background: rgba(66, 133, 244, 0.1);
+        background: color-mix(in srgb, var(--n-color-primary) 10%, transparent);
         color: var(--n-color-primary-bright);
       }
 
@@ -538,6 +542,7 @@ export class NMultiSelect<T = unknown> implements ControlValueAccessor {
   readonly hint = input<string | undefined>(undefined);
   /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
+  protected readonly fieldError = injectFieldError(this.error);
   /** Text of the button that opens the options. */
   readonly placeholder = input<string>(this.t.addOption);
   /** Options to choose from: strings or objects. */
@@ -554,6 +559,8 @@ export class NMultiSelect<T = unknown> implements ControlValueAccessor {
   readonly clearable = input(false, { transform: booleanAttribute });
   /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Keeps the value: the field takes the focus, but people cannot change it. */
+  readonly readonly = input(false, { transform: booleanAttribute });
   /** Marks the field as required. Validation stays in your form. */
   readonly required = input(false, { transform: booleanAttribute });
 
@@ -598,7 +605,7 @@ export class NMultiSelect<T = unknown> implements ControlValueAccessor {
     () =>
       this.clearable() &&
       !this.required() &&
-      !this.isDisabled() &&
+      !this.isLocked() &&
       this.selectedItems().length > 0,
   );
   protected readonly activeIndex = signal(0);
@@ -611,10 +618,10 @@ export class NMultiSelect<T = unknown> implements ControlValueAccessor {
   protected readonly selectionStatusId = `${this.controlId}-selection`;
   protected readonly messageId = `${this.controlId}-message`;
   protected readonly descriptionId = computed(() =>
-    this.error() || this.hint() ? this.messageId : null,
+    this.fieldError() || this.hint() ? this.messageId : null,
   );
   protected readonly popupVisible = computed(
-    () => this.isOpen() && !this.isDisabled() && this.options().length > 0,
+    () => this.isOpen() && !this.isLocked() && this.options().length > 0,
   );
   protected readonly triggerText = computed(() =>
     this.selectedItems().length ? this.t.addOption : this.placeholder(),
@@ -641,6 +648,9 @@ export class NMultiSelect<T = unknown> implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   protected readonly isDisabled = computed(
     () => this.disabled() || this.formDisabled(),
+  );
+  protected readonly isLocked = computed(
+    () => this.isDisabled() || this.readonly(),
   );
   private onChange: (value: T[]) => void = () => {};
   private onTouched: () => void = () => {};
@@ -717,7 +727,7 @@ export class NMultiSelect<T = unknown> implements ControlValueAccessor {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
       return;
     }
-    if (this.isDisabled() || this.options().length === 0) {
+    if (this.isLocked() || this.options().length === 0) {
       return;
     }
     event.preventDefault();
@@ -817,7 +827,7 @@ export class NMultiSelect<T = unknown> implements ControlValueAccessor {
   }
 
   private openDropdown(index?: number): void {
-    if (this.isDisabled() || this.options().length === 0) {
+    if (this.isLocked() || this.options().length === 0) {
       return;
     }
     this.activeIndex.set(
@@ -871,7 +881,7 @@ export class NMultiSelect<T = unknown> implements ControlValueAccessor {
   }
 
   toggleItem(option: T): void {
-    if (this.isDisabled()) {
+    if (this.isLocked()) {
       return;
     }
     const current = [...this.selectedItems()];
@@ -890,7 +900,7 @@ export class NMultiSelect<T = unknown> implements ControlValueAccessor {
   }
 
   removeItem(item: T): void {
-    if (this.isDisabled()) {
+    if (this.isLocked()) {
       return;
     }
     const current = [...this.selectedItems()];

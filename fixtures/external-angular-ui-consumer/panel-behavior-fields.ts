@@ -58,6 +58,23 @@ import {
         <n-tab-panel value="team">Team members</n-tab-panel>
       </n-tabs>
 
+      <n-tabs [value]="city" ariaLabel="Cities">
+        @if (true) {
+          <n-tab-panel [value]="city">Weather in {{ city }}</n-tab-panel>
+        }
+        @for (name of cities; track name) {
+          <n-tab-item [value]="name" />
+        }
+      </n-tabs>
+      <n-tabs [value]="city" ariaLabel="Cities first">
+        @for (name of cities; track name) {
+          <n-tab-item [value]="name" />
+        }
+        @for (name of cities; track name) {
+          <n-tab-panel [value]="name">News of {{ name }}</n-tab-panel>
+        }
+      </n-tabs>
+
       <n-accordion>
         <n-accordion-tab header="Outer one" [selected]="true">
           <n-accordion>
@@ -127,4 +144,6 @@ import {
 })
 export class PanelBehaviorFields {
   protected readonly lines = signal([1]);
+  protected readonly cities = ['Quito', 'Lima', 'Bogota'];
+  protected readonly city = 'Lima';
 }

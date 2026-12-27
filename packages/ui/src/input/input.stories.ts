@@ -37,7 +37,7 @@ const meta: Meta<NInput> = {
     disabled: false,
     readonly: false,
     required: false,
-    maxlength: undefined,
+    maxLength: undefined,
   },
 };
 
@@ -62,7 +62,7 @@ export const Playground: Story = {
           [disabled]="disabled"
           [readonly]="readonly"
           [required]="required"
-          [maxlength]="maxlength"
+          [maxLength]="maxLength"
         />
       </div>
     `,

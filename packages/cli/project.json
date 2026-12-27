@@ -1,0 +1,78 @@
+{
+  "name": "@neural/cli",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/cli/src",
+  "projectType": "application",
+  "tags": ["scope:neural", "type:tool", "npm:public"],
+  "implicitDependencies": [
+    "@neural/schematics",
+    "@neural/mcp",
+    "@neural/angular-ui",
+    "@neural/angular-charts",
+    "@neural/angular-flow",
+    "@neural/angular-editor",
+    "@neural/angular-mobile"
+  ],
+  "namedInputs": {
+    "bundled": [
+      "default",
+      "{workspaceRoot}/packages/schematics/src/**/*",
+      "{workspaceRoot}/packages/mcp/src/blueprint-theme.ts",
+      "{workspaceRoot}/templates/blocks/**/*",
+      "{workspaceRoot}/apps/site/src/data/blocks.ts",
+      "{workspaceRoot}/packages/ui/package.json",
+      "{workspaceRoot}/packages/charts/package.json",
+      "{workspaceRoot}/packages/flow/package.json",
+      "{workspaceRoot}/packages/editor/package.json",
+      "{workspaceRoot}/packages/mobile/package.json"
+    ]
+  },
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "dependsOn": [],
+      "inputs": ["bundled"],
+      "options": {
+        "cwd": "packages/cli",
+        "commands": [
+          "esbuild src/bin.ts --bundle --platform=node --target=node22 --format=esm --packages=external --outfile=dist/bin.js",
+          "node ../../tools/scripts/copy-cli-blocks.mjs"
+        ]
+      },
+      "cache": true,
+      "outputs": ["{projectRoot}/dist"],
+      "syncGenerators": []
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "dependsOn": [],
+      "inputs": ["bundled"],
+      "options": {
+        "command": "tsc -p packages/cli/tsconfig.json"
+      },
+      "cache": true,
+      "outputs": [],
+      "syncGenerators": []
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "inputs": ["bundled", "{workspaceRoot}/package.json"],
+      "options": {
+        "cwd": "packages/cli",
+        "command": "node --test tests/new.test.mjs tests/nx.test.mjs tests/init.test.mjs tests/add.test.mjs tests/block.test.mjs tests/theme.test.mjs tests/doctor.test.mjs"
+      },
+      "cache": true,
+      "outputs": []
+    },
+    "external-check": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "node tools/scripts/cli-external-consumer-check.mjs"
+      },
+      "cache": false,
+      "outputs": []
+    }
+  }
+}

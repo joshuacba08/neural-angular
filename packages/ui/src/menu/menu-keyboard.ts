@@ -1,4 +1,5 @@
 import { afterNextRender, type Injector } from '@angular/core';
+import { logicalKey } from '../overlay/direction.js';
 
 const ITEM = '[role="menuitem"]';
 const CONTAINER = '[role="menu"], [role="menubar"]';
@@ -50,7 +51,7 @@ export function handleMenuKeydown(
     return false;
   }
 
-  const handled = navigate(event.key, item, menu, injector);
+  const handled = navigate(logicalKey(event, menu), item, menu, injector);
   if (handled) {
     event.preventDefault();
     event.stopPropagation();

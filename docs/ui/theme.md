@@ -71,6 +71,23 @@ In the browser, the service sets these attributes/classes on `<html>`:
 
 For `defaultTheme: 'system'`, the service resolves the active mode with `prefers-color-scheme`. On the server, initialization updates Angular signal state but does not touch browser-only APIs.
 
+## High Contrast
+
+With a contrast theme of the system (`forced-colors: active`), the browser chooses the colors, in the dark theme and in the light one. The components keep their focus, selection, errors and values visible. The shared rules are in `styles/neural-high-contrast.css`, and each component has the rules for its own graphics.
+
+When you add a component, check its states with forced colors and add it to `fixtures/external-angular-ui-consumer/high-contrast-fields.ts`. The tests compare its pictures.
+
+## Right to Left
+
+The components follow the `dir` attribute of the page or of any element. `--n-dir` is `1` from left to right and `-1` from right to left, for transforms, angles and gradients: `translateX(calc(4px * var(--n-dir)))`. For everything else, use logical properties such as `margin-inline-start`.
+
+When you add a component:
+
+- Read the arrow keys with `logicalKey()` and the side of a drag with `isRtl()`, from `overlay/direction.ts`.
+- Pass `direction: directionOf(host)` to `Overlay.create()`, or add `provideHostDirection()` to the providers if it uses `cdkConnectedOverlay`.
+- Wrap numbers, codes and shortcuts in `<bdi dir="ltr">`.
+- Add it to `fixtures/external-angular-ui-consumer/right-to-left-fields.ts`.
+
 ## Example
 
 ```ts

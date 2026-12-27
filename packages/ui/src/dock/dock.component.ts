@@ -316,6 +316,12 @@ import type { NDockItem, NDockPosition } from './dock.types.js';
           transform: none !important;
         }
       }
+
+      @media (forced-colors: active) {
+        .n-dock__dot {
+          background: CanvasText;
+        }
+      }
     `,
   ],
 })

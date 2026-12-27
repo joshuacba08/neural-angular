@@ -34,6 +34,7 @@ import {
 } from '../overlay/overlay-utils.js';
 import { focusPanelOnOpen, startFocusIn } from '../overlay/panel-focus.js';
 import { resolveDialogPositionStrategy } from '../dialog/dialog-position.js';
+import { directionOf } from '../overlay/direction.js';
 import { NConfirmationService } from './confirmation.service.js';
 import type {
   NConfirmation,
@@ -521,11 +522,17 @@ export class NConfirmDialog implements OnDestroy {
     this.overlaySubs.unsubscribe();
     this.overlaySubs = new Subscription();
 
+    const direction = directionOf(this.viewContainerRef.element.nativeElement);
     this.overlayRef = this.overlay.create({
+      direction,
       hasBackdrop: true,
       backdropClass: 'n-overlay-backdrop',
       panelClass: normalizePanelClass('n-confirm-dialog-overlay-panel', this.panelClass()),
-      positionStrategy: resolveDialogPositionStrategy(this.overlay, pos),
+      positionStrategy: resolveDialogPositionStrategy(
+        this.overlay,
+        pos,
+        direction,
+      ),
       scrollStrategy: this.overlay.scrollStrategies.block(),
       disposeOnNavigation: true,
     });

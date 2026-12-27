@@ -1,26 +1,21 @@
 <n-card>
   <header>
     <div>
-      <h1>Simple, predictable pricing</h1>
-      <p>Start free and scale your Angular workspace as your team grows.</p>
+      <h1>{{ title() }}</h1>
+      <p>{{ subtitle() }}</p>
     </div>
-    <div class="actions" role="group" aria-label="Billing cycle">
-      <n-button
-        size="sm"
-        [variant]="presenter.billing() === 'monthly' ? 'tonal' : 'ghost'"
-        (click)="presenter.setBilling('monthly')"
-        >Monthly</n-button
-      >
-      <n-button
-        size="sm"
-        [variant]="presenter.billing() === 'annual' ? 'tonal' : 'ghost'"
-        (click)="presenter.setBilling('annual')"
-      >
-        Annual
-        @if (presenter.maxSavings() > 0) {
-          (-{{ presenter.maxSavings() }}%)
-        }
-      </n-button>
+    <div class="billing">
+      <n-select-button
+        ariaLabel="Billing"
+        field="label"
+        required
+        [options]="cycles"
+        [value]="cycles[presenter.billing() === 'annual' ? 1 : 0]"
+        (valueChange)="presenter.setBilling($event.id)"
+      />
+      @if (presenter.maxSavings() > 0) {
+        <small>Save up to {{ presenter.maxSavings() }}% with yearly billing</small>
+      }
     </div>
   </header>
 
@@ -39,9 +34,15 @@
 
         <div class="price-row">
           <span class="price">
-            {{ tier.unitPrice | currency: currency() : 'symbol' : '1.0-0' }}
+            {{ tier.unitPrice | currency: currency() : 'symbol' : '1.0-2' }}
           </span>
-          <small>/ month</small>
+          <small>
+            a month{{
+              tier.unitPrice && presenter.billing() === 'annual'
+                ? ', billed yearly'
+                : ''
+            }}
+          </small>
         </div>
 
         <ul class="features">
@@ -54,8 +55,9 @@
         </ul>
 
         <n-button
-          size="sm"
+          fullWidth
           [variant]="tier.featured ? 'primary' : 'outline'"
+          [ariaLabel]="tier.name + ': ' + (tier.isSelected ? 'Selected' : tier.cta)"
           (click)="choose(tier)"
         >
           {{ tier.isSelected ? 'Selected' : tier.cta }}

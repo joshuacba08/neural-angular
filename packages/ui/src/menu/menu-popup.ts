@@ -9,6 +9,7 @@ import {
   type TemplateRef,
   ViewContainerRef,
 } from '@angular/core';
+import type { Direction } from '@angular/cdk/bidi';
 import {
   Overlay,
   type OverlayRef,
@@ -26,6 +27,7 @@ import {
   normalizePanelClass,
 } from '../overlay/overlay-utils.js';
 import type { NOverlayPosition } from '../overlay/overlay.types.js';
+import { directionOf } from '../overlay/direction.js';
 import { focusMenuItem, restoreMenuFocus } from './menu-keyboard.js';
 
 /** What `show()` and `toggle()` of a menu accept to find the trigger. */
@@ -83,11 +85,16 @@ export class MenuPopup {
         positionStrategy: this.overlay
           .position()
           .flexibleConnectedTo(trigger)
-          .withPositions(connectedPositions(position))
+          .withPositions(connectedPositions(position, this.direction()))
           .withPush(true),
         scrollStrategy: this.overlay.scrollStrategies.reposition(),
       });
     }
+  }
+
+  /** The popup reads like the menu that owns it. */
+  private direction(): Direction {
+    return directionOf(this.viewContainerRef.element.nativeElement);
   }
 
   open(
@@ -98,6 +105,7 @@ export class MenuPopup {
     this.destroy();
 
     const overlayRef = this.overlay.create({
+      direction: this.direction(),
       hasBackdrop: true,
       backdropClass: 'n-overlay-transparent-backdrop',
       panelClass: normalizePanelClass(

@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectFieldError } from '../forms/field-error.js';
 import {
   injectFieldId,
   NFieldMessage,
@@ -54,7 +55,7 @@ const DEFAULT_SWATCHES: readonly string[] = [
   template: `
     <div
       class="n-color-picker"
-      [class.n-color-picker--invalid]="!!error()"
+      [class.n-color-picker--invalid]="!!fieldError()"
       role="group"
       [attr.aria-disabled]="isDisabled() ? 'true' : null"
       [attr.aria-labelledby]="labelId"
@@ -78,7 +79,7 @@ const DEFAULT_SWATCHES: readonly string[] = [
             [style.background]="color"
             [attr.aria-label]="color"
             [attr.aria-pressed]="isSel"
-            [disabled]="isDisabled()"
+            [disabled]="isLocked()"
             (click)="selectColor(color)"
           ></button>
         }
@@ -92,8 +93,9 @@ const DEFAULT_SWATCHES: readonly string[] = [
           type="text"
           [value]="displayHex()"
           [attr.aria-label]="t.hexColor"
-          [attr.aria-invalid]="error() ? 'true' : null"
+          [attr.aria-invalid]="fieldError() ? 'true' : null"
           [disabled]="isDisabled()"
+          [readOnly]="readonly()"
           (input)="onHexInput(hexInput.value)"
           (change)="$event.stopPropagation()"
           (blur)="expandShortHex()"
@@ -111,7 +113,7 @@ const DEFAULT_SWATCHES: readonly string[] = [
       ></div>
     </div>
     @if (descriptionId(); as id) {
-      <n-field-message [id]="id" [hint]="hint()" [error]="error()" />
+      <n-field-message [id]="id" [hint]="hint()" [error]="fieldError()" />
     }
   `,
   styles: [
@@ -173,7 +175,7 @@ const DEFAULT_SWATCHES: readonly string[] = [
       }
 
       .cp-sw.sel {
-        outline: 2px solid rgba(66, 133, 244, 0.7);
+        outline: 2px solid color-mix(in srgb, var(--n-color-primary) 70%, transparent);
         outline-offset: 2px;
       }
 
@@ -188,7 +190,9 @@ const DEFAULT_SWATCHES: readonly string[] = [
         cursor: not-allowed;
       }
 
+      /* A hex code reads from left to right in every language. */
       .n-color-picker__input-group {
+        direction: ltr;
         display: flex;
         align-items: stretch;
       }
@@ -257,6 +261,22 @@ const DEFAULT_SWATCHES: readonly string[] = [
       .n-color-picker--invalid {
         border-color: var(--n-color-danger);
       }
+
+      @media (forced-colors: active) {
+        /* The colors are the content. */
+        .cp-sw,
+        .n-color-picker__preview {
+          forced-color-adjust: none;
+        }
+
+        .cp-sw {
+          border: 1px solid CanvasText;
+        }
+
+        .cp-sw.sel {
+          outline-color: CanvasText;
+        }
+      }
     `,
   ],
 })
@@ -268,8 +288,11 @@ export class NColorPicker implements ControlValueAccessor {
   readonly hint = input<string | undefined>(undefined);
   /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
+  protected readonly fieldError = injectFieldError(this.error);
   /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Keeps the value: the field takes the focus, but people cannot change it. */
+  readonly readonly = input(false, { transform: booleanAttribute });
   /** Marks the field as required. Validation stays in your form. */
   readonly required = input(false, { transform: booleanAttribute });
   /** Colors that the user can pick with one press, as hex codes with `#`. */
@@ -283,7 +306,7 @@ export class NColorPicker implements ControlValueAccessor {
   protected readonly labelId = `${this.fieldId}-label`;
   private readonly messageId = `${this.fieldId}-message`;
   protected readonly descriptionId = computed(() =>
-    this.error() || this.hint() ? this.messageId : null,
+    this.fieldError() || this.hint() ? this.messageId : null,
   );
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly renderer = inject(Renderer2);
@@ -293,6 +316,9 @@ export class NColorPicker implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   protected readonly isDisabled = computed(
     () => this.disabled() || this.formDisabled(),
+  );
+  protected readonly isLocked = computed(
+    () => this.isDisabled() || this.readonly(),
   );
   protected readonly displayHex = computed(
     () => this.formValue() ?? this.cleanHex(this.value() ?? ''),
@@ -325,13 +351,13 @@ export class NColorPicker implements ControlValueAccessor {
   }
 
   selectColor(hex: string): void {
-    if (!this.isDisabled()) {
+    if (!this.isLocked()) {
       this.commit(hex.replace('#', ''));
     }
   }
 
   onHexInput(val: string): void {
-    if (this.isDisabled()) {
+    if (this.isLocked()) {
       return;
     }
     const cleaned = this.cleanHex(val);
@@ -344,7 +370,7 @@ export class NColorPicker implements ControlValueAccessor {
   /** Turns the CSS shorthand `08F` into `0088FF`. */
   protected expandShortHex(): void {
     const hex = this.displayHex();
-    if (hex.length === 3 && !this.isDisabled()) {
+    if (hex.length === 3 && !this.isLocked()) {
       this.commit(hex.replace(/./g, '$&$&'));
     }
   }

@@ -36,7 +36,7 @@ const meta: Meta<NTextarea> = {
     disabled: false,
     readonly: false,
     required: false,
-    maxlength: undefined,
+    maxLength: undefined,
   },
 };
 
@@ -61,7 +61,7 @@ export const Playground: Story = {
           [disabled]="disabled"
           [readonly]="readonly"
           [required]="required"
-          [maxlength]="maxlength"
+          [maxLength]="maxLength"
         />
       </div>
     `,
@@ -108,7 +108,7 @@ export const CharacterCount: Story = {
           value="Faster builds and a new dashboard."
           hint="Shown in search results"
           [rows]="3"
-          [maxlength]="160"
+          [maxLength]="160"
         />
       </div>
     `,

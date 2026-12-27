@@ -145,7 +145,7 @@ import type { NMenuItem } from '../menu/menu.types.js';
         <n-badge variant="primary" size="sm">{{ item.badge }}</n-badge>
       }
       @if (item.shortcut) {
-        <kbd class="n-context-menu__shortcut">{{ item.shortcut }}</kbd>
+        <kbd class="n-context-menu__shortcut"><bdi dir="ltr">{{ item.shortcut }}</bdi></kbd>
       }
     </ng-template>
   `,
@@ -198,7 +198,7 @@ import type { NMenuItem } from '../menu/menu.types.js';
       .n-context-menu__submenu {
         position: absolute;
         top: -5px;
-        left: calc(100% + 6px);
+        inset-inline-start: calc(100% + 6px);
         min-width: 190px;
         padding: 5px;
         border: 1px solid var(--n-overlay-panel-border);
@@ -227,7 +227,7 @@ import type { NMenuItem } from '../menu/menu.types.js';
         font: inherit;
         font-size: var(--n-font-size-13);
         font-weight: var(--n-font-weight-medium);
-        text-align: left;
+        text-align: start;
         cursor: pointer;
         transition:
           background-color var(--n-transition-fast),

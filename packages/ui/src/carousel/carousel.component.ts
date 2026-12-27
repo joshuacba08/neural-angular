@@ -17,6 +17,7 @@ import { CommonModule } from '@angular/common';
 import { Swipe } from '../drag/swipe.directive.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
+import { logicalKey } from '../overlay/direction.js';
 import type {
   NCarouselPageEvent,
   NCarouselResponsiveOption,
@@ -174,7 +175,7 @@ export class NCarouselItemTemplate {
 
           @if (showProgress() || autoplayInterval() > 0) {
             <span class="n-carousel__counter">
-              {{ currentPage() + 1 }} / {{ pageCount() }}
+              <bdi dir="ltr">{{ currentPage() + 1 }} / {{ pageCount() }}</bdi>
               @if (autoplayInterval() > 0 && paused()) {
                 · {{ t.paused }}
               }
@@ -294,7 +295,7 @@ export class NCarouselItemTemplate {
 
       @media (hover: hover) {
         .n-carousel__nav:hover:not([aria-disabled='true']) {
-          background: rgba(123, 92, 246, 0.16);
+          background: color-mix(in srgb, var(--n-color-secondary) 16%, transparent);
           border-color: var(--n-color-primary);
           color: var(--n-text-1);
         }
@@ -375,6 +376,17 @@ export class NCarouselItemTemplate {
       @media (prefers-reduced-motion: reduce) {
         .n-carousel__track {
           transition: none;
+        }
+      }
+
+      @media (forced-colors: active) {
+        .n-carousel__dot {
+          border: 1px solid ButtonBorder;
+        }
+
+        .n-carousel__dot--active {
+          border-color: Highlight;
+          background: Highlight;
         }
       }
     `,
@@ -476,7 +488,7 @@ export class NCarousel<T = any> {
     const pct = (this.firstVisible() * 100) / this.effectiveVisible();
     return this.orientation() === 'vertical'
       ? `translate3d(0, -${pct}%, 0)`
-      : `translate3d(-${pct}%, 0, 0)`;
+      : `translate3d(calc(-${pct}% * var(--n-dir, 1)), 0, 0)`;
   });
 
   constructor() {
@@ -557,10 +569,11 @@ export class NCarousel<T = any> {
     ) {
       return;
     }
-    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+    const key = logicalKey(event, event.currentTarget as Element);
+    if (key === 'ArrowRight' || key === 'ArrowDown') {
       event.preventDefault();
       this.next();
-    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+    } else if (key === 'ArrowLeft' || key === 'ArrowUp') {
       event.preventDefault();
       this.prev();
     }

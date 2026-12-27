@@ -91,7 +91,7 @@ const roleIcons: Record<NAIMessageRole, string> = {
 
       .n-chat-message--user {
         align-self: flex-end;
-        margin-left: auto;
+        margin-inline-start: auto;
       }
 
       .n-chat-message--assistant,
@@ -205,7 +205,7 @@ const roleIcons: Record<NAIMessageRole, string> = {
       }
 
       .n-chat-message__header time {
-        margin-left: auto;
+        margin-inline-start: auto;
         color: var(--n-text-3);
         font-family: var(--n-font-mono);
         font-size: 9px;
@@ -224,7 +224,7 @@ const roleIcons: Record<NAIMessageRole, string> = {
         display: inline-block;
         width: 2px;
         height: 1.1em;
-        margin-left: 2px;
+        margin-inline-start: 2px;
         background: var(--n-color-secondary-bright);
         vertical-align: text-bottom;
         animation: n-chat-message-blink 1s step-end infinite;

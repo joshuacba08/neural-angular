@@ -11,6 +11,8 @@ const toc = [
   { id: 'component-gallery', label: 'Real components (Dark vs Light)' },
   { id: 'scoped-themes', label: 'Scoped mixed themes' },
   { id: 'light-overrides', label: 'Custom brand overrides' },
+  { id: 'high-contrast', label: 'High contrast' },
+  { id: 'right-to-left', label: 'Right to left' },
 ];
 
 const themeShowcaseItems = [
@@ -320,6 +322,74 @@ toggleTheme(): void {
   --n-color-primary-bright: #0d9488;
   --n-bg-canvas: #f7faf9;
   --n-radius-lg: 12px;
+}`}
+    />
+  </section>
+
+  <section class="doc-section" id="high-contrast">
+    <h2>High contrast</h2>
+    <p>
+      Some people use a contrast theme, such as those of Windows. The browser then replaces your
+      colors with a few system colors, and removes shadows and gradients.
+      <strong>From version 0.5.0</strong>, the components keep their focus,
+      selection, errors and values visible with these themes. There is nothing to turn on.
+    </p>
+    <p>
+      In your own styles, use system colors when only a background or a shadow shows a state:
+    </p>
+
+    <CodeBlock
+      title="styles.css — keep your own states visible"
+      lang="css"
+      code={`.plan--chosen {
+  background: var(--n-color-primary-alpha-10);
+}
+
+@media (forced-colors: active) {
+  .plan--chosen {
+    outline: 3px solid Highlight;
+  }
+}`}
+    />
+    <p>
+      To try it in Chrome or Edge, open the developer tools, then <strong>Rendering</strong>, and
+      choose <strong>Emulate CSS media feature forced-colors: active</strong>.
+    </p>
+  </section>
+
+  <section class="doc-section" id="right-to-left">
+    <h2>Right to left</h2>
+    <p>
+      <strong>From version 0.5.0</strong>, the components follow the
+      <code>dir</code> attribute, for languages such as Arabic or Hebrew. The layout, the arrow keys,
+      the swipes, the arrows and the panels change side. Numbers, codes and shortcuts keep their
+      order.
+    </p>
+    <p>
+      Set <code>dir</code> on the page, or on one part of it. <code>start</code> and <code>end</code>
+      follow the text, and <code>left</code> and <code>right</code> are always the same sides of the
+      screen:
+    </p>
+
+    <CodeBlock
+      title="A drawer at the end of the text"
+      lang="html"
+      code={`<main dir="rtl">
+  <!-- Opens at the left. In a page from left to right, at the right. -->
+  <n-drawer position="end" header="Filters" [(visible)]="open" />
+</main>`}
+    />
+    <p>
+      In your own styles, use logical properties such as <code>margin-inline-start</code>. For
+      transforms, <code>--n-dir</code> is <code>1</code> from left to right and <code>-1</code> from
+      right to left:
+    </p>
+
+    <CodeBlock
+      title="styles.css — move forward in both directions"
+      lang="css"
+      code={`.card:hover {
+  transform: translateX(calc(4px * var(--n-dir)));
 }`}
     />
   </section>

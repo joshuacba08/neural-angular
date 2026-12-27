@@ -1,0 +1,33 @@
+# Scrum de Neural Angular
+
+## API full-stack para Angular
+
+El [backlog EP-API](EP-API.md) reúne la visión, las historias, las dependencias, los criterios de aceptación y la evidencia de entrega. Antes de empezar, consulta el [tablero](EP-API.md#tablero) y registra ahí la historia que tomes.
+
+- [ADR-001 · Decisiones técnicas, alternativas y prueba de referencia](../architecture/angular-api-adr-001.md)
+- [HU-API-002 · Contrato universal y tipos](EP-API.md#hu-api-002) · [Paquete y ejemplos](../../packages/api/README.md) · [Cierre](EP-API.md#cierre-002)
+- [HU-API-003 · Manejador y montaje HTTP](EP-API.md#hu-api-003) · [Servidor](../../packages/api/README.md#server) · [Cierre](EP-API.md#cierre-003)
+- [HU-API-004 · Cliente Angular y recurso reactivo](EP-API.md#hu-api-004) · [Cliente](../../packages/api/README.md#angular-client) · [Cierre](EP-API.md#cierre-004)
+- [HU-API-005 · Producto de extremo a extremo](EP-API.md#hu-api-005) · [Comparación con Express](../architecture/angular-api-express-comparison.md) · [Cierre](EP-API.md#cierre-005)
+- [HU-API-006 · Escritura explícita y errores](EP-API.md#hu-api-006) · [Escritura](../../packages/api/README.md#writes) · [Cierre](EP-API.md#cierre-006)
+- [HU-API-007 · Catálogo determinista y registro](EP-API.md#hu-api-007) · [Registro generado](../../packages/api/README.md#generated-registry) · [Cierre](EP-API.md#cierre-007)
+- [Guion de revisión de los incrementos](EP-API.md#demo)
+- [Definición de terminado y plantilla de evidencias](EP-API.md#cierre)
+
+La serie `HU-API-###` identifica el trabajo de esta iniciativa. Las historias anteriores conservan sus identificadores y archivos originales.
+
+## Historias anteriores de UI
+
+| Historia | Tema |
+| --- | --- |
+| [HU-001](HU-1.md) | Proveedor de tema y tokens |
+| [HU-002](HU-2.md) | Botones y tarjetas |
+| [HU-003](HU-03.md) | Componentes esenciales e iconos |
+| [HU-004](HU-4.md) | Formularios, mensajes y estados vacíos |
+| [HU-005](HU-5.md) | Estructura y navegación |
+| [HU-006](HU-6.md) | Visualización de datos |
+| [HU-007](HU-7.md) | Diálogos, paneles y notificaciones |
+| [HU-008](HU-8.md) | Archivos y vista previa |
+| [HU-009](HU-9.md) | Interacción con IA |
+| [HU-010](HU-10.md) | Movimiento y animaciones |
+| [HU-011](HU-11.md) | Temas, densidad y apariencia |

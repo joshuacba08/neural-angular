@@ -54,7 +54,9 @@ Inspired by Material Theme Builder, daisyUI Theme Generator, and shadcn/tweakcn:
 
 ### 1. Define a Custom Theme
 
-`defineNeuralTheme()` derives `-bright`, `-light`, `-deep`, `-alpha-10`, `--n-focus-ring`, surface ladder steps, and radius scale (`--n-radius-xs`..`--n-radius-2xl`) automatically in pure TypeScript (100% SSR-safe):
+`defineNeuralTheme()` derives `-bright`, `-light`, `-deep`, `-alpha-10`, `--n-focus-ring`, surface ladder steps, and radius scale (`--n-radius-xs`..`--n-radius-2xl`) automatically in pure TypeScript (100% SSR-safe).
+
+It also derives the gradients of the buttons, borders, cards, avatars and progress bars from `primary`, `secondary` and `tertiary`. The components put white text on some of them, so those use a darker shade when the color is too light for a contrast of 4.5:1. Without `tertiary`, the theme uses `secondary` in its place. In a theme with only `primary`, these gradients stay in that color. The Gemini gradients keep the colors of the brand. Shadows, glows, selected rows and the charts of the cards follow the accents too. To choose a gradient yourself, set its token, such as `--n-gradient-primary-secondary`, in `tokens`.
 
 ```ts
 import { defineNeuralTheme } from '@neuralangular/angular-ui';

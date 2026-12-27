@@ -49,7 +49,7 @@ flowchart TB
 - Se registra en `providers` de `<n-flow>`, así que cada lienzo tiene su propio store.
 - El estado vive en signals privados (`nodesState`, `minZoomState`…). El store los cambia solo dentro de sus acciones: `setNodes`, `setViewport`, `configure`, `undo`, etc.
 - `<n-flow>` copia sus inputs al store con un `effect` que llama a `configure()`, y sus eventos de puntero usan acciones internas (`setPanning`, `setSelectionBox`, `setContainerBounds`). Los hijos (`edge-layer`, `handle`…) tampoco escriben signals: llaman acciones.
-- Los nombres públicos (`store.nodes`, `store.snapToGrid`…) son de tipo `NFlowStoreSignal<T>`. Hoy son el mismo signal escribible, con `set()` y `update()` marcados `@deprecated` para no romper a quien los use. En la próxima versión mayor, `exposeState()` devolverá `state.asReadonly()`.
+- Los nombres públicos (`store.nodes`, `store.snapToGrid`…) son `Signal<T>` de solo lectura (`state.asReadonly()`). Desde fuera, el estado solo cambia con las acciones del store.
 
 ---
 

@@ -17,6 +17,9 @@
     },
     {
       "path": "../../packages/ssr"
+    },
+    {
+      "path": "../../packages/api/tsconfig.lib.json"
     }
   ]
 }

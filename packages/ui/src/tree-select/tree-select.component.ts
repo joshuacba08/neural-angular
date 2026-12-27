@@ -20,6 +20,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectFieldError } from '../forms/field-error.js';
 import {
   injectFieldId,
   NFieldMessage,
@@ -30,6 +31,7 @@ import { matchesQuery } from '../forms/option-groups.js';
 import { FIELD_PANEL_POSITIONS } from '../forms/panel-positions.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
+import { logicalKey, provideHostDirection } from '../overlay/direction.js';
 import type {
   NTreeSelectDisplay,
   NTreeSelectMode,
@@ -64,13 +66,14 @@ interface FlattenedTreeNode<T> {
       useExisting: forwardRef(() => NTreeSelect),
       multi: true,
     },
+    provideHostDirection(),
   ],
   template: `
     <div
       class="n-tree-select"
       [class.n-tree-select--open]="isOpen()"
       [class.n-tree-select--disabled]="isDisabled()"
-      [class.n-tree-select--invalid]="!!error()"
+      [class.n-tree-select--invalid]="!!fieldError()"
       [class.n-tree-select--clearable]="canClear()"
     >
       @if (label()) {
@@ -90,13 +93,14 @@ interface FlattenedTreeNode<T> {
           role="combobox"
           [id]="triggerId"
           [disabled]="isDisabled()"
+          [attr.aria-readonly]="readonly() ? 'true' : null"
           [attr.aria-expanded]="isOpen()"
           [attr.aria-haspopup]="'tree'"
           [attr.aria-controls]="isOpen() ? panelId : null"
           [attr.aria-activedescendant]="activeRowId()"
           [attr.aria-required]="required() ? 'true' : null"
-          [attr.aria-invalid]="error() ? 'true' : null"
-          [attr.aria-describedby]="hint() || error() ? messageId : null"
+          [attr.aria-invalid]="fieldError() ? 'true' : null"
+          [attr.aria-describedby]="hint() || fieldError() ? messageId : null"
           [attr.aria-label]="label() ? null : ariaLabel()"
           (click)="toggleOpen()"
           (keydown)="onTriggerKeydown($event)"
@@ -109,7 +113,7 @@ interface FlattenedTreeNode<T> {
                 @for (node of selectedNodes(); track node.key) {
                   <span class="n-tree-select__chip">
                     <span>{{ node.label }}</span>
-                    @if (!isDisabled()) {
+                    @if (!isLocked()) {
                       <!-- A shortcut for the pointer. The tree deselects with the keyboard. -->
                       <span
                         class="n-tree-select__chip-x"
@@ -201,7 +205,7 @@ interface FlattenedTreeNode<T> {
                   [attr.aria-disabled]="row.node.disabled ? 'true' : null"
                   [class.n-tree-select__row--selected]="selected"
                   [class.n-tree-select__row--disabled]="!!row.node.disabled"
-                  [style.padding-left.px]="row.depth * 18 + 10"
+                  [style.padding-inline-start.px]="row.depth * 18 + 10"
                   [attr.aria-expanded]="row.hasChildren ? row.expanded : null"
                   [attr.aria-selected]="selected"
                   (click)="onRowClick(row)"
@@ -261,8 +265,8 @@ interface FlattenedTreeNode<T> {
         </ng-template>
       </div>
 
-      @if (error() || hint()) {
-        <n-field-message [id]="messageId" [hint]="hint()" [error]="error()" />
+      @if (fieldError() || hint()) {
+        <n-field-message [id]="messageId" [hint]="hint()" [error]="fieldError()" />
       }
     </div>
   `,
@@ -290,7 +294,8 @@ interface FlattenedTreeNode<T> {
       .n-tree-select__trigger {
         width: 100%;
         min-height: 44px;
-        padding: 6px 12px 6px 14px;
+        padding-block: 6px;
+        padding-inline: 14px 12px;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -367,8 +372,8 @@ interface FlattenedTreeNode<T> {
         gap: 4px;
         padding: 2px 8px;
         border-radius: var(--n-radius-full, 999px);
-        background: rgba(66, 133, 244, 0.16);
-        border: 1px solid rgba(66, 133, 244, 0.34);
+        background: color-mix(in srgb, var(--n-color-primary) 16%, transparent);
+        border: 1px solid color-mix(in srgb, var(--n-color-primary) 34%, transparent);
         font-size: 12px;
         color: var(--n-text-1);
       }
@@ -450,7 +455,7 @@ interface FlattenedTreeNode<T> {
 
       .n-tree-select__search-ico {
         position: absolute;
-        left: 18px;
+        inset-inline-start: 18px;
         top: 50%;
         transform: translateY(-50%);
         color: var(--n-text-3);
@@ -460,7 +465,8 @@ interface FlattenedTreeNode<T> {
       .n-tree-select__search-input {
         width: 100%;
         height: 34px;
-        padding: 0 10px 0 30px;
+        padding: 0;
+        padding-inline: 30px 10px;
         border: 1px solid var(--n-field-border);
         border-radius: var(--n-radius-sm);
         background: var(--n-field-bg);
@@ -502,7 +508,7 @@ interface FlattenedTreeNode<T> {
 
       @media (hover: hover) {
         .n-tree-select__row:hover:not(.n-tree-select__row--disabled) {
-          background: rgba(66, 133, 244, 0.1);
+          background: color-mix(in srgb, var(--n-color-primary) 10%, transparent);
           color: var(--n-text-1);
         }
       }
@@ -513,7 +519,7 @@ interface FlattenedTreeNode<T> {
       }
 
       .n-tree-select__row--selected {
-        background: rgba(123, 92, 246, 0.16);
+        background: color-mix(in srgb, var(--n-color-secondary) 16%, transparent);
         color: var(--n-color-primary-bright);
         font-weight: 600;
       }
@@ -549,7 +555,7 @@ interface FlattenedTreeNode<T> {
       }
 
       .n-tree-select__toggle--open {
-        transform: rotate(90deg);
+        transform: rotate(calc(90deg * var(--n-dir, 1)));
       }
 
       .n-tree-select__spacer {
@@ -631,12 +637,15 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
   readonly clearable = input(true, { transform: booleanAttribute });
   /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Keeps the value: the field takes the focus, but people cannot change it. */
+  readonly readonly = input(false, { transform: booleanAttribute });
   /** Marks the field as required. Validation stays in your form. */
   readonly required = input(false, { transform: booleanAttribute });
   /** Help text below the field. */
   readonly hint = input<string | undefined>(undefined);
   /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
+  protected readonly fieldError = injectFieldError(this.error);
   /** Opens the panel on first render. */
   readonly defaultOpen = input(false, { transform: booleanAttribute });
 
@@ -668,6 +677,9 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
 
   protected readonly isDisabled = computed(
     () => this.disabled() || this.formDisabled(),
+  );
+  protected readonly isLocked = computed(
+    () => this.isDisabled() || this.readonly(),
   );
 
   protected readonly selectedKeys = computed<string[]>(() => {
@@ -703,7 +715,7 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
     () =>
       this.clearable() &&
       !this.required() &&
-      !this.isDisabled() &&
+      !this.isLocked() &&
       this.selectedNodes().length > 0,
   );
 
@@ -764,14 +776,14 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
 
   constructor() {
     effect(() => {
-      if (this.isDisabled()) {
+      if (this.isLocked()) {
         this.isOpen.set(false);
         this.filterQuery.set('');
       }
     });
     // The panel needs the position of the field, which only exists on screen.
     afterNextRender(() => {
-      if (this.defaultOpen() && !this.isDisabled()) {
+      if (this.defaultOpen() && !this.isLocked()) {
         this.isOpen.set(true);
       }
     });
@@ -823,7 +835,7 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
   }
 
   toggleOpen(): void {
-    if (this.isDisabled()) {
+    if (this.isLocked()) {
       return;
     }
     if (this.isOpen()) {
@@ -927,7 +939,7 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
 
   protected deselectNode(node: NTreeSelectNode<T>, event: MouseEvent): void {
     event.stopPropagation();
-    if (this.isDisabled()) {
+    if (this.isLocked()) {
       return;
     }
     const next = this.selectedKeys().filter((k) => k !== node.key);
@@ -937,7 +949,7 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
 
   protected clear(event: MouseEvent): void {
     event.stopPropagation();
-    if (this.isDisabled()) {
+    if (this.isLocked()) {
       return;
     }
     // The button goes away with the value, so it cannot keep the focus.
@@ -946,7 +958,7 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
   }
 
   protected onTriggerKeydown(event: KeyboardEvent): void {
-    if (this.isDisabled()) {
+    if (this.isLocked()) {
       return;
     }
     if (this.isOpen()) {
@@ -982,7 +994,7 @@ export class NTreeSelect<T = unknown> implements OnInit, ControlValueAccessor {
     const row = rows[index];
     let next: FlattenedTreeNode<T> | undefined;
 
-    switch (event.key) {
+    switch (logicalKey(event, event.currentTarget as Element)) {
       case 'Escape':
         this.closePanel();
         this.focusTrigger();

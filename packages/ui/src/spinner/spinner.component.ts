@@ -39,8 +39,8 @@ let spinnerId = 0;
         >
           <defs>
             <linearGradient [attr.id]="gradientId" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stop-color="#4285f4" />
-              <stop offset="100%" stop-color="#d946ef" />
+              <stop offset="0%" stop-color="var(--n-color-primary)" />
+              <stop offset="100%" stop-color="var(--n-color-tertiary)" />
             </linearGradient>
           </defs>
           <circle
@@ -192,6 +192,12 @@ let spinnerId = 0;
         to {
           opacity: 1;
           transform: translateY(-3px);
+        }
+      }
+
+      @media (forced-colors: active) {
+        .n-spinner__dot {
+          background: CanvasText;
         }
       }
     `,

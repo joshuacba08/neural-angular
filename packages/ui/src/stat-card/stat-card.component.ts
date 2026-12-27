@@ -43,7 +43,7 @@ import type {
               [class.n-stat-card__delta--neutral]="resolvedDeltaTone() === 'neutral'"
               [class.n-stat-card__delta--danger]="resolvedDeltaTone() === 'danger'"
             >
-              {{ resolvedDelta() }}
+              <bdi>{{ resolvedDelta() }}</bdi>
             </span>
           } @else if (icon() && variant() === 'success') {
             <span class="n-stat-card__header-icon" aria-hidden="true">
@@ -61,7 +61,7 @@ import type {
             [class.n-stat-card__value--success]="resolvedValueTone() === 'success'"
             [class.n-stat-card__value--plain]="resolvedValueTone() === 'plain'"
           >
-            {{ value() }}
+            <bdi>{{ value() }}</bdi>
             @if (unit()) {
               <span class="n-stat-card__unit">{{ unit() }}</span>
             }
@@ -98,7 +98,7 @@ import type {
             <p class="n-stat-card__label">{{ label() }}</p>
           }
           @if (value() !== undefined && value() !== null) {
-            <p class="n-stat-card__value n-stat-card__value--gemini">{{ value() }}</p>
+            <p class="n-stat-card__value n-stat-card__value--gemini"><bdi>{{ value() }}</bdi></p>
           }
           @if (resolvedDelta() && size() === 'default') {
             <span
@@ -107,7 +107,7 @@ import type {
               [class.n-stat-card__trend--down]="trend() === 'down'"
               [class.n-stat-card__trend--neutral]="trend() === 'neutral'"
             >
-              {{ resolvedDelta() }}
+              <bdi>{{ resolvedDelta() }}</bdi>
             </span>
           }
           @if (description() && size() === 'default') {
@@ -302,7 +302,7 @@ import type {
       }
 
       .n-stat-card__value--primary {
-        background: linear-gradient(135deg, #4285f4 0%, #7b5cf6 100%);
+        background: linear-gradient(135deg, var(--n-color-primary) 0%, var(--n-color-secondary) 100%);
         background-clip: text;
         -webkit-background-clip: text;
         color: transparent;
@@ -310,7 +310,7 @@ import type {
       }
 
       .n-stat-card__value--accent {
-        background: linear-gradient(135deg, #7b5cf6 0%, #d946ef 100%);
+        background: linear-gradient(135deg, var(--n-color-secondary) 0%, var(--n-color-tertiary) 100%);
         background-clip: text;
         -webkit-background-clip: text;
         color: transparent;
@@ -409,6 +409,16 @@ import type {
 
         .n-stat-card--compact-layout::before {
           transition: none;
+        }
+      }
+
+      @media (forced-colors: active) {
+        .n-stat-card__progress {
+          outline: 1px solid CanvasText;
+        }
+
+        .n-stat-card__progress-fill {
+          background: Highlight;
         }
       }
     `,

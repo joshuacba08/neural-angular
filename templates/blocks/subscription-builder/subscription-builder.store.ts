@@ -1,4 +1,4 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { computed, linkedSignal, signal, type Signal } from '@angular/core';
 import type { NIconName } from '@neuralangular/angular-ui';
 
 export type SubscriptionBilling = 'monthly' | 'annual';
@@ -10,6 +10,18 @@ export interface SubscriptionAddon {
   readonly monthlyPrice: number;
   readonly icon: NIconName;
   readonly badge?: string;
+  /** Starts turned on. */
+  readonly included?: boolean;
+}
+
+export interface SeatPricing {
+  readonly monthlyPrice: number;
+  readonly min: number;
+  readonly max: number;
+  /** Seats to start with. */
+  readonly initial: number;
+  /** Part of the price that yearly billing takes off, from 0 to 1. */
+  readonly annualDiscount: number;
 }
 
 export interface SubscriptionConfig {
@@ -20,94 +32,85 @@ export interface SubscriptionConfig {
   readonly annualSavings: number;
 }
 
-const SEAT_MONTHLY = 25;
-const ANNUAL_DISCOUNT = 0.2;
+/** Rounds to cents, so that the lines on the screen add up to the total. */
+function cents(amount: number) {
+  return Math.round(amount * 100) / 100;
+}
 
-@Injectable()
 export class SubscriptionBuilderStore {
-  readonly seats = signal(12);
-  readonly billing = signal<SubscriptionBilling>('annual');
-  readonly addons = signal<readonly SubscriptionAddon[]>([]);
-  readonly selectedIds = signal<readonly string[]>(['sso']);
-
-  readonly seatUnitPrice = computed(() =>
-    this.billing() === 'annual'
-      ? Math.round(SEAT_MONTHLY * (1 - ANNUAL_DISCOUNT))
-      : SEAT_MONTHLY,
+  private readonly billingState = signal<SubscriptionBilling>('annual');
+  private readonly seatsState = linkedSignal(() => this.pricing().initial);
+  private readonly selectedIds = linkedSignal(
+    () =>
+      new Set(
+        this.addons()
+          .filter((addon) => addon.included)
+          .map((addon) => addon.id),
+      ),
   );
 
-  readonly seatsMonthlyTotal = computed(
-    () => this.seats() * this.seatUnitPrice(),
+  readonly billing = this.billingState.asReadonly();
+  readonly seats = this.seatsState.asReadonly();
+  readonly seatPrice = computed(() => this.price(this.pricing().monthlyPrice));
+  readonly seatsTotal = computed(() => cents(this.seats() * this.seatPrice()));
+  readonly selectedAddons = computed(() =>
+    this.addons().filter((addon) => this.isSelected(addon.id)),
   );
-
-  readonly selectedAddons = computed(() => {
-    const active = new Set(this.selectedIds());
-    return this.addons().filter((addon) => active.has(addon.id));
-  });
-
-  readonly addonsMonthlyTotal = computed(() =>
-    this.selectedAddons().reduce(
-      (sum, addon) => sum + this.effectiveAddonPrice(addon),
-      0,
+  readonly monthlyTotal = computed(() =>
+    cents(
+      this.selectedAddons().reduce(
+        (sum, addon) => sum + this.price(addon.monthlyPrice),
+        this.seatsTotal(),
+      ),
     ),
   );
-
-  effectiveAddonPrice(addon: SubscriptionAddon): number {
-    return this.billing() === 'annual'
-      ? Math.round(addon.monthlyPrice * (1 - ANNUAL_DISCOUNT))
-      : addon.monthlyPrice;
-  }
-
-  readonly monthlyTotal = computed(
-    () => this.seatsMonthlyTotal() + this.addonsMonthlyTotal(),
-  );
-
   readonly annualSavings = computed(() => {
-    if (this.billing() !== 'annual') return 0;
-    const rawSeats = this.seats() * SEAT_MONTHLY;
-    const rawAddons = this.selectedAddons().reduce(
+    const full = this.selectedAddons().reduce(
       (sum, addon) => sum + addon.monthlyPrice,
-      0,
+      this.seats() * this.pricing().monthlyPrice,
     );
-    return (rawSeats + rawAddons - this.monthlyTotal()) * 12;
+    return cents((full - this.monthlyTotal()) * 12);
   });
 
-  load(addons: readonly SubscriptionAddon[]) {
-    this.addons.set(addons);
-    const valid = new Set(addons.map((a) => a.id));
-    this.selectedIds.update((ids) => ids.filter((id) => valid.has(id)));
+  constructor(
+    private readonly addons: Signal<readonly SubscriptionAddon[]>,
+    private readonly pricing: Signal<SeatPricing>,
+  ) {}
+
+  /** The price of a month with the current billing. */
+  price(monthlyPrice: number) {
+    const discount =
+      this.billing() === 'annual' ? this.pricing().annualDiscount : 0;
+    return cents(monthlyPrice * (1 - discount));
   }
 
-  setBilling(cycle: SubscriptionBilling) {
-    this.billing.set(cycle);
+  setBilling(billing: SubscriptionBilling) {
+    this.billingState.set(billing);
   }
 
-  stepSeats(delta: number) {
-    this.setSeats(this.seats() + delta);
+  stepSeats(step: 1 | -1) {
+    const { min, max } = this.pricing();
+    this.seatsState.update((seats) =>
+      Math.min(max, Math.max(min, seats + step)),
+    );
   }
 
-  setSeats(next: number) {
-    this.seats.set(Math.min(50, Math.max(5, next)));
+  isSelected(id: string) {
+    return this.selectedIds().has(id);
   }
 
-  isAddonSelected(id: string): boolean {
-    return this.selectedIds().includes(id);
-  }
-
-  toggleAddon(id: string, checked: boolean) {
-    this.selectedIds.update((ids) => {
-      if (checked) {
-        return ids.includes(id) ? ids : [...ids, id];
-      }
-      return ids.filter((item) => item !== id);
-    });
+  toggleAddon(id: string, selected: boolean) {
+    const next = new Set(this.selectedIds());
+    if (selected) next.add(id);
+    else next.delete(id);
+    this.selectedIds.set(next);
   }
 
   snapshot(): SubscriptionConfig {
     return {
       seats: this.seats(),
       billing: this.billing(),
-      addonIds: this.selectedIds(),
+      addonIds: this.selectedAddons().map((addon) => addon.id),
       monthlyTotal: this.monthlyTotal(),
       annualSavings: this.annualSavings(),
     };

@@ -10,7 +10,7 @@ import {
   imports: [NCarousel, NCarouselItemTemplate, NStatCard],
   styleUrl: '../shared/feature.css',
   template: `
-    <aside>
+    <aside data-n-theme="dark">
       <h2>Workspace activity</h2>
       <n-carousel
         [value]="reports"

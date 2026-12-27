@@ -802,7 +802,7 @@ export const extendedFormComponentsCatalog: ComponentEntry[] = [
 <n-textarea
   label="System Prompt"
   [rows]="4"
-  [maxlength]="2000"
+  [maxLength]="2000"
   placeholder="Describe assistant behavior..."
   formControlName="systemPrompt"
 />`,

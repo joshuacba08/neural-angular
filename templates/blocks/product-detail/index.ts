@@ -1,6 +1,12 @@
 import { Component, input, output } from '@angular/core';
-import { CurrencyPipe } from '@angular/common';
-import { NBadge, NButton, NCard } from '@neuralangular/angular-ui';
+import { CurrencyPipe, DecimalPipe } from '@angular/common';
+import {
+  NBadge,
+  NButton,
+  NCard,
+  NIcon,
+  NSelectButton,
+} from '@neuralangular/angular-ui';
 import {
   ProductDetailStore,
   type ProductSpec,
@@ -10,7 +16,15 @@ export * from './product-detail.store';
 
 @Component({
   selector: 'n-product-detail',
-  imports: [CurrencyPipe, NBadge, NButton, NCard],
+  imports: [
+    CurrencyPipe,
+    DecimalPipe,
+    NBadge,
+    NButton,
+    NCard,
+    NIcon,
+    NSelectButton,
+  ],
   styleUrl: '../shared/workspace.css',
   styles: `
     .pdp {
@@ -21,43 +35,26 @@ export * from './product-detail.store';
     }
     .stage {
       position: relative;
-      height: 230px;
+      height: 250px;
+      margin: 0;
       border-radius: 14px;
       border: 1px solid var(--n-border-1);
       overflow: hidden;
-      display: flex;
-      align-items: flex-end;
-      padding: 14px;
     }
     .stage img {
-      position: absolute;
-      inset: 0;
+      display: block;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      transition: transform 0.5s cubic-bezier(0.2, 0, 0, 1);
     }
-    .stage:hover img {
-      transform: scale(1.04);
-    }
-    .stage::after {
-      content: '';
+    .stage figcaption {
       position: absolute;
-      inset: 0;
-      background: linear-gradient(to top, rgba(6, 6, 14, 0.78), transparent 60%);
-    }
-    .stage-caption {
-      position: relative;
-      z-index: 1;
-      color: #fff;
-    }
-    .stage-caption small,
-    .stage-caption p {
-      color: rgba(255, 255, 255, 0.8);
+      bottom: 12px;
+      inset-inline-start: 12px;
     }
     .thumbs {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
       gap: 8px;
       margin-top: 10px;
     }
@@ -70,7 +67,7 @@ export * from './product-detail.store';
       background: transparent;
       overflow: hidden;
       cursor: pointer;
-      transition: border-color 0.15s ease, transform 0.15s ease;
+      transition: border-color 0.15s ease;
     }
     .thumb-btn img {
       width: 100%;
@@ -78,9 +75,30 @@ export * from './product-detail.store';
       object-fit: cover;
       display: block;
     }
-    .thumb-btn.is-active {
+    .thumb-btn[aria-pressed='true'] {
       border-color: var(--n-color-primary);
-      transform: translateY(-1px);
+    }
+    .thumb-btn:focus-visible,
+    .save-btn:focus-visible {
+      outline: 2px solid var(--n-color-primary);
+      outline-offset: 2px;
+    }
+    .save-btn {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border: 1px solid var(--n-border-1);
+      border-radius: 99px;
+      background: transparent;
+      color: var(--n-text-2);
+      cursor: pointer;
+    }
+    .save-btn[aria-pressed='true'] {
+      border-color: var(--n-color-danger);
+      background: color-mix(in srgb, var(--n-color-danger) 14%, transparent);
+      color: var(--n-color-danger);
     }
     .info {
       display: flex;
@@ -108,13 +126,17 @@ export * from './product-detail.store';
 export class ProductDetail {
   readonly product = input.required<ProductSpec>();
   readonly currency = input('USD');
-  readonly addedToCart = output<{ variant: ProductVariant; quantity: number }>();
+  readonly addedToCart = output<{
+    variant: ProductVariant;
+    quantity: number;
+  }>();
+  readonly saveChanged = output<boolean>();
 
   readonly store = new ProductDetailStore(this.product);
 
   add() {
-    const variant = this.store.activeVariant();
-    if (!variant || variant.stock <= 0) return;
+    const variant = this.store.variant();
+    if (!variant?.stock) return;
     this.addedToCart.emit({ variant, quantity: this.store.quantity() });
   }
 }

@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { delegateFieldFocus } from '../forms/field-error.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NativeTextValueAccessor } from '../forms/native-text-value-accessor.js';
 import { NIcon } from '../icon/icon.component.js';
@@ -117,10 +118,12 @@ let nextPromptInputId = 0;
                 class="n-prompt-input__counter"
                 [class.n-prompt-input__counter--near]="nearLimit()"
               >
-                {{ currentLength() }}
-                @if (maxLength(); as maxLengthValue) {
-                  / {{ maxLengthValue }}
-                }
+                <bdi dir="ltr"
+                  >{{ currentLength() }}
+                  @if (maxLength(); as maxLengthValue) {
+                    / {{ maxLengthValue }}
+                  }</bdi
+                >
               </span>
             }
 
@@ -394,6 +397,12 @@ let nextPromptInputId = 0;
           transform: rotate(1turn);
         }
       }
+
+      @media (forced-colors: active) {
+        .n-prompt-input__stop {
+          background: ButtonText;
+        }
+      }
     `,
   ],
 })
@@ -479,6 +488,10 @@ export class NPromptInput implements ControlValueAccessor {
     const max = this.maxLength();
     return !!max && this.currentLength() >= max * 0.9;
   });
+
+  constructor() {
+    delegateFieldFocus();
+  }
 
   writeValue(value: unknown): void {
     this.form.writeValue(value);

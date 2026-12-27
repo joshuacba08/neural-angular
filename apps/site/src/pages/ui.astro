@@ -6,6 +6,7 @@ import { ecosystemMeta } from '../lib/library-meta';
 
 const toc: TocItem[] = [
   { id: 'setup', label: 'Installation & Providers' },
+  { id: 'signal-forms', label: 'Signal Forms' },
   { id: 'reactive-forms', label: 'Reactive Forms' },
   { id: 'sandbox', label: 'Interactive Sandbox' },
   { id: 'tokens', label: 'Public --n-* Tokens' },
@@ -34,6 +35,55 @@ export const appConfig: ApplicationConfig = {
     provideNeuralOverlay(),
   ],
 };`;
+
+const signalFormsCode = `import { Component, signal } from '@angular/core';
+import { email, form, FormField, max, maxLength, min, required, submit } from '@angular/forms/signals';
+import { NButton, NCheckbox, NInput, NInputNumber, NSelect, NTextarea } from '@neuralangular/angular-ui';
+
+@Component({
+  selector: 'app-account-form',
+  imports: [FormField, NButton, NCheckbox, NInput, NInputNumber, NSelect, NTextarea],
+  template: \`
+    <form novalidate (submit)="save($event)">
+      <n-input label="Email" [formField]="f.email" />
+      <n-select label="Plan" placeholder="Choose a plan" [options]="plans" [formField]="f.plan" />
+      <n-input-number label="Seats" [formField]="f.seats" />
+      <n-textarea label="Notes" [formField]="f.notes" />
+      <n-checkbox label="I accept the terms" [formField]="f.terms" />
+      <n-button type="submit">Create account</n-button>
+    </form>
+  \`,
+})
+export class AccountForm {
+  protected readonly plans = [
+    { label: 'Basic', value: 'basic' },
+    { label: 'Team', value: 'team' },
+  ];
+  protected readonly account = signal({
+    email: '',
+    plan: '',
+    seats: 1,
+    notes: '',
+    terms: false,
+  });
+  protected readonly f = form(this.account, (path) => {
+    required(path.email);
+    email(path.email);
+    required(path.plan, { message: 'Choose a plan' });
+    min(path.seats, 1);
+    max(path.seats, 20);
+    maxLength(path.notes, 80);
+    required(path.terms, { message: 'Accept the terms to continue' });
+  });
+
+  protected async save(event: Event): Promise<void> {
+    event.preventDefault();
+    const saved = await submit(this.f, async () => undefined);
+    if (!saved) {
+      this.f().errorSummary()[0]?.fieldTree().focusBoundControl();
+    }
+  }
+}`;
 
 const reactiveFormsCode = `import { Component } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -307,8 +357,8 @@ const sandboxTabs = [
     name: 'Forms & Controls',
     icon: 'sliders',
     title: 'NInput, NCheckbox, NRadioGroup & NSwitch',
-    desc: '27 form controls implementing ControlValueAccessor for Reactive Forms alongside standalone bindings.',
-    sbUrl: `${siteConfig.storybookUrl}?path=/docs/getting-started-reactive-forms--docs`,
+    desc: '27 form controls for Signal Forms, Reactive Forms and ngModel, which also work on their own.',
+    sbUrl: `${siteConfig.storybookUrl}?path=/docs/getting-started-forms--docs`,
     htmlCode: inputsHtmlCode,
     angularCode: formsAngularCode,
   },
@@ -407,13 +457,33 @@ const radiusTokens = [
     </div>
   </section>
 
+  <section class="doc-section" id="signal-forms">
+    <h2>Signal Forms</h2>
+    <p>
+      <strong>From version 0.5.0.</strong> In 0.4.0 the fields share their
+      value with the form, but you pass the errors yourself.
+    </p>
+    <p>
+      Put <code>[formField]</code> in a field. It gets the value and the rules of the form, such as
+      <code>required</code>, <code>disabled</code>, <code>readonly</code>, <code>min</code> and
+      <code>maxLength</code>. When the person leaves the field, it shows its first error, with your
+      message or with a text of the library that you can translate.
+    </p>
+    <CodeBlock title="account-form.ts" lang="typescript" code={signalFormsCode} />
+    <p>
+      New to Signal Forms? Start with the
+      {' '}<a class="doc-link" href="/learn/signal-forms">guide of the bookings app</a>.
+    </p>
+  </section>
+
   <section class="doc-section" id="reactive-forms">
     <h2>Reactive Forms</h2>
     <p>
       <strong>{ecosystemMeta.ui.formControlCount} form controls</strong> (text, numeric, date,
       selection, toggle, and media) work with Reactive Forms, and also on their own with inputs and
       events. Most of them share the same <code>label</code>, <code>hint</code>,
-      <code>error</code>, <code>required</code>, and <code>disabled</code> inputs.
+      <code>error</code>, <code>required</code>, <code>disabled</code> and <code>readonly</code> inputs.
+      Here you pass the text of <code>error</code>.
     </p>
     <p>
       Component texts are in English by default. Translate them with

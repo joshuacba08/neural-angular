@@ -11,11 +11,25 @@ export interface ServiceRow {
   readonly requestsPerMin: number;
 }
 
+export type ServiceSortKey = Exclude<keyof ServiceRow, 'id'>;
+
+export interface ServiceSort {
+  readonly key: ServiceSortKey;
+  readonly direction: 'ascending' | 'descending';
+}
+
 export class ServiceTableModel {
-  readonly query = signal('');
-  readonly status = signal<'All' | ServiceStatus>('All');
-  readonly sortBy = signal<'name' | 'latencyMs' | 'requestsPerMin'>('requestsPerMin');
-  readonly selectedIds = signal<ReadonlySet<string>>(new Set());
+  private readonly queryState = signal('');
+  private readonly statusState = signal<'All' | ServiceStatus>('All');
+  private readonly sortState = signal<ServiceSort>({
+    key: 'requestsPerMin',
+    direction: 'descending',
+  });
+  private readonly selectedState = signal<ReadonlySet<string>>(new Set());
+
+  readonly query = this.queryState.asReadonly();
+  readonly status = this.statusState.asReadonly();
+  readonly sort = this.sortState.asReadonly();
 
   readonly statuses: readonly ('All' | ServiceStatus)[] = [
     'All',
@@ -33,29 +47,68 @@ export class ServiceTableModel {
         !q || `${row.name} ${row.region}`.toLowerCase().includes(q);
       return matchStatus && matchQuery;
     });
-    const key = this.sortBy();
-    return [...list].sort((a, b) =>
-      key === 'name' ? a.name.localeCompare(b.name) : b[key] - a[key],
-    );
+    const { key, direction } = this.sort();
+    const sign = direction === 'ascending' ? 1 : -1;
+    return list.sort((a, b) => {
+      const x = a[key];
+      const y = b[key];
+      const order =
+        typeof x === 'number' && typeof y === 'number'
+          ? x - y
+          : String(x).localeCompare(String(y));
+      return sign * order;
+    });
   });
 
-  readonly selectedRows = computed(() => {
-    const ids = this.selectedIds();
-    return this.rows().filter((row) => ids.has(row.id));
-  });
+  /** Only rows on the screen, so no action touches a row that a filter hides. */
+  readonly selectedRows = computed(() =>
+    this.visible().filter((row) => this.isSelected(row.id)),
+  );
+  readonly allSelected = computed(
+    () =>
+      this.visible().length > 0 &&
+      this.selectedRows().length === this.visible().length,
+  );
 
   constructor(private readonly rows: Signal<readonly ServiceRow[]>) {}
 
+  search(query: string) {
+    this.queryState.set(query);
+  }
+
+  filter(status: 'All' | ServiceStatus) {
+    this.statusState.set(status);
+  }
+
+  /** Numbers start with the largest and text with the A. */
+  sortBy(key: ServiceSortKey) {
+    const numeric = key === 'latencyMs' || key === 'requestsPerMin';
+    this.sortState.update((current) => {
+      if (current.key !== key)
+        return { key, direction: numeric ? 'descending' : 'ascending' };
+      const up = current.direction === 'ascending';
+      return { key, direction: up ? 'descending' : 'ascending' };
+    });
+  }
+
+  isSelected(id: string) {
+    return this.selectedState().has(id);
+  }
+
   toggleRow(id: string) {
-    this.selectedIds.update((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+    this.selectedState.update((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
       return next;
     });
   }
 
+  toggleAll() {
+    const ids = this.visible().map((row) => row.id);
+    this.selectedState.set(new Set(this.allSelected() ? [] : ids));
+  }
+
   clearSelection() {
-    this.selectedIds.set(new Set());
+    this.selectedState.set(new Set());
   }
 }

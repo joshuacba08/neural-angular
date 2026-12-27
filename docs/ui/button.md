@@ -34,6 +34,8 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 | `fullWidth` | `boolean`                         | `false`     | Fills the width of the container.                                              |
 | `iconOnly`  | `boolean`                         | `false`     | Makes the button round. Set `ariaLabel` too.                                   |
 | `ripple`    | `boolean`                         | `true`      | Draws a wave where the button is pressed.                                      |
+| `selected`  | `boolean`                         | `undefined` | Turns the button into a toggle and says if it is on.                           |
+| `expressive` | `boolean`                        | `false`     | Rounds the corners less, with a spring, while it is pressed or selected.       |
 | `ariaLabel` | `string \| null`                  | `null`      | Accessible name, needed when `iconOnly` is true.                               |
 
 ```ts
@@ -135,6 +137,14 @@ The `neutral` variant reads its colors from CSS variables:
 ## Ripple
 
 The wave stays while the button is pressed and fades when it is released. `[ripple]="false"` turns it off in one button, and `--n-ripple-opacity: 0` in `:root` turns it off in the whole app. It does not appear with `prefers-reduced-motion: reduce`.
+
+## Toggle
+
+`[selected]` turns the button into a toggle with `aria-pressed`. The variants without a fill, such as `secondary` and `tonal`, get one while they are selected. A selected link has `aria-current` instead. To join several buttons, see [expressive.md](./expressive.md).
+
+```html
+<n-button variant="secondary" [selected]="pinned()" (click)="togglePin()">Pin</n-button>
+```
 
 ## Accessibility Notes
 

@@ -3,7 +3,7 @@ import {
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { appRoutes } from './app.routes';
 import { provideNeuralHydration } from '@neural/angular-ssr';
 import {
@@ -29,6 +29,6 @@ export const appConfig: ApplicationConfig = {
     }),
     provideNeuralIcons(),
     provideNeuralOverlay(),
-    provideRouter(appRoutes),
+    provideRouter(appRoutes, withComponentInputBinding()),
   ],
 };

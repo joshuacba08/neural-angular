@@ -9,7 +9,20 @@
     "noPropertyAccessFromIndexSignature": true,
     "experimentalDecorators": true,
     "moduleResolution": "bundler",
-    "module": "preserve"
+    "module": "preserve",
+    // Both names of the SSR server entry must resolve to one copy: it keeps the
+    // secrets to redact in module state and checks errors with instanceof.
+    "paths": {
+      "@neural/angular-ui": ["packages/ui/src/index.ts"],
+      "@neural/angular-ssr": ["packages/ssr/src/index.ts"],
+      "@neural/angular-ssr/server": ["packages/ssr/server/index.ts"],
+      "@neuralangular/angular-ssr/server": ["packages/ssr/server/index.ts"],
+      "@neuralangular/angular-api": ["packages/api/src/index.ts"],
+      "@neuralangular/angular-api/angular": [
+        "packages/api/src/angular/index.ts"
+      ],
+      "@neuralangular/angular-api/server": ["packages/api/src/server/index.ts"]
+    }
   },
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,

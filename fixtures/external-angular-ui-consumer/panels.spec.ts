@@ -43,6 +43,27 @@ test('moves through NTabs with the arrow keys', async ({ page }) => {
   await expect(tab('Team')).toHaveAttribute('tabindex', '0');
 });
 
+test('draws NTabs whose tabs and panels come from @for and @if', async ({
+  page,
+}) => {
+  for (const [name, text] of [
+    ['Cities', 'Weather in Lima'],
+    ['Cities first', 'News of Lima'],
+  ] as const) {
+    const tabs = region(page).getByRole('tablist', { name, exact: true });
+    await expect(tabs.getByRole('tab')).toHaveText(['Quito', 'Lima', 'Bogota']);
+    const lima = tabs.getByRole('tab', { name: 'Lima' });
+    await expect(lima).toHaveAttribute('tabindex', '0');
+    const panel = region(page).getByText(text);
+    await expect(panel).toHaveRole('tabpanel');
+    await expect(panel).toHaveAccessibleName('Lima');
+    await expect(lima).toHaveAttribute(
+      'aria-controls',
+      (await panel.getAttribute('id')) ?? '',
+    );
+  }
+});
+
 test('connects each NTabPanel with its tab', async ({ page }) => {
   const outer = region(page).getByRole('tabpanel', { name: 'Usage' });
   await expect(outer).toBeVisible();

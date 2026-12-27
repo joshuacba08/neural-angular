@@ -19,6 +19,8 @@ PLAYGROUND→  Interactive Controls panel
 
 The tabs are implemented with **CSS-only radio button technique** — no JavaScript, no React state.
 
+> **Version 0.5.0:** [roadmap.md](./roadmap.md) says what it adds and how to publish it.
+
 ---
 
 ## Core Documentation Files
@@ -177,6 +179,7 @@ Standalone Markdown docs (used outside Storybook, e.g. GitHub, external sites):
 - [ai-pipeline.md](./ai-pipeline.md)
 - [ai.md](./ai.md)
 - [glow-fx.md](./glow-fx.md)
+- [expressive.md](./expressive.md)
 
 ---
 

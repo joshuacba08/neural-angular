@@ -5,13 +5,25 @@ import {
   NButton,
   NCard,
   NEmptyState,
+  NTabItem,
+  NTabPanel,
+  NTabs,
 } from '@neuralangular/angular-ui';
 import { InboxStore, type Notice } from './inbox.reducer';
 export * from './inbox.reducer';
 
 @Component({
   selector: 'n-activity-inbox',
-  imports: [NAvatar, NBadge, NButton, NCard, NEmptyState],
+  imports: [
+    NAvatar,
+    NBadge,
+    NButton,
+    NCard,
+    NEmptyState,
+    NTabItem,
+    NTabPanel,
+    NTabs,
+  ],
   providers: [InboxStore],
   templateUrl: './inbox.html',
   styleUrl: '../shared/workspace.css',

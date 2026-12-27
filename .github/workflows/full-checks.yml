@@ -53,17 +53,25 @@ jobs:
             run: pnpm nx run @neural/angular-ui:test-consumer
           - name: Mobile consumer & starter
             run: pnpm nx run-many -t test-consumer,test-starter --projects @neural/angular-mobile --parallel=1
+          - name: API packed consumer
+            run: pnpm nx run @neural/angular-api:external-check
           - name: MCP npm consumer
             run: pnpm nx run @neural/mcp:external-check
+          - name: CLI in new Angular apps
+            run: pnpm nx run @neural/cli:external-check
           - name: Editor in the browser
             run: pnpm nx run @neural/angular-editor:browser-check
           - name: Charts in the browser
             run: pnpm nx run @neural/angular-charts:browser-check
+          - name: Site blocks
+            run: pnpm nx run site:test-blocks
           - name: SSR example
             run: |
               NEURAL_API_SECRET=NEURAL_CI_SENTINEL pnpm nx run angular-ssr:vercel-check
               pnpm nx run angular-ssr:verify
               pnpm nx run angular-ssr:e2e
+              pnpm nx run angular-ssr:api-comparison
+              pnpm nx run angular-ssr:api-catalog-check
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

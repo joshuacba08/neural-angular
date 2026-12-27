@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectFieldError } from '../forms/field-error.js';
 import { injectFieldId, NRequiredMark } from '../forms/field-parts.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NativeTextValueAccessor } from '../forms/native-text-value-accessor.js';
@@ -41,7 +42,7 @@ import type { NPasswordSize, NPasswordStrength } from './password.types.js';
       [class.n-password--sm]="size() === 'sm'"
       [class.n-password--md]="size() === 'md'"
       [class.n-password--lg]="size() === 'lg'"
-      [class.n-password--invalid]="!!error()"
+      [class.n-password--invalid]="!!fieldError()"
       [class.n-password--disabled]="isDisabled()"
       [attr.aria-disabled]="isDisabled() || null"
     >
@@ -63,12 +64,13 @@ import type { NPasswordSize, NPasswordStrength } from './password.types.js';
           [value]="displayValue()"
           [attr.placeholder]="placeholder()"
           [disabled]="isDisabled()"
+          [readOnly]="readonly()"
           [required]="required()"
           [attr.autocomplete]="autocomplete()"
           autocapitalize="none"
           spellcheck="false"
           [attr.aria-label]="label() ? null : ariaLabel()"
-          [attr.aria-invalid]="error() ? 'true' : null"
+          [attr.aria-invalid]="fieldError() ? 'true' : null"
           [attr.aria-describedby]="descriptionId()"
           (input)="handleInput($event)"
           (compositionstart)="form.handleCompositionStart()"
@@ -105,12 +107,12 @@ import type { NPasswordSize, NPasswordStrength } from './password.types.js';
         >
       }
 
-      @if (error()) {
+      @if (fieldError()) {
         <p
           class="n-password__message n-password__message--error"
           [id]="messageId"
         >
-          {{ error() }}
+          {{ fieldError() }}
         </p>
       } @else if (hint()) {
         <p class="n-password__message" [id]="messageId">{{ hint() }}</p>
@@ -292,6 +294,18 @@ import type { NPasswordSize, NPasswordStrength } from './password.types.js';
       .n-password__message--error {
         color: var(--n-color-danger);
       }
+
+      @media (forced-colors: active) {
+        .n-password__bar {
+          outline: 1px solid CanvasText;
+        }
+
+        .n-password__strength--weak .n-password__bar:nth-child(1),
+        .n-password__strength--medium .n-password__bar:nth-child(-n + 2),
+        .n-password__strength--strong .n-password__bar {
+          background: Highlight;
+        }
+      }
     `,
   ],
 })
@@ -307,6 +321,7 @@ export class NPassword implements ControlValueAccessor {
   readonly hint = input<string | undefined>(undefined);
   /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
+  protected readonly fieldError = injectFieldError(this.error);
   /** Text shown while the field is empty. */
   readonly placeholder = input<string | undefined>(undefined);
   /** Accessible name when there is no visible `label`. */
@@ -324,6 +339,8 @@ export class NPassword implements ControlValueAccessor {
   readonly size = input<NPasswordSize>('md');
   /** Disables input and visibility toggle. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Keeps the value: the field takes the focus, but people cannot change it. */
+  readonly readonly = input(false, { transform: booleanAttribute });
   /** Marks the field as required. */
   readonly required = input(false, { transform: booleanAttribute });
   /**
@@ -346,6 +363,9 @@ export class NPassword implements ControlValueAccessor {
   );
   protected readonly isDisabled = computed(
     () => this.disabled() || this.form.disabled(),
+  );
+  protected readonly isLocked = computed(
+    () => this.isDisabled() || this.readonly(),
   );
 
   private readonly visibleState = signal(false);
@@ -398,7 +418,7 @@ export class NPassword implements ControlValueAccessor {
 
   descriptionId(): string | null {
     const ids = [
-      this.error() || this.hint() ? this.messageId : '',
+      this.fieldError() || this.hint() ? this.messageId : '',
       this.strengthVisible() ? this.strengthId : '',
     ];
     return ids.filter(Boolean).join(' ') || null;

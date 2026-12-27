@@ -20,6 +20,12 @@ Astro documentation and landing site for every Neural Angular package. It reads 
 - `/tutorials` — Interactive Core Playground (live SSR/CDN multi-domain simulator, `neural-verify` security threat lab, live `--n-*` token studio) and 3 step-by-step production tutorials.
 - `/components` & `/components/[slug]` — Catalog of the `@neuralangular/angular-ui` components with live embedded Angular 22 Storybook previews (`iframe.html`), 4-tab documentation (*Overview*, *Specs*, *Guidelines*, *Accessibility*), and keyboard/ARIA specs.
 
+### Test the blocks
+
+`nx run site:test-blocks` builds the app that shows the blocks and tests it in Chromium: what each block does, its accessibility, and its size on a phone. Add `&fail` to the address of a demo to see the error of its first call.
+
+People copy the blocks into apps with the npm version of `@neuralangular/angular-ui`, so a block cannot use anything that is not published yet. This demo uses the code of the repository and does not notice it.
+
 ### Live Angular previews locally
 
 To preview local Storybook edits live inside `/components/[slug]`, run Storybook and point `PUBLIC_STORYBOOK_URL` at it:

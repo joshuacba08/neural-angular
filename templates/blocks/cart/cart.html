@@ -1,125 +1,137 @@
+@let sum = store.snapshot();
 <n-card>
   <header>
-    <div class="actions">
-      <h1>Shopping cart</h1>
-      <n-badge variant="primary">{{ store.itemCount() }} items</n-badge>
+    <div>
+      <h1 tabindex="-1">Your cart</h1>
+      <p role="status">
+        {{ store.itemCount() }} {{ store.itemCount() === 1 ? 'item' : 'items' }}
+        @if (store.itemCount()) {
+          · {{ sum.total | currency: currency() }}
+        }
+      </p>
     </div>
-    @if (store.shipping() === 0 && store.subtotal() > 0) {
-      <n-badge variant="primary">Free shipping unlocked</n-badge>
+    @if (store.itemCount()) {
+      @if (store.untilFreeShipping()) {
+        <small>
+          {{ store.untilFreeShipping() | currency: currency() }} more for free
+          shipping
+        </small>
+      } @else {
+        <n-badge variant="success">Free shipping</n-badge>
+      }
     }
   </header>
 
-  @for (item of store.items(); track item.id) {
-    <div class="line">
-      <div class="identity">
-        @if (item.image) {
-          <img class="item-thumb" [src]="item.image" [alt]="item.name" />
-        }
-        <div>
-          <strong>{{ item.name }}</strong>
-          <p>
-            {{ item.variant }} ·
-            {{ item.unitPrice | currency: currency() }} each
-          </p>
+  <ul class="lines">
+    @for (item of store.items(); track item.id) {
+      <li class="line">
+        <div class="identity">
+          @if (item.image) {
+            <img class="item-thumb" [src]="item.image" alt="" loading="lazy" />
+          }
+          <div>
+            <strong>{{ item.name }}</strong>
+            <p>
+              {{ item.variant }} · {{ item.unitPrice | currency: currency() }} each
+            </p>
+          </div>
         </div>
-      </div>
-      <div class="actions">
-        <div class="qty" aria-label="Quantity">
+        <div class="actions">
+          <div class="qty" role="group" [attr.aria-label]="'Quantity of ' + item.name">
+            <n-button
+              size="sm"
+              variant="outline"
+              iconOnly
+              ariaLabel="One less"
+              [disabled]="item.quantity <= 1"
+              (click)="apply({ type: 'decrement', id: item.id })"
+              >−</n-button
+            >
+            <output>{{ item.quantity }}</output>
+            <n-button
+              size="sm"
+              variant="outline"
+              iconOnly
+              ariaLabel="One more"
+              (click)="apply({ type: 'increment', id: item.id })"
+              >+</n-button
+            >
+          </div>
+          <strong class="line-total">
+            {{ item.unitPrice * item.quantity | currency: currency() }}
+          </strong>
           <n-button
             size="sm"
-            variant="outline"
-            (click)="apply({ type: 'decrement', id: item.id })"
-            >−</n-button
+            variant="ghost"
+            iconOnly
+            [ariaLabel]="'Remove ' + item.name"
+            (click)="apply({ type: 'remove', id: item.id })"
           >
-          <span class="qty-value">{{ item.quantity }}</span>
-          <n-button
-            size="sm"
-            variant="outline"
-            (click)="apply({ type: 'increment', id: item.id })"
-            >+</n-button
-          >
+            <n-icon name="trash-2" size="xs" />
+          </n-button>
         </div>
-        <strong>
-          {{ item.unitPrice * item.quantity | currency: currency() }}
-        </strong>
-        <n-button
-          size="sm"
-          variant="ghost"
-          aria-label="Remove item"
-          (click)="apply({ type: 'remove', id: item.id })"
-        >
-          <n-icon name="trash-2" size="xs" />
-          Remove
-        </n-button>
-      </div>
-    </div>
-  } @empty {
-    <n-empty-state title="Your cart is empty" />
-  }
+      </li>
+    }
+  </ul>
 
   @if (store.items().length) {
-    <div class="promo-row">
-      <n-input
-        placeholder="Promo code (try NEURAL20)"
-        [value]="codeDraft()"
-        (valueChange)="codeDraft.set($event)"
-      />
-      <n-button size="sm" variant="outline" (click)="applyCode()">
-        <n-icon name="tag" size="xs" />
-        Apply
-      </n-button>
-      @if (store.promoCode()) {
+    @if (store.promo(); as promo) {
+      <div class="promo actions">
+        <n-badge variant="success">{{ promo.code }}</n-badge>
         <n-button
           size="sm"
           variant="ghost"
-          (click)="apply({ type: 'clear-promo' })"
-          >Clear {{ store.promoCode() }}</n-button
+          [ariaLabel]="'Remove code ' + promo.code"
+          (click)="clearCode()"
+          >Remove</n-button
         >
-      }
-    </div>
-    @if (store.promoError()) {
-      <p class="promo-error">{{ store.promoError() }}</p>
+      </div>
+    } @else {
+      <form class="row promo" (submit)="$event.preventDefault(); applyCode()">
+        <n-input
+          ariaLabel="Promo code"
+          placeholder="Promo code"
+          autocomplete="off"
+          [error]="store.promoError() || undefined"
+          [value]="store.code()"
+          (valueChange)="store.writeCode($event)"
+        />
+        <n-button type="submit" variant="outline" [loading]="store.checking()">
+          <n-icon name="tag" size="xs" />
+          Apply
+        </n-button>
+      </form>
     }
 
-    <div class="summary">
-      <div class="summary-row">
-        <span>Subtotal</span>
-        <span>{{ store.subtotal() | currency: currency() }}</span>
+    <dl class="sum">
+      <div>
+        <dt>Subtotal</dt>
+        <dd>{{ sum.subtotal | currency: currency() }}</dd>
       </div>
-      @if (store.discount() > 0) {
-        <div class="summary-row">
-          <span>Discount ({{ store.promoCode() }})</span>
-          <span>−{{ store.discount() | currency: currency() }}</span>
+      @if (sum.discount) {
+        <div>
+          <dt>Discount</dt>
+          <dd>−{{ sum.discount | currency: currency() }}</dd>
         </div>
       }
-      <div class="summary-row">
-        <span>Shipping</span>
-        <span>
-          {{
-            store.shipping() === 0
-              ? 'Free'
-              : (store.shipping() | currency: currency())
-          }}
-        </span>
+      <div>
+        <dt>Shipping</dt>
+        <dd>{{ sum.shipping ? (sum.shipping | currency: currency()) : 'Free' }}</dd>
       </div>
-      <div class="summary-row">
-        <span>Estimated tax</span>
-        <span>{{ store.tax() | currency: currency() }}</span>
+      <div>
+        <dt>Estimated tax</dt>
+        <dd>{{ sum.tax | currency: currency() }}</dd>
       </div>
-      <div class="summary-row is-total">
-        <span>Total</span>
-        <span>{{ store.total() | currency: currency() }}</span>
+      <div class="is-total">
+        <dt>Total</dt>
+        <dd>{{ sum.total | currency: currency() }}</dd>
       </div>
-    </div>
+    </dl>
 
     <footer>
-      <small>Free shipping on orders over ${{ store.freeShippingAt }}.</small>
-      <n-button
-        size="sm"
-        variant="primary"
-        (click)="checkout.emit(store.snapshot())"
-        >Proceed to checkout</n-button
-      >
+      <n-button fullWidth (click)="checkout.emit(sum)">Go to checkout</n-button>
     </footer>
+  } @else {
+    <n-empty-state icon="tag" title="Your cart is empty" />
   }
 </n-card>

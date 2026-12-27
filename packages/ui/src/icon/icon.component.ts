@@ -17,6 +17,9 @@ const ICON_SIZE_VARS: Record<NIconSize, string> = {
   xl: 'var(--n-icon-size-xl)',
 };
 
+/** Arrows and chevrons that point back or forward in the text. */
+const READING_ARROW = /^(arrow|chevron|chevrons)-(left|right)$/;
+
 /** Icon from the Lucide set registered with Neural. */
 @Component({
   selector: 'n-icon',
@@ -26,6 +29,7 @@ const ICON_SIZE_VARS: Record<NIconSize, string> = {
     '[attr.data-icon-name]': 'name() || null',
     '[attr.data-icon-size]': 'size()',
     '[attr.data-icon-spin]': 'spin() ? "true" : null',
+    '[attr.data-icon-flip]': 'flips() ? "rtl" : null',
     '[style.--n-icon-current-size]': 'iconDimension()',
   },
   template: `
@@ -81,6 +85,10 @@ const ICON_SIZE_VARS: Record<NIconSize, string> = {
         stroke: currentColor;
       }
 
+      :host([data-icon-flip='rtl']) .n-icon {
+        transform: scaleX(var(--n-dir, 1));
+      }
+
       .n-icon--custom {
         display: inline-flex;
         align-items: center;
@@ -124,6 +132,19 @@ export class NIcon {
   readonly strokeWidth = input(2, { transform: numberAttribute });
   /** Continuously rotates the icon (useful for loaders such as `loader-circle`). */
   readonly spin = input(false, { transform: booleanAttribute });
+
+  /**
+   * Turns the icon around where the text reads from right to left. Without a
+   * value, only the arrows and chevrons to the left or to the right turn.
+   */
+  readonly flipRtl = input<boolean | undefined, unknown>(undefined, {
+    transform: (value) =>
+      value === undefined ? undefined : booleanAttribute(value),
+  });
+
+  protected readonly flips = computed(
+    () => this.flipRtl() ?? READING_ARROW.test(this.name()),
+  );
 
   readonly iconDimension = computed(() => ICON_SIZE_VARS[this.size()]);
 

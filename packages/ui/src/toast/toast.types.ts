@@ -9,7 +9,15 @@ export type NToastVariant =
   | 'secondary'
   | 'contrast';
 
+/**
+ * `left` and `right` are sides of the screen. `start` and `end` follow the text:
+ * `start` is the left where the text reads from left to right.
+ */
 export type NToastPosition =
+  | 'top-start'
+  | 'top-end'
+  | 'bottom-start'
+  | 'bottom-end'
   | 'top-right'
   | 'top-left'
   | 'bottom-right'

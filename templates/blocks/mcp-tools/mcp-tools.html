@@ -5,7 +5,7 @@
         <n-icon name="cpu" size="md" style="color: var(--n-color-primary)" />
         <h1>MCP tool registry</h1>
       </div>
-      <p>Control connected Model Context Protocol servers and approval policies.</p>
+      <p>Choose which servers the assistant can use, and when it must ask.</p>
     </div>
     <n-badge variant="primary">
       {{ store.activeCount() }} servers · {{ store.totalTools() }} tools
@@ -13,56 +13,64 @@
   </header>
 
   <div class="mcp-grid">
-    <div class="server-list">
+    <ul class="server-list" aria-label="Servers">
       @let active = store.selectedServer();
       @for (srv of store.servers(); track srv.id) {
-        <div
-          class="server-row"
-          [class.is-selected]="active?.id === srv.id"
-          (click)="store.selectedId.set(srv.id)"
-        >
-          <div class="identity">
+        <li class="server-row">
+          <!-- The button covers the row, and the switch stays above it. -->
+          <button
+            type="button"
+            class="server-btn"
+            [attr.aria-current]="active?.id === srv.id ? 'true' : null"
+            (click)="store.select(srv.id)"
+          >
             <n-icon [name]="srv.icon" size="sm" style="color: var(--n-color-primary)" />
-            <div>
+            <span>
               <strong>{{ srv.name }}</strong>
-              <p>{{ srv.transport.toUpperCase() }} · {{ srv.toolsCount }} tools · {{ srv.permission }}</p>
-            </div>
-          </div>
+              <small>
+                {{ srv.transport }} · {{ srv.toolsCount }} tools ·
+                {{ labels[srv.permission] }}
+              </small>
+            </span>
+          </button>
           <n-switch
+            [ariaLabel]="'Use ' + srv.name"
             [checked]="srv.enabled"
-            (click)="$event.stopPropagation()"
-            (checkedChange)="store.toggleEnabled(srv.id)"
+            (checkedChange)="toggle(srv.id, $event)"
           />
-        </div>
+        </li>
       }
-    </div>
+    </ul>
 
     @if (store.selectedServer(); as srv) {
-      <aside class="schema-panel n-motion-enter" aria-label="Tool policy & schema">
+      <section class="schema-panel" [attr.aria-label]="srv.name">
         <div class="actions" style="justify-content: space-between">
           <h2>{{ srv.name }}</h2>
-          <n-badge variant="primary">{{ srv.enabled ? 'Connected' : 'Disabled' }}</n-badge>
+          <n-badge [variant]="srv.enabled ? 'success' : 'neutral'">{{
+            srv.enabled ? 'On' : 'Off'
+          }}</n-badge>
         </div>
 
         <div>
-          <small>Execution approval policy</small>
-          <div class="actions" style="margin-top: 6px" role="group" aria-label="Approval policy">
-            @for (perm of permissions; track perm.id) {
-              <n-button
-                size="sm"
-                [variant]="srv.permission === perm.id ? 'tonal' : 'outline'"
-                (click)="updatePolicy(srv.id, perm.id)"
-                >{{ perm.label }}</n-button
-              >
-            }
-          </div>
+          <small aria-hidden="true">Before it runs a tool</small>
+          <n-select-button
+            ariaLabel="Before it runs a tool"
+            field="label"
+            required
+            [options]="permissions"
+            [value]="permissionOf(srv)"
+            (valueChange)="updatePolicy(srv.id, $event.id)"
+          />
         </div>
 
         <div>
-          <small>Sample JSON tool schema</small>
+          <small>Example of a call</small>
           <pre>{{ srv.schemaPreview }}</pre>
         </div>
-      </aside>
+      </section>
     }
   </div>
+  @if (!store.servers().length) {
+    <n-empty-state icon="cpu" title="No servers connected" />
+  }
 </n-card>

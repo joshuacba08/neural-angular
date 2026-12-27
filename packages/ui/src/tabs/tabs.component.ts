@@ -9,6 +9,7 @@ import {
   inject,
   input,
   linkedSignal,
+  type OnInit,
   output,
   type Signal,
   signal,
@@ -18,6 +19,7 @@ import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 import { NBadge } from '../badge/badge.component.js';
 import { NIcon } from '../icon/icon.component.js';
+import { logicalKey } from '../overlay/direction.js';
 import type { NTabsSize, NTabsVariant } from './tabs.types.js';
 
 interface NTabsContext {
@@ -154,7 +156,7 @@ export class NTabs implements NTabsContext, ControlValueAccessor {
   /** @internal */
   tabId(value: string): string | null {
     return (
-      this.items().find((item) => item.tabs === this && item.value() === value)
+      this.items().find((item) => item.tabs === this && item.hasValue(value))
         ?.id ?? null
     );
   }
@@ -162,9 +164,8 @@ export class NTabs implements NTabsContext, ControlValueAccessor {
   /** @internal */
   panelId(value: string): string | null {
     return (
-      this.panels().find(
-        (panel) => panel.tabs === this && panel.value() === value,
-      )?.id ?? null
+      this.panels().find((panel) => panel.tabs === this && panel.hasValue(value))
+        ?.id ?? null
     );
   }
 
@@ -177,13 +178,12 @@ export class NTabs implements NTabsContext, ControlValueAccessor {
     if (current < 0) {
       return;
     }
-    const rtl = getComputedStyle(this.host.nativeElement).direction === 'rtl';
     let next: number;
-    switch (event.key) {
-      case rtl ? 'ArrowLeft' : 'ArrowRight':
+    switch (logicalKey(event, this.host.nativeElement)) {
+      case 'ArrowRight':
         next = (current + 1) % items.length;
         break;
-      case rtl ? 'ArrowRight' : 'ArrowLeft':
+      case 'ArrowLeft':
         next = (current - 1 + items.length) % items.length;
         break;
       case 'Home':
@@ -311,15 +311,31 @@ export class NTabs implements NTabsContext, ControlValueAccessor {
         cursor: not-allowed;
         opacity: 0.52;
       }
+
+      @media (forced-colors: active) {
+        /* The browser paints the transparent border of the other tabs. */
+        .n-tab-item:not(.n-tab-item--pill, .n-tab-item--selected) {
+          border-color: Canvas;
+        }
+
+        .n-tab-item--selected {
+          border-color: Highlight;
+        }
+      }
     `,
   ],
 })
-export class NTabItem {
+export class NTabItem implements OnInit {
   readonly tabs = inject(N_TABS_CONTEXT, { optional: true });
   /** @internal */
   readonly id = `n-tab-${++nextTabId}`;
   private readonly button =
     viewChild.required<ElementRef<HTMLButtonElement>>('button');
+  /**
+   * `n-tabs` finds the tabs and panels of a later `@for` or `@if` before
+   * Angular sets their inputs, and reading `value` then throws an error.
+   */
+  private readonly ready = signal(false);
 
   /** Identifies the tab. */
   readonly value = input.required<string>();
@@ -332,8 +348,18 @@ export class NTabItem {
   /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
 
+  ngOnInit(): void {
+    this.ready.set(true);
+  }
+
+  /** @internal */
+  hasValue(value: string): boolean {
+    return this.ready() && this.value() === value;
+  }
+
   selected(): boolean {
-    return this.tabs?.activeValue() === this.value();
+    const active = this.tabs?.activeValue();
+    return active != null && this.hasValue(active);
   }
 
   /** @internal */
@@ -389,14 +415,25 @@ export class NTabItem {
     `,
   ],
 })
-export class NTabPanel {
+export class NTabPanel implements OnInit {
   readonly tabs = inject(N_TABS_CONTEXT, { optional: true });
   /** @internal */
   readonly id = `n-tab-panel-${++nextTabId}`;
+  /** See `ready` in `NTabItem`. */
+  private readonly ready = signal(false);
   /** Value of the tab that this panel belongs to. */
   readonly value = input.required<string>();
   /** Value of the active tab. Set it when the panel is outside `n-tabs`. */
   readonly activeValue = input<string | null | undefined>(undefined);
+
+  ngOnInit(): void {
+    this.ready.set(true);
+  }
+
+  /** @internal */
+  hasValue(value: string): boolean {
+    return this.ready() && this.value() === value;
+  }
 
   active(): boolean {
     const explicit = this.activeValue();

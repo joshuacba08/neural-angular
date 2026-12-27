@@ -16,6 +16,7 @@ const preview: Preview = {
         root.setAttribute('data-n-theme', activeTheme);
         root.classList.toggle('n-theme-dark', activeTheme === 'dark');
         root.classList.toggle('n-theme-light', activeTheme === 'light');
+        root.dir = context.globals['direction'] === 'rtl' ? 'rtl' : 'ltr';
       }
       return applicationConfig({
         providers: [
@@ -29,7 +30,7 @@ const preview: Preview = {
       })(story, context);
     },
   ],
-  initialGlobals: { theme: 'dark' },
+  initialGlobals: { theme: 'dark', direction: 'ltr' },
   globalTypes: {
     theme: {
       description: 'Neural theme',
@@ -37,6 +38,18 @@ const preview: Preview = {
         title: 'Theme',
         icon: 'contrast',
         items: ['dark', 'light'],
+        dynamicTitle: true,
+      },
+    },
+    direction: {
+      description: 'Reading direction',
+      toolbar: {
+        title: 'Direction',
+        icon: 'transfer',
+        items: [
+          { value: 'ltr', title: 'Left to right' },
+          { value: 'rtl', title: 'Right to left' },
+        ],
         dynamicTitle: true,
       },
     },
@@ -74,7 +87,9 @@ const preview: Preview = {
             'Ecosystem & SSR',
             'Installation',
             'Configuration',
-            'Reactive Forms',
+            'Forms',
+            'High Contrast',
+            'Right to Left',
             'Playground',
           ],
           'Foundation',

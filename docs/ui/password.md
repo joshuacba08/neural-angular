@@ -30,6 +30,7 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 | `value`        | `string`                                                           | `''`             | Current password value.                   |
 | `size`         | `'sm' \| 'md' \| 'lg'`                                             | `'md'`           | Control size.                             |
 | `disabled`     | `boolean`                                                          | `false`          | Disables the control.                     |
+| `readonly`     | `boolean`                                                          | `false`          | Keeps the value: the field takes the focus, but people cannot change it. |
 | `required`     | `boolean`                                                          | `false`          | Marks the control as required.            |
 | `showStrength` | `boolean`                                                          | `true`           | Shows password strength feedback.         |
 | `ariaLabel`    | `string \| undefined`                                              | `undefined`      | Accessible name without a visible label.  |

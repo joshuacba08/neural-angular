@@ -55,10 +55,10 @@ const meta: Meta<NSpeedDial> = {
     direction: {
       description: 'Spread direction of items.',
       control: 'select',
-      options: ['up', 'down', 'left', 'right'],
+      options: ['up', 'down', 'start', 'end', 'left', 'right'],
       table: {
         category: 'Inputs',
-        type: { summary: "'up' | 'down' | 'left' | 'right'" },
+        type: { summary: "'up' | 'down' | 'start' | 'end' | 'left' | 'right'" },
         defaultValue: { summary: 'up' },
       },
     },
@@ -239,12 +239,12 @@ export const RadialUp: Story = {
   }),
 };
 
-export const LinearRight: Story = {
-  name: 'Linear Right',
+export const LinearEnd: Story = {
+  name: 'Linear End',
   render: () => ({
     template: `
       <div style="display: flex; justify-content: flex-start; align-items: center; height: 120px; padding-left: 20px;">
-        <n-speed-dial icon="plus" activeIcon="x" buttonVariant="secondary" type="linear" direction="right">
+        <n-speed-dial icon="plus" activeIcon="x" buttonVariant="secondary" type="linear" direction="end">
           <button n-speed-dial-item icon="activity" title="Analytics" (clickItem)="onAction('Analytics')"></button>
           <button n-speed-dial-item icon="download" title="Export" (clickItem)="onAction('Export')"></button>
           <button n-speed-dial-item icon="settings" title="Settings" (clickItem)="onAction('Settings')"></button>

@@ -6,14 +6,16 @@ export interface KnowledgeSource {
   readonly type: 'PDF' | 'Markdown' | 'OpenAPI' | 'CSS';
   readonly chunks: number;
   readonly enabled: boolean;
-  readonly status: 'Indexed' | 'Syncing';
+  readonly status: 'Indexed' | 'Syncing' | 'Failed';
   readonly snippet: string;
 }
 
 @Injectable()
 export class RagIndexStore {
-  readonly sources = signal<readonly KnowledgeSource[]>([]);
-  readonly query = signal('How do design tokens handle dark mode?');
+  private readonly sourcesState = signal<readonly KnowledgeSource[]>([]);
+  private readonly queryState = signal('');
+  readonly sources = this.sourcesState.asReadonly();
+  readonly query = this.queryState.asReadonly();
 
   readonly activeCount = computed(
     () => this.sources().filter((s) => s.enabled).length,
@@ -25,43 +27,64 @@ export class RagIndexStore {
       .reduce((sum, s) => sum + s.chunks, 0),
   );
 
+  /**
+   * Sources that share words with the query, best first. It is only a preview:
+   * your backend compares the meaning of the chunks.
+   */
   readonly matches = computed(() => {
-    const q = this.query().trim().toLowerCase();
-    const tokens = q.split(/\s+/).filter((t) => t.length > 2);
+    const words = new Set(
+      this.query()
+        .toLowerCase()
+        .match(/[\p{L}\p{N}-]{4,}/gu),
+    );
+    if (!words.size) return [];
     return this.sources()
-      .filter((s) => s.enabled)
+      .filter((source) => source.enabled)
       .map((source) => {
-        const hay = `${source.name} ${source.snippet}`.toLowerCase();
-        const hits = tokens.reduce(
-          (count, tok) => count + (hay.includes(tok) ? 1 : 0),
-          0,
-        );
-        const score = Math.min(0.98, 0.72 + hits * 0.08);
-        return { source, score };
+        const text = `${source.name} ${source.snippet}`.toLowerCase();
+        const found = [...words].filter((word) => text.includes(word));
+        return { source, score: found.length / words.size };
       })
+      .filter((match) => match.score > 0)
       .sort((a, b) => b.score - a.score);
   });
 
   load(items: readonly KnowledgeSource[]) {
-    this.sources.set(items);
+    this.sourcesState.set(items);
+  }
+
+  search(query: string) {
+    this.queryState.set(query);
   }
 
   toggleSource(id: string) {
-    this.sources.update((list) =>
-      list.map((s) => (s.id === id ? { ...s, enabled: !s.enabled } : s)),
-    );
+    const enabled = !this.sources().find((source) => source.id === id)?.enabled;
+    this.patch(id, { enabled });
+    return enabled;
   }
 
-  reindex(id: string) {
-    this.sources.update((list) =>
-      list.map((s) => (s.id === id ? { ...s, status: 'Syncing' } : s)),
+  /** Runs `sync`, and keeps the number of chunks that it returns. */
+  async reindex(
+    source: KnowledgeSource,
+    sync: (source: KnowledgeSource) => Promise<number>,
+  ) {
+    if (source.status === 'Syncing') return false;
+    this.patch(source.id, { status: 'Syncing' });
+    try {
+      const chunks = await sync(source);
+      this.patch(source.id, { status: 'Indexed', chunks });
+      return true;
+    } catch {
+      this.patch(source.id, { status: 'Failed' });
+      return false;
+    }
+  }
+
+  private patch(id: string, change: Partial<KnowledgeSource>) {
+    this.sourcesState.update((list) =>
+      list.map((source) =>
+        source.id === id ? { ...source, ...change } : source,
+      ),
     );
-    setTimeout(() => {
-      this.sources.update((list) =>
-        list.map((s) =>
-          s.id === id ? { ...s, status: 'Indexed', chunks: s.chunks + 4 } : s,
-        ),
-      );
-    }, 500);
   }
 }

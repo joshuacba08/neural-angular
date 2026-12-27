@@ -1,11 +1,12 @@
 import type { GlobalPositionStrategy, Overlay } from '@angular/cdk/overlay';
 
+import type { PhysicalPosition } from '../overlay/direction.js';
 import type { NDrawerPosition } from './drawer.types.js';
 
 /** Returns the CDK position strategy of a drawer. */
 export function resolveDrawerPositionStrategy(
   overlay: Overlay,
-  position: NDrawerPosition,
+  position: PhysicalPosition<NDrawerPosition>,
 ): GlobalPositionStrategy {
   const strategy = overlay.position().global();
 
@@ -29,6 +30,8 @@ export function resolveDrawerPositionStrategy(
 }
 
 /** Width of the overlay. A drawer at the side has its own width. */
-export function drawerOverlayWidth(position: NDrawerPosition): string {
+export function drawerOverlayWidth(
+  position: PhysicalPosition<NDrawerPosition>,
+): string {
   return position === 'left' || position === 'right' ? '' : '100%';
 }

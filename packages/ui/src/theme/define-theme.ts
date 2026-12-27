@@ -1,5 +1,6 @@
 import type {
   NeuralResolvedThemeName,
+  NeuralThemeColors,
   NeuralThemeDefinition,
   NeuralThemeDefinitionInput,
 } from './theme.types.js';
@@ -92,9 +93,105 @@ function deriveAccentTokens(
   tokens[`--n-color-${prefix}-alpha-10`] = toAlpha(hex, 0.1);
 }
 
+/** Accents of the default theme, for the ones that a custom theme leaves out. */
+const DEFAULT_PRIMARY = '#4285f4';
+const DEFAULT_SECONDARY = '#7b5cf6';
+
+function luminance(rgb: Rgb): number {
+  const [r, g, b] = rgb.map((channel) => {
+    const value = channel / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** Darkens a color until white text on it has a contrast of 4.5:1. */
+function underWhiteText(color: string): string {
+  const rgb = parseHexColor(color);
+  if (!rgb) {
+    return color;
+  }
+  let result = rgb;
+  for (let step = 1; 1.05 / (luminance(result) + 0.05) < 4.5; step++) {
+    result = mixRgb(rgb, BLACK, step / 50);
+  }
+  return rgbToHex(result);
+}
+
+/** Also accepts the colors that are not hexadecimal, such as `oklch()`. */
+function translucent(color: string, alpha: number): string {
+  return parseHexColor(color)
+    ? toAlpha(color, alpha)
+    : `color-mix(in srgb, ${color} ${Math.round(alpha * 100)}%, transparent)`;
+}
+
+function gradient(angle: number, ...stops: string[]): string {
+  return `linear-gradient(${angle}deg, ${stops.join(', ')})`;
+}
+
+/**
+ * Derives the gradients that use the accents. A theme with only a primary
+ * color stays in that color. The Gemini gradients keep the colors of the brand.
+ */
+function deriveGradientTokens(
+  colors: NeuralThemeColors,
+  scheme: NeuralThemeDefinitionInput['colorScheme'],
+  tokens: Record<`--n-${string}`, string>,
+): void {
+  const { primary, secondary, tertiary } = colors;
+  if (!primary && !secondary && !tertiary) {
+    return;
+  }
+  const start = primary ?? DEFAULT_PRIMARY;
+  const middle = secondary ?? primary ?? DEFAULT_SECONDARY;
+  const end = tertiary ?? middle;
+  const fade = (...alphas: number[]) =>
+    gradient(
+      135,
+      ...[start, middle, end]
+        .slice(0, alphas.length)
+        .map((color, index) => translucent(color, alphas[index])),
+    );
+  tokens['--n-gradient-surface'] = fade(0.06, 0.06, 0.04);
+  tokens['--n-gradient-surface-strong'] = fade(0.12, 0.1, 0.08);
+  tokens['--n-gradient-border'] = fade(0.45, 0.4, 0.3);
+  tokens['--n-glow-gradient-sm'] =
+    scheme === 'dark'
+      ? `0 0 24px ${translucent(start, 0.28)}, 0 0 48px ${translucent(end, 0.16)}`
+      : `0 4px 20px ${translucent(start, 0.18)}, 0 2px 32px ${translucent(end, 0.12)}`;
+
+  if (primary || secondary) {
+    tokens['--n-gradient-primary-secondary'] = gradient(
+      135,
+      underWhiteText(start),
+      underWhiteText(middle),
+    );
+    tokens['--n-gradient-primary-cyan'] = gradient(135, start, '#06b6d4');
+    tokens['--n-gradient-border-primary'] = fade(0.35, 0.3);
+    tokens['--n-chat-border-user'] = fade(0.48, 0.34);
+    tokens['--n-progress-fill-primary'] = gradient(90, start, middle);
+  }
+
+  if (secondary || tertiary) {
+    const from = secondary ?? DEFAULT_SECONDARY;
+    const to = tertiary ?? from;
+    const accent = (first: number, second: number) =>
+      gradient(135, translucent(from, first), translucent(to, second));
+    tokens['--n-gradient-secondary-tertiary'] = gradient(
+      135,
+      underWhiteText(from),
+      underWhiteText(to),
+    );
+    tokens['--n-gradient-border-secondary'] = accent(0.4, 0.35);
+    tokens['--n-chat-border-assistant'] = accent(0.48, 0.38);
+    tokens['--n-progress-fill-secondary'] = gradient(90, from, to);
+  }
+}
+
 /**
  * Defines a typed, SSR-safe custom Neural Angular theme with automatic
- * derivation of accent shades, alpha tints, surface ladder, and radius scale.
+ * derivation of accent shades, alpha tints, gradients, surface ladder, and
+ * radius scale.
  */
 export function defineNeuralTheme(
   input: NeuralThemeDefinitionInput,
@@ -110,8 +207,14 @@ export function defineNeuralTheme(
   if (colors?.secondary) {
     deriveAccentTokens('secondary', colors.secondary, input.colorScheme, tokens);
   }
-  if (colors?.tertiary) {
-    deriveAccentTokens('tertiary', colors.tertiary, input.colorScheme, tokens);
+  // Without a tertiary color, the default pink would not match the theme.
+  const tertiary = colors?.tertiary ?? colors?.secondary;
+  if (tertiary) {
+    deriveAccentTokens('tertiary', tertiary, input.colorScheme, tokens);
+  }
+
+  if (colors) {
+    deriveGradientTokens(colors, input.colorScheme, tokens);
   }
 
   const semanticKeys = ['success', 'warning', 'danger', 'info'] as const;

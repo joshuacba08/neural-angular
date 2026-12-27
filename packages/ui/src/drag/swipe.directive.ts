@@ -1,6 +1,7 @@
 import { Directive, ElementRef, inject, input, output } from '@angular/core';
 
 import { keepTouch, scrollsInside } from './keep-touch.js';
+import { isRtl } from '../overlay/direction.js';
 
 /** Shortest drag that counts as a swipe, in pixels. */
 const SWIPE_DISTANCE = 40;
@@ -26,7 +27,10 @@ const OWN_GESTURES =
 export class Swipe {
   /** Whether swipes are reported. */
   readonly enabled = input(true, { alias: 'nSwipe' });
-  /** Emits `1` for a swipe to the left, which goes to the next item, or `-1`. */
+  /**
+   * Emits `1` for a swipe to the next item, or `-1` for the previous one. From
+   * left to right, the next item comes with a swipe to the left.
+   */
   readonly swiped = output<1 | -1>();
 
   private readonly host =
@@ -69,7 +73,7 @@ export class Swipe {
       return;
     }
     this.skipClick();
-    this.swiped.emit(dx < 0 ? 1 : -1);
+    this.swiped.emit(dx < 0 !== isRtl(this.host) ? 1 : -1);
   }
 
   /** A mouse that swipes over a link or a button does not press it. */

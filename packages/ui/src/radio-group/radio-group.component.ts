@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectFieldError } from '../forms/field-error.js';
 import {
   injectFieldId,
   NFieldMessage,
@@ -49,13 +50,14 @@ export type NRadioGroupOrientation = 'vertical' | 'horizontal';
   template: `
     <fieldset
       class="n-radio-group"
-      [class.n-radio-group--invalid]="!!error()"
+      [class.n-radio-group--invalid]="!!fieldError()"
       [class.n-radio-group--horizontal]="orientation() === 'horizontal'"
       role="radiogroup"
       [disabled]="isDisabled()"
+      [attr.aria-readonly]="readonly() ? 'true' : null"
       [attr.aria-labelledby]="legendId"
       [attr.aria-required]="required() ? 'true' : null"
-      [attr.aria-invalid]="error() ? 'true' : null"
+      [attr.aria-invalid]="fieldError() ? 'true' : null"
       [attr.aria-describedby]="descriptionId()"
     >
       <legend class="n-radio-group__legend" [id]="legendId">
@@ -86,6 +88,7 @@ export type NRadioGroupOrientation = 'vertical' | 'horizontal';
               [attr.aria-describedby]="
                 option.description ? optionId(index, 'description') : null
               "
+              (click)="handleClick($event)"
               (change)="selectOption(option)"
             />
             <span class="n-radio-group__text">
@@ -103,7 +106,7 @@ export type NRadioGroupOrientation = 'vertical' | 'horizontal';
       </div>
     </fieldset>
     @if (descriptionId(); as id) {
-      <n-field-message [id]="id" [hint]="hint()" [error]="error()" />
+      <n-field-message [id]="id" [hint]="hint()" [error]="fieldError()" />
     }
   `,
   styles: `
@@ -195,6 +198,7 @@ export class NRadioGroup<
   readonly hint = input<string | undefined>(undefined);
   /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
+  protected readonly fieldError = injectFieldError(this.error);
   /** Typed choices supporting per-option disabled flag. */
   readonly options = input.required<readonly NRadioOption<T>[]>();
   /** Whether the options go one below the other or side by side. */
@@ -203,6 +207,8 @@ export class NRadioGroup<
   readonly value = input<T | null>(null);
   /** Disables the entire radio group. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Keeps the value: the field takes the focus, but people cannot change it. */
+  readonly readonly = input(false, { transform: booleanAttribute });
   /** Marks the field as required. Validation stays in your form. */
   readonly required = input(false, { transform: booleanAttribute });
   /** Emitted with the value of the option that the user selects. */
@@ -214,11 +220,14 @@ export class NRadioGroup<
   protected readonly legendId = `${this.groupName}-legend`;
   private readonly messageId = `${this.groupName}-message`;
   protected readonly descriptionId = computed(() =>
-    this.error() || this.hint() ? this.messageId : null,
+    this.fieldError() || this.hint() ? this.messageId : null,
   );
   protected readonly selectedValue = linkedSignal(() => this.value());
   protected readonly isDisabled = computed(
     () => this.disabled() || this.disabledByForm(),
+  );
+  protected readonly isLocked = computed(
+    () => this.isDisabled() || this.readonly(),
   );
   private onChange: (value: T) => void = () => {};
   private onTouched: () => void = () => {};
@@ -243,9 +252,16 @@ export class NRadioGroup<
     return `${this.groupName}-${index}-${part}`;
   }
 
+  /** Native checkboxes and radios have no read-only state. */
+  protected handleClick(event: Event): void {
+    if (this.readonly()) {
+      event.preventDefault();
+    }
+  }
+
   protected selectOption(option: NRadioOption<T>): void {
     if (
-      this.isDisabled() ||
+      this.isLocked() ||
       option.disabled ||
       option.value === this.selectedValue()
     ) {

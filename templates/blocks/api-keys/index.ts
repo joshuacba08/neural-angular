@@ -1,26 +1,54 @@
-import { Component, inject, input, OnChanges, output } from '@angular/core';
+import {
+  Component,
+  computed,
+  DOCUMENT,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import {
   NBadge,
   NButton,
   NCard,
+  NConfirmDialog,
   NEmptyState,
   NIcon,
   NInput,
+  NMessage,
+  NSelectButton,
 } from '@neuralangular/angular-ui';
-import { ApiKeysStore, type ApiKeyRecord } from './api-keys.store';
+import { injectStepFocus } from '../shared/focus';
+import {
+  ApiKeysStore,
+  type ApiKeyRecord,
+  type ApiKeysGateway,
+} from './api-keys.store';
 export * from './api-keys.store';
 
 @Component({
   selector: 'n-api-keys',
-  imports: [NBadge, NButton, NCard, NEmptyState, NIcon, NInput],
-  providers: [ApiKeysStore],
+  imports: [
+    NBadge,
+    NButton,
+    NCard,
+    NConfirmDialog,
+    NEmptyState,
+    NIcon,
+    NInput,
+    NMessage,
+    NSelectButton,
+  ],
   styleUrl: '../shared/workspace.css',
   styles: `
+    h1:focus {
+      outline: none;
+    }
     .create-panel {
       display: flex;
-      gap: 10px;
       flex-wrap: wrap;
-      align-items: center;
+      gap: 14px;
+      align-items: flex-end;
       padding: 14px;
       border-radius: 14px;
       border: 1px solid var(--n-border-1);
@@ -28,9 +56,8 @@ export * from './api-keys.store';
       margin-bottom: 16px;
     }
     .create-panel n-input {
-      flex: 1;
-      min-width: 180px;
-      margin-bottom: 0;
+      flex: 1 1 200px;
+      margin: 0;
     }
     .secret-box {
       display: flex;
@@ -44,32 +71,52 @@ export * from './api-keys.store';
       border: 1px solid var(--n-color-primary);
       background: color-mix(in srgb, var(--n-color-primary) 10%, transparent);
     }
-    .secret-code {
-      font-family: monospace;
+    .secret-box code {
       font-size: 13px;
       color: var(--n-text-1);
-      word-break: break-all;
+      overflow-wrap: anywhere;
     }
   `,
   templateUrl: './api-keys.html',
 })
-export class ApiKeysManager implements OnChanges {
+export class ApiKeysManager {
   readonly keys = input.required<readonly ApiKeyRecord[]>();
+  readonly gateway = input.required<ApiKeysGateway>();
   readonly created = output<ApiKeyRecord>();
   readonly revoked = output<ApiKeyRecord>();
-  readonly store = inject(ApiKeysStore);
+  readonly store = new ApiKeysStore(this.keys);
 
-  ngOnChanges() {
-    this.store.load(this.keys());
+  private readonly document = inject(DOCUMENT);
+  private readonly copiedSecret = signal('');
+  readonly copied = computed(
+    () => this.copiedSecret() === this.store.created()?.secret,
+  );
+  private readonly finished = signal(0);
+
+  constructor() {
+    // The button that had the focus goes away with its key.
+    injectStepFocus(this.finished);
   }
 
-  generate() {
-    const rec = this.store.createKey();
-    if (rec) this.created.emit(rec);
+  async generate() {
+    const record = await this.store.create(this.gateway());
+    if (record) this.created.emit(record);
   }
 
-  remove(rec: ApiKeyRecord) {
-    this.store.revoke(rec.id);
-    this.revoked.emit(rec);
+  async copy(secret: string) {
+    await this.document.defaultView?.navigator.clipboard.writeText(secret);
+    this.copiedSecret.set(secret);
+  }
+
+  closeSecret() {
+    this.store.closeSecret();
+    this.finished.update((count) => count + 1);
+  }
+
+  async revoke() {
+    const record = await this.store.revoke(this.gateway());
+    if (!record) return;
+    this.finished.update((count) => count + 1);
+    this.revoked.emit(record);
   }
 }

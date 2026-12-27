@@ -360,6 +360,17 @@ import type { NVoiceOrbSize, NVoiceOrbState } from './voice-orb.types.js';
           transform: scale(1.06);
         }
       }
+
+      @media (forced-colors: active) {
+        .n-voice-orb__core {
+          outline: 1px solid CanvasText;
+          outline-offset: -1px;
+        }
+
+        .n-voice-orb__control--muted .n-voice-orb__core::after {
+          background: CanvasText;
+        }
+      }
     `,
   ],
 })

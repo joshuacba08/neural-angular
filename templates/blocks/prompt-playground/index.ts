@@ -1,18 +1,39 @@
-import { Component, inject, output } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { Component, input, output } from '@angular/core';
 import {
   NBadge,
   NButton,
   NCard,
   NIcon,
   NInput,
+  NMessage,
+  NSelectButton,
+  NSlider,
+  NTextarea,
 } from '@neuralangular/angular-ui';
-import { PromptPlaygroundStore } from './prompt-playground.store';
+import {
+  PromptPlaygroundStore,
+  type PromptPreset,
+  type PromptRequest,
+  type PromptResult,
+  type PromptRunner,
+} from './prompt-playground.store';
 export * from './prompt-playground.store';
 
 @Component({
   selector: 'n-prompt-playground',
-  imports: [NBadge, NButton, NCard, NIcon, NInput],
-  providers: [PromptPlaygroundStore],
+  imports: [
+    DecimalPipe,
+    NBadge,
+    NButton,
+    NCard,
+    NIcon,
+    NInput,
+    NMessage,
+    NSelectButton,
+    NSlider,
+    NTextarea,
+  ],
   styleUrl: '../shared/workspace.css',
   styles: `
     .pg-grid {
@@ -39,13 +60,16 @@ export * from './prompt-playground.store';
       flex-direction: column;
       gap: 10px;
     }
-    pre {
-      margin: 0;
-      font-family: monospace;
-      font-size: 12.5px;
-      line-height: 1.6;
-      white-space: pre-wrap;
-      color: var(--n-text-1);
+    .run-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .run-row n-slider {
+      flex: 1 1 160px;
+      max-width: 260px;
     }
     @container (max-width: 600px) {
       .pg-grid {
@@ -56,17 +80,20 @@ export * from './prompt-playground.store';
   templateUrl: './prompt-playground.html',
 })
 export class PromptPlayground {
-  readonly completed = output<{ model: string; prompt: string; output: string }>();
-  readonly store = inject(PromptPlaygroundStore);
-
-  readonly temps = [0, 0.3, 0.7] as const;
+  readonly models = input.required<readonly string[]>();
+  /** Runs the prompt in your backend. Reject to show an error. */
+  readonly run = input.required<PromptRunner>();
+  readonly preset = input<PromptPreset>({
+    system: '',
+    template: '',
+    variables: {},
+  });
+  readonly completed = output<PromptRequest & PromptResult>();
+  readonly store = new PromptPlaygroundStore(this.models, this.preset);
+  readonly variableHint = 'Write a variable as {{name}}.';
 
   async execute() {
-    const out = await this.store.run();
-    this.completed.emit({
-      model: this.store.model(),
-      prompt: this.store.renderedPrompt(),
-      output: out,
-    });
+    const done = await this.store.run(this.run());
+    if (done) this.completed.emit({ ...done.request, ...done.result });
   }
 }

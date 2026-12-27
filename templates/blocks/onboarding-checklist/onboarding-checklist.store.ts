@@ -10,7 +10,8 @@ export interface ChecklistStep {
 
 @Injectable()
 export class OnboardingStore {
-  readonly steps = signal<readonly ChecklistStep[]>([]);
+  private readonly stepsState = signal<readonly ChecklistStep[]>([]);
+  readonly steps = this.stepsState.asReadonly();
 
   readonly completedCount = computed(
     () => this.steps().filter((step) => step.done).length,
@@ -26,11 +27,11 @@ export class OnboardingStore {
   );
 
   load(steps: readonly ChecklistStep[]) {
-    this.steps.set(steps);
+    this.stepsState.set(steps);
   }
 
   toggle(id: string) {
-    this.steps.update((list) =>
+    this.stepsState.update((list) =>
       list.map((step) =>
         step.id === id ? { ...step, done: !step.done } : step,
       ),

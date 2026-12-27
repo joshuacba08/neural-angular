@@ -1,42 +1,521 @@
-import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import { Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
 
 import * as ExpressiveStories from './expressive.stories';
 
 <Meta of={ExpressiveStories} />
 
-# Neural Expressive
+# Expressive
 
-Material 3 Expressive-inspired spring motion physics, organic shape silhouettes, connected button groups, wavy progress, and floating action docks — 100% SSR-safe and built with native CSS `linear()` springs.
+Components with rounder shapes and motion that follows a spring: button groups, a floating toolbar, a wavy progress bar, a loader and decorative shapes.
 
-## Motion Scheme
+<div className="n-doc-tabs">
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="expressive-doc-tabs"
+    id="expressive-doc-tab-features"
+    value="features"
+    aria-label="Features"
+    defaultChecked
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="expressive-doc-tabs"
+    id="expressive-doc-tab-api"
+    value="api"
+    aria-label="API"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="expressive-doc-tabs"
+    id="expressive-doc-tab-theming"
+    value="theming"
+    aria-label="Theming"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="expressive-doc-tabs"
+    id="expressive-doc-tab-playground"
+    value="playground"
+    aria-label="Playground"
+  />
 
-Opt in globally at the application boundary or scope to any container with `[data-n-motion="expressive"]`:
+  <div className="n-doc-tabs__list" aria-label="Expressive documentation sections">
+    <label className="n-doc-tabs__tab" data-tab="features" htmlFor="expressive-doc-tab-features">
+      Features
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="api" htmlFor="expressive-doc-tab-api">
+      API
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="theming" htmlFor="expressive-doc-tab-theming">
+      Theming
+    </label>
+    <label className="n-doc-tabs__tab" data-tab="playground" htmlFor="expressive-doc-tab-playground">
+      Playground
+    </label>
+  </div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import {
+  NButtonGroup,
+  NExpressiveMorphDirective,
+  NFloatingToolbar,
+  NMorphLoader,
+  NShape,
+  NWavyProgress,
+} from '@neuralangular/angular-ui';
+```
+
+### Button group
+
+`NButtonGroup` joins related buttons. With `[selected]`, each button says if it is on. Use the same variant in all of them: the selected one gets its own color and shape.
+
+<Canvas of={ExpressiveStories.ConnectedButtonGroup} layout="padded" sourceState="shown" />
+
+Use `fullWidth` for buttons of the same width, `orientation="vertical"` for a column, and `variant="standard"` for separate buttons. To choose the value of a form, use `NSelectButton`.
+
+<Canvas of={ExpressiveStories.ButtonGroupLayouts} layout="padded" sourceState="shown" />
+
+### Shape on press
+
+`expressive` in `NButton` makes the corners less round while the button is pressed or selected. `nExpressiveMorph` does the same in your own buttons and links.
+
+<Canvas of={ExpressiveStories.ExpressiveMorph} layout="padded" sourceState="shown" />
+
+### Floating toolbar
+
+`NFloatingToolbar` has the actions for the content next to it. With `sticky`, it stays at the bottom of the screen. If the actions do not fit, the bar scrolls.
+
+<Canvas of={ExpressiveStories.FloatingToolbar} layout="padded" sourceState="shown" />
+
+### Wavy progress
+
+`NWavyProgress` works like `NProgress`: `value` and `max`, or `indeterminate` when the duration is unknown.
+
+<Canvas of={ExpressiveStories.WavyProgress} layout="padded" sourceState="shown" />
+
+<Canvas of={ExpressiveStories.WavyProgressValues} layout="padded" sourceState="hidden" />
+
+### Morph loader
+
+`NMorphLoader` turns one shape into the next while something loads. Give it a `label` if no text on the page says what is loading.
+
+<Canvas of={ExpressiveStories.MorphLoaders} layout="padded" sourceState="shown" />
+
+### Shapes
+
+`NShape` draws one of eight shapes. The text inside grows with the shape.
+
+<Canvas of={ExpressiveStories.ShapesGallery} layout="padded" sourceState="shown" />
+
+<Canvas of={ExpressiveStories.ShapeContent} layout="padded" sourceState="shown" />
+
+### Springs for the whole app
+
+`motionScheme: 'expressive'` uses springs in the transitions of every component. `setMotionScheme()` of `NeuralThemeService` changes it later, and `data-n-motion="expressive"` turns it on in one part of a page.
 
 ```ts
 import { provideNeuralTheme } from '@neuralangular/angular-ui';
 
 export const appConfig = {
-  providers: [
-    provideNeuralTheme({
-      defaultTheme: 'dark',
-      motionScheme: 'expressive',
-    }),
-  ],
+  providers: [provideNeuralTheme({ motionScheme: 'expressive' })],
 };
 ```
 
-## Expressive Shapes (`<n-shape>`)
+### Accessibility
 
-<Canvas of={ExpressiveStories.ShapesGallery} layout="padded" sourceState="shown" />
+- `NFloatingToolbar` is one tab stop. The arrow keys move between its actions, and Home and End go to the first and the last. If it has a text field, a list or a slider, Tab goes through every control instead.
+- A selected button has `aria-pressed`, and a selected link has `aria-current`.
+- `NShape` is decorative without `label`. To run an action, put it inside a button.
+- With less motion, the corners change at once, and the wave and the loader fade instead of moving.
 
-## Shape-Morphing Loaders (`<n-morph-loader>`)
+</section>
 
-<Canvas of={ExpressiveStories.MorphLoaders} layout="padded" sourceState="shown" />
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
 
-## Wavy Progress (`<n-wavy-progress>`)
+## API
 
-<Canvas of={ExpressiveStories.WavyProgress} layout="padded" sourceState="shown" />
+### NButtonGroup
 
-## Connected Button Group & Floating Toolbar
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Input</th>
+        <th>Type</th>
+        <th>Default</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>variant</code></td>
+        <td><code>'connected' | 'standard'</code></td>
+        <td><code>'connected'</code></td>
+        <td>Buttons joined with a small gap, or separate buttons.</td>
+      </tr>
+      <tr>
+        <td><code>orientation</code></td>
+        <td><code>'horizontal' | 'vertical'</code></td>
+        <td><code>'horizontal'</code></td>
+        <td>Direction of the buttons.</td>
+      </tr>
+      <tr>
+        <td><code>fullWidth</code></td>
+        <td><code>boolean</code></td>
+        <td><code>false</code></td>
+        <td>Fills the width of the container and gives every button the same width.</td>
+      </tr>
+      <tr>
+        <td><code>ariaLabel</code></td>
+        <td><code>string | null</code></td>
+        <td><code>null</code></td>
+        <td>Accessible name of the group.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
 
-<Canvas of={ExpressiveStories.ConnectedButtonGroup} layout="padded" sourceState="shown" />
+### NFloatingToolbar
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Input</th>
+        <th>Type</th>
+        <th>Default</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>orientation</code></td>
+        <td><code>'horizontal' | 'vertical'</code></td>
+        <td><code>'horizontal'</code></td>
+        <td>Direction of the actions, and arrow keys that move between them.</td>
+      </tr>
+      <tr>
+        <td><code>tone</code></td>
+        <td><code>'surface' | 'vibrant'</code></td>
+        <td><code>'surface'</code></td>
+        <td>Neutral surface, or a surface with the primary color.</td>
+      </tr>
+      <tr>
+        <td><code>sticky</code></td>
+        <td><code>boolean</code></td>
+        <td><code>false</code></td>
+        <td>Keeps the bar at the bottom of the screen while its container is in view.</td>
+      </tr>
+      <tr>
+        <td><code>ariaLabel</code></td>
+        <td><code>string | null</code></td>
+        <td><code>null</code></td>
+        <td>Accessible name of the bar.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+### NExpressiveMorphDirective
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Input</th>
+        <th>Type</th>
+        <th>Default</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>nExpressiveSelected</code></td>
+        <td><code>boolean</code></td>
+        <td><code>undefined</code></td>
+        <td>Turns the element into a toggle with <code>aria-pressed</code>. A link gets <code>aria-current</code>.</td>
+      </tr>
+      <tr>
+        <td><code>nExpressiveMorphDisabled</code></td>
+        <td><code>boolean</code></td>
+        <td><code>false</code></td>
+        <td>Keeps the shape of the element still.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+### NWavyProgress
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Input</th>
+        <th>Type</th>
+        <th>Default</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>value</code></td>
+        <td><code>number</code></td>
+        <td><code>0</code></td>
+        <td>Current value, from 0 to <code>max</code>.</td>
+      </tr>
+      <tr>
+        <td><code>max</code></td>
+        <td><code>number</code></td>
+        <td><code>100</code></td>
+        <td>Value that means complete.</td>
+      </tr>
+      <tr>
+        <td><code>indeterminate</code></td>
+        <td><code>boolean</code></td>
+        <td><code>false</code></td>
+        <td>Shows an animation instead of a value, for work of unknown duration.</td>
+      </tr>
+      <tr>
+        <td><code>size</code></td>
+        <td><code>'sm' | 'md' | 'lg'</code></td>
+        <td><code>'md'</code></td>
+        <td>Height of the wave: 8, 12 or 18px.</td>
+      </tr>
+      <tr>
+        <td><code>tone</code></td>
+        <td><code>'gemini' | 'primary' | 'secondary' | 'success' | 'warning' | 'danger'</code></td>
+        <td><code>'gemini'</code></td>
+        <td>Color of the wave.</td>
+      </tr>
+      <tr>
+        <td><code>label</code></td>
+        <td><code>string</code></td>
+        <td><code>undefined</code></td>
+        <td>Text above the bar, also used as its accessible name.</td>
+      </tr>
+      <tr>
+        <td><code>ariaLabel</code></td>
+        <td><code>string</code></td>
+        <td><code>'Progress'</code></td>
+        <td>Accessible name used when there is no <code>label</code>. The default follows the language of the app.</td>
+      </tr>
+      <tr>
+        <td><code>showValue</code></td>
+        <td><code>boolean</code></td>
+        <td><code>false</code></td>
+        <td>Shows the percentage.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+### NMorphLoader
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Input</th>
+        <th>Type</th>
+        <th>Default</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>size</code></td>
+        <td><code>'sm' | 'md' | 'lg'</code></td>
+        <td><code>'md'</code></td>
+        <td>Width and height: 32, 48 or 68px.</td>
+      </tr>
+      <tr>
+        <td><code>contained</code></td>
+        <td><code>boolean</code></td>
+        <td><code>true</code></td>
+        <td>Draws a soft circle behind the shape.</td>
+      </tr>
+      <tr>
+        <td><code>label</code></td>
+        <td><code>string</code></td>
+        <td><code>undefined</code></td>
+        <td>Text for screen readers that describes what is loading.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+### NShape
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Input</th>
+        <th>Type</th>
+        <th>Default</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>shape</code></td>
+        <td><code>'squircle' | 'pill' | 'clover' | 'flower' | 'starburst' | 'cookie' | 'diamond' | 'arch'</code></td>
+        <td><code>'squircle'</code></td>
+        <td>Shape to draw.</td>
+      </tr>
+      <tr>
+        <td><code>size</code></td>
+        <td><code>'xs' | 'sm' | 'md' | 'lg' | 'xl'</code></td>
+        <td><code>'md'</code></td>
+        <td>Width and height: 28, 40, 56, 76 or 104px. The text inside follows it.</td>
+      </tr>
+      <tr>
+        <td><code>customSize</code></td>
+        <td><code>number</code></td>
+        <td><code>undefined</code></td>
+        <td>Size in pixels, from 12, instead of <code>size</code>.</td>
+      </tr>
+      <tr>
+        <td><code>tone</code></td>
+        <td><code>'gemini' | 'primary' | 'secondary' | 'tertiary' | 'surface'</code></td>
+        <td><code>'gemini'</code></td>
+        <td>Color of the shape.</td>
+      </tr>
+      <tr>
+        <td><code>interactive</code></td>
+        <td><code>boolean</code></td>
+        <td><code>false</code></td>
+        <td>Moves the shape with a spring under the pointer. It is only an effect.</td>
+      </tr>
+      <tr>
+        <td><code>label</code></td>
+        <td><code>string</code></td>
+        <td><code>undefined</code></td>
+        <td>Accessible name. The shape becomes one image for screen readers.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+`--n-morph-pill` must be close to half of the height of the element. Do not use `9999px`: a spring from there to `12px` goes below 0, and the corners flash.
+
+```html
+<button nExpressiveMorph style="height: 72px; --n-morph-pill: 36px">Record</button>
+```
+
+### CSS Classes
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Class</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>.n-button-group--connected</code></td>
+        <td><code>NButtonGroup</code> with joined buttons.</td>
+      </tr>
+      <tr>
+        <td><code>.n-button-group--vertical</code></td>
+        <td><code>NButtonGroup</code> in a column.</td>
+      </tr>
+      <tr>
+        <td><code>.n-button-group--full</code></td>
+        <td><code>NButtonGroup</code> with <code>fullWidth</code>.</td>
+      </tr>
+      <tr>
+        <td><code>.n-floating-toolbar-host--vibrant</code></td>
+        <td><code>NFloatingToolbar</code> with the primary color.</td>
+      </tr>
+      <tr>
+        <td><code>.n-floating-toolbar-host--sticky</code></td>
+        <td><code>NFloatingToolbar</code> that stays at the bottom.</td>
+      </tr>
+      <tr>
+        <td><code>.n-expressive-morph</code></td>
+        <td>The round shape and its change. Also works in plain HTML.</td>
+      </tr>
+      <tr>
+        <td><code>.is-selected</code></td>
+        <td>Selected state of <code>.n-expressive-morph</code>.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+### Design Tokens
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Token</th>
+        <th>Used for</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>--n-morph-pill</code></td>
+        <td>Radius of the round state in <code>[nExpressiveMorph]</code> and in the buttons of a group. By default 28px, or half of the height in <code>NButton</code>.</td>
+      </tr>
+      <tr>
+        <td><code>--n-morph-loader-fill</code></td>
+        <td>Color or gradient of <code>NMorphLoader</code>.</td>
+      </tr>
+      <tr>
+        <td><code>--n-spring-spatial-fast</code></td>
+        <td>Curve of the corners, the press and the shapes.</td>
+      </tr>
+      <tr>
+        <td><code>--n-duration-spring-fast</code></td>
+        <td>Duration of those changes.</td>
+      </tr>
+      <tr>
+        <td><code>--n-spring-spatial-default</code></td>
+        <td>Curve of the shapes of <code>NMorphLoader</code>.</td>
+      </tr>
+      <tr>
+        <td><code>--n-radius-md</code></td>
+        <td>Corners of a pressed or selected button.</td>
+      </tr>
+      <tr>
+        <td><code>--n-radius-sm</code></td>
+        <td>Inner corners of a connected group.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+Change the options to see the shape change.
+
+<Canvas of={ExpressiveStories.Playground} layout="centered" sourceState="hidden" />
+<Controls of={ExpressiveStories.Playground} />
+
+</section>
+</div>

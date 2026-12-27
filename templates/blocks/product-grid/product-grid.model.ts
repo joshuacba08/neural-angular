@@ -14,9 +14,11 @@ export interface ProductItem {
 }
 
 export class ProductCatalogModel {
-  readonly category = signal('All');
-  readonly sort = signal<ProductSort>('featured');
-  readonly bagCounts = signal<Record<string, number>>({});
+  private readonly categoryState = signal('All');
+  private readonly sortState = signal<ProductSort>('featured');
+  private readonly bagState = signal<Readonly<Record<string, number>>>({});
+  readonly category = this.categoryState.asReadonly();
+  readonly sort = this.sortState.asReadonly();
 
   readonly categories = computed(() => {
     const unique = new Set(this.products().map((p) => p.category));
@@ -24,7 +26,7 @@ export class ProductCatalogModel {
   });
 
   readonly totalInBag = computed(() =>
-    Object.values(this.bagCounts()).reduce((sum, count) => sum + count, 0),
+    Object.values(this.bagState()).reduce((sum, count) => sum + count, 0),
   );
 
   readonly visible = computed(() => {
@@ -46,22 +48,22 @@ export class ProductCatalogModel {
   constructor(private readonly products: Signal<readonly ProductItem[]>) {}
 
   setCategory(cat: string) {
-    this.category.set(cat);
+    this.categoryState.set(cat);
   }
 
   setSort(sort: ProductSort) {
-    this.sort.set(sort);
+    this.sortState.set(sort);
   }
 
   addToBag(product: ProductItem) {
     if (!product.inStock) return;
-    this.bagCounts.update((counts) => ({
+    this.bagState.update((counts) => ({
       ...counts,
       [product.id]: (counts[product.id] ?? 0) + 1,
     }));
   }
 
   quantityFor(id: string): number {
-    return this.bagCounts()[id] ?? 0;
+    return this.bagState()[id] ?? 0;
   }
 }

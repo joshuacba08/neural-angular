@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectFieldError } from '../forms/field-error.js';
 import {
   injectFieldId,
   NFieldMessage,
@@ -47,16 +48,17 @@ import { OptionTypeahead } from '../forms/option-typeahead.js';
     <div
       #list
       class="nn-listbox"
-      [class.nn-listbox--invalid]="!!error()"
+      [class.nn-listbox--invalid]="!!fieldError()"
       role="listbox"
       [tabIndex]="isDisabled() || options().length === 0 ? -1 : 0"
       [attr.aria-labelledby]="label() ? labelId : null"
       [attr.aria-label]="label() ? null : ariaLabel()"
       [attr.aria-multiselectable]="multiple() ? 'true' : null"
       [attr.aria-required]="required() ? 'true' : null"
-      [attr.aria-invalid]="error() ? 'true' : null"
+      [attr.aria-invalid]="fieldError() ? 'true' : null"
       [attr.aria-describedby]="descriptionId()"
       [attr.aria-disabled]="isDisabled()"
+      [attr.aria-readonly]="readonly() ? 'true' : null"
       [attr.aria-activedescendant]="activeOptionId()"
       (focus)="handleFocus()"
       (keydown)="handleKeydown($event)"
@@ -89,7 +91,7 @@ import { OptionTypeahead } from '../forms/option-typeahead.js';
       }
     </div>
     @if (descriptionId(); as id) {
-      <n-field-message [id]="id" [hint]="hint()" [error]="error()" />
+      <n-field-message [id]="id" [hint]="hint()" [error]="fieldError()" />
     }
   `,
   styles: [
@@ -164,7 +166,7 @@ import { OptionTypeahead } from '../forms/option-typeahead.js';
       }
 
       .nn-lb-item.on {
-        background: rgba(66, 133, 244, 0.1);
+        background: color-mix(in srgb, var(--n-color-primary) 10%, transparent);
         color: var(--n-color-primary-bright);
       }
 
@@ -213,6 +215,7 @@ export class NListbox implements ControlValueAccessor {
   readonly hint = input<string | undefined>(undefined);
   /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
+  protected readonly fieldError = injectFieldError(this.error);
   /** Array of primitive or object options. */
   readonly options = input<readonly any[]>([]);
   /** Property key when options are objects. */
@@ -221,6 +224,8 @@ export class NListbox implements ControlValueAccessor {
   readonly multiple = input(false, { transform: booleanAttribute });
   /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Keeps the value: the field takes the focus, but people cannot change it. */
+  readonly readonly = input(false, { transform: booleanAttribute });
   /**
    * Marks the field as required. Validation stays in your form. The user can
    * then change the option of a single selection but not remove it.
@@ -239,7 +244,7 @@ export class NListbox implements ControlValueAccessor {
   protected readonly labelId = `${this.controlId}-label`;
   private readonly messageId = `${this.controlId}-message`;
   protected readonly descriptionId = computed(() =>
-    this.error() || this.hint() ? this.messageId : null,
+    this.fieldError() || this.hint() ? this.messageId : null,
   );
   private readonly focusedIndex = signal<number | null>(null);
   private readonly typeahead = new OptionTypeahead();
@@ -247,6 +252,9 @@ export class NListbox implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   protected readonly isDisabled = computed(
     () => this.disabled() || this.formDisabled(),
+  );
+  protected readonly isLocked = computed(
+    () => this.isDisabled() || this.readonly(),
   );
   protected readonly activeIndex = computed(() => {
     const options = this.options();
@@ -305,7 +313,7 @@ export class NListbox implements ControlValueAccessor {
     option: any,
     list: HTMLElement,
   ): void {
-    if (this.isDisabled()) {
+    if (this.isLocked()) {
       return;
     }
     this.focusedIndex.set(index);
@@ -363,7 +371,7 @@ export class NListbox implements ControlValueAccessor {
   }
 
   selectOption(option: any): void {
-    if (this.isDisabled()) {
+    if (this.isLocked()) {
       return;
     }
     const value = this.currentValue();

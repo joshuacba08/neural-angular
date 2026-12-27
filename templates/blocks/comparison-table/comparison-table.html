@@ -1,112 +1,77 @@
 <n-card>
   <header>
     <div>
-      <div class="actions" style="gap: 8px">
-        <n-icon name="zap" size="md" style="color: var(--n-color-primary)" />
-        <h1>Why teams choose Neural Angular</h1>
-      </div>
-      <p>
-        Compare SSR safety, design tokens and DX against legacy kits and DIY setups.
-      </p>
+      <h1>{{ title() }}</h1>
+      <p>{{ subtitle() }}</p>
     </div>
-    <n-badge variant="primary">
-      {{ presenter.neuralWins() }} unique advantages
-    </n-badge>
+    <n-switch
+      label="Differences only"
+      [checked]="presenter.differencesOnly()"
+      (checkedChange)="presenter.setDifferencesOnly($event)"
+    />
   </header>
 
-  <div class="matrix-controls">
-    <div class="actions" role="tablist" aria-label="Capability category" style="gap: 6px">
-      @for (cat of presenter.categories(); track cat) {
-        <n-button
-          size="sm"
-          [variant]="presenter.category() === cat ? 'tonal' : 'ghost'"
-          (click)="presenter.selectCategory(cat)"
-        >
-          {{ cat }}
-        </n-button>
-      }
-    </div>
+  @if (presenter.categories().length > 2) {
+    <n-select-button
+      ariaLabel="Category"
+      required
+      [options]="presenter.categories()"
+      [value]="presenter.category()"
+      (valueChange)="presenter.selectCategory($event)"
+    />
+  }
 
-    <label class="diff-toggle">
-      <n-switch
-        [checked]="presenter.differencesOnly()"
-        (checkedChange)="presenter.setDifferencesOnly($event)"
-      />
-      <span>Differences only</span>
-    </label>
-  </div>
-
-  <div class="matrix-wrap">
-    <table class="matrix">
-      <thead>
-        <tr>
-          <th scope="col">Capability</th>
-          <th scope="col" class="col-center col-neural">
-            <n-icon name="sparkles" size="xs" />
-            Neural Angular
-          </th>
-          <th scope="col" class="col-center">Legacy UI Kit</th>
-          <th scope="col" class="col-center">Headless DIY</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (row of presenter.visibleRows(); track row.id) {
+  @if (presenter.visibleRows().length) {
+    <div class="matrix-wrap" role="region" [attr.aria-label]="title()" tabindex="0">
+      <table>
+        <thead>
           <tr>
-            <td>
-              <span class="feat-name">{{ row.feature }}</span>
-              @if (row.note) {
-                <span class="feat-note">{{ row.note }}</span>
-              }
-            </td>
-            <td class="col-center col-neural">
-              @if (isBool(row.neural)) {
-                <span
-                  [class]="row.neural ? 'cell-ok' : 'cell-no'"
-                  [attr.aria-label]="row.neural ? 'Included' : 'Not included'"
-                >
-                  <n-icon [name]="row.neural ? 'check' : 'x'" size="sm" />
-                </span>
-              } @else {
-                <span class="cell-text">{{ row.neural }}</span>
-              }
-            </td>
-            <td class="col-center">
-              @if (isBool(row.legacy)) {
-                <span
-                  [class]="row.legacy ? 'cell-ok' : 'cell-no'"
-                  [attr.aria-label]="row.legacy ? 'Included' : 'Not included'"
-                >
-                  <n-icon [name]="row.legacy ? 'check' : 'x'" size="sm" />
-                </span>
-              } @else {
-                <span class="cell-text">{{ row.legacy }}</span>
-              }
-            </td>
-            <td class="col-center">
-              @if (isBool(row.diy)) {
-                <span
-                  [class]="row.diy ? 'cell-ok' : 'cell-no'"
-                  [attr.aria-label]="row.diy ? 'Included' : 'Not included'"
-                >
-                  <n-icon [name]="row.diy ? 'check' : 'x'" size="sm" />
-                </span>
-              } @else {
-                <span class="cell-text">{{ row.diy }}</span>
-              }
-            </td>
+            <th scope="col">Feature</th>
+            @for (column of columns(); track column.id) {
+              <th scope="col" class="cell" [class.is-main]="$first">
+                {{ column.label }}
+              </th>
+            }
           </tr>
-        }
-      </tbody>
-    </table>
-  </div>
+        </thead>
+        <tbody>
+          @for (row of presenter.visibleRows(); track row.id) {
+            <tr>
+              <th scope="row">
+                {{ row.feature }}
+                @if (row.note) {
+                  <small>{{ row.note }}</small>
+                }
+              </th>
+              @for (column of columns(); track column.id) {
+                @let value = row.values[column.id];
+                <td class="cell" [class.is-main]="$first">
+                  @if (value === true) {
+                    <n-icon class="yes" name="check" size="sm" />
+                    <span class="visually-hidden">Yes</span>
+                  } @else if (value) {
+                    {{ value }}
+                  } @else {
+                    <n-icon class="no" name="x" size="sm" />
+                    <span class="visually-hidden">No</span>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <n-empty-state icon="check" title="No differences here" />
+  }
 
   <footer>
-    <span class="matrix-summary">
-      Showing <strong>{{ presenter.visibleRows().length }}</strong> of
-      {{ presenter.rows().length }} capabilities
+    <span role="status">
+      {{ presenter.visibleRows().length }} of {{ rows().length }} features
     </span>
-    <n-button variant="primary" size="sm" (click)="ctaClicked.emit()">
-      Start migrating
+    <n-button size="sm" (click)="ctaClicked.emit()">
+      {{ actionLabel() }}
       <n-icon name="arrow-right" size="xs" />
     </n-button>
   </footer>

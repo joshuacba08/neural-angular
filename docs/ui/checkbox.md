@@ -30,4 +30,5 @@ Use `[formControl]` or `formControlName`. The form receives `true` or `false`. A
 | `checked`       | Input  | `boolean` | Checked state for standalone use. Defaults to `false`.                                         |
 | `indeterminate` | Input  | `boolean` | Mixed state, until the user changes the checkbox. Defaults to `false`.                         |
 | `disabled`      | Input  | `boolean` | Disables interaction. Defaults to `false`. A disabled form control also disables the checkbox. |
+| `readonly`      | Input  | `boolean` | Keeps the value: the field takes the focus, but people cannot change it. |
 | `checkedChange` | Output | `boolean` | Emits on a user change. Supports `[(checked)]`.                                                |

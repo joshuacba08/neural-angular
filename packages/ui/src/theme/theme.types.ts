@@ -1,3 +1,5 @@
+import type { NeuralMotionSchemeDefinition } from '../expressive/motion-scheme.js';
+
 /** Built-in theme modes supported out of the box by Neural Angular. */
 export type NeuralBuiltInThemeName = 'dark' | 'light' | 'system';
 
@@ -10,6 +12,11 @@ export type NeuralResolvedThemeName = 'dark' | 'light';
 /** Motion physics scheme: `'standard'` (crisp productivity) or `'expressive'` (spring physics). */
 export type NeuralMotionScheme = 'standard' | 'expressive';
 
+/** Motion scheme configuration: a built-in preset name or a custom `defineNeuralMotionScheme()` object. */
+export type NeuralMotionSchemeInputValue =
+  | NeuralMotionScheme
+  | NeuralMotionSchemeDefinition;
+
 /** Map of Neural CSS custom properties (`--n-*`) to CSS values. */
 export type NeuralThemeTokens = Readonly<Record<`--n-${string}`, string>>;
 
@@ -17,6 +24,7 @@ export type NeuralThemeTokens = Readonly<Record<`--n-${string}`, string>>;
 export interface NeuralThemeColors {
   readonly primary?: string;
   readonly secondary?: string;
+  /** Uses `secondary` when it is missing. */
   readonly tertiary?: string;
   readonly success?: string;
   readonly warning?: string;
@@ -60,5 +68,5 @@ export interface NeuralThemeConfig {
   storage?: boolean;
   storageKey?: string;
   themes?: readonly NeuralThemeDefinition[];
-  motionScheme?: NeuralMotionScheme;
+  motionScheme?: NeuralMotionSchemeInputValue;
 }

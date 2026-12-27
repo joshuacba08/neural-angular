@@ -43,7 +43,7 @@ export const serverConfig = {
 };
 ```
 
-This keeps the public route DSL on official `ServerRoute[]` while avoiding a build-time discovery edge case with wrapped `withRoutes()` providers. `provideNeuralServerRendering()` is deprecated and retained only for `0.0.1` compatibility.
+This keeps the public route DSL on official `ServerRoute[]` while avoiding a build-time discovery edge case with wrapped `withRoutes()` providers.
 
 `provideNeuralHydration` composes `provideClientHydration`, optional event replay, optional transfer cache configuration and optional incremental hydration disablement.
 

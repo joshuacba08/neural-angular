@@ -1,65 +1,106 @@
+@let data = account();
+@let plan = store.plan();
 <n-card>
-  @let data = store.account();
   <header>
     <div>
-      <h1>Billing &amp; subscription</h1>
-      <p>Manage your workspace plan, seat capacity and invoice history.</p>
+      <h1 tabindex="-1">Billing</h1>
+      <p>Your plan, your seats and your invoices.</p>
     </div>
-    <div class="actions" role="group" aria-label="Plan tier">
-      @for (tier of store.plans; track tier) {
-        <n-button
-          size="sm"
-          [variant]="data.plan === tier ? 'tonal' : 'ghost'"
-          (click)="selectPlan(tier)"
-          >{{ tier }}</n-button
-        >
-      }
-    </div>
+    <n-select-button
+      ariaLabel="Plan"
+      field="name"
+      required
+      [options]="plans()"
+      [value]="store.choice()"
+      (valueChange)="store.choose($event.id)"
+    />
   </header>
 
-  <div class="overview">
-    <div class="panel">
-      <small>Current plan</small>
-      <div class="actions" style="justify-content: space-between">
-        <h2>{{ data.plan }}</h2>
-        <n-badge variant="primary">
-          {{ data.monthlyCost | currency: currency() : 'symbol' : '1.0-0' }}/mo
-        </n-badge>
+  <div role="status">
+    @if (store.change(); as change) {
+      <div class="change">
+        <div>
+          <strong>
+            {{ change.plan.name }}:
+            {{ change.plan.monthlyCost | currency: currency() : 'symbol' : '1.0-2' }}
+            a month, {{ change.plan.seats }} seats
+          </strong>
+          @if (change.extraSeats) {
+            <p>
+              You use {{ data.seatsUsed }} seats. Free {{ change.extraSeats }} to
+              choose this plan.
+            </p>
+          } @else {
+            <p>The change starts now.</p>
+          }
+        </div>
+        <div class="actions">
+          <n-button size="sm" variant="ghost" (click)="store.cancel()"
+            >Keep {{ plan?.name }}</n-button
+          >
+          @if (!change.extraSeats) {
+            <n-button size="sm" [loading]="store.saving()" (click)="confirm()"
+              >Change to {{ change.plan.name }}</n-button
+            >
+          }
+        </div>
       </div>
+    }
+  </div>
+  @if (store.error()) {
+    <n-message severity="error" [text]="store.error()" />
+  }
+
+  <div class="grid">
+    <div class="panel">
+      <h2>{{ plan?.name }} plan</h2>
+      <p>{{ plan?.monthlyCost | currency: currency() : 'symbol' : '1.0-2' }} a month</p>
       <small>Renews on {{ data.renewalDate }}</small>
     </div>
-
     <div class="panel">
-      <small>Seat usage</small>
-      <h2>{{ data.seatsUsed }} / {{ data.seatLimit }} seats</h2>
-      <div class="bar" role="progressbar" [attr.aria-valuenow]="store.seatPercent()" aria-valuemin="0" aria-valuemax="100">
-        <div class="bar-fill" [style.width.%]="store.seatPercent()"></div>
-      </div>
+      <h2>Seats</h2>
+      <p>{{ data.seatsUsed }} of {{ plan?.seats }} in use</p>
+      <n-progress
+        ariaLabel="Seats in use"
+        [value]="data.seatsUsed"
+        [max]="plan?.seats || 1"
+      />
     </div>
-
     <div class="panel">
-      <small>Payment method</small>
-      <h2>Visa •••• {{ data.cardLast4 }}</h2>
-      <small>Default billing card</small>
+      <h2>Payment method</h2>
+      <p>{{ data.paymentMethod }}</p>
     </div>
   </div>
 
-  <h2 class="section-title">Recent invoices</h2>
-  @for (inv of data.invoices; track inv.id) {
-    <div class="line">
-      <div class="identity">
-        <div>
-          <strong>{{ inv.id }}</strong>
-          <p>{{ inv.date }}</p>
+  <h2 class="section-title">Invoices</h2>
+  <ul class="lines">
+    @for (inv of data.invoices; track inv.id) {
+      <li class="line">
+        <div class="identity">
+          <div>
+            <strong>{{ inv.id }}</strong>
+            <p>{{ inv.date }}</p>
+          </div>
         </div>
-      </div>
-      <div class="actions">
-        <n-badge variant="primary">{{ inv.status }}</n-badge>
-        <strong>{{ inv.amount | currency: currency() }}</strong>
-        <n-button size="sm" variant="outline" (click)="invoiceDownloaded.emit(inv)"
-          >PDF</n-button
-        >
-      </div>
-    </div>
+        <div class="actions">
+          <n-badge [variant]="inv.status === 'Paid' ? 'success' : 'warning'">{{
+            inv.status
+          }}</n-badge>
+          <strong>{{ inv.amount | currency: currency() }}</strong>
+          <n-button
+            size="sm"
+            variant="outline"
+            [ariaLabel]="'Download PDF of ' + inv.id"
+            (click)="invoiceDownloaded.emit(inv)"
+          >
+            <n-icon name="download" size="xs" />
+            PDF
+          </n-button>
+        </div>
+      </li>
+    }
+  </ul>
+  @if (!data.invoices.length) {
+    <n-empty-state icon="file-text" title="No invoices yet" />
   }
 </n-card>

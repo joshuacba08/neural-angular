@@ -95,7 +95,7 @@ let nextFieldsetId = 0;
 
       .n-fieldset__legend {
         padding: 0;
-        margin-left: calc(var(--n-space-1) * -1);
+        margin-inline-start: calc(var(--n-space-1) * -1);
       }
 
       .n-fieldset__legend-static,
@@ -143,7 +143,7 @@ let nextFieldsetId = 0;
       }
 
       .n-fieldset--collapsed .n-fieldset__chevron {
-        transform: rotate(-90deg);
+        transform: rotate(calc(-90deg * var(--n-dir, 1)));
       }
 
       .n-fieldset__collapsible {

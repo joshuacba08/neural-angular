@@ -87,7 +87,7 @@ import type { NStreamingTextState, NStreamingTextSurface } from './streaming-tex
         display: inline-block;
         width: 2px;
         height: 1.1em;
-        margin-left: 2px;
+        margin-inline-start: 2px;
         background: var(--n-color-secondary-bright);
         vertical-align: text-bottom;
         animation: n-streaming-text-blink 1s step-end infinite;
@@ -119,6 +119,12 @@ import type { NStreamingTextState, NStreamingTextSurface } from './streaming-tex
 
         50% {
           opacity: 0;
+        }
+      }
+
+      @media (forced-colors: active) {
+        .n-streaming-text__cursor {
+          background: CanvasText;
         }
       }
     `,

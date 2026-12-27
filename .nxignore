@@ -1,4 +1,6 @@
 # These applications build against npm artifacts outside Nx project references.
 fixtures/external-angular-*/
+# HU-API-001 runs the Angular consumer against a temporary packed contract.
+fixtures/api-architecture/
 # The starter is a standalone app. The test-starter target copies it and builds it outside the workspace.
 templates/mobile-starter/

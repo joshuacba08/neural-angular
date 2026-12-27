@@ -6,8 +6,35 @@
   "sourceRoot": "examples/angular-ssr/src",
   "tags": [],
   "targets": {
+    "api-catalog": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["@neural/angular-api:build"],
+      "options": {
+        "command": "node packages/api/dist/cli/neural-api.js --project examples/angular-ssr/tsconfig.app.json"
+      },
+      "// cache": "Off: it takes seconds and writes next to the sources.",
+      "cache": false
+    },
+    "api-catalog-watch": {
+      "continuous": true,
+      "executor": "nx:run-commands",
+      "dependsOn": ["@neural/angular-api:build"],
+      "options": {
+        "command": "node packages/api/dist/cli/neural-api.js --project examples/angular-ssr/tsconfig.app.json --watch"
+      }
+    },
+    "api-catalog-check": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["^build"],
+      "options": {
+        "command": "node tools/scripts/api-catalog-check.mjs"
+      },
+      "cache": false,
+      "outputs": []
+    },
     "build": {
       "executor": "@angular/build:application",
+      "dependsOn": ["^build", "api-catalog"],
       "outputs": ["{options.outputPath}"],
       "options": {
         "outputPath": "dist/examples/angular-ssr",
@@ -52,6 +79,7 @@
     },
     "serve": {
       "continuous": true,
+      "dependsOn": ["api-catalog-watch"],
       "executor": "@angular/build:dev-server",
       "configurations": {
         "production": {
@@ -74,7 +102,7 @@
     },
     "typecheck": {
       "executor": "nx:run-commands",
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "api-catalog"],
       "options": {
         "cwd": "examples/angular-ssr",
         "command": "tsc -p tsconfig.typecheck.json --noEmit"
@@ -101,6 +129,16 @@
         "{workspaceRoot}/test-results",
         "{workspaceRoot}/playwright-report"
       ]
+    },
+    "api-comparison": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build", "^build"],
+      "options": {
+        "command": "node tools/scripts/api-express-comparison.mjs"
+      },
+      "// cache": "Off: it takes seconds and its numbers go into the documentation.",
+      "cache": false,
+      "outputs": []
     },
     "vercel-build": {
       "executor": "nx:run-commands",

@@ -18,9 +18,9 @@ import type {
       [class.n-divider--solid]="type() === 'solid'"
       [class.n-divider--dashed]="type() === 'dashed'"
       [class.n-divider--dotted]="type() === 'dotted'"
-      [class.n-divider--align-left]="align() === 'left'"
+      [class.n-divider--align-start]="align() === 'start'"
       [class.n-divider--align-center]="align() === 'center'"
-      [class.n-divider--align-right]="align() === 'right'"
+      [class.n-divider--align-end]="align() === 'end'"
       [class.n-divider--align-top]="align() === 'top'"
       [class.n-divider--align-bottom]="align() === 'bottom'"
     >
@@ -86,7 +86,7 @@ import type {
       }
 
       .n-divider--vertical .n-divider__line {
-        border-left: 1px var(--n-divider-style) var(--n-divider-color);
+        border-inline-start: 1px var(--n-divider-style) var(--n-divider-color);
         min-height: 12px;
       }
 
@@ -112,11 +112,11 @@ import type {
       }
 
       /* Alignments */
-      .n-divider--horizontal.n-divider--align-left .n-divider__line--before {
+      .n-divider--horizontal.n-divider--align-start .n-divider__line--before {
         flex: 0 0 24px;
       }
 
-      .n-divider--horizontal.n-divider--align-right .n-divider__line--after {
+      .n-divider--horizontal.n-divider--align-end .n-divider__line--after {
         flex: 0 0 24px;
       }
 

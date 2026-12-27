@@ -8,7 +8,7 @@ The package is intentionally Angular-native: import standalone components, regis
 
 ## Package Status
 
-Current package version: `0.4.0`.
+Current package version: `0.5.0`.
 
 This release exposes one TypeScript package entry point plus CSS style entry points:
 
@@ -24,6 +24,7 @@ This release exposes one TypeScript package entry point plus CSS style entry poi
 - `@neuralangular/angular-ui/styles/motion`
 - `@neuralangular/angular-ui/styles/overlay`
 - `@neuralangular/angular-ui/styles/utilities`
+- `@neuralangular/angular-ui/styles/high-contrast`
 - `@neuralangular/angular-ui/styles/tailwind`
 
 Per-component package subpath imports such as `@neuralangular/angular-ui/button` are not part of the published export map. Import public Angular symbols from the root package entry.
@@ -55,7 +56,7 @@ Import the full stylesheet once in your global application stylesheet:
 @import '@neuralangular/angular-ui/styles';
 ```
 
-The full stylesheet includes tokens, light and dark themes, Angular Material token mapping, base typography, utility styles, and overlay styles.
+The full stylesheet includes tokens, light and dark themes, Angular Material token mapping, base typography, utility styles, overlay styles, and the rules for the contrast themes of the system.
 
 Use the granular CSS entry points only when you want to assemble the style layers yourself:
 
@@ -70,6 +71,7 @@ Use the granular CSS entry points only when you want to assemble the style layer
 @import '@neuralangular/angular-ui/styles/motion';
 @import '@neuralangular/angular-ui/styles/overlay';
 @import '@neuralangular/angular-ui/styles/utilities';
+@import '@neuralangular/angular-ui/styles/high-contrast';
 ```
 
 ### Tailwind CSS v4
@@ -102,6 +104,10 @@ The entry point includes the full stylesheet and does three things:
 If you use `styles/fonts`, import it first.
 
 Component styles have no cascade layer. To change a property that a component already sets on its own tag, use its inputs or the important modifier, such as `hidden!`.
+
+### Right to left
+
+The components follow the `dir` attribute of the page or of any element, such as `<html dir="rtl">`. In positions, `start` and `end` follow the text, and `left` and `right` are always the same sides of the screen.
 
 ### Mobile and touch
 
