@@ -1,6 +1,6 @@
 # ADR-001 · Contratos de API y cliente Angular
 
-**Decisión adoptada para I1** · 27 de diciembre de 2026 · [HU-API-001](../scrum/EP-API.md#hu-api-001) · [Prueba reproducible](../../fixtures/api-architecture/check.mjs) · [Implementación de 002](#implementacion-002) · [Implementación de 003](#implementacion-003) · [Implementación de 004](#implementacion-004) · [Aplicación en 005](#implementacion-005) · [Implementación de 006](#implementacion-006) · [Implementación de 007](#implementacion-007) · [Implementación de 008](#implementacion-008) · [Implementación de 009](#implementacion-009) · [Implementación de 010](#implementacion-010) · [Implementación de 011](#implementacion-011) · [Implementación de 012](#implementacion-012) · [Implementación de 013](#implementacion-013)
+**Decisión adoptada para I1** · 27 de diciembre de 2026 · [HU-API-001](../scrum/EP-API.md#hu-api-001) · [Prueba reproducible](../../fixtures/api-architecture/check.mjs) · [Implementación de 002](#implementacion-002) · [Implementación de 003](#implementacion-003) · [Implementación de 004](#implementacion-004) · [Aplicación en 005](#implementacion-005) · [Implementación de 006](#implementacion-006) · [Implementación de 007](#implementacion-007) · [Implementación de 008](#implementacion-008) · [Implementación de 009](#implementacion-009) · [Implementación de 010](#implementacion-010) · [Implementación de 011](#implementacion-011) · [Implementación de 012](#implementacion-012) · [Implementación de 013](#implementacion-013) · [Decisión de 014](#implementacion-014) · [Evaluación de publicación](angular-api-release-evaluation.md)
 
 **Decisión en una frase.** El contrato será TypeScript independiente de Angular, con validación síncrona mediante Standard Schema V1. La aplicación elegirá el validador. El ejemplo usará Zod Mini. El cliente de lectura delegará en `httpResource` y el servidor reutilizará el adaptador de Neural SSR.
 
@@ -293,7 +293,7 @@ El paquete se instala en aplicaciones nuevas y la [guía](../api/migrate-from-ex
 ### Pendiente para las historias siguientes
 
 - **011.** Medir si el navegador repite la lectura después de hidratar.
-- **014.** La instalación parte de un archivo local. La guía cambiará al publicar el paquete.
+- **014.** La instalación parte de un archivo local. La guía cambiará al publicar el paquete. Está en los [pasos previos a publicar](angular-api-release-evaluation.md#pasos-previos).
 
 <a id="implementacion-009"></a>
 
@@ -338,7 +338,7 @@ El contrato indica que una operación está protegida y [`defineProtectedHandler
 ### Pendiente para las historias siguientes
 
 - **011.** Angular no transfiere respuestas `private, no-store`, que es lo que envían todas las rutas. El navegador repite la lectura. Hace falta que una operación declare que sus datos son públicos.
-- **014.** Explicar el middleware que no se ejecuta en la guía pública.
+- **014.** Explicar el middleware que no se ejecuta en la guía pública. Resuelto en la [guía](../api/migrate-from-express.md).
 
 <a id="implementacion-011"></a>
 
@@ -358,7 +358,7 @@ Un contrato con [`public: true`](../../packages/api/README.md#public-reads-and-h
 ### Pendiente para las historias siguientes
 
 - **012.** El catálogo incluye `public`. La comprobación de caché puede usarlo en lugar de repetir `"cache": "public"` en la configuración. Resuelto en [012](#implementacion-012).
-- **014.** Explicar en la guía pública la diferencia entre abierta y pública.
+- **014.** Explicar en la guía pública la diferencia entre abierta y pública. Resuelto en la [guía](../api/migrate-from-express.md).
 
 <a id="implementacion-012"></a>
 
@@ -379,7 +379,7 @@ Un contrato con [`public: true`](../../packages/api/README.md#public-reads-and-h
 ### Pendiente para las historias siguientes
 
 - **013.** Los esquemas siguen fuera del catálogo. OpenAPI puede obtenerlos de los mismos módulos de contrato. Resuelto en [013](#implementacion-013).
-- **014.** Explicar en la guía pública cómo añadir muestras de escritura con servicios de prueba.
+- **014.** Explicar en la guía pública cómo añadir muestras de escritura con servicios de prueba. Resuelto en la [guía](../api/migrate-from-express.md#5-check-it-in-ci).
 
 <a id="implementacion-013"></a>
 
@@ -399,5 +399,18 @@ Un contrato con [`public: true`](../../packages/api/README.md#public-reads-and-h
 
 ### Pendiente para las historias siguientes
 
-- **014.** Explicar en la guía pública los avisos del documento y qué textos de los esquemas se publican.
+- **014.** Explicar en la guía pública los avisos del documento y qué textos de los esquemas se publican. Resuelto en la [guía](../api/migrate-from-express.md#5-check-it-in-ci).
 - **017.** El explorador puede leer `openapi.json` en lugar de los contratos.
+
+<a id="implementacion-014"></a>
+
+## 19. Decisión de HU-API-014
+
+La [evaluación de publicación](angular-api-release-evaluation.md) reúne los resultados, la compatibilidad y los pasos previos.
+
+| Decisión concretada | Motivo y consecuencia |
+| --- | --- |
+| Primera versión `0.1.0` experimental | No hay consumidores externos. Una versión menor puede romper compatibilidad hasta `1.0.0` |
+| El paquete sigue privado con versión `0.0.0` | Publicarlo corresponde al proceso de release y a quien mantiene el proyecto |
+| Node 22.22.3 o posterior | Es la versión más antigua probada |
+| Las páginas públicas leen el código de la aplicación de prueba | Un ejemplo que deja de compilar hace fallar `consumer-check` |

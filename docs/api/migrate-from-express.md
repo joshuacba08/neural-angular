@@ -124,7 +124,13 @@ The order of the whole file matters:
 
 `mountApi` reads and limits the body itself. If a parser runs first, a write answers 500 and the console explains the order.
 
-If the old route checks who is calling, move that check too: nothing in the contract does it by itself. Follow [Protected operations](../../packages/api/README.md#protected-operations).
+If the old route checks who is calling, move that check too: nothing in the contract does it by itself. Decide who can read each answer:
+
+| The answer               | In the contract   | What happens                                                                                                                                                  |
+| ------------------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Needs a signed-in user   | `protected: true` | The server requires [`authenticate` and `authorize`](../../packages/api/README.md#protected-operations). Without a user it answers 401                        |
+| Is the same for everyone | `public: true`    | The page hands it to the browser and [caches may keep it](../../packages/api/README.md#public-reads-and-hydration). The handler cannot see cookies or headers |
+| Anything else            | Nothing           | Anyone can call it, and it is never stored. **Open is not public:** the answer may still depend on a cookie or a language                                     |
 
 Finally, use the contract in the component:
 
@@ -132,7 +138,7 @@ Finally, use the contract in the component:
 readonly product = apiResource(getProduct, () => ({ params: { id: '42' } }));
 ```
 
-You can do this later. An existing `HttpClient` call keeps working, because the URL and the JSON of a success are the same. When the server renders the page, the component still calls the API over HTTP. To avoid that call, see [Reads while a page renders](../../packages/api/README.md#reads-while-a-page-renders). If the answer is the same for everyone, [mark it as public](../../packages/api/README.md#public-reads-and-hydration) and the browser does not ask for it again.
+You can do this later. An existing `HttpClient` call keeps working, because the URL and the JSON of a success are the same. When the server renders the page, the component still calls the API over HTTP. To avoid that call, see [Reads while a page renders](../../packages/api/README.md#reads-while-a-page-renders). **Express middleware does not run for those reads.** If one of them depends on middleware, for example to block an IP address or to write an audit log, exclude it.
 
 ## 2. Let a command keep the list
 
@@ -219,6 +225,37 @@ Exclude them from `ng test` in `angular.json`, in the options of the `test` targ
 ```
 
 See [the component test](../../fixtures/external-angular-api-consumer/migration/write/src/app/app.spec.ts) and [the handler test](../../fixtures/external-angular-api-consumer/migration/write/src/server/create-product.spec.ts).
+
+## 5. Check it in CI
+
+**The generated files.** `npx neural-api --check` fails if someone changed a route and did not commit the list.
+
+**The built server.** `neural-verify` starts it with fake secrets and checks each operation against its contract. This needs the version of `@neuralangular/angular-adapters` from this repository: 0.2.0, the one on npm, does not read the catalog. Create its package file like the one above.
+
+```json
+{
+  "project": "dist/shop",
+  "api": [
+    { "path": "/api/products/42" },
+    {
+      "path": "/api/products",
+      "method": "POST",
+      "body": { "name": "Lamp", "price": 12.5 }
+    }
+  ],
+  "catalog": {
+    "path": "src/server/api.catalog.json",
+    "contracts": [
+      "src/contracts/get-product.contract.ts",
+      "src/contracts/create-product.contract.ts"
+    ]
+  }
+}
+```
+
+**A write in `api` runs.** Start the server with a test database and test accounts, never with real services. If that is not possible, leave the write out: the report lists it as omitted. To accept that on purpose, add it to `catalog.skip` with the reason. The [verifier guide](../../packages/adapters/README.md#check-a-typed-api) explains the report.
+
+**A description for other clients.** `npx neural-api --openapi src/openapi.ts` writes an [OpenAPI document](../../packages/api/README.md#openapi). Read its warnings: they name the rules that the server applies and the document cannot express. The descriptions, examples and default values of your schemas become part of the document, so do not keep internal notes in them.
 
 ## Go back to Express
 

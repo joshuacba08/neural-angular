@@ -144,6 +144,10 @@ export const serverRoutes = defineNeuralServerRoutes([
 
 See [packages/ssr/README.md](packages/ssr/README.md) for the package guide.
 
+## Typed API Contracts (experimental)
+
+`@neuralangular/angular-api` defines an HTTP operation once and uses it in Express and in Angular. It is not on npm yet. See [packages/api/README.md](packages/api/README.md), or [move an Express route](docs/api/migrate-from-express.md).
+
 ## Requirements
 
 - Node compatible with the workspace packages. The SSR package declares `>=22.12.0`; the UI package declares `>=20`.

@@ -4,7 +4,7 @@
 
 El [ejemplo Angular SSR](../../examples/angular-ssr/src/server.ts) muestra la misma ficha de producto dos veces. Una usa `@neuralangular/angular-api` y la otra está escrita a mano con Express, `httpResource` y Zod.
 
-**Resultado.** Con el contrato, la URL se escribe una sola vez y el compilador avisa a la página cuando cambia un parámetro. A cambio, esa página descarga 2 259 bytes gzip más. Cuando cambia la respuesta no hay ventaja si la versión Express ya comparte su esquema.
+**Resultado.** Con el contrato, la URL se escribe una sola vez y el compilador avisa a la página cuando cambia un parámetro. A cambio, esa página descarga 2 359 bytes gzip más. Cuando cambia la respuesta no hay ventaja si la versión Express ya comparte su esquema.
 
 ## Qué se compara
 
@@ -36,13 +36,13 @@ La última fila es la diferencia principal. Con Express, la página deja de func
 | Medida | Contrato | Express |
 | --- | --- | --- |
 | Apariciones de la URL en `src` | 1 | 2 |
-| Líneas de código sin comentarios, tres archivos | 61 | 85 |
-| JavaScript que añade abrir la página | 26 120 bytes | 20 932 bytes |
-| JavaScript que añade abrir la página, gzip | 10 097 bytes | 7 838 bytes |
+| Líneas de código sin comentarios, tres archivos | 65 | 86 |
+| JavaScript que añade abrir la página | 26 426 bytes | 20 973 bytes |
+| JavaScript que añade abrir la página, gzip | 10 211 bytes | 7 852 bytes |
 
 Las líneas no incluyen el código del paquete. El tamaño suma todos los archivos que descarga la página aparte de la carga inicial. Zod Mini y la vista cuentan en las dos.
 
-La diferencia de 2 259 bytes gzip es el cliente del contrato. Está en un archivo que reutiliza la página de escritura de [HU-API-006](../scrum/EP-API.md#hu-api-006), por lo que incluye también `apiMutation`. Antes de añadir esa página, la diferencia era de 1 561 bytes.
+La diferencia de 2 359 bytes gzip es el cliente del contrato. Está en un archivo que reutiliza la página de escritura de [HU-API-006](../scrum/EP-API.md#hu-api-006), por lo que incluye también `apiMutation`. Antes de añadir esa página, la diferencia era de 1 561 bytes.
 
 La carga inicial de la aplicación pasó de 726,17 a 740,73 kB sin comprimir por las páginas nuevas. Ya superaba el aviso de 500 kB y sigue por debajo del límite de 1 MB.
 

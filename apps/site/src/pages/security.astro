@@ -7,6 +7,7 @@ import { ecosystemMeta } from '../lib/library-meta';
 const toc: TocItem[] = [
   { id: 'server-secrets', label: 'Server-Only Secrets' },
   { id: 'api-routes', label: 'Hardened API Routes' },
+  { id: 'typed-operations', label: 'Typed Operations (Experimental)' },
   { id: 'rate-limiting', label: 'Upstash & Redis Rate Limits' },
   { id: 'secret-scan', label: 'Static Secret Scanning' },
   { id: 'neural-verify', label: 'Canary Verification (neural-verify)' },
@@ -206,6 +207,24 @@ npx neural-verify dist/my-app --build "pnpm nx build my-app" --strict`;
         </tbody>
       </table>
     </div>
+  </section>
+
+  <section class="doc-section" id="typed-operations">
+    <h2>Typed Operations (Experimental)</h2>
+    <p>
+      The <a href="/ssr#typed-contracts">typed contracts</a>, which are not on npm yet, keep every check in
+      the table above and add these:
+    </p>
+    <ul class="doc-list">
+      <li><strong>Who is calling</strong>: a contract with <code>protected: true</code> does not compile without <code>authenticate</code> and <code>authorize</code>. An unknown caller gets <code>401</code>, and one without permission gets <code>403</code>. The handler does not run.</li>
+      <li><strong>Shared answers</strong>: with <code>public: true</code>, the handler cannot see cookies, headers or the client IP, so the answer of one person cannot reach another through a cache. Every other answer is <code>private, no-store</code>.</li>
+      <li><strong>Data that leaves the server</strong>: an answer that does not match the contract becomes a generic <code>500</code>, and the log does not include the data. Use strict schemas, such as <code>z.strictObject</code>, to reject fields that you did not declare.</li>
+      <li><strong>Verification</strong>: the next version of <code>neural-verify</code> checks each operation of the built app, and lists the ones that it could not check. It never sends a write unless you give it a sample.</li>
+    </ul>
+    <p>
+      The contract does not know your users. Sessions, tokens and roles stay in your code, and a record
+      that belongs to someone else must be filtered in your query.
+    </p>
   </section>
 
   <section class="doc-section" id="rate-limiting">

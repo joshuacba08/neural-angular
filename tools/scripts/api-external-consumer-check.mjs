@@ -296,19 +296,6 @@ async function create(name, spec, api, ssr) {
 
 /** The document of the contracts, from a module that the build also checks. */
 async function checkOpenApi(app) {
-  writeFileSync(
-    app.path('src/openapi.ts'),
-    `import { createOpenApi } from '@neuralangular/angular-api/openapi';
-import * as z from 'zod/mini';
-import { createProduct } from './contracts/create-product.contract';
-import { getProduct } from './contracts/get-product.contract';
-
-export default createOpenApi([getProduct, createProduct], {
-  info: { title: 'Shop', version: '1.0.0' },
-  toJsonSchema: (schema, io) => z.toJSONSchema(schema, { io }),
-});
-`,
-  );
   await app.generate('--openapi', 'src/openapi.ts');
   await app.generate('--openapi', 'src/openapi.ts', '--check');
   const { paths } = JSON.parse(read(app.path('src/server/openapi.json')));

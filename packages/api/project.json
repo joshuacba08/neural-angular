@@ -50,12 +50,14 @@
       "dependsOn": ["typecheck"],
       "options": {
         "cwd": "packages/api",
-        "command": "node --test --test-timeout=60000 tests/contract.test.mjs tests/server.test.mjs tests/access.test.mjs tests/ssr.test.mjs tests/angular.test.mjs tests/catalog.test.mjs tests/openapi.test.mjs tests/testing.test.mjs"
+        "command": "node --test --test-timeout=60000 tests/contract.test.mjs tests/server.test.mjs tests/access.test.mjs tests/ssr.test.mjs tests/angular.test.mjs tests/catalog.test.mjs tests/openapi.test.mjs tests/docs.test.mjs tests/testing.test.mjs"
       },
       "inputs": [
         "default",
         "^default",
         "{workspaceRoot}/fixtures/api-architecture/product.json",
+        "{workspaceRoot}/fixtures/external-angular-api-consumer/migration/**/*",
+        "{workspaceRoot}/docs/api/**/*",
         "{workspaceRoot}/tsconfig.base.json"
       ],
       "outputs": [],

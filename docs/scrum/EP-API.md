@@ -1,6 +1,6 @@
 # EP-API · API full-stack para Angular
 
-**Estado** · I2 terminado. Historias 001 a 013 terminadas. [HU-API-014 · Guías y evaluación de publicación](#hu-api-014), 015, 016, 017 y 018 están listas. Traspaso técnico de [servidor](../architecture/angular-api-adr-001.md#implementacion-003), [cliente](../architecture/angular-api-adr-001.md#implementacion-004), [ejemplo](../architecture/angular-api-adr-001.md#implementacion-005), [escritura](../architecture/angular-api-adr-001.md#implementacion-006), [catálogo](../architecture/angular-api-adr-001.md#implementacion-007), [instalación](../architecture/angular-api-adr-001.md#implementacion-008), [acceso](../architecture/angular-api-adr-001.md#implementacion-009), [lectura local](../architecture/angular-api-adr-001.md#implementacion-010), [transferencia](../architecture/angular-api-adr-001.md#implementacion-011), [verificación](../architecture/angular-api-adr-001.md#implementacion-012) y [OpenAPI](../architecture/angular-api-adr-001.md#implementacion-013).
+**Estado** · I2 terminado. I4 terminado. Historias 001 a 014 terminadas. El paquete sigue sin publicarse: consulta la [evaluación y los pasos previos](../architecture/angular-api-release-evaluation.md). [015](#hu-api-015), 016, 017 y 018 están listas. Traspaso técnico de [servidor](../architecture/angular-api-adr-001.md#implementacion-003), [cliente](../architecture/angular-api-adr-001.md#implementacion-004), [ejemplo](../architecture/angular-api-adr-001.md#implementacion-005), [escritura](../architecture/angular-api-adr-001.md#implementacion-006), [catálogo](../architecture/angular-api-adr-001.md#implementacion-007), [instalación](../architecture/angular-api-adr-001.md#implementacion-008), [acceso](../architecture/angular-api-adr-001.md#implementacion-009), [lectura local](../architecture/angular-api-adr-001.md#implementacion-010), [transferencia](../architecture/angular-api-adr-001.md#implementacion-011), [verificación](../architecture/angular-api-adr-001.md#implementacion-012) y [OpenAPI](../architecture/angular-api-adr-001.md#implementacion-013).
 
 **Documento de trabajo** · [Índice Scrum](README.md) · [Tablero](#tablero) · [Demostración](#demo) · [Cierre y evidencias](#cierre)
 
@@ -68,7 +68,7 @@ Cada ID enlaza a sus criterios. Los números de la columna «Depende de» corres
 | [HU-API-011](#hu-api-011) | P1 | Transferencia e hidratación | 010 | SSR y Angular | Hecha | Claude · 2026-12-28 · [Lecturas públicas](../../packages/api/README.md#public-reads-and-hydration) · [Evidencia](#cierre-011) |
 | [HU-API-012](#hu-api-012) | P1 | Verificación por catálogo | 008 | Adaptadores | Hecha | Claude · 2026-12-28 · [Uso](../../packages/adapters/README.md#check-a-typed-api) · [Evidencia](#cierre-012) |
 | [HU-API-013](#hu-api-013) | P1 | Descripción OpenAPI | 008 | Contratos | Hecha | Claude · 2026-12-28 · [Uso](../../packages/api/README.md#openapi) · [Evidencia](#cierre-013) |
-| [HU-API-014](#hu-api-014) | P1 | Guías y evaluación de publicación | 011, 012, 013 | Documentación | Lista | — |
+| [HU-API-014](#hu-api-014) | P1 | Guías y evaluación de publicación | 011, 012, 013 | Documentación | Hecha | Claude · 2026-12-28 · [Evaluación](../architecture/angular-api-release-evaluation.md) · [Evidencia](#cierre-014) |
 | [HU-API-015](#hu-api-015) | P2 | SSE tipado | 008 | Streaming | Lista | — |
 | [HU-API-016](#hu-api-016) | P2 | Generador CLI | 008 | CLI | Lista | — |
 | [HU-API-017](#hu-api-017) | P2 | Explorador de operaciones | 013 | Herramientas | Lista | — |
@@ -337,8 +337,8 @@ Como integrador externo quiero una descripción generada a partir del contrato.
 
 Como equipo consumidor quiero saber qué se puede instalar, cómo probarlo y qué límites conserva.
 
-- [ ] Actualizar guía del paquete, `/ssr`, `/security`, referencia, migración, compatibilidad y changelog. Compilar los ejemplos publicados y distinguir requisitos, valores predeterminados y opciones.
-- [ ] Publicar en el repositorio los resultados de A–D, limitaciones y comparación reproducible con Express. Registrar la decisión de versión y de compatibilidad. La publicación en npm se gestiona por el proceso de release existente.
+- [x] Actualizar guía del paquete, `/ssr`, `/security`, referencia, migración, compatibilidad y changelog. Compilar los ejemplos publicados y distinguir requisitos, valores predeterminados y opciones.
+- [x] Publicar en el repositorio los resultados de A–D, limitaciones y comparación reproducible con Express. Registrar la decisión de versión y de compatibilidad. La publicación en npm se gestiona por el proceso de release existente.
 
 ### Épica E · Extensiones para refinar después del MVP
 
@@ -745,3 +745,23 @@ Hay 10 pruebas nuevas y el paquete pasa a 82. Se alteraron 18 puntos del código
 **Límites.** Las comprobaciones propias y los recortes solo se detectan en esquemas de Zod 4. Los títulos, descripciones y ejemplos de los esquemas se publican tal como están. El módulo que lista los contratos se mantiene a mano, aunque el comando avisa si no coincide con las rutas. No se generaron clientes en otros lenguajes a partir del documento.
 
 **Siguientes historias.** [014](#hu-api-014), 015, 016, 017 y 018 pueden empezar.
+
+<a id="cierre-014"></a>
+
+### HU-API-014 · Documentar y evaluar la publicación
+
+**28 de diciembre de 2026 · Claude · Hecha.** Las guías explican qué se puede instalar, qué ocurre por defecto y qué se puede cambiar. La [evaluación](../architecture/angular-api-release-evaluation.md) recomienda `0.1.0` experimental y enumera lo que falta para publicarla. El trabajo parte de `7aecc5b` con cambios locales sin confirmar.
+
+| Criterio | Prueba y resultado |
+| --- | --- |
+| Guías y referencia | [Paquete](../../packages/api/README.md#requirements-and-defaults) con requisitos, valores predeterminados y opciones. [Migración](../api/migrate-from-express.md#5-check-it-in-ci) con acceso, comprobación en CI y OpenAPI. `/ssr` y `/security` lo presentan como experimental y sin publicar |
+| Ejemplos compilados | Los ejemplos `ts` del paquete se compilan juntos en `external-check`. `docs.test.mjs` compila los fragmentos `js` y los de la guía, y compara cuatro archivos con los de la aplicación de prueba. `/ssr` lee esos mismos archivos |
+| Resultados A–D | Se repitieron las cuatro demostraciones. Resultados y comandos en la [evaluación](../architecture/angular-api-release-evaluation.md#resultados-de-las-demostraciones) |
+| Comparación con Express | Medida de nuevo: 65 líneas frente a 86, una URL frente a dos y 2 359 bytes gzip más con el contrato |
+| Versión y compatibilidad | Política e intervalos registrados. `package.json` declara Node 22.22.3 o posterior |
+
+**Comandos.** `test`, `external-check` y `consumer-check` de `@neural/angular-api`. `e2e`, `verify` y `api-comparison` de `angular-ssr`. `test` de `@neural/angular-adapters`. `typecheck`, `lint` y `build` de `site`. Windows x64 y Node 26.3.0.
+
+**Límites.** En los fragmentos se comprueban las importaciones, los nombres exportados y las opciones, no los nombres que pertenecen a la aplicación del lector. No se publicó nada en npm ni se creó el flujo de publicación.
+
+**Siguientes historias.** [015](#hu-api-015), 016, 017 y 018 pueden empezar. No son necesarias para publicar.

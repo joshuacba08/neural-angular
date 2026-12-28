@@ -3,6 +3,10 @@ import DocPageLayout, { type TocItem } from '../components/DocPageLayout.astro';
 import CodeBlock from '../components/CodeBlock.astro';
 import SsrTopologyVisual from '../components/SsrTopologyVisual.astro';
 import { ecosystemMeta } from '../lib/library-meta';
+// The consumer check of the API package compiles and runs these files.
+import contractCode from '../../../../fixtures/external-angular-api-consumer/migration/read/src/contracts/get-product.contract.ts?raw';
+import contractRouteCode from '../../../../fixtures/external-angular-api-consumer/migration/read/src/server/get-product.api.ts?raw';
+import contractPageCode from '../../../../fixtures/external-angular-api-consumer/migration/read/src/app/app.ts?raw';
 
 const toc: TocItem[] = [
   { id: 'how-ssr-works', label: 'How Angular SSR Works' },
@@ -11,6 +15,7 @@ const toc: TocItem[] = [
   { id: 'ssr-safe-components', label: 'Writing SSR-Safe Components' },
   { id: 'data-fetching', label: 'Data Fetching & Transfer Cache' },
   { id: 'api-routes', label: 'API Routes with Express' },
+  { id: 'typed-contracts', label: 'Typed Contracts (Experimental)' },
   { id: 'cache-policies', label: 'Edge Caching & ETags' },
   { id: 'domains-locales', label: 'Request Context & i18n' },
   { id: 'testing', label: 'Entry Points & Testing' },
@@ -632,6 +637,57 @@ expectSafePrivateCache({
       Before connecting a paid service, add authentication and authorization. Review the
       <a href="/security#api-routes">origin and body checks</a> and use a
       <a href="/security#rate-limiting">shared rate limit store</a> across multiple instances.
+    </p>
+
+    <h3 id="typed-contracts">Typed contracts (experimental)</h3>
+    <div class="doc-callout">
+      <strong>Not on npm yet.</strong> <code>@neuralangular/angular-api</code> can only be installed from
+      the repository, and its API can change. The routes above do not need it.
+    </div>
+    <p>
+      A contract defines the URL, the input and the JSON of an operation once. The server and the
+      component import the same file, so a change that breaks one of them does not compile. Both sides
+      also check the data while the app runs.
+    </p>
+    <CodeBlock title="src/contracts/get-product.contract.ts" lang="typescript" code={contractCode} />
+    <CodeBlock title="src/server/get-product.api.ts" lang="typescript" code={contractRouteCode} />
+    <CodeBlock title="Angular component" lang="typescript" code={contractPageCode} />
+    <p>
+      In <code>src/server.ts</code>, call <code>mountApi(app, [readProduct])</code> before
+      <code>express.json()</code>. You can move one route at a time and keep the others in Express.
+    </p>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Behavior</th>
+            <th>Default</th>
+            <th>Option</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Reads while a page renders</td>
+            <td>Over HTTP, to the same server</td>
+            <td><code>createLocalApi()</code> answers them inside the process. Express middleware does not run for these reads.</td>
+          </tr>
+          <tr>
+            <td>Reads when the page starts in the browser</td>
+            <td>The browser asks again</td>
+            <td><code>public: true</code> hands over the answer. Use it only if the answer is the same for everyone.</td>
+          </tr>
+          <tr>
+            <td>Access</td>
+            <td>Anyone can call the operation</td>
+            <td><code>protected: true</code> requires <a href="/security#typed-operations">a policy on the server</a>.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      It needs Angular 22, Node 22.22.3 or later and a validator with Standard Schema, such as Zod. Follow
+      the <a href="https://github.com/joshuacba08/neural-angular/blob/main/docs/api/migrate-from-express.md">migration guide</a>
+      to install it, move one Express route and go back.
     </p>
   </section>
 

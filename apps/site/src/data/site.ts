@@ -703,6 +703,13 @@ export const searchIndex: SearchItem[] = [
     keywords: 'api route express node handler csrf body limit timeout 403 413 429 504',
   },
   {
+    title: 'Typed API contracts (experimental)',
+    category: 'API & CLI',
+    description: 'One contract for an Express route and its Angular component, with checked data. Not on npm yet.',
+    href: '/ssr#typed-contracts',
+    keywords: 'angular-api contract defineEndpoint defineHandler apiResource openapi zod standard schema express',
+  },
+  {
     title: 'neural-verify (Canary Security CLI)',
     category: 'API & CLI',
     description: 'Boots your compiled app with fake canary secrets to prove zero leaks across bundles, HTML, APIs, and logs.',

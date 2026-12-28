@@ -6,6 +6,35 @@ Define an operation in a shared module. The caller builds a relative URL. The re
 
 The root, `/server`, `/angular`, `/ssr`, `/openapi` and `/testing` entries are implemented. This package has not been published. To add it to an existing application, follow [Move an Express route to a typed contract](../../docs/api/migrate-from-express.md). Defining an endpoint does not register an Express route, send a request or identify the caller. For accounts and permissions, see [Protected operations](#protected-operations).
 
+## Requirements and defaults
+
+| Entry | Needs |
+| --- | --- |
+| Root and `/testing` | A validator with [Standard Schema](https://standardschema.dev/) V1 that answers without promises |
+| `/angular` | Angular 22 and RxJS 7.4 or later |
+| `/server` | `@neuralangular/angular-ssr` 0.3. Express 4 or 5 only for `mountApi` |
+| `/ssr` | Angular 22 with server rendering, and `/server` |
+| `/openapi` | A validator that converts its schemas to JSON Schema 2020-12, or a function that does |
+| `neural-api` | Node 22.22.3 or later and TypeScript 6.0 |
+
+The browser code is ESM and has no Node dependency. The [migration guide](../../docs/api/migrate-from-express.md#install) lists the exact versions that were tested, and the [release evaluation](../../docs/architecture/angular-api-release-evaluation.md) says what can still change.
+
+What happens if you write nothing:
+
+| Behavior | Default | Change it with |
+| --- | --- | --- |
+| Status of a success | 200 | `status` in the contract: 201, 202 or 204 |
+| Who can call an operation | Anyone | `protected: true` in the contract |
+| Cache of a success | `private, no-store` | `public: true` in the contract, and `cacheControl` in the handler |
+| Cache of an error | `private, no-store` | It cannot be changed |
+| Body size | 100 000 bytes, then 413 | `maxBodyBytes` in the handler |
+| Time limit | 60 seconds, then 504 | `timeoutMs` in the handler |
+| Number of requests | No limit | `rateLimit` in the handler |
+| Writes from another website | 403 | `allowedOrigins` in the handler |
+| CORS headers | None | Express middleware |
+| Retries, in the server and in Angular | None | `reload()` for reads |
+| Reads while a page renders | Over HTTP | [`createLocalApi` and `provideLocalApi`](#reads-while-a-page-renders) |
+
 ## A product contract
 
 The examples below form one TypeScript module. They use Zod Mini as a development dependency. Applications can choose a synchronous Standard Schema V1 provider. Keep schemas and contracts free of server imports and secrets.

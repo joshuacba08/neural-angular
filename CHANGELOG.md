@@ -13,6 +13,14 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - The CLI works in Nx workspaces. It finds the Angular apps in the `project.json` files, and saves its changes there.
 - **Mobile starter:** `templates/mobile-starter` is an Angular app with tabs, a list, a detail screen, a form, theme settings, and Capacitor for Android. The site has new guides to use it and to release an app on Android.
 
+- **Angular API (experimental, not on npm):** `@neuralangular/angular-api` defines an HTTP operation once and uses it in Express and in Angular, with types and with checks of the data on both sides. It has reads with `apiResource`, writes with `apiMutation`, business errors, protected operations, and test data. `docs/api/migrate-from-express.md` moves one Express route and goes back.
+- **Angular API:** `neural-api` finds the routes, and writes their registry and a catalog. With `--openapi` it also writes an OpenAPI 3.1 document. A page can read its API without HTTP while it renders, and a contract with `public: true` is not requested again by the browser.
+- **Angular Adapters:** `neural-verify` reads the catalog of a typed API, with `catalog` in `neural.verify.json`. It checks the status, the data and the 401 of each operation, and lists the ones that it could not check. It never sends a write that has no sample.
+
+### Changed
+
+- **Angular Adapters:** Node 22.15 or later is required. Before, it was 22.12.
+
 ### Security
 
 - The workspace builds and tests with Angular 22.3.3 and Astro 7.5. Angular 22.0.1 has published vulnerabilities in server rendering. Apps that use Angular SSR or Adapters need Angular 22.2.1 or later, or 21.2.25 or later on Angular 21.

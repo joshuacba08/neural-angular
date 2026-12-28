@@ -5,6 +5,9 @@
   "description": "Portable HTTP endpoint contracts for Neural Angular.",
   "license": "MIT",
   "type": "module",
+  "engines": {
+    "node": ">=22.22.3"
+  },
   "sideEffects": false,
   "files": [
     "dist/**/*.js",
