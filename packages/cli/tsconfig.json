@@ -11,5 +11,17 @@
     "resolveJsonModule": true,
     "types": ["node"]
   },
-  "include": ["src/**/*.ts"]
+  "include": ["src/**/*.ts"],
+  "nx": {
+    "sync": {
+      "ignoredDependencies": [
+        "@neural/schematics",
+        "@neural/mcp",
+        "@neural/angular-ui",
+        "@neural/angular-charts",
+        "@neural/angular-flow",
+        "@neural/angular-mobile"
+      ]
+    }
+  }
 }
