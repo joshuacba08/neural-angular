@@ -212,6 +212,8 @@ try {
     generator,
     '--project',
     join(example, 'tsconfig.app.json'),
+    '--openapi',
+    'openapi.mjs',
     '--check',
   ]);
   const [a, b] = [copy(), copy()];

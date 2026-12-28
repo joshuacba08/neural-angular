@@ -1,10 +1,10 @@
 # EP-API · API full-stack para Angular
 
-**Estado** · I2 terminado. Historias 001 a 012 terminadas. [HU-API-013 · OpenAPI](#hu-api-013), 015, 016 y 018 están listas. Traspaso técnico de [servidor](../architecture/angular-api-adr-001.md#implementacion-003), [cliente](../architecture/angular-api-adr-001.md#implementacion-004), [ejemplo](../architecture/angular-api-adr-001.md#implementacion-005), [escritura](../architecture/angular-api-adr-001.md#implementacion-006), [catálogo](../architecture/angular-api-adr-001.md#implementacion-007), [instalación](../architecture/angular-api-adr-001.md#implementacion-008), [acceso](../architecture/angular-api-adr-001.md#implementacion-009), [lectura local](../architecture/angular-api-adr-001.md#implementacion-010), [transferencia](../architecture/angular-api-adr-001.md#implementacion-011) y [verificación](../architecture/angular-api-adr-001.md#implementacion-012).
+**Estado** · I2 terminado. Historias 001 a 013 terminadas. [HU-API-014 · Guías y evaluación de publicación](#hu-api-014), 015, 016, 017 y 018 están listas. Traspaso técnico de [servidor](../architecture/angular-api-adr-001.md#implementacion-003), [cliente](../architecture/angular-api-adr-001.md#implementacion-004), [ejemplo](../architecture/angular-api-adr-001.md#implementacion-005), [escritura](../architecture/angular-api-adr-001.md#implementacion-006), [catálogo](../architecture/angular-api-adr-001.md#implementacion-007), [instalación](../architecture/angular-api-adr-001.md#implementacion-008), [acceso](../architecture/angular-api-adr-001.md#implementacion-009), [lectura local](../architecture/angular-api-adr-001.md#implementacion-010), [transferencia](../architecture/angular-api-adr-001.md#implementacion-011), [verificación](../architecture/angular-api-adr-001.md#implementacion-012) y [OpenAPI](../architecture/angular-api-adr-001.md#implementacion-013).
 
 **Documento de trabajo** · [Índice Scrum](README.md) · [Tablero](#tablero) · [Demostración](#demo) · [Cierre y evidencias](#cierre)
 
-Este archivo es el backlog de referencia de la iniciativa. Quien vaya a implementar una historia debe consultar su fila, las dependencias y los criterios de aceptación. La raíz y las entradas `/server`, `/angular`, `/ssr` y `/testing` del [paquete privado](../../packages/api/README.md) ya están implementadas. La documentación pública debe describir únicamente funciones publicadas o señalar expresamente que son experimentales.
+Este archivo es el backlog de referencia de la iniciativa. Quien vaya a implementar una historia debe consultar su fila, las dependencias y los criterios de aceptación. La raíz y las entradas `/server`, `/angular`, `/ssr`, `/openapi` y `/testing` del [paquete privado](../../packages/api/README.md) ya están implementadas. La documentación pública debe describir únicamente funciones publicadas o señalar expresamente que son experimentales.
 
 ## 1. Objetivo de producto
 
@@ -67,11 +67,11 @@ Cada ID enlaza a sus criterios. Los números de la columna «Depende de» corres
 | [HU-API-010](#hu-api-010) | P1 | Ejecución SSR local | 009 | SSR | Hecha | Claude · 2026-12-28 · [Lecturas durante el renderizado](../../packages/api/README.md#reads-while-a-page-renders) · [Evidencia](#cierre-010) |
 | [HU-API-011](#hu-api-011) | P1 | Transferencia e hidratación | 010 | SSR y Angular | Hecha | Claude · 2026-12-28 · [Lecturas públicas](../../packages/api/README.md#public-reads-and-hydration) · [Evidencia](#cierre-011) |
 | [HU-API-012](#hu-api-012) | P1 | Verificación por catálogo | 008 | Adaptadores | Hecha | Claude · 2026-12-28 · [Uso](../../packages/adapters/README.md#check-a-typed-api) · [Evidencia](#cierre-012) |
-| [HU-API-013](#hu-api-013) | P1 | Descripción OpenAPI | 008 | Contratos | Lista | — |
-| [HU-API-014](#hu-api-014) | P1 | Guías y evaluación de publicación | 011, 012, 013 | Documentación | Pendiente | — |
+| [HU-API-013](#hu-api-013) | P1 | Descripción OpenAPI | 008 | Contratos | Hecha | Claude · 2026-12-28 · [Uso](../../packages/api/README.md#openapi) · [Evidencia](#cierre-013) |
+| [HU-API-014](#hu-api-014) | P1 | Guías y evaluación de publicación | 011, 012, 013 | Documentación | Lista | — |
 | [HU-API-015](#hu-api-015) | P2 | SSE tipado | 008 | Streaming | Lista | — |
 | [HU-API-016](#hu-api-016) | P2 | Generador CLI | 008 | CLI | Lista | — |
-| [HU-API-017](#hu-api-017) | P2 | Explorador de operaciones | 013 | Herramientas | Pendiente | — |
+| [HU-API-017](#hu-api-017) | P2 | Explorador de operaciones | 013 | Herramientas | Lista | — |
 | [HU-API-018](#hu-api-018) | P2 | Integración MCP | 008 | MCP | Lista | — |
 
 ### Cómo tomar y entregar una historia
@@ -326,8 +326,10 @@ Como responsable de CI quiero conocer qué operaciones están cubiertas y cuále
 
 Como integrador externo quiero una descripción generada a partir del contrato.
 
-- [ ] Exportar plantillas, parámetros, consultas, cuerpos, estados y esquemas de respuesta compatibles. Validar el documento con una herramienta independiente y comparar una instantánea estable.
-- [ ] Identificar transformaciones y validadores no representables. Informar de la operación afectada sin inventar un esquema ni incluir información privada.
+- [x] Exportar plantillas, parámetros, consultas, cuerpos, estados y esquemas de respuesta compatibles. Validar el documento con una herramienta independiente y comparar una instantánea estable.
+- [x] Identificar transformaciones y validadores no representables. Informar de la operación afectada sin inventar un esquema ni incluir información privada.
+
+**Entrega** · [Uso](../../packages/api/README.md#openapi) · [Pruebas](../../packages/api/tests/openapi.test.mjs) · [Documento del ejemplo](../../examples/angular-ssr/src/server/openapi.json) · [Evidencia](#cierre-013) · [Decisiones](../architecture/angular-api-adr-001.md#implementacion-013).
 
 <a id="hu-api-014"></a>
 
@@ -719,3 +721,27 @@ Hay 15 pruebas nuevas. Se alteraron trece puntos del código y las pruebas detec
 **Límites.** Una muestra de escritura sí ejecuta la escritura: quien la añade debe usar datos y servicios de prueba. Comprobada significa que las muestras enviadas cumplen el contrato, no que lo cumpla cualquier dato. El ejemplo carga sus contratos con un archivo propio, porque los paquetes del repositorio no están instalados en él. El paquete de adaptadores pide ahora Node 22.15 o posterior.
 
 **Siguientes historias.** 013, 015, 016 y 018 pueden empezar. 014 espera a 013.
+
+<a id="cierre-013"></a>
+
+### HU-API-013 · Exportar OpenAPI
+
+**28 de diciembre de 2026 · Claude · Hecha.** `neural-api --openapi` escribe un documento OpenAPI 3.1 a partir de los contratos. El trabajo parte de `8a5c007` con cambios locales sin confirmar.
+
+| Criterio | Prueba y resultado |
+| --- | --- |
+| Partes exportadas | Plantillas, parámetros, consultas, cuerpos, estados, errores declarados, respuestas y acceso. Dos plantillas de la misma URL con nombres distintos se unen en una |
+| Herramienta independiente | `@seriousme/openapi-schema-validator` acepta los documentos de prueba. Ajv compara los esquemas con peticiones reales al servidor: lo que el documento acepta, el servidor también, y lo que rechaza recibe 400 |
+| Instantánea estable | El orden de los contratos no cambia el resultado. El documento del ejemplo está en el repositorio y `--check` falla si queda desactualizado, falta una operación o sobra |
+| No representable | Fechas y tipos propios quedan sin esquema. Transformaciones, recortes, comprobaciones propias y reglas entre campos aparecen con su operación y su campo |
+| Información privada | El documento no contiene rutas de archivos ni el texto de los errores internos |
+
+En el ejemplo se describen las cuatro operaciones y hay un aviso: `products.create` recorta los espacios de `name` antes de comprobarlo.
+
+Hay 10 pruebas nuevas y el paquete pasa a 82. Se alteraron 18 puntos del código y las pruebas detectaron los 18, tres de ellos después de reforzarlas.
+
+**Comandos.** `typecheck`, `test`, `external-check` y `consumer-check` de `@neural/angular-api`. `api-catalog-check`, `build`, `verify`, `lint` y `typecheck` de `angular-ssr`. Windows x64 y Node 26.3.0.
+
+**Límites.** Las comprobaciones propias y los recortes solo se detectan en esquemas de Zod 4. Los títulos, descripciones y ejemplos de los esquemas se publican tal como están. El módulo que lista los contratos se mantiene a mano, aunque el comando avisa si no coincide con las rutas. No se generaron clientes en otros lenguajes a partir del documento.
+
+**Siguientes historias.** [014](#hu-api-014), 015, 016, 017 y 018 pueden empezar.

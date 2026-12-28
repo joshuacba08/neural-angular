@@ -294,12 +294,34 @@ async function create(name, spec, api, ssr) {
   return app;
 }
 
+/** The document of the contracts, from a module that the build also checks. */
+async function checkOpenApi(app) {
+  writeFileSync(
+    app.path('src/openapi.ts'),
+    `import { createOpenApi } from '@neuralangular/angular-api/openapi';
+import * as z from 'zod/mini';
+import { createProduct } from './contracts/create-product.contract';
+import { getProduct } from './contracts/get-product.contract';
+
+export default createOpenApi([getProduct, createProduct], {
+  info: { title: 'Shop', version: '1.0.0' },
+  toJsonSchema: (schema, io) => z.toJSONSchema(schema, { io }),
+});
+`,
+  );
+  await app.generate('--openapi', 'src/openapi.ts');
+  await app.generate('--openapi', 'src/openapi.ts', '--check');
+  const { paths } = JSON.parse(read(app.path('src/server/openapi.json')));
+  assert.deepEqual(Object.keys(paths), ['/api/products', '/api/products/{id}']);
+}
+
 /** Exports and declarations, as the installed copy offers them. */
 async function checkPackage(app, server) {
   const name = '@neuralangular/angular-api';
   const entries = [
     '',
     '/angular',
+    '/openapi',
     '/testing',
     ...(server ? ['/server', '/ssr'] : []),
   ];
@@ -499,6 +521,7 @@ async function migrate(app) {
   assert.deepEqual(generated(), first);
   await app.generate('--check');
   assert.deepEqual(operations(), ['products.create', 'products.get']);
+  await checkOpenApi(app);
   // The build and the unit tests only share their inputs. Handlers refuse to
   // run in the simulated browser of ng test, so they have their own command.
   await Promise.all([

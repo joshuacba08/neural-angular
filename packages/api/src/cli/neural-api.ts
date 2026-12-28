@@ -10,6 +10,7 @@ import {
   renderCatalog,
   renderRegistry,
 } from './catalog.js';
+import { loadOpenApi, renderOpenApi } from './openapi.js';
 
 const usage = `Usage: neural-api [options]
 
@@ -18,11 +19,14 @@ Finds the routes exported by the *.api.ts files of the server and writes:
   api.generated.ts    Imports every route. Pass its apiRoutes to mountApi.
   api.catalog.json    ID, method, path, status and error codes.
 
-The files are read with TypeScript and never executed.
+The routes are read with TypeScript and never executed.
 
   --project <file>    Default tsconfig.app.json
   --root <directory>  Where to search and write, relative to the project file.
                       Default src/server
+  --openapi <module>  Also write openapi.json. The module, relative to the
+                      project file, exports the result of createOpenApi as
+                      default. This one is executed
   --watch             Keep running and update the files after each change
   --check             Write nothing. Fail if the files are out of date
   --help
@@ -39,11 +43,12 @@ function fail(error: unknown): void {
   console.error(message.replace(/^/gm, '[neural-api] '));
 }
 
-function main(): void {
+async function main(): Promise<void> {
   const { values } = parseArgs({
     options: {
       project: { type: 'string', default: 'tsconfig.app.json' },
       root: { type: 'string', default: 'src/server' },
+      openapi: { type: 'string' },
       watch: { type: 'boolean', default: false },
       check: { type: 'boolean', default: false },
       help: { type: 'boolean', default: false },
@@ -56,17 +61,26 @@ function main(): void {
   if (values.watch && values.check) {
     throw new Error('Use either --watch or --check.');
   }
+  if (values.watch && values.openapi) {
+    // Node imports a module only once.
+    throw new Error('Use --openapi without --watch.');
+  }
   const project = resolve(values.project);
   const directory = resolve(dirname(project), values.root);
   if (!existsSync(project)) throw new Error(`${project} does not exist.`);
   if (!existsSync(directory)) throw new Error(`${directory} does not exist.`);
   const root = directory.replaceAll('\\', '/');
 
+  const openapi = values.openapi
+    ? await loadOpenApi(resolve(dirname(project), values.openapi))
+    : undefined;
+
   const generate = (program: ts.Program) => {
     const routes = readRoutes(program, root);
     const stale = Object.entries({
       'api.generated.ts': renderRegistry(routes, root),
       'api.catalog.json': renderCatalog(routes),
+      ...(openapi && { 'openapi.json': renderOpenApi(openapi, routes) }),
     }).filter(([name, content]) => {
       const file = join(directory, name);
       // Git may check the files out with CRLF.
@@ -126,10 +140,13 @@ function main(): void {
     config.options,
   );
   console.log(`[neural-api] ${generate(program)}`);
+  for (const { id, at, reason } of openapi?.problems ?? []) {
+    console.warn(`[neural-api] openapi.json: ${id}, ${at}: ${reason}`);
+  }
 }
 
 try {
-  main();
+  await main();
 } catch (error) {
   fail(error);
   process.exitCode = 1;

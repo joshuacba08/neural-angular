@@ -10,7 +10,7 @@
       "executor": "nx:run-commands",
       "dependsOn": ["@neural/angular-api:build"],
       "options": {
-        "command": "node packages/api/dist/cli/neural-api.js --project examples/angular-ssr/tsconfig.app.json"
+        "command": "node packages/api/dist/cli/neural-api.js --project examples/angular-ssr/tsconfig.app.json --openapi openapi.mjs"
       },
       "// cache": "Off: it takes seconds and writes next to the sources.",
       "cache": false

@@ -1,6 +1,6 @@
 # ADR-001 · Contratos de API y cliente Angular
 
-**Decisión adoptada para I1** · 27 de diciembre de 2026 · [HU-API-001](../scrum/EP-API.md#hu-api-001) · [Prueba reproducible](../../fixtures/api-architecture/check.mjs) · [Implementación de 002](#implementacion-002) · [Implementación de 003](#implementacion-003) · [Implementación de 004](#implementacion-004) · [Aplicación en 005](#implementacion-005) · [Implementación de 006](#implementacion-006) · [Implementación de 007](#implementacion-007) · [Implementación de 008](#implementacion-008) · [Implementación de 009](#implementacion-009) · [Implementación de 010](#implementacion-010) · [Implementación de 011](#implementacion-011) · [Implementación de 012](#implementacion-012)
+**Decisión adoptada para I1** · 27 de diciembre de 2026 · [HU-API-001](../scrum/EP-API.md#hu-api-001) · [Prueba reproducible](../../fixtures/api-architecture/check.mjs) · [Implementación de 002](#implementacion-002) · [Implementación de 003](#implementacion-003) · [Implementación de 004](#implementacion-004) · [Aplicación en 005](#implementacion-005) · [Implementación de 006](#implementacion-006) · [Implementación de 007](#implementacion-007) · [Implementación de 008](#implementacion-008) · [Implementación de 009](#implementacion-009) · [Implementación de 010](#implementacion-010) · [Implementación de 011](#implementacion-011) · [Implementación de 012](#implementacion-012) · [Implementación de 013](#implementacion-013)
 
 **Decisión en una frase.** El contrato será TypeScript independiente de Angular, con validación síncrona mediante Standard Schema V1. La aplicación elegirá el validador. El ejemplo usará Zod Mini. El cliente de lectura delegará en `httpResource` y el servidor reutilizará el adaptador de Neural SSR.
 
@@ -272,7 +272,7 @@ El comando `neural-api` genera el registro y el catálogo. El [README](../../pac
 ### Pendiente para las historias siguientes
 
 - **008.** Probar el comando en un proyecto de Angular CLI instalado desde cero. Documentar la migración de una lista manual. Resuelto en [008](#implementacion-008).
-- **012 y 013.** `api.catalog.json` no contiene esquemas. OpenAPI necesitará otra fuente para describirlos.
+- **012 y 013.** `api.catalog.json` no contiene esquemas. OpenAPI necesitará otra fuente para describirlos. Resuelto en [012](#implementacion-012) y [013](#implementacion-013).
 
 <a id="implementacion-008"></a>
 
@@ -378,5 +378,26 @@ Un contrato con [`public: true`](../../packages/api/README.md#public-reads-and-h
 
 ### Pendiente para las historias siguientes
 
-- **013.** Los esquemas siguen fuera del catálogo. OpenAPI puede obtenerlos de los mismos módulos de contrato.
+- **013.** Los esquemas siguen fuera del catálogo. OpenAPI puede obtenerlos de los mismos módulos de contrato. Resuelto en [013](#implementacion-013).
 - **014.** Explicar en la guía pública cómo añadir muestras de escritura con servicios de prueba.
+
+<a id="implementacion-013"></a>
+
+## 18. Aplicación de la decisión en HU-API-013
+
+[`createOpenApi`](../../packages/api/README.md#openapi) convierte los contratos en un documento OpenAPI 3.1 y `neural-api --openapi` lo escribe junto al catálogo.
+
+| Decisión concretada | Motivo y consecuencia |
+| --- | --- |
+| OpenAPI 3.1 | Usa JSON Schema 2020-12, el que producen los validadores. La versión 3.0 obligaría a adaptar cada esquema |
+| Conversión con Standard JSON Schema o con una función de la aplicación | El paquete sigue sin depender de un validador. Zod Mini no trae la conversión en sus esquemas, para no aumentar el código del navegador |
+| Un módulo propio que sí se ejecuta | Los esquemas no se pueden leer desde los tipos. Solo importa contratos. Las rutas siguen sin ejecutarse |
+| Comparar el documento con las rutas | Son dos listas. Si difieren, el comando no escribe nada |
+| Lo que no se puede describir se omite y se informa | Un esquema aproximado parecería una garantía |
+| Revisar los esquemas de Zod 4 por dentro | Su conversión omite sin avisar las comprobaciones propias y los recortes de texto. Con otros validadores no se detecta |
+| Lista cerrada de códigos solo en estados propios de la operación | El servidor también usa 400, 401, 403 y otros con códigos ajenos al contrato |
+
+### Pendiente para las historias siguientes
+
+- **014.** Explicar en la guía pública los avisos del documento y qué textos de los esquemas se publican.
+- **017.** El explorador puede leer `openapi.json` en lugar de los contratos.

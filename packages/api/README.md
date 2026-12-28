@@ -1,10 +1,10 @@
 # @neuralangular/angular-api
 
-Private workspace package · HU-API-002 to HU-API-011 · ESM and TypeScript declarations.
+Private workspace package · HU-API-002 to HU-API-013 · ESM and TypeScript declarations.
 
 Define an operation in a shared module. The caller builds a relative URL. The receiver validates the decoded request. Both sides can check that a successful JSON response still matches the contract. The root module has no runtime dependencies on Angular, Node, Express, SSR or a particular validator.
 
-The root, `/server`, `/angular`, `/ssr` and `/testing` entries are implemented. This package has not been published. To add it to an existing application, follow [Move an Express route to a typed contract](../../docs/api/migrate-from-express.md). Defining an endpoint does not register an Express route, send a request or identify the caller. For accounts and permissions, see [Protected operations](#protected-operations).
+The root, `/server`, `/angular`, `/ssr`, `/openapi` and `/testing` entries are implemented. This package has not been published. To add it to an existing application, follow [Move an Express route to a typed contract](../../docs/api/migrate-from-express.md). Defining an endpoint does not register an Express route, send a request or identify the caller. For accounts and permissions, see [Protected operations](#protected-operations).
 
 ## A product contract
 
@@ -325,10 +325,11 @@ Keep `api:watch` running next to `ng serve`.
 | --- | --- |
 | `--project <file>` | `tsconfig.app.json` by default. Only files included there are found |
 | `--root <directory>` | Where to search and write, relative to the project file. `src/server` by default |
+| `--openapi <module>` | Also writes [`openapi.json`](#openapi). Runs that module |
 | `--watch` | Updates the files when a route or a contract changes. After an error it keeps the last valid files |
 | `--check` | Writes nothing and fails if the files are out of date |
 
-The command reads the types of the contracts and never runs your files. That needs literal values: do not annotate a route as `ApiRoute` or a contract as `EndpointDefinition`. It writes nothing, and names the files involved, when:
+The command reads the types of the contracts and never runs your routes. That needs literal values: do not annotate a route as `ApiRoute` or a contract as `EndpointDefinition`. It writes nothing, and names the files involved, when:
 
 - two routes conflict, with the same rules as `mountApi`
 - a path is invalid
@@ -539,6 +540,53 @@ With `provideClientHydration()`, the page then carries the answer and `apiResour
 
 [`neural-verify`](../adapters/README.md#check-a-typed-api) reads `public` and `protected` from `api.catalog.json`, and checks each operation of the built server.
 
+## OpenAPI
+
+`createOpenApi` describes the contracts as an OpenAPI 3.1 document, for clients that are not in TypeScript and for tools that read it.
+
+```js
+// src/openapi.ts
+import { createOpenApi } from '@neuralangular/angular-api/openapi';
+import * as z from 'zod/mini';
+import { createProduct } from './contracts/create-product.contract';
+import { getProduct } from './contracts/get-product.contract';
+
+export default createOpenApi([getProduct, createProduct], {
+  info: { title: 'Shop', version: '1.0.0' },
+  toJsonSchema: (schema, io) => z.toJSONSchema(schema, { io }),
+});
+```
+
+```bash
+neural-api --openapi src/openapi.ts
+```
+
+The command writes `src/server/openapi.json`. Commit it, so a review shows each change, and run the same command with `--check` in CI. If you use Prettier, ignore the file. The command fails if the document and the routes do not have the same operations. It runs `src/openapi.ts`, so import only contracts there.
+
+| Option | Use |
+| --- | --- |
+| `info` | `title` and `version` of your API |
+| `servers` | Its URLs, if you want to give them |
+| `securitySchemes` | How to sign in, such as `{ session: { type: 'apiKey', in: 'cookie', name: 'session' } }`. Protected operations accept any of them |
+| `toJsonSchema` | Converts one schema. Zod Mini needs it. Leave it out if your validator implements [Standard JSON Schema](https://standardschema.dev/json-schema), as Zod does |
+
+For each operation, the document has the parameters, the body before any transform, the success, the declared errors and the 400, 401 and 403 that apply. `default` stands for the other errors.
+
+**Some rules have no equivalent in JSON Schema.** The command prints each one, and `createOpenApi` returns them in `problems`:
+
+```text
+[neural-api] openapi.json: products.create, body.name: a change before the checks, such as a trim, is not described
+```
+
+| Case | In the document |
+| --- | --- |
+| The converter refuses the schema, such as a date or `z.custom` | No schema, and a description that says so |
+| A custom check, a trim, a transform or `catch` of Zod | The rest of the schema. The server can refuse or change a value that the document accepts |
+| A rule between query or path fields | Each field by itself |
+| A protected operation without `securitySchemes` | 401 and 403, without how to sign in |
+
+The second row is only detected in Zod 4 schemas. With another validator, compare the document with your contracts. The titles, descriptions, examples and default values of your schemas are included, so keep internal notes out of them.
+
 ## Testing
 
 `@neuralangular/angular-api/testing` checks sample data with the contract. It has no dependencies on Angular, Node or a test runner, and the other entries do not import it.
@@ -606,8 +654,8 @@ pnpm nx run @neural/angular-api:external-check
 pnpm nx run @neural/angular-api:consumer-check
 ```
 
-The test target builds the package and checks positive and negative type cases against its declarations. It then runs Node tests for the contracts, the runtime import graphs, the server over HTTP and Fetch, the access policies, the reads inside the server compared with HTTP, what a page hands to the browser, the Angular client with `HttpTestingController`, the `neural-api` command and the testing entry. The external check requires npm, tar and Playwright Chromium. It packs the local library, loads the server entry, runs the packed `neural-api`, exercises the same product operation in Node and an Angular AOT application, checks browser inputs and closes its own test processes. It reuses workspace dependencies.
+The test target builds the package and checks positive and negative type cases against its declarations. It then runs Node tests for the contracts, the runtime import graphs, the server over HTTP and Fetch, the access policies, the reads inside the server compared with HTTP, what a page hands to the browser, the Angular client with `HttpTestingController`, the `neural-api` command, the OpenAPI document and the testing entry. An independent validator checks that document. The external check requires npm, tar and Playwright Chromium. It packs the local library, loads the server entry, runs the packed `neural-api`, exercises the same product operation in Node and an Angular AOT application, checks browser inputs and closes its own test processes. It reuses workspace dependencies.
 
 The consumer check needs npm, its registry and Playwright Chromium. It installs the packed library in three new applications outside the workspace: the newest supported versions, the oldest ones, and one without a server. The first two follow the migration guide from Express to the contract and back. Use `node tools/scripts/api-external-consumer-check.mjs --only latest` to run one of them.
 
-[Product fixture](tests/product.ts) · [Type cases](tests/types.ts) · [Runtime tests](tests/contract.test.mjs) · [Server types](tests/server-types.ts) · [Server tests](tests/server.test.mjs) · [Access tests](tests/access.test.mjs) · [Server rendering tests](tests/ssr.test.mjs) · [Client types](tests/angular-types.ts) · [Client tests](tests/angular.test.mjs) · [Command tests](tests/catalog.test.mjs) · [Testing types](tests/testing-types.ts) · [Testing tests](tests/testing.test.mjs) · [Consumer](../../fixtures/external-angular-api-consumer) · [Architecture decision](../../docs/architecture/angular-api-adr-001.md) · [Scrum](../../docs/scrum/EP-API.md#hu-api-002)
+[Product fixture](tests/product.ts) · [Type cases](tests/types.ts) · [Runtime tests](tests/contract.test.mjs) · [Server types](tests/server-types.ts) · [Server tests](tests/server.test.mjs) · [Access tests](tests/access.test.mjs) · [Server rendering tests](tests/ssr.test.mjs) · [Client types](tests/angular-types.ts) · [Client tests](tests/angular.test.mjs) · [Command tests](tests/catalog.test.mjs) · [OpenAPI tests](tests/openapi.test.mjs) · [Testing types](tests/testing-types.ts) · [Testing tests](tests/testing.test.mjs) · [Consumer](../../fixtures/external-angular-api-consumer) · [Architecture decision](../../docs/architecture/angular-api-adr-001.md) · [Scrum](../../docs/scrum/EP-API.md#hu-api-002)
