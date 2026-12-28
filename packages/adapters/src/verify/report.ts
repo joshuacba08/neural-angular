@@ -33,6 +33,28 @@ export function formatNeuralVerifyReport(result: NeuralVerifyResult): string {
       lines.push(`      …and ${check.findings.length - 20} more`);
     }
   }
+  if (result.operations?.length) {
+    const { operations } = result;
+    const count = (status: string) =>
+      operations.filter((operation) => operation.status === status).length;
+    lines.push(
+      '',
+      `API operations: ${operations.length} in the catalog, ${count('checked')} checked, ${count('partial')} partial, ${count('omitted')} omitted, ${count('failed')} failed`,
+    );
+    // `api.coverage` has already given the other reasons.
+    const explained = new Set(
+      result.checks
+        .find(({ id }) => id === 'api.coverage')
+        ?.findings.map(({ message }) => message),
+    );
+    const wide = Math.max(...operations.map(({ id }) => id.length));
+    for (const { id, method, path, status, reason } of operations) {
+      lines.push(
+        `  ${status.padEnd(9)}${id.padEnd(wide)}  ${method} ${path}`,
+        ...(reason && !explained.has(reason) ? [`           ${reason}`] : []),
+      );
+    }
+  }
   if (result.skippedSecrets.length) {
     lines.push('', 'Secrets left unset:');
     for (const secret of result.skippedSecrets) {

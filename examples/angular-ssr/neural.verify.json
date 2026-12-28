@@ -12,16 +12,22 @@
     { "path": "/api/public-profile", "cache": "public" },
     { "path": "/api/private-profile" },
     { "path": "/api/concurrency" },
-    { "path": "/api/products" },
     {
       "path": "/api/products",
       "method": "POST",
       "body": { "name": "Verify", "price": 1 }
     },
-    { "path": "/api/products/42", "cache": "public" },
+    { "path": "/api/products/42" },
     { "path": "/api/express/products/42", "cache": "public" },
-    { "path": "/api/account" }
+    {
+      "path": "/api/account",
+      "headers": { "cookie": "demo_session=ada-session" }
+    }
   ],
+  "catalog": {
+    "path": "src/server/api.catalog.json",
+    "contracts": ["verify-contracts.mjs"]
+  },
   "secrets": {
     "skip": [
       {

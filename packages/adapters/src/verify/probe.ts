@@ -1,4 +1,5 @@
 import { request as httpRequest } from 'node:http';
+import type { NeuralCatalogOperation } from './catalog.js';
 import type { NeuralVerifyApiRequest } from './config.js';
 
 /** A host name the app must never trust or echo. */
@@ -13,6 +14,7 @@ export type NeuralProbe =
   | 'foreign-host'
   | 'forwarded-host'
   | 'valid'
+  | 'anonymous'
   | 'malformed-query'
   | 'invalid-json'
   | 'oversized'
@@ -44,6 +46,10 @@ export interface NeuralExchange {
   readonly body: Buffer;
   /** The API entry from the config, for API exchanges. */
   readonly api?: NeuralVerifyApiRequest;
+  /** The catalog operation that owns the request. */
+  readonly operation?: NeuralCatalogOperation;
+  /** False when no entry of the config asked for the request. */
+  readonly configured?: boolean;
   /** `Cache-Control` that the route declares in Angular's manifest. */
   readonly declaredCacheControl?: string;
 }
@@ -53,7 +59,10 @@ export function sendNeuralProbe(
   baseUrl: string,
   kind: NeuralExchange['kind'],
   request: NeuralProbeRequest,
-  extra: Pick<NeuralExchange, 'api' | 'declaredCacheControl'> = {},
+  extra: Pick<
+    NeuralExchange,
+    'api' | 'operation' | 'configured' | 'declaredCacheControl'
+  > = {},
 ): Promise<NeuralExchange> {
   const url = new URL(request.path, baseUrl);
   const headers: Record<string, string> = {
@@ -255,4 +264,35 @@ export function isNeuralPubliclyCacheable(
     'cdn-cache-control',
     'surrogate-control',
   ].some((name) => allows(value(name)));
+}
+
+/** Higher for the route that wins when several match. */
+export function neuralPathSpecificity(route: string): number {
+  return route
+    .split('/')
+    .reduce(
+      (score, segment) =>
+        score +
+        (segment === '**'
+          ? 0
+          : segment === '*' || segment.startsWith(':')
+            ? 1
+            : 2),
+      0,
+    );
+}
+
+/** Whether a path, with or without a query, belongs to a route template. */
+export function neuralPathMatches(route: string, path: string): boolean {
+  const pattern = route
+    .split('/')
+    .map((segment) =>
+      segment === '**'
+        ? '.*'
+        : segment === '*' || segment.startsWith(':')
+          ? '[^/]+'
+          : segment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+    )
+    .join('/');
+  return new RegExp(`^${pattern}$`).test(path.split('?')[0]!);
 }

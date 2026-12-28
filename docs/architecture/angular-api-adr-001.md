@@ -1,6 +1,6 @@
 # ADR-001 · Contratos de API y cliente Angular
 
-**Decisión adoptada para I1** · 27 de diciembre de 2026 · [HU-API-001](../scrum/EP-API.md#hu-api-001) · [Prueba reproducible](../../fixtures/api-architecture/check.mjs) · [Implementación de 002](#implementacion-002) · [Implementación de 003](#implementacion-003) · [Implementación de 004](#implementacion-004) · [Aplicación en 005](#implementacion-005) · [Implementación de 006](#implementacion-006) · [Implementación de 007](#implementacion-007) · [Implementación de 008](#implementacion-008) · [Implementación de 009](#implementacion-009) · [Implementación de 010](#implementacion-010) · [Implementación de 011](#implementacion-011)
+**Decisión adoptada para I1** · 27 de diciembre de 2026 · [HU-API-001](../scrum/EP-API.md#hu-api-001) · [Prueba reproducible](../../fixtures/api-architecture/check.mjs) · [Implementación de 002](#implementacion-002) · [Implementación de 003](#implementacion-003) · [Implementación de 004](#implementacion-004) · [Aplicación en 005](#implementacion-005) · [Implementación de 006](#implementacion-006) · [Implementación de 007](#implementacion-007) · [Implementación de 008](#implementacion-008) · [Implementación de 009](#implementacion-009) · [Implementación de 010](#implementacion-010) · [Implementación de 011](#implementacion-011) · [Implementación de 012](#implementacion-012)
 
 **Decisión en una frase.** El contrato será TypeScript independiente de Angular, con validación síncrona mediante Standard Schema V1. La aplicación elegirá el validador. El ejemplo usará Zod Mini. El cliente de lectura delegará en `httpResource` y el servidor reutilizará el adaptador de Neural SSR.
 
@@ -317,7 +317,7 @@ El contrato indica que una operación está protegida y [`defineProtectedHandler
 
 - **010.** La lectura local debe pasar por `route.fetch` con la sesión del renderizado, o conservar HTTP. Llamar al manejador directamente omitiría la política.
 - **011.** No transferir ni reutilizar entre usuarios una operación con `protected: true`. La ausencia de la marca no demuestra que los datos sean públicos.
-- **012.** Comprobar con el catálogo que cada operación protegida responde 401 sin identidad.
+- **012.** Comprobar con el catálogo que cada operación protegida responde 401 sin identidad. Resuelto en [012](#implementacion-012).
 
 <a id="implementacion-010"></a>
 
@@ -357,5 +357,26 @@ Un contrato con [`public: true`](../../packages/api/README.md#public-reads-and-h
 
 ### Pendiente para las historias siguientes
 
-- **012.** El catálogo incluye `public`. La comprobación de caché puede usarlo en lugar de repetir `"cache": "public"` en la configuración.
+- **012.** El catálogo incluye `public`. La comprobación de caché puede usarlo en lugar de repetir `"cache": "public"` en la configuración. Resuelto en [012](#implementacion-012).
 - **014.** Explicar en la guía pública la diferencia entre abierta y pública.
+
+<a id="implementacion-012"></a>
+
+## 17. Aplicación de la decisión en HU-API-012
+
+[`neural-verify`](../../packages/adapters/README.md#check-a-typed-api) lee `api.catalog.json` y clasifica cada operación.
+
+| Decisión concretada | Motivo y consecuencia |
+| --- | --- |
+| Una escritura solo se envía si la configuración tiene una muestra | El catálogo no distingue una escritura inocua de un cobro. Descubrirla no autoriza a ejecutarla |
+| Cuatro estados: comprobada, parcial, omitida y fallida | Un 401 correcto o un estado correcto sin validar los datos no equivalen a una operación comprobada |
+| Los esquemas llegan de los módulos de contrato, mediante Standard Schema | El catálogo no los contiene. El paquete de adaptadores sigue sin depender del de la API |
+| Un esquema que cambia los datos cuenta como fallo | El cliente también los rechaza. Así se detecta un campo que el servidor envía y el contrato no declara |
+| `public` del catálogo prevalece sobre `"cache"` de la muestra | La decisión está escrita una sola vez, en el contrato |
+| La falta de cobertura es un aviso | Se puede adoptar por partes. `--strict` la convierte en fallo |
+| Node mínimo 22.15 en el paquete de adaptadores | Importar contratos sin extensión en sus rutas usa `registerHooks`. Angular 22.3 ya pide 22.22.3 |
+
+### Pendiente para las historias siguientes
+
+- **013.** Los esquemas siguen fuera del catálogo. OpenAPI puede obtenerlos de los mismos módulos de contrato.
+- **014.** Explicar en la guía pública cómo añadir muestras de escritura con servicios de prueba.

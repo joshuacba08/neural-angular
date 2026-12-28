@@ -1,0 +1,25 @@
+{
+  "project": "app",
+  "start": "node server.mjs",
+  "api": [
+    { "path": "/api/items/1" },
+    { "path": "/api/items/none" },
+    {
+      "path": "/api/items",
+      "method": "POST",
+      "body": { "price": 2 }
+    },
+    { "path": "/api/account", "headers": { "cookie": "session=test-user" } },
+    {
+      "path": "/api/items/1",
+      "method": "DELETE",
+      "headers": { "cookie": "session=test-user" }
+    },
+    { "path": "/api/search?q=pen" },
+    { "path": "/health" }
+  ],
+  "catalog": {
+    "path": "api.catalog.json",
+    "contracts": ["contracts/items.contract.ts"]
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "operations": [
+    {
+      "id": "account.get",
+      "method": "GET",
+      "path": "/api/account",
+      "status": 200,
+      "errors": {},
+      "protected": true,
+      "public": false
+    },
+    {
+      "id": "items.create",
+      "method": "POST",
+      "path": "/api/items",
+      "status": 201,
+      "errors": { "name_taken": 409 },
+      "protected": false,
+      "public": false
+    },
+    {
+      "id": "items.get",
+      "method": "GET",
+      "path": "/api/items/:id",
+      "status": 200,
+      "errors": { "item_not_found": 404 },
+      "protected": false,
+      "public": true
+    },
+    {
+      "id": "items.list",
+      "method": "GET",
+      "path": "/api/items",
+      "status": 200,
+      "errors": {},
+      "protected": false,
+      "public": false
+    },
+    {
+      "id": "items.remove",
+      "method": "DELETE",
+      "path": "/api/items/:id",
+      "status": 204,
+      "errors": {},
+      "protected": true,
+      "public": false
+    },
+    {
+      "id": "items.search",
+      "method": "GET",
+      "path": "/api/search",
+      "status": 200,
+      "errors": {},
+      "protected": false,
+      "public": false
+    }
+  ]
+}

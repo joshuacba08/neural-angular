@@ -537,7 +537,7 @@ With `provideClientHydration()`, the page then carries the answer and `apiResour
 - **The data is as old as the page.** If a CDN keeps the HTML for an hour, the browser starts with data from up to an hour ago, the same that the HTML shows. Give the page a policy that suits its data.
 - **Only for the start.** Once the page is stable, Angular stops using the copy. Another product, a later visit to the same one or `reload()` sends a request.
 
-For [`neural-verify`](../adapters/README.md), set `"cache": "public"` for this URL.
+[`neural-verify`](../adapters/README.md#check-a-typed-api) reads `public` and `protected` from `api.catalog.json`, and checks each operation of the built server.
 
 ## Testing
 

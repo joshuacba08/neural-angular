@@ -128,8 +128,13 @@ async function testFixture() {
   assert.equal(clean.ok, true, formatNeuralVerifyReport(clean));
   assert.deepEqual(statuses(clean, 'failed'), []);
   assert.deepEqual(statuses(clean, 'warning'), []);
-  assert.deepEqual(statuses(clean, 'skipped'), ['headers.hsts']);
-  assert.equal(clean.checks.length, 17);
+  assert.deepEqual(statuses(clean, 'skipped'), [
+    'api.contract',
+    'api.access',
+    'api.coverage',
+    'headers.hsts',
+  ]);
+  assert.equal(clean.checks.length, 20);
   assert.deepEqual(
     clean.secrets.map(({ name, source, declared, required }) => [
       name,

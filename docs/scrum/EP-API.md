@@ -1,6 +1,6 @@
 # EP-API · API full-stack para Angular
 
-**Estado** · I2 terminado. Historias 001 a 011 terminadas. [HU-API-012 · Verificación por catálogo](#hu-api-012), 013, 015, 016 y 018 están listas. Traspaso técnico de [servidor](../architecture/angular-api-adr-001.md#implementacion-003), [cliente](../architecture/angular-api-adr-001.md#implementacion-004), [ejemplo](../architecture/angular-api-adr-001.md#implementacion-005), [escritura](../architecture/angular-api-adr-001.md#implementacion-006), [catálogo](../architecture/angular-api-adr-001.md#implementacion-007), [instalación](../architecture/angular-api-adr-001.md#implementacion-008), [acceso](../architecture/angular-api-adr-001.md#implementacion-009), [lectura local](../architecture/angular-api-adr-001.md#implementacion-010) y [transferencia](../architecture/angular-api-adr-001.md#implementacion-011).
+**Estado** · I2 terminado. Historias 001 a 012 terminadas. [HU-API-013 · OpenAPI](#hu-api-013), 015, 016 y 018 están listas. Traspaso técnico de [servidor](../architecture/angular-api-adr-001.md#implementacion-003), [cliente](../architecture/angular-api-adr-001.md#implementacion-004), [ejemplo](../architecture/angular-api-adr-001.md#implementacion-005), [escritura](../architecture/angular-api-adr-001.md#implementacion-006), [catálogo](../architecture/angular-api-adr-001.md#implementacion-007), [instalación](../architecture/angular-api-adr-001.md#implementacion-008), [acceso](../architecture/angular-api-adr-001.md#implementacion-009), [lectura local](../architecture/angular-api-adr-001.md#implementacion-010), [transferencia](../architecture/angular-api-adr-001.md#implementacion-011) y [verificación](../architecture/angular-api-adr-001.md#implementacion-012).
 
 **Documento de trabajo** · [Índice Scrum](README.md) · [Tablero](#tablero) · [Demostración](#demo) · [Cierre y evidencias](#cierre)
 
@@ -66,7 +66,7 @@ Cada ID enlaza a sus criterios. Los números de la columna «Depende de» corres
 | [HU-API-009](#hu-api-009) | P1 | Políticas de acceso y contexto | 008 | Servidor | Hecha | Claude · 2026-12-28 · [Operaciones protegidas](../../packages/api/README.md#protected-operations) · [Evidencia](#cierre-009) |
 | [HU-API-010](#hu-api-010) | P1 | Ejecución SSR local | 009 | SSR | Hecha | Claude · 2026-12-28 · [Lecturas durante el renderizado](../../packages/api/README.md#reads-while-a-page-renders) · [Evidencia](#cierre-010) |
 | [HU-API-011](#hu-api-011) | P1 | Transferencia e hidratación | 010 | SSR y Angular | Hecha | Claude · 2026-12-28 · [Lecturas públicas](../../packages/api/README.md#public-reads-and-hydration) · [Evidencia](#cierre-011) |
-| [HU-API-012](#hu-api-012) | P1 | Verificación por catálogo | 008 | Adaptadores | Lista | — |
+| [HU-API-012](#hu-api-012) | P1 | Verificación por catálogo | 008 | Adaptadores | Hecha | Claude · 2026-12-28 · [Uso](../../packages/adapters/README.md#check-a-typed-api) · [Evidencia](#cierre-012) |
 | [HU-API-013](#hu-api-013) | P1 | Descripción OpenAPI | 008 | Contratos | Lista | — |
 | [HU-API-014](#hu-api-014) | P1 | Guías y evaluación de publicación | 011, 012, 013 | Documentación | Pendiente | — |
 | [HU-API-015](#hu-api-015) | P2 | SSE tipado | 008 | Streaming | Lista | — |
@@ -313,10 +313,12 @@ Como visitante quiero ver el producto al cargar sin que Angular repita el trabaj
 
 Como responsable de CI quiero conocer qué operaciones están cubiertas y cuáles necesitan ejemplos.
 
-- [ ] Consumir el catálogo versionado. Conservar `neural.verify.json` para muestras, rutas externas y excepciones. Documentar precedencia y el comportamiento sin catálogo.
-- [ ] Usar datos ficticios y servicios locales aislados. No ejecutar escrituras reales ni llamadas de pago por descubrir una ruta. Informar de cada omisión, por ejemplo si falta un identificador de prueba.
-- [ ] Comprobar respuestas contra su esquema mediante un artefacto de prueba de servidor o un adaptador explícito. Los metadatos de ruta por sí solos no validan los datos.
-- [ ] Probar informes legibles y JSON con ID, método, cobertura, motivo y código de salida. Incluir un caso válido, uno incompatible y uno omitido. Mantener la redacción de datos sensibles.
+- [x] Consumir el catálogo versionado. Conservar `neural.verify.json` para muestras, rutas externas y excepciones. Documentar precedencia y el comportamiento sin catálogo.
+- [x] Usar datos ficticios y servicios locales aislados. No ejecutar escrituras reales ni llamadas de pago por descubrir una ruta. Informar de cada omisión, por ejemplo si falta un identificador de prueba.
+- [x] Comprobar respuestas contra su esquema mediante un artefacto de prueba de servidor o un adaptador explícito. Los metadatos de ruta por sí solos no validan los datos.
+- [x] Probar informes legibles y JSON con ID, método, cobertura, motivo y código de salida. Incluir un caso válido, uno incompatible y uno omitido. Mantener la redacción de datos sensibles.
+
+**Entrega** · [Uso y precedencia](../../packages/adapters/README.md#check-a-typed-api) · [Pruebas](../../tools/scripts/neural-verify-catalog-tests.mjs) · [Configuración del ejemplo](../../examples/angular-ssr/neural.verify.json) · [Evidencia](#cierre-012) · [Decisiones](../architecture/angular-api-adr-001.md#implementacion-012).
 
 <a id="hu-api-013"></a>
 
@@ -688,3 +690,32 @@ El paquete pasa de 70 a 72 pruebas. Se alteraron trece puntos del código y las 
 **Límites.** Marcar como pública una operación es responsabilidad de quien escribe el contrato: el paquete quita los datos de la petición, pero no los que el manejador obtenga por otra vía. Una lectura privada desaparece un momento al iniciar la página, hasta que el navegador la recibe. Los datos transferidos tienen la antigüedad del HTML. No se probó con una CDN real ni desplegado en Vercel.
 
 **Siguientes historias.** 012, 013, 015, 016 y 018 pueden empezar. 014 espera a 012 y 013.
+
+<a id="cierre-012"></a>
+
+### HU-API-012 · Usar el catálogo desde neural-verify
+
+**28 de diciembre de 2026 · Claude · Hecha.** `neural-verify` lee el catálogo generado y dice, para cada operación, si está comprobada, parcial, omitida o fallida, y por qué. El trabajo parte de `e9df3da` con cambios locales sin confirmar.
+
+Demostración D, sobre la compilación del ejemplo:
+
+| Ejecución | Resultado | Código de salida |
+| --- | --- | --- |
+| Configuración del ejemplo | 4 de 4 operaciones comprobadas | 0 |
+| La misma, con un contrato que espera `price` como texto | `products.get` falla en `api.contract` y el informe nombra el campo `price` | 1 |
+
+| Criterio | Prueba y resultado |
+| --- | --- |
+| Catálogo y configuración | Una muestra se asocia a su operación por método y ruta. Las rutas externas conservan sus comprobaciones. Sin catálogo no se descubre nada. Un catálogo ausente, dañado, de otra versión o distinto del contrato termina con código 2 |
+| Sin escrituras al descubrir | Sin muestras, el servidor de prueba no registra ninguna escritura y todas las peticiones son GET. Cada omisión explica qué falta |
+| Datos contra el esquema | Se detectan un tipo incorrecto, un campo no declarado, otro estado y un error no declarado. Sin contratos, una operación con datos queda como parcial |
+| Acceso | Una lectura protegida que responde sin identidad falla, aunque no tenga muestra |
+| Informes | Texto y JSON con ID, método, estado y motivo, y códigos 0, 1 y 2. Los valores recibidos y la cookie de prueba no aparecen, aunque el validador los incluya en su mensaje |
+
+Hay 15 pruebas nuevas. Se alteraron trece puntos del código y las pruebas detectaron los trece, cuatro de ellos después de reforzarlas.
+
+**Comandos.** `test`, `lint`, `typecheck` y `external-check` de `@neural/angular-adapters`. `verify`, `lint` y `typecheck` de `angular-ssr`. La carga de los contratos del ejemplo como archivos TypeScript se probó con Node 26.3.0 y 22.22.3. Windows x64.
+
+**Límites.** Una muestra de escritura sí ejecuta la escritura: quien la añade debe usar datos y servicios de prueba. Comprobada significa que las muestras enviadas cumplen el contrato, no que lo cumpla cualquier dato. El ejemplo carga sus contratos con un archivo propio, porque los paquetes del repositorio no están instalados en él. El paquete de adaptadores pide ahora Node 22.15 o posterior.
+
+**Siguientes historias.** 013, 015, 016 y 018 pueden empezar. 014 espera a 013.

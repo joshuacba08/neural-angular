@@ -36,10 +36,16 @@
         "^default",
         "{workspaceRoot}/tools/scripts/adapters-package-tests.mjs",
         "{workspaceRoot}/tools/scripts/neural-verify-tests.mjs",
-        "{workspaceRoot}/fixtures/neural-verify-app/**/*"
+        "{workspaceRoot}/tools/scripts/neural-verify-catalog-tests.mjs",
+        "{workspaceRoot}/fixtures/neural-verify-app/**/*",
+        "{workspaceRoot}/fixtures/neural-verify-catalog/**/*"
       ],
       "options": {
-        "command": "node tools/scripts/adapters-package-tests.mjs && node tools/scripts/neural-verify-tests.mjs"
+        "commands": [
+          "node tools/scripts/adapters-package-tests.mjs && node tools/scripts/neural-verify-tests.mjs",
+          "node --test tools/scripts/neural-verify-catalog-tests.mjs"
+        ],
+        "parallel": true
       },
       "cache": true,
       "outputs": []

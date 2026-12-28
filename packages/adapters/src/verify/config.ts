@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import type { NeuralCatalogConfig } from './catalog.js';
 
 /** IDs of the checks `neural-verify` runs. */
 export type NeuralVerifyCheckId =
@@ -17,6 +18,9 @@ export type NeuralVerifyCheckId =
   | 'api.cache'
   | 'api.body-limit'
   | 'api.rate-limit'
+  | 'api.contract'
+  | 'api.access'
+  | 'api.coverage'
   | 'headers.nosniff'
   | 'headers.hsts'
   | 'headers.powered-by';
@@ -115,6 +119,24 @@ export const NEURAL_VERIFY_CHECKS: ReadonlyArray<{
     title: 'unsafe methods send RateLimit headers',
   },
   {
+    id: 'api.contract',
+    threats: '-',
+    severity: 'error',
+    title: 'operations of the catalog answer as their contract says',
+  },
+  {
+    id: 'api.access',
+    threats: '-',
+    severity: 'error',
+    title: 'protected operations answer 401 without credentials',
+  },
+  {
+    id: 'api.coverage',
+    threats: '-',
+    severity: 'warning',
+    title: 'every operation of the catalog is checked',
+  },
+  {
     id: 'headers.nosniff',
     threats: '-',
     severity: 'warning',
@@ -157,6 +179,8 @@ export interface NeuralVerifyConfig {
   routes?: string[];
   /** API endpoints. Angular's manifest does not list them. */
   api?: NeuralVerifyApiRequest[];
+  /** The typed API of the server, to find and check its operations. */
+  catalog?: NeuralCatalogConfig;
   secrets?: {
     /** More variables to treat as secrets. */
     extra?: string[];
@@ -218,6 +242,7 @@ function validateConfig(value: unknown, path: string): void {
     'build',
     'routes',
     'api',
+    'catalog',
     'secrets',
     'ignore',
     'startTimeoutMs',
@@ -249,6 +274,39 @@ function validateConfig(value: unknown, path: string): void {
       if (cache !== undefined && cache !== 'public') {
         fail('"cache" in an "api" entry can only be "public".');
       }
+    }
+  }
+  const catalog = config['catalog'];
+  if (catalog !== undefined) {
+    if (!isObject(catalog) || typeof catalog['path'] !== 'string') {
+      fail('"catalog" needs the "path" of an api.catalog.json.');
+    }
+    const {
+      path: _,
+      contracts = [],
+      skip = [],
+      ...unknown
+    } = catalog as Record<string, unknown>;
+    for (const key of Object.keys(unknown)) {
+      fail(`unknown field "${key}" in "catalog".`);
+    }
+    if (
+      !Array.isArray(contracts) ||
+      !contracts.every((file) => typeof file === 'string')
+    ) {
+      fail('"catalog.contracts" must be an array of files.');
+    }
+    if (
+      !Array.isArray(skip) ||
+      !skip.every(
+        (entry) =>
+          isObject(entry) &&
+          typeof entry['id'] === 'string' &&
+          typeof entry['reason'] === 'string' &&
+          entry['reason'].trim(),
+      )
+    ) {
+      fail('each "catalog.skip" entry needs an "id" and a "reason".');
     }
   }
   const secrets = config['secrets'];

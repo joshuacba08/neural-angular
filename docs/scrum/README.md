@@ -15,6 +15,7 @@ El [backlog EP-API](EP-API.md) reúne la visión, las historias, las dependencia
 - [HU-API-009 · Políticas de acceso y contexto](EP-API.md#hu-api-009) · [Operaciones protegidas](../../packages/api/README.md#protected-operations) · [Cierre](EP-API.md#cierre-009)
 - [HU-API-010 · Ejecución SSR local](EP-API.md#hu-api-010) · [Lecturas durante el renderizado](../../packages/api/README.md#reads-while-a-page-renders) · [Cierre](EP-API.md#cierre-010)
 - [HU-API-011 · Transferencia e hidratación](EP-API.md#hu-api-011) · [Lecturas públicas](../../packages/api/README.md#public-reads-and-hydration) · [Cierre](EP-API.md#cierre-011)
+- [HU-API-012 · Verificación por catálogo](EP-API.md#hu-api-012) · [Uso](../../packages/adapters/README.md#check-a-typed-api) · [Cierre](EP-API.md#cierre-012)
 - [Guion de revisión de los incrementos](EP-API.md#demo)
 - [Definición de terminado y plantilla de evidencias](EP-API.md#cierre)
 

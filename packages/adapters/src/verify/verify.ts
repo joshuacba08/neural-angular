@@ -22,6 +22,12 @@ import {
   type NeuralCanary,
 } from './canary.js';
 import {
+  evaluateNeuralOperations,
+  loadNeuralCatalog,
+  neuralApiTargets,
+  type NeuralVerifyOperation,
+} from './catalog.js';
+import {
   loadNeuralVerifyConfig,
   NEURAL_VERIFY_CHECKS,
   neuralVerifyConfigRoot,
@@ -31,8 +37,9 @@ import {
 import { evaluateNeuralHttpChecks } from './http-checks.js';
 import {
   NEURAL_VERIFY_FOREIGN_HOST,
-  neuralApiProbes,
   neuralPageLinks,
+  neuralPathMatches,
+  neuralPathSpecificity,
   sendNeuralProbe,
   type NeuralExchange,
 } from './probe.js';
@@ -112,6 +119,8 @@ export interface NeuralVerifyResult {
   readonly skippedSecrets: ReadonlyArray<{ name: string; reason: string }>;
   readonly pages: ReadonlyArray<{ path: string; status: number | null }>;
   readonly requests: ReadonlyArray<{ request: string; status: number | null }>;
+  /** Every operation of the catalog. Absent without one. */
+  readonly operations?: readonly NeuralVerifyOperation[];
   /** Routes with parameters or wildcards that no configured path covers. */
   readonly skippedRoutes: readonly string[];
   readonly warnings: readonly string[];
@@ -337,6 +346,14 @@ export async function runNeuralVerify(
       }
     }
 
+    // The build may have written it.
+    const catalog = config.catalog
+      ? await loadNeuralCatalog(root, config.catalog).catch((error: Error) => {
+          throw new NeuralVerifyError(error.message, { cause: error });
+        })
+      : undefined;
+    const targets = neuralApiTargets(config.api ?? [], catalog);
+
     // 5. Start the app with the canaries and probe it.
     log(`Starting the server with ${canaries.length} canary secret(s)...`);
     const run = await startServer({ start, serverEntry, root, env: runEnv });
@@ -433,12 +450,10 @@ export async function runNeuralVerify(
         );
       }
 
-      log(`Checking ${config.api?.length ?? 0} API endpoint(s)...`);
-      for (const api of config.api ?? []) {
-        for (const probe of neuralApiProbes(api)) {
-          const exchange = await sendNeuralProbe(run.url, 'api', probe, {
-            api,
-          });
+      log(`Checking ${targets.length} API endpoint(s)...`);
+      for (const { probes, ...target } of targets) {
+        for (const probe of probes) {
+          const exchange = await sendNeuralProbe(run.url, 'api', probe, target);
           exchanges.push(exchange);
           requests.push({ request: probe.label, status: exchange.status });
         }
@@ -448,7 +463,7 @@ export async function runNeuralVerify(
         .filter(
           (route) =>
             /[:*]/.test(route) &&
-            ![...visited].some((path) => routeMatches(route, path)),
+            ![...visited].some((path) => neuralPathMatches(route, path)),
         );
     } finally {
       await run.server.stop();
@@ -534,6 +549,13 @@ export async function runNeuralVerify(
       add,
     );
 
+    const operations =
+      catalog &&
+      (await evaluateNeuralOperations(catalog, exchanges, (id, target, text) =>
+        // Field names come from the answer.
+        add(id, target, search.redact(text)),
+      ));
+
     const required = [...secrets.values()].filter(
       (secret) => secret.declared && secret.required,
     );
@@ -559,7 +581,7 @@ export async function runNeuralVerify(
     const ignored = new Map(
       (config.ignore ?? []).map((entry) => [entry.check, entry.reason]),
     );
-    const unsafeApis = (config.api ?? []).filter((api) =>
+    const unsafeApis = targets.filter(({ api }) =>
       ['POST', 'PUT', 'PATCH', 'DELETE'].includes(
         (api.method ?? 'GET').toUpperCase(),
       ),
@@ -568,8 +590,12 @@ export async function runNeuralVerify(
       pages: pages.length,
       requests: requests.length,
       responses: exchanges.length,
-      apis: config.api?.length ?? 0,
+      apis: targets.length,
       unsafeApis,
+      operations: operations?.length ?? 0,
+      checked:
+        operations?.filter(({ status }) => status === 'checked').length ?? 0,
+      access: exchanges.filter(({ probe }) => probe === 'anonymous').length,
       privatePages: exchanges.filter(
         (exchange) =>
           exchange.probe === 'page' &&
@@ -593,6 +619,18 @@ export async function runNeuralVerify(
       ] as const) {
         skipReasons[id] = 'no POST, PUT, PATCH or DELETE endpoint configured';
       }
+    }
+    if (!catalog) {
+      for (const id of [
+        'api.contract',
+        'api.access',
+        'api.coverage',
+      ] as const) {
+        skipReasons[id] =
+          'no API catalog; set "catalog" in neural.verify.json if the server uses typed contracts';
+      }
+    } else if (counts.access === 0) {
+      skipReasons['api.access'] = 'no protected operation was requested';
     }
     if (config.expectHsts !== true) {
       skipReasons['headers.hsts'] =
@@ -671,6 +709,7 @@ export async function runNeuralVerify(
       skippedSecrets: [...skipped].map(([name, reason]) => ({ name, reason })),
       pages,
       requests,
+      ...(operations && { operations }),
       skippedRoutes,
       warnings,
       builtWithCanaries: Boolean(build),
@@ -691,6 +730,9 @@ function summarize(
     responses: number;
     apis: number;
     unsafeApis: number;
+    operations: number;
+    checked: number;
+    access: number;
     privatePages: number;
     hostPages: number;
     required: number;
@@ -725,6 +767,11 @@ function summarize(
       return `${counts.unsafeApis} endpoint(s) refused a 2 MB body`;
     case 'api.rate-limit':
       return `${counts.unsafeApis} endpoint(s)`;
+    case 'api.contract':
+    case 'api.coverage':
+      return `${counts.checked} of ${counts.operations} operation(s) checked with their data`;
+    case 'api.access':
+      return `${counts.access} protected operation(s) answered 401`;
     case 'headers.nosniff':
     case 'headers.hsts':
     case 'headers.powered-by':
@@ -863,38 +910,11 @@ function declaredCacheControl(
   const exact = manifest.find((entry) => entry.route === path);
   if (exact) return exact.cacheControl;
   const matches = manifest
-    .filter((entry) => routeMatches(entry.route, path))
-    .sort((a, b) => specificity(b.route) - specificity(a.route));
-  return matches[0]?.cacheControl;
-}
-
-function specificity(route: string): number {
-  return route
-    .split('/')
-    .reduce(
-      (score, segment) =>
-        score +
-        (segment === '**'
-          ? 0
-          : segment === '*' || segment.startsWith(':')
-            ? 1
-            : 2),
-      0,
+    .filter((entry) => neuralPathMatches(entry.route, path))
+    .sort(
+      (a, b) => neuralPathSpecificity(b.route) - neuralPathSpecificity(a.route),
     );
-}
-
-function routeMatches(route: string, path: string): boolean {
-  const pattern = route
-    .split('/')
-    .map((segment) =>
-      segment === '**'
-        ? '.*'
-        : segment === '*' || segment.startsWith(':')
-          ? '[^/]+'
-          : segment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
-    )
-    .join('/');
-  return new RegExp(`^${pattern}$`).test(path.split('?')[0]!);
+  return matches[0]?.cacheControl;
 }
 
 function serverPathNeedles(root: string, project: string): string[] {
