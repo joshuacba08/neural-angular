@@ -1,6 +1,6 @@
 {
   "project": "../../dist/examples/angular-ssr",
-  "routes": ["/product/vision-kit", "/express/products/42"],
+  "routes": ["/product/vision-kit", "/express/products/42", "/ssr/products/42"],
   "api": [
     { "path": "/api/ai/status" },
     { "path": "/api/ai/chat", "method": "POST", "body": { "prompt": "hola" } },

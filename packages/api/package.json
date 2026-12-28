@@ -28,6 +28,10 @@
       "types": "./dist/server/index.d.ts",
       "import": "./dist/server/index.js"
     },
+    "./ssr": {
+      "types": "./dist/ssr/index.d.ts",
+      "import": "./dist/ssr/index.js"
+    },
     "./testing": {
       "types": "./dist/testing/index.d.ts",
       "import": "./dist/testing/index.js"
@@ -45,6 +49,7 @@
     "@angular/common": "^22.0.0",
     "@angular/core": "^22.0.0",
     "@neuralangular/angular-ssr": "^0.3.0",
+    "rxjs": "^7.4.0",
     "typescript": ">=6.0 <6.1"
   },
   "peerDependenciesMeta": {
@@ -55,6 +60,9 @@
       "optional": true
     },
     "@neuralangular/angular-ssr": {
+      "optional": true
+    },
+    "rxjs": {
       "optional": true
     },
     "typescript": {

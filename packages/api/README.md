@@ -1,10 +1,10 @@
 # @neuralangular/angular-api
 
-Private workspace package · HU-API-002 to HU-API-009 · ESM and TypeScript declarations.
+Private workspace package · HU-API-002 to HU-API-010 · ESM and TypeScript declarations.
 
 Define an operation in a shared module. The caller builds a relative URL. The receiver validates the decoded request. Both sides can check that a successful JSON response still matches the contract. The root module has no runtime dependencies on Angular, Node, Express, SSR or a particular validator.
 
-The root, `/server`, `/angular` and `/testing` entries are implemented. This package has not been published. To add it to an existing application, follow [Move an Express route to a typed contract](../../docs/api/migrate-from-express.md). Defining an endpoint does not register an Express route, send a request or identify the caller. For accounts and permissions, see [Protected operations](#protected-operations).
+The root, `/server`, `/angular`, `/ssr` and `/testing` entries are implemented. This package has not been published. To add it to an existing application, follow [Move an Express route to a typed contract](../../docs/api/migrate-from-express.md). Defining an endpoint does not register an Express route, send a request or identify the caller. For accounts and permissions, see [Protected operations](#protected-operations).
 
 ## A product contract
 
@@ -283,7 +283,7 @@ authenticate: ({ session }) => session,
 - The origin check stops other websites from writing with the cookies of a user. It does not identify anyone, and a program outside a browser passes it.
 - CORS decides which websites can read an answer in a browser. It is not a permission. The package sends no CORS headers and answers 405 to `OPTIONS`, so handle it in middleware, and add the trusted sites to `allowedOrigins` for writes.
 
-In Angular, 401 and 403 arrive as `kind: 'http'`. Their `code` tells a missing permission (`forbidden`) from a rejected origin (`forbidden_origin`). The component decides whether to send the user to sign in. During server rendering `HttpClient` does not forward the user's cookies, so a protected read gets 401 there unless your interceptor adds them.
+In Angular, 401 and 403 arrive as `kind: 'http'`. Their `code` tells a missing permission (`forbidden`) from a rejected origin (`forbidden_origin`). The component decides whether to send the user to sign in. While a page renders on the server, `HttpClient` does not forward the user's cookies, so a protected read over HTTP gets 401. [Reads inside the server](#reads-while-a-page-renders) do have them.
 
 ### Generated registry
 
@@ -451,6 +451,63 @@ Pass the contract to `toApiError(error, endpoint)` to get `kind: 'domain'` with 
 
 To show an error next to each field, run `createProduct.body` in the form. It is a Standard Schema.
 
+## Reads while a page renders
+
+When Angular renders a page on the server, `apiResource` calls the same server over HTTP. These two additions answer the read inside the process. Components and the browser code do not change.
+
+```js
+// src/server.ts
+import { createLocalApi, mountApi } from '@neuralangular/angular-api/server';
+
+mountApi(app, apiRoutes, { session: (req) => req.user });
+const localApi = createLocalApi(apiRoutes);
+
+// In the handler that renders the pages
+angularApp.handle(
+  req,
+  localApi({ session: req.user, clientIp: req.socket.remoteAddress }),
+);
+```
+
+```ts
+// src/app/app.config.server.ts, which extends the configuration that has provideHttpClient
+import { provideLocalApi } from '@neuralangular/angular-api/ssr';
+
+export const localProviders = [provideLocalApi()];
+```
+
+If you already pass a request context to Angular, combine both: `{ ...mine, ...localApi(call) }`.
+
+**Do not import your routes in the Angular configuration.** Angular CLI builds it and `server.ts` as separate bundles. The routes would exist twice, each copy with its own quotas, connections and data in memory.
+
+A read is answered inside the process when all of this is true. Otherwise it uses HTTP, as before.
+
+| Condition | Otherwise |
+| --- | --- |
+| The page is rendered for a request, and `server.ts` passes `localApi(...)` | A prerendered page has no request |
+| A GET with JSON, to the same origin as the page | Writes, other formats and other servers use HTTP |
+| Its URL belongs to a registered operation | Express routes use HTTP |
+| Its ID is not in `createLocalApi(routes, { exclude: ['orders.get'] })` | Exclude an operation that needs Express middleware. An unknown ID throws |
+
+**Express middleware does not run**, neither for the request nor for the response. If it blocks an IP address, checks a token or writes an audit log for the API, exclude those operations or move the check to the contract. The page request has already gone through the middleware of the pages.
+
+Everything else is the same as in a request from the browser:
+
+- The interceptors of `HttpClient` run, and then the whole route: quota, identity, validation, permission, handler, timeout and check of the result. Each one runs once.
+- The route receives the cookies, `Accept-Language`, `User-Agent`, `X-Forwarded-For` and `X-Real-IP` of the page, and the headers of the read. It does not receive `Authorization` from the page. Pass `clientIp`, or callers without a trusted proxy share one quota.
+- An error reaches the component as usual. It is never tried again over HTTP.
+- The read is cancelled when the component, the page or the client goes away.
+
+A page that reads a protected operation this way gets `Cache-Control: private, no-store`, and its shared cache headers are removed. Do not replace them later, for example in Express or in a CDN rule: the HTML now has data of one user.
+
+The browser still repeats the read when the page starts, because Angular does not copy `private, no-store` answers into the HTML.
+
+| Export | Contract |
+| --- | --- |
+| `createLocalApi(routes, { exclude? })` from `/server` | Returns a function. Call it for each page with `session`, `clientIp`, `requestId` or `signal` |
+| `provideLocalApi()` from `/ssr` | Replaces the last step of `HttpClient` on the server. Requests that stay on HTTP use `fetch`, also if the application chose `withXhr` |
+| `LocalApiContext`, `LocalApiOptions`, `LocalApiRead` | Types of the above |
+
 ## Testing
 
 `@neuralangular/angular-api/testing` checks sample data with the contract. It has no dependencies on Angular, Node or a test runner, and the other entries do not import it.
@@ -518,8 +575,8 @@ pnpm nx run @neural/angular-api:external-check
 pnpm nx run @neural/angular-api:consumer-check
 ```
 
-The test target builds the package and checks positive and negative type cases against its declarations. It then runs Node tests for the contracts, the runtime import graphs, the server over HTTP and Fetch, the access policies, the Angular client with `HttpTestingController`, the `neural-api` command and the testing entry. The external check requires npm, tar and Playwright Chromium. It packs the local library, loads the server entry, runs the packed `neural-api`, exercises the same product operation in Node and an Angular AOT application, checks browser inputs and closes its own test processes. It reuses workspace dependencies.
+The test target builds the package and checks positive and negative type cases against its declarations. It then runs Node tests for the contracts, the runtime import graphs, the server over HTTP and Fetch, the access policies, the reads inside the server compared with HTTP, the Angular client with `HttpTestingController`, the `neural-api` command and the testing entry. The external check requires npm, tar and Playwright Chromium. It packs the local library, loads the server entry, runs the packed `neural-api`, exercises the same product operation in Node and an Angular AOT application, checks browser inputs and closes its own test processes. It reuses workspace dependencies.
 
 The consumer check needs npm, its registry and Playwright Chromium. It installs the packed library in three new applications outside the workspace: the newest supported versions, the oldest ones, and one without a server. The first two follow the migration guide from Express to the contract and back. Use `node tools/scripts/api-external-consumer-check.mjs --only latest` to run one of them.
 
-[Product fixture](tests/product.ts) · [Type cases](tests/types.ts) · [Runtime tests](tests/contract.test.mjs) · [Server types](tests/server-types.ts) · [Server tests](tests/server.test.mjs) · [Access tests](tests/access.test.mjs) · [Client types](tests/angular-types.ts) · [Client tests](tests/angular.test.mjs) · [Command tests](tests/catalog.test.mjs) · [Testing types](tests/testing-types.ts) · [Testing tests](tests/testing.test.mjs) · [Consumer](../../fixtures/external-angular-api-consumer) · [Architecture decision](../../docs/architecture/angular-api-adr-001.md) · [Scrum](../../docs/scrum/EP-API.md#hu-api-002)
+[Product fixture](tests/product.ts) · [Type cases](tests/types.ts) · [Runtime tests](tests/contract.test.mjs) · [Server types](tests/server-types.ts) · [Server tests](tests/server.test.mjs) · [Access tests](tests/access.test.mjs) · [Server rendering tests](tests/ssr.test.mjs) · [Client types](tests/angular-types.ts) · [Client tests](tests/angular.test.mjs) · [Command tests](tests/catalog.test.mjs) · [Testing types](tests/testing-types.ts) · [Testing tests](tests/testing.test.mjs) · [Consumer](../../fixtures/external-angular-api-consumer) · [Architecture decision](../../docs/architecture/angular-api-adr-001.md) · [Scrum](../../docs/scrum/EP-API.md#hu-api-002)

@@ -20,7 +20,8 @@
       ],
       "@neuralangular/angular-api/server": [
         "packages/api/dist/server/index.d.ts"
-      ]
+      ],
+      "@neuralangular/angular-api/ssr": ["packages/api/dist/ssr/index.d.ts"]
     }
   }
 }

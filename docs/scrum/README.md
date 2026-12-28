@@ -13,6 +13,7 @@ El [backlog EP-API](EP-API.md) reúne la visión, las historias, las dependencia
 - [HU-API-007 · Catálogo determinista y registro](EP-API.md#hu-api-007) · [Registro generado](../../packages/api/README.md#generated-registry) · [Cierre](EP-API.md#cierre-007)
 - [HU-API-008 · Consumidor externo y guía de migración](EP-API.md#hu-api-008) · [Guía](../api/migrate-from-express.md) · [Cierre](EP-API.md#cierre-008)
 - [HU-API-009 · Políticas de acceso y contexto](EP-API.md#hu-api-009) · [Operaciones protegidas](../../packages/api/README.md#protected-operations) · [Cierre](EP-API.md#cierre-009)
+- [HU-API-010 · Ejecución SSR local](EP-API.md#hu-api-010) · [Lecturas durante el renderizado](../../packages/api/README.md#reads-while-a-page-renders) · [Cierre](EP-API.md#cierre-010)
 - [Guion de revisión de los incrementos](EP-API.md#demo)
 - [Definición de terminado y plantilla de evidencias](EP-API.md#cierre)
 

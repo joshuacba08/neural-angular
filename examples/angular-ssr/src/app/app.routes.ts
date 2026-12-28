@@ -34,7 +34,15 @@ export const appRoutes: Route[] = [
     path: 'products/:id',
     loadComponent: () =>
       import('./contract-product.page').then((m) => m.ContractProductPage),
+    data: { base: '/products', mode: 'CSR / HttpClient' },
     title: 'Product from a shared contract',
+  },
+  {
+    path: 'ssr/products/:id',
+    loadComponent: () =>
+      import('./contract-product.page').then((m) => m.ContractProductPage),
+    data: { base: '/ssr/products', mode: 'SSR / local API' },
+    title: 'Product rendered on the server',
   },
   {
     path: 'express/products/:id',

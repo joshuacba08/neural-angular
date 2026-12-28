@@ -1,6 +1,6 @@
 # ADR-001 · Contratos de API y cliente Angular
 
-**Decisión adoptada para I1** · 27 de diciembre de 2026 · [HU-API-001](../scrum/EP-API.md#hu-api-001) · [Prueba reproducible](../../fixtures/api-architecture/check.mjs) · [Implementación de 002](#implementacion-002) · [Implementación de 003](#implementacion-003) · [Implementación de 004](#implementacion-004) · [Aplicación en 005](#implementacion-005) · [Implementación de 006](#implementacion-006) · [Implementación de 007](#implementacion-007) · [Implementación de 008](#implementacion-008) · [Implementación de 009](#implementacion-009)
+**Decisión adoptada para I1** · 27 de diciembre de 2026 · [HU-API-001](../scrum/EP-API.md#hu-api-001) · [Prueba reproducible](../../fixtures/api-architecture/check.mjs) · [Implementación de 002](#implementacion-002) · [Implementación de 003](#implementacion-003) · [Implementación de 004](#implementacion-004) · [Aplicación en 005](#implementacion-005) · [Implementación de 006](#implementacion-006) · [Implementación de 007](#implementacion-007) · [Implementación de 008](#implementacion-008) · [Implementación de 009](#implementacion-009) · [Implementación de 010](#implementacion-010)
 
 **Decisión en una frase.** El contrato será TypeScript independiente de Angular, con validación síncrona mediante Standard Schema V1. La aplicación elegirá el validador. El ejemplo usará Zod Mini. El cliente de lectura delegará en `httpResource` y el servidor reutilizará el adaptador de Neural SSR.
 
@@ -318,3 +318,24 @@ El contrato indica que una operación está protegida y [`defineProtectedHandler
 - **010.** La lectura local debe pasar por `route.fetch` con la sesión del renderizado, o conservar HTTP. Llamar al manejador directamente omitiría la política.
 - **011.** No transferir ni reutilizar entre usuarios una operación con `protected: true`. La ausencia de la marca no demuestra que los datos sean públicos.
 - **012.** Comprobar con el catálogo que cada operación protegida responde 401 sin identidad.
+
+<a id="implementacion-010"></a>
+
+## 15. Aplicación de la decisión en HU-API-010
+
+[`createLocalApi`](../../packages/api/README.md#reads-while-a-page-renders) ofrece las lecturas desde el servidor y `provideLocalApi` las usa al renderizar. `apiResource` y el código del navegador no cambian.
+
+| Decisión concretada | Motivo y consecuencia |
+| --- | --- |
+| Sustituir `HttpBackend` en el servidor | Queda debajo de todos los interceptores, incluidos los de Angular. No hay un segundo cliente |
+| Ejecutar `route.fetch` completo | Identidad, cuota, validación, tiempo máximo y comprobación del resultado son el mismo código que por HTTP |
+| Las rutas llegan en el contexto de la petición | La primera versión las importaba en la configuración de Angular. La compilación real creó dos copias del módulo, con estados distintos. Las pruebas del paquete no lo detectaban |
+| Activación explícita y `exclude` por ID | El paquete no puede saber de qué middleware depende una operación. Un ID desconocido falla al arrancar |
+| La referencia es la petición del navegador | La ruta recibe las cookies de la página, que no salen del proceso. Por HTTP, `HttpClient` no las reenvía durante el renderizado |
+| Una lectura protegida hace privada la página | El HTML pasa a contener datos de un usuario. Se retiran también las cabeceras de caché compartida |
+| Sin segundo intento por HTTP | La decisión se toma antes de ejecutar. Repetir duplicaría efectos y cuota |
+
+### Pendiente para las historias siguientes
+
+- **011.** Angular no transfiere respuestas `private, no-store`, que es lo que envían todas las rutas. El navegador repite la lectura. Hace falta que una operación declare que sus datos son públicos.
+- **014.** Explicar el middleware que no se ejecuta en la guía pública.

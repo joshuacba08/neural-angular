@@ -132,7 +132,7 @@ Finally, use the contract in the component:
 readonly product = apiResource(getProduct, () => ({ params: { id: '42' } }));
 ```
 
-You can do this later. An existing `HttpClient` call keeps working, because the URL and the JSON of a success are the same. When the server renders the page, the component still calls the API over HTTP.
+You can do this later. An existing `HttpClient` call keeps working, because the URL and the JSON of a success are the same. When the server renders the page, the component still calls the API over HTTP. To avoid that call, see [Reads while a page renders](../../packages/api/README.md#reads-while-a-page-renders).
 
 ## 2. Let a command keep the list
 
@@ -227,7 +227,7 @@ While the old route is still below `mountApi`, it answers as soon as the contrac
 - **Manual list:** remove the route from the array.
 - **Generated list:** delete its `.api.ts` file, or rename it without that suffix, and build again.
 
-The URL is the same and a component that uses `apiResource` keeps working with the JSON of a success. Errors use the old format again, so `toApiError` returns the status but not the code.
+The URL is the same and a component that uses `apiResource` keeps working with the JSON of a success. With `createLocalApi`, pages go back to HTTP for that read without more changes. Errors use the old format again, so `toApiError` returns the status but not the code.
 
 An operation that was never an Express route, such as the write above, stops existing. Remove the button that uses it too.
 

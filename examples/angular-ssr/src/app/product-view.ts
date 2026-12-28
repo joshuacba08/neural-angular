@@ -32,7 +32,7 @@ export type ProductProblem = 'missing' | 'incompatible' | 'failed';
     <example-route-shell
       [title]="title()"
       [description]="description()"
-      mode="CSR / HttpClient"
+      [mode]="mode()"
       cache="private, no-store"
     >
       <nav class="product-links" aria-label="Sample products">
@@ -88,6 +88,7 @@ export class ProductView {
   readonly title = input.required<string>();
   readonly description = input.required<string>();
   readonly base = input.required<string>();
+  readonly mode = input('CSR / HttpClient');
   readonly product = input.required<Product | undefined>();
   readonly problem = input.required<ProductProblem | undefined>();
   readonly retry = output();

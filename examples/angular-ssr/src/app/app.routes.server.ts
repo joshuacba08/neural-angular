@@ -10,7 +10,8 @@ export const serverRoutes: ServerRoute[] = defineNeuralServerRoutes([
     },
   }),
   neuralRoute.server('products/new', { cache: 'private-no-store' }),
-  // Rendered in the browser: local SSR reads of a contract are HU-API-010.
+  // The same product with its first read on the server, and in the browser.
+  neuralRoute.server('ssr/products/:id', { cache: 'private-no-store' }),
   neuralRoute.client('products/:id', { cache: 'private-no-store' }),
   neuralRoute.client('express/products/:id', { cache: 'private-no-store' }),
   neuralRoute.server('account', { cache: 'private-no-store' }),

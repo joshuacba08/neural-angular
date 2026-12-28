@@ -5,6 +5,7 @@ import {
   provideNeuralServerRuntime,
 } from '@neural/angular-ssr';
 import { createNeuralVercelRuntimeOptions } from '@neuralangular/angular-adapters/vercel';
+import { provideLocalApi } from '@neuralangular/angular-api/ssr';
 import { appConfig } from './app.config';
 import { serverRoutes } from './app.routes.server';
 
@@ -33,6 +34,8 @@ const serverConfig: ApplicationConfig = {
   providers: [
     provideServerRendering(withRoutes(serverRoutes)),
     provideNeuralServerRuntime(runtime),
+    // Uses the routes that server.ts passes with each page.
+    provideLocalApi(),
   ],
 };
 

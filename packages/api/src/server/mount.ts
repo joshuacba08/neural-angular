@@ -4,8 +4,8 @@ import {
   type NeuralNodeHandler,
   type NeuralNodeHandlerOptions,
 } from '@neuralangular/angular-ssr/server';
-import { findConflicts } from '../lib/conflict.js';
 import type { ApiCallContext, ApiRoute } from './handler.js';
+import { groupByUrl } from './match.js';
 
 /** The part of an Express application or router that `mountApi` needs. */
 export interface ApiRouter {
@@ -21,9 +21,6 @@ export interface ApiMountOptions extends NeuralNodeHandlerOptions {
   session?(request: Parameters<NeuralNodeHandler>[0]): unknown;
 }
 
-// Sorts after every character allowed in a static segment.
-const PARAM = '\uffff';
-
 /**
  * Register every operation, once per URL template. Call it before
  * `express.json()` and before the Angular fallback.
@@ -37,24 +34,9 @@ export function mountApi(
   routes: readonly ApiRoute[],
   options: ApiMountOptions = {},
 ): void {
-  const [conflict] = findConflicts(
-    routes.map((route) => route.endpoint),
-    ({ id, path }) => `${id} (${path})`,
-  );
-  if (conflict) throw new Error(`[neural-api] ${conflict}`);
-
-  const groups = new Map<string, ApiRoute[]>();
-  for (const route of routes) {
-    const shape = route.endpoint.path.replace(/:[^/]+/g, PARAM);
-    groups.set(shape, [...(groups.get(shape) ?? []), route]);
-  }
-
-  for (const shape of [...groups.keys()].sort()) {
-    // A RegExp without groups keeps Express from decoding the parameters: it
-    // would answer a malformed escape with its own error page.
-    const pattern = shape.replaceAll('.', '\\.').replaceAll(PARAM, '[^/]+');
-    const route = byMethod(groups.get(shape)!);
-    app.all(new RegExp(`^${pattern}$`), (request, response) =>
+  for (const { pattern, routes: sameUrl } of groupByUrl(routes)) {
+    const route = byMethod(sameUrl);
+    app.all(pattern, (request, response) =>
       toNeuralNodeHandler(
         {
           ...route,

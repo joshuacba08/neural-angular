@@ -12,15 +12,18 @@ const browserDistFolder = join(import.meta.dirname, '../browser');
 const app = express();
 const angularApp = new AngularNodeAppEngine({ allowedHosts: ['localhost'] });
 
-app.use((_req, res, next) => {
+let reads = 0;
+
+app.use((req, res, next) => {
   res.set('X-Shop', 'middleware');
+  if (req.path.startsWith('/api/products/')) reads += 1;
   next();
 });
 
 app.use(express.json());
 
 app.get('/api/health', (_req, res) => {
-  res.json({ products: countProducts() });
+  res.json({ products: countProducts(), reads });
 });
 
 app.post('/api/feedback', (req, res) => {

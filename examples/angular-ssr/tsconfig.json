@@ -21,7 +21,8 @@
       "@neuralangular/angular-api/angular": [
         "packages/api/src/angular/index.ts"
       ],
-      "@neuralangular/angular-api/server": ["packages/api/src/server/index.ts"]
+      "@neuralangular/angular-api/server": ["packages/api/src/server/index.ts"],
+      "@neuralangular/angular-api/ssr": ["packages/api/src/ssr/index.ts"]
     }
   },
   "angularCompilerOptions": {

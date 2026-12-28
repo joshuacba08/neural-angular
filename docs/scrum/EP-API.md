@@ -1,10 +1,10 @@
 # EP-API · API full-stack para Angular
 
-**Estado** · I2 terminado. Historias 001 a 009 terminadas. [HU-API-010 · Ejecución SSR local](#hu-api-010), 012, 013, 015, 016 y 018 están listas. Traspaso técnico de [servidor](../architecture/angular-api-adr-001.md#implementacion-003), [cliente](../architecture/angular-api-adr-001.md#implementacion-004), [ejemplo](../architecture/angular-api-adr-001.md#implementacion-005), [escritura](../architecture/angular-api-adr-001.md#implementacion-006), [catálogo](../architecture/angular-api-adr-001.md#implementacion-007), [instalación](../architecture/angular-api-adr-001.md#implementacion-008) y [acceso](../architecture/angular-api-adr-001.md#implementacion-009).
+**Estado** · I2 terminado. Historias 001 a 010 terminadas. [HU-API-011 · Transferencia e hidratación](#hu-api-011), 012, 013, 015, 016 y 018 están listas. Traspaso técnico de [servidor](../architecture/angular-api-adr-001.md#implementacion-003), [cliente](../architecture/angular-api-adr-001.md#implementacion-004), [ejemplo](../architecture/angular-api-adr-001.md#implementacion-005), [escritura](../architecture/angular-api-adr-001.md#implementacion-006), [catálogo](../architecture/angular-api-adr-001.md#implementacion-007), [instalación](../architecture/angular-api-adr-001.md#implementacion-008), [acceso](../architecture/angular-api-adr-001.md#implementacion-009) y [lectura local](../architecture/angular-api-adr-001.md#implementacion-010).
 
 **Documento de trabajo** · [Índice Scrum](README.md) · [Tablero](#tablero) · [Demostración](#demo) · [Cierre y evidencias](#cierre)
 
-Este archivo es el backlog de referencia de la iniciativa. Quien vaya a implementar una historia debe consultar su fila, las dependencias y los criterios de aceptación. La raíz y las entradas `/server`, `/angular` y `/testing` del [paquete privado](../../packages/api/README.md) ya están implementadas. La documentación pública debe describir únicamente funciones publicadas o señalar expresamente que son experimentales.
+Este archivo es el backlog de referencia de la iniciativa. Quien vaya a implementar una historia debe consultar su fila, las dependencias y los criterios de aceptación. La raíz y las entradas `/server`, `/angular`, `/ssr` y `/testing` del [paquete privado](../../packages/api/README.md) ya están implementadas. La documentación pública debe describir únicamente funciones publicadas o señalar expresamente que son experimentales.
 
 ## 1. Objetivo de producto
 
@@ -64,8 +64,8 @@ Cada ID enlaza a sus criterios. Los números de la columna «Depende de» corres
 | [HU-API-007](#hu-api-007) | P0 | Catálogo determinista y registro | 005 | Herramientas | Hecha | Claude · 2026-12-28 · [Registro generado](../../packages/api/README.md#generated-registry) · [Evidencia](#cierre-007) |
 | [HU-API-008](#hu-api-008) | P0 | Consumidor externo y guía de migración | 006, 007 | Paquetes y calidad | Hecha | Claude · 2026-12-28 · [Guía](../api/migrate-from-express.md) · [Evidencia](#cierre-008) |
 | [HU-API-009](#hu-api-009) | P1 | Políticas de acceso y contexto | 008 | Servidor | Hecha | Claude · 2026-12-28 · [Operaciones protegidas](../../packages/api/README.md#protected-operations) · [Evidencia](#cierre-009) |
-| [HU-API-010](#hu-api-010) | P1 | Ejecución SSR local | 009 | SSR | Lista | — |
-| [HU-API-011](#hu-api-011) | P1 | Transferencia e hidratación | 010 | SSR y Angular | Pendiente | — |
+| [HU-API-010](#hu-api-010) | P1 | Ejecución SSR local | 009 | SSR | Hecha | Claude · 2026-12-28 · [Lecturas durante el renderizado](../../packages/api/README.md#reads-while-a-page-renders) · [Evidencia](#cierre-010) |
+| [HU-API-011](#hu-api-011) | P1 | Transferencia e hidratación | 010 | SSR y Angular | Lista | — |
 | [HU-API-012](#hu-api-012) | P1 | Verificación por catálogo | 008 | Adaptadores | Lista | — |
 | [HU-API-013](#hu-api-013) | P1 | Descripción OpenAPI | 008 | Contratos | Lista | — |
 | [HU-API-014](#hu-api-014) | P1 | Guías y evaluación de publicación | 011, 012, 013 | Documentación | Pendiente | — |
@@ -287,9 +287,11 @@ Como responsable de una aplicación con cuentas quiero aplicar la política de a
 
 Como desarrollador SSR quiero evitar HTTP interno donde se pueda mantener el comportamiento de la ruta.
 
-- [ ] Activar la ejecución local solo para lecturas registradas y elegibles. Mantener HTTP cuando intervenga middleware externo imprescindible, falte contexto o la operación sea remota. Documentar cómo se selecciona el transporte.
-- [ ] Ejecutar las mismas pruebas por HTTP y por resolución local para identidad, permisos, validación, límites, errores, cancelación y timeout. Contar una sola aplicación de cada política.
-- [ ] No repetir por HTTP una operación local que falló. Probar que no hay contexto mutable compartido entre renderizados ni rutas de servidor en el cliente.
+- [x] Activar la ejecución local solo para lecturas registradas y elegibles. Mantener HTTP cuando intervenga middleware externo imprescindible, falte contexto o la operación sea remota. Documentar cómo se selecciona el transporte.
+- [x] Ejecutar las mismas pruebas por HTTP y por resolución local para identidad, permisos, validación, límites, errores, cancelación y timeout. Contar una sola aplicación de cada política.
+- [x] No repetir por HTTP una operación local que falló. Probar que no hay contexto mutable compartido entre renderizados ni rutas de servidor en el cliente.
+
+**Entrega** · [Lecturas durante el renderizado](../../packages/api/README.md#reads-while-a-page-renders) · [Pruebas](../../packages/api/tests/ssr.test.mjs) · [Página de ejemplo](../../examples/angular-ssr/e2e/local-api.spec.ts) · [Evidencia](#cierre-010) · [Decisiones](../architecture/angular-api-adr-001.md#implementacion-010).
 
 <a id="hu-api-011"></a>
 
@@ -625,3 +627,30 @@ El paquete pasa de 55 a 63 pruebas. Se alteraron veinte puntos del código: diec
 **Límites.** El middleware de la prueba imita a Passport, que no se instaló. El ejemplo SSR no tiene cuentas, así que no se probó en navegador un inicio de sesión. La cuota no puede contar por usuario. Durante el renderizado, el componente sigue llamando por HTTP y no reenvía la cookie por sí solo, lo que corresponde a 010. El paquete sigue sin publicarse.
 
 **Siguientes historias.** [010](#hu-api-010) puede empezar. 012, 013, 015, 016 y 018 también.
+
+<a id="cierre-010"></a>
+
+### HU-API-010 · Resolver lecturas locales durante SSR
+
+**28 de diciembre de 2026 · Claude · Hecha.** Al renderizar una página, las lecturas registradas se resuelven dentro del proceso con la misma ruta que por HTTP. El trabajo parte de `055a9c7` con cambios locales sin confirmar.
+
+| Criterio | Prueba y resultado |
+| --- | --- |
+| Misma respuesta por HTTP y en local | 17 casos: éxito, error de negocio, excepción, resultado inválido, parámetros y consulta inválidos, tiempo agotado, cuota, 401, 403 y 200. Coinciden estado, cuerpo y las cabeceras comparadas |
+| Cada política, una vez | En cada caso, el mismo número de autenticaciones, autorizaciones y ejecuciones por ambas vías. En local, cero peticiones HTTP |
+| Se conserva HTTP | Sin petición de página, sin contexto, operación excluida, otro origen, otro formato, escritura y URL sin registrar o sin lectura |
+| Cancelación y tiempo | Al dejar la lectura, al destruir la página, al irse el cliente y con el tiempo máximo de `HttpClient` |
+| Sin repetir tras un fallo | Una ruta que falla se ejecuta una vez. En el ejemplo, un producto que falla en las lecturas impares muestra el error y la siguiente petición a la API funciona |
+| Aislamiento | 12 páginas renderizadas a la vez para dos usuarios, detenidas mientras se identifican. Cada HTML contiene solo a su usuario |
+| Servidor fuera del cliente | `/ssr` no importa código de `/server`, y las entradas del navegador no importan ninguna de las dos |
+| Caché de la página | Una lectura protegida cambia la página a `private, no-store` y retira las cabeceras de caché compartida. Una abierta no la modifica |
+
+El paquete pasa de 63 a 70 pruebas. Se alteraron veinticinco puntos del código: veintiuno se detectaron y los otros cuatro llevaron a reforzar las pruebas, que ahora también los detectan.
+
+**Hallazgo.** Angular CLI compila la configuración de servidor y `server.ts` en archivos separados. La primera versión importaba las rutas en ambas y cada copia tenía su propio estado. Lo detectó la prueba del ejemplo. Ahora `server.ts` entrega sus rutas con cada página y solo queda una copia.
+
+**Comandos.** `typecheck`, `test`, `external-check` y `consumer-check` de `@neural/angular-api`. `build`, `typecheck`, `lint`, `verify` y `e2e` de `angular-ssr`, con 37 pruebas correctas. `consumer-check` usa la lectura local en las dos aplicaciones con servidor, también con Angular 22.0.0: una petición HTTP por página antes, ninguna después, y de nuevo una al volver a Express. En `ng serve` se comprobó a mano la página y el estado compartido. El cliente de referencia no crece. Windows x64 y Node 26.3.0.
+
+**Límites.** El middleware de Express no se ejecuta en una lectura local y excluir las operaciones que dependen de él es responsabilidad de la aplicación. Las cabeceras que ese middleware añade a la respuesta tampoco aparecen. El navegador repite la lectura al iniciar la página, lo que corresponde a 011. No se midió la diferencia de tiempo. No se probó desplegado en Vercel. El paquete sigue sin publicarse.
+
+**Siguientes historias.** [011](#hu-api-011) puede empezar. 012, 013, 015, 016 y 018 también.

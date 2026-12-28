@@ -14,7 +14,7 @@ import { createHmac } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { toNeuralNodeHandler } from '@neural/angular-ssr/server';
-import { mountApi } from '@neuralangular/angular-api/server';
+import { createLocalApi, mountApi } from '@neuralangular/angular-api/server';
 import { chatRoute } from './ai-routes';
 import { readProductWithExpress } from './comparison/express-product.route';
 import { serverEnv } from './server-env';
@@ -37,7 +37,7 @@ const angularApp = new AngularNodeAppEngine({
     : ['localhost', '127.0.0.1'],
   trustProxyHeaders: trustedProxyHeaders,
 });
-const angularHandler = createNeuralVercelNodeHandler(angularApp);
+const localApi = createLocalApi(apiRoutes);
 const allowedHosts = new Set(vercelRuntime.allowedHosts ?? []);
 const apiHits = new Map<string, number>();
 let fallbackRequestId = 0;
@@ -166,7 +166,12 @@ if (!process.env['VERCEL']) {
  * Handle all other requests by rendering the Angular application.
  */
 app.use('/**', (req, res, next) => {
-  angularHandler(req, res).catch(next);
+  // Pages read the contracts in this process, without an HTTP call.
+  const context = localApi({ clientIp: req.socket.remoteAddress });
+  const handler = createNeuralVercelNodeHandler({
+    handle: (request) => angularApp.handle(request, context),
+  });
+  handler(req, res).catch(next);
 });
 
 /**

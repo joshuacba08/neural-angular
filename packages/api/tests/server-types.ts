@@ -8,11 +8,14 @@ import {
   type EndpointHandler,
 } from '@neuralangular/angular-api';
 import {
+  createLocalApi,
   defineHandler,
   defineProtectedHandler,
   mountApi,
   type ApiRoute,
+  type LocalApiContext,
 } from '@neuralangular/angular-api/server';
+import { provideLocalApi } from '@neuralangular/angular-api/ssr';
 import express from 'express';
 import * as z from 'zod/mini';
 import { product } from './product.js';
@@ -184,3 +187,10 @@ defineEndpoint({
   // @ts-expect-error Leave it out for an open operation.
   protected: false,
 });
+
+const localApi = createLocalApi([read, orders], { exclude: ['products.get'] });
+const pageContext: LocalApiContext = localApi({
+  session: { id: '1' },
+  clientIp: '127.0.0.1',
+});
+void [pageContext, localApi(), provideLocalApi()];

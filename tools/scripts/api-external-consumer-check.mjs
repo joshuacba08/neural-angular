@@ -297,7 +297,12 @@ async function create(name, spec, api, ssr) {
 /** Exports and declarations, as the installed copy offers them. */
 async function checkPackage(app, server) {
   const name = '@neuralangular/angular-api';
-  const entries = ['', '/angular', '/testing', ...(server ? ['/server'] : [])];
+  const entries = [
+    '',
+    '/angular',
+    '/testing',
+    ...(server ? ['/server', '/ssr'] : []),
+  ];
   if (!server) {
     for (const key of ['@neuralangular/angular-ssr', 'express'])
       assert.ok(!existsSync(join(app.modules, key)), key);
@@ -374,6 +379,15 @@ async function open(url, prepare) {
   return { page, writes, errors, close: () => context.close() };
 }
 
+/** HTTP requests for the product while the server renders the page. */
+async function countPageReads(http) {
+  const reads = async () =>
+    (await (await http.get('/api/health')).json()).reads;
+  const before = await reads();
+  assert.match(await (await http.get('/')).text(), /Notebook · 12\.5/);
+  return (await reads()) - before;
+}
+
 const text = (page, selector, expected) =>
   page
     .locator(selector, { hasText: expected })
@@ -413,6 +427,7 @@ async function migrate(app) {
   await serve(app, async (http) => {
     await checkRead(http, 'contract');
     await checkRest(http);
+    assert.equal(await countPageReads(http), 1);
     // Only the exact URL moved.
     const slash = await http.get('/API/products/42/');
     assert.equal(slash.headers.get('x-handled-by'), 'express');
@@ -431,6 +446,25 @@ async function migrate(app) {
     "import { apiRoutes } from './server/api.generated';\n",
   );
   edit(server, 'mountApi(app, [readProduct]);', 'mountApi(app, apiRoutes);');
+  // The pages read inside the process from here on.
+  edit(server, 'import { mountApi }', 'import { createLocalApi, mountApi }');
+  edit(
+    server,
+    'const angularApp =',
+    'const localApi = createLocalApi(apiRoutes);\nconst angularApp =',
+  );
+  edit(
+    server,
+    '.handle(req)',
+    '.handle(req, localApi({ clientIp: req.socket.remoteAddress }))',
+  );
+  const config = app.path('src/app/app.config.server.ts');
+  edit(
+    config,
+    'import { appConfig }',
+    "import { provideLocalApi } from '@neuralangular/angular-api/ssr';\nimport { appConfig }",
+  );
+  edit(config, '  providers: [\n', '  providers: [\n    provideLocalApi(),\n');
   const generated = () =>
     ['api.generated.ts', 'api.catalog.json'].map((file) =>
       read(app.path('src/server', file)),
@@ -457,6 +491,7 @@ async function migrate(app) {
   await serve(app, async (http) => {
     await checkRead(http, 'contract');
     await checkRest(http);
+    assert.equal(await countPageReads(http), 0);
     const count = async () =>
       (await (await http.get('/api/health')).json()).products;
     const before = await count();
@@ -476,7 +511,7 @@ async function migrate(app) {
     const invalid = await http.send('/api/products', { name: 'x', price: '1' });
     assert.equal(invalid.status, 400);
   });
-  step('a write, the generated registry and unit tests');
+  step('a write, the registry, local page reads and unit tests');
 
   // 3. Remove the write. `prebuild` updates the registry in a real project.
   rmSync(app.path('src/server/create-product.api.ts'));
@@ -507,6 +542,8 @@ async function migrate(app) {
   await serve(app, async (http) => {
     await checkRead(http, 'express');
     await checkRest(http);
+    // The operation is not registered any more, so the page uses HTTP again.
+    assert.equal(await countPageReads(http), 1);
     await checkNoWrite(http);
   });
   step('back to Express on the same URL');
