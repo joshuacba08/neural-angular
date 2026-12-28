@@ -1,10 +1,10 @@
 # ADR-001 · Contratos de API y cliente Angular
 
-**Decisión adoptada para I1** · 27 de diciembre de 2026 · [HU-API-001](../scrum/EP-API.md#hu-api-001) · [Prueba reproducible](../../fixtures/api-architecture/check.mjs) · [Implementación de 002](#implementacion-002) · [Implementación de 003](#implementacion-003) · [Implementación de 004](#implementacion-004) · [Aplicación en 005](#implementacion-005) · [Implementación de 006](#implementacion-006) · [Implementación de 007](#implementacion-007)
+**Decisión adoptada para I1** · 27 de diciembre de 2026 · [HU-API-001](../scrum/EP-API.md#hu-api-001) · [Prueba reproducible](../../fixtures/api-architecture/check.mjs) · [Implementación de 002](#implementacion-002) · [Implementación de 003](#implementacion-003) · [Implementación de 004](#implementacion-004) · [Aplicación en 005](#implementacion-005) · [Implementación de 006](#implementacion-006) · [Implementación de 007](#implementacion-007) · [Implementación de 008](#implementacion-008)
 
 **Decisión en una frase.** El contrato será TypeScript independiente de Angular, con validación síncrona mediante Standard Schema V1. La aplicación elegirá el validador. El ejemplo usará Zod Mini. El cliente de lectura delegará en `httpResource` y el servidor reutilizará el adaptador de Neural SSR.
 
-Esta decisión fija el diseño de la primera entrega. La prueba inicial usó el experimento privado `@probe/product`. [HU-API-002](../scrum/EP-API.md#hu-api-002) implementa la [entrada universal](../../packages/api/README.md) como paquete privado y [HU-API-003](../scrum/EP-API.md#hu-api-003) añade la entrada `/server`. [HU-API-004](../scrum/EP-API.md#hu-api-004) añade `/angular`. La entrada de pruebas sigue en el backlog.
+Esta decisión fija el diseño de la primera entrega. La prueba inicial usó el experimento privado `@probe/product`. [HU-API-002](../scrum/EP-API.md#hu-api-002) implementa la [entrada universal](../../packages/api/README.md) como paquete privado y [HU-API-003](../scrum/EP-API.md#hu-api-003) añade la entrada `/server`. [HU-API-004](../scrum/EP-API.md#hu-api-004) añade `/angular` y [HU-API-008](../scrum/EP-API.md#hu-api-008), `/testing`.
 
 ## 1. Problema y criterio de decisión
 
@@ -249,7 +249,7 @@ Las escrituras usan el mismo contrato. El [README](../../packages/api/README.md#
 ### Pendiente para las historias siguientes
 
 - **007.** El catálogo debe incluir `status` y los códigos de `errors`. Resuelto en [007](#implementacion-007).
-- **008.** Repetir la escritura en el consumidor externo de la demostración B. Explicar en la guía que un fallo de red o un 5xx no demuestra que no se haya escrito.
+- **008.** Repetir la escritura en el consumidor externo de la demostración B. Explicar en la guía que un fallo de red o un 5xx no demuestra que no se haya escrito. Resuelto en [008](#implementacion-008).
 - **Sin historia asignada.** No hay claves de idempotencia. Quien repite un envío sin respuesta puede duplicar el registro.
 
 <a id="implementacion-007"></a>
@@ -271,5 +271,26 @@ El comando `neural-api` genera el registro y el catálogo. El [README](../../pac
 
 ### Pendiente para las historias siguientes
 
-- **008.** Probar el comando en un proyecto de Angular CLI instalado desde cero. Documentar la migración de una lista manual.
+- **008.** Probar el comando en un proyecto de Angular CLI instalado desde cero. Documentar la migración de una lista manual. Resuelto en [008](#implementacion-008).
 - **012 y 013.** `api.catalog.json` no contiene esquemas. OpenAPI necesitará otra fuente para describirlos.
+
+<a id="implementacion-008"></a>
+
+## 13. Aplicación de la decisión en HU-API-008
+
+El paquete se instala en aplicaciones nuevas y la [guía](../api/migrate-from-express.md) describe la migración que [la comprobación](../../tools/scripts/api-external-consumer-check.mjs) ejecuta paso a paso.
+
+| Decisión concretada | Motivo y consecuencia |
+| --- | --- |
+| Un solo paquete con cuatro entradas | La aplicación CSR instala y usa el paquete sin Neural SSR ni Express. No hace falta separarlo, que era la duda de la sección 2 |
+| La ruta Express se queda debajo de `mountApi` | Volver atrás consiste en retirar la ruta del registro. No hay que recuperar código ni cambiar el cliente |
+| Todos los métodos de una URL se migran juntos | `mountApi` responde 405 a los métodos no declarados, aunque Express tenga una ruta para ellos debajo |
+| `/testing` contiene `mockResponse` y `mockError` | Cubre los datos simulados sin depender de un ejecutor de pruebas. Un manejador ya se puede probar con `route.fetch` |
+| `mockResponse` explica qué campo falla | `ContractError` lo oculta para no filtrar datos. En una prueba esa información hace falta |
+| Los manejadores se prueban fuera de `ng test` | La protección de servidor rechaza un entorno con DOM. No se añade una excepción para no debilitarla |
+| La versión mínima usa Neural SSR 0.3.0 de npm | Es la que instalará una aplicación mientras no haya otra versión publicada |
+
+### Pendiente para las historias siguientes
+
+- **011.** Medir si el navegador repite la lectura después de hidratar.
+- **014.** La instalación parte de un archivo local. La guía cambiará al publicar el paquete.

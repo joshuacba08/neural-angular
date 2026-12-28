@@ -1,10 +1,10 @@
 # EP-API · API full-stack para Angular
 
-**Estado** · I2 en curso. Historias 001 a 007 terminadas. [HU-API-008 · Consumidor externo y guía de migración](#hu-api-008) está lista. Traspaso técnico de [servidor](../architecture/angular-api-adr-001.md#implementacion-003), [cliente](../architecture/angular-api-adr-001.md#implementacion-004), [ejemplo](../architecture/angular-api-adr-001.md#implementacion-005), [escritura](../architecture/angular-api-adr-001.md#implementacion-006) y [catálogo](../architecture/angular-api-adr-001.md#implementacion-007).
+**Estado** · I2 terminado. Historias 001 a 008 terminadas. [HU-API-009 · Políticas de acceso y contexto](#hu-api-009), 012, 013, 015, 016 y 018 están listas. Traspaso técnico de [servidor](../architecture/angular-api-adr-001.md#implementacion-003), [cliente](../architecture/angular-api-adr-001.md#implementacion-004), [ejemplo](../architecture/angular-api-adr-001.md#implementacion-005), [escritura](../architecture/angular-api-adr-001.md#implementacion-006) [catálogo](../architecture/angular-api-adr-001.md#implementacion-007) e [instalación](../architecture/angular-api-adr-001.md#implementacion-008).
 
 **Documento de trabajo** · [Índice Scrum](README.md) · [Tablero](#tablero) · [Demostración](#demo) · [Cierre y evidencias](#cierre)
 
-Este archivo es el backlog de referencia de la iniciativa. Quien vaya a implementar una historia debe consultar su fila, las dependencias y los criterios de aceptación. La raíz y las entradas `/server` y `/angular` del [paquete privado](../../packages/api/README.md) ya están implementadas. El nombre de `/testing` es una propuesta. La documentación pública debe describir únicamente funciones publicadas o señalar expresamente que son experimentales.
+Este archivo es el backlog de referencia de la iniciativa. Quien vaya a implementar una historia debe consultar su fila, las dependencias y los criterios de aceptación. La raíz y las entradas `/server`, `/angular` y `/testing` del [paquete privado](../../packages/api/README.md) ya están implementadas. La documentación pública debe describir únicamente funciones publicadas o señalar expresamente que son experimentales.
 
 ## 1. Objetivo de producto
 
@@ -62,17 +62,17 @@ Cada ID enlaza a sus criterios. Los números de la columna «Depende de» corres
 | [HU-API-005](#hu-api-005) | P0 | Producto de extremo a extremo | 003, 004 | Integración | Hecha | Claude · 2026-12-27 · [Comparación](../architecture/angular-api-express-comparison.md) · [Evidencia](#cierre-005) |
 | [HU-API-006](#hu-api-006) | P0 | Escritura explícita y errores | 005 | Cliente y servidor | Hecha | Claude · 2026-12-28 · [Escritura](../../packages/api/README.md#writes) · [Evidencia](#cierre-006) |
 | [HU-API-007](#hu-api-007) | P0 | Catálogo determinista y registro | 005 | Herramientas | Hecha | Claude · 2026-12-28 · [Registro generado](../../packages/api/README.md#generated-registry) · [Evidencia](#cierre-007) |
-| [HU-API-008](#hu-api-008) | P0 | Consumidor externo y guía de migración | 006, 007 | Paquetes y calidad | Lista | — |
-| [HU-API-009](#hu-api-009) | P1 | Políticas de acceso y contexto | 008 | Servidor | Pendiente | — |
+| [HU-API-008](#hu-api-008) | P0 | Consumidor externo y guía de migración | 006, 007 | Paquetes y calidad | Hecha | Claude · 2026-12-28 · [Guía](../api/migrate-from-express.md) · [Evidencia](#cierre-008) |
+| [HU-API-009](#hu-api-009) | P1 | Políticas de acceso y contexto | 008 | Servidor | Lista | — |
 | [HU-API-010](#hu-api-010) | P1 | Ejecución SSR local | 009 | SSR | Pendiente | — |
 | [HU-API-011](#hu-api-011) | P1 | Transferencia e hidratación | 010 | SSR y Angular | Pendiente | — |
-| [HU-API-012](#hu-api-012) | P1 | Verificación por catálogo | 008 | Adaptadores | Pendiente | — |
-| [HU-API-013](#hu-api-013) | P1 | Descripción OpenAPI | 008 | Contratos | Pendiente | — |
+| [HU-API-012](#hu-api-012) | P1 | Verificación por catálogo | 008 | Adaptadores | Lista | — |
+| [HU-API-013](#hu-api-013) | P1 | Descripción OpenAPI | 008 | Contratos | Lista | — |
 | [HU-API-014](#hu-api-014) | P1 | Guías y evaluación de publicación | 011, 012, 013 | Documentación | Pendiente | — |
-| [HU-API-015](#hu-api-015) | P2 | SSE tipado | 008 | Streaming | Pendiente | — |
-| [HU-API-016](#hu-api-016) | P2 | Generador CLI | 008 | CLI | Pendiente | — |
+| [HU-API-015](#hu-api-015) | P2 | SSE tipado | 008 | Streaming | Lista | — |
+| [HU-API-016](#hu-api-016) | P2 | Generador CLI | 008 | CLI | Lista | — |
 | [HU-API-017](#hu-api-017) | P2 | Explorador de operaciones | 013 | Herramientas | Pendiente | — |
-| [HU-API-018](#hu-api-018) | P2 | Integración MCP | 008 | MCP | Pendiente | — |
+| [HU-API-018](#hu-api-018) | P2 | Integración MCP | 008 | MCP | Lista | — |
 
 ### Cómo tomar y entregar una historia
 
@@ -261,9 +261,11 @@ Como mantenedor quiero añadir y retirar operaciones sin mantener una segunda li
 
 Como equipo con Angular y Express existentes quiero incorporar una operación y poder volver atrás.
 
-- [ ] Probar los paquetes empaquetados en un consumidor sin alias del monorepo. Verificar exportaciones, dependencias, tipos, modo CSR, SSR y la matriz de versiones acordada en 001.
-- [ ] Documentar montaje manual y generado, orden de middleware, coexistencia con rutas existentes y reversión al manejador previo sin cambiar la URL pública.
-- [ ] Añadir utilidades de prueba para validar datos simulados con el mismo contrato. Ejecutar la demostración B y publicar en el repositorio las instrucciones reproducibles del MVP.
+- [x] Probar los paquetes empaquetados en un consumidor sin alias del monorepo. Verificar exportaciones, dependencias, tipos, modo CSR, SSR y la matriz de versiones acordada en 001.
+- [x] Documentar montaje manual y generado, orden de middleware, coexistencia con rutas existentes y reversión al manejador previo sin cambiar la URL pública.
+- [x] Añadir utilidades de prueba para validar datos simulados con el mismo contrato. Ejecutar la demostración B y publicar en el repositorio las instrucciones reproducibles del MVP.
+
+**Entrega** · [Guía de migración](../api/migrate-from-express.md) · [Entrada de pruebas](../../packages/api/README.md#testing) · [Aplicación consumidora](../../fixtures/external-angular-api-consumer) · [Evidencia](#cierre-008) · [Decisiones](../architecture/angular-api-adr-001.md#implementacion-008).
 
 ### Épica C · Ejecución SSR y privacidad
 
@@ -377,11 +379,12 @@ Una historia termina cuando se cumplen sus criterios y queda evidencia reproduci
 Ejecutar desde la raíz con pnpm. Los nombres Nx actuales usan `@neural/`. Los imports públicos usan `@neuralangular/`. En [el proyecto API](../../packages/api/project.json), `test` ejecuta primero `build` y `typecheck`. La prueba externa necesita npm, tar y Chromium de Playwright.
 
 ```bash
-# Contratos, servidor, cliente, tipos, pruebas Node y consumo del tarball
+# Contratos, servidor, cliente, tipos, pruebas Node, consumo del tarball e instalación limpia
 pnpm nx run @neural/angular-api:build
 pnpm nx run @neural/angular-api:typecheck
 pnpm nx run @neural/angular-api:test
 pnpm nx run @neural/angular-api:external-check
+pnpm nx run @neural/angular-api:consumer-check
 
 # Regresión del servidor y de su superficie pública
 pnpm nx run @neural/angular-ssr:test
@@ -561,3 +564,35 @@ El paquete pasa de 45 a 50 pruebas. El ejemplo mantiene las 34 del navegador. Se
 **Límites.** Un `defineHandler` fuera de un archivo `.api.ts` no se registra ni produce un aviso. La instalación desde cero corresponde a 008.
 
 **Siguientes historias.** [008](#hu-api-008) puede empezar.
+
+<a id="cierre-008"></a>
+
+### HU-API-008 · Instalar y migrar una ruta real
+
+**28 de diciembre de 2026 · Claude · Hecha.** El paquete se instala con npm en aplicaciones nuevas fuera del repositorio. Una ruta Express pasa al contrato y vuelve a Express sin cambiar su URL. El trabajo parte de `12574f1` con cambios locales sin confirmar.
+
+| Criterio | Prueba y resultado |
+| --- | --- |
+| Paquetes sin alias | `npm pack` y `npm install` en una carpeta temporal del sistema. Las cuatro entradas se resuelven dentro de ese `node_modules` y las rutas internas están bloqueadas. Las declaraciones compilan con `NodeNext` y `preserve`, sin `skipLibCheck` |
+| CSR | Sin Neural SSR, Express ni entrada de servidor. Compila y muestra un dato válido. Una respuesta con el precio en texto muestra error |
+| SSR | El HTML del servidor contiene el producto. El componente llama a la API por HTTP |
+| Matriz de versiones | Mínima y más reciente, en la tabla siguiente |
+| Montaje, orden y convivencia | Montaje manual y después generado, encima de `express.json()`. El middleware previo se aplica y las rutas sin migrar siguen respondiendo en cada paso |
+| Demostración B | Dos generaciones dan los mismos bytes. Un clic produce una petición y un producto. Repetir el nombre no escribe. Al borrar el archivo, la operación desaparece |
+| Reversión | Al retirar la ruta del registro, responde el manejador Express que seguía debajo, con la misma URL y el mismo JSON |
+| Datos simulados | `mockResponse` rechaza una muestra que el cliente no aceptaría e indica el campo. `mockError` coincide con la respuesta real del servidor |
+
+| Aplicación | Node | Angular | CLI y SSR | TypeScript | Express | Neural SSR |
+| --- | --- | --- | --- | --- | --- | --- |
+| Mínima | 22.22.3 | 22.0.0 | 22.0.0 | 6.0.2 | 4.22.2 | 0.3.0 de npm |
+| Más reciente | 26.3.0 | 22.3.4 | 22.3.2 | 6.0.3 | 5.3.0 | 0.3.0 local |
+
+El paquete pasa de 50 a 55 pruebas. Se alteraron ocho puntos de la entrada de pruebas: siete se detectaron y el octavo, el texto del estado, llevó a reforzar una prueba que ahora también lo detecta. El tamaño del cliente no cambia respecto a 007.
+
+**Hallazgos.** Nx define `NODE_PATH` hacia los paquetes del monorepo, y las aplicaciones de prueba los encontraban. La comprobación retira esa variable. Además, `ng test` simula un navegador y la protección de Neural SSR impide cargar ahí un manejador. La guía propone un comando de Vitest aparte, en entorno Node.
+
+**Comandos.** `typecheck`, `test` y `consumer-check` de `@neural/angular-api`, y la prueba de `external-check`. `typecheck` de `angular-ssr`. Windows x64, npm 11.16.0 y Chromium 149.0.7827.55.
+
+**Límites.** Se probaron dos conjuntos de versiones, no todas las combinaciones. No se probó Node 24. `consumer-check` no está en la integración continua, necesita el registro de npm y tarda unos dos minutos y medio. En Windows, `ng build` terminó a veces con un cierre nativo (`0xC0000005`), también fuera de la comprobación: 1 de 94 compilaciones con Node 26.3.0 y ninguna de 64 con Node 22.22.3. La causa no está identificada. El script reintenta una vez solo en ese caso y muestra un aviso. No se midió si el navegador repite la lectura al hidratar, que corresponde a 011. El paquete sigue sin publicarse.
+
+**Siguientes historias.** [009](#hu-api-009) continúa la línea de SSR. 012, 013, 015, 016 y 018 también pueden empezar.

@@ -1,10 +1,10 @@
 # @neuralangular/angular-api
 
-Private workspace package · HU-API-002 to HU-API-007 · ESM and TypeScript declarations.
+Private workspace package · HU-API-002 to HU-API-008 · ESM and TypeScript declarations.
 
 Define an operation in a shared module. The caller builds a relative URL. The receiver validates the decoded request. Both sides can check that a successful JSON response still matches the contract. The root module has no runtime dependencies on Angular, Node, Express, SSR or a particular validator.
 
-The root, `/server` and `/angular` entries are implemented. This package has not been published. Defining an endpoint does not register an Express route, send a request or enforce authentication.
+The root, `/server`, `/angular` and `/testing` entries are implemented. This package has not been published. To add it to an existing application, follow [Move an Express route to a typed contract](../../docs/api/migrate-from-express.md). Defining an endpoint does not register an Express route, send a request or enforce authentication.
 
 ## A product contract
 
@@ -361,6 +361,31 @@ Pass the contract to `toApiError(error, endpoint)` to get `kind: 'domain'` with 
 
 To show an error next to each field, run `createProduct.body` in the form. It is a Standard Schema.
 
+## Testing
+
+`@neuralangular/angular-api/testing` checks sample data with the contract. It has no dependencies on Angular, Node or a test runner, and the other entries do not import it.
+
+```ts
+import { mockError, mockResponse } from '@neuralangular/angular-api/testing';
+
+export const notebook = mockResponse(getProduct, {
+  id: '42',
+  name: 'Notebook',
+  price: 12.5,
+});
+export const taken = mockError(createProduct, 'product_name_taken');
+```
+
+| Export | Behavior |
+| --- | --- |
+| `mockResponse(endpoint, value)` | Returns the value if the client would accept it. Otherwise throws and names the operation and the fields. The message can repeat what the schema says about the value, so use it only in tests |
+| `mockError(endpoint, code, message?)` | Returns `status`, `statusText` and `body` as the server sends a declared error. Other codes do not compile |
+| `MockApiError` | Type of that result |
+
+With `HttpTestingController`, use `flush(notebook)` and `flush(taken.body, taken)`. With Playwright, use `route.fulfill({ json: notebook })` and `route.fulfill({ status: taken.status, json: taken.body })`.
+
+To test a handler, call `route.fetch(new Request(url))`. `ng test` simulates a browser and server code refuses to run there. The [guide](../../docs/api/migrate-from-express.md#4-test-with-the-same-contract) shows a separate command.
+
 ## Public surface
 
 These are the exports of the root entry.
@@ -400,8 +425,11 @@ pnpm nx run @neural/angular-api:build
 pnpm nx run @neural/angular-api:typecheck
 pnpm nx run @neural/angular-api:test
 pnpm nx run @neural/angular-api:external-check
+pnpm nx run @neural/angular-api:consumer-check
 ```
 
-The test target builds the package and checks positive and negative type cases against its declarations. It then runs Node tests for the contracts, the runtime import graphs, the server over HTTP and Fetch, the Angular client with `HttpTestingController`, and the `neural-api` command. The external check requires npm, tar and Playwright Chromium. It packs the local library, loads the server entry, runs the packed `neural-api`, exercises the same product operation in Node and an Angular AOT application, checks browser inputs and closes its own test processes. It reuses workspace dependencies. A clean independent installation is part of HU-API-008.
+The test target builds the package and checks positive and negative type cases against its declarations. It then runs Node tests for the contracts, the runtime import graphs, the server over HTTP and Fetch, the Angular client with `HttpTestingController`, the `neural-api` command and the testing entry. The external check requires npm, tar and Playwright Chromium. It packs the local library, loads the server entry, runs the packed `neural-api`, exercises the same product operation in Node and an Angular AOT application, checks browser inputs and closes its own test processes. It reuses workspace dependencies.
 
-[Product fixture](tests/product.ts) · [Type cases](tests/types.ts) · [Runtime tests](tests/contract.test.mjs) · [Server types](tests/server-types.ts) · [Server tests](tests/server.test.mjs) · [Client types](tests/angular-types.ts) · [Client tests](tests/angular.test.mjs) · [Command tests](tests/catalog.test.mjs) · [Architecture decision](../../docs/architecture/angular-api-adr-001.md) · [Scrum](../../docs/scrum/EP-API.md#hu-api-002)
+The consumer check needs npm, its registry and Playwright Chromium. It installs the packed library in three new applications outside the workspace: the newest supported versions, the oldest ones, and one without a server. The first two follow the migration guide from Express to the contract and back. Use `node tools/scripts/api-external-consumer-check.mjs --only latest` to run one of them.
+
+[Product fixture](tests/product.ts) · [Type cases](tests/types.ts) · [Runtime tests](tests/contract.test.mjs) · [Server types](tests/server-types.ts) · [Server tests](tests/server.test.mjs) · [Client types](tests/angular-types.ts) · [Client tests](tests/angular.test.mjs) · [Command tests](tests/catalog.test.mjs) · [Testing types](tests/testing-types.ts) · [Testing tests](tests/testing.test.mjs) · [Consumer](../../fixtures/external-angular-api-consumer) · [Architecture decision](../../docs/architecture/angular-api-adr-001.md) · [Scrum](../../docs/scrum/EP-API.md#hu-api-002)

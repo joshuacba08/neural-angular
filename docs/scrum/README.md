@@ -11,6 +11,7 @@ El [backlog EP-API](EP-API.md) reúne la visión, las historias, las dependencia
 - [HU-API-005 · Producto de extremo a extremo](EP-API.md#hu-api-005) · [Comparación con Express](../architecture/angular-api-express-comparison.md) · [Cierre](EP-API.md#cierre-005)
 - [HU-API-006 · Escritura explícita y errores](EP-API.md#hu-api-006) · [Escritura](../../packages/api/README.md#writes) · [Cierre](EP-API.md#cierre-006)
 - [HU-API-007 · Catálogo determinista y registro](EP-API.md#hu-api-007) · [Registro generado](../../packages/api/README.md#generated-registry) · [Cierre](EP-API.md#cierre-007)
+- [HU-API-008 · Consumidor externo y guía de migración](EP-API.md#hu-api-008) · [Guía](../api/migrate-from-express.md) · [Cierre](EP-API.md#cierre-008)
 - [Guion de revisión de los incrementos](EP-API.md#demo)
 - [Definición de terminado y plantilla de evidencias](EP-API.md#cierre)
 

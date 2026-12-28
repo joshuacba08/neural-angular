@@ -37,12 +37,20 @@
       },
       "cache": false
     },
+    "consumer-check": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "node tools/scripts/api-external-consumer-check.mjs"
+      },
+      "cache": false
+    },
     "test": {
       "executor": "nx:run-commands",
       "dependsOn": ["typecheck"],
       "options": {
         "cwd": "packages/api",
-        "command": "node --test --test-timeout=60000 tests/contract.test.mjs tests/server.test.mjs tests/angular.test.mjs tests/catalog.test.mjs"
+        "command": "node --test --test-timeout=60000 tests/contract.test.mjs tests/server.test.mjs tests/angular.test.mjs tests/catalog.test.mjs tests/testing.test.mjs"
       },
       "inputs": [
         "default",
