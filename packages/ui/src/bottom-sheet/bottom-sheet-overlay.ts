@@ -1,8 +1,9 @@
-import { Injector } from '@angular/core';
+import { DOCUMENT, ElementRef, Injector } from '@angular/core';
 import { Overlay, type OverlayRef } from '@angular/cdk/overlay';
 import { ComponentPortal } from '@angular/cdk/portal';
 
 import { normalizePanelClass } from '../overlay/overlay-utils.js';
+import { directionOf } from '../overlay/direction.js';
 import {
   N_BOTTOM_SHEET_CONTAINER_DATA,
   NBottomSheetContainer,
@@ -18,7 +19,12 @@ export function openBottomSheet<TResult>(
 ): { ref: NBottomSheetRef<TResult>; overlayRef: OverlayRef } {
   const { config } = data;
   const overlay = parent.get(Overlay);
+  // The sheet reads like the component that opens it, or like the page.
+  const opener =
+    parent.get<ElementRef<Element> | null>(ElementRef, null)?.nativeElement ??
+    parent.get(DOCUMENT).body;
   const overlayRef = overlay.create({
+    direction: directionOf(opener),
     hasBackdrop: true,
     backdropClass: 'n-overlay-backdrop',
     panelClass: normalizePanelClass(

@@ -264,6 +264,12 @@ let nextSheetId = 0;
           transition: none;
         }
       }
+
+      @media (forced-colors: active) {
+        .n-bottom-sheet__handle {
+          background: CanvasText;
+        }
+      }
     `,
   ],
 })

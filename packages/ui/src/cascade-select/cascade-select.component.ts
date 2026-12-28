@@ -19,6 +19,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectFieldError } from '../forms/field-error.js';
 import {
   injectFieldId,
   NFieldMessage,
@@ -27,6 +28,7 @@ import {
 import { FIELD_PANEL_POSITIONS } from '../forms/panel-positions.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
+import { logicalKey, provideHostDirection } from '../overlay/direction.js';
 import type {
   NCascadeOption,
   NCascadeSelectChange,
@@ -55,13 +57,14 @@ const COLUMN_WIDTH = 184;
       useExisting: forwardRef(() => NCascadeSelect),
       multi: true,
     },
+    provideHostDirection(),
   ],
   template: `
     <div
       class="n-cascade"
       [class.n-cascade--open]="isOpen()"
       [class.n-cascade--disabled]="isDisabled()"
-      [class.n-cascade--invalid]="!!error()"
+      [class.n-cascade--invalid]="!!fieldError()"
       [class.n-cascade--sm]="size() === 'sm'"
       [class.n-cascade--lg]="size() === 'lg'"
       [class.n-cascade--clearable]="canClear()"
@@ -83,12 +86,13 @@ const COLUMN_WIDTH = 184;
           role="combobox"
           [id]="triggerId"
           [disabled]="isDisabled()"
+          [attr.aria-readonly]="readonly() ? 'true' : null"
           [attr.aria-expanded]="isOpen()"
           [attr.aria-haspopup]="'tree'"
           [attr.aria-controls]="isOpen() ? panelId : null"
           [attr.aria-required]="required() ? 'true' : null"
-          [attr.aria-invalid]="error() ? 'true' : null"
-          [attr.aria-describedby]="hint() || error() ? messageId : null"
+          [attr.aria-invalid]="fieldError() ? 'true' : null"
+          [attr.aria-describedby]="hint() || fieldError() ? messageId : null"
           [attr.aria-label]="label() ? null : ariaLabel()"
           (click)="toggleOpen()"
           (keydown)="onTriggerKeydown($event)"
@@ -201,8 +205,8 @@ const COLUMN_WIDTH = 184;
         </ng-template>
       </div>
 
-      @if (error() || hint()) {
-        <n-field-message [id]="messageId" [hint]="hint()" [error]="error()" />
+      @if (fieldError() || hint()) {
+        <n-field-message [id]="messageId" [hint]="hint()" [error]="fieldError()" />
       }
     </div>
   `,
@@ -230,7 +234,8 @@ const COLUMN_WIDTH = 184;
       .n-cascade__trigger {
         width: 100%;
         min-height: 44px;
-        padding: 0 12px 0 14px;
+        padding: 0;
+        padding-inline: 14px 12px;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -259,7 +264,8 @@ const COLUMN_WIDTH = 184;
 
       .n-cascade--lg .n-cascade__trigger {
         min-height: 50px;
-        padding: 0 14px 0 16px;
+        padding: 0;
+        padding-inline: 16px 14px;
         font-size: var(--n-font-size-15, 0.9375rem);
       }
 
@@ -394,19 +400,19 @@ const COLUMN_WIDTH = 184;
       }
 
       .n-cascade__option--active {
-        background: rgba(66, 133, 244, 0.12);
+        background: color-mix(in srgb, var(--n-color-primary) 12%, transparent);
         color: var(--n-text-1);
       }
 
       @media (hover: hover) {
         .n-cascade__option:hover:not(:disabled) {
-          background: rgba(66, 133, 244, 0.12);
+          background: color-mix(in srgb, var(--n-color-primary) 12%, transparent);
           color: var(--n-text-1);
         }
       }
 
       .n-cascade__option--selected {
-        background: rgba(123, 92, 246, 0.16);
+        background: color-mix(in srgb, var(--n-color-secondary) 16%, transparent);
         color: var(--n-color-primary-bright);
         font-weight: 600;
       }
@@ -458,6 +464,8 @@ export class NCascadeSelect<T = unknown> implements ControlValueAccessor {
   readonly size = input<'sm' | 'md' | 'lg'>('md');
   /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Keeps the value: the field takes the focus, but people cannot change it. */
+  readonly readonly = input(false, { transform: booleanAttribute });
   /** Marks the field as required. Validation stays in your form. */
   readonly required = input(false, { transform: booleanAttribute });
   /** Shows a button that empties the field. Never shown in required fields. */
@@ -470,6 +478,7 @@ export class NCascadeSelect<T = unknown> implements ControlValueAccessor {
   readonly hint = input<string | undefined>(undefined);
   /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
+  protected readonly fieldError = injectFieldError(this.error);
   /** Opens the panel on first render. */
   readonly defaultOpen = input(false, { transform: booleanAttribute });
 
@@ -498,6 +507,9 @@ export class NCascadeSelect<T = unknown> implements ControlValueAccessor {
   protected readonly isDisabled = computed(
     () => this.disabled() || this.formDisabled(),
   );
+  protected readonly isLocked = computed(
+    () => this.isDisabled() || this.readonly(),
+  );
 
   protected readonly currentValue = computed<T | null>(() => {
     const fv = this.formValue();
@@ -512,7 +524,7 @@ export class NCascadeSelect<T = unknown> implements ControlValueAccessor {
     () =>
       this.clearable() &&
       !this.required() &&
-      !this.isDisabled() &&
+      !this.isLocked() &&
       this.hasValue(),
   );
 
@@ -563,7 +575,7 @@ export class NCascadeSelect<T = unknown> implements ControlValueAccessor {
 
   constructor() {
     effect(() => {
-      if (this.isDisabled()) {
+      if (this.isLocked()) {
         this.isOpen.set(false);
       }
     });
@@ -601,7 +613,7 @@ export class NCascadeSelect<T = unknown> implements ControlValueAccessor {
   }
 
   toggleOpen(): void {
-    if (this.isDisabled()) {
+    if (this.isLocked()) {
       return;
     }
     if (this.isOpen()) {
@@ -612,7 +624,7 @@ export class NCascadeSelect<T = unknown> implements ControlValueAccessor {
   }
 
   openPanel(): void {
-    if (this.isDisabled()) {
+    if (this.isLocked()) {
       return;
     }
     const existing = this.selectedPath();
@@ -647,7 +659,7 @@ export class NCascadeSelect<T = unknown> implements ControlValueAccessor {
 
   clear(event: MouseEvent): void {
     event.stopPropagation();
-    if (this.isDisabled()) {
+    if (this.isLocked()) {
       return;
     }
     // The button goes away with the value, so it cannot keep the focus.
@@ -712,7 +724,7 @@ export class NCascadeSelect<T = unknown> implements ControlValueAccessor {
   }
 
   protected onTriggerKeydown(event: KeyboardEvent): void {
-    if (this.isDisabled()) {
+    if (this.isLocked()) {
       return;
     }
     if (event.key === 'Escape' && this.isOpen()) {
@@ -748,7 +760,7 @@ export class NCascadeSelect<T = unknown> implements ControlValueAccessor {
     const enabled = columns[level].filter((entry) => !entry.disabled);
     const index = enabled.findIndex((entry) => entry === option);
 
-    switch (event.key) {
+    switch (logicalKey(event, option)) {
       case 'ArrowDown':
         enabled[(index + 1) % enabled.length].focus();
         break;

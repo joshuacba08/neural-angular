@@ -1,8 +1,15 @@
 import { Component, input, output } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
-import { NBadge, NButton, NCard, NIcon } from '@neuralangular/angular-ui';
+import {
+  NBadge,
+  NButton,
+  NCard,
+  NIcon,
+  NSelectButton,
+} from '@neuralangular/angular-ui';
 import {
   PricingPresenter,
+  type BillingCycle,
   type PlanSelection,
   type PricingPlan,
 } from './pricing.presenter';
@@ -10,7 +17,7 @@ export * from './pricing.presenter';
 
 @Component({
   selector: 'n-pricing-tiers',
-  imports: [CurrencyPipe, NBadge, NButton, NCard, NIcon],
+  imports: [CurrencyPipe, NBadge, NButton, NCard, NIcon, NSelectButton],
   styleUrl: '../shared/workspace.css',
   styles: `
     .tiers {
@@ -28,10 +35,11 @@ export * from './pricing.presenter';
       border-radius: 16px;
       border: 1px solid var(--n-border-1);
       background: color-mix(in srgb, var(--n-text-1) 2%, transparent);
-      transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1), border-color 0.2s ease;
     }
-    .tier:hover {
-      transform: translateY(-2px);
+    .billing {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
     .tier.is-featured {
       border-color: var(--n-color-primary);
@@ -52,6 +60,7 @@ export * from './pricing.presenter';
     .price-row {
       display: flex;
       align-items: baseline;
+      flex-wrap: wrap;
       gap: 6px;
     }
     .price {
@@ -87,9 +96,15 @@ export * from './pricing.presenter';
 })
 export class PricingTiers {
   readonly plans = input.required<readonly PricingPlan[]>();
+  readonly title = input('Pricing');
+  readonly subtitle = input('');
   readonly currency = input('USD');
   readonly selected = output<PlanSelection>();
   readonly presenter = new PricingPresenter(this.plans);
+  readonly cycles: readonly { id: BillingCycle; label: string }[] = [
+    { id: 'monthly', label: 'Monthly' },
+    { id: 'annual', label: 'Yearly' },
+  ];
 
   choose(plan: PricingPlan) {
     this.selected.emit(this.presenter.select(plan));

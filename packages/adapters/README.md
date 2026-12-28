@@ -226,6 +226,9 @@ neural-verify dist/my-app
 | `api.cache`                                                        | an API response is not `private`, `no-store` or `no-cache`, unless the endpoint has `"cache": "public"`                                          |
 | `api.body-limit`                                                   | a 2 MB body gets anything but 413                                                                                                                |
 | `api.rate-limit` (warning)                                         | an unsafe endpoint sends no `RateLimit` headers                                                                                                  |
+| `api.contract`                                                     | an operation of the [API catalog](#check-a-typed-api) answers with another status, an undeclared error or data that its schema refuses           |
+| `api.access`                                                       | a protected operation of the catalog gets anything but 401 without credentials                                                                   |
+| `api.coverage` (warning)                                           | an operation of the catalog was not checked, or only in part                                                                                     |
 | `headers.nosniff`, `headers.powered-by`, `headers.hsts` (warnings) | `X-Content-Type-Options: nosniff` is missing, `X-Powered-By` is sent, or `Strict-Transport-Security` is missing (only with `"expectHsts": true`) |
 
 Warnings fail the run only with `--strict`.
@@ -268,6 +271,70 @@ parameters, so list them in `neural.verify.json`:
   "ignore": [{ "check": "leak.stack", "reason": "why this is acceptable" }]
 }
 ```
+
+### Check a typed API
+
+If the server uses `@neuralangular/angular-api`, point to the catalog that
+`neural-api` writes and to the files with the contracts:
+
+```json
+{
+  "api": [
+    { "path": "/api/products/42" },
+    { "path": "/api/account", "headers": { "cookie": "session=test-user" } },
+    { "path": "/api/products", "method": "POST", "body": { "name": "Lamp" } },
+    { "path": "/health" }
+  ],
+  "catalog": {
+    "path": "src/server/api.catalog.json",
+    "contracts": ["src/contracts/products.contract.ts"],
+    "skip": [{ "id": "invoices.create", "reason": "calls a paid service" }]
+  }
+}
+```
+
+```text
+API operations: 4 in the catalog, 3 checked, 0 partial, 1 omitted, 0 failed
+  checked  products.get     GET /api/products/:id
+  checked  products.create  POST /api/products
+  checked  account.get      GET /api/account
+  omitted  invoices.create  POST /api/invoices
+           calls a paid service
+```
+
+`--json` has the same list in `operations`, with `id`, `method`, `path`,
+`status` and `reason`.
+
+What is requested:
+
+- **Reads without parameters**, from the catalog alone.
+- **Protected reads**, without credentials, to expect a 401. This needs no
+  sample even if the path has parameters.
+- **Everything else needs a sample in `api`.** A write is never sent because the
+  catalog has it. A sample of a write does run it, so use test data and local
+  services.
+
+`api` and the catalog together:
+
+- An entry belongs to the operation with its method and the most specific path
+  that matches. Its path, body and headers are used as they are. A success must
+  have the status and data of the contract. A declared error is accepted, but
+  the operation also needs a success to count as checked.
+- For those entries, the catalog says whether a response is public. Their
+  `"cache"` is ignored.
+- An entry that matches no operation is an external route, with the usual checks.
+- `skip` wins over both: the operation is not requested, and the report keeps the
+  reason. It does not warn.
+
+The catalog has no schemas. Without `contracts`, an operation with data is at most
+`partial`. Node imports those files, so they must not need the server or Angular.
+Node 22.18 or later reads TypeScript files. The report names the fields that do not
+match, never their values.
+
+A missing or invalid catalog, another catalog version, or a contract that differs
+from it stops the run with exit code 2. Without `catalog`, only the entries in `api`
+are requested and the three checks are skipped. Use `--strict` to fail when an
+operation is not covered.
 
 `--build "<command>"` builds twice: once without secrets, so discovery runs
 the current code, then with the canaries, so values inlined at build time are

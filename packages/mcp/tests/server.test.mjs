@@ -28,10 +28,14 @@ after(async () => {
   rmSync(project, { recursive: true, force: true });
 });
 
-test('offers read-only tools with descriptions', async () => {
+test('offers read-only tools and blueprint prompts with descriptions', async () => {
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map(({ name }) => name).sort(), [
+    'audit_ui',
+    'design_theme',
     'get_api',
+    'get_design_rules',
+    'get_page_blueprint',
     'get_project_context',
     'get_recipe',
     'search',
@@ -43,6 +47,78 @@ test('offers read-only tools with descriptions', async () => {
     assert.equal(tool.annotations?.readOnlyHint, true);
   }
   assert.match(client.getInstructions() ?? '', /get_project_context/);
+  assert.match(client.getInstructions() ?? '', /get_page_blueprint/);
+  assert.match(client.getInstructions() ?? '', /audit_ui/);
+
+  const { prompts } = await client.listPrompts();
+  assert.deepEqual(prompts.map(({ name }) => name).sort(), [
+    'blueprint-audit',
+    'blueprint-page',
+    'blueprint-theme',
+  ]);
+  const pagePrompt = await client.getPrompt({
+    name: 'blueprint-page',
+    arguments: { goal: 'Analytics dashboard', colorScheme: 'dark' },
+  });
+  assert.match(pagePrompt.messages[0].content.text, /get_page_blueprint/);
+  assert.match(pagePrompt.messages[0].content.text, /audit_ui/);
+});
+
+test('serves design rules, page blueprints, theme designer and UI audit', async () => {
+  const rules = await call('get_design_rules', {
+    topics: ['tokens', 'anti-slop'],
+    tokenGroups: ['surface'],
+  });
+  assert.match(rules, /Design Tokens/);
+  assert.match(rules, /Visual Restraint/);
+  assert.match(rules, /--n-surface-1/);
+
+  const catalog = await call('get_page_blueprint', {});
+  assert.match(catalog, /ai-workspace/);
+  assert.match(catalog, /analytics-dashboard/);
+
+  const blueprint = await call('get_page_blueprint', {
+    query: 'saas analytics charts',
+    colorScheme: 'light',
+    density: 'compact',
+  });
+  assert.match(
+    blueprint,
+    /Page Blueprint: Executive & Product Analytics Dashboard/,
+  );
+  assert.match(blueprint, /NKpiChartCard/);
+  assert.match(blueprint, /Light mode:/);
+  assert.match(blueprint, /Compact density:/);
+
+  const missingBp = await client.callTool({
+    name: 'get_page_blueprint',
+    arguments: { id: 'does-not-exist' },
+  });
+  assert.equal(missingBp.isError, true);
+
+  const presets = await call('design_theme', {});
+  assert.match(presets, /obsidian-emerald/);
+
+  const theme = await call('design_theme', {
+    preset: 'obsidian-emerald',
+    radiusMd: 8,
+  });
+  assert.match(theme, /All contrast checks passed/);
+  assert.match(theme, /defineNeuralTheme/);
+  assert.match(theme, /--n-radius-md: 8px/);
+
+  const badTheme = await client.callTool({
+    name: 'design_theme',
+    arguments: { primary: 'purple' },
+  });
+  assert.equal(badTheme.isError, true);
+
+  const audit = await call('audit_ui', {
+    code: '<n-button variant="primary"><n-icon name="plus" /></n-button>',
+    styles: '.card { background: #123456; }',
+  });
+  assert.match(audit, /Icon-only <n-button>/);
+  assert.match(audit, /#123456/);
 });
 
 test('finds components by what they do', async () => {
@@ -59,11 +135,11 @@ test('finds components by what they do', async () => {
   assert.equal((await firstNames('login form'))[0], 'sign-in-form');
   assert.equal((await firstNames('markdown editor'))[0], 'document-editor');
   assert.equal((await firstNames('dark mode'))[0], 'NeuralThemeService');
-  assert.ok((await firstNames('editor comments')).includes('NEditorCommentsPanel'));
-  assert.ok((await firstNames('kpi sparkline')).includes('NKpiChartCard'));
   assert.ok(
-    (await firstNames('vibration')).includes('NeuralMobileService'),
+    (await firstNames('editor comments')).includes('NEditorCommentsPanel'),
   );
+  assert.ok((await firstNames('kpi sparkline')).includes('NKpiChartCard'));
+  assert.ok((await firstNames('vibration')).includes('NeuralMobileService'));
   assert.match(await call('search', { query: 'zzzz' }), /Nothing matches/);
 });
 
@@ -96,9 +172,9 @@ test('describes components, services, types and functions', async () => {
   assert.match(unknown.content[0].text, /NFileCard/);
 });
 
-test('gives recipes that pass its own checks', async () => {
+test('gives recipes that pass its own checks and UI audit', async () => {
   const ids = [...(await call('get_recipe', {})).matchAll(/^- ([\w-]+):/gm)];
-  assert.equal(ids.length, 7);
+  assert.equal(ids.length, 10);
   for (const [, id] of ids) {
     const recipe = await call('get_recipe', { id });
     const code = /```ts\n([\s\S]*?)\n```/.exec(recipe)?.[1];
@@ -106,6 +182,8 @@ test('gives recipes that pass its own checks', async () => {
     const report = await call('validate_usage', { code });
     assert.match(report, /No problems found/, `${id}: ${report}`);
     assert.match(report, /Templates checked: 1/);
+    const audit = await call('audit_ui', { code, strictSsr: true });
+    assert.doesNotMatch(audit, /## Errors/, `${id}: ${audit}`);
   }
 });
 
@@ -179,7 +257,10 @@ if (process.env.NEURAL_FLOW_CONSUMER) {
     assert.equal(manifest.package, '@neuralangular/angular-flow');
     const flowClient = await connect(consumer, '--domains', 'flow');
     try {
-      for (const name of ['NFlowQuickAddComponent', 'NFlowPresenceLayerComponent']) {
+      for (const name of [
+        'NFlowQuickAddComponent',
+        'NFlowPresenceLayerComponent',
+      ]) {
         const api = await flowClient.callTool({
           name: 'get_api',
           arguments: { names: [name] },
@@ -187,8 +268,13 @@ if (process.env.NEURAL_FLOW_CONSUMER) {
         const text = api.content[0].text;
         assert.ok(!api.isError, text);
         assert.match(text, /angular-flow .* \(installed in this project\)/);
-        const declaration = manifest.declarations.find((item) => item.name === name);
-        assert.ok(declaration?.description && text.includes(declaration.description), text);
+        const declaration = manifest.declarations.find(
+          (item) => item.name === name,
+        );
+        assert.ok(
+          declaration?.description && text.includes(declaration.description),
+          text,
+        );
       }
     } finally {
       await flowClient.close();
@@ -196,20 +282,33 @@ if (process.env.NEURAL_FLOW_CONSUMER) {
   });
 }
 
-test('reads styles and providers of the project', async () => {
+test('reads styles, theme, SSR, routes and providers of the project', async () => {
   mkdirSync(join(project, 'src'), { recursive: true });
   writeFileSync(
     join(project, 'src/styles.css'),
-    `@import '@neuralangular/angular-ui/styles';`,
+    `@import '@neuralangular/angular-ui/styles';\n:root { --n-radius-md: 10px; }`,
   );
   writeFileSync(
     join(project, 'src/app.config.ts'),
-    'export const appConfig = { providers: [provideNeuralTheme()] };',
+    `export const appConfig = { providers: [provideNeuralTheme({ defaultTheme: 'light', motionScheme: 'expressive', themes: [defineNeuralTheme({ name: 'brand', colorScheme: 'light' })] })] };`,
+  );
+  writeFileSync(
+    join(project, 'src/app.routes.ts'),
+    'export const routes = [];',
+  );
+  writeFileSync(
+    join(project, 'src/app.routes.server.ts'),
+    'export const serverRoutes = [];',
   );
   const context = await call('get_project_context', {});
   assert.match(context, /Styles: loaded in src\/styles\.css/);
   assert.match(context, /provideNeuralTheme\(\): in src\/app\.config\.ts/);
   assert.match(context, /provideNeuralIcons\(\): not found/);
+  assert.match(context, /defaultTheme=light, motionScheme=expressive/);
+  assert.match(context, /custom themes in src\/app\.config\.ts/);
+  assert.match(context, /CSS token overrides: src\/styles\.css/);
+  assert.match(context, /SSR: enabled \(src\/app\.routes\.server\.ts\)/);
+  assert.match(context, /Routes: src\/app\.routes\.ts/);
   assert.match(context, /install @neuralangular\/angular-charts echarts with/);
   assert.match(
     context,
@@ -227,6 +326,12 @@ test('limits the domains', async () => {
       arguments: {},
     });
     assert.doesNotMatch(recipes.content[0].text, /workflow-editor/);
+    const blueprints = await uiOnly.callTool({
+      name: 'get_page_blueprint',
+      arguments: {},
+    });
+    assert.match(blueprints.content[0].text, /ai-workspace/);
+    assert.doesNotMatch(blueprints.content[0].text, /workflow-studio/);
   } finally {
     await uiOnly.close();
   }

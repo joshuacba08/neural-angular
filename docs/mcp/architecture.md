@@ -35,13 +35,31 @@ See [manifest.md](./manifest.md) for the format.
 
 | Tool | Purpose | Domains |
 | --- | --- | --- |
-| `get_project_context` | Installed versions, styles and providers | all |
+| `get_project_context` | Installed versions, styles, theme/motion, Tailwind, SSR, routes and providers | all |
+| `get_design_rules` | Design token (`--n-*`), visual restraint, layout, a11y, SSR and Angular 22 rules | all |
+| `get_page_blueprint` | Curated page architectures, creative direction, component maps and states | filtered by domain |
+| `design_theme` | WCAG 2.1 contrast-verified `defineNeuralTheme()` and CSS custom properties | all |
 | `search` | Find components, services, types, functions and recipes | all |
 | `get_api` | Exact API, with its types and experimental status | all |
 | `get_recipe` | Complete solutions, such as a streaming chat | all |
 | `validate_usage` | Check a component or template against the installed API | all |
+| `audit_ui` | API check plus static token, a11y, SSR, Angular 22 and design restraint audit | all |
 | `validate_flow` | Check the nodes, edges and handles of a graph | `flow` |
 | `run_verify` (phase 3) | Run `neural-verify`. Off by default: it starts the app | `deploy` |
+
+The server also exposes three MCP prompts (`blueprint-page`, `blueprint-theme`,
+`blueprint-audit`) to orchestrate the guided Blueprint workflow without forcing
+overhead on small single-component edits.
+
+```mermaid
+flowchart LR
+  Setup["1. get_project_context<br/>Setup Expert"] --> Rules["2. get_design_rules<br/>Rules Enforcer"]
+  Rules --> Plan["3. get_page_blueprint / design_theme<br/>Page Architect & Creative Director"]
+  Plan --> Api["4. get_api / get_recipe<br/>Component Syntax Expert"]
+  Api --> Code["5. Implement Angular Component"]
+  Code --> Audit["6. audit_ui / validate_flow<br/>Quality Inspector"]
+  Audit -->|issues found| Code
+```
 
 Every tool only reads files. `validate_usage` finds wrong names, values and
 imports, but not type errors, so the Angular compiler is still needed. It accepts

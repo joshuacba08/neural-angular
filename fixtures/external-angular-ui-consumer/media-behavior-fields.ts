@@ -55,7 +55,7 @@ const swatch = (color: string) =>
       <n-gallery
         ariaLabel="Colors"
         style="max-width: 320px"
-        thumbnailsPosition="left"
+        thumbnailsPosition="start"
         [circular]="false"
         [items]="swatches"
         [(activeIndex)]="color"

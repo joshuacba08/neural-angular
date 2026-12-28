@@ -171,6 +171,8 @@
    * Space covered by notches and system bars. It is 0 unless the page sets
    * viewport-fit=cover. Capacitor injects --safe-area-inset-* on Android.
    */
+  /* 1, or -1 where the text reads from right to left. For transforms and gradients. */
+  --n-dir: 1;
   --n-safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
   --n-safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
   --n-safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
@@ -243,14 +245,14 @@
   --n-overlay-panel-shadow: var(--n-elevation-5);
 
   /* Glow */
-  --n-glow-primary-xs: 0 0 8px rgba(66, 133, 244, 0.25);
-  --n-glow-primary-sm: 0 0 18px rgba(66, 133, 244, 0.32);
-  --n-glow-primary-md: 0 0 30px rgba(66, 133, 244, 0.38), 0 0 10px rgba(66, 133, 244, 0.2);
-  --n-glow-primary-lg: 0 0 52px rgba(66, 133, 244, 0.44), 0 0 20px rgba(66, 133, 244, 0.26);
-  --n-glow-secondary-sm: 0 0 18px rgba(123, 92, 246, 0.3);
-  --n-glow-secondary-md: 0 0 30px rgba(123, 92, 246, 0.36);
-  --n-glow-tertiary-sm: 0 0 18px rgba(217, 70, 239, 0.28);
-  --n-glow-tertiary-md: 0 0 30px rgba(217, 70, 239, 0.34);
+  --n-glow-primary-xs: 0 0 8px color-mix(in srgb, var(--n-color-primary) 25%, transparent);
+  --n-glow-primary-sm: 0 0 18px color-mix(in srgb, var(--n-color-primary) 32%, transparent);
+  --n-glow-primary-md: 0 0 30px color-mix(in srgb, var(--n-color-primary) 38%, transparent), 0 0 10px color-mix(in srgb, var(--n-color-primary) 20%, transparent);
+  --n-glow-primary-lg: 0 0 52px color-mix(in srgb, var(--n-color-primary) 44%, transparent), 0 0 20px color-mix(in srgb, var(--n-color-primary) 26%, transparent);
+  --n-glow-secondary-sm: 0 0 18px color-mix(in srgb, var(--n-color-secondary) 30%, transparent);
+  --n-glow-secondary-md: 0 0 30px color-mix(in srgb, var(--n-color-secondary) 36%, transparent);
+  --n-glow-tertiary-sm: 0 0 18px color-mix(in srgb, var(--n-color-tertiary) 28%, transparent);
+  --n-glow-tertiary-md: 0 0 30px color-mix(in srgb, var(--n-color-tertiary) 34%, transparent);
   --n-glow-gradient-sm: 0 0 24px rgba(79, 142, 255, 0.28), 0 0 48px rgba(217, 70, 239, 0.16);
   --n-glow-success-sm: 0 0 16px rgba(52, 168, 83, 0.28);
   --n-glow-danger-sm: 0 0 16px rgba(234, 67, 53, 0.28);
@@ -276,8 +278,9 @@
     0.753, 0.839, 0.909, 0.964, 1.004, 1.032, 1.05, 1.058 50%, 1.057, 1.049,
     1.036, 1.011 71%, 0.998 83%, 1
   );
-  --n-spring-effects-fast: cubic-bezier(0.2, 0, 0, 1);
-  --n-spring-effects-default: cubic-bezier(0.18, 0.89, 0.32, 1);
+  --n-spring-effects-fast: linear(0, 0.289, 0.566, 0.752, 0.865, 0.93, 0.965, 0.984, 0.993, 0.997, 0.999, 1);
+  --n-spring-effects-default: linear(0, 0.214, 0.452, 0.654, 0.795, 0.885, 0.939, 0.969, 0.985, 0.993, 0.997, 1);
+  --n-spring-effects-slow: linear(0, 0.148, 0.341, 0.531, 0.688, 0.803, 0.881, 0.931, 0.961, 0.979, 0.99, 1);
   --n-duration-fast: 150ms;
   --n-duration-base: 250ms;
   --n-duration-slow: 350ms;
@@ -285,10 +288,19 @@
   --n-duration-spring-fast: 340ms;
   --n-duration-spring-default: 500ms;
   --n-duration-spring-slow: 680ms;
+  --n-duration-spring-effects-fast: 180ms;
+  --n-duration-spring-effects-default: 260ms;
+  --n-duration-spring-effects-slow: 380ms;
   --n-transition-fast: var(--n-duration-fast) var(--n-ease-standard);
   --n-transition-base: var(--n-duration-base) var(--n-ease-standard);
   --n-transition-slow: var(--n-duration-slow) var(--n-ease-decelerate);
   --n-transition-spring: var(--n-duration-slower) var(--n-ease-spring);
+  --n-transition-spatial-fast: var(--n-duration-fast) var(--n-ease-standard);
+  --n-transition-spatial-default: var(--n-duration-base) var(--n-ease-standard);
+  --n-transition-spatial-slow: var(--n-duration-slow) var(--n-ease-decelerate);
+  --n-transition-effects-fast: var(--n-duration-spring-effects-fast) var(--n-spring-effects-fast);
+  --n-transition-effects-default: var(--n-duration-spring-effects-default) var(--n-spring-effects-default);
+  --n-transition-effects-slow: var(--n-duration-spring-effects-slow) var(--n-spring-effects-slow);
   --n-transition-expressive: var(--n-duration-spring-fast) var(--n-spring-spatial-fast);
 
   /* Z-index */
@@ -307,6 +319,9 @@
   --n-ease-standard: var(--n-spring-spatial-default);
   --n-ease-spring: var(--n-spring-spatial-fast);
   --n-duration-base: 380ms;
+  --n-transition-spatial-fast: var(--n-duration-spring-fast) var(--n-spring-spatial-fast);
+  --n-transition-spatial-default: var(--n-duration-spring-default) var(--n-spring-spatial-default);
+  --n-transition-spatial-slow: var(--n-duration-spring-slow) var(--n-spring-spatial-slow);
   --n-transition-base: var(--n-duration-spring-fast) var(--n-spring-spatial-fast);
   --n-transition-spring: var(--n-duration-spring-default) var(--n-spring-spatial-default);
 }
@@ -317,4 +332,14 @@
  */
 .n-density-touch {
   --n-touch-target: 44px;
+}
+
+/* The closest `dir` decides, so a part of the page can have its own direction. */
+[dir='ltr'] {
+  --n-dir: 1;
+}
+
+[dir='rtl'],
+[dir='auto']:dir(rtl) {
+  --n-dir: -1;
 }

@@ -212,7 +212,7 @@ import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
         <n-badge variant="primary" size="sm">{{ child.badge }}</n-badge>
       }
       @if (child.shortcut) {
-        <kbd class="n-mega-menu__shortcut">{{ child.shortcut }}</kbd>
+        <kbd class="n-mega-menu__shortcut"><bdi dir="ltr">{{ child.shortcut }}</bdi></kbd>
       }
     </ng-template>
   `,
@@ -246,7 +246,7 @@ import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
       }
 
       .n-mega-menu__end {
-        margin-left: auto;
+        margin-inline-start: auto;
       }
 
       .n-mega-menu__root {
@@ -313,14 +313,14 @@ import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
       }
 
       .n-mega-menu__caret {
-        margin-left: auto;
+        margin-inline-start: auto;
         opacity: 0.7;
       }
 
       .n-mega-menu__panel {
         position: absolute;
         top: calc(100% + 10px);
-        left: 0;
+        inset-inline-start: 0;
         z-index: var(--n-z-overlay, 300);
         box-sizing: border-box;
         min-width: min(474px, calc(100vw - 32px));
@@ -336,7 +336,7 @@ import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
 
       .n-mega-menu--vertical .n-mega-menu__panel {
         top: 0;
-        left: calc(100% + 10px);
+        inset-inline-start: calc(100% + 10px);
       }
 
       .n-mega-menu__grid {
@@ -374,7 +374,7 @@ import type { NMegaMenuItem, NMegaMenuOrientation } from './mega-menu.types.js';
         color: var(--n-text-2);
         font: inherit;
         font-size: var(--n-font-size-13);
-        text-align: left;
+        text-align: start;
         text-decoration: none;
         cursor: pointer;
         transition:

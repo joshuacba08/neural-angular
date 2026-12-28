@@ -22,12 +22,12 @@ import {
 
 ## API
 
-| Input alias        | Type                                     | Default    | Description                         |
-| ------------------ | ---------------------------------------- | ---------- | ----------------------------------- |
-| `nPopover`         | `TemplateRef<unknown> \| string`         | `''`       | Popover content.                    |
-| `nPopoverPosition` | `'top' \| 'bottom' \| 'left' \| 'right'` | `'bottom'` | Preferred position.                 |
-| `nPopoverDisabled` | `boolean`                                | `false`    | Disables popover behavior.          |
-| `nPopoverTrigger`  | `'click' \| 'hover' \| 'focus'`          | `'click'`  | Interaction that opens the popover. |
+| Input alias        | Type                                                         | Default    | Description                                                         |
+| ------------------ | ------------------------------------------------------------ | ---------- | ------------------------------------------------------------------- |
+| `nPopover`         | `TemplateRef<unknown> \| string`                             | `''`       | Popover content.                                                    |
+| `nPopoverPosition` | `'top' \| 'bottom' \| 'start' \| 'end' \| 'left' \| 'right'` | `'bottom'` | Preferred position. `start` and `end` follow the reading direction. |
+| `nPopoverDisabled` | `boolean`                                                    | `false`    | Disables popover behavior.                                          |
+| `nPopoverTrigger`  | `'click' \| 'hover' \| 'focus'`                              | `'click'`  | Interaction that opens the popover.                                 |
 
 ## Examples
 

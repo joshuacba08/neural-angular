@@ -12,6 +12,7 @@ import {
 
 import { keepTouch } from '../drag/keep-touch.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
+import { isRtl, logicalKey } from '../overlay/direction.js';
 import type { NSplitterLayout, NSplitterResizeEvent } from './splitter.types.js';
 
 /**
@@ -175,6 +176,12 @@ import type { NSplitterLayout, NSplitterResizeEvent } from './splitter.types.js'
           background: #fff;
         }
       }
+
+      @media (forced-colors: active) {
+        .n-splitter__gutter .n-splitter__handle {
+          background: CanvasText;
+        }
+      }
     `,
   ],
 })
@@ -223,14 +230,18 @@ export class NSplitter {
       return;
     }
 
-    const rect = this.container().nativeElement.getBoundingClientRect();
+    const container = this.container().nativeElement;
+    const rect = container.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) {
       return;
     }
 
+    const fromStart = isRtl(container)
+      ? rect.right - event.clientX
+      : event.clientX - rect.left;
     const rawPct =
       this.layout() === 'horizontal'
-        ? ((event.clientX - rect.left) / rect.width) * 100
+        ? (fromStart / rect.width) * 100
         : ((event.clientY - rect.top) / rect.height) * 100;
 
     const clamped = Math.max(this.minSize(), Math.min(this.maxSize(), rawPct));
@@ -257,14 +268,16 @@ export class NSplitter {
 
   onKeyDown(event: KeyboardEvent): void {
     const isHorizontal = this.layout() === 'horizontal';
+    const container = this.container().nativeElement;
+    const key = logicalKey(event, container);
     const delta = this.step();
     let next: number | null = null;
 
-    if ((isHorizontal && event.key === 'ArrowLeft') || (!isHorizontal && event.key === 'ArrowUp')) {
+    if ((isHorizontal && key === 'ArrowLeft') || (!isHorizontal && key === 'ArrowUp')) {
       next = this.clampedSize() - delta;
     } else if (
-      (isHorizontal && event.key === 'ArrowRight') ||
-      (!isHorizontal && event.key === 'ArrowDown')
+      (isHorizontal && key === 'ArrowRight') ||
+      (!isHorizontal && key === 'ArrowDown')
     ) {
       next = this.clampedSize() + delta;
     } else if (event.key === 'Home') {

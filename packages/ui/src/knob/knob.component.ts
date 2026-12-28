@@ -12,6 +12,7 @@ import {
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 import { keepTouch } from '../drag/keep-touch.js';
+import { injectFieldError, limitAttribute } from '../forms/field-error.js';
 import { injectFieldId, NFieldMessage } from '../forms/field-parts.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 
@@ -34,7 +35,7 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
     <div
       class="n-knob"
       [class.n-knob--disabled]="isDisabled()"
-      [class.n-knob--invalid]="!!error()"
+      [class.n-knob--invalid]="!!fieldError()"
     >
       @if (label()) {
         <div class="n-knob__label">{{ label() }}</div>
@@ -50,9 +51,10 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
         [attr.aria-valuemin]="min()"
         [attr.aria-valuemax]="max()"
         [attr.aria-valuenow]="currentValue()"
-        [attr.aria-invalid]="error() ? 'true' : null"
+        [attr.aria-invalid]="fieldError() ? 'true' : null"
         [attr.aria-describedby]="descriptionId()"
         [attr.aria-disabled]="isDisabled() ? 'true' : null"
+        [attr.aria-readonly]="readonly() ? 'true' : null"
         (pointerdown)="onPointerDown($event)"
         (pointermove)="onPointerMove($event)"
         (touchmove)="onTouchMove($event)"
@@ -64,8 +66,8 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
       >
         <defs>
           <linearGradient [attr.id]="gradientId" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#4285F4" />
-            <stop offset="100%" stop-color="#7B5CF6" />
+            <stop offset="0%" stop-color="var(--n-color-primary)" />
+            <stop offset="100%" stop-color="var(--n-color-secondary)" />
           </linearGradient>
         </defs>
         <circle
@@ -94,7 +96,7 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
         </text>
       </svg>
       @if (descriptionId(); as id) {
-        <n-field-message [id]="id" [hint]="hint()" [error]="error()" />
+        <n-field-message [id]="id" [hint]="hint()" [error]="fieldError()" />
       } @else {
         <div class="n-knob__hint">{{ t.dragToAdjust }}</div>
       }
@@ -151,6 +153,7 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
         font-family: var(--n-font-mono);
         font-size: 15px;
         font-weight: 700;
+        direction: ltr;
         fill: var(--n-text-1);
       }
 
@@ -165,6 +168,21 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
       .n-knob--invalid .n-knob__text {
         fill: var(--n-color-danger);
       }
+
+      @media (forced-colors: active) {
+        circle:first-of-type {
+          stroke: GrayText;
+        }
+
+        circle:last-of-type {
+          stroke: Highlight;
+        }
+
+        /* The browser does not change the color of the text of an SVG. */
+        .n-knob__text.n-knob__text {
+          fill: CanvasText;
+        }
+      }
     `,
   ],
 })
@@ -176,14 +194,17 @@ export class NKnob implements ControlValueAccessor {
   readonly hint = input<string | undefined>(undefined);
   /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
+  protected readonly fieldError = injectFieldError(this.error);
   /** Lowest value. */
-  readonly min = input<number>(0);
+  readonly min = input(0, { transform: limitAttribute(0) });
   /** Highest value. */
-  readonly max = input<number>(100);
+  readonly max = input(100, { transform: limitAttribute(100) });
   /** Distance between the values that the user can pick. */
   readonly step = input(1, { transform: numberAttribute });
   /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Keeps the value: the field takes the focus, but people cannot change it. */
+  readonly readonly = input(false, { transform: booleanAttribute });
 
   /** Current dial value. */
   readonly value = model<number>(60);
@@ -194,7 +215,7 @@ export class NKnob implements ControlValueAccessor {
   protected readonly gradientId = `${this.fieldId}-gradient`;
   private readonly messageId = `${this.fieldId}-message`;
   protected readonly descriptionId = computed(() =>
-    this.error() || this.hint() ? this.messageId : null,
+    this.fieldError() || this.hint() ? this.messageId : null,
   );
 
   readonly circumference = 188.5; // 2 * pi * r = 2 * 3.14159 * 30
@@ -202,6 +223,9 @@ export class NKnob implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   protected readonly isDisabled = computed(
     () => this.disabled() || this.formDisabled(),
+  );
+  protected readonly isLocked = computed(
+    () => this.isDisabled() || this.readonly(),
   );
   protected readonly currentValue = computed(() => {
     const value = this.formValue();
@@ -252,7 +276,7 @@ export class NKnob implements ControlValueAccessor {
 
   protected onPointerDown(event: PointerEvent): void {
     if (
-      this.isDisabled() ||
+      this.isLocked() ||
       this.activePointer !== null ||
       event.button !== 0
     ) {
@@ -268,7 +292,7 @@ export class NKnob implements ControlValueAccessor {
   }
 
   protected handleKeydown(event: KeyboardEvent): void {
-    if (this.isDisabled()) {
+    if (this.isLocked()) {
       return;
     }
     let value: number;
@@ -301,7 +325,7 @@ export class NKnob implements ControlValueAccessor {
   }
 
   protected onPointerMove(event: PointerEvent): void {
-    if (this.isDisabled() || event.pointerId !== this.activePointer) return;
+    if (this.isLocked() || event.pointerId !== this.activePointer) return;
 
     const deltaY = this.startY - event.clientY;
     // Map pixels dragged to value delta (sensitivity: 0.5 value points per pixel)

@@ -215,10 +215,32 @@ import { NStep } from './step.component.js';
       @keyframes ps-glow {
         0%,
         100% {
-          box-shadow: 0 0 8px rgba(66, 133, 244, 0.3);
+          box-shadow: 0 0 8px color-mix(in srgb, var(--n-color-primary) 30%, transparent);
         }
         50% {
-          box-shadow: 0 0 22px rgba(66, 133, 244, 0.6);
+          box-shadow: 0 0 22px color-mix(in srgb, var(--n-color-primary) 60%, transparent);
+        }
+      }
+
+      @media (forced-colors: active) {
+        .n-stepper__step--completed .n-stepper__circle {
+          outline: 1px solid CanvasText;
+          outline-offset: -1px;
+        }
+
+        .n-stepper__step--active .n-stepper__circle {
+          background: Highlight;
+          color: HighlightText;
+          forced-color-adjust: none;
+        }
+
+        .n-stepper__connector--completed,
+        .n-stepper__connector--active {
+          background: Highlight;
+        }
+
+        .n-stepper__connector--upcoming {
+          background: GrayText;
         }
       }
     `,

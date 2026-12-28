@@ -1,21 +1,28 @@
-import { Component, input, output } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  ElementRef,
+  inject,
+  Injector,
+  input,
+  output,
+} from '@angular/core';
 import {
   NButton,
   NCard,
   NIcon,
   NInput,
-  NMessage,
-  type NIconName,
 } from '@neuralangular/angular-ui';
 import {
   LaunchLandingController,
   type LandingFaq,
+  type LandingPillar,
 } from './launch-landing.controller';
 export * from './launch-landing.controller';
 
 @Component({
   selector: 'n-launch-landing',
-  imports: [NButton, NCard, NIcon, NInput, NMessage],
+  imports: [NButton, NCard, NIcon, NInput],
   styleUrl: '../shared/workspace.css',
   styles: `
     .banner {
@@ -93,7 +100,8 @@ export * from './launch-landing.controller';
       display: flex;
       gap: 8px;
       width: min(100%, 440px);
-      align-items: center;
+      align-items: flex-start;
+      box-sizing: border-box;
       padding: 6px;
       border-radius: 14px;
       background: rgba(12, 14, 26, 0.72);
@@ -104,6 +112,23 @@ export * from './launch-landing.controller';
     .waitlist n-input {
       flex: 1;
       margin-bottom: 0;
+      text-align: start;
+    }
+    .done {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      outline: none;
+      overflow-wrap: anywhere;
+    }
+    .banner .done {
+      color: #fff;
+    }
+    @container (max-width: 480px) {
+      .waitlist {
+        flex-direction: column;
+        align-items: stretch;
+      }
     }
     .proof-strip {
       display: flex;
@@ -111,11 +136,13 @@ export * from './launch-landing.controller';
       justify-content: center;
       gap: 18px;
       flex-wrap: wrap;
-      margin-top: 6px;
+      margin: 6px 0 0;
+      padding: 0;
+      list-style: none;
       font-size: 12px;
-      color: rgba(235, 238, 252, 0.65);
+      color: rgba(235, 238, 252, 0.8);
     }
-    .proof-strip span {
+    .proof-strip li {
       display: inline-flex;
       align-items: center;
       gap: 5px;
@@ -125,6 +152,8 @@ export * from './launch-landing.controller';
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
       gap: 14px;
       margin: 22px 0 26px;
+      padding: 0;
+      list-style: none;
     }
     .pillar {
       padding: 18px;
@@ -134,16 +163,6 @@ export * from './launch-landing.controller';
       display: flex;
       flex-direction: column;
       gap: 10px;
-      transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1), border-color 0.2s ease;
-    }
-    .pillar:hover {
-      transform: translateY(-2px);
-      border-color: color-mix(in srgb, var(--n-color-primary) 55%, var(--n-border-1));
-    }
-    .pillar-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
     }
     .pillar-icon {
       width: 34px;
@@ -155,29 +174,14 @@ export * from './launch-landing.controller';
       background: color-mix(in srgb, var(--n-color-primary) 13%, transparent);
       border: 1px solid color-mix(in srgb, var(--n-color-primary) 30%, transparent);
     }
-    .pillar-num {
-      font-family: monospace;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--n-text-2);
-      opacity: 0.7;
-    }
     .faq-section {
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
-    .faq-head {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 4px;
-    }
     .faq-item {
       border: 1px solid var(--n-border-1);
       border-radius: 12px;
-      padding: 13px 16px;
       transition: border-color 0.16s ease, background 0.16s ease;
     }
     .faq-item.is-open {
@@ -192,13 +196,18 @@ export * from './launch-landing.controller';
       gap: 12px;
       background: transparent;
       border: 0;
-      padding: 0;
+      border-radius: 11px;
+      padding: 13px 16px;
       font: inherit;
       font-weight: 620;
       font-size: 14px;
       color: var(--n-text-1);
       cursor: pointer;
-      text-align: left;
+      text-align: start;
+    }
+    .faq-btn:focus-visible {
+      outline: 2px solid var(--n-color-primary);
+      outline-offset: 2px;
     }
     .faq-chevron {
       color: var(--n-text-2);
@@ -209,58 +218,45 @@ export * from './launch-landing.controller';
       color: var(--n-color-primary);
     }
     .faq-ans {
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px solid color-mix(in srgb, var(--n-border-1) 70%, transparent);
+      padding: 0 16px 14px;
     }
-    .err {
-      color: #fca5a5;
-      font-size: 12px;
-      font-weight: 500;
+    @media (prefers-reduced-motion: reduce) {
+      .faq-chevron {
+        transition: none;
+      }
     }
   `,
   templateUrl: './launch-landing.html',
 })
 export class LaunchLanding {
-  readonly badge = input('Now in public beta · Angular 22');
-  readonly heroImage = input('images/orbital-earth-network.jpg');
-  readonly headline = input('The Angular ecosystem built for shipping fast');
-  readonly subtitle = input(
-    'Join engineering teams using Neural Angular for SSR-ready apps, design tokens and portable blocks.',
-  );
-  readonly faqs = input.required<readonly LandingFaq[]>();
+  readonly headline = input.required<string>();
+  /** Saves the email in your backend. Reject to show an error. */
+  readonly join = input.required<(email: string) => Promise<void>>();
+  readonly subtitle = input('');
+  readonly badge = input('');
+  readonly heroImage = input('');
+  readonly actionLabel = input('Join');
+  /** Short facts under the form. */
+  readonly proofs = input<readonly string[]>([]);
+  readonly pillars = input<readonly LandingPillar[]>([]);
+  readonly faqs = input<readonly LandingFaq[]>([]);
   readonly joined = output<string>();
 
   readonly controller = new LaunchLandingController();
+  private readonly injector = inject(Injector);
+  private readonly host =
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
-  readonly pillars: readonly {
-    num: string;
-    icon: NIconName;
-    title: string;
-    description: string;
-  }[] = [
-    {
-      num: '01',
-      icon: 'zap',
-      title: 'Angular-native',
-      description: 'Standalone components, fine-grained Signals and zero framework lock-in.',
-    },
-    {
-      num: '02',
-      icon: 'shield',
-      title: 'SSR by default',
-      description: 'Prerender and hydrate cleanly without browser-global traps.',
-    },
-    {
-      num: '03',
-      icon: 'code',
-      title: 'Own the source',
-      description: 'Download portable TypeScript & CSS archives directly into your repo.',
-    },
-  ];
-
-  submit() {
-    const email = this.controller.joinWaitlist();
+  async submit() {
+    const email = await this.controller.join(this.join());
+    // The form goes away, so its message gets the focus.
+    afterNextRender(
+      () =>
+        this.host
+          .querySelector<HTMLElement>(email ? '.done' : '.waitlist input')
+          ?.focus(),
+      { injector: this.injector },
+    );
     if (email) this.joined.emit(email);
   }
 }

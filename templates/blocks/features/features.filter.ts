@@ -7,12 +7,12 @@ export interface FeatureItem {
   readonly icon?: NIconName;
   readonly title: string;
   readonly description: string;
-  readonly badge: string;
+  readonly badge?: string;
 }
 
 export class FeatureFilterModel {
-  readonly activeCategory = signal('All');
-  readonly selectedId = signal<string | null>(null);
+  private readonly categoryState = signal('All');
+  readonly activeCategory = this.categoryState.asReadonly();
 
   readonly categories = computed(() => {
     const unique = new Set(this.features().map((f) => f.category));
@@ -28,10 +28,6 @@ export class FeatureFilterModel {
   constructor(private readonly features: Signal<readonly FeatureItem[]>) {}
 
   setCategory(category: string) {
-    this.activeCategory.set(category);
-  }
-
-  select(id: string) {
-    this.selectedId.set(id);
+    this.categoryState.set(category);
   }
 }

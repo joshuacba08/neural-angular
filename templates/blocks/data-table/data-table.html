@@ -1,89 +1,106 @@
 <n-card>
   <header>
     <div>
-      <h1>Edge services</h1>
-      <p>Filter, sort and run bulk operations across regional services.</p>
+      <h1>{{ title() }}</h1>
+      <p role="status">
+        {{ model.visible().length }} of {{ rows().length }} services
+      </p>
     </div>
-    <div class="actions" role="group" aria-label="Sort by">
-      <n-button
-        size="sm"
-        [variant]="model.sortBy() === 'requestsPerMin' ? 'tonal' : 'ghost'"
-        (click)="model.sortBy.set('requestsPerMin')"
-        >Traffic</n-button
-      >
-      <n-button
-        size="sm"
-        [variant]="model.sortBy() === 'latencyMs' ? 'tonal' : 'ghost'"
-        (click)="model.sortBy.set('latencyMs')"
-        >Latency</n-button
-      >
-      <n-button
-        size="sm"
-        [variant]="model.sortBy() === 'name' ? 'tonal' : 'ghost'"
-        (click)="model.sortBy.set('name')"
-        >Name</n-button
-      >
-    </div>
+    <n-select-button
+      ariaLabel="Status"
+      required
+      [options]="model.statuses"
+      [value]="model.status()"
+      (valueChange)="model.filter($event)"
+    />
   </header>
 
-  <div class="controls">
-    <n-input
-      placeholder="Search service or region..."
-      [value]="model.query()"
-      (valueChange)="model.query.set($event)"
-    />
-    <div class="actions" role="group" aria-label="Filter status">
-      @for (st of model.statuses; track st) {
-        <n-button
-          size="sm"
-          [variant]="model.status() === st ? 'tonal' : 'ghost'"
-          (click)="model.status.set(st)"
-          >{{ st }}</n-button
-        >
-      }
-    </div>
-  </div>
+  <n-input
+    type="search"
+    ariaLabel="Search by service or region"
+    placeholder="Search by service or region"
+    [value]="model.query()"
+    (valueChange)="model.search($event)"
+  />
 
   @if (model.visible().length) {
-    <div class="table-wrap">
+    <div class="table-wrap" role="region" aria-label="Services" tabindex="0">
       <table>
         <thead>
           <tr>
-            <th></th>
-            <th>Service</th>
-            <th>Region</th>
-            <th>Status</th>
-            <th>p95</th>
-            <th>Req / min</th>
+            <th scope="col" class="check">
+              <label>
+                <input
+                  type="checkbox"
+                  aria-label="Select all"
+                  [checked]="model.allSelected()"
+                  [indeterminate]="
+                    model.selectedRows().length > 0 && !model.allSelected()
+                  "
+                  (change)="model.toggleAll()"
+                />
+              </label>
+            </th>
+            @for (column of columns; track column.key) {
+              @let active = model.sort().key === column.key;
+              <th
+                scope="col"
+                [class.number]="column.numeric"
+                [attr.aria-sort]="active ? model.sort().direction : null"
+              >
+                <button type="button" (click)="model.sortBy(column.key)">
+                  {{ column.label }}
+                  <n-icon
+                    [name]="
+                      active && model.sort().direction === 'ascending'
+                        ? 'arrow-up'
+                        : 'arrow-down'
+                    "
+                    size="xs"
+                    [class.idle]="!active"
+                  />
+                </button>
+              </th>
+            }
           </tr>
         </thead>
         <tbody>
           @for (row of model.visible(); track row.id) {
-            <tr [class.is-selected]="model.selectedIds().has(row.id)">
-              <td>
-                <input
-                  type="checkbox"
-                  [checked]="model.selectedIds().has(row.id)"
-                  [attr.aria-label]="'Select ' + row.name"
-                  (change)="model.toggleRow(row.id)"
-                />
+            <tr [class.is-selected]="model.isSelected(row.id)">
+              <td class="check">
+                <label>
+                  <input
+                    type="checkbox"
+                    [checked]="model.isSelected(row.id)"
+                    [attr.aria-label]="'Select ' + row.name"
+                    (change)="model.toggleRow(row.id)"
+                  />
+                </label>
               </td>
-              <td><strong>{{ row.name }}</strong></td>
+              <th scope="row">{{ row.name }}</th>
               <td>{{ row.region }}</td>
-              <td><n-badge variant="primary">{{ row.status }}</n-badge></td>
-              <td>{{ row.latencyMs }} ms</td>
-              <td>{{ row.requestsPerMin | number }}</td>
+              <td>
+                <n-badge [variant]="tones[row.status]">{{ row.status }}</n-badge>
+              </td>
+              <td class="number">
+                {{ row.requestsPerMin ? (row.latencyMs | number) + ' ms' : '—' }}
+              </td>
+              <td class="number">{{ row.requestsPerMin | number }}</td>
             </tr>
           }
         </tbody>
       </table>
     </div>
   } @else {
-    <n-empty-state title="No matching services" />
+    <n-empty-state
+      icon="search"
+      title="No services found"
+      description="Try another search or status."
+    />
   }
 
   @if (model.selectedRows().length) {
-    <div class="bulk-bar">
+    <div class="bulk-bar" role="group" aria-label="Selected services">
       <strong>{{ model.selectedRows().length }} selected</strong>
       <div class="actions">
         <n-button size="sm" variant="ghost" (click)="model.clearSelection()"
@@ -92,9 +109,7 @@
         <n-button size="sm" variant="outline" (click)="runBulk('export')"
           >Export CSV</n-button
         >
-        <n-button size="sm" variant="primary" (click)="runBulk('restart')"
-          >Restart</n-button
-        >
+        <n-button size="sm" (click)="runBulk('restart')">Restart</n-button>
       </div>
     </div>
   }

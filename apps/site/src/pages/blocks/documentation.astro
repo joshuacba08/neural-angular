@@ -4,6 +4,19 @@ import CodeBlock from '../../components/CodeBlock.astro';
 import { blocks, families } from '../../data/blocks';
 import '../../styles/blocks.css';
 
+const backends = [
+  { slug: 'ai-chat', input: 'respond', does: 'Sends the question to your model.' },
+  { slug: 'prompt-playground', input: 'run', does: 'Runs the final prompt.' },
+  { slug: 'rag-sources', input: 'sync', does: 'Indexes a source and returns its chunks.' },
+  { slug: 'voice-composer', input: 'dictate', does: 'Records and returns the text.' },
+  { slug: 'api-keys', input: 'gateway', does: 'Creates and revokes keys.' },
+  { slug: 'confirm-modal', input: 'remove', does: 'Deletes the resource.' },
+  { slug: 'billing-page', input: 'changePlan', does: 'Changes the plan of the account.' },
+  { slug: 'cart', input: 'findPromo', does: 'Returns the discount of a code.' },
+  { slug: 'checkout', input: 'place', does: 'Creates and charges the order.' },
+  { slug: 'launch-landing', input: 'join', does: 'Saves the email.' },
+] as const;
+
 const familyNames = Object.fromEntries(families.map((f) => [f.id, f.name]));
 
 const toc = [
@@ -11,6 +24,7 @@ const toc = [
   { id: 'styles-theme', label: 'Styles & theme provider' },
   { id: 'block-structure', label: 'Extracted folder structure' },
   { id: 'state-patterns', label: 'State patterns & gateways' },
+  { id: 'your-backend', label: 'Connect your backend' },
   { id: 'customization', label: 'Tokens, dark mode & slots' },
   { id: 'ssr-safety', label: 'SSR & hydration safety' },
   { id: 'quickstart', label: 'Test your first block' },
@@ -128,8 +142,8 @@ export const appConfig: ApplicationConfig = {
               <p>
                 Every block downloads as a self-contained <code>.tar.gz</code> archive containing the
                 block folder and a <code>shared/</code> folder. Extract multiple blocks into the same
-                parent directory (for example <code>src/app/blocks/</code>) so they share stylesheets
-                and icons cleanly.
+                parent directory (for example <code>src/app/blocks/</code>) so they use the same
+                shared files. Each archive only has the shared files that its block needs.
               </p>
             </div>
           </div>
@@ -155,6 +169,7 @@ tar -xzf sign-in.tar.gz -C src/app/blocks`}
    ├─ auth.css              # Shared form & auth layout tokens
    ├─ feature.css           # Optional art panel styling (--panel-art)
    ├─ workspace.css         # Shared surface & spacing rules for workspace blocks
+   ├─ focus.ts              # Moves the focus when a step changes or a row goes away
    └─ icons.ts              # Centralized Lucide icon exports`}
           />
         </section>
@@ -234,9 +249,75 @@ export const AUTH_ROUTES: Routes = [
           />
         </section>
 
-        <section class="doc-card" id="customization">
+        <section class="doc-card" id="your-backend">
           <div class="doc-step-head">
             <span class="doc-step-num">05</span>
+            <div>
+              <h2>Connect your backend</h2>
+              <p>
+                The other blocks that need a server get a function as an input. It returns a
+                promise: the block waits for it, and if it rejects, shows an error and lets the
+                person try again. No block has sample data, prices or codes inside.
+              </p>
+            </div>
+          </div>
+
+          <div class="docs-table-wrap" tabindex="0" role="region" aria-label="Function of each block">
+            <table class="docs-table">
+              <thead>
+                <tr>
+                  <th>Block</th>
+                  <th>Input</th>
+                  <th>What it does</th>
+                </tr>
+              </thead>
+              <tbody>
+                {backends.map(({ slug, input, does }) => {
+                  const block = blocks.find((item) => item.slug === slug)!;
+                  return (
+                    <tr>
+                      <td>
+                        <a href={'/blocks/' + block.family + '/' + block.path + '/' + block.slug}>
+                          {block.title}
+                        </a>
+                      </td>
+                      <td><code>{input}</code></td>
+                      <td>{does}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <CodeBlock
+            title="cart.page.ts"
+            lang="typescript"
+            code={`import { HttpClient } from '@angular/common/http';
+import { Component, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { CartSummary, type CartItem, type CartPromo } from './blocks/cart';
+
+@Component({
+  selector: 'app-cart-page',
+  imports: [CartSummary],
+  template: '<n-cart-summary [items]="items" [findPromo]="findPromo" />',
+})
+export class CartPage {
+  private readonly http = inject(HttpClient);
+  readonly items: CartItem[] = [
+    { id: 'k1', name: 'Keyboard', variant: 'Black', unitPrice: 129, quantity: 1 },
+  ];
+  // An arrow function keeps this.
+  readonly findPromo = (code: string) =>
+    firstValueFrom(this.http.post<CartPromo | null>('/api/promo', { code }));
+}`}
+          />
+        </section>
+
+        <section class="doc-card" id="customization">
+          <div class="doc-step-head">
+            <span class="doc-step-num">06</span>
             <div>
               <h2>Tokens, dark mode &amp; slots</h2>
               <p>
@@ -272,7 +353,7 @@ export const AUTH_ROUTES: Routes = [
 
         <section class="doc-card" id="ssr-safety">
           <div class="doc-step-head">
-            <span class="doc-step-num">06</span>
+            <span class="doc-step-num">07</span>
             <div>
               <h2>SSR &amp; hydration safety</h2>
               <p>
@@ -290,7 +371,7 @@ export const AUTH_ROUTES: Routes = [
 
         <section class="doc-card" id="quickstart">
           <div class="doc-step-head">
-            <span class="doc-step-num">07</span>
+            <span class="doc-step-num">08</span>
             <div>
               <h2>Test your first block</h2>
               <p>Download <strong>Sales overview</strong> (<code>analytics.tar.gz</code>), extract it into <code>src/app/blocks/</code>, and render it inside any standalone component:</p>

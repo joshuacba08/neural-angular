@@ -21,6 +21,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectFieldError } from '../forms/field-error.js';
 import { injectFieldId, NRequiredMark } from '../forms/field-parts.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import {
@@ -31,6 +32,7 @@ import { NMatchText } from '../forms/match-text.component.js';
 import { groupOptions, matchesQuery } from '../forms/option-groups.js';
 import { FIELD_PANEL_POSITIONS } from '../forms/panel-positions.js';
 import { NIcon } from '../icon/icon.component.js';
+import { provideHostDirection } from '../overlay/direction.js';
 import type { NSelectOption, NSelectSize } from './select.types.js';
 
 type NResolvedSelectOption = NSelectOption & {
@@ -60,6 +62,7 @@ type NSelectKeyboardEventLike = OptionTypeaheadEvent & {
       useExisting: forwardRef(() => NSelect),
       multi: true,
     },
+    provideHostDirection(),
   ],
   template: `
     <div
@@ -68,7 +71,7 @@ type NSelectKeyboardEventLike = OptionTypeaheadEvent & {
       [class.n-select-field--md]="size() === 'md'"
       [class.n-select-field--lg]="size() === 'lg'"
       [class.n-select-field--open]="open()"
-      [class.n-select-field--invalid]="!!error()"
+      [class.n-select-field--invalid]="!!fieldError()"
       [class.n-select-field--disabled]="isDisabled()"
       [class.n-select-field--clearable]="canClear()"
     >
@@ -93,13 +96,14 @@ type NSelectKeyboardEventLike = OptionTypeaheadEvent & {
           [id]="triggerId"
           role="combobox"
           [disabled]="isDisabled()"
+          [attr.aria-readonly]="readonly() ? 'true' : null"
           [attr.aria-controls]="
             open() ? (filter() ? panelId : listboxId) : null
           "
           [attr.aria-describedby]="descriptionId()"
           [attr.aria-expanded]="open()"
           [attr.aria-haspopup]="filter() ? 'dialog' : 'listbox'"
-          [attr.aria-invalid]="error() ? 'true' : null"
+          [attr.aria-invalid]="fieldError() ? 'true' : null"
           [attr.aria-labelledby]="label() ? labelId : null"
           [attr.aria-label]="
             label()
@@ -257,12 +261,12 @@ type NSelectKeyboardEventLike = OptionTypeaheadEvent & {
         </div>
       </ng-template>
 
-      @if (error()) {
+      @if (fieldError()) {
         <p
           class="n-select-field__message n-select-field__message--error"
           [id]="messageId"
         >
-          {{ error() }}
+          {{ fieldError() }}
         </p>
       } @else if (hint()) {
         <p class="n-select-field__message" [id]="messageId">{{ hint() }}</p>
@@ -567,6 +571,7 @@ export class NSelect implements ControlValueAccessor {
   readonly hint = input<string | undefined>(undefined);
   /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
+  protected readonly fieldError = injectFieldError(this.error);
   /** Text displayed when no value is chosen. */
   readonly placeholder = input<string | undefined>(undefined);
   /** Accessible name when there is no visible `label`. */
@@ -579,6 +584,8 @@ export class NSelect implements ControlValueAccessor {
   readonly size = input<NSelectSize>('md');
   /** Prevents opening or changing value. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Keeps the value: the field takes the focus, but people cannot change it. */
+  readonly readonly = input(false, { transform: booleanAttribute });
   /** Marks the field as required. */
   readonly required = input(false, { transform: booleanAttribute });
   /** Shows a search box above the options. */
@@ -617,11 +624,14 @@ export class NSelect implements ControlValueAccessor {
   protected readonly isDisabled = computed(
     () => this.disabled() || this.formDisabled(),
   );
+  protected readonly isLocked = computed(
+    () => this.isDisabled() || this.readonly(),
+  );
 
   readonly open = computed(
     () =>
       this.openState() &&
-      !this.isDisabled() &&
+      !this.isLocked() &&
       this.resolvedOptions().length > 0,
   );
   readonly panelWidth = this.panelWidthState.asReadonly();
@@ -672,7 +682,7 @@ export class NSelect implements ControlValueAccessor {
     () =>
       this.clearable() &&
       !this.required() &&
-      !this.isDisabled() &&
+      !this.isLocked() &&
       !!this.currentValue(),
   );
   readonly selectedIndex = computed(() =>
@@ -726,7 +736,7 @@ export class NSelect implements ControlValueAccessor {
   }
 
   descriptionId(): string | null {
-    return this.error() || this.hint() ? this.messageId : null;
+    return this.fieldError() || this.hint() ? this.messageId : null;
   }
 
   optionId(index: number): string {
@@ -748,7 +758,7 @@ export class NSelect implements ControlValueAccessor {
   }
 
   toggleOpen(trigger: NSelectTriggerLike): void {
-    if (this.isDisabled()) {
+    if (this.isLocked()) {
       return;
     }
 
@@ -805,7 +815,7 @@ export class NSelect implements ControlValueAccessor {
   }
 
   selectOption(option: NResolvedSelectOption): void {
-    if (option.disabled || this.isDisabled()) {
+    if (option.disabled || this.isLocked()) {
       return;
     }
 
@@ -839,7 +849,7 @@ export class NSelect implements ControlValueAccessor {
     event: NSelectKeyboardEventLike,
     trigger: NSelectTriggerLike,
   ): void {
-    if (this.isDisabled() || event.isComposing) {
+    if (this.isLocked() || event.isComposing) {
       return;
     }
 

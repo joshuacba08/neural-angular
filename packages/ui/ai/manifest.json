@@ -176,6 +176,7 @@
         "--n-color-primary-bright",
         "--n-color-success",
         "--n-color-warning",
+        "--n-dir",
         "--n-font-mono",
         "--n-font-size-10",
         "--n-font-size-12",
@@ -261,6 +262,7 @@
       "tokens": [
         "--n-border-1",
         "--n-color-primary-bright",
+        "--n-dir",
         "--n-font-size-10",
         "--n-font-weight-bold",
         "--n-radius-md",
@@ -329,7 +331,7 @@
       ],
       "tokens": [
         "--n-color-danger",
-        "--n-color-primary-bright",
+        "--n-color-info",
         "--n-color-success",
         "--n-color-warning",
         "--n-font-body",
@@ -572,6 +574,13 @@
           "description": "Prevents interaction."
         },
         {
+          "name": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Keeps the value: the field takes the focus, but people cannot change it."
+        },
+        {
           "name": "required",
           "type": "boolean",
           "default": "false",
@@ -601,6 +610,7 @@
       "tokens": [
         "--n-color-danger",
         "--n-color-danger-alpha-10",
+        "--n-color-primary",
         "--n-color-primary-bright",
         "--n-elevation-3",
         "--n-field-bg",
@@ -699,27 +709,16 @@
           "description": "Surface treatment for initials, icons, and fallback content."
         },
         {
-          "name": "shape",
-          "type": "NAvatarShape",
-          "values": [
-            "circle",
-            "rounded"
-          ],
-          "default": "'circle'",
-          "description": "Avatar outline. Rounded is supported but deprecated in the design reference."
-        },
-        {
           "name": "status",
           "type": "NAvatarStatus",
           "values": [
             "online",
             "active",
             "away",
-            "offline",
-            "busy"
+            "offline"
           ],
           "default": "null",
-          "description": "Optional presence indicator dot. `busy` is normalized to `active`."
+          "description": "Optional presence indicator dot."
         }
       ],
       "outputs": [],
@@ -739,7 +738,6 @@
         "--n-gradient-primary-secondary",
         "--n-gradient-secondary-tertiary",
         "--n-radius-full",
-        "--n-radius-lg",
         "--n-surface-3",
         "--n-text-2",
         "--n-text-4"
@@ -757,7 +755,7 @@
           "type": "number",
           "default": "0",
           "transform": "numberAttribute",
-          "description": "Avatars to show before a \"+N\" with the rest. Also puts them in reading order, from left to right. `0` shows all of them, the last one first."
+          "description": "Avatars to show before a \"+N\" with the rest. Also puts them in reading reading order. `0` shows all of them, the last one first."
         },
         {
           "name": "ariaLabel",
@@ -948,6 +946,7 @@
       ],
       "outputs": [],
       "tokens": [
+        "--n-color-primary",
         "--n-font-mono",
         "--n-font-size-10",
         "--n-font-weight-medium",
@@ -1411,13 +1410,13 @@
           "type": "boolean",
           "default": "false",
           "transform": "booleanAttribute",
-          "description": "Enables Material 3 Expressive spring pill-to-squircle morphing on press/selection."
+          "description": "Rounds the corners less, with a spring, while the button is pressed or selected."
         },
         {
           "name": "selected",
           "type": "boolean | undefined",
           "default": "undefined",
-          "description": "Optional toggle pressed state (emits `aria-pressed` and expressive squircle morph)."
+          "description": "Turns the button into a toggle and says if it is on, with `aria-pressed`. A link that is selected has `aria-current` instead."
         },
         {
           "name": "ariaLabel",
@@ -1451,7 +1450,6 @@
         "--n-font-size-13",
         "--n-font-weight-semibold",
         "--n-glow-danger-sm",
-        "--n-glow-gradient-sm",
         "--n-glow-primary-md",
         "--n-glow-primary-xs",
         "--n-glow-secondary-md",
@@ -1461,6 +1459,7 @@
         "--n-gradient-secondary-tertiary",
         "--n-gradient-surface-strong",
         "--n-ink",
+        "--n-morph-pill",
         "--n-radius-full",
         "--n-radius-md",
         "--n-space-2",
@@ -1475,7 +1474,7 @@
       "name": "NButtonGroup",
       "kind": "component",
       "selector": "n-button-group",
-      "description": "Material 3 Expressive-inspired connected button group. Couples adjacent buttons with shared gaps and spring radius morphing when individual items are pressed or selected.",
+      "description": "Keeps related buttons together. In the connected variant they look like one piece, and the selected or pressed button changes its corners with a spring.",
       "source": "src/expressive/button-group.component.ts",
       "inputs": [
         {
@@ -1486,7 +1485,7 @@
             "standard"
           ],
           "default": "'connected'",
-          "description": "Visual coupling mode: `'connected'` (tight 3px gap + spring corner morph) or `'standard'`."
+          "description": "Buttons joined with a small gap, or separate buttons."
         },
         {
           "name": "orientation",
@@ -1496,13 +1495,20 @@
             "vertical"
           ],
           "default": "'horizontal'",
-          "description": "Layout direction of grouped buttons."
+          "description": "Direction of the buttons."
+        },
+        {
+          "name": "fullWidth",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Fills the width of the container and gives every button the same width."
         },
         {
           "name": "ariaLabel",
           "type": "string | null",
           "default": "null",
-          "description": "Optional accessible label describing the button group."
+          "description": "Accessible name of the group."
         }
       ],
       "outputs": [],
@@ -1512,7 +1518,7 @@
       "tokens": [
         "--n-duration-fast",
         "--n-duration-spring-fast",
-        "--n-radius-full",
+        "--n-morph-pill",
         "--n-radius-lg",
         "--n-radius-md",
         "--n-radius-sm",
@@ -2316,6 +2322,8 @@
         "--n-carousel-visible",
         "--n-color-primary",
         "--n-color-primary-bright",
+        "--n-color-secondary",
+        "--n-dir",
         "--n-focus-ring",
         "--n-font-mono",
         "--n-gradient-primary-secondary",
@@ -2344,6 +2352,8 @@
         "--n-carousel-visible",
         "--n-color-primary",
         "--n-color-primary-bright",
+        "--n-color-secondary",
+        "--n-dir",
         "--n-focus-ring",
         "--n-font-mono",
         "--n-gradient-primary-secondary",
@@ -2406,6 +2416,13 @@
           "default": "false",
           "transform": "booleanAttribute",
           "description": "Prevents interaction."
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Keeps the value: the field takes the focus, but people cannot change it."
         },
         {
           "name": "required",
@@ -2474,6 +2491,7 @@
         "--n-color-danger-alpha-10",
         "--n-color-primary",
         "--n-color-primary-bright",
+        "--n-color-secondary",
         "--n-elevation-4",
         "--n-field-bg",
         "--n-field-bg-hover",
@@ -2764,6 +2782,13 @@
           "description": "Disables interaction and applies muted styling."
         },
         {
+          "name": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Keeps the value: the field takes the focus, but people cannot change it."
+        },
+        {
           "name": "required",
           "type": "boolean",
           "default": "false",
@@ -2874,6 +2899,7 @@
         "--n-color-primary",
         "--n-color-primary-alpha-10",
         "--n-color-primary-bright",
+        "--n-color-secondary",
         "--n-color-secondary-alpha-10",
         "--n-color-secondary-bright",
         "--n-color-success",
@@ -2941,6 +2967,13 @@
           "default": "false",
           "transform": "booleanAttribute",
           "description": "Prevents interaction."
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Keeps the value: the field takes the focus, but people cannot change it."
         },
         {
           "name": "required",
@@ -3178,6 +3211,9 @@
       ],
       "tokens": [
         "--n-border-2",
+        "--n-color-primary",
+        "--n-color-secondary",
+        "--n-dir",
         "--n-font-mono",
         "--n-ink",
         "--n-text-1",
@@ -3428,7 +3464,9 @@
             "top",
             "bottom",
             "left",
-            "right"
+            "right",
+            "start",
+            "end"
           ],
           "default": "'bottom'",
           "description": "Preferred connected placement with automatic viewport flip."
@@ -3873,6 +3911,7 @@
         "--n-border-0",
         "--n-border-1",
         "--n-color-primary-bright",
+        "--n-color-secondary",
         "--n-field-bg",
         "--n-field-border",
         "--n-field-border-focus",
@@ -3924,6 +3963,13 @@
           "default": "false",
           "transform": "booleanAttribute",
           "description": "Prevents interaction."
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Keeps the value: the field takes the focus, but people cannot change it."
         },
         {
           "name": "required",
@@ -4109,7 +4155,13 @@
             "topleft",
             "topright",
             "bottomleft",
-            "bottomright"
+            "bottomright",
+            "start",
+            "end",
+            "topstart",
+            "topend",
+            "bottomstart",
+            "bottomend"
           ],
           "default": "'center'",
           "description": "Where the dialog appears in the viewport."
@@ -4243,9 +4295,9 @@
           "name": "align",
           "type": "NDividerAlign",
           "values": [
-            "left",
+            "start",
             "center",
-            "right",
+            "end",
             "top",
             "bottom"
           ],
@@ -4353,6 +4405,9 @@
       ],
       "outputs": [],
       "tokens": [
+        "--n-color-primary",
+        "--n-color-secondary",
+        "--n-color-tertiary",
         "--n-font-mono",
         "--n-font-size-10",
         "--n-font-size-13",
@@ -4403,14 +4458,16 @@
           "name": "position",
           "type": "NDrawerPosition",
           "values": [
+            "start",
+            "end",
             "left",
             "right",
             "top",
             "bottom",
             "full"
           ],
-          "default": "'right'",
-          "description": "Edge the drawer slides in from, or `full` to cover the viewport."
+          "default": "'end'",
+          "description": "Edge that the drawer comes from, or `full` to cover the screen. `end` is the right, or the left where the text reads from right to left."
         },
         {
           "name": "size",
@@ -4534,6 +4591,13 @@
           "default": "false",
           "transform": "booleanAttribute",
           "description": "Prevents interaction."
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Keeps the files: people cannot add or remove them."
         },
         {
           "name": "dragActive",
@@ -4757,6 +4821,7 @@
       "tokens": [
         "--n-border-1",
         "--n-color-danger",
+        "--n-color-primary",
         "--n-color-primary-bright",
         "--n-font-body",
         "--n-font-size-12",
@@ -4773,24 +4838,128 @@
       "name": "NExpressiveMorphDirective",
       "kind": "directive",
       "selector": "[nExpressiveMorph]",
-      "description": "Composable directive that adds Material 3 Expressive pill-to-squircle spring shape morphing to any button, chip, link, or interactive surface.",
+      "description": "Rounds the corners of a button, chip or link less, with a spring, while it is pressed or selected.",
       "source": "src/expressive/expressive-morph.directive.ts",
       "inputs": [
         {
           "name": "nExpressiveSelected",
           "type": "boolean | undefined",
           "default": "undefined",
-          "description": "Optional toggle pressed state; applies squircle morph and `aria-pressed`."
+          "description": "Turns the element into a toggle and says if it is on, with `aria-pressed`. A link that is selected has `aria-current` instead."
         },
         {
           "name": "nExpressiveMorphDisabled",
           "type": "boolean",
           "default": "false",
           "transform": "booleanAttribute",
-          "description": "Temporarily disables the expressive morphing class on the host element."
+          "description": "Keeps the shape of the element still."
         }
       ],
       "outputs": []
+    },
+    {
+      "name": "NFabMenu",
+      "kind": "component",
+      "selector": "n-fab-menu",
+      "description": "Material 3 Expressive-inspired Floating Action Button (FAB) Menu. Expands a staggered stack of expressive pill actions driven by `--n-spring-spatial-fast`, `--n-spring-spatial-default`, and `--n-spring-effects-fast`. Responds automatically to global or `[nMotionScope]` custom motion schemes.",
+      "source": "src/expressive/fab-menu.component.ts",
+      "inputs": [
+        {
+          "name": "items",
+          "type": "readonly NFabMenuItem[]",
+          "required": true,
+          "description": "Action items shown as expressive pill buttons when the FAB menu opens."
+        },
+        {
+          "name": "open",
+          "type": "boolean",
+          "default": "false",
+          "twoWay": true,
+          "description": "Two-way bindable open/closed state of the menu."
+        },
+        {
+          "name": "direction",
+          "type": "NFabMenuDirection",
+          "values": [
+            "up",
+            "down"
+          ],
+          "default": "'up'",
+          "description": "Stack expansion direction relative to the FAB button (`'up'` or `'down'`)."
+        },
+        {
+          "name": "align",
+          "type": "NFabMenuAlign",
+          "values": [
+            "start",
+            "center",
+            "end"
+          ],
+          "default": "'end'",
+          "description": "Horizontal alignment of the expanded pill stack (`'start'`, `'center'`, or `'end'`)."
+        },
+        {
+          "name": "tone",
+          "type": "NFabMenuTone",
+          "values": [
+            "primary",
+            "secondary",
+            "vibrant"
+          ],
+          "default": "'primary'",
+          "description": "Visual color tone of the primary FAB trigger."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Accessible label describing the FAB toggle trigger."
+        },
+        {
+          "name": "closeOnSelect",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Automatically collapses the menu after selecting an item. Defaults to `true`."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "itemSelect",
+          "type": "NFabMenuItem",
+          "description": "Emits the selected item when a menu pill is activated."
+        }
+      ],
+      "methods": [
+        {
+          "name": "toggle",
+          "signature": "(): void",
+          "description": "Toggles the expanded state of the FAB menu."
+        }
+      ],
+      "tokens": [
+        "--n-color-primary",
+        "--n-color-secondary",
+        "--n-dir",
+        "--n-duration-spring-default",
+        "--n-duration-spring-effects-fast",
+        "--n-duration-spring-fast",
+        "--n-elevation-2",
+        "--n-elevation-3",
+        "--n-fab-stagger",
+        "--n-focus-ring",
+        "--n-font-sans",
+        "--n-gradient-primary-secondary",
+        "--n-radius-full",
+        "--n-radius-lg",
+        "--n-radius-md",
+        "--n-space-3",
+        "--n-spring-effects-fast",
+        "--n-spring-spatial-default",
+        "--n-spring-spatial-fast",
+        "--n-surface-2",
+        "--n-text-1"
+      ]
     },
     {
       "name": "NFieldset",
@@ -4841,6 +5010,7 @@
         "--n-border-1",
         "--n-color-primary",
         "--n-color-primary-bright",
+        "--n-dir",
         "--n-font-display",
         "--n-font-size-13",
         "--n-font-size-14",
@@ -5088,6 +5258,13 @@
           "description": "Prevents interaction."
         },
         {
+          "name": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Keeps the files: people cannot add or remove them."
+        },
+        {
           "name": "required",
           "type": "boolean",
           "default": "false",
@@ -5160,6 +5337,7 @@
         "--n-color-danger",
         "--n-color-primary",
         "--n-color-primary-bright",
+        "--n-color-secondary",
         "--n-color-success",
         "--n-font-mono",
         "--n-gradient-primary-secondary",
@@ -5211,7 +5389,7 @@
       "name": "NFloatingToolbar",
       "kind": "component",
       "selector": "n-floating-toolbar",
-      "description": "Material 3 Expressive-inspired pill floating toolbar for contextual actions. Supports horizontal or vertical rails, frosted elevation, and vibrant tonal surface.",
+      "description": "Round bar with the actions for the content next to it. It is one tab stop, and the arrow keys move between its actions.",
       "source": "src/expressive/floating-toolbar.component.ts",
       "inputs": [
         {
@@ -5222,7 +5400,7 @@
             "vertical"
           ],
           "default": "'horizontal'",
-          "description": "Toolbar layout direction (`'horizontal'` or `'vertical'`)."
+          "description": "Direction of the actions."
         },
         {
           "name": "tone",
@@ -5232,20 +5410,20 @@
             "vibrant"
           ],
           "default": "'surface'",
-          "description": "Visual surface treatment (`'surface'` neutral frosted or `'vibrant'` brand-tinted)."
+          "description": "Neutral surface, or a surface with the primary color."
         },
         {
           "name": "sticky",
           "type": "boolean",
           "default": "false",
           "transform": "booleanAttribute",
-          "description": "Applies sticky bottom positioning for floating overlay workflows."
+          "description": "Keeps the bar at the bottom of the screen while its container is in view."
         },
         {
           "name": "ariaLabel",
           "type": "string | null",
           "default": "null",
-          "description": "Accessible name describing the toolbar actions."
+          "description": "Accessible name of the bar."
         }
       ],
       "outputs": [],
@@ -5255,14 +5433,10 @@
       "tokens": [
         "--n-border-2",
         "--n-color-primary",
-        "--n-duration-base",
-        "--n-duration-spring-fast",
         "--n-elevation-4",
         "--n-glow-primary-sm",
-        "--n-radius-full",
         "--n-space-2",
         "--n-space-4",
-        "--n-spring-spatial-fast",
         "--n-surface-2",
         "--n-z-sticky"
       ]
@@ -5340,8 +5514,8 @@
           "values": [
             "bottom",
             "top",
-            "left",
-            "right"
+            "start",
+            "end"
           ],
           "default": "'bottom'",
           "description": "Side of the image where the thumbnails appear."
@@ -5408,6 +5582,7 @@
         "--n-border-2",
         "--n-color-primary",
         "--n-color-primary-bright",
+        "--n-color-secondary",
         "--n-focus-ring",
         "--n-font-mono",
         "--n-radius-lg",
@@ -5445,6 +5620,8 @@
         "*"
       ],
       "tokens": [
+        "--n-color-primary",
+        "--n-color-tertiary",
         "--n-glow-gradient-sm",
         "--n-gradient-border",
         "--n-gradient-border-primary",
@@ -5565,6 +5742,12 @@
           "default": "false",
           "transform": "booleanAttribute",
           "description": "Continuously rotates the icon (useful for loaders such as `loader-circle`)."
+        },
+        {
+          "name": "flipRtl",
+          "type": "boolean | undefined",
+          "default": "undefined",
+          "description": "Turns the icon around where the text reads from right to left. Without a value, only the arrows and chevrons to the left or to the right turn."
         }
       ],
       "outputs": [],
@@ -5572,6 +5755,7 @@
         "*"
       ],
       "tokens": [
+        "--n-dir",
         "--n-icon-current-size",
         "--n-icon-size-lg",
         "--n-icon-size-md",
@@ -5764,6 +5948,7 @@
         "--n-color-primary",
         "--n-color-primary-bright",
         "--n-color-primary-light",
+        "--n-color-secondary",
         "--n-font-mono",
         "--n-font-size-10",
         "--n-font-weight-semibold",
@@ -5911,7 +6096,7 @@
           "description": "On-screen keyboard to show, such as `numeric` or `decimal`."
         },
         {
-          "name": "maxlength",
+          "name": "maxLength",
           "type": "number | undefined",
           "default": "undefined",
           "description": "Longest text that the user can type."
@@ -6118,13 +6303,13 @@
         },
         {
           "name": "min",
-          "type": "number | null",
+          "type": "number | null | undefined",
           "default": "null",
           "description": "Lowest value allowed."
         },
         {
           "name": "max",
-          "type": "number | null",
+          "type": "number | null | undefined",
           "default": "null",
           "description": "Highest value allowed."
         },
@@ -6152,6 +6337,13 @@
           "default": "false",
           "transform": "booleanAttribute",
           "description": "Prevents interaction."
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Keeps the value: the field takes the focus, but people cannot change it."
         },
         {
           "name": "required",
@@ -6237,6 +6429,13 @@
           "default": "false",
           "transform": "booleanAttribute",
           "description": "Disables all OTP slots."
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Keeps the value: the field takes the focus, but people cannot change it."
         },
         {
           "name": "required",
@@ -6355,6 +6554,13 @@
           "description": "Prevents interaction."
         },
         {
+          "name": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Keeps the value: the field takes the focus, but people cannot change it."
+        },
+        {
           "name": "required",
           "type": "boolean",
           "default": "false",
@@ -6397,6 +6603,7 @@
         "--n-color-danger",
         "--n-color-danger-alpha-10",
         "--n-color-primary",
+        "--n-color-secondary",
         "--n-field-bg",
         "--n-field-bg-hover",
         "--n-field-border",
@@ -6492,6 +6699,7 @@
         "--n-color-success",
         "--n-color-tertiary",
         "--n-color-warning",
+        "--n-dir",
         "--n-font-mono",
         "--n-font-size-10",
         "--n-font-size-11",
@@ -6580,12 +6788,14 @@
           "name": "min",
           "type": "number",
           "default": "0",
+          "transform": "limitAttribute",
           "description": "Lowest value."
         },
         {
           "name": "max",
           "type": "number",
           "default": "100",
+          "transform": "limitAttribute",
           "description": "Highest value."
         },
         {
@@ -6601,6 +6811,13 @@
           "default": "false",
           "transform": "booleanAttribute",
           "description": "Prevents interaction."
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Keeps the value: the field takes the focus, but people cannot change it."
         },
         {
           "name": "value",
@@ -6620,6 +6837,7 @@
       "tokens": [
         "--n-color-danger",
         "--n-color-primary",
+        "--n-color-secondary",
         "--n-font-mono",
         "--n-font-size-11",
         "--n-ink",
@@ -6771,6 +6989,13 @@
           "default": "false",
           "transform": "booleanAttribute",
           "description": "Prevents interaction."
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Keeps the value: the field takes the focus, but people cannot change it."
         },
         {
           "name": "required",
@@ -7152,7 +7377,9 @@
             "top",
             "bottom",
             "left",
-            "right"
+            "right",
+            "start",
+            "end"
           ],
           "default": "'bottom'",
           "description": "Connected overlay placement in popup mode."
@@ -7593,7 +7820,7 @@
       "name": "NMorphLoader",
       "kind": "component",
       "selector": "n-morph-loader",
-      "description": "Material 3 Expressive-inspired shape-morphing loading indicator. Pure CSS + SVG compositor animation: zero JS timers, 100% SSR-safe, and WCAG reduced-motion aware.",
+      "description": "Indicator for work without a known duration. A shape that turns into others.",
       "source": "src/expressive/morph-loader.component.ts",
       "inputs": [
         {
@@ -7605,20 +7832,20 @@
             "lg"
           ],
           "default": "'md'",
-          "description": "Visual size token (`sm`, `md`, `lg`)."
+          "description": "Width and height: 32, 48 or 68px."
         },
         {
           "name": "contained",
           "type": "boolean",
           "default": "true",
           "transform": "booleanAttribute",
-          "description": "Wraps the morphing silhouette in a soft circular tonal container."
+          "description": "Draws a soft circle behind the shape."
         },
         {
           "name": "label",
           "type": "string | undefined",
           "default": "undefined",
-          "description": "Optional screen-reader status label for assistive technology."
+          "description": "Text for screen readers that describes what is loading."
         }
       ],
       "outputs": [],
@@ -7628,8 +7855,25 @@
         "--n-color-primary-alpha-10",
         "--n-color-secondary",
         "--n-color-tertiary",
+        "--n-morph-loader-fill",
         "--n-spring-spatial-default"
       ]
+    },
+    {
+      "name": "NMotionScopeDirective",
+      "kind": "directive",
+      "selector": "[nMotionScope]",
+      "description": "Scopes a built-in (`'standard' | 'expressive'`) or custom `NeuralMotionSchemeDefinition` to a specific DOM subtree—matching Material 3 Expressive's local `MotionScheme` theming. Works identically on SSR and client via deterministic CSS custom property bindings.",
+      "source": "src/expressive/motion-scope.directive.ts",
+      "inputs": [
+        {
+          "name": "nMotionScope",
+          "type": "NeuralMotionScheme | NeuralMotionSchemeDefinition",
+          "default": "'expressive'",
+          "description": "Motion scheme preset name or custom `defineNeuralMotionScheme()` definition."
+        }
+      ],
+      "outputs": []
     },
     {
       "name": "NMultiSelect",
@@ -7707,6 +7951,13 @@
           "default": "false",
           "transform": "booleanAttribute",
           "description": "Prevents interaction."
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Keeps the value: the field takes the focus, but people cannot change it."
         },
         {
           "name": "required",
@@ -7839,12 +8090,12 @@
         },
         {
           "name": "controlsPosition",
-          "type": "'left' | 'right'",
+          "type": "'start' | 'end'",
           "values": [
-            "left",
-            "right"
+            "start",
+            "end"
           ],
-          "default": "'left'",
+          "default": "'start'",
           "description": "Side of the list where the move buttons appear."
         },
         {
@@ -7908,6 +8159,7 @@
         "--n-border-1",
         "--n-color-primary",
         "--n-color-primary-bright",
+        "--n-color-secondary",
         "--n-elevation-3",
         "--n-field-bg",
         "--n-field-border",
@@ -7941,6 +8193,7 @@
         "--n-border-1",
         "--n-color-primary",
         "--n-color-primary-bright",
+        "--n-color-secondary",
         "--n-elevation-3",
         "--n-field-bg",
         "--n-field-border",
@@ -8032,6 +8285,7 @@
         "--n-border-2",
         "--n-color-primary",
         "--n-color-primary-bright",
+        "--n-color-secondary",
         "--n-font-mono",
         "--n-gradient-border-primary",
         "--n-ink",
@@ -8093,6 +8347,7 @@
         "--n-border-2",
         "--n-color-primary",
         "--n-color-primary-bright",
+        "--n-color-secondary",
         "--n-font-mono",
         "--n-gradient-border-primary",
         "--n-ink",
@@ -8363,6 +8618,7 @@
         "--n-border-2",
         "--n-color-primary-alpha-10",
         "--n-color-primary-bright",
+        "--n-dir",
         "--n-elevation-3",
         "--n-font-display",
         "--n-font-size-12",
@@ -8458,6 +8714,13 @@
           "default": "false",
           "transform": "booleanAttribute",
           "description": "Disables input and visibility toggle."
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Keeps the value: the field takes the focus, but people cannot change it."
         },
         {
           "name": "required",
@@ -8598,6 +8861,7 @@
         "--n-color-primary",
         "--n-color-primary-alpha-10",
         "--n-color-primary-bright",
+        "--n-dir",
         "--n-elevation-3",
         "--n-field-bg",
         "--n-field-border",
@@ -8631,12 +8895,14 @@
         },
         {
           "name": "position",
-          "type": "NPopoverPosition",
+          "type": "NOverlayPosition",
           "values": [
             "top",
             "bottom",
             "left",
-            "right"
+            "right",
+            "start",
+            "end"
           ],
           "default": "'bottom'",
           "description": "Preferred side of the anchor. Flips when there is no room."
@@ -8730,12 +8996,14 @@
         },
         {
           "name": "nPopoverPosition",
-          "type": "NPopoverPosition",
+          "type": "NOverlayPosition",
           "values": [
             "top",
             "bottom",
             "left",
-            "right"
+            "right",
+            "start",
+            "end"
           ],
           "default": "'bottom'",
           "description": "Preferred side of the element."
@@ -8879,6 +9147,7 @@
         "--n-color-primary-bright",
         "--n-color-success",
         "--n-color-warning",
+        "--n-dir",
         "--n-font-mono",
         "--n-font-size-12",
         "--n-font-weight-medium",
@@ -8971,7 +9240,10 @@
       ],
       "outputs": [],
       "tokens": [
+        "--n-color-primary",
+        "--n-color-secondary",
         "--n-color-success",
+        "--n-color-tertiary",
         "--n-font-display",
         "--n-font-mono",
         "--n-ink",
@@ -9235,6 +9507,13 @@
           "description": "Disables the entire radio group."
         },
         {
+          "name": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Keeps the value: the field takes the focus, but people cannot change it."
+        },
+        {
           "name": "required",
           "type": "boolean",
           "default": "false",
@@ -9299,7 +9578,7 @@
           "name": "max",
           "type": "number",
           "default": "5",
-          "transform": "numberAttribute",
+          "transform": "limitAttribute",
           "description": "Number of stars."
         },
         {
@@ -9543,6 +9822,7 @@
         "--n-overlay-panel-border",
         "--n-radius-full",
         "--n-safe-bottom",
+        "--n-safe-left",
         "--n-safe-right",
         "--n-scroll-progress",
         "--n-transition-fast",
@@ -9616,6 +9896,13 @@
           "default": "false",
           "transform": "booleanAttribute",
           "description": "Prevents opening or changing value."
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Keeps the value: the field takes the focus, but people cannot change it."
         },
         {
           "name": "required",
@@ -9746,6 +10033,13 @@
           "description": "Prevents interaction."
         },
         {
+          "name": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Keeps the value: the field takes the focus, but people cannot change it."
+        },
+        {
           "name": "required",
           "type": "boolean",
           "default": "false",
@@ -9786,7 +10080,7 @@
       "name": "NShape",
       "kind": "component",
       "selector": "n-shape",
-      "description": "Expressive geometric/organic SVG shape container with spring hover/press micro-physics and optional centered content slot (icons, initials, avatars).",
+      "description": "Shape with a color of the theme, and an icon or initials inside.",
       "source": "src/expressive/shape.component.ts",
       "inputs": [
         {
@@ -9803,7 +10097,7 @@
             "arch"
           ],
           "default": "'squircle'",
-          "description": "Expressive silhouette to render."
+          "description": "Shape to draw."
         },
         {
           "name": "size",
@@ -9816,13 +10110,13 @@
             "xl"
           ],
           "default": "'md'",
-          "description": "Visual size token (`xs`–`xl`)."
+          "description": "Width and height: 28, 40, 56, 76 or 104px. The text inside follows it."
         },
         {
           "name": "customSize",
           "type": "number | undefined",
           "default": "undefined",
-          "description": "Optional explicit pixel override (minimum 12px) when token sizes do not fit."
+          "description": "Size in pixels, from 12, instead of `size`."
         },
         {
           "name": "tone",
@@ -9835,27 +10129,20 @@
             "surface"
           ],
           "default": "'gemini'",
-          "description": "Visual fill tone from the Neural palette."
+          "description": "Color of the shape."
         },
         {
           "name": "interactive",
           "type": "boolean",
           "default": "false",
           "transform": "booleanAttribute",
-          "description": "Enables elastic spring scale/rotation on hover and press."
-        },
-        {
-          "name": "decorative",
-          "type": "boolean",
-          "default": "true",
-          "transform": "booleanAttribute",
-          "description": "Hides the shape SVG from assistive technology when purely decorative."
+          "description": "Moves the shape with a spring under the pointer. It is only an effect: to run an action, put the shape inside a button."
         },
         {
           "name": "label",
           "type": "string | undefined",
           "default": "undefined",
-          "description": "Accessible label used when `decorative` is false."
+          "description": "Accessible name. The shape becomes one image for screen readers, which then do not read its content. Without it, they only read the content."
         }
       ],
       "outputs": [],
@@ -9863,10 +10150,12 @@
         "*"
       ],
       "tokens": [
+        "--n-border-2",
         "--n-color-primary",
         "--n-color-secondary",
         "--n-color-tertiary",
         "--n-duration-spring-fast",
+        "--n-shape-size",
         "--n-spring-spatial-fast",
         "--n-surface-3",
         "--n-text-1"
@@ -9989,7 +10278,10 @@
         "--n-bg-base",
         "--n-bg-canvas",
         "--n-border-1",
+        "--n-color-primary",
         "--n-color-primary-bright",
+        "--n-color-secondary",
+        "--n-dir",
         "--n-elevation-2",
         "--n-font-mono",
         "--n-font-size-10",
@@ -10071,7 +10363,10 @@
         "--n-bg-base",
         "--n-bg-canvas",
         "--n-border-1",
+        "--n-color-primary",
         "--n-color-primary-bright",
+        "--n-color-secondary",
+        "--n-dir",
         "--n-elevation-2",
         "--n-font-mono",
         "--n-font-size-10",
@@ -10118,7 +10413,10 @@
         "--n-bg-base",
         "--n-bg-canvas",
         "--n-border-1",
+        "--n-color-primary",
         "--n-color-primary-bright",
+        "--n-color-secondary",
+        "--n-dir",
         "--n-elevation-2",
         "--n-font-mono",
         "--n-font-size-10",
@@ -10235,14 +10533,14 @@
           "name": "min",
           "type": "number",
           "default": "0",
-          "transform": "numberAttribute",
+          "transform": "limitAttribute",
           "description": "Lowest value."
         },
         {
           "name": "max",
           "type": "number",
           "default": "100",
-          "transform": "numberAttribute",
+          "transform": "limitAttribute",
           "description": "Highest value."
         },
         {
@@ -10265,6 +10563,13 @@
           "default": "false",
           "transform": "booleanAttribute",
           "description": "Prevents interaction."
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Keeps the value: the field takes the focus, but people cannot change it."
         },
         {
           "name": "color",
@@ -10290,11 +10595,14 @@
         "--n-color-primary",
         "--n-color-secondary",
         "--n-color-tertiary",
+        "--n-dir",
         "--n-font-mono",
         "--n-font-size-12",
         "--n-font-size-13",
         "--n-font-weight-semibold",
         "--n-ink",
+        "--n-slider-fill",
+        "--n-slider-rest",
         "--n-space-3",
         "--n-text-1",
         "--n-touch-target",
@@ -10332,7 +10640,12 @@
           "description": "Color of the line."
         }
       ],
-      "outputs": []
+      "outputs": [],
+      "tokens": [
+        "--n-color-primary",
+        "--n-color-secondary",
+        "--n-color-tertiary"
+      ]
     },
     {
       "name": "NSpeedDial",
@@ -10377,15 +10690,17 @@
         },
         {
           "name": "direction",
-          "type": "'up' | 'down' | 'left' | 'right'",
+          "type": "NSpeedDialDirection",
           "values": [
             "up",
             "down",
+            "start",
+            "end",
             "left",
             "right"
           ],
           "default": "'up'",
-          "description": "Spread direction of items."
+          "description": "Side to which the actions open. `start` and `end` follow the reading direction; `left` and `right` are sides of the screen."
         },
         {
           "name": "radius",
@@ -10427,7 +10742,9 @@
         "*"
       ],
       "tokens": [
+        "--n-color-primary",
         "--n-color-primary-bright",
+        "--n-dir",
         "--n-elevation-2",
         "--n-gradient-gemini",
         "--n-ink",
@@ -10542,6 +10859,7 @@
         "--n-color-danger",
         "--n-color-primary",
         "--n-color-success",
+        "--n-color-tertiary",
         "--n-ink",
         "--n-text-2"
       ]
@@ -10610,6 +10928,7 @@
       "tokens": [
         "--n-border-0",
         "--n-border-2",
+        "--n-color-primary",
         "--n-color-primary-bright",
         "--n-elevation-3",
         "--n-font-body",
@@ -10678,6 +10997,7 @@
       ],
       "tokens": [
         "--n-border-1",
+        "--n-color-primary",
         "--n-color-primary-bright",
         "--n-ink",
         "--n-touch-target",
@@ -10919,7 +11239,10 @@
       "outputs": [],
       "tokens": [
         "--n-color-danger",
+        "--n-color-primary",
+        "--n-color-secondary",
         "--n-color-success",
+        "--n-color-tertiary",
         "--n-color-warning",
         "--n-elevation-3",
         "--n-font-display",
@@ -11048,6 +11371,7 @@
       "outputs": [],
       "tokens": [
         "--n-border-2",
+        "--n-color-primary",
         "--n-color-primary-bright",
         "--n-color-success",
         "--n-gradient-border-primary",
@@ -11247,6 +11571,13 @@
           "description": "Prevents toggling."
         },
         {
+          "name": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Keeps the value: the field takes the focus, but people cannot change it."
+        },
+        {
           "name": "required",
           "type": "boolean",
           "default": "false",
@@ -11277,6 +11608,7 @@
         "--n-color-danger",
         "--n-color-primary",
         "--n-color-primary-hover",
+        "--n-dir",
         "--n-focus-ring",
         "--n-font-size-14",
         "--n-ink",
@@ -11285,7 +11617,9 @@
         "--n-text-1",
         "--n-text-2",
         "--n-touch-target",
-        "--n-transition-fast"
+        "--n-transition-effects-fast",
+        "--n-transition-fast",
+        "--n-transition-spatial-fast"
       ]
     },
     {
@@ -11614,6 +11948,7 @@
         "--n-color-primary",
         "--n-color-primary-bright",
         "--n-color-secondary",
+        "--n-dir",
         "--n-field-bg",
         "--n-field-border",
         "--n-field-border-focus",
@@ -11810,6 +12145,7 @@
         "--n-color-primary",
         "--n-color-primary-bright",
         "--n-color-secondary",
+        "--n-dir",
         "--n-field-bg",
         "--n-field-border",
         "--n-field-border-focus",
@@ -11950,7 +12286,7 @@
           "description": "Name of the field in the form."
         },
         {
-          "name": "maxlength",
+          "name": "maxLength",
           "type": "number | undefined",
           "default": "undefined",
           "description": "Longest text that the user can type. Shows a character count."
@@ -12072,7 +12408,9 @@
             "top",
             "bottom",
             "left",
-            "right"
+            "right",
+            "start",
+            "end"
           ],
           "default": "'bottom'",
           "description": "Side of the trigger where the popup appears."
@@ -12184,11 +12522,11 @@
           "name": "align",
           "type": "NTimelineAlign",
           "values": [
-            "left",
-            "right",
+            "start",
+            "end",
             "alternate"
           ],
-          "default": "'left'",
+          "default": "'start'",
           "description": "Rail alignment relative to event cards."
         }
       ],
@@ -12338,6 +12676,10 @@
           "name": "position",
           "type": "NToastPosition",
           "values": [
+            "top-start",
+            "top-end",
+            "bottom-start",
+            "bottom-end",
             "top-right",
             "top-left",
             "bottom-right",
@@ -12346,8 +12688,8 @@
             "bottom-center",
             "center"
           ],
-          "default": "'top-right'",
-          "description": "Viewport corner or edge anchor (also controls directional slide-in animation)."
+          "default": "'top-end'",
+          "description": "Corner or edge of the screen where the messages appear."
         },
         {
           "name": "life",
@@ -12479,6 +12821,13 @@
           "description": "Prevents interaction."
         },
         {
+          "name": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Keeps the value: the field takes the focus, but people cannot change it."
+        },
+        {
           "name": "checked",
           "type": "boolean",
           "default": "false",
@@ -12593,12 +12942,14 @@
         },
         {
           "name": "nTooltipPosition",
-          "type": "NTooltipPosition",
+          "type": "NOverlayPosition",
           "values": [
             "top",
             "bottom",
             "left",
-            "right"
+            "right",
+            "start",
+            "end"
           ],
           "default": "'top'",
           "description": "Preferred placement and arrow direction."
@@ -12694,6 +13045,7 @@
         "--n-border-1",
         "--n-color-primary-alpha-10",
         "--n-color-primary-bright",
+        "--n-dir",
         "--n-field-bg",
         "--n-field-border",
         "--n-field-border-focus",
@@ -12775,6 +13127,7 @@
         "--n-border-1",
         "--n-color-primary-alpha-10",
         "--n-color-primary-bright",
+        "--n-dir",
         "--n-field-bg",
         "--n-field-border",
         "--n-field-border-focus",
@@ -12875,6 +13228,13 @@
           "description": "Prevents interaction."
         },
         {
+          "name": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Keeps the value: the field takes the focus, but people cannot change it."
+        },
+        {
           "name": "required",
           "type": "boolean",
           "default": "false",
@@ -12927,6 +13287,8 @@
         "--n-color-danger-alpha-10",
         "--n-color-primary",
         "--n-color-primary-bright",
+        "--n-color-secondary",
+        "--n-dir",
         "--n-elevation-4",
         "--n-field-bg",
         "--n-field-bg-hover",
@@ -13077,6 +13439,8 @@
         "--n-border-2",
         "--n-color-primary",
         "--n-color-primary-bright",
+        "--n-color-secondary",
+        "--n-dir",
         "--n-field-bg",
         "--n-field-border",
         "--n-field-border-focus",
@@ -13116,6 +13480,8 @@
         "--n-border-2",
         "--n-color-primary",
         "--n-color-primary-bright",
+        "--n-color-secondary",
+        "--n-dir",
         "--n-field-bg",
         "--n-field-border",
         "--n-field-border-focus",
@@ -13347,7 +13713,7 @@
       "name": "NWavyProgress",
       "kind": "component",
       "selector": "n-wavy-progress",
-      "description": "Material 3 Expressive-inspired sinusoidal wavy progress indicator. Supports determinate (`value` 0–100) and indeterminate modes using pure CSS + SVG compositor transforms (zero JS timers, 100% SSR-safe, reduced-motion compliant).",
+      "description": "Progress bar with the shape of a wave that moves while the work goes on.",
       "source": "src/expressive/wavy-progress.component.ts",
       "inputs": [
         {
@@ -13355,14 +13721,21 @@
           "type": "number",
           "default": "0",
           "transform": "numberAttribute",
-          "description": "Progress completion percentage between `0` and `100` (ignored when `indeterminate` is true)."
+          "description": "Current value, from 0 to `max`."
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "default": "100",
+          "transform": "numberAttribute",
+          "description": "Value that means complete."
         },
         {
           "name": "indeterminate",
           "type": "boolean",
           "default": "false",
           "transform": "booleanAttribute",
-          "description": "Renders a continuous sliding indeterminate wave when duration is unknown."
+          "description": "Shows an animation instead of a value, for work of unknown duration."
         },
         {
           "name": "size",
@@ -13373,7 +13746,7 @@
             "lg"
           ],
           "default": "'md'",
-          "description": "Visual height token (`sm`, `md`, `lg`)."
+          "description": "Height of the wave: 8, 12 or 18px."
         },
         {
           "name": "tone",
@@ -13387,13 +13760,26 @@
             "danger"
           ],
           "default": "'gemini'",
-          "description": "Stroke color tone from the Neural palette."
+          "description": "Color of the wave."
         },
         {
           "name": "label",
           "type": "string | undefined",
           "default": "undefined",
-          "description": "Optional accessible label describing what is progressing."
+          "description": "Text above the bar, also used as its accessible name."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string",
+          "default": "'Progress'",
+          "description": "Accessible name used when there is no visible label."
+        },
+        {
+          "name": "showValue",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Shows the percentage."
         }
       ],
       "outputs": [],
@@ -13404,9 +13790,15 @@
         "--n-color-success",
         "--n-color-tertiary",
         "--n-color-warning",
-        "--n-duration-spring-fast",
-        "--n-progress-bg",
-        "--n-spring-spatial-default"
+        "--n-duration-spring-default",
+        "--n-font-mono",
+        "--n-font-size-12",
+        "--n-font-weight-medium",
+        "--n-font-weight-semibold",
+        "--n-ink",
+        "--n-space-3",
+        "--n-spring-effects-default",
+        "--n-text-2"
       ]
     }
   ],
@@ -13597,6 +13989,11 @@
           "description": "Active motion physics scheme (`'standard'` or `'expressive'`)."
         },
         {
+          "name": "customMotionScheme",
+          "type": "Signal<NeuralMotionSchemeDefinition | null>",
+          "description": "Active custom `defineNeuralMotionScheme()` definition when one is applied, otherwise `null`."
+        },
+        {
           "name": "customThemes",
           "type": "Signal<readonly NeuralThemeDefinition[]>",
           "description": "Custom theme definitions registered via `provideNeuralTheme` or `registerTheme`."
@@ -13615,8 +14012,8 @@
         },
         {
           "name": "setMotionScheme",
-          "signature": "(scheme: NeuralMotionScheme): void",
-          "description": "Switches between `'standard'` and `'expressive'` spring motion physics."
+          "signature": "(scheme: NeuralMotionSchemeInputValue): void",
+          "description": "Switches between `'standard'`, `'expressive'`, or a custom `defineNeuralMotionScheme()` physics preset."
         },
         {
           "name": "setTheme",
@@ -13673,12 +14070,6 @@
       "definition": "type NAppBarAlign = 'start' | 'center';"
     },
     {
-      "name": "NAvatarShape",
-      "deprecated": "Use `circle` only. Rounded squares are not part of the design reference.",
-      "source": "src/avatar/avatar.types.ts",
-      "definition": "type NAvatarShape = 'circle' | 'rounded';"
-    },
-    {
       "name": "NAvatarSize",
       "source": "src/avatar/avatar.types.ts",
       "definition": "type NAvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';"
@@ -13686,7 +14077,7 @@
     {
       "name": "NAvatarStatus",
       "source": "src/avatar/avatar.types.ts",
-      "definition": "type NAvatarStatus =\n  | 'online'\n  | 'active'\n  | 'away'\n  | 'offline'\n  /** @deprecated Use `active` instead. */\n  | 'busy'\n  | null;"
+      "definition": "type NAvatarStatus =\n  | 'online'\n  | 'active'\n  | 'away'\n  | 'offline'\n  | null;"
     },
     {
       "name": "NAvatarVariant",
@@ -13897,8 +14288,9 @@
     },
     {
       "name": "NDialogPosition",
+      "description": "`left` and `right` are sides of the screen. `start` and `end` follow the text: `start` is the left where the text reads from left to right.",
       "source": "src/dialog/dialog.types.ts",
-      "definition": "type NDialogPosition =\n  | 'center'\n  | 'top'\n  | 'bottom'\n  | 'left'\n  | 'right'\n  | 'topleft'\n  | 'topright'\n  | 'bottomleft'\n  | 'bottomright';"
+      "definition": "type NDialogPosition =\n  | 'center'\n  | 'top'\n  | 'bottom'\n  | 'left'\n  | 'right'\n  | 'topleft'\n  | 'topright'\n  | 'bottomleft'\n  | 'bottomright'\n  | 'start'\n  | 'end'\n  | 'topstart'\n  | 'topend'\n  | 'bottomstart'\n  | 'bottomend';"
     },
     {
       "name": "NDialogSize",
@@ -13914,7 +14306,7 @@
     {
       "name": "NDividerAlign",
       "source": "src/divider/divider.types.ts",
-      "definition": "type NDividerAlign = 'left' | 'center' | 'right' | 'top' | 'bottom';"
+      "definition": "type NDividerAlign = 'start' | 'center' | 'end' | 'top' | 'bottom';"
     },
     {
       "name": "NDividerLayout",
@@ -13958,8 +14350,9 @@
     },
     {
       "name": "NDrawerPosition",
+      "description": "`left` and `right` are sides of the screen. `start` and `end` follow the text: `start` is the left where the text reads from left to right.",
       "source": "src/drawer/drawer.types.ts",
-      "definition": "type NDrawerPosition = 'left' | 'right' | 'top' | 'bottom' | 'full';"
+      "definition": "type NDrawerPosition =\n  | 'start'\n  | 'end'\n  | 'left'\n  | 'right'\n  | 'top'\n  | 'bottom'\n  | 'full';"
     },
     {
       "name": "NDrawerSize",
@@ -14027,6 +14420,27 @@
       "description": "Metadata and normalized `0 0 100 100` SVG path for each Neural Expressive shape.",
       "source": "src/expressive/expressive-shapes.ts",
       "definition": "interface NExpressiveShapeSpec {\n  readonly name: NExpressiveShapeName;\n  readonly label: string;\n  readonly path: string;\n}"
+    },
+    {
+      "name": "NFabMenuAlign",
+      "source": "src/expressive/fab-menu.component.ts",
+      "definition": "type NFabMenuAlign = 'start' | 'center' | 'end';"
+    },
+    {
+      "name": "NFabMenuDirection",
+      "source": "src/expressive/fab-menu.component.ts",
+      "definition": "type NFabMenuDirection = 'up' | 'down';"
+    },
+    {
+      "name": "NFabMenuItem",
+      "description": "Single pill action item displayed inside an expanded `<n-fab-menu>`.",
+      "source": "src/expressive/fab-menu.component.ts",
+      "definition": "interface NFabMenuItem {\n  readonly id: string;\n  readonly label: string;\n  readonly icon?: NIconName;\n  readonly disabled?: boolean;\n}"
+    },
+    {
+      "name": "NFabMenuTone",
+      "source": "src/expressive/fab-menu.component.ts",
+      "definition": "type NFabMenuTone = 'primary' | 'secondary' | 'vibrant';"
     },
     {
       "name": "NFileCardStatus",
@@ -14101,7 +14515,7 @@
     {
       "name": "NGalleryThumbnailPosition",
       "source": "src/gallery/gallery.types.ts",
-      "definition": "type NGalleryThumbnailPosition = 'bottom' | 'top' | 'left' | 'right';"
+      "definition": "type NGalleryThumbnailPosition = 'bottom' | 'top' | 'start' | 'end';"
     },
     {
       "name": "NIconName",
@@ -14262,8 +14676,9 @@
     },
     {
       "name": "NOverlayPosition",
+      "description": "`left` and `right` are sides of the screen. `start` and `end` follow the text: `start` is the left where the text reads from left to right.",
       "source": "src/overlay/overlay.types.ts",
-      "definition": "type NOverlayPosition = 'top' | 'bottom' | 'left' | 'right';"
+      "definition": "type NOverlayPosition =\n  | 'top'\n  | 'bottom'\n  | 'left'\n  | 'right'\n  | 'start'\n  | 'end';"
     },
     {
       "name": "NPageHeaderAction",
@@ -14318,7 +14733,7 @@
     {
       "name": "NPopoverPosition",
       "source": "src/popover/popover.types.ts",
-      "definition": "type NPopoverPosition = 'top' | 'bottom' | 'left' | 'right';"
+      "definition": "type NPopoverPosition = NOverlayPosition;"
     },
     {
       "name": "NPopoverTrigger",
@@ -14450,6 +14865,12 @@
       "name": "NSliderColor",
       "source": "src/slider/slider.types.ts",
       "definition": "type NSliderColor = 'primary' | 'secondary' | 'tertiary';"
+    },
+    {
+      "name": "NSpeedDialDirection",
+      "description": "Side to which the actions of `n-speed-dial` open.",
+      "source": "src/speed-dial/speed-dial.component.ts",
+      "definition": "type NSpeedDialDirection =\n  | 'up'\n  | 'down'\n  | 'start'\n  | 'end'\n  | 'left'\n  | 'right';"
     },
     {
       "name": "NSpinnerMode",
@@ -14591,7 +15012,7 @@
     {
       "name": "NTimelineAlign",
       "source": "src/timeline/timeline.types.ts",
-      "definition": "type NTimelineAlign = 'left' | 'right' | 'alternate';"
+      "definition": "type NTimelineAlign = 'start' | 'end' | 'alternate';"
     },
     {
       "name": "NTimelineDensity",
@@ -14630,8 +15051,9 @@
     },
     {
       "name": "NToastPosition",
+      "description": "`left` and `right` are sides of the screen. `start` and `end` follow the text: `start` is the left where the text reads from left to right.",
       "source": "src/toast/toast.types.ts",
-      "definition": "type NToastPosition =\n  | 'top-right'\n  | 'top-left'\n  | 'bottom-right'\n  | 'bottom-left'\n  | 'top-center'\n  | 'bottom-center'\n  | 'center';"
+      "definition": "type NToastPosition =\n  | 'top-start'\n  | 'top-end'\n  | 'bottom-start'\n  | 'bottom-end'\n  | 'top-right'\n  | 'top-left'\n  | 'bottom-right'\n  | 'bottom-left'\n  | 'top-center'\n  | 'bottom-center'\n  | 'center';"
     },
     {
       "name": "NToastVariant",
@@ -14656,7 +15078,7 @@
     {
       "name": "NTooltipPosition",
       "source": "src/tooltip/tooltip.types.ts",
-      "definition": "type NTooltipPosition = 'top' | 'bottom' | 'left' | 'right';"
+      "definition": "type NTooltipPosition = NOverlayPosition;"
     },
     {
       "name": "NTreeNode",
@@ -14768,6 +15190,42 @@
       "definition": "type NeuralMotionScheme = 'standard' | 'expressive';"
     },
     {
+      "name": "NeuralMotionSchemeDefinition",
+      "description": "Resolved immutable motion scheme ready for `provideNeuralTheme`, `NeuralThemeService`, or `[nMotionScope]`.",
+      "source": "src/expressive/motion-scheme.ts",
+      "definition": "interface NeuralMotionSchemeDefinition {\n  readonly name: string;\n  readonly base: NeuralMotionSchemePresetName;\n  readonly specs: NeuralMotionSchemeSpecs;\n  readonly tokens: Readonly<Record<`--n-${string}`, string>>;\n}"
+    },
+    {
+      "name": "NeuralMotionSchemeInput",
+      "description": "Authoring input for `defineNeuralMotionScheme()`.",
+      "source": "src/expressive/motion-scheme.ts",
+      "definition": "interface NeuralMotionSchemeInput {\n  /** Unique slug identifying this motion scheme (for example `'brand-snappy'`). */\n  readonly name?: string;\n  /** Built-in preset whose unspecified slots are inherited. Defaults to `'expressive'`. */\n  readonly base?: NeuralMotionSchemePresetName;\n  /** High-energy spring for small spatial transitions (switches, buttons, chips). */\n  readonly fastSpatial?: NeuralSpringConfig;\n  /** Balanced spring for medium spatial transitions (cards, menus, sheets). */\n  readonly defaultSpatial?: NeuralSpringConfig;\n  /** Deliberate spring for full-screen or large-container spatial transitions. */\n  readonly slowSpatial?: NeuralSpringConfig;\n  /** Zero-overshoot spring for fast color/opacity transitions. */\n  readonly fastEffects?: NeuralSpringConfig;\n  /** Zero-overshoot spring for default color/opacity transitions. */\n  readonly defaultEffects?: NeuralSpringConfig;\n  /** Zero-overshoot spring for slow background/scrim opacity transitions. */\n  readonly slowEffects?: NeuralSpringConfig;\n}"
+    },
+    {
+      "name": "NeuralMotionSchemeInputValue",
+      "description": "Motion scheme configuration: a built-in preset name or a custom `defineNeuralMotionScheme()` object.",
+      "source": "src/theme/theme.types.ts",
+      "definition": "type NeuralMotionSchemeInputValue =\n  | NeuralMotionScheme\n  | NeuralMotionSchemeDefinition;"
+    },
+    {
+      "name": "NeuralMotionSchemePresetName",
+      "description": "Base preset name used when deriving a custom motion scheme.",
+      "source": "src/expressive/motion-scheme.ts",
+      "definition": "type NeuralMotionSchemePresetName = 'expressive' | 'standard';"
+    },
+    {
+      "name": "NeuralMotionSchemeSpecs",
+      "description": "Resolved map of all six spring physics curves belonging to a motion scheme.",
+      "source": "src/expressive/motion-scheme.ts",
+      "definition": "type NeuralMotionSchemeSpecs = Readonly<\n  Record<NeuralMotionSpecKey, NeuralSpringCurve>\n>;"
+    },
+    {
+      "name": "NeuralMotionSpecKey",
+      "description": "Six canonical Material 3 Expressive motion specification slots (3 spatial + 3 effects).",
+      "source": "src/expressive/motion-scheme.ts",
+      "definition": "type NeuralMotionSpecKey =\n  | 'fastSpatial'\n  | 'defaultSpatial'\n  | 'slowSpatial'\n  | 'fastEffects'\n  | 'defaultEffects'\n  | 'slowEffects';"
+    },
+    {
       "name": "NeuralMotionToken",
       "source": "src/tokens/token-names.ts",
       "definition": "type NeuralMotionToken = (typeof NEURAL_MOTION_TOKENS)[number];"
@@ -14784,6 +15242,18 @@
       "definition": "type NeuralResolvedThemeName = 'dark' | 'light';"
     },
     {
+      "name": "NeuralRuntimeSpringConfig",
+      "description": "Physics parameters for an interruptible runtime spring simulation.",
+      "source": "src/expressive/spring-engine.ts",
+      "definition": "interface NeuralRuntimeSpringConfig\n  extends Pick<NeuralSpringConfig, 'stiffness' | 'dampingRatio'> {\n  /** Position threshold below which the spring snaps to rest. Defaults to `0.001`. */\n  readonly restDelta?: number;\n  /** Velocity threshold (units/sec) below which the spring snaps to rest. Defaults to `0.005`. */\n  readonly restVelocity?: number;\n}"
+    },
+    {
+      "name": "NeuralSpring2DSignal",
+      "description": "Signal-driven interruptible 2D vector spring controller preserving `(vx, vy)` momentum on retargets.",
+      "source": "src/expressive/spring-engine.ts",
+      "definition": "interface NeuralSpring2DSignal {\n  readonly x: Signal<number>;\n  readonly y: Signal<number>;\n  readonly vx: Signal<number>;\n  readonly vy: Signal<number>;\n  readonly isAnimating: Signal<boolean>;\n  setTarget(x: number, y: number): void;\n  snapTo(x: number, y: number): void;\n  setConfig(config: NeuralRuntimeSpringConfig): void;\n}"
+    },
+    {
       "name": "NeuralSpringConfig",
       "description": "Physics configuration for a damped harmonic oscillator spring curve.",
       "source": "src/expressive/spring-physics.ts",
@@ -14794,6 +15264,18 @@
       "description": "Computed CSS `linear(...)` spring easing curve and settled duration.",
       "source": "src/expressive/spring-physics.ts",
       "definition": "interface NeuralSpringCurve {\n  readonly stiffness: number;\n  readonly dampingRatio: number;\n  readonly durationMs: number;\n  readonly easing: string;\n  readonly transition: string;\n  readonly points: readonly number[];\n}"
+    },
+    {
+      "name": "NeuralSpringSignal",
+      "description": "Signal-driven interruptible 1D spring controller preserving velocity across mid-flight retargets.",
+      "source": "src/expressive/spring-engine.ts",
+      "definition": "interface NeuralSpringSignal {\n  /** Current animated displacement. */\n  readonly value: Signal<number>;\n  /** Current instantaneous velocity in units per second. */\n  readonly velocity: Signal<number>;\n  /** Active target value the spring is converging toward. */\n  readonly target: Signal<number>;\n  /** Whether a browser animation frame loop is currently settling this spring. */\n  readonly isAnimating: Signal<boolean>;\n  /** Retargets the spring smoothly while preserving its current velocity. */\n  setTarget(nextTarget: number): void;\n  /** Jumps immediately to `nextValue` with zero velocity and cancels any active frame loop. */\n  snapTo(nextValue: number): void;\n  /** Updates spring physics (`stiffness`, `dampingRatio`, thresholds) for subsequent motion. */\n  setConfig(config: NeuralRuntimeSpringConfig): void;\n}"
+    },
+    {
+      "name": "NeuralSpringState",
+      "description": "Instantaneous position and velocity of a 1D damped harmonic oscillator.",
+      "source": "src/expressive/spring-engine.ts",
+      "definition": "interface NeuralSpringState {\n  readonly value: number;\n  readonly velocity: number;\n}"
     },
     {
       "name": "NeuralSurfaceToken",
@@ -14809,13 +15291,13 @@
       "name": "NeuralThemeColors",
       "description": "Semantic color inputs used by `defineNeuralTheme` to derive a full token set.",
       "source": "src/theme/theme.types.ts",
-      "definition": "interface NeuralThemeColors {\n  readonly primary?: string;\n  readonly secondary?: string;\n  readonly tertiary?: string;\n  readonly success?: string;\n  readonly warning?: string;\n  readonly danger?: string;\n  readonly info?: string;\n  readonly canvas?: string;\n  readonly base?: string;\n  readonly surface1?: string;\n  readonly surface2?: string;\n  readonly surface3?: string;\n  readonly surface4?: string;\n}"
+      "definition": "interface NeuralThemeColors {\n  readonly primary?: string;\n  readonly secondary?: string;\n  /** Uses `secondary` when it is missing. */\n  readonly tertiary?: string;\n  readonly success?: string;\n  readonly warning?: string;\n  readonly danger?: string;\n  readonly info?: string;\n  readonly canvas?: string;\n  readonly base?: string;\n  readonly surface1?: string;\n  readonly surface2?: string;\n  readonly surface3?: string;\n  readonly surface4?: string;\n}"
     },
     {
       "name": "NeuralThemeConfig",
       "description": "Configuration options for `provideNeuralTheme`.",
       "source": "src/theme/theme.types.ts",
-      "definition": "interface NeuralThemeConfig {\n  defaultTheme?: NeuralThemeName;\n  storage?: boolean;\n  storageKey?: string;\n  themes?: readonly NeuralThemeDefinition[];\n  motionScheme?: NeuralMotionScheme;\n}"
+      "definition": "interface NeuralThemeConfig {\n  defaultTheme?: NeuralThemeName;\n  storage?: boolean;\n  storageKey?: string;\n  themes?: readonly NeuralThemeDefinition[];\n  motionScheme?: NeuralMotionSchemeInputValue;\n}"
     },
     {
       "name": "NeuralThemeDefinition",
@@ -14938,6 +15420,12 @@
       "source": "src/i18n/neural-messages.es.ts"
     },
     {
+      "name": "NEURAL_MOTION_SCHEMES",
+      "kind": "constant",
+      "description": "Built-in motion schemes ready to pass to `provideNeuralTheme`, `NeuralThemeService`, or `[nMotionScope]`.",
+      "source": "src/expressive/motion-scheme.ts"
+    },
+    {
       "name": "NEURAL_MOTION_TOKENS",
       "kind": "constant",
       "source": "src/tokens/token-names.ts"
@@ -15053,14 +15541,14 @@
     {
       "name": "connectedPositions",
       "kind": "function",
-      "type": "(position: NOverlayPosition): ConnectedPosition[]",
+      "type": "(position: NOverlayPosition, direction: Direction): ConnectedPosition[]",
       "description": "Returns the CDK positions of an overlay, with fallbacks for when it does not fit.",
       "source": "src/overlay/overlay-utils.ts"
     },
     {
       "name": "connectedSide",
       "kind": "function",
-      "type": "(position: ConnectedPosition): NOverlayPosition",
+      "type": "(position: ConnectedPosition, direction: Direction): ScreenSide",
       "description": "Side of the trigger where a position of `connectedPositions` puts the panel.",
       "source": "src/overlay/overlay-utils.ts"
     },
@@ -15072,6 +15560,20 @@
       "source": "src/filter-service/filter.service.ts"
     },
     {
+      "name": "createNeuralSpring",
+      "kind": "function",
+      "type": "(initialValue: number, initialConfig?: NeuralRuntimeSpringConfig): NeuralSpringSignal",
+      "description": "Creates an Angular Signal-powered, interruptible 1D spring physics animator. Must be called inside an Angular injection context. On the server (SSR) or when `prefers-reduced-motion: reduce` is active, `setTarget()` snaps deterministically with zero timers or RAF loops.",
+      "source": "src/expressive/spring-engine.ts"
+    },
+    {
+      "name": "createNeuralSpring2D",
+      "kind": "function",
+      "type": "(initial: { readonly x: number; readonly y: number; }, initialConfig?: NeuralRuntimeSpringConfig): NeuralSpring2DSignal",
+      "description": "Creates a coupled 2D vector spring (`x`, `y`) whose axes preserve real `(vx, vy)` velocity independently across mid-flight interruptions, producing curved arcs. Must be called inside an Angular injection context.",
+      "source": "src/expressive/spring-engine.ts"
+    },
+    {
       "name": "defineNeuralIcon",
       "kind": "function",
       "type": "(name: string, node: readonly LucideIconNode[], options?: NeuralCustomIconOptions): LucideIconData",
@@ -15079,10 +15581,17 @@
       "source": "src/icon/icon-provider.ts"
     },
     {
+      "name": "defineNeuralMotionScheme",
+      "kind": "function",
+      "type": "(input?: NeuralMotionSchemeInput): NeuralMotionSchemeDefinition",
+      "description": "Defines a complete 6-slot Material 3 Expressive motion scheme (3 Spatial + 3 Effects) and compiles deterministic CSS `linear(...)` custom properties. 100% SSR-safe.",
+      "source": "src/expressive/motion-scheme.ts"
+    },
+    {
       "name": "defineNeuralTheme",
       "kind": "function",
       "type": "(input: NeuralThemeDefinitionInput): NeuralThemeDefinition",
-      "description": "Defines a typed, SSR-safe custom Neural Angular theme with automatic derivation of accent shades, alpha tints, surface ladder, and radius scale.",
+      "description": "Defines a typed, SSR-safe custom Neural Angular theme with automatic derivation of accent shades, alpha tints, gradients, surface ladder, and radius scale.",
       "source": "src/theme/define-theme.ts"
     },
     {
@@ -15186,16 +15695,23 @@
     {
       "name": "resolveDialogPositionStrategy",
       "kind": "function",
-      "type": "(overlay: Overlay, position: NDialogPosition): GlobalPositionStrategy",
+      "type": "(overlay: Overlay, position: NDialogPosition, direction: Direction): GlobalPositionStrategy",
       "description": "Returns the CDK position strategy of a dialog.",
       "source": "src/dialog/dialog-position.ts"
     },
     {
       "name": "resolveDrawerPositionStrategy",
       "kind": "function",
-      "type": "(overlay: Overlay, position: NDrawerPosition): GlobalPositionStrategy",
+      "type": "(overlay: Overlay, position: PhysicalPosition<NDrawerPosition>): GlobalPositionStrategy",
       "description": "Returns the CDK position strategy of a drawer.",
       "source": "src/drawer/drawer-position.ts"
+    },
+    {
+      "name": "serializeNeuralMotionSchemeToCss",
+      "kind": "function",
+      "type": "(scheme: NeuralMotionSchemeDefinition, selector?: string): string",
+      "description": "Serializes a `NeuralMotionSchemeDefinition` into a standalone CSS variable block.",
+      "source": "src/expressive/motion-scheme.ts"
     },
     {
       "name": "serializeNeuralThemeToCss",
@@ -15203,6 +15719,13 @@
       "type": "(theme: NeuralThemeDefinition, selector?: string): string",
       "description": "Serializes a `NeuralThemeDefinition` into a standalone CSS custom property rule.",
       "source": "src/theme/define-theme.ts"
+    },
+    {
+      "name": "stepNeuralSpringState",
+      "kind": "function",
+      "type": "(state: NeuralSpringState, target: number, config?: NeuralRuntimeSpringConfig, dtSeconds?: number): NeuralSpringState & { readonly settled: boolean; }",
+      "description": "Advances a 1D unit-mass damped harmonic oscillator by `dtSeconds` using its exact closed-form analytical solution with initial displacement `state.value` and initial velocity `state.velocity`. Unconditionally stable for any stiffness or timestep.",
+      "source": "src/expressive/spring-engine.ts"
     }
   ]
 }

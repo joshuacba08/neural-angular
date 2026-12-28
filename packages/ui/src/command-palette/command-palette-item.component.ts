@@ -42,7 +42,7 @@ const COMMAND_PALETTE_ITEM_IDS = new InjectionToken(
           }
         </div>
         @if (shortcut()) {
-          <kbd class="cmd-kb">{{ shortcut() }}</kbd>
+          <kbd class="cmd-kb"><bdi dir="ltr">{{ shortcut() }}</bdi></kbd>
         }
       </div>
     }
@@ -67,7 +67,7 @@ const COMMAND_PALETTE_ITEM_IDS = new InjectionToken(
 
       /* The pointer moves the same highlight as the arrow keys. */
       .cmd-item.on {
-        background: linear-gradient(90deg, rgba(66, 133, 244, 0.1), rgba(123, 92, 246, 0.06), transparent);
+        background: linear-gradient(calc(90deg * var(--n-dir, 1)), color-mix(in srgb, var(--n-color-primary) 10%, transparent), color-mix(in srgb, var(--n-color-secondary) 6%, transparent), transparent);
       }
 
       .cmd-item__icon {

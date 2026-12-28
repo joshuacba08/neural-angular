@@ -38,6 +38,9 @@ import { CheckboxAndRadioFields } from './checkbox-and-radio-fields';
 import { ColorAndKnobFields } from './color-and-knob-fields';
 import { DataRegressionFields } from './data-regression-fields';
 import { StableApiFields } from './stable-api-fields';
+import { HighContrastFields } from './high-contrast-fields';
+import { RightToLeftFields } from './right-to-left-fields';
+import { SignalFormsFields } from './signal-forms-fields';
 import { SelectOptionsFields } from './select-options-fields';
 import { DateLimitsFields } from './date-limits-fields';
 import { DirectiveFields } from './directive-fields';
@@ -90,6 +93,9 @@ import { ToggleAndSelectButtons } from './toggle-and-select-buttons';
     BasicsBehaviorFields,
     ExpressiveBehaviorFields,
     ExtraBehaviorFields,
+    HighContrastFields,
+    RightToLeftFields,
+    SignalFormsFields,
     FormStatesFields,
     ImageCompareAndTableFields,
     InteractionFields,
@@ -258,6 +264,9 @@ import { ToggleAndSelectButtons } from './toggle-and-select-buttons';
     <app-misc-behavior-fields />
     <app-expressive-behavior-fields />
     <app-extra-behavior-fields />
+    <app-signal-forms-fields />
+    <app-high-contrast-fields />
+    <app-right-to-left-fields />
     <app-basics-behavior-fields />
     <app-form-states-fields />
     <app-date-limits-fields />

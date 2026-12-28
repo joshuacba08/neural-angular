@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectFieldError } from '../forms/field-error.js';
 import { injectFieldId, NRequiredMark } from '../forms/field-parts.js';
 import { NativeTextValueAccessor } from '../forms/native-text-value-accessor.js';
 import type { NTextareaResize, NTextareaSize } from './textarea.types.js';
@@ -36,7 +37,7 @@ import type { NTextareaResize, NTextareaSize } from './textarea.types.js';
       [class.n-textarea-field--sm]="size() === 'sm'"
       [class.n-textarea-field--md]="size() === 'md'"
       [class.n-textarea-field--lg]="size() === 'lg'"
-      [class.n-textarea-field--invalid]="!!error()"
+      [class.n-textarea-field--invalid]="!!fieldError()"
       [class.n-textarea-field--disabled]="isDisabled()"
     >
       @if (label()) {
@@ -63,13 +64,13 @@ import type { NTextareaResize, NTextareaSize } from './textarea.types.js';
         [value]="displayValue()"
         [rows]="rows()"
         [attr.name]="name()"
-        [attr.maxlength]="maxlength()"
+        [attr.maxlength]="maxLength()"
         [attr.placeholder]="placeholder()"
         [attr.aria-label]="label() ? null : ariaLabel()"
         [disabled]="isDisabled()"
         [readOnly]="readonly()"
         [required]="required()"
-        [attr.aria-invalid]="error() ? 'true' : null"
+        [attr.aria-invalid]="fieldError() ? 'true' : null"
         [attr.aria-describedby]="descriptionId()"
         (input)="handleInput($event)"
         (blur)="form.handleBlur()"
@@ -79,21 +80,21 @@ import type { NTextareaResize, NTextareaSize } from './textarea.types.js';
 
       @if (descriptionId()) {
         <div class="n-textarea-field__footer">
-          @if (error()) {
+          @if (fieldError()) {
             <p
               class="n-textarea-field__message n-textarea-field__message--error"
               [id]="messageId"
             >
-              {{ error() }}
+              {{ fieldError() }}
             </p>
           } @else if (hint()) {
             <p class="n-textarea-field__message" [id]="messageId">
               {{ hint() }}
             </p>
           }
-          @if (maxlength(); as max) {
+          @if (maxLength(); as max) {
             <span class="n-textarea-field__counter" [id]="counterId"
-              >{{ length() }} / {{ max }}</span
+              ><bdi dir="ltr">{{ length() }} / {{ max }}</bdi></span
             >
           }
         </div>
@@ -229,6 +230,7 @@ export class NTextarea implements ControlValueAccessor {
   readonly hint = input<string | undefined>(undefined);
   /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
+  protected readonly fieldError = injectFieldError(this.error);
   /** Text shown while the field is empty. */
   readonly placeholder = input<string | undefined>(undefined);
   /** Accessible name when there is no visible `label`. */
@@ -236,7 +238,7 @@ export class NTextarea implements ControlValueAccessor {
   /** Name of the field in the form. */
   readonly name = input<string | undefined>(undefined);
   /** Longest text that the user can type. Shows a character count. */
-  readonly maxlength = input<number | undefined, unknown>(undefined, {
+  readonly maxLength = input<number | undefined, unknown>(undefined, {
     transform: (value: unknown) =>
       value == null || value === '' ? undefined : numberAttribute(value),
   });
@@ -288,8 +290,8 @@ export class NTextarea implements ControlValueAccessor {
 
   descriptionId(): string | null {
     const ids = [
-      this.error() || this.hint() ? this.messageId : '',
-      this.maxlength() ? this.counterId : '',
+      this.fieldError() || this.hint() ? this.messageId : '',
+      this.maxLength() ? this.counterId : '',
     ];
     return ids.filter(Boolean).join(' ') || null;
   }

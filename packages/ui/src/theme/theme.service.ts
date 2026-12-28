@@ -8,9 +8,11 @@ import {
   signal,
 } from '@angular/core';
 
+import type { NeuralMotionSchemeDefinition } from '../expressive/motion-scheme.js';
 import { NEURAL_THEME_CONFIG } from './theme-config.js';
 import type {
   NeuralMotionScheme,
+  NeuralMotionSchemeInputValue,
   NeuralResolvedThemeName,
   NeuralThemeDefinition,
   NeuralThemeName,
@@ -33,10 +35,19 @@ export class NeuralThemeService {
     this.resolveInitialScheme(this.config.defaultTheme, this.config.themes),
   );
   private readonly motionSchemeState = signal<NeuralMotionScheme>(
-    this.config.motionScheme,
+    typeof this.config.motionScheme === 'string'
+      ? this.config.motionScheme
+      : this.config.motionScheme.base,
   );
+  private readonly customMotionSchemeState =
+    signal<NeuralMotionSchemeDefinition | null>(
+      typeof this.config.motionScheme === 'string'
+        ? null
+        : this.config.motionScheme,
+    );
   private systemPreference?: MediaQueryList;
   private appliedTokenKeys: string[] = [];
+  private appliedMotionTokenKeys: string[] = [];
 
   /** Currently selected theme name (`'dark'`, `'light'`, `'system'`, or a custom theme slug). */
   readonly theme = this.themeState.asReadonly();
@@ -44,6 +55,8 @@ export class NeuralThemeService {
   readonly resolvedTheme = this.resolvedThemeState.asReadonly();
   /** Active motion physics scheme (`'standard'` or `'expressive'`). */
   readonly motionScheme = this.motionSchemeState.asReadonly();
+  /** Active custom `defineNeuralMotionScheme()` definition when one is applied, otherwise `null`. */
+  readonly customMotionScheme = this.customMotionSchemeState.asReadonly();
   /** Custom theme definitions registered via `provideNeuralTheme` or `registerTheme`. */
   readonly customThemes = this.customThemesState.asReadonly();
   /** Active custom theme definition when a custom theme is selected, otherwise `null`. */
@@ -69,8 +82,8 @@ export class NeuralThemeService {
     this.applyMotionScheme(this.config.motionScheme);
   }
 
-  /** Switches between `'standard'` and `'expressive'` spring motion physics. */
-  setMotionScheme(scheme: NeuralMotionScheme): void {
+  /** Switches between `'standard'`, `'expressive'`, or a custom `defineNeuralMotionScheme()` physics preset. */
+  setMotionScheme(scheme: NeuralMotionSchemeInputValue): void {
     this.applyMotionScheme(scheme);
   }
 
@@ -174,14 +187,29 @@ export class NeuralThemeService {
     }
   }
 
-  private applyMotionScheme(scheme: NeuralMotionScheme): void {
-    this.motionSchemeState.set(scheme);
+  private applyMotionScheme(scheme: NeuralMotionSchemeInputValue): void {
+    const isCustom = typeof scheme !== 'string';
+    const resolvedBase: NeuralMotionScheme = isCustom ? scheme.base : scheme;
+    this.motionSchemeState.set(resolvedBase);
+    this.customMotionSchemeState.set(isCustom ? scheme : null);
     if (!this.isBrowser) {
       return;
     }
     const root = this.document.documentElement;
-    root.setAttribute('data-n-motion', scheme);
-    root.classList.toggle('n-motion-expressive', scheme === 'expressive');
+    for (const key of this.appliedMotionTokenKeys) {
+      root.style.removeProperty(key);
+    }
+    this.appliedMotionTokenKeys = [];
+
+    root.setAttribute('data-n-motion', isCustom ? scheme.name : resolvedBase);
+    root.classList.toggle('n-motion-expressive', resolvedBase === 'expressive');
+
+    if (isCustom) {
+      for (const [key, value] of Object.entries(scheme.tokens)) {
+        root.style.setProperty(key, value);
+        this.appliedMotionTokenKeys.push(key);
+      }
+    }
   }
 
   private stopWatchingSystemTheme(): void {

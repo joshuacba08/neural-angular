@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectFieldError, limitAttribute } from '../forms/field-error.js';
 import {
   injectFieldId,
   NFieldLabel,
@@ -41,7 +42,7 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
     <div
       class="n-rating"
       [class.n-rating--disabled]="isDisabled()"
-      [class.n-rating--invalid]="!!error()"
+      [class.n-rating--invalid]="!!fieldError()"
     >
       <div
         class="n-rating__stars"
@@ -87,11 +88,11 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
       </ng-template>
 
       @if (showValue()) {
-        <span class="n-rating__value">{{ currentValue() }} / {{ max() }}</span>
+        <span class="n-rating__value"><bdi dir="ltr">{{ currentValue() }} / {{ max() }}</bdi></span>
       }
     </div>
     @if (descriptionId(); as id) {
-      <n-field-message [id]="id" [hint]="hint()" [error]="error()" />
+      <n-field-message [id]="id" [hint]="hint()" [error]="fieldError()" />
     }
   `,
   styles: [
@@ -182,6 +183,23 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
       .n-rating--invalid .n-rating__star:not(.n-rating__star--on) {
         color: color-mix(in srgb, var(--n-color-danger) 55%, transparent);
       }
+
+      @media (forced-colors: active) {
+        .n-rating__star svg {
+          fill: none;
+          stroke: CanvasText;
+          stroke-width: 1.5;
+        }
+
+        .n-rating__star--on {
+          filter: none;
+        }
+
+        .n-rating__star--on svg {
+          fill: Highlight;
+          stroke: Highlight;
+        }
+      }
     `,
   ],
 })
@@ -193,10 +211,11 @@ export class NRating implements ControlValueAccessor {
   readonly hint = input<string | undefined>(undefined);
   /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
+  protected readonly fieldError = injectFieldError(this.error);
   /** Selected star score. */
   readonly value = input(0, { transform: numberAttribute });
   /** Number of stars. */
-  readonly max = input(5, { transform: numberAttribute });
+  readonly max = input(5, { transform: limitAttribute(5) });
   /** Displays score without allowing interaction. */
   readonly readonly = input(false, { transform: booleanAttribute });
   /** Disables rating interaction. */
@@ -217,7 +236,7 @@ export class NRating implements ControlValueAccessor {
   protected readonly labelId = `${this.fieldId}-label`;
   private readonly messageId = `${this.fieldId}-message`;
   protected readonly descriptionId = computed(() =>
-    this.error() || this.hint() ? this.messageId : null,
+    this.fieldError() || this.hint() ? this.messageId : null,
   );
   private readonly hoverState = signal<number | null>(null);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

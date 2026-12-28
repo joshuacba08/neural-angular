@@ -8,12 +8,15 @@ export interface CustomerOrder {
   readonly status: OrderStatus;
   readonly total: number;
   readonly items: readonly string[];
-  readonly tracking: string;
+  /** Tracking number, if the order already has one. */
+  readonly tracking?: string;
 }
 
 export class OrderHistoryModel {
-  readonly statusFilter = signal<'All' | OrderStatus>('All');
-  readonly expandedId = signal<string | null>(null);
+  private readonly filterState = signal<'All' | OrderStatus>('All');
+  private readonly expandedState = signal<string | null>(null);
+  readonly statusFilter = this.filterState.asReadonly();
+  readonly expandedId = this.expandedState.asReadonly();
 
   readonly statuses: readonly ('All' | OrderStatus)[] = [
     'All',
@@ -31,10 +34,10 @@ export class OrderHistoryModel {
   constructor(private readonly orders: Signal<readonly CustomerOrder[]>) {}
 
   setFilter(status: 'All' | OrderStatus) {
-    this.statusFilter.set(status);
+    this.filterState.set(status);
   }
 
   toggleDetails(id: string) {
-    this.expandedId.update((current) => (current === id ? null : id));
+    this.expandedState.update((current) => (current === id ? null : id));
   }
 }

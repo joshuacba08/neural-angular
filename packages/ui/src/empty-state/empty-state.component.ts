@@ -62,8 +62,8 @@ import type { NEmptyStateOrientation, NEmptyStateVariant } from './empty-state.t
       }
 
       .n-empty-state--primary {
-        border-color: rgba(66, 133, 244, 0.18);
-        background: rgba(66, 133, 244, 0.03);
+        border-color: color-mix(in srgb, var(--n-color-primary) 18%, transparent);
+        background: color-mix(in srgb, var(--n-color-primary) 3%, transparent);
       }
 
       .n-empty-state--neutral {
@@ -80,7 +80,7 @@ import type { NEmptyStateOrientation, NEmptyStateVariant } from './empty-state.t
         grid-template-columns: auto minmax(0, 1fr);
         align-items: center;
         justify-items: start;
-        text-align: left;
+        text-align: start;
       }
 
       .n-empty-state__icon {
@@ -93,8 +93,8 @@ import type { NEmptyStateOrientation, NEmptyStateVariant } from './empty-state.t
       }
 
       .n-empty-state--primary .n-empty-state__icon {
-        border: 1px solid rgba(66, 133, 244, 0.18);
-        background: rgba(66, 133, 244, 0.1);
+        border: 1px solid color-mix(in srgb, var(--n-color-primary) 18%, transparent);
+        background: color-mix(in srgb, var(--n-color-primary) 10%, transparent);
         color: var(--n-color-primary-bright);
       }
 

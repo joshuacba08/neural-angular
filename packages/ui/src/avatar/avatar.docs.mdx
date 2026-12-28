@@ -84,7 +84,7 @@ Gradient fills and the neutral surface variant stay consistent across all avatar
 
 ### With Image
 
-Provide `src` and `alt` to render a real image while keeping the same size and shape API.
+Provide `src` and `alt` to render a real image while keeping the same size API.
 
 <Canvas of={AvatarStories.WithImage} layout="padded" sourceState="shown" />
 
@@ -93,12 +93,6 @@ Provide `src` and `alt` to render a real image while keeping the same size and s
 Presence dots align to the bottom-right corner. `away` also softens the avatar opacity.
 
 <Canvas of={AvatarStories.WithStatus} layout="centered" sourceState="hidden" />
-
-### Rounded Shape
-
-Rounded squares are supported for legacy layouts, although the design reference prefers circles.
-
-<Canvas of={AvatarStories.RoundedShape} layout="centered" sourceState="hidden" />
 
 ### Stacked Group
 
@@ -224,7 +218,7 @@ Defines the input properties of `NAvatar`.
       <tr>
         <td><code>active</code></td>
         <td>Primary blue</td>
-        <td>Preferred active/busy state.</td>
+        <td>Marks a participant who is working now.</td>
       </tr>
       <tr>
         <td><code>away</code></td>
@@ -235,34 +229,6 @@ Defines the input properties of `NAvatar`.
         <td><code>offline</code></td>
         <td>Muted gray</td>
         <td>Inactive presence indicator.</td>
-      </tr>
-      <tr>
-        <td><code>busy</code></td>
-        <td>Primary blue</td>
-        <td>Deprecated alias that resolves internally to <code>active</code>.</td>
-      </tr>
-    </tbody>
-  </table>
-</div>
-
-### Shape
-
-<div className="n-doc-table-wrap">
-  <table>
-    <thead>
-      <tr>
-        <th>Shape</th>
-        <th>Description</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td><code>circle</code></td>
-        <td>Default circular avatar silhouette.</td>
-      </tr>
-      <tr>
-        <td><code>rounded</code></td>
-        <td>Rounded square fallback kept for compatibility with older layouts.</td>
       </tr>
     </tbody>
   </table>
@@ -348,10 +314,6 @@ List of class names applied by `NAvatar` and `NAvatarGroup`.
         <td>Neutral bordered surface variant.</td>
       </tr>
       <tr>
-        <td><code>.n-avatar--rounded</code></td>
-        <td>Rounded shape modifier.</td>
-      </tr>
-      <tr>
         <td><code>.n-avatar--away</code></td>
         <td>Reduced opacity applied to away avatars.</td>
       </tr>
@@ -394,11 +356,7 @@ Public `--n-*` tokens consumed by the avatar styles.
       </tr>
       <tr>
         <td><code>--n-radius-full</code></td>
-        <td>Default circular silhouette and status dot radius.</td>
-      </tr>
-      <tr>
-        <td><code>--n-radius-lg</code></td>
-        <td>Rounded shape silhouette.</td>
+        <td>Circular silhouette and status dot radius.</td>
       </tr>
       <tr>
         <td><code>--n-gradient-primary-secondary</code></td>

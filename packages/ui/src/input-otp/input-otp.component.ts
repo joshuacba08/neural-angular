@@ -15,6 +15,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectFieldError } from '../forms/field-error.js';
 import {
   injectFieldId,
   NFieldLabel,
@@ -57,7 +58,7 @@ type NOtpClipboardEventLike = {
     }
     <div
       class="n-otp"
-      [class.n-otp--invalid]="!!error()"
+      [class.n-otp--invalid]="!!fieldError()"
       role="group"
       [attr.aria-disabled]="isDisabled() ? 'true' : null"
       [attr.aria-label]="label() ? null : ariaLabel()"
@@ -74,9 +75,10 @@ type NOtpClipboardEventLike = {
           [attr.autocomplete]="i === 0 ? 'one-time-code' : 'off'"
           [value]="digits()[i]"
           [disabled]="isDisabled()"
+          [readOnly]="readonly()"
           [placeholder]="placeholder()"
           [attr.aria-label]="t.digit(i + 1)"
-          [attr.aria-invalid]="error() ? 'true' : null"
+          [attr.aria-invalid]="fieldError() ? 'true' : null"
           (input)="onInput(i, $event)"
           (keydown)="onKeydown(i, $event)"
           (paste)="onPaste($event)"
@@ -85,7 +87,7 @@ type NOtpClipboardEventLike = {
       }
     </div>
     @if (descriptionId(); as id) {
-      <n-field-message [id]="id" [hint]="hint()" [error]="error()" />
+      <n-field-message [id]="id" [hint]="hint()" [error]="fieldError()" />
     }
   `,
   styles: [
@@ -95,8 +97,12 @@ type NOtpClipboardEventLike = {
         max-width: 100%;
       }
 
+      /* A code reads from left to right in every language. */
       .n-otp {
+        direction: ltr;
         display: flex;
+        width: fit-content;
+        max-width: 100%;
         gap: var(--n-space-2);
       }
 
@@ -162,12 +168,15 @@ export class NInputOtp implements ControlValueAccessor {
   readonly hint = input<string | undefined>(undefined);
   /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
+  protected readonly fieldError = injectFieldError(this.error);
   /** Number of discrete code slots. */
   readonly length = input(6, { transform: numberAttribute });
   /** Concatenated OTP string. */
   readonly value = input('');
   /** Disables all OTP slots. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Keeps the value: the field takes the focus, but people cannot change it. */
+  readonly readonly = input(false, { transform: booleanAttribute });
   /** Marks the field as required. Needs `label`. */
   readonly required = input(false, { transform: booleanAttribute });
   /** Character shown in the empty boxes. */
@@ -183,7 +192,7 @@ export class NInputOtp implements ControlValueAccessor {
   protected readonly labelId = `${this.fieldId}-label`;
   private readonly messageId = `${this.fieldId}-message`;
   protected readonly descriptionId = computed(() =>
-    this.error() || this.hint() ? this.messageId : null,
+    this.fieldError() || this.hint() ? this.messageId : null,
   );
   private readonly boxes = viewChildren<ElementRef<NOtpInputLike>>('box');
   /** What the user typed in each box, until the app sets another value. */
@@ -201,6 +210,9 @@ export class NInputOtp implements ControlValueAccessor {
   private onTouched: () => void = () => {};
   protected readonly isDisabled = computed(
     () => this.disabled() || this.formDisabled(),
+  );
+  protected readonly isLocked = computed(
+    () => this.isDisabled() || this.readonly(),
   );
 
   readonly cells = computed(() => Array.from({ length: this.length() }));
@@ -242,7 +254,7 @@ export class NInputOtp implements ControlValueAccessor {
   }
 
   onInput(index: number, event: Event): void {
-    if (this.isDisabled()) {
+    if (this.isLocked()) {
       return;
     }
     const box = event.target as HTMLInputElement | null;
@@ -286,7 +298,7 @@ export class NInputOtp implements ControlValueAccessor {
   }
 
   onPaste(event: NOtpClipboardEventLike): void {
-    if (this.isDisabled()) {
+    if (this.isLocked()) {
       return;
     }
     event.preventDefault?.();

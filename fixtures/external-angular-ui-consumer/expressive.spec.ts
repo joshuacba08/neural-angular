@@ -77,7 +77,9 @@ test('renders NShape silhouettes, dimensions, and accessible labels', async ({
 }) => {
   const emblem = region(page).getByTestId('expressive-shape');
   await expect(emblem).toHaveAttribute('data-shape', 'clover');
-  await expect(emblem.getByRole('img', { name: 'AI emblem' })).toBeVisible();
+  await expect(
+    region(page).getByRole('img', { name: 'AI emblem' }),
+  ).toBeVisible();
   const emblemBox = await emblem.boundingBox();
   expect(emblemBox!.width).toBe(76);
   expect(emblemBox!.height).toBe(76);
@@ -94,7 +96,7 @@ test('exposes accessible status for NMorphLoader and clamps NWavyProgress', asyn
 }) => {
   const loader = region(page).getByRole('status', { name: 'Generating tokens' });
   await expect(loader).toBeVisible();
-  await expect(loader.locator('path')).toHaveCount(4);
+  await expect(loader).toHaveText('Generating tokens');
 
   const decorative = region(page).getByTestId('decorative-loader');
   await expect(decorative).toHaveAttribute('aria-hidden', 'true');
@@ -103,6 +105,7 @@ test('exposes accessible status for NMorphLoader and clamps NWavyProgress', asyn
     name: 'Expressive build',
   });
   await expect(determinate).toHaveAttribute('aria-valuenow', '64');
+  await expect(region(page).getByText('64%')).toBeVisible();
 
   await region(page).getByRole('button', { name: 'Overfill progress' }).click();
   await expect(determinate).toHaveAttribute('aria-valuenow', '100');
@@ -113,7 +116,6 @@ test('exposes accessible status for NMorphLoader and clamps NWavyProgress', asyn
   const indeterminate = region(page).getByRole('progressbar', {
     name: 'Streaming response',
   });
-  await expect(indeterminate).toHaveAttribute('data-indeterminate', 'true');
   await expect(indeterminate).not.toHaveAttribute('aria-valuenow', /.+/);
 });
 
@@ -131,4 +133,245 @@ test('renders NFloatingToolbar and computes deterministic spring linear() curves
     .getByRole('status', { name: 'Spring curve summary' })
     .textContent();
   expect(summary).toMatch(/^\d+ms:1\.\d{3}:true$/);
+});
+
+/** The values that the corner of an element takes when its shape changes. */
+async function cornerSteps(page: Page, name: string): Promise<number[]> {
+  const button = region(page).getByRole('button', { name, exact: true });
+  await button.click();
+  return button.evaluate((element) => {
+    const change = element.getAnimations().find(
+      (animation) =>
+        animation instanceof CSSTransition &&
+        animation.transitionProperty === 'border-top-left-radius',
+    );
+    if (!change) {
+      return [];
+    }
+    change.pause();
+    return Array.from({ length: 18 }, (_, index) => {
+      change.currentTime = index * 20;
+      return parseFloat(getComputedStyle(element).borderTopLeftRadius);
+    });
+  });
+}
+
+test('changes the corners without a jump to square or to a pill', async ({
+  page,
+}) => {
+  for (const name of ['Pin morph', 'Toggle expressive motion']) {
+    const steps = await cornerSteps(page, name);
+    expect(steps.length, name).toBe(18);
+    expect(steps[0], name).toBeGreaterThan(17);
+    expect(Math.min(...steps), name).toBeGreaterThan(8);
+    expect(Math.max(...steps), name).toBeLessThanOrEqual(28);
+  }
+});
+
+test('draws every corner of a connected NButtonGroup and marks the selected button', async ({
+  page,
+}) => {
+  const group = region(page).getByRole('group', { name: 'Expressive modes' });
+  const style = (name: string) =>
+    group.getByRole('button', { name }).evaluate((element) => {
+      const { borderTopLeftRadius, borderBottomLeftRadius, borderTopRightRadius } =
+        getComputedStyle(element);
+      return {
+        start: parseFloat(borderTopLeftRadius) + parseFloat(borderBottomLeftRadius),
+        end: parseFloat(borderTopRightRadius),
+        height: element.getBoundingClientRect().height,
+        background: getComputedStyle(element).backgroundColor,
+      };
+    });
+
+  // Corners that add up to more than the height make the browser shrink all.
+  const spatial = await style('Spatial mode');
+  expect(spatial.start).toBeLessThanOrEqual(spatial.height);
+  expect(spatial.end).toBe(spatial.height / 2);
+
+  const before = await style('Effects mode');
+  await group.getByRole('button', { name: 'Effects mode' }).click();
+  await expect
+    .poll(async () => (await style('Effects mode')).background)
+    .not.toBe(before.background);
+  await expect.poll(async () => (await style('Spatial mode')).end).toBe(8);
+
+  const full = region(page).getByRole('group', { name: 'Full group' });
+  const widths = await full
+    .getByRole('button')
+    .evaluateAll((buttons) =>
+      buttons.map((button) => Math.round(button.getBoundingClientRect().width)),
+    );
+  expect(widths[0]).toBe(widths[1]);
+  expect(widths[0] + widths[1]).toBeGreaterThan(210);
+});
+
+test('says that a selected link is the current one, not that it is pressed', async ({
+  page,
+}) => {
+  for (const name of ['Pinned link', 'Current page']) {
+    const link = region(page).getByRole('link', { name });
+    await expect(link).toHaveAttribute('aria-current', 'true');
+    await expect(link).not.toHaveAttribute('aria-pressed', /.*/);
+  }
+});
+
+test('moves through NFloatingToolbar with the arrow keys as one tab stop', async ({
+  page,
+}) => {
+  const dock = region(page).getByRole('toolbar', { name: 'Expressive dock' });
+  const button = (name: string) => dock.getByRole('button', { name });
+  const unlock = region(page).getByRole('button', { name: 'Unlock dock' });
+
+  await button('Dock action').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(button('Dock more')).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(button('Dock action')).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(button('Dock more')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(unlock).toBeFocused();
+
+  // An action that becomes available, or a new one, joins the arrow keys.
+  await page.keyboard.press('Enter');
+  await expect(button('Dock lock')).toBeEnabled();
+  await page.keyboard.press('Shift+Tab');
+  await expect(button('Dock more')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(button('Dock extra')).toHaveAttribute('tabindex', '-1');
+  await page.keyboard.press('End');
+  await expect(button('Dock extra')).toBeFocused();
+  await page.keyboard.press('Home');
+  await page.keyboard.press('ArrowRight');
+  await expect(button('Dock lock')).toBeFocused();
+
+  const zoom = region(page).getByRole('toolbar', { name: 'Zoom dock' });
+  await zoom.getByRole('button', { name: 'Zoom in' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(zoom.getByRole('button', { name: 'Zoom in' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(zoom.getByRole('button', { name: 'Zoom out' })).toBeFocused();
+});
+
+test('leaves the arrow keys to a text field inside NFloatingToolbar', async ({
+  page,
+}) => {
+  const dock = region(page).getByRole('toolbar', { name: 'Search dock' });
+  const field = dock.getByRole('textbox', { name: 'Find text' });
+  await dock.getByRole('button', { name: 'Find' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(field).toBeFocused();
+  await page.keyboard.press('End');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.type('x');
+  await expect(field).toHaveValue('axb');
+  await page.keyboard.press('Shift+Tab');
+  await expect(dock.getByRole('button', { name: 'Find' })).toBeFocused();
+});
+
+test('keeps a long NFloatingToolbar inside its container', async ({ page }) => {
+  const dock = region(page).getByRole('toolbar', { name: 'Narrow dock' });
+  expect((await dock.boundingBox())!.width).toBeLessThanOrEqual(220);
+  await dock.getByRole('button', { name: 'First long action' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(
+    dock.getByRole('button', { name: 'Second long action' }),
+  ).toBeInViewport({ ratio: 0.9 });
+});
+
+test('fills NWavyProgress up to its value with a wave of the same length', async ({
+  page,
+}) => {
+  const share = (name: string) =>
+    region(page)
+      .getByRole('progressbar', { name })
+      .evaluate((bar) => {
+        const wave = bar.firstElementChild!;
+        return {
+          filled:
+            wave.getBoundingClientRect().width / bar.getBoundingClientRect().width,
+          length: getComputedStyle(wave).maskSize.split(' ')[0],
+        };
+      });
+
+  const files = region(page).getByRole('progressbar', { name: 'Progress', exact: true });
+  await expect(files).toHaveAttribute('aria-valuemax', '8');
+  await expect(files).toHaveAttribute('aria-valuenow', '3');
+  expect((await share('Progress')).filled).toBeCloseTo(0.375, 2);
+  expect((await share('Expressive build')).filled).toBeCloseTo(0.64, 2);
+  expect((await share('Progress')).length).toBe(
+    (await share('Expressive build')).length,
+  );
+});
+
+test('changes the shape of NMorphLoader, and only fades with reduced motion', async ({
+  page,
+}) => {
+  const shapeAt = (time: number) =>
+    region(page)
+      .getByTestId('decorative-loader')
+      .evaluate((loader, currentTime) => {
+        const shape = loader.querySelector('.n-morph-loader__shape')!;
+        const [animation] = shape.getAnimations();
+        animation.pause();
+        animation.currentTime = currentTime;
+        return getComputedStyle(shape).clipPath;
+      }, time);
+
+  const shapes = await Promise.all([0, 100, 1200, 2400].map(shapeAt));
+  expect(new Set(shapes).size).toBe(4);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await shapeAt(0)).toBe(await shapeAt(600));
+});
+
+test('scopes distinct spring tokens via NMotionScopeDirective and runs NFabMenu keyboard flow', async ({
+  page,
+}) => {
+  const stiff = region(page).getByTestId('motion-scope-stiff');
+  const soft = region(page).getByTestId('motion-scope-soft');
+
+  await expect(stiff).toHaveAttribute('data-n-motion', 'extra-stiff');
+  await expect(soft).toHaveAttribute('data-n-motion', 'low-stiffness');
+
+  const stiffDuration = await stiff.evaluate((el) =>
+    parseInt(getComputedStyle(el).getPropertyValue('--n-duration-spring-fast'), 10),
+  );
+  const softDuration = await soft.evaluate((el) =>
+    parseInt(getComputedStyle(el).getPropertyValue('--n-duration-spring-fast'), 10),
+  );
+  expect(stiffDuration).toBeLessThan(softDuration);
+
+  const trigger = stiff.getByRole('button', { name: 'Create actions' });
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  await trigger.click();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+
+  const docAction = stiff.getByRole('menuitem', { name: 'Document' });
+  await expect(docAction).toBeVisible();
+  await docAction.click();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  await expect(
+    region(page).getByRole('status', { name: 'Selected FAB item' }),
+  ).toHaveText('doc');
+
+  // Escape collapses the FAB menu and returns focus to the trigger.
+  await trigger.click();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  await stiff.getByRole('menuitem', { name: 'Folder' }).focus();
+  await page.keyboard.press('Escape');
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  await expect(trigger).toBeFocused();
+});
+
+test('settles createNeuralSpring2D smoothly toward target coordinates', async ({
+  page,
+}) => {
+  const status = region(page).getByRole('status', {
+    name: 'Spring orb position',
+  });
+  await expect(status).toHaveText('0,0');
+  await region(page).getByRole('button', { name: 'Move spring orb' }).click();
+  await expect(status).toHaveText('120,48', { timeout: 3000 });
 });

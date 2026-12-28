@@ -38,6 +38,7 @@ interface NSelectOption {
 | `options`     | `readonly NSelectOption[]` | `[]`        | Selectable options.                                                |
 | `size`        | `'sm' \| 'md' \| 'lg'`     | `'md'`      | Trigger height and text size.                                      |
 | `disabled`    | `boolean`                  | `false`     | Disables the trigger.                                              |
+| `readonly`    | `boolean`                  | `false`     | Keeps the value: the field takes the focus, but people cannot change it. |
 | `required`    | `boolean`                  | `false`     | Marks the control as required and disables the placeholder option. |
 | `ariaLabel` | `string \| undefined` | `undefined` | Accessible name without a visible label. |
 

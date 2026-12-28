@@ -26,6 +26,7 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 | `length`      | `number`  | `6`               | Number of code cells.             |
 | `value`       | `string`  | `''`              | Current code value.               |
 | `disabled`    | `boolean` | `false`           | Disables entry.                   |
+| `readonly`    | `boolean` | `false`           | Keeps the value: the field takes the focus, but people cannot change it. |
 | `placeholder` | `string`  | `'·'`             | Placeholder shown in empty cells. |
 | `ariaLabel`   | `string`  | `'One-time code'` | Accessible label.                 |
 

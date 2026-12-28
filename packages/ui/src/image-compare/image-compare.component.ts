@@ -300,7 +300,7 @@ import type { NImageCompareBeforeMode, NImageCompareOrientation } from './image-
 
       @media (hover: hover) {
         .n-ic-snap:hover:not(:disabled) {
-          background: rgba(123, 92, 246, 0.34);
+          background: color-mix(in srgb, var(--n-color-secondary) 34%, transparent);
           color: #fff;
         }
       }
@@ -311,6 +311,17 @@ import type { NImageCompareBeforeMode, NImageCompareOrientation } from './image-
         font-size: 11px;
         font-weight: 700;
         color: var(--n-color-primary-bright);
+      }
+
+      @media (forced-colors: active) {
+        .n-image-compare__divider {
+          background: CanvasText;
+        }
+
+        .n-image-compare__handle {
+          outline: 2px solid CanvasText;
+          background: Canvas;
+        }
       }
     `,
   ],

@@ -1,7 +1,18 @@
 import type { TemplateRef } from '@angular/core';
 import type { ComponentType } from '@angular/cdk/portal';
 
-export type NDrawerPosition = 'left' | 'right' | 'top' | 'bottom' | 'full';
+/**
+ * `left` and `right` are sides of the screen. `start` and `end` follow the text:
+ * `start` is the left where the text reads from left to right.
+ */
+export type NDrawerPosition =
+  | 'start'
+  | 'end'
+  | 'left'
+  | 'right'
+  | 'top'
+  | 'bottom'
+  | 'full';
 export type NDrawerSize = 'sm' | 'md' | 'lg' | 'xl';
 
 export interface NDrawerConfig<TData = unknown> {

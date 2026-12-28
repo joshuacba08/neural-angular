@@ -9,6 +9,7 @@ The current focus is the UI system and the first SSR helper layer:
 - `@neuralangular/angular-adapters`: provider-specific production output; the first `/vercel` entry emits Build Output API v3 for Node.js 22 Functions.
 - `@neuralangular/angular-mobile`: connects an app to the phone with Capacitor: back button, system bars, keyboard, and haptics.
 - `@neuralangular/mcp`: MCP server that gives AI agents the exact API of the packages installed in a project.
+- `@neuralangular/cli`: sets up Neural Angular in an app from the terminal, with `neural init`, `add`, `block`, `theme` and `doctor`. `neural new`, or `npm create neural-angular`, creates an app.
 - `apps/playground`: local Angular playground for validating UI components.
 - `apps/site`: Astro marketing and documentation site.
 - `examples/angular-ssr`: Angular SSR example app used to validate the SSR package.
@@ -38,7 +39,10 @@ neural-angular/
 │  ├─ ssr/               # @neuralangular/angular-ssr
 │  ├─ adapters/          # @neuralangular/angular-adapters
 │  ├─ mobile/            # @neuralangular/angular-mobile
-│  └─ mcp/               # @neuralangular/mcp
+│  ├─ mcp/               # @neuralangular/mcp
+│  ├─ cli/               # @neuralangular/cli
+│  ├─ create/            # create-neural-angular, which runs neural new
+│  └─ schematics/        # Rules that change an Angular workspace, private, part of the CLI build
 ├─ templates/
 │  └─ mobile-starter/    # Angular and Capacitor app to start a mobile project
 ├─ docs/
@@ -62,7 +66,7 @@ The package graph is intentionally conservative:
 - `packages/ui` must not depend on `packages/ssr` or future meta-framework packages.
 - `packages/mobile` may depend on UI and Capacitor. UI must not depend on them.
 - `packages/ssr` may depend on Angular SSR primitives, but not on UI or future meta-framework packages.
-- Future CLI, schematics, adapters, and meta packages may orchestrate UI and SSR, but they should not be required by either package.
+- The CLI, schematics, adapters, and future meta packages may orchestrate UI and SSR, but they should not be required by either package.
 
 This keeps the UI package independently usable in client-rendered, server-rendered, and hybrid Angular apps.
 
@@ -139,6 +143,10 @@ export const serverRoutes = defineNeuralServerRoutes([
 ```
 
 See [packages/ssr/README.md](packages/ssr/README.md) for the package guide.
+
+## Typed API Contracts (experimental)
+
+`@neuralangular/angular-api` defines an HTTP operation once and uses it in Express and in Angular. It is not on npm yet. See [packages/api/README.md](packages/api/README.md), or [move an Express route](docs/api/migrate-from-express.md).
 
 ## Requirements
 
@@ -249,6 +257,7 @@ Useful entry points:
 - [packages/ui/README.md](packages/ui/README.md): UI package usage.
 - [packages/ssr/README.md](packages/ssr/README.md): SSR package usage.
 - [packages/mobile/README.md](packages/mobile/README.md): Mobile package usage.
+- [packages/cli/README.md](packages/cli/README.md): CLI usage.
 - [templates/mobile-starter/README.md](templates/mobile-starter/README.md): Starter for a mobile app.
 
 ## Roadmap
@@ -257,7 +266,7 @@ The project grows in layers:
 
 1. Keep hardening `@neuralangular/angular-ui` with production-ready components, documentation, accessibility, theming, and Storybook coverage.
 2. Continue validating `@neuralangular/angular-ssr` through the Angular SSR example and package-level tests.
-3. Add schematics and CLI support only after the package APIs are stable enough to automate.
+3. Publish `@neuralangular/cli` and `create-neural-angular` on npm.
 4. Add optional meta-framework conventions and deployment adapters after the UI and SSR foundations are proven.
 
 The guiding rule is simple: ship real Angular packages before adding framework-level ceremony.

@@ -1,11 +1,4 @@
-import {
-  Component,
-  inject,
-  input,
-  OnChanges,
-  output,
-  signal,
-} from '@angular/core';
+import { Component, input, output, signal } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
 import {
   NBadge,
@@ -15,10 +8,13 @@ import {
   NIcon,
   NInput,
 } from '@neuralangular/angular-ui';
+import { injectStepFocus } from '../shared/focus';
 import {
   CartStore,
   type CartAction,
   type CartItem,
+  type CartPromo,
+  type CartRates,
   type CartSnapshot,
 } from './cart.reducer';
 export * from './cart.reducer';
@@ -26,9 +22,11 @@ export * from './cart.reducer';
 @Component({
   selector: 'n-cart-summary',
   imports: [CurrencyPipe, NBadge, NButton, NCard, NEmptyState, NIcon, NInput],
-  providers: [CartStore],
   styleUrl: '../shared/workspace.css',
   styles: `
+    h1:focus {
+      outline: none;
+    }
     .item-thumb {
       width: 48px;
       height: 48px;
@@ -37,80 +35,58 @@ export * from './cart.reducer';
       border: 1px solid var(--n-border-1);
       flex-shrink: 0;
     }
-    .qty {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
+    .line-total {
+      min-width: 72px;
+      text-align: end;
     }
-    .qty-value {
-      min-width: 22px;
-      text-align: center;
-      font-weight: 600;
-      font-size: 13px;
+    .promo {
+      margin: 16px 0;
     }
-    .promo-row {
-      display: flex;
-      gap: 8px;
-      align-items: flex-start;
-      margin-top: 16px;
-    }
-    .promo-row n-input {
-      flex: 1;
-      margin-bottom: 0;
-    }
-    .promo-error {
-      color: var(--n-color-danger, #ef4444);
-      font-size: 12px;
-      margin-top: 6px;
-    }
-    .summary {
-      margin-top: 16px;
+    .sum {
       padding-top: 14px;
       border-top: 1px solid var(--n-border-1);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
     }
-    .summary-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 13.5px;
-      color: var(--n-text-2);
-    }
-    .summary-row.is-total {
-      padding-top: 10px;
-      margin-top: 4px;
-      border-top: 1px solid var(--n-border-1);
-      font-size: 16px;
-      font-weight: 700;
-      color: var(--n-text-1);
+    footer n-button {
+      flex: 1;
     }
   `,
   templateUrl: './cart.html',
 })
-export class CartSummary implements OnChanges {
+export class CartSummary {
   readonly items = input.required<readonly CartItem[]>();
   readonly currency = input('USD');
-  readonly taxRate = input(0.08);
+  readonly rates = input<CartRates>({
+    tax: 0,
+    shipping: 0,
+    freeShippingFrom: 0,
+  });
+  /** Asks your backend for the discount. Return null if the code is wrong. */
+  readonly findPromo =
+    input.required<(code: string) => Promise<CartPromo | null>>();
   readonly changed = output<CartSnapshot>();
   readonly checkout = output<CartSnapshot>();
 
-  readonly store = inject(CartStore);
-  readonly codeDraft = signal('');
-
-  ngOnChanges() {
-    this.store.replace(this.items(), this.taxRate());
-  }
+  readonly store = new CartStore(this.items, this.rates);
+  private readonly gone = signal(0);
+  private readonly focus = injectStepFocus(this.gone);
 
   apply(action: CartAction) {
     this.store.dispatch(action);
+    // The button that had the focus goes away with its row.
+    if (action.type === 'remove') this.gone.update((count) => count + 1);
     this.changed.emit(this.store.snapshot());
   }
 
-  applyCode() {
-    this.apply({ type: 'apply-promo', code: this.codeDraft() });
-    if (!this.store.promoError()) {
-      this.codeDraft.set('');
-    }
+  async applyCode() {
+    if (await this.store.applyPromo(this.findPromo())) {
+      this.gone.update((count) => count + 1);
+      this.changed.emit(this.store.snapshot());
+    } else this.focus.firstError();
+  }
+
+  clearCode() {
+    this.store.clearPromo();
+    this.gone.update((count) => count + 1);
+    this.changed.emit(this.store.snapshot());
   }
 }

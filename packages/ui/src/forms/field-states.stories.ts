@@ -28,6 +28,7 @@ interface FieldStateArgs {
   error: string;
   required: boolean;
   disabled: boolean;
+  readonly: boolean;
 }
 
 const meta: Meta<FieldStateArgs> = {
@@ -66,6 +67,7 @@ const meta: Meta<FieldStateArgs> = {
     error: '',
     required: false,
     disabled: false,
+    readonly: false,
   },
   render: (args) => ({
     props: {
@@ -85,28 +87,28 @@ const meta: Meta<FieldStateArgs> = {
     },
     template: `
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:28px;align-items:start">
-        <n-input label="Name" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" />
-        <n-password label="Password" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" />
-        <n-input-number label="Seats" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" />
-        <n-autocomplete label="City" [suggestions]="names" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" />
-        <n-select label="Plan" placeholder="Choose a plan" [options]="options" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" />
-        <n-multi-select label="Plans" [options]="names" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" />
-        <n-cascade-select label="Category" [options]="options" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" />
-        <n-tree-select label="Region" [options]="tree" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" />
-        <n-input-tags label="Tags" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" />
-        <n-textarea label="Notes" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" />
-        <n-checkbox label="Accept the terms" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" />
-        <n-switch label="Send notifications" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" />
-        <n-radio-group label="Billing" [options]="options" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" />
-        <n-select-button label="Size" [options]="names" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" />
-        <n-listbox label="Product" [options]="names" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" />
-        <n-input-otp label="Code" [length]="4" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" />
-        <n-rating label="Score" [value]="3" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" />
-        <n-slider label="Volume" [value]="40" [hint]="hint" [error]="error" [disabled]="disabled" />
-        <n-knob label="Gain" [hint]="hint" [error]="error" [disabled]="disabled" />
-        <n-color-picker label="Brand color" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" />
-        <n-datepicker label="Start date" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" />
-        <n-file-upload label="Documents" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" />
+        <n-input label="Name" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" [readonly]="readonly" />
+        <n-password label="Password" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" [readonly]="readonly" />
+        <n-input-number label="Seats" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" [readonly]="readonly" />
+        <n-autocomplete label="City" [suggestions]="names" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" [readonly]="readonly" />
+        <n-select label="Plan" placeholder="Choose a plan" [options]="options" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" [readonly]="readonly" />
+        <n-multi-select label="Plans" [options]="names" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" [readonly]="readonly" />
+        <n-cascade-select label="Category" [options]="options" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" [readonly]="readonly" />
+        <n-tree-select label="Region" [options]="tree" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" [readonly]="readonly" />
+        <n-input-tags label="Tags" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" [readonly]="readonly" />
+        <n-textarea label="Notes" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" [readonly]="readonly" />
+        <n-checkbox label="Accept the terms" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" [readonly]="readonly" />
+        <n-switch label="Send notifications" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" [readonly]="readonly" />
+        <n-radio-group label="Billing" [options]="options" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" [readonly]="readonly" />
+        <n-select-button label="Size" [options]="names" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" [readonly]="readonly" />
+        <n-listbox label="Product" [options]="names" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" [readonly]="readonly" />
+        <n-input-otp label="Code" [length]="4" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" [readonly]="readonly" />
+        <n-rating label="Score" [value]="3" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" [readonly]="readonly" />
+        <n-slider label="Volume" [value]="40" [hint]="hint" [error]="error" [disabled]="disabled" [readonly]="readonly" />
+        <n-knob label="Gain" [hint]="hint" [error]="error" [disabled]="disabled" [readonly]="readonly" />
+        <n-color-picker label="Brand color" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" [readonly]="readonly" />
+        <n-datepicker label="Start date" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" [readonly]="readonly" />
+        <n-file-upload label="Documents" [hint]="hint" [error]="error" [required]="required" [disabled]="disabled" [readonly]="readonly" />
       </div>
     `,
   }),
@@ -122,3 +124,6 @@ export const RequiredWithError: Story = {
 };
 
 export const Disabled: Story = { args: { disabled: true } };
+
+/** The fields take the focus, but their value stays the same. */
+export const Readonly: Story = { args: { readonly: true } };

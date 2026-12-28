@@ -1,6 +1,13 @@
 import { Component, input, output } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
-import { NBadge, NButton, NCard } from '@neuralangular/angular-ui';
+import {
+  NButton,
+  NCard,
+  NSelectButton,
+  NTabItem,
+  NTabPanel,
+  NTabs,
+} from '@neuralangular/angular-ui';
 import {
   StorefrontController,
   type StorefrontCollection,
@@ -9,7 +16,15 @@ export * from './storefront.controller';
 
 @Component({
   selector: 'n-storefront-hero',
-  imports: [CurrencyPipe, NBadge, NButton, NCard],
+  imports: [
+    CurrencyPipe,
+    NButton,
+    NCard,
+    NSelectButton,
+    NTabItem,
+    NTabPanel,
+    NTabs,
+  ],
   styleUrl: '../shared/workspace.css',
   styles: `
     .sf-grid {
@@ -35,27 +50,15 @@ export * from './storefront.controller';
       justify-content: space-between;
     }
     .drop-media {
-      position: relative;
-      height: 158px;
+      height: 170px;
       overflow: hidden;
       border-bottom: 1px solid var(--n-border-1);
-    }
-    .drop-media::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(to top, rgba(6, 6, 14, 0.55), transparent 55%);
-      pointer-events: none;
     }
     .drop-media img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
-      transition: transform 0.5s cubic-bezier(0.2, 0, 0, 1);
-    }
-    .drop-card:hover .drop-media img {
-      transform: scale(1.06);
     }
     .drop-body {
       padding: 16px;
@@ -68,6 +71,9 @@ export * from './storefront.controller';
       font-weight: 700;
       letter-spacing: -0.03em;
     }
+    :host-context([data-n-theme='light']) .drop-card {
+      box-shadow: 0 14px 30px -20px rgba(15, 23, 42, 0.3);
+    }
     @container (max-width: 580px) {
       .sf-grid {
         grid-template-columns: 1fr;
@@ -79,7 +85,14 @@ export * from './storefront.controller';
 export class StorefrontHero {
   readonly collections = input.required<readonly StorefrontCollection[]>();
   readonly currency = input('USD');
-  readonly quickAdded = output<{ item: string; finish: string; price: number }>();
+  /** Short text under the description, such as your shipping terms. */
+  readonly note = input('');
+  readonly quickAdded = output<{
+    collectionId: string;
+    item: string;
+    finish: string;
+    price: number;
+  }>();
 
   readonly controller = new StorefrontController(this.collections);
 
@@ -87,6 +100,7 @@ export class StorefrontHero {
     const col = this.controller.activeCollection();
     if (!col) return;
     this.quickAdded.emit({
+      collectionId: col.id,
       item: col.featuredName,
       finish: this.controller.activeFinish(),
       price: col.price,

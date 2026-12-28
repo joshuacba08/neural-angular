@@ -12,8 +12,8 @@ import type { NDrawerPosition } from './drawer.types.js';
   imports: [NButton, NBadge, NDrawerComponent],
   template: `
     <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">
-      <n-button variant="secondary" size="sm" (click)="openAt('left')">Left</n-button>
-      <n-button variant="primary" size="sm" (click)="openAt('right')">Right</n-button>
+      <n-button variant="secondary" size="sm" (click)="openAt('start')">Start</n-button>
+      <n-button variant="primary" size="sm" (click)="openAt('end')">End</n-button>
       <n-button variant="secondary" size="sm" (click)="openAt('top')">Top</n-button>
       <n-button variant="secondary" size="sm" (click)="openAt('bottom')">Bottom</n-button>
       <n-button variant="outline" size="sm" (click)="openAt('full')">Full screen</n-button>
@@ -52,7 +52,7 @@ import type { NDrawerPosition } from './drawer.types.js';
 })
 class DrawerPositionsDemo {
   readonly visible = signal(false);
-  readonly position = signal<NDrawerPosition>('right');
+  readonly position = signal<NDrawerPosition>('end');
 
   openAt(pos: NDrawerPosition): void {
     this.position.set(pos);
@@ -74,7 +74,7 @@ const meta: Meta<NDrawerComponent> = {
     description: { control: 'text', table: { category: 'Inputs' } },
     position: {
       control: 'select',
-      options: ['left', 'right', 'top', 'bottom', 'full'],
+      options: ['start', 'end', 'left', 'right', 'top', 'bottom', 'full'],
       table: { category: 'Inputs' },
     },
     size: {
@@ -91,7 +91,7 @@ const meta: Meta<NDrawerComponent> = {
   args: {
     header: 'Filters & Route Rules',
     description: 'Refine active SSR route manifests by render mode and cache TTL.',
-    position: 'right',
+    position: 'end',
     size: 'md',
     modal: true,
     closable: true,
@@ -118,7 +118,7 @@ export const PreviewOpen: Story = {
         <n-button variant="primary" size="sm" (click)="open = true">Open Drawer</n-button>
         <n-drawer
           [(visible)]="open"
-          position="right"
+          position="end"
           size="sm"
           header="Route Inspector"
           description="Live SSR & edge cache telemetry."

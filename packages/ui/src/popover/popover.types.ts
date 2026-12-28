@@ -1,6 +1,8 @@
 import type { TemplateRef } from '@angular/core';
 
-export type NPopoverPosition = 'top' | 'bottom' | 'left' | 'right';
+import type { NOverlayPosition } from '../overlay/overlay.types.js';
+
+export type NPopoverPosition = NOverlayPosition;
 export type NPopoverTrigger = 'click' | 'hover' | 'focus';
 
 export type NPopoverContent = TemplateRef<unknown> | string;

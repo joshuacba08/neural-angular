@@ -1,4 +1,4 @@
-import { computed, signal, type Signal } from '@angular/core';
+import { computed, linkedSignal, signal, type Signal } from '@angular/core';
 import type { NIconName } from '@neuralangular/angular-ui';
 
 export type CommandScope = 'all' | 'actions' | 'navigation' | 'team';
@@ -12,7 +12,6 @@ export interface CommandEntry {
   readonly icon: NIconName;
   readonly shortcut?: readonly string[];
   readonly keywords?: string;
-  readonly badge?: string;
   readonly children?: readonly CommandEntry[];
 }
 
@@ -22,12 +21,16 @@ export interface HighlightSegment {
 }
 
 export class CommandPaletteModel {
-  readonly rawQuery = signal('');
-  readonly scope = signal<CommandScope>('all');
-  readonly activeIndex = signal(0);
-  readonly pageStack = signal<readonly CommandEntry[]>([]);
-  readonly recentIds = signal<readonly string[]>([]);
-  readonly pinnedIds = signal<ReadonlySet<string>>(new Set(['c-deploy']));
+  private readonly queryState = signal('');
+  private readonly scopeState = signal<CommandScope>('all');
+  private readonly indexState = signal(0);
+  private readonly pageStack = signal<readonly CommandEntry[]>([]);
+  private readonly recentIds = signal<readonly string[]>([]);
+  private readonly pinnedIds = linkedSignal<ReadonlySet<string>>(
+    () => new Set(this.pinned()),
+  );
+  readonly rawQuery = this.queryState.asReadonly();
+  readonly activeIndex = this.indexState.asReadonly();
 
   readonly currentPage = computed(() => {
     const stack = this.pageStack();
@@ -39,7 +42,7 @@ export class CommandPaletteModel {
     if (q.startsWith('>')) return 'actions';
     if (q.startsWith('#')) return 'navigation';
     if (q.startsWith('@')) return 'team';
-    return this.scope();
+    return this.scopeState();
   });
 
   readonly cleanQuery = computed(() => {
@@ -126,55 +129,70 @@ export class CommandPaletteModel {
     () => this.grouped().ordered[this.activeIndex()] ?? null,
   );
 
-  constructor(private readonly commands: Signal<readonly CommandEntry[]>) {}
+  /** Whether Escape has something to clear before it closes the palette. */
+  readonly pristine = computed(
+    () =>
+      !this.rawQuery() && !this.currentPage() && this.scopeState() === 'all',
+  );
+
+  constructor(
+    private readonly commands: Signal<readonly CommandEntry[]>,
+    private readonly pinned: Signal<readonly string[]>,
+  ) {}
 
   setQuery(value: string) {
-    this.rawQuery.set(value);
-    this.activeIndex.set(0);
+    this.queryState.set(value);
+    this.indexState.set(0);
   }
 
   setScope(scope: CommandScope) {
-    this.scope.set(scope);
-    this.activeIndex.set(0);
+    this.scopeState.set(scope);
+    // A prefix such as ">" in the text would win over the scope.
+    this.queryState.update((query) => query.replace(/^\s*[>#@]\s*/, ''));
+    this.indexState.set(0);
+  }
+
+  activate(index: number) {
+    this.indexState.set(index);
   }
 
   move(delta: number) {
     const total = this.grouped().ordered.length;
     if (!total) return;
-    this.activeIndex.update((i) => (i + delta + total) % total);
+    this.indexState.update((i) => (i + delta + total) % total);
   }
 
   popPage() {
     this.pageStack.update((stack) => stack.slice(0, -1));
-    this.rawQuery.set('');
-    this.activeIndex.set(0);
+    this.queryState.set('');
+    this.indexState.set(0);
   }
 
   reset() {
-    this.rawQuery.set('');
-    this.scope.set('all');
+    this.queryState.set('');
+    this.scopeState.set('all');
     this.pageStack.set([]);
-    this.activeIndex.set(0);
+    this.indexState.set(0);
   }
 
-  togglePin(id: string) {
-    this.pinnedIds.update((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  togglePin(id: string): readonly string[] {
+    const next = new Set(this.pinnedIds());
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    this.pinnedIds.set(next);
+    return [...next];
   }
 
   isPinned(id: string): boolean {
     return this.pinnedIds().has(id);
   }
 
-  activate(entry: CommandEntry): CommandEntry | null {
+  /** Opens the submenu of a command, or returns the command to run. */
+  run(entry: CommandEntry): CommandEntry | null {
     if (entry.children?.length) {
       this.pageStack.update((stack) => [...stack, entry]);
-      this.rawQuery.set('');
-      this.activeIndex.set(0);
+      this.queryState.set('');
+      this.indexState.set(0);
       return null;
     }
     this.recentIds.update((ids) => [

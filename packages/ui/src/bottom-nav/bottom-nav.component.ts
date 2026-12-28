@@ -111,7 +111,7 @@ export class NBottomNav {
           [class.n-bottom-nav-item__badge--dot]="badge() === true"
           [attr.role]="badgeLabel() ? 'img' : null"
           [attr.aria-label]="badgeLabel() || null"
-          >{{ badgeText() }}</span
+          ><bdi dir="ltr">{{ badgeText() }}</bdi></span
         >
       }
     </ng-template>
@@ -169,7 +169,7 @@ export class NBottomNav {
       .n-bottom-nav-item__badge {
         position: absolute;
         top: 3px;
-        left: calc(50% + 4px);
+        inset-inline-start: calc(50% + 4px);
         box-sizing: border-box;
         min-width: 16px;
         max-width: calc(50% - 4px);
@@ -217,6 +217,21 @@ export class NBottomNav {
       .n-bottom-nav-item:disabled {
         cursor: not-allowed;
         opacity: 0.52;
+      }
+
+      @media (forced-colors: active) {
+        .n-bottom-nav-item__badge {
+          outline: 1px solid CanvasText;
+        }
+
+        .n-bottom-nav-item--active .n-bottom-nav-item__badge {
+          background: HighlightText !important;
+          color: Highlight !important;
+        }
+
+        .n-bottom-nav-item__badge--dot {
+          background: CanvasText;
+        }
       }
     `,
   ],

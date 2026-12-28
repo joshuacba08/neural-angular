@@ -61,7 +61,7 @@ export class NOrderListItemTemplate {
     <div
       class="n-order-list"
       [class.n-order-list--disabled]="isDisabled()"
-      [class.n-order-list--controls-right]="controlsPosition() === 'right'"
+      [class.n-order-list--controls-end]="controlsPosition() === 'end'"
     >
       <div
         class="n-order-list__controls"
@@ -79,6 +79,7 @@ export class NOrderListItemTemplate {
         >
           <n-icon
             name="chevrons-left"
+            [flipRtl]="false"
             size="xs"
             class="n-ol-rot90"
             aria-hidden="true"
@@ -117,6 +118,7 @@ export class NOrderListItemTemplate {
         >
           <n-icon
             name="chevrons-right"
+            [flipRtl]="false"
             size="xs"
             class="n-ol-rot90"
             aria-hidden="true"
@@ -256,7 +258,7 @@ export class NOrderListItemTemplate {
         box-sizing: border-box;
       }
 
-      .n-order-list--controls-right {
+      .n-order-list--controls-end {
         flex-direction: row-reverse;
       }
 
@@ -293,7 +295,7 @@ export class NOrderListItemTemplate {
 
       @media (hover: hover) {
         .n-order-list__btn:hover:not(:disabled, [aria-disabled='true']) {
-          background: rgba(66, 133, 244, 0.14);
+          background: color-mix(in srgb, var(--n-color-primary) 14%, transparent);
           border-color: var(--n-color-primary);
           color: var(--n-text-1);
         }
@@ -312,7 +314,7 @@ export class NOrderListItemTemplate {
 
       .n-order-list__btn--undo {
         margin-top: 6px;
-        border-color: rgba(123, 92, 246, 0.4);
+        border-color: color-mix(in srgb, var(--n-color-secondary) 40%, transparent);
         color: var(--n-color-primary-bright);
       }
 
@@ -369,7 +371,7 @@ export class NOrderListItemTemplate {
 
       .n-order-list__search-ico {
         position: absolute;
-        left: 10px;
+        inset-inline-start: 10px;
         top: 50%;
         transform: translateY(-50%);
         color: var(--n-text-3);
@@ -379,7 +381,8 @@ export class NOrderListItemTemplate {
       .n-order-list__search-input {
         width: 100%;
         height: 32px;
-        padding: 0 10px 0 30px;
+        padding: 0;
+        padding-inline: 30px 10px;
         border-radius: var(--n-radius-sm);
         border: 1px solid var(--n-field-border);
         background: var(--n-field-bg);
@@ -426,7 +429,7 @@ export class NOrderListItemTemplate {
 
       @media (hover: hover) {
         .n-order-list__item:hover {
-          background: rgba(66, 133, 244, 0.08);
+          background: color-mix(in srgb, var(--n-color-primary) 8%, transparent);
           color: var(--n-text-1);
         }
       }
@@ -451,8 +454,8 @@ export class NOrderListItemTemplate {
       }
 
       .n-order-list__item--selected {
-        background: rgba(123, 92, 246, 0.16);
-        border-color: rgba(123, 92, 246, 0.38);
+        background: color-mix(in srgb, var(--n-color-secondary) 16%, transparent);
+        border-color: color-mix(in srgb, var(--n-color-secondary) 38%, transparent);
         color: var(--n-text-1);
       }
 
@@ -522,7 +525,7 @@ export class NOrderList<T = any> implements ControlValueAccessor {
   /** Reveals one-click undo button after any move. */
   readonly showUndo = input(true, { transform: booleanAttribute });
   /** Side of the list where the move buttons appear. */
-  readonly controlsPosition = input<'left' | 'right'>('left');
+  readonly controlsPosition = input<'start' | 'end'>('start');
   /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
 

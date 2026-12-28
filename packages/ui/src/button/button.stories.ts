@@ -119,6 +119,24 @@ const meta: Meta<NButton> = {
         defaultValue: { summary: 'true' },
       },
     },
+    selected: {
+      description: 'Turns the button into a toggle and says if it is on.',
+      control: 'boolean',
+      table: {
+        category: 'State',
+        type: { summary: 'boolean' },
+        defaultValue: { summary: 'undefined' },
+      },
+    },
+    expressive: {
+      description: 'Rounds the corners less, with a spring, while it is pressed or selected.',
+      control: 'boolean',
+      table: {
+        category: 'Appearance',
+        type: { summary: 'boolean' },
+        defaultValue: { summary: 'false' },
+      },
+    },
     ariaLabel: {
       description: 'Accessible name, needed when the button only has an icon.',
       control: 'text',
@@ -160,6 +178,8 @@ export const Playground: Story = {
         [fullWidth]="fullWidth"
         [iconOnly]="iconOnly"
         [ripple]="ripple"
+        [selected]="selected"
+        [expressive]="expressive"
         [ariaLabel]="iconOnly ? 'Save changes' : null"
       >
         @if (iconOnly) {
@@ -217,6 +237,22 @@ export const Ripple: Story = {
       </div>
     `,
   }),
+};
+
+export const Toggle: Story = {
+  render: () => {
+    const on = signal(true);
+    return {
+      props: { on },
+      template: `
+        <div class="n-story-row">
+          <n-button variant="secondary" [selected]="on()" (click)="on.set(!on())">Pin</n-button>
+          <n-button variant="tonal" [selected]="on()" (click)="on.set(!on())">Pin</n-button>
+          <n-button variant="outline" expressive [selected]="on()" (click)="on.set(!on())">Pin</n-button>
+        </div>
+      `,
+    };
+  },
 };
 
 export const Links: Story = {

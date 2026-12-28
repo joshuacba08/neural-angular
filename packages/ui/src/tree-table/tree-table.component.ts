@@ -214,7 +214,7 @@ export class NTreeTableCellTemplate {
                     @if (colIdx === 0) {
                       <div
                         class="n-tree-table__tree-cell"
-                        [style.padding-left.px]="row.depth * 20"
+                        [style.padding-inline-start.px]="row.depth * 20"
                       >
                         @if (row.depth > 0) {
                           <span
@@ -364,7 +364,7 @@ export class NTreeTableCellTemplate {
 
       .n-tree-table__search-ico {
         position: absolute;
-        left: 9px;
+        inset-inline-start: 9px;
         top: 50%;
         transform: translateY(-50%);
         color: var(--n-text-3);
@@ -374,7 +374,8 @@ export class NTreeTableCellTemplate {
       .n-tree-table__search-input {
         height: 30px;
         width: 196px;
-        padding: 0 10px 0 28px;
+        padding: 0;
+        padding-inline: 28px 10px;
         border-radius: var(--n-radius-sm);
         border: 1px solid var(--n-field-border);
         background: var(--n-field-bg);
@@ -446,7 +447,7 @@ export class NTreeTableCellTemplate {
 
       th {
         box-sizing: content-box;
-        text-align: left;
+        text-align: start;
         padding: 10px 14px;
         font-size: 11px;
         font-family: var(--n-font-mono);
@@ -510,12 +511,12 @@ export class NTreeTableCellTemplate {
 
       @media (hover: hover) {
         tbody tr:hover {
-          background: rgba(66, 133, 244, 0.06);
+          background: color-mix(in srgb, var(--n-color-primary) 6%, transparent);
         }
       }
 
       .n-tree-table__row--selected {
-        background: rgba(123, 92, 246, 0.14) !important;
+        background: color-mix(in srgb, var(--n-color-secondary) 14%, transparent) !important;
         color: var(--n-text-1);
       }
 
@@ -535,7 +536,7 @@ export class NTreeTableCellTemplate {
       }
 
       .n-tt-end {
-        text-align: right;
+        text-align: end;
       }
 
       .n-tree-table__tree-cell {
@@ -579,7 +580,7 @@ export class NTreeTableCellTemplate {
       }
 
       .n-tree-table__toggle--open {
-        transform: rotate(90deg);
+        transform: rotate(calc(90deg * var(--n-dir, 1)));
       }
 
       .n-tree-table__spacer {

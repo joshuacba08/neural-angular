@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectFieldError } from '../forms/field-error.js';
 import {
   injectFieldId,
   NFieldMessage,
@@ -34,7 +35,7 @@ import {
     <label
       class="n-checkbox"
       [class.n-checkbox--disabled]="isDisabled()"
-      [class.n-checkbox--invalid]="!!error()"
+      [class.n-checkbox--invalid]="!!fieldError()"
     >
       <input
         type="checkbox"
@@ -43,8 +44,10 @@ import {
         [defaultChecked]="isChecked()"
         [indeterminate]="isIndeterminate()"
         [disabled]="isDisabled()"
+        [attr.aria-readonly]="readonly() ? 'true' : null"
+        (click)="handleClick($event)"
         [required]="required()"
-        [attr.aria-invalid]="error() ? 'true' : null"
+        [attr.aria-invalid]="fieldError() ? 'true' : null"
         [attr.aria-describedby]="descriptionId()"
         (change)="handleChange($event)"
         (blur)="onTouched()"
@@ -57,7 +60,7 @@ import {
       </span>
     </label>
     @if (descriptionId(); as id) {
-      <n-field-message [id]="id" [hint]="hint()" [error]="error()" />
+      <n-field-message [id]="id" [hint]="hint()" [error]="fieldError()" />
     }
   `,
   styles: `
@@ -110,6 +113,7 @@ export class NCheckbox implements ControlValueAccessor {
   readonly hint = input<string | undefined>(undefined);
   /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
+  protected readonly fieldError = injectFieldError(this.error);
   /** Initial checked state when used standalone. */
   readonly checked = input(false, { transform: booleanAttribute });
   /**
@@ -119,6 +123,8 @@ export class NCheckbox implements ControlValueAccessor {
   readonly indeterminate = input(false, { transform: booleanAttribute });
   /** Disables interaction and applies muted styling. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Keeps the value: the field takes the focus, but people cannot change it. */
+  readonly readonly = input(false, { transform: booleanAttribute });
   /**
    * Marks the field as required. To accept only a
    * checked box, use `Validators.requiredTrue` in your form.
@@ -129,13 +135,16 @@ export class NCheckbox implements ControlValueAccessor {
 
   private readonly messageId = `${injectFieldId('checkbox')}-message`;
   protected readonly descriptionId = computed(() =>
-    this.error() || this.hint() ? this.messageId : null,
+    this.fieldError() || this.hint() ? this.messageId : null,
   );
   private readonly disabledByForm = signal(false);
   protected readonly isChecked = linkedSignal(() => this.checked());
   protected readonly isIndeterminate = linkedSignal(() => this.indeterminate());
   protected readonly isDisabled = computed(
     () => this.disabled() || this.disabledByForm(),
+  );
+  protected readonly isLocked = computed(
+    () => this.isDisabled() || this.readonly(),
   );
   private onChange: (checked: boolean) => void = () => {};
   protected onTouched: () => void = () => {};
@@ -156,8 +165,15 @@ export class NCheckbox implements ControlValueAccessor {
     this.disabledByForm.set(disabled);
   }
 
+  /** Native checkboxes and radios have no read-only state. */
+  protected handleClick(event: Event): void {
+    if (this.readonly()) {
+      event.preventDefault();
+    }
+  }
+
   protected handleChange(event: Event): void {
-    if (this.isDisabled()) {
+    if (this.isLocked()) {
       return;
     }
     const checked = (event.target as HTMLInputElement).checked;

@@ -1,6 +1,6 @@
 # Component Inventory
 
-This inventory tracks the public UI surface of `@neuralangular/angular-ui` on the `develop` branch.
+This inventory tracks the public UI surface of `@neuralangular/angular-ui` in version 0.5.0.
 
 The package currently exposes a single TypeScript entry point:
 
@@ -42,6 +42,7 @@ Per-component package subpath imports are not part of the export map.
 | Card          | `NCard`, `NCardHeader`, `NCardTitle`, `NCardDescription`, `NCardContent`, `NCardFooter`, `NCardIcon`, `NCardMeta`, `NCardRow`, `NCardRowAvatar`, `NCardRowBody`, `NCardRowTitle`, `NCardRowSubtitle`, `NCardRowTrailing` | Shipped | General surface and rich card composition primitives.                             |
 | Alert         | `NAlert`                                                                                                                                                                                                                 | Shipped | Semantic inline feedback surface.                                                 |
 | Glow effects  | `NGlowCard`, `NGradientRing`                                                                                                                                                                                             | MVP     | Visual accent primitives with reduced-motion considerations still worth auditing. |
+| Expressive    | `NButtonGroup`, `NFabMenu`, `NFloatingToolbar`, `NExpressiveMorphDirective`, `NMotionScopeDirective`, `NWavyProgress`, `NMorphLoader`, `NShape`                                                                          | MVP     | Round shapes and springs, with keyboard, reduced motion and high contrast.        |
 
 ## Badges And Identity
 
@@ -54,31 +55,31 @@ Per-component package subpath imports are not part of the export map.
 
 ## Forms
 
-| Component         | Public symbols                                                                                      | Status          | Notes                                                                         |
-| ----------------- | --------------------------------------------------------------------------------------------------- | --------------- | ----------------------------------------------------------------------------- |
-| Text input        | `NInput`                                                                                            | Shipped         | Label, hint, error, sizes, variants, disabled, readonly, and required states. |
-| Textarea          | `NTextarea`                                                                                         | Shipped         | Multi-line field with resize control.                                         |
-| Password          | `NPassword`                                                                                         | Shipped         | Password field with strength metadata support.                                |
-| Number input      | `NInputNumber`                                                                                      | Shipped         | Numeric field with min/max/step-style behavior.                               |
-| OTP input         | `NInputOtp`                                                                                         | MVP             | One-time-code input surface.                                                  |
-| Select            | `NSelect`                                                                                           | Shipped         | Single selection with search, groups, and a clear button.                     |
-| Autocomplete      | `NAutoComplete`                                                                                     | MVP             | Suggestion-driven text input.                                                 |
-| Multi-select      | `NMultiSelect`                                                                                      | Shipped         | Multiple selection with search, groups, and a clear button.                   |
-| Listbox           | `NListbox`                                                                                          | MVP             | Option list primitive.                                                        |
-| Date picker       | `NDatePicker`                                                                                       | Shipped         | Inline or popup calendar for dates and ranges, with limits and disabled days. |
-| Color picker      | `NColorPicker`                                                                                      | MVP             | Color input primitive.                                                        |
-| Knob              | `NKnob`                                                                                             | MVP             | Circular numeric input.                                                       |
-| Slider            | `NSlider`                                                                                           | MVP             | Range input primitive.                                                        |
-| Switch            | `NSwitch`                                                                                           | MVP             | Binary control.                                                               |
-| Rating            | `NRating`                                                                                           | Shipped         | Star-style rating input.                                                      |
-| Input composition | `NInputGroup`, `NInputGroupAddon`, `NIconField`, `NInputIcon`, `NFloatLabel`, `NInputMaskDirective` | Internal helper | Field composition helpers exported from the root entry.                       |
-| Checkbox          | `NCheckbox`                                                                                         | Shipped         | Native binary checkbox with Reactive Forms support.                           |
-| Radio group       | `NRadioGroup`, `NRadioOption`, `NRadioValue`                                                        | Shipped         | Native single selection with typed options and Reactive Forms support.        |
-| Cascade select    | `NCascadeSelect`                                                                                    | Shipped         | Selection through nested levels.                                              |
-| Tree select       | `NTreeSelect`                                                                                       | Shipped         | Selection of tree nodes in a popup.                                           |
-| Tags input        | `NInputTags`                                                                                        | Shipped         | List of free text values.                                                     |
-| Inplace           | `NInplace`                                                                                          | Shipped         | Text that becomes an editor.                                                  |
-| Labels            | `NLabel`, `NIftaLabel`, `NFluid`, `NKeyFilterDirective`                                             | Internal helper | Field composition helpers.                                                    |
+| Component         | Public symbols                                                                                      | Status          | Notes                                                                                   |
+| ----------------- | --------------------------------------------------------------------------------------------------- | --------------- | --------------------------------------------------------------------------------------- |
+| Text input        | `NInput`                                                                                            | Shipped         | Label, hint, error, sizes, variants, disabled, readonly, and required states.           |
+| Textarea          | `NTextarea`                                                                                         | Shipped         | Multi-line field with resize control.                                                   |
+| Password          | `NPassword`                                                                                         | Shipped         | Password field with strength metadata support.                                          |
+| Number input      | `NInputNumber`                                                                                      | Shipped         | Numeric field with min/max/step-style behavior.                                         |
+| OTP input         | `NInputOtp`                                                                                         | MVP             | One-time-code input surface.                                                            |
+| Select            | `NSelect`                                                                                           | Shipped         | Single selection with search, groups, and a clear button.                               |
+| Autocomplete      | `NAutoComplete`                                                                                     | MVP             | Suggestion-driven text input.                                                           |
+| Multi-select      | `NMultiSelect`                                                                                      | Shipped         | Multiple selection with search, groups, and a clear button.                             |
+| Listbox           | `NListbox`                                                                                          | MVP             | Option list primitive.                                                                  |
+| Date picker       | `NDatePicker`                                                                                       | Shipped         | Inline or popup calendar for dates and ranges, with limits and disabled days.           |
+| Color picker      | `NColorPicker`                                                                                      | MVP             | Color input primitive.                                                                  |
+| Knob              | `NKnob`                                                                                             | MVP             | Circular numeric input.                                                                 |
+| Slider            | `NSlider`                                                                                           | MVP             | Range input primitive.                                                                  |
+| Switch            | `NSwitch`                                                                                           | MVP             | Binary control.                                                                         |
+| Rating            | `NRating`                                                                                           | Shipped         | Star-style rating input.                                                                |
+| Input composition | `NInputGroup`, `NInputGroupAddon`, `NIconField`, `NInputIcon`, `NFloatLabel`, `NInputMaskDirective` | Internal helper | Field composition helpers exported from the root entry.                                 |
+| Checkbox          | `NCheckbox`                                                                                         | Shipped         | Native binary checkbox with Signal Forms and Reactive Forms support.                    |
+| Radio group       | `NRadioGroup`, `NRadioOption`, `NRadioValue`                                                        | Shipped         | Native single selection with typed options and Signal Forms and Reactive Forms support. |
+| Cascade select    | `NCascadeSelect`                                                                                    | Shipped         | Selection through nested levels.                                                        |
+| Tree select       | `NTreeSelect`                                                                                       | Shipped         | Selection of tree nodes in a popup.                                                     |
+| Tags input        | `NInputTags`                                                                                        | Shipped         | List of free text values.                                                               |
+| Inplace           | `NInplace`                                                                                          | Shipped         | Text that becomes an editor.                                                            |
+| Labels            | `NLabel`, `NIftaLabel`, `NFluid`, `NKeyFilterDirective`                                             | Internal helper | Field composition helpers.                                                              |
 
 ## Layout And Navigation
 

@@ -10,9 +10,9 @@ export const blocks = [
     pattern: 'Controller',
     manager: 'app-shell.controller.ts',
     description:
-      'Collapsible navigation rail, grouped sections, topbar and live workspace view.',
-    flow: 'ShellController manages sidebar collapse state, grouped navigation items and the active view with Angular Signals. The host subscribes to navigated events to integrate with the Angular Router.',
-    trial: 'Collapse or expand the sidebar rail and switch between workspace views.',
+      'Sidebar that folds, with groups, badges and the current page.',
+    flow: 'ShellController keeps the current page and the state of the sidebar. Put your router outlet inside the component, and open the route when navigated emits.',
+    trial: 'Fold the sidebar and open another page.',
     component: 'WorkspaceShell',
     markup:
       '<n-workspace-shell workspaceName="Neural Cloud" [items]="navItems" (navigated)="openRoute($event)" />',
@@ -28,11 +28,11 @@ export const blocks = [
     manager: 'page-header.controller.ts',
     description:
       'Display breadcrumbs, status badges, metadata, actions and subsection tabs.',
-    flow: 'PageHeaderController tracks the active subsection tab using Angular Signals and falls back safely to the first available tab. The host handles tab navigation and action triggers.',
-    trial: 'Switch between subsection tabs or trigger Share, Export and Publish actions.',
+    flow: 'PageHeaderController keeps the open tab, and starts with the first one. The breadcrumb takes the items of n-breadcrumb, so they can have links. Use the actions slot for your own buttons.',
+    trial: 'Open another tab, or press Share, Export or Publish release.',
     component: 'WorkspacePageHeader',
     markup:
-      '<n-workspace-page-header title="Release v2.4" [meta]="meta" [tabs]="tabs" (tabChanged)="openTab($event)" />',
+      '<n-workspace-page-header title="Release v2.4" [breadcrumb]="path" [meta]="meta" [tabs]="tabs" (tabChanged)="openTab($event)" />',
     height: 310,
   },
   {
@@ -60,12 +60,17 @@ export const blocks = [
     pattern: 'Store',
     manager: 'api-keys.store.ts',
     description:
-      'Generate scoped deployment tokens, reveal secrets once and revoke compromised keys.',
-    flow: 'ApiKeysStore manages scoped token creation, one-time secret reveal and instant revocation using Angular Signals, emitting created and revoked events to the host.',
-    trial: 'Enter a token label, pick a scope, generate a new key or revoke an existing one.',
+      'Create keys for your services, show each secret once and revoke the keys you no longer need.',
+    flow: 'Your backend creates the secret, never the browser. ApiKeysStore calls gateway.create and gateway.revoke, keeps the list, and shows an error if they reject. It asks before it revokes a key.',
+    trial: 'Create a key and copy it, then revoke it.',
     component: 'ApiKeysManager',
     markup:
-      '<n-api-keys [keys]="apiKeys" (created)="saveKey($event)" (revoked)="revokeKey($event)" />',
+      '<n-api-keys [keys]="keys" [gateway]="gateway" (created)="log($event)" />',
+    host: `readonly gateway: ApiKeysGateway = {
+  create: (name, scope) =>
+    firstValueFrom(this.http.post<CreatedApiKey>('/api/keys', { name, scope })),
+  revoke: (id) => firstValueFrom(this.http.delete<void>('/api/keys/' + id)),
+};`,
     height: 560,
   },
   {
@@ -93,9 +98,9 @@ export const blocks = [
     pattern: 'Table model',
     manager: 'data-table.model.ts',
     description:
-      'Filterable, sortable service table with multi-row selection and bulk actions.',
-    flow: 'ServiceTableModel combines live search, status filtering, sorting and row selection in Signals, surfacing a contextual bulk-action bar when rows are selected.',
-    trial: 'Filter by status, sort by Latency or Traffic and select rows to trigger bulk actions.',
+      'Table of services with search, sorting, selection and actions for several rows.',
+    flow: 'ServiceTableModel searches, filters and sorts the rows. The headers sort in both directions, and the actions only take the selected rows that you can see.',
+    trial: 'Sort by Latency, select some rows and restart them.',
     component: 'ServiceTable',
     markup:
       '<n-service-table [rows]="services" (bulkAction)="runBulk($event)" />',
@@ -126,12 +131,13 @@ export const blocks = [
     pattern: 'Store',
     manager: 'kanban-board.store.ts',
     description:
-      'Three-column sprint board with priority filtering, inline task creation and stage moves.',
-    flow: 'KanbanBoardStore manages Backlog, In Progress and Done columns with priority filters and immutable stage transitions in Signals.',
-    trial: 'Filter by priority, add a new task or shift cards across Backlog, In Progress and Done.',
+      'Board with three columns. Move the tasks with the mouse, a finger or the keyboard.',
+    flow: 'KanbanBoardStore keeps the order of the tasks in each column. Dragging uses @angular/cdk, which the UI package already needs. The arrows do the same, and keep the focus on the task.',
+    trial:
+      'Drag a task to Done, move another one with its arrows, or add a new one.',
     component: 'KanbanBoard',
     markup:
-      '<n-kanban-board [tasks]="sprintTasks" (moved)="persistTask($event)" />',
+      '<n-kanban-board [tasks]="tasks" (moved)="saveTask($event)" (added)="createTask($event)" />',
     height: 560,
   },
   {
@@ -159,10 +165,9 @@ export const blocks = [
     title: 'Onboarding checklist',
     pattern: 'Progress store',
     manager: 'onboarding-checklist.store.ts',
-    description:
-      'Interactive workspace setup checklist with live completion progress and banner.',
-    flow: 'OnboardingStore tracks completed steps, calculates completion percentage reactively and triggers a completion state when all milestones are checked.',
-    trial: 'Check off the remaining setup steps to reach 100% completion.',
+    description: 'List of the steps to set up a workspace, with its progress.',
+    flow: 'OnboardingStore keeps which steps are done and calculates the progress. When all of them are done, it shows a message.',
+    trial: 'Complete the last two steps.',
     component: 'OnboardingChecklist',
     markup:
       '<n-onboarding-checklist [steps]="steps" (stepTriggered)="saveStep($event)" />',
@@ -211,12 +216,12 @@ export const blocks = [
     pattern: 'Search model',
     manager: 'command-palette.model.ts',
     description:
-      'Raycast-style command launcher with prefix scopes, sub-menus, match highlights, pins and inspector.',
-    flow: 'CommandPaletteModel supports >/#/@ prefix scoping, nested sub-page drill-down with Backspace navigation, substring match highlighting, pinned & recent commands, and a live inspector pane.',
-    trial: 'Type > or #, open "Switch color theme…" sub-menu, pin a command or navigate with ↑ ↓ ↵ ⌫.',
+      'Command list with search, groups, submenus, pinned commands and details.',
+    flow: 'CommandPaletteModel searches the commands and remembers the recent ones. Type >, # or @ to search only actions, pages or people. The focus stays in the field, and the arrow keys choose a command. closed emits when Escape has nothing left to clear.',
+    trial: 'Type > or #, open Switch color theme… or pin a command.',
     component: 'CommandPalette',
     markup:
-      '<n-command-palette [commands]="commands" (executed)="runCommand($event)" />',
+      '<n-command-palette [commands]="commands" [pinned]="pinned" (executed)="run($event)" (closed)="close()" />',
     height: 540,
   },
   {
@@ -228,12 +233,14 @@ export const blocks = [
     pattern: 'State machine',
     manager: 'confirm-modal.machine.ts',
     description:
-      'Destructive confirmation dialog with typed verification and async submission.',
-    flow: 'ConfirmModalMachine enforces explicit typed verification before unlocking deletion, transitions through idle, confirming, submitting and deleted phases, and keeps irreversible actions safe.',
-    trial: 'Type neural-prod to unlock the delete button and run the confirmation flow.',
+      'Asks for the name of the resource before it is deleted for ever.',
+    flow: 'ConfirmModalMachine enables the button when the name matches, waits for remove, and shows an error if it rejects. The dialog cannot close while it deletes.',
+    trial: 'Type neural-prod in the dialog and delete it.',
     component: 'ConfirmDeleteModal',
     markup:
-      '<n-confirm-delete-modal resourceName="neural-prod" (confirmed)="deleteCluster($event)" />',
+      '<n-confirm-delete-modal resourceName="neural-prod" [remove]="remove" (confirmed)="leave()" />',
+    host: `readonly remove = (name: string) =>
+  firstValueFrom(this.http.delete<void>('/api/clusters/' + name));`,
     height: 470,
   },
   {
@@ -245,9 +252,9 @@ export const blocks = [
     pattern: 'Form store',
     manager: 'settings.store.ts',
     description:
-      'Split settings layout with section tabs, dirty-state tracking and save/discard bar.',
-    flow: 'SettingsFormStore compares the live draft against the loaded baseline to derive dirty state. Switching sections preserves edits until the host saves or discards.',
-    trial: 'Edit a field or toggle a switch across sections to activate the Save/Discard bar.',
+      'Settings in sections, with a warning when there are changes to save.',
+    flow: 'SettingsFormStore compares the draft with the saved settings. You can change the section without losing your edits.',
+    trial: 'Change the name or a switch, and then save or discard.',
     component: 'SettingsPanel',
     markup:
       '<n-settings-panel [settings]="workspaceSettings" (saved)="persistSettings($event)" />',
@@ -261,13 +268,15 @@ export const blocks = [
     title: 'Billing & plan',
     pattern: 'Store',
     manager: 'billing-page.store.ts',
-    description:
-      'Complete billing page with plan switcher, seat usage bar and invoice history.',
-    flow: 'BillingStore manages active subscription tier, seat utilization percentage and invoice list with Signals, emitting plan changes and invoice download events to the host.',
-    trial: 'Switch between Starter, Pro and Enterprise tiers or download an invoice PDF.',
+    description: 'Plan, seats, payment method and invoices of an account.',
+    flow: 'BillingStore shows the price and the seats of the new plan before it changes, and does not offer a plan with too few seats. It waits for changePlan, and keeps the old plan if it rejects.',
+    trial:
+      'Choose Starter to see why it does not fit, or change to Enterprise.',
     component: 'BillingPage',
     markup:
-      '<n-billing-page [account]="billingAccount" (planChanged)="updatePlan($event)" />',
+      '<n-billing-page [account]="account" [plans]="plans" [changePlan]="changePlan" (invoiceDownloaded)="download($event)" />',
+    host: `readonly changePlan = (plan: BillingPlan) =>
+  firstValueFrom(this.http.put<void>('/api/plan', { id: plan.id }));`,
     height: 520,
   },
   {
@@ -279,12 +288,12 @@ export const blocks = [
     pattern: 'Controller',
     manager: 'hero.controller.ts',
     description:
-      'Split marketing hero with dual CTAs, social proof metrics and interactive highlights.',
-    flow: 'HeroController drives the interactive capability spotlight on the right panel while keeping CTA actions decoupled via Angular outputs.',
-    trial: 'Switch between highlight tabs or trigger the primary and secondary CTAs.',
+      'Headline with two buttons, some figures and a card with highlights.',
+    flow: 'HeroController keeps the open highlight. The texts, the figures and the labels of the buttons are inputs.',
+    trial: 'Choose another highlight, or press one of the buttons.',
     component: 'HeroSection',
     markup:
-      '<n-hero-section [highlights]="highlights" (primaryAction)="start()" />',
+      '<n-hero-section [headline]="headline" [stats]="stats" [highlights]="highlights" (primaryAction)="start()" />',
     height: 430,
   },
   {
@@ -295,13 +304,12 @@ export const blocks = [
     title: 'Feature bento',
     pattern: 'Filter model',
     manager: 'features.filter.ts',
-    description:
-      'Filterable capability grid with category pills, badges and interactive selection.',
-    flow: 'FeatureFilterModel derives unique categories from the feature array and filters visible cards reactively with zero manual subscriptions.',
-    trial: 'Filter capabilities by Performance, DX or Security and click a card to highlight it.',
+    description: 'Grid of features that you can filter by category.',
+    flow: 'FeatureFilterModel gets the categories from your features. The whole card can be pressed, and screen readers get its title as a button.',
+    trial: 'Filter by category and open a card.',
     component: 'FeatureBento',
     markup:
-      '<n-feature-bento [features]="features" (selected)="inspectFeature($event)" />',
+      '<n-feature-bento title="Features" [features]="features" (selected)="openFeature($event)" />',
     height: 560,
   },
   {
@@ -312,11 +320,9 @@ export const blocks = [
     title: 'Pricing tiers',
     pattern: 'Presenter',
     manager: 'pricing.presenter.ts',
-    description:
-      'Compare subscription tiers with interactive monthly and annual billing.',
-    flow: 'PricingPresenter derives unit prices, annual savings percentages and selected state from the plan list. Choosing a tier emits the selected plan, billing cycle and effective unit price.',
-    trial:
-      'Toggle between Monthly and Annual billing and select a plan to inspect the emitted selection.',
+    description: 'Compare plans with monthly and yearly prices.',
+    flow: 'PricingPresenter calculates the price of each plan and how much yearly billing saves. When the billing changes, the choice is cleared, because the price is different.',
+    trial: 'Change between Monthly and Yearly, and choose a plan.',
     component: 'PricingTiers',
     markup:
       '<n-pricing-tiers [plans]="plans" currency="USD" (selected)="startCheckout($event)" />',
@@ -330,10 +336,9 @@ export const blocks = [
     title: 'Testimonials grid',
     pattern: 'Filter model',
     manager: 'testimonials.filter.ts',
-    description:
-      'Customer social proof grid with segment filters, avatars and impact badges.',
-    flow: 'TestimonialsFilterModel derives audience segments dynamically from the testimonial list and filters quotes cleanly with Angular Signals.',
-    trial: 'Filter testimonials by Enterprise, Startups or Agencies.',
+    description: 'Quotes from your customers, filtered by type of company.',
+    flow: 'TestimonialsFilterModel gets the filters from your quotes. Each one is a figure with its author.',
+    trial: 'Filter by Enterprise, Startups or Agencies.',
     component: 'TestimonialsGrid',
     markup: '<n-testimonials-grid [items]="testimonials" />',
     height: 490,
@@ -346,13 +351,12 @@ export const blocks = [
     title: 'Comparison matrix',
     pattern: 'Presenter',
     manager: 'comparison-table.presenter.ts',
-    description:
-      'Feature comparison table with category filters, differences-only toggle and highlighted column.',
-    flow: 'ComparisonPresenter filters capability rows by category and toggles differences-only mode reactively with zero manual subscriptions.',
-    trial: 'Filter by Architecture or DX and toggle Differences only to focus on key differentiators.',
+    description: 'Compare your product with other options, feature by feature.',
+    flow: 'ComparisonPresenter filters the rows by category or by their differences. Give one value for each column: true, false or a short text. The first column stands out.',
+    trial: 'Turn on Differences only, or choose a category.',
     component: 'ComparisonMatrix',
     markup:
-      '<n-comparison-matrix [rows]="comparisonRows" (ctaClicked)="startMigration()" />',
+      '<n-comparison-matrix [columns]="columns" [rows]="rows" (ctaClicked)="start()" />',
     height: 560,
   },
   {
@@ -364,12 +368,14 @@ export const blocks = [
     pattern: 'Controller',
     manager: 'launch-landing.controller.ts',
     description:
-      'Complete launch page with waitlist email validation, value pillars and FAQ accordion.',
-    flow: 'LaunchLandingController validates waitlist submissions and controls accordion expansion state without external dependencies.',
-    trial: 'Submit an email address to join the waitlist and expand the FAQ items.',
+      'Launch page with a waiting list, three reasons and frequent questions.',
+    flow: 'LaunchLandingController checks the email and waits for join. If it rejects, the person can try again without writing the email again.',
+    trial: 'Join with any email, and open a question.',
     component: 'LaunchLanding',
     markup:
-      '<n-launch-landing [faqs]="faqs" (joined)="registerWaitlist($event)" />',
+      '<n-launch-landing [headline]="headline" [join]="join" [pillars]="pillars" [faqs]="faqs" />',
+    host: `readonly join = (email: string) =>
+  firstValueFrom(this.http.post<void>('/api/waiting-list', { email }));`,
     height: 760,
   },
   {
@@ -380,13 +386,12 @@ export const blocks = [
     title: 'Product grid',
     pattern: 'Filter & sort model',
     manager: 'product-grid.model.ts',
-    description:
-      'Filterable storefront grid with price sorting, stock guards and live bag counters.',
-    flow: 'ProductCatalogModel combines category filtering, price sorting and per-product bag quantities in pure Signals while guarding sold-out items.',
-    trial: 'Filter by category, sort by price ascending/descending and add products to the bag.',
+    description: 'Products with filters, sorting and a bag counter.',
+    flow: 'ProductCatalogModel filters and sorts the products and counts what is in the bag. A product that is sold out cannot be added.',
+    trial: 'Sort by the lowest price and add a product twice.',
     component: 'ProductGrid',
     markup:
-      '<n-product-grid [products]="products" currency="USD" (added)="addToCart($event)" />',
+      '<n-product-grid title="Desk hardware" [products]="products" currency="USD" (added)="addToCart($event)" />',
     height: 540,
   },
   {
@@ -398,12 +403,12 @@ export const blocks = [
     pattern: 'Variant store',
     manager: 'product-detail.store.ts',
     description:
-      'Interactive PDP with gallery switcher, finish/edition variants, stock and wishlist.',
-    flow: 'ProductDetailStore resolves the active SKU variant from finish and edition selections, clamps quantity to available stock and computes live line totals.',
-    trial: 'Switch gallery views, pick a finish and edition, adjust quantity and add to cart.',
+      'Product page with photos, finishes, editions, stock and a button to save it.',
+    flow: 'ProductDetailStore finds the variant of the chosen finish and edition, and only offers the ones that exist. The quantity never goes over its stock.',
+    trial: 'Choose Silver and Pro Bundle to see an edition that is sold out.',
     component: 'ProductDetail',
     markup:
-      '<n-product-detail [product]="product" currency="USD" (addedToCart)="addItem($event)" />',
+      '<n-product-detail [product]="product" (addedToCart)="addItem($event)" (saveChanged)="saveForLater($event)" />',
     height: 490,
   },
   {
@@ -414,14 +419,14 @@ export const blocks = [
     title: 'Cart summary',
     pattern: 'Reducer',
     manager: 'cart.reducer.ts',
-    description:
-      'Adjust item quantities, validate promo codes and compute totals in real time.',
-    flow: 'CartStore runs a pure reducer over line items and promo codes, deriving subtotal, discount, free-shipping threshold, tax and grand total. Every mutation emits an immutable CartSnapshot.',
-    trial:
-      'Change quantities, remove an item, or apply promo code NEURAL20 to recalculate totals.',
+    description: 'Change quantities, use a promo code and see the total.',
+    flow: 'cartReducer changes the items and cartTotals adds them up, rounded to cents. findPromo asks your backend for the discount, so the codes are never in the browser. Calculate the total again on the server before you charge.',
+    trial: 'Change a quantity, or use the code NEURAL20.',
     component: 'CartSummary',
     markup:
-      '<n-cart-summary [items]="cartItems" currency="USD" (checkout)="submitOrder($event)" />',
+      '<n-cart-summary [items]="items" [rates]="rates" [findPromo]="findPromo" (checkout)="openCheckout($event)" />',
+    host: `readonly findPromo = (code: string) =>
+  firstValueFrom(this.http.post<CartPromo | null>('/api/promo', { code }));`,
     height: 660,
   },
   {
@@ -432,13 +437,14 @@ export const blocks = [
     title: 'Express checkout',
     pattern: 'State machine',
     manager: 'checkout.machine.ts',
-    description:
-      'Multi-step shipping, delivery speed and payment confirmation workflow.',
-    flow: 'CheckoutMachine validates shipping fields, computes live delivery cost and transitions cleanly across shipping, payment and confirmed states.',
-    trial: 'Choose Standard or Express delivery, continue to review and place the order.',
+    description: 'Address, delivery and review of an order, in three steps.',
+    flow: 'CheckoutMachine checks the address before the review, and waits for place. It sends the order only once, and if place rejects, the person can try again. It does not collect card numbers: use the form of your payment provider for that.',
+    trial: 'Leave a field empty to see its error, then place the order.',
     component: 'ExpressCheckout',
     markup:
-      '<n-express-checkout [subtotal]="205" currency="USD" (completed)="createOrder($event)" />',
+      '<n-express-checkout [subtotal]="205" [deliveries]="deliveries" [place]="place" (completed)="showReceipt($event)" />',
+    host: `readonly place = (order: CheckoutOrder) =>
+  firstValueFrom(this.http.post<void>('/api/orders', order));`,
     height: 620,
   },
   {
@@ -449,13 +455,19 @@ export const blocks = [
     title: 'Subscription builder',
     pattern: 'Store',
     manager: 'subscription-builder.store.ts',
-    description:
-      'Interactive seat stepper, annual/monthly cadence toggle and add-on bundle configurator.',
-    flow: 'SubscriptionBuilderStore derives seat unit pricing, annual discount savings and itemized add-on totals in pure Angular Signals.',
-    trial: 'Adjust seat count, switch between Monthly and Annual billing and toggle enterprise add-ons.',
+    description: 'Choose seats, extras and billing, and see the price change.',
+    flow: 'SubscriptionBuilderStore adds up the seats and the extras, rounded to cents. The price of a seat, its limits and the yearly discount come from the pricing input.',
+    trial: 'Change the seats, add an extra or choose Monthly.',
     component: 'SubscriptionBuilder',
     markup:
-      '<n-subscription-builder [addons]="addons" (configured)="checkoutPlan($event)" />',
+      '<n-subscription-builder [pricing]="pricing" [addons]="addons" (configured)="openCheckout($event)" />',
+    host: `readonly pricing: SeatPricing = {
+  monthlyPrice: 25,
+  min: 5,
+  max: 50,
+  initial: 12,
+  annualDiscount: 0.2,
+};`,
     height: 540,
   },
   {
@@ -467,9 +479,9 @@ export const blocks = [
     pattern: 'Filter model',
     manager: 'order-history.model.ts',
     description:
-      'Filter orders by fulfillment status, inspect tracking details and reorder items.',
-    flow: 'OrderHistoryModel filters shipments by status and tracks expanded detail panels in Signals while delegating reorder actions to the host.',
-    trial: 'Filter by In transit or Delivered, expand order details and click Reorder.',
+      'Orders with their status, their tracking number and a button to buy again.',
+    flow: 'OrderHistoryModel filters the orders by status and keeps which one is open.',
+    trial: 'Open the details of an order, or filter by Delivered.',
     component: 'OrderHistory',
     markup:
       '<n-order-history [orders]="orders" currency="USD" (reordered)="repeatOrder($event)" />',
@@ -483,13 +495,12 @@ export const blocks = [
     title: 'Storefront hero',
     pattern: 'Controller',
     manager: 'storefront.controller.ts',
-    description:
-      'Editorial storefront showcase with collection switcher, finish picker and quick-add.',
-    flow: 'StorefrontController synchronizes active collection tabs with per-collection finish options and emits quick-add payloads to the host cart.',
-    trial: 'Switch collections, pick a finish variant and trigger Quick add.',
+    description: 'Collections of a store in tabs, each one with a product.',
+    flow: 'StorefrontController keeps the open collection and its finish. The tabs work with the arrow keys.',
+    trial: 'Open another collection, choose a finish and add it to the cart.',
     component: 'StorefrontHero',
     markup:
-      '<n-storefront-hero [collections]="collections" (quickAdded)="addToBag($event)" />',
+      '<n-storefront-hero [collections]="collections" note="Free shipping" (quickAdded)="addToCart($event)" />',
     height: 410,
   },
   {
@@ -501,12 +512,23 @@ export const blocks = [
     pattern: 'Conversation store',
     manager: 'ai-chat.store.ts',
     description:
-      'Copilot chat with model switcher, collapsible reasoning trace, tool badges and citations.',
-    flow: 'AiChatStore manages conversation turns, active model selection, expandable reasoning traces, simulated streaming responses and token totals with Signals.',
-    trial: 'Click a starter chip or type a prompt, switch models, and expand or collapse the reasoning trace.',
+      'Chat with a choice of model, reasoning, sources and starters.',
+    flow: 'AiChatStore keeps the conversation and calls respond with the question, the model and an AbortSignal. Stop cancels the call. If it rejects, the question stays and the person can try again.',
+    trial: 'Press a starter, stop the answer or open the reasoning.',
     component: 'AiChatWorkspace',
     markup:
-      '<n-ai-chat (promptSent)="streamResponse($event)" />',
+      '<n-ai-chat [models]="models" [respond]="respond" [starters]="starters" />',
+    host: `readonly models = ['Fast', 'Smart'];
+readonly respond: ChatResponder = async (request) => {
+  // Your server calls the model, so the key is never in the browser.
+  const response = await fetch('/api/chat', {
+    method: 'POST',
+    body: JSON.stringify({ model: request.model, prompt: request.prompt }),
+    signal: request.signal,
+  });
+  if (!response.ok) throw new Error('The model did not answer');
+  return response.json();
+};`,
     height: 620,
   },
   {
@@ -517,13 +539,16 @@ export const blocks = [
     title: 'Voice prompt composer',
     pattern: 'State machine',
     manager: 'voice-composer.machine.ts',
-    description:
-      'Multimodal voice dictation stage with live waveform, reasoning modes and context file chips.',
-    flow: 'VoiceSessionMachine orchestrates idle and listening phases, context attachment token budgets and reasoning mode selection without browser-global dependencies.',
-    trial: 'Tap the microphone to simulate voice dictation, toggle attached files and switch reasoning modes.',
+    description: 'Dictate or write a prompt and attach files to it.',
+    flow: 'VoiceSessionMachine goes from idle to listening and processing. dictate starts your recorder and returns the text when its AbortSignal stops it. The block does not use the microphone by itself.',
+    trial: 'Press the microphone twice, and check the text.',
     component: 'VoiceComposer',
     markup:
-      '<n-voice-composer (submitted)="dispatchPrompt($event)" />',
+      '<n-voice-composer [dictate]="dictate" [attachments]="files" (submitted)="send($event)" />',
+    host: `readonly dictate: Dictation = async (stop) => {
+  const audio = await this.recorder.record(stop);
+  return this.speech.transcribe(audio);
+};`,
     height: 500,
   },
   {
@@ -535,12 +560,11 @@ export const blocks = [
     pattern: 'Execution store',
     manager: 'agent-trace.store.ts',
     description:
-      'Span timeline and JSON payload inspector for multi-step AI agent executions.',
-    flow: 'AgentTraceStore computes total latency, token usage and relative latency bars across plan, tool and LLM spans, with live replay animation.',
-    trial: 'Inspect individual spans on the timeline or click Replay trace to step through the run.',
+      'Steps of an agent run on a timeline, with what each one got and returned.',
+    flow: 'AgentTraceStore places each step on the timeline by its duration, and adds up the time and the tokens. Replay goes through the steps one by one.',
+    trial: 'Open a step, or press Replay.',
     component: 'AgentRunTrace',
-    markup:
-      '<n-agent-trace runId="run_8f2a9c" [steps]="traceSteps" />',
+    markup: '<n-agent-trace runId="run_8f2a9c" [steps]="traceSteps" />',
     height: 540,
   },
   {
@@ -552,12 +576,12 @@ export const blocks = [
     pattern: 'Store',
     manager: 'mcp-tools.store.ts',
     description:
-      'Enable Model Context Protocol servers, inspect tool schemas and enforce approval policies.',
-    flow: 'McpRegistryStore tracks active MCP servers, total exposed tools and per-server execution policies (Auto, Ask, Blocked) with live JSON schema inspection.',
-    trial: 'Toggle MCP servers on/off, inspect tool JSON schemas and change execution approval policies.',
+      'Choose the MCP servers of an assistant, and when it must ask before it runs a tool.',
+    flow: 'McpRegistryStore keeps which servers are on and their policy. Save both outputs in your backend, because the server has to enforce them.',
+    trial: 'Turn a server on, and change when it asks.',
     component: 'McpToolRegistry',
     markup:
-      '<n-mcp-tools [servers]="mcpServers" (policyChanged)="savePolicy($event)" />',
+      '<n-mcp-tools [servers]="servers" (enabledChanged)="saveServer($event)" (policyChanged)="savePolicy($event)" />',
     height: 540,
   },
   {
@@ -569,12 +593,14 @@ export const blocks = [
     pattern: 'Evaluation store',
     manager: 'prompt-playground.store.ts',
     description:
-      'System instructions, auto-detected {{variables}}, temperature controls and live response preview.',
-    flow: 'PromptPlaygroundStore parses {{variable}} placeholders from the prompt template, renders live inputs and computes interpolated prompts before execution.',
-    trial: 'Edit a {{variable}} value or add a new {{placeholder}} in the template, then click Run prompt.',
+      'Try a prompt with several models, variables and temperatures.',
+    flow: 'PromptPlaygroundStore finds the {{variables}} of the template and asks for their values. It calls run with the final prompt, and measures how long it takes.',
+    trial: 'Change a variable, or write a new {{name}} in the template.',
     component: 'PromptPlayground',
     markup:
-      '<n-prompt-playground (completed)="logRun($event)" />',
+      '<n-prompt-playground [models]="models" [run]="run" [preset]="preset" (completed)="logRun($event)" />',
+    host: `readonly run: PromptRunner = (request) =>
+  firstValueFrom(this.http.post<PromptResult>('/api/prompt', request));`,
     height: 540,
   },
   {
@@ -586,12 +612,14 @@ export const blocks = [
     pattern: 'Index store',
     manager: 'rag-sources.store.ts',
     description:
-      'Manage indexed documents, re-index sources and test semantic chunk retrieval scores.',
-    flow: 'RagIndexStore tracks active sources and chunk totals while scoring retrieved passages live against the semantic test query.',
-    trial: 'Toggle sources on/off, trigger re-indexing and edit the retrieval query to see live similarity scores.',
+      'Choose what an assistant can read, index it again and test what it finds.',
+    flow: 'RagIndexStore keeps which sources are on. sync indexes a source and returns its number of chunks. The test compares words in the browser: replace matches with a call to your index.',
+    trial: 'Turn a source off, or write another question.',
     component: 'KnowledgeRagSources',
     markup:
-      '<n-rag-sources [sources]="knowledgeSources" (reindexed)="syncSource($event)" />',
+      '<n-rag-sources [sources]="sources" [sync]="sync" (toggled)="saveSource($event)" />',
+    host: `readonly sync = (source: KnowledgeSource) =>
+  firstValueFrom(this.http.post<number>('/api/index/' + source.id, {}));`,
     height: 550,
   },
   {
@@ -602,13 +630,12 @@ export const blocks = [
     title: 'Model eval scorecard',
     pattern: 'Benchmark presenter',
     manager: 'eval-scorecard.presenter.ts',
-    description:
-      'Compare candidate vs baseline pass rates, latency, regressions and grader notes.',
-    flow: 'EvalScorecardPresenter derives candidate pass rate, baseline delta and average latency while filtering passed or regressed benchmark cases.',
-    trial: 'Filter by Regressed or Passed, inspect grader notes and click Promote model.',
+    description: 'Compare a new model with the current one, case by case.',
+    flow: 'EvalScorecardPresenter separates the cases that failed from the ones that got worse, and compares the pass rate and the latency with your target.',
+    trial: 'Show only the regressions, and read the note of one.',
     component: 'ModelEvalScorecard',
     markup:
-      '<n-eval-scorecard [cases]="evalCases" (approved)="promoteModel($event)" />',
+      '<n-eval-scorecard candidateLabel="v2.4" baselineLabel="v2.3" [cases]="cases" (approved)="promote($event)" />',
     height: 560,
   },
 ] as const;

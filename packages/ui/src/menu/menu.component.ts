@@ -118,7 +118,7 @@ import type { NMenuItem } from './menu.types.js';
             <n-badge variant="primary" size="sm">{{ item.badge }}</n-badge>
           }
           @if (item.shortcut) {
-            <kbd class="n-menu__shortcut">{{ item.shortcut }}</kbd>
+            <kbd class="n-menu__shortcut"><bdi dir="ltr">{{ item.shortcut }}</bdi></kbd>
           }
         </a>
       } @else {
@@ -142,7 +142,7 @@ import type { NMenuItem } from './menu.types.js';
             <n-badge variant="primary" size="sm">{{ item.badge }}</n-badge>
           }
           @if (item.shortcut) {
-            <kbd class="n-menu__shortcut">{{ item.shortcut }}</kbd>
+            <kbd class="n-menu__shortcut"><bdi dir="ltr">{{ item.shortcut }}</bdi></kbd>
           }
         </button>
       }
@@ -214,7 +214,7 @@ import type { NMenuItem } from './menu.types.js';
         font: inherit;
         font-size: var(--n-font-size-13);
         font-weight: var(--n-font-weight-medium);
-        text-align: left;
+        text-align: start;
         text-decoration: none;
         cursor: pointer;
         transition:

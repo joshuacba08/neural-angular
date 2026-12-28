@@ -1,0 +1,155 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Getting Started/Right to Left" />
+
+# Right to Left
+
+Arabic, Hebrew, Persian and other languages read from right to left. **From version 0.5.0,** every component follows the `dir` attribute of the page:
+
+```html
+<html lang="ar" dir="rtl"></html>
+```
+
+You can also set `dir` on one part of the page. The menus, dialogs and tooltips that open from that part follow it too.
+
+Use the attribute, not the CSS property `direction`. The arrows and the bars that fill read it from the attribute.
+
+## What changes
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Part</th>
+        <th>From right to left</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Layout</td>
+        <td>Margins, icons, badges and columns change side.</td>
+      </tr>
+      <tr>
+        <td>Keyboard</td>
+        <td>
+          The left arrow goes to the next tab, day or slide, and opens a submenu
+          or a branch of a tree.
+        </td>
+      </tr>
+      <tr>
+        <td>Pointer</td>
+        <td>
+          A swipe to the right shows the next slide. Dividers follow the
+          pointer.
+        </td>
+      </tr>
+      <tr>
+        <td>Icons</td>
+        <td>
+          The arrows and chevrons that point to the left or right turn. The
+          other icons do not.
+        </td>
+      </tr>
+      <tr>
+        <td>Panels</td>
+        <td>
+          Submenus open to the left. Drawers and notifications appear at the
+          left, unless you choose a side.
+        </td>
+      </tr>
+      <tr>
+        <td>Does not change</td>
+        <td>
+          Numbers, codes, keyboard shortcuts, <code>NTerminal</code>,{' '}
+          <code>NKnob</code> and <code>NImageCompare</code>.
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+## Choose a side
+
+`start` is where the text starts, and `end` is where it ends. `left` and `right` are always the same sides of the screen.
+
+```html
+<!-- At the right in English, at the left in Arabic -->
+<n-drawer position="end" header="Filters" [(visible)]="open" />
+
+<!-- Always at the right -->
+<n-drawer position="right" header="Filters" [(visible)]="open" />
+```
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Component</th>
+        <th>Values that follow the text</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Drawer, tooltip, popover, confirm popup, speed dial</td>
+        <td>
+          <code>start</code>, <code>end</code>
+        </td>
+      </tr>
+      <tr>
+        <td>Toast</td>
+        <td>
+          <code>top-start</code>, <code>top-end</code>,{' '}
+          <code>bottom-start</code>, <code>bottom-end</code>
+        </td>
+      </tr>
+      <tr>
+        <td>Dialog and confirm dialog</td>
+        <td>
+          <code>start</code>, <code>end</code>, <code>topstart</code>,{' '}
+          <code>topend</code>, <code>bottomstart</code>, <code>bottomend</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>align</code> of divider and timeline,{' '}
+          <code>controlsPosition</code> of order list,{' '}
+          <code>thumbnailsPosition</code> of gallery
+        </td>
+        <td>
+          <code>start</code>, <code>end</code>. They replace <code>left</code>{' '}
+          and <code>right</code>.
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+## Icons
+
+`NIcon` turns `arrow-left`, `arrow-right`, `chevron-left`, `chevron-right`, `chevrons-left` and `chevrons-right`. Use `flipRtl` to change it:
+
+```html
+<!-- Points to the next step, so it must turn -->
+<n-icon name="send" flipRtl />
+
+<!-- Shows a side of the screen, so it must not turn -->
+<n-icon name="arrow-left" [flipRtl]="false" />
+```
+
+## Your own styles
+
+Use logical properties, such as `margin-inline-start` instead of `margin-left`. For what has no logical property, `--n-dir` is `1` from left to right and `-1` from right to left:
+
+```css
+.card:hover {
+  transform: translateX(calc(4px * var(--n-dir)));
+}
+```
+
+Put `<bdi>` around names, numbers with a sign, and codes that you mix with the text. The browser then keeps their order.
+
+## Try it
+
+- **In Storybook:** choose **Right to left** in the toolbar. The samples stay in English.
+- **In your app:** change `dir` in the developer tools. The components do not need a reload.
+- **In Playwright:** `page.locator('html').evaluate((html) => (html.dir = 'rtl'))`.

@@ -1,11 +1,15 @@
 import { Component, input, output } from '@angular/core';
-import { NBadge, NButton, NCard } from '@neuralangular/angular-ui';
-import { HeroController, type HeroHighlight } from './hero.controller';
+import { NButton, NCard, NSelectButton } from '@neuralangular/angular-ui';
+import {
+  HeroController,
+  type HeroHighlight,
+  type HeroStat,
+} from './hero.controller';
 export * from './hero.controller';
 
 @Component({
   selector: 'n-hero-section',
-  imports: [NBadge, NButton, NCard],
+  imports: [NButton, NCard, NSelectButton],
   styleUrl: '../shared/workspace.css',
   styles: `
     .hero-grid {
@@ -39,20 +43,28 @@ export * from './hero.controller';
       line-height: 1.08;
     }
     .metrics {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 28px;
       width: 100%;
+      margin: 0;
       padding-top: 16px;
       border-top: 1px solid var(--n-border-1);
     }
-    .metrics strong {
-      display: block;
+    .metrics div {
+      display: flex;
+      flex-direction: column-reverse;
+    }
+    .metrics dt {
+      color: var(--n-text-2);
+      font-size: 12px;
+    }
+    .metrics dd {
+      margin: 0;
       font-size: 20px;
       font-weight: 800;
-      letter-spacing: -0.03em;
       font-variant-numeric: tabular-nums;
-      color: var(--n-text-1);
+      letter-spacing: -0.03em;
     }
     .preview-card {
       position: relative;
@@ -63,7 +75,6 @@ export * from './hero.controller';
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
       min-height: 300px;
     }
     :host-context([data-n-theme='light']) .preview-card {
@@ -72,7 +83,7 @@ export * from './hero.controller';
     }
     .preview-media {
       position: relative;
-      height: 148px;
+      height: 168px;
       overflow: hidden;
       border-bottom: 1px solid var(--n-border-1);
     }
@@ -81,29 +92,11 @@ export * from './hero.controller';
       height: 100%;
       object-fit: cover;
       display: block;
-      transition: transform 0.5s cubic-bezier(0.2, 0, 0, 1);
     }
-    .preview-card:hover .preview-media img {
-      transform: scale(1.05);
-    }
-    .preview-media::after {
-      content: '';
+    .preview-media .photo-tag {
       position: absolute;
-      inset: 0;
-      background: linear-gradient(to top, rgba(6, 6, 14, 0.72), transparent 60%);
-    }
-    .media-caption {
-      position: absolute;
-      left: 14px;
-      right: 14px;
-      bottom: 10px;
-      z-index: 1;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      color: #fff;
-      font-size: 12px;
-      font-weight: 600;
+      bottom: 12px;
+      inset-inline-start: 12px;
     }
     .preview-body {
       padding: 14px 16px 16px;
@@ -126,11 +119,13 @@ export * from './hero.controller';
   templateUrl: './hero.html',
 })
 export class HeroSection {
-  readonly eyebrow = input('Neural Angular · v22 Ecosystem');
-  readonly headline = input('Ship production Angular interfaces twice as fast');
-  readonly subtitle = input(
-    'Composable UI primitives, typed Signal state managers and editorial design tokens built for teams who care about craft.',
-  );
+  readonly headline = input.required<string>();
+  readonly subtitle = input('');
+  /** Short text over the headline. */
+  readonly eyebrow = input('');
+  readonly primaryLabel = input('Get started');
+  readonly secondaryLabel = input('');
+  readonly stats = input<readonly HeroStat[]>([]);
   readonly highlights = input.required<readonly HeroHighlight[]>();
   readonly primaryAction = output<void>();
   readonly secondaryAction = output<void>();

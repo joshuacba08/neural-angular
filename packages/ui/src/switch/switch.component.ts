@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectFieldError } from '../forms/field-error.js';
 import {
   injectFieldId,
   NFieldMessage,
@@ -34,15 +35,16 @@ import {
       type="button"
       class="n-switch"
       [id]="switchId"
-      [class.n-switch--invalid]="!!error()"
+      [class.n-switch--invalid]="!!fieldError()"
       [class.n-switch--checked]="isChecked()"
       [class.n-switch--disabled]="isDisabled()"
       [disabled]="isDisabled()"
+      [attr.aria-readonly]="readonly() ? 'true' : null"
       [attr.aria-checked]="isChecked()"
       [attr.aria-label]="label() ? null : ariaLabel() || null"
       [attr.aria-labelledby]="label() ? null : ariaLabelledby() || null"
       [attr.aria-required]="required() ? 'true' : null"
-      [attr.aria-invalid]="error() ? 'true' : null"
+      [attr.aria-invalid]="fieldError() ? 'true' : null"
       [attr.aria-describedby]="descriptionId()"
       role="switch"
       (click)="toggle()"
@@ -62,7 +64,7 @@ import {
       </label>
     }
     @if (descriptionId(); as id) {
-      <n-field-message [id]="id" [hint]="hint()" [error]="error()" />
+      <n-field-message [id]="id" [hint]="hint()" [error]="fieldError()" />
     }
   `,
   styles: [
@@ -80,7 +82,7 @@ import {
         border: none;
         cursor: pointer;
         background: rgb(var(--n-ink) / 0.32);
-        transition: background var(--n-transition-fast, 200ms);
+        transition: background var(--n-transition-effects-fast, var(--n-transition-fast, 200ms));
         padding: 0;
         outline: none;
         box-sizing: border-box;
@@ -120,13 +122,23 @@ import {
         border-radius: 50%;
         background: #ffffff;
         top: 3px;
-        left: 3px;
-        transition: transform var(--n-transition-fast, 200ms);
+        inset-inline-start: 3px;
+        transition:
+          transform var(--n-transition-spatial-fast, var(--n-transition-fast, 200ms)),
+          width var(--n-transition-spatial-fast, var(--n-transition-fast, 200ms));
         display: block;
       }
 
+      .n-switch:active:not(:disabled) .n-switch__handle {
+        width: 17px;
+      }
+
       .n-switch--checked .n-switch__handle {
-        transform: translateX(16px);
+        transform: translateX(calc(16px * var(--n-dir, 1)));
+      }
+
+      .n-switch--checked:active:not(:disabled) .n-switch__handle {
+        transform: translateX(calc(13px * var(--n-dir, 1)));
       }
 
       .n-switch--disabled {
@@ -161,6 +173,47 @@ import {
         color: var(--n-text-2);
         cursor: not-allowed;
       }
+
+      @media (forced-colors: active) {
+        .n-switch {
+          outline-offset: 2px;
+          background: Canvas;
+        }
+
+        /* Over the switch, so the handle does not move. */
+        .n-switch::before {
+          content: '';
+          position: absolute;
+          inset: 0;
+          border: 1px solid ButtonBorder;
+          border-radius: inherit;
+        }
+
+        .n-switch__handle {
+          background: ButtonText;
+        }
+
+        .n-switch--checked,
+        .n-switch--checked:hover:not(:disabled) {
+          background: Highlight;
+        }
+
+        .n-switch--checked .n-switch__handle {
+          background: HighlightText;
+        }
+
+        .n-switch--disabled .n-switch__handle {
+          background: GrayText;
+        }
+
+        .n-switch--disabled.n-switch--checked .n-switch__handle {
+          background: Canvas;
+        }
+
+        .n-switch--disabled.n-switch--checked {
+          background: GrayText;
+        }
+      }
     `,
   ],
 })
@@ -171,10 +224,13 @@ export class NSwitch implements ControlValueAccessor {
   readonly hint = input<string | undefined>(undefined);
   /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
+  protected readonly fieldError = injectFieldError(this.error);
   /** Active on/off toggle state. */
   readonly checked = input(false, { transform: booleanAttribute });
   /** Prevents toggling. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Keeps the value: the field takes the focus, but people cannot change it. */
+  readonly readonly = input(false, { transform: booleanAttribute });
   /** Marks the field as required. Validation stays in your form. */
   readonly required = input(false, { transform: booleanAttribute });
 
@@ -192,7 +248,7 @@ export class NSwitch implements ControlValueAccessor {
   protected readonly switchId = injectFieldId('switch');
   private readonly messageId = `${this.switchId}-message`;
   protected readonly descriptionId = computed(() =>
-    this.error() || this.hint() ? this.messageId : null,
+    this.fieldError() || this.hint() ? this.messageId : null,
   );
   private readonly formDisabled = signal(false);
   private onChange: (checked: boolean) => void = () => {};
@@ -200,6 +256,9 @@ export class NSwitch implements ControlValueAccessor {
   protected readonly isChecked = linkedSignal(() => this.checked());
   protected readonly isDisabled = computed(
     () => this.disabled() || this.formDisabled(),
+  );
+  protected readonly isLocked = computed(
+    () => this.isDisabled() || this.readonly(),
   );
 
   writeValue(value: unknown): void {
@@ -219,7 +278,7 @@ export class NSwitch implements ControlValueAccessor {
   }
 
   toggle(): void {
-    if (this.isDisabled()) {
+    if (this.isLocked()) {
       return;
     }
 

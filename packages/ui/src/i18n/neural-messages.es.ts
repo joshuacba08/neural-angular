@@ -31,6 +31,17 @@ export const NEURAL_MESSAGES_ES: NeuralMessages = {
   removeItem: (label) => `Quitar ${label}`,
   selectItem: (label) => `Seleccionar ${label}`,
 
+  // Errores de Signal Forms
+  errorInvalid: 'Revisa este valor',
+  errorRequired: 'Este campo es obligatorio',
+  errorEmail: 'Escribe un correo válido',
+  errorMin: (min: string) => `Escribe ${min} o más`,
+  errorMax: (max: string) => `Escribe ${max} o menos`,
+  errorMinDate: (date: string) => `Elige el ${date} o después`,
+  errorMaxDate: (date: string) => `Elige el ${date} o antes`,
+  errorMinLength: (length: number) => `Usa al menos ${length} caracteres`,
+  errorMaxLength: (length: number) => `Usa ${length} caracteres como máximo`,
+
   // Sign in
   continueWithEmail: 'Continuar con el correo',
   continueWith: (provider) => `Continuar con ${provider}`,

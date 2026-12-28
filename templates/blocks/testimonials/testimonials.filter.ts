@@ -7,11 +7,13 @@ export interface TestimonialItem {
   readonly company: string;
   readonly segment: string;
   readonly quote: string;
-  readonly impact: string;
+  /** Result in a few words, such as "2x faster". */
+  readonly impact?: string;
 }
 
 export class TestimonialsFilterModel {
-  readonly segment = signal('All');
+  private readonly segmentState = signal('All');
+  readonly segment = this.segmentState.asReadonly();
 
   readonly segments = computed(() => {
     const unique = new Set(this.items().map((i) => i.segment));
@@ -27,6 +29,6 @@ export class TestimonialsFilterModel {
   constructor(private readonly items: Signal<readonly TestimonialItem[]>) {}
 
   setSegment(segment: string) {
-    this.segment.set(segment);
+    this.segmentState.set(segment);
   }
 }

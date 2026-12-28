@@ -134,7 +134,7 @@ let nextAccordionTabId = 0;
       }
 
       .n-accordion-tab--active .n-accordion-tab__header-chevron {
-        transform: rotate(90deg);
+        transform: rotate(calc(90deg * var(--n-dir, 1)));
       }
 
       .n-accordion-tab__content-wrapper {

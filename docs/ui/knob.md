@@ -21,13 +21,15 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 
 ## API
 
-| Input   | Type                  | Default     | Description              |
-| ------- | --------------------- | ----------- | ------------------------ |
-| `label` | `string \| undefined` | `undefined` | Optional label.          |
-| `min`   | `number`              | `0`         | Minimum value.           |
-| `max`   | `number`              | `100`       | Maximum value.           |
-| `value` | `number` model        | `60`        | Current value.           |
-| `step`  | `number`              | `1`         | Distance between values. |
+| Input      | Type                  | Default     | Description                                                                |
+| ---------- | --------------------- | ----------- | -------------------------------------------------------------------------- |
+| `label`    | `string \| undefined` | `undefined` | Optional label.                                                            |
+| `min`      | `number`              | `0`         | Minimum value.                                                             |
+| `max`      | `number`              | `100`       | Maximum value.                                                             |
+| `value`    | `number` model        | `60`        | Current value.                                                             |
+| `step`     | `number`              | `1`         | Distance between values.                                                   |
+| `disabled` | `boolean`             | `false`     | Disables the control.                                                      |
+| `readonly` | `boolean`             | `false`     | Keeps the value: the control takes the focus, but people cannot change it. |
 
 | Output   | Payload  | Description                     |
 | -------- | -------- | ------------------------------- |

@@ -1,6 +1,6 @@
 <n-card>
   <header>
-    <h1>Asset library</h1>
+    <h1 tabindex="-1">{{ nav.album()?.name ?? 'Asset library' }}</h1>
     <n-breadcrumb
       separator="dot"
       [items]="nav.trail()"
@@ -11,10 +11,13 @@
     @if (nav.album(); as album) {
       @for (photo of album.photos; track photo.src) {
         <div>
-          <img [src]="photo.src" [alt]="photo.name" />
+          <img [src]="photo.src" [alt]="photo.name" loading="lazy" />
           <div class="line">
             <strong>{{ photo.name }}</strong
-            ><n-button size="sm" (click)="picked.emit(photo)"
+            ><n-button
+              size="sm"
+              [ariaLabel]="'Use image: ' + photo.name"
+              (click)="picked.emit(photo)"
               >Use image</n-button
             >
           </div>
@@ -26,14 +29,21 @@
       @for (album of albums(); track album.name) {
         <div>
           @if (album.photos[0]; as cover) {
-            <img [src]="cover.src" [alt]="cover.name" />
+            <img [src]="cover.src" alt="" loading="lazy" />
           }
           <div class="line">
             <div>
               <strong>{{ album.name }}</strong>
-              <p>{{ album.photos.length }} images</p>
+              <p>
+                {{ album.photos.length }}
+                {{ album.photos.length === 1 ? 'image' : 'images' }}
+              </p>
             </div>
-            <n-button variant="outline" size="sm" (click)="nav.open(album)"
+            <n-button
+              variant="outline"
+              size="sm"
+              [ariaLabel]="'Open ' + album.name"
+              (click)="nav.open(album)"
               >Open</n-button
             >
           </div>

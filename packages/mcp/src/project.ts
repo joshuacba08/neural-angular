@@ -77,10 +77,10 @@ const SKIPPED_FOLDERS = new Set([
   'tmp',
 ]);
 const SETUP_FILE =
-  /(\.(css|scss|sass|less)|^app\.config.*\.ts|^main.*\.ts|^(angular|project)\.json)$/;
+  /(\.(css|scss|sass|less)|^app\.config.*\.ts|^main.*\.ts|\.routes(\.server)?\.ts$|\.theme\.ts$|^(angular|project)\.json)$/;
 const MAX_ENTRIES = 20_000;
 
-/** Describes the project: versions, styles and providers already set up. */
+/** Describes the project: versions, styles, theme, SSR and providers already set up. */
 export function describeProject(
   project: string,
   knowledge: readonly DomainKnowledge[],
@@ -88,9 +88,15 @@ export function describeProject(
   const files = setupFiles(project);
   const filesWith = (text: string) =>
     files.filter((file) => file.text.includes(text)).map(({ path }) => path);
+  const filesMatching = (pattern: RegExp) =>
+    files.filter((file) => pattern.test(file.text)).map(({ path }) => path);
   const lines = ['# Project', `Folder: ${project}`];
+  const pkg = readJson<{
+    dependencies?: Record<string, string>;
+    devDependencies?: Record<string, string>;
+  }>(join(project, 'package.json'));
 
-  if (!readJson(join(project, 'package.json'))) {
+  if (!pkg) {
     lines.push(
       'This folder has no package.json. Start the server with --project <folder> to read another one.',
     );
@@ -109,25 +115,71 @@ export function describeProject(
       );
     }
     if (styles) {
-      const files = [
+      const matched = [
         ...filesWith(`${name}/styles`),
         ...filesWith(`${name}/src/styles`),
       ];
       lines.push(
-        files.length > 0
-          ? `Styles: loaded in ${files.join(', ')}`
+        matched.length > 0
+          ? `Styles: loaded in ${matched.join(', ')}`
           : `Styles: not found. If you use this package, add this to the global stylesheet: @import '${name}/styles';`,
       );
     }
     for (const [provider, purpose] of providers) {
-      const files = filesWith(provider);
+      const matched = filesWith(provider);
       lines.push(
-        files.length > 0
-          ? `${provider}(): in ${files.join(', ')}`
+        matched.length > 0
+          ? `${provider}(): in ${matched.join(', ')}`
           : `${provider}(): not found. If you use this package, add it to the app config for ${purpose}.`,
       );
     }
   }
+
+  lines.push('', '## Design & runtime environment');
+  const allDeps = { ...pkg?.dependencies, ...pkg?.devDependencies };
+  const hasTailwind =
+    Boolean(allDeps?.['tailwindcss']) ||
+    filesMatching(/@import\s+['"]tailwindcss['"]|@tailwind\b/).length > 0;
+  lines.push(
+    `- Tailwind CSS: ${hasTailwind ? 'detected (use --n-* tokens for colors/surfaces rather than hardcoded palette classes)' : 'not detected (use CSS with --n-* custom properties)'}`,
+  );
+
+  const customThemeFiles = filesWith('defineNeuralTheme');
+  const defaultThemeMatch = files
+    .map((file) => /\bdefaultTheme\s*:\s*['"]([^'"]+)['"]/.exec(file.text)?.[1])
+    .find(Boolean);
+  const motionMatch = files
+    .map((file) => /\bmotionScheme\s*:\s*['"]([^'"]+)['"]/.exec(file.text)?.[1])
+    .find(Boolean);
+  const tokenOverrideFiles = files
+    .filter((file) => /\.(css|scss|sass|less)$/.test(file.path))
+    .filter((file) => /--n-[a-z0-9-]+\s*:/.test(file.text))
+    .map(({ path }) => path);
+  lines.push(
+    `- Theme config: defaultTheme=${defaultThemeMatch ?? 'default (dark)'}, motionScheme=${motionMatch ?? 'default (standard)'}${customThemeFiles.length > 0 ? `, custom themes in ${customThemeFiles.join(', ')}` : ''}`,
+  );
+  if (tokenOverrideFiles.length > 0) {
+    lines.push(`- CSS token overrides: ${tokenOverrideFiles.join(', ')}`);
+  }
+
+  const ssrFiles = files
+    .filter((file) => /\.routes\.server\.ts$/.test(file.path))
+    .map(({ path }) => path);
+  const hasSsr =
+    Boolean(versionOf('@angular/ssr', project)) ||
+    Boolean(versionOf('@neuralangular/angular-ssr', project)) ||
+    ssrFiles.length > 0;
+  lines.push(
+    `- SSR: ${hasSsr ? `enabled${ssrFiles.length > 0 ? ` (${ssrFiles.join(', ')})` : ''} — guard browser globals with isPlatformBrowser() or afterNextRender()` : 'not detected (still prefer SSR-safe patterns)'}`,
+  );
+
+  const routeFiles = files
+    .filter((file) => /\.routes\.ts$/.test(file.path))
+    .map(({ path }) => path);
+  if (routeFiles.length > 0) {
+    lines.push(`- Routes: ${routeFiles.join(', ')}`);
+  }
+
   return lines.join('\n');
 }
 

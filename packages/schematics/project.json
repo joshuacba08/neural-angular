@@ -1,0 +1,30 @@
+{
+  "name": "@neural/schematics",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/schematics/src",
+  "projectType": "library",
+  "tags": ["scope:neural", "type:tool"],
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "dependsOn": [],
+      "inputs": ["default"],
+      "options": {
+        "command": "tsc -p packages/schematics/tsconfig.lib.json --noEmit"
+      },
+      "cache": true,
+      "outputs": [],
+      "syncGenerators": []
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "inputs": ["default"],
+      "options": {
+        "cwd": "packages/schematics",
+        "command": "node --test tests/setup-ui.test.mjs tests/add-packages.test.mjs tests/add-blocks.test.mjs tests/set-theme.test.mjs tests/nx.test.mjs"
+      },
+      "cache": true,
+      "outputs": []
+    }
+  }
+}

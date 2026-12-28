@@ -31,7 +31,7 @@ import type {
         [attr.target]="target()"
         [attr.aria-disabled]="loading() ? 'true' : null"
         [attr.aria-busy]="loading() ? 'true' : null"
-        [attr.aria-pressed]="selected() !== undefined ? (selected() ? 'true' : 'false') : null"
+        [attr.aria-current]="selected() ? 'true' : null"
         [attr.aria-label]="ariaLabel()"
       >
         <ng-container [ngTemplateOutlet]="content" />
@@ -82,6 +82,8 @@ import type {
       }
 
       .n-button {
+        /* Half of the height. A spring cannot start from a radius of 9999px. */
+        --n-morph-pill: max(20px, var(--n-touch-target, 0px) / 2);
         position: relative;
         box-sizing: border-box;
         display: inline-flex;
@@ -109,6 +111,7 @@ import type {
       }
 
       .n-button--sm {
+        --n-morph-pill: max(16px, var(--n-touch-target, 0px) / 2);
         height: 32px;
         padding: 0 14px;
         font-size: 0.71875rem;
@@ -121,12 +124,14 @@ import type {
       }
 
       .n-button--lg {
+        --n-morph-pill: max(24px, var(--n-touch-target, 0px) / 2);
         height: 48px;
         padding: 0 28px;
         font-size: 0.90625rem;
       }
 
       .n-button--xl {
+        --n-morph-pill: 28px;
         height: 56px;
         padding: 0 36px;
         font-size: 0.96875rem;
@@ -158,7 +163,7 @@ import type {
       .n-button--primary {
         background: var(--n-gradient-primary-secondary);
         color: #fff;
-        box-shadow: 0 2px 12px rgba(66, 133, 244, 0.3);
+        box-shadow: 0 2px 12px color-mix(in srgb, var(--n-color-primary) 30%, transparent);
       }
 
       @media (hover: hover) {
@@ -171,7 +176,9 @@ import type {
       .n-button--gemini {
         background: var(--n-gradient-gemini);
         color: #fff;
-        box-shadow: var(--n-glow-gradient-sm);
+        box-shadow:
+          0 0 24px rgba(79, 142, 255, 0.28),
+          0 0 48px rgba(217, 70, 239, 0.16);
       }
 
       @media (hover: hover) {
@@ -183,7 +190,7 @@ import type {
       .n-button--accent {
         background: var(--n-gradient-secondary-tertiary);
         color: #fff;
-        box-shadow: 0 2px 12px rgba(123, 92, 246, 0.28);
+        box-shadow: 0 2px 12px color-mix(in srgb, var(--n-color-secondary) 28%, transparent);
       }
 
       @media (hover: hover) {
@@ -230,7 +237,7 @@ import type {
 
       @media (hover: hover) {
         .n-button--outline:hover:not(:disabled) {
-          background: rgba(66, 133, 244, 0.08);
+          background: color-mix(in srgb, var(--n-color-primary) 8%, transparent);
         }
       }
 
@@ -246,7 +253,7 @@ import type {
       }
 
       .n-button--tonal {
-        border: 1px solid rgba(66, 133, 244, 0.18);
+        border: 1px solid color-mix(in srgb, var(--n-color-primary) 18%, transparent);
         background: var(--n-color-primary-alpha-10);
         color: var(--n-color-primary);
       }
@@ -259,7 +266,7 @@ import type {
       }
 
       .n-button--tonal-violet {
-        border: 1px solid rgba(123, 92, 246, 0.18);
+        border: 1px solid color-mix(in srgb, var(--n-color-secondary) 18%, transparent);
         background: var(--n-color-secondary-alpha-10);
         color: var(--n-color-secondary-bright);
       }
@@ -279,7 +286,7 @@ import type {
 
       @media (hover: hover) {
         .n-button--ghost:hover:not(:disabled) {
-          border-color: rgba(66, 133, 244, 0.25);
+          border-color: color-mix(in srgb, var(--n-color-primary) 25%, transparent);
           background: var(--n-color-primary-alpha-10);
         }
       }
@@ -308,6 +315,35 @@ import type {
         .n-button--neutral:hover:not(:disabled) {
           box-shadow: inset 0 0 0 100vmax color-mix(in srgb, currentColor 8%, transparent);
         }
+      }
+
+      /* The variants without a fill get one, so the selected button stands out. */
+      .n-button--selected:is(
+          .n-button--secondary,
+          .n-button--ghost,
+          .n-button--outline,
+          .n-button--outline-gemini,
+          .n-button--tonal,
+          .n-button--neutral
+        ),
+      .n-button--selected:is(
+          .n-button--secondary,
+          .n-button--ghost,
+          .n-button--outline,
+          .n-button--outline-gemini,
+          .n-button--tonal,
+          .n-button--neutral
+        ):hover:not(:disabled) {
+        border-color: color-mix(in srgb, var(--n-color-primary) 55%, transparent);
+        background: color-mix(in srgb, var(--n-color-primary) 24%, transparent);
+        color: var(--n-text-1);
+      }
+
+      .n-button--selected.n-button--tonal-violet,
+      .n-button--selected.n-button--tonal-violet:hover:not(:disabled) {
+        border-color: color-mix(in srgb, var(--n-color-secondary) 55%, transparent);
+        background: color-mix(in srgb, var(--n-color-secondary) 24%, transparent);
+        color: var(--n-text-1);
       }
 
       .n-button:not(:disabled):active {
@@ -356,6 +392,7 @@ import type {
       }
 
       .n-button--expressive {
+        border-radius: var(--n-morph-pill);
         transition:
           border-radius var(--n-duration-spring-fast, 340ms)
             var(--n-spring-spatial-fast, cubic-bezier(0.34, 1.56, 0.64, 1)),
@@ -389,6 +426,14 @@ import type {
           transform: rotate(1turn);
         }
       }
+
+      @media (forced-colors: active) {
+        /* The border of every button comes from the shared styles. */
+        .n-button--outline::before,
+        .n-button--outline-gemini::before {
+          content: none;
+        }
+      }
     `,
   ],
 })
@@ -416,9 +461,12 @@ export class NButton {
   readonly iconOnly = input(false, { transform: booleanAttribute });
   /** Draws a wave where the button is pressed. */
   readonly ripple = input(true, { transform: booleanAttribute });
-  /** Enables Material 3 Expressive spring pill-to-squircle morphing on press/selection. */
+  /** Rounds the corners less, with a spring, while the button is pressed or selected. */
   readonly expressive = input(false, { transform: booleanAttribute });
-  /** Optional toggle pressed state (emits `aria-pressed` and expressive squircle morph). */
+  /**
+   * Turns the button into a toggle and says if it is on, with `aria-pressed`.
+   * A link that is selected has `aria-current` instead.
+   */
   readonly selected = input<boolean | undefined>(undefined);
   /** Accessible name, needed when the button only has an icon. */
   readonly ariaLabel = input<string | null>(null);

@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "lib": ["ES2022"],
+    "rootDir": "src",
+    "outDir": "dist",
+    "declarationMap": false,
+    "tsBuildInfoFile": "dist/tsconfig.cli.tsbuildinfo",
+    "emitDeclarationOnly": false
+  },
+  "include": ["src/cli/**/*.ts"],
+  "references": [{ "path": "./tsconfig.lib.json" }]
+}

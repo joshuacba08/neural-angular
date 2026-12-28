@@ -82,5 +82,39 @@
       "Optional, in the app config: provideNeuralCharts() sets the default renderer, theme and palette.",
       "When @neuralangular/angular-ui is also installed, the charts use the colors of its theme."
     ]
+  },
+  {
+    "id": "settings-console",
+    "title": "Workspace settings console",
+    "description": "Tabbed settings page with profile preferences, live theme and motion controls via NeuralThemeService, and a confirmed danger zone.",
+    "domains": ["ui"],
+    "file": "settings-console.ts",
+    "setup": [
+      "Global stylesheet: @import '@neuralangular/angular-ui/styles';",
+      "App config providers: provideNeuralTheme(), provideNeuralIcons() and provideNeuralOverlay()."
+    ]
+  },
+  {
+    "id": "onboarding-wizard",
+    "title": "Multi-step onboarding wizard",
+    "description": "Guided 3-step setup flow with stepper progress, per-step validation, tags, radio options and a review summary.",
+    "domains": ["ui"],
+    "file": "onboarding-wizard.ts",
+    "setup": [
+      "Global stylesheet: @import '@neuralangular/angular-ui/styles';",
+      "App config providers: provideNeuralTheme() and provideNeuralIcons()."
+    ]
+  },
+  {
+    "id": "mobile-hub",
+    "title": "Mobile app shell with bottom navigation",
+    "description": "Capacitor-ready mobile screen with sticky app bar, thumb-zone bottom navigation, bottom sheet, haptics and Android back-button handling.",
+    "domains": ["ui", "mobile"],
+    "file": "mobile-hub.ts",
+    "setup": [
+      "Install @neuralangular/angular-mobile and its @capacitor/* peer packages. get_project_context lists them.",
+      "Global stylesheet: @import '@neuralangular/angular-ui/styles';",
+      "App config providers: provideNeuralTheme(), provideNeuralIcons(), provideNeuralOverlay() and provideNeuralMobile()."
+    ]
   }
 ]

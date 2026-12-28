@@ -11,6 +11,7 @@ import {
   provideNeuralIcons,
   provideNeuralTheme,
   NMessage,
+  NStatCard,
 } from '@neuralangular/angular-ui';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { SalesOverview } from '../../../templates/blocks/analytics';
@@ -81,7 +82,26 @@ import {
   mcpServersSample,
   comparisonRowsSample,
   subscriptionAddonsSample,
+  attachmentsSample,
+  billingPlans,
+  cartRates,
+  comparisonColumns,
+  deliveriesSample,
+  heroStats,
+  landingPillars,
+  seatPricingSample,
+  chatMessagesSample,
+  promptPresetSample,
 } from './samples';
+import {
+  answer,
+  apiKeysDemo,
+  dictate,
+  findPromo,
+  runPrompt,
+  save,
+  syncSource,
+} from './services';
 import {
   SignIn,
   ActivityPanel,
@@ -97,19 +117,18 @@ import {
 
 const DEMO = new InjectionToken<AccessGateway & RegistrationGateway>('Demo');
 
-const delay = () => new Promise<void>((resolve) => setTimeout(resolve, 600));
 const demo: AccessGateway & RegistrationGateway = {
   async signIn({ email, password }) {
-    await delay();
+    await save();
     return email === 'demo@example.com' && password === 'NeuralDemo42!'
       ? 'authenticated'
       : 'rejected';
   },
   async requestReset() {
-    await delay();
+    await save();
   },
   async register({ email }) {
-    await delay();
+    await save();
     return email.toLowerCase() === 'demo@example.com'
       ? 'account-exists'
       : 'confirmation-required';
@@ -158,21 +177,33 @@ const demo: AccessGateway & RegistrationGateway = {
     ComparisonMatrix,
     SubscriptionBuilder,
     NMessage,
+    NStatCard,
   ],
   template: `
     @switch (slug) {
       @case ('app-shell') {
         <n-workspace-shell
           workspaceName="Neural Cloud"
+          userName="Sofia Rocha"
+          environment="Production"
           [items]="shellNavItems"
+          #shell
           (navigated)="result.set('Navigated to · ' + $event.label)"
-        />
+        >
+          <p>{{ shell.shell.activeItem()?.summary }}</p>
+          <div class="demo-stats">
+            <n-stat-card label="Requests" value="1.2M" trend="up" trendValue="8%" />
+            <n-stat-card label="p95 latency" value="84" unit="ms" trend="down" trendValue="6%" deltaTone="success" />
+            <n-stat-card label="Uptime" value="99.98" unit="%" />
+          </div>
+        </n-workspace-shell>
       }
       @case ('page-header') {
         <n-workspace-page-header
           title="Neural Cloud v2.4"
           subtitle="Production deployment pipeline, telemetry and environment controls."
           status="Healthy"
+          [breadcrumb]="pageHeaderBreadcrumb"
           [meta]="pageHeaderMeta"
           [tabs]="pageHeaderTabs"
           (tabChanged)="result.set('Switched tab · ' + $event.label)"
@@ -182,6 +213,9 @@ const demo: AccessGateway & RegistrationGateway = {
       @case ('confirm-modal') {
         <n-confirm-delete-modal
           resourceName="neural-prod"
+          resourceType="production cluster"
+          [consequences]="consequences"
+          [remove]="save"
           (confirmed)="result.set('Confirmed deletion · ' + $event)"
         />
       }
@@ -193,25 +227,36 @@ const demo: AccessGateway & RegistrationGateway = {
       }
       @case ('hero') {
         <n-hero-section
+          eyebrow="Built for Angular 22"
+          headline="Build Angular apps with parts you already trust"
+          subtitle="Components, blocks and design tokens that work together, with SSR and accessibility from the start."
+          primaryLabel="Start building"
+          secondaryLabel="See the demos"
+          [stats]="heroStats"
           [highlights]="heroHighlights"
-          (primaryAction)="result.set('Primary CTA · Start building')"
-          (secondaryAction)="result.set('Secondary CTA · Explore live demos')"
+          (primaryAction)="result.set('Start building')"
+          (secondaryAction)="result.set('See the demos')"
         />
       }
       @case ('features') {
         <n-feature-bento
+          title="Built for Angular teams"
+          subtitle="What you get with every block."
           [features]="featureItems"
           (selected)="result.set('Selected capability · ' + $event.title)"
         />
       }
       @case ('pricing') {
         <n-pricing-tiers
+          title="Simple pricing"
+          subtitle="Start free. Pay when your team grows."
           [plans]="pricingPlans"
           (selected)="onPlanSelected($event)"
         />
       }
       @case ('product-grid') {
         <n-product-grid
+          title="Desk hardware"
           [products]="productItems"
           (added)="result.set('Added to bag · ' + $event.name)"
         />
@@ -219,18 +264,30 @@ const demo: AccessGateway & RegistrationGateway = {
       @case ('cart') {
         <n-cart-summary
           [items]="cartItems"
+          [rates]="cartRates"
+          [findPromo]="findPromo"
           (checkout)="onCheckout($event)"
         />
       }
       @case ('billing-page') {
         <n-billing-page
           [account]="billingAccountSample"
-          (planChanged)="result.set('Switched plan · ' + $event)"
+          [plans]="billingPlans"
+          [changePlan]="save"
+          (planChanged)="result.set('Plan · ' + $event.name)"
           (invoiceDownloaded)="result.set('Downloaded invoice · ' + $event.id)"
         />
       }
       @case ('launch-landing') {
         <n-launch-landing
+          badge="Public beta"
+          headline="The Angular library for teams in a hurry"
+          subtitle="Leave your email and be the first to try the new blocks."
+          actionLabel="Join the beta"
+          heroImage="images/orbital-earth-network.jpg"
+          [join]="save"
+          [proofs]="['Works with SSR', 'Free to copy', 'MIT license']"
+          [pillars]="landingPillars"
           [faqs]="landingFaqs"
           (joined)="result.set('Waitlist joined · ' + $event)"
         />
@@ -238,6 +295,9 @@ const demo: AccessGateway & RegistrationGateway = {
       @case ('checkout') {
         <n-express-checkout
           [subtotal]="205"
+          [deliveries]="deliveriesSample"
+          payment="Visa •••• 4242"
+          [place]="save"
           (completed)="result.set('Order placed · $' + $event.total)"
         />
       }
@@ -250,17 +310,20 @@ const demo: AccessGateway & RegistrationGateway = {
       @case ('storefront') {
         <n-storefront-hero
           [collections]="storefrontCollections"
+          note="Free shipping on every order"
           (quickAdded)="result.set('Quick added · ' + $event.item + ' (' + $event.finish + ')')"
         />
       }
       @case ('command-palette') {
         <n-command-palette
           [commands]="commandEntriesSample"
+          [pinned]="['c-deploy']"
           (executed)="result.set('Executed · ' + $event.label)"
         />
       }
       @case ('data-table') {
         <n-service-table
+          title="Edge services"
           [rows]="serviceRowsSample"
           (bulkAction)="result.set('Bulk ' + $event.action + ' · ' + $event.rows.length + ' services')"
         />
@@ -272,7 +335,10 @@ const demo: AccessGateway & RegistrationGateway = {
         />
       }
       @case ('testimonials') {
-        <n-testimonials-grid [items]="testimonialsSample" />
+        <n-testimonials-grid
+          subtitle="Sample quotes. Replace them with yours."
+          [items]="testimonialsSample"
+        />
       }
       @case ('product-detail') {
         <n-product-detail
@@ -282,28 +348,40 @@ const demo: AccessGateway & RegistrationGateway = {
       }
       @case ('ai-chat') {
         <n-ai-chat
+          [models]="['Gemini 2.5 Pro', 'Gemini 2.5 Flash', 'Claude Sonnet 5.6']"
+          [messages]="chatMessagesSample"
+          [starters]="['Refactor inputs to signals', 'Is my component ready for SSR?']"
+          [respond]="answer"
           (promptSent)="result.set('Sent to ' + $event.model + ' · ' + $event.prompt)"
         />
       }
       @case ('agent-trace') {
         <n-agent-trace
+          runId="run_8f2a9c"
           [steps]="agentTraceStepsSample"
           (stepInspected)="result.set('Inspecting span · ' + $event.name)"
         />
       }
       @case ('prompt-playground') {
         <n-prompt-playground
+          [models]="['Gemini 2.5 Pro', 'Gemini 2.5 Flash', 'Claude Sonnet 5.6']"
+          [preset]="promptPresetSample"
+          [run]="runPrompt"
           (completed)="result.set('Completed run on ' + $event.model)"
         />
       }
       @case ('rag-sources') {
         <n-rag-sources
           [sources]="ragSourcesSample"
-          (reindexed)="result.set('Re-indexing · ' + $event.name)"
+          question="How do design tokens handle dark themes?"
+          [sync]="syncSource"
+          (reindexed)="result.set('Indexed again · ' + $event.name)"
         />
       }
       @case ('eval-scorecard') {
         <n-eval-scorecard
+          candidateLabel="Gemini 2.5 Pro · v2.4"
+          baselineLabel="v2.3"
           [cases]="evalCasesSample"
           (approved)="result.set('Promoted model · ' + $event)"
         />
@@ -317,6 +395,7 @@ const demo: AccessGateway & RegistrationGateway = {
       @case ('api-keys') {
         <n-api-keys
           [keys]="apiKeysSample"
+          [gateway]="apiKeysDemo"
           (created)="result.set('Created token · ' + $event.name)"
           (revoked)="result.set('Revoked token · ' + $event.name)"
         />
@@ -329,17 +408,23 @@ const demo: AccessGateway & RegistrationGateway = {
       }
       @case ('voice-composer') {
         <n-voice-composer
+          [attachments]="attachmentsSample"
+          [dictate]="dictate"
           (submitted)="result.set('Dispatched (' + $event.mode + ') · ' + $event.prompt)"
         />
       }
       @case ('comparison-table') {
         <n-comparison-matrix
+          title="Compare your options"
+          subtitle="Three ways to build the interface of an Angular app."
+          [columns]="comparisonColumns"
           [rows]="comparisonRowsSample"
           (ctaClicked)="result.set('Migration guide opened')"
         />
       }
       @case ('subscription-builder') {
         <n-subscription-builder
+          [pricing]="seatPricingSample"
           [addons]="subscriptionAddonsSample"
           (configured)="result.set('Plan ready · ' + $event.seats + ' seats (' + $event.billing + ') · $' + $event.monthlyTotal + '/mo')"
         />
@@ -399,6 +484,16 @@ class BlockPreview {
   readonly members = members;
   readonly albums = albums;
   readonly pageHeaderMeta = pageHeaderMeta;
+  readonly pageHeaderBreadcrumb = [
+    { label: 'Workspaces' },
+    { label: 'Core' },
+    { label: 'Neural Cloud' },
+  ];
+  readonly consequences = [
+    'All the deployments and their routes stop at once.',
+    'The variables and the logs are deleted.',
+  ];
+  readonly save = save;
   readonly pageHeaderTabs = pageHeaderTabs;
   readonly pricingPlans = pricingPlans;
   readonly cartItems = cartItems;
@@ -424,6 +519,22 @@ class BlockPreview {
   readonly mcpServersSample = mcpServersSample;
   readonly comparisonRowsSample = comparisonRowsSample;
   readonly subscriptionAddonsSample = subscriptionAddonsSample;
+  readonly attachmentsSample = attachmentsSample;
+  readonly chatMessagesSample = chatMessagesSample;
+  readonly promptPresetSample = promptPresetSample;
+  readonly billingPlans = billingPlans;
+  readonly cartRates = cartRates;
+  readonly comparisonColumns = comparisonColumns;
+  readonly deliveriesSample = deliveriesSample;
+  readonly heroStats = heroStats;
+  readonly landingPillars = landingPillars;
+  readonly seatPricingSample = seatPricingSample;
+  readonly findPromo = findPromo;
+  readonly answer = answer;
+  readonly apiKeysDemo = apiKeysDemo;
+  readonly dictate = dictate;
+  readonly runPrompt = runPrompt;
+  readonly syncSource = syncSource;
   readonly notices = signal(notices);
   readonly result = signal('');
 

@@ -1,13 +1,24 @@
-import { Component, inject, output } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import {
-  NBadge,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  input,
+  output,
+} from '@angular/core';
+import {
   NButton,
   NCard,
   NIcon,
   NInput,
+  NMessage,
+  NSelectButton,
 } from '@neuralangular/angular-ui';
 import {
   VoiceSessionMachine,
+  type ContextAttachment,
+  type Dictation,
   type VoiceMode,
   type VoiceSubmission,
 } from './voice-composer.machine';
@@ -15,8 +26,15 @@ export * from './voice-composer.machine';
 
 @Component({
   selector: 'n-voice-composer',
-  imports: [NBadge, NButton, NCard, NIcon, NInput],
-  providers: [VoiceSessionMachine],
+  imports: [
+    DecimalPipe,
+    NButton,
+    NCard,
+    NIcon,
+    NInput,
+    NMessage,
+    NSelectButton,
+  ],
   styleUrl: '../shared/workspace.css',
   styles: `
     .voice-stage {
@@ -59,7 +77,16 @@ export * from './voice-composer.machine';
       transform: scale(1.04);
       filter: brightness(1.06);
     }
-    .mic-trigger.listening {
+    .mic-trigger:focus-visible,
+    .attach-chip:focus-visible {
+      outline: 2px solid var(--n-color-primary);
+      outline-offset: 2px;
+    }
+    .mic-trigger[aria-disabled] {
+      opacity: 0.6;
+      cursor: progress;
+    }
+    .listening .mic-trigger {
       background: var(--n-color-danger, #ef4444);
       border-color: transparent;
     }
@@ -95,6 +122,11 @@ export * from './voice-composer.machine';
         animation: none;
       }
     }
+    @container (max-width: 470px) {
+      .waveform {
+        display: none;
+      }
+    }
     .stage-copy {
       flex: 1;
       min-width: 0;
@@ -104,11 +136,6 @@ export * from './voice-composer.machine';
       font-size: 14px;
       font-weight: 600;
       color: var(--n-text-1);
-    }
-    .stage-sub {
-      margin: 0;
-      font-size: 12.5px;
-      color: var(--n-text-2);
     }
     .attach-row {
       display: flex;
@@ -127,6 +154,7 @@ export * from './voice-composer.machine';
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      min-height: var(--n-touch-target, 30px);
       padding: 6px 11px;
       border-radius: 999px;
       border: 1px solid var(--n-border-1);
@@ -139,37 +167,9 @@ export * from './voice-composer.machine';
       transition: border-color 0.15s ease, background-color 0.15s ease,
         color 0.15s ease;
     }
-    .attach-chip.active {
+    .attach-chip[aria-pressed='true'] {
       border-color: color-mix(in srgb, var(--n-color-primary) 50%, transparent);
       background: color-mix(in srgb, var(--n-color-primary) 11%, transparent);
-      color: var(--n-text-1);
-    }
-    .composer-bar {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .composer-bar n-input {
-      flex: 1;
-      min-width: 210px;
-      margin-bottom: 0;
-    }
-    .receipt {
-      margin-top: 14px;
-      padding: 12px 14px;
-      border-radius: 12px;
-      border: 1px solid var(--n-border-1);
-      background: color-mix(in srgb, var(--n-text-1) 2.5%, transparent);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      font-size: 12.5px;
-      color: var(--n-text-2);
-    }
-    .receipt strong {
       color: var(--n-text-1);
     }
     :host-context([data-n-theme='light']) .voice-stage {
@@ -185,17 +185,34 @@ export * from './voice-composer.machine';
   templateUrl: './voice-composer.html',
 })
 export class VoiceComposer {
+  /** Your speech to text. It opens the microphone and returns what was said. */
+  readonly dictate = input.required<Dictation>();
+  readonly attachments = input<readonly ContextAttachment[]>([]);
   readonly submitted = output<VoiceSubmission>();
-  readonly machine = inject(VoiceSessionMachine);
+  readonly machine = new VoiceSessionMachine(this.attachments);
 
   readonly modes: readonly { id: VoiceMode; label: string }[] = [
     { id: 'fast', label: 'Fast' },
-    { id: 'deep-think', label: 'Deep Think' },
-    { id: 'web-search', label: 'Web Search' },
+    { id: 'deep-think', label: 'Deep think' },
+    { id: 'web-search', label: 'Web search' },
   ];
+  readonly currentMode = computed(() =>
+    this.modes.find((mode) => mode.id === this.machine.mode()),
+  );
+  readonly waveform = [26, 48, 72, 40, 86, 60, 92, 54, 78, 36, 66, 44];
+
+  constructor() {
+    // Turns off the microphone if the block goes away.
+    inject(DestroyRef).onDestroy(() => this.machine.cancel());
+  }
+
+  toggleMic() {
+    if (this.machine.phase() === 'listening') this.machine.stop();
+    else void this.machine.listen(this.dictate());
+  }
 
   send() {
-    const result = this.machine.submit();
-    if (result) this.submitted.emit(result);
+    const submission = this.machine.submit();
+    if (submission) this.submitted.emit(submission);
   }
 }

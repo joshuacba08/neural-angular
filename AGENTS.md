@@ -24,6 +24,10 @@
 
 # Neural Angular — Project Context for AI Agent
 
+## Full-stack API initiative
+
+For work on shared API contracts, Angular API clients, endpoint registration or local SSR execution, start with the [EP-API backlog](docs/scrum/EP-API.md). Check dependencies and record ownership, status and evidence in its [board](docs/scrum/EP-API.md#tablero). The proposed API names in that document are design examples until implemented. See the [Scrum index](docs/scrum/README.md) for other stories.
+
 ## 1. Project Identity
 
 This repository is for **Neural Angular**, an Angular-first ecosystem focused on building modern, production-ready applications.

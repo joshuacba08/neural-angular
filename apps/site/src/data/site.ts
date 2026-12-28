@@ -321,7 +321,7 @@ export const docsSidebarGroups: DocsTreeGroup[] = [
     title: 'AI & UI Guides',
     items: [
       { label: 'MCP Server', href: '/mcp', icon: 'bot', badge: 'New', badgeTone: 'new' },
-      { label: 'UI System', href: '/ui', icon: 'layers', badge: 'v0.4', badgeTone: 'updated' },
+      { label: 'UI System', href: '/ui', icon: 'layers', badge: 'v0.5', badgeTone: 'updated' },
     ],
   },
   {
@@ -703,6 +703,13 @@ export const searchIndex: SearchItem[] = [
     keywords: 'api route express node handler csrf body limit timeout 403 413 429 504',
   },
   {
+    title: 'Typed API contracts (experimental)',
+    category: 'API & CLI',
+    description: 'One contract for an Express route and its Angular component, with checked data. Not on npm yet.',
+    href: '/ssr#typed-contracts',
+    keywords: 'angular-api contract defineEndpoint defineHandler apiResource openapi zod standard schema express',
+  },
+  {
     title: 'neural-verify (Canary Security CLI)',
     category: 'API & CLI',
     description: 'Boots your compiled app with fake canary secrets to prove zero leaks across bundles, HTML, APIs, and logs.',
@@ -735,7 +742,7 @@ export const searchIndex: SearchItem[] = [
     title: 'Storybook — Reactive Forms (27 Controls)',
     category: 'Storybook',
     description: 'ControlValueAccessor guide including NCheckbox, NRadioGroup, NSelect, and NDatePicker.',
-    href: `${siteConfig.storybookUrl}?path=/docs/getting-started-reactive-forms--docs`,
+    href: `${siteConfig.storybookUrl}?path=/docs/getting-started-forms--docs`,
     keywords: 'storybook reactive forms formcontrol checkbox radio select datepicker',
     external: true,
   },

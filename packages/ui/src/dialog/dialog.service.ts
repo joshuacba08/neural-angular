@@ -1,8 +1,9 @@
-import { Injectable, Injector, TemplateRef, inject } from '@angular/core';
+import { DOCUMENT, Injectable, Injector, TemplateRef, inject } from '@angular/core';
 import { Overlay } from '@angular/cdk/overlay';
 import { ComponentPortal, type ComponentType } from '@angular/cdk/portal';
 
 import { normalizePanelClass } from '../overlay/overlay-utils.js';
+import { directionOf } from '../overlay/direction.js';
 import { N_DIALOG_CONTAINER_DATA, N_DIALOG_DATA } from './dialog.tokens.js';
 import { NDialogComponent } from './dialog.component.js';
 import { resolveDialogPositionStrategy } from './dialog-position.js';
@@ -14,6 +15,7 @@ import type { NDialogConfig, NDialogContainerData } from './dialog.types.js';
 export class NDialogService {
   private readonly overlay = inject(Overlay);
   private readonly injector = inject(Injector);
+  private readonly document = inject(DOCUMENT);
 
   open<TData = unknown, TResult = unknown>(
     componentOrTemplate: ComponentType<unknown> | TemplateRef<unknown>,
@@ -36,11 +38,17 @@ export class NDialogService {
       panelClass: config.panelClass,
     };
 
+    const direction = directionOf(this.document.body);
     const overlayRef = this.overlay.create({
+      direction,
       hasBackdrop: dialogConfig.modal,
       backdropClass: 'n-overlay-backdrop',
       panelClass: normalizePanelClass('n-dialog-overlay-panel', dialogConfig.panelClass),
-      positionStrategy: resolveDialogPositionStrategy(this.overlay, dialogConfig.position),
+      positionStrategy: resolveDialogPositionStrategy(
+        this.overlay,
+        dialogConfig.position,
+        direction,
+      ),
       scrollStrategy: dialogConfig.modal
         ? this.overlay.scrollStrategies.block()
         : this.overlay.scrollStrategies.noop(),

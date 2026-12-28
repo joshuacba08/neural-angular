@@ -115,13 +115,13 @@ const DEFAULT_COLORS = [
       /* Neighbors of similar colors stay apart. */
       .n-meter-group__bar:not(:last-child) {
         box-sizing: border-box;
-        border-right: 1px solid var(--n-bg-canvas);
+        border-inline-end: 1px solid var(--n-bg-canvas);
       }
 
       .n-meter-group--vertical .n-meter-group__bar {
         width: 100%;
         min-height: 3px;
-        border-right: 0;
+        border-inline-end: 0;
       }
 
       .n-meter-group--vertical .n-meter-group__bar:not(:last-child) {
@@ -176,6 +176,14 @@ const DEFAULT_COLORS = [
         font-family: var(--n-font-mono);
         font-size: 11px;
         color: var(--n-text-3);
+      }
+
+      @media (forced-colors: active) {
+        /* Each color is the data, and it matches the legend. */
+        .n-meter-group__bar,
+        .n-meter-group__dot {
+          forced-color-adjust: none;
+        }
       }
     `,
   ],

@@ -1,29 +1,23 @@
 <n-card>
   <header>
     <div>
-      <h1>Built for modern Angular teams</h1>
-      <p>Filter capabilities by discipline to explore the architecture.</p>
+      <h1>{{ title() }}</h1>
+      <p>{{ subtitle() }}</p>
     </div>
-    <div class="actions" role="group" aria-label="Feature categories">
-      @for (cat of model.categories(); track cat) {
-        <n-button
-          size="sm"
-          [variant]="model.activeCategory() === cat ? 'tonal' : 'ghost'"
-          (click)="model.setCategory(cat)"
-          >{{ cat }}</n-button
-        >
-      }
-    </div>
+    @if (model.categories().length > 2) {
+      <n-select-button
+        ariaLabel="Category"
+        required
+        [options]="model.categories()"
+        [value]="model.activeCategory()"
+        (valueChange)="model.setCategory($event)"
+      />
+    }
   </header>
 
-  <div class="bento">
+  <ul class="bento">
     @for (item of model.visible(); track item.id) {
-      <button
-        type="button"
-        class="feature-card"
-        [class.is-selected]="model.selectedId() === item.id"
-        (click)="choose(item)"
-      >
+      <li class="feature-card">
         <div class="card-top">
           @if (item.icon) {
             <span class="icon-tile">
@@ -32,11 +26,18 @@
           } @else {
             <small>{{ item.category }}</small>
           }
-          <n-badge variant="primary">{{ item.badge }}</n-badge>
+          @if (item.badge) {
+            <n-badge variant="primary">{{ item.badge }}</n-badge>
+          }
         </div>
-        <h2>{{ item.title }}</h2>
+        <!-- The button covers the card, and its name is only the title. -->
+        <h2>
+          <button type="button" (click)="selected.emit(item)">
+            {{ item.title }}
+          </button>
+        </h2>
         <p>{{ item.description }}</p>
-      </button>
+      </li>
     }
-  </div>
+  </ul>
 </n-card>

@@ -1,4 +1,4 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { computed, linkedSignal, signal, type Signal } from '@angular/core';
 
 export interface InvoiceRecord {
   readonly id: string;
@@ -7,56 +7,73 @@ export interface InvoiceRecord {
   readonly status: 'Paid' | 'Pending';
 }
 
-export interface BillingAccount {
-  readonly plan: 'Starter' | 'Pro' | 'Enterprise';
-  readonly seatsUsed: number;
-  readonly seatLimit: number;
+export interface BillingPlan {
+  readonly id: string;
+  readonly name: string;
   readonly monthlyCost: number;
-  readonly cardLast4: string;
+  readonly seats: number;
+}
+
+export interface BillingAccount {
+  readonly planId: string;
+  readonly seatsUsed: number;
   readonly renewalDate: string;
+  /** Text for the saved card, such as "Visa •••• 4242". */
+  readonly paymentMethod: string;
   readonly invoices: readonly InvoiceRecord[];
 }
 
-const PLAN_PRICES: Record<BillingAccount['plan'], { cost: number; seats: number }> = {
-  Starter: { cost: 0, seats: 3 },
-  Pro: { cost: 49, seats: 15 },
-  Enterprise: { cost: 149, seats: 50 },
-};
-
-@Injectable()
 export class BillingStore {
-  readonly account = signal<BillingAccount>({
-    plan: 'Pro',
-    seatsUsed: 9,
-    seatLimit: 15,
-    monthlyCost: 49,
-    cardLast4: '4242',
-    renewalDate: 'May 1, 2026',
-    invoices: [],
+  private readonly planId = linkedSignal(() => this.account().planId);
+  private readonly choiceId = linkedSignal(() => this.planId());
+  private readonly savingState = signal(false);
+  private readonly errorState = signal('');
+
+  readonly saving = this.savingState.asReadonly();
+  readonly error = this.errorState.asReadonly();
+  readonly plan = computed(() => this.find(this.planId()));
+  readonly choice = computed(() => this.find(this.choiceId()));
+  /** The plan that the person looks at, if it is not the one they have. */
+  readonly change = computed(() => {
+    const choice = this.choice();
+    if (!choice || choice.id === this.planId()) return null;
+    const extraSeats = this.account().seatsUsed - choice.seats;
+    return { plan: choice, extraSeats: Math.max(0, extraSeats) };
   });
 
-  readonly seatPercent = computed(() => {
-    const { seatsUsed, seatLimit } = this.account();
-    return seatLimit > 0 ? Math.min(100, Math.round((seatsUsed / seatLimit) * 100)) : 0;
-  });
+  constructor(
+    private readonly account: Signal<BillingAccount>,
+    private readonly plans: Signal<readonly BillingPlan[]>,
+  ) {}
 
-  readonly plans: readonly BillingAccount['plan'][] = [
-    'Starter',
-    'Pro',
-    'Enterprise',
-  ];
-
-  load(data: BillingAccount) {
-    this.account.set(data);
+  choose(id: string) {
+    this.errorState.set('');
+    this.choiceId.set(id);
   }
 
-  switchPlan(plan: BillingAccount['plan']) {
-    const spec = PLAN_PRICES[plan];
-    this.account.update((current) => ({
-      ...current,
-      plan,
-      monthlyCost: spec.cost,
-      seatLimit: spec.seats,
-    }));
+  cancel() {
+    this.choose(this.planId());
+  }
+
+  /** Saves the chosen plan. Returns it, or null if nothing changed. */
+  async confirm(save: (plan: BillingPlan) => void | Promise<void>) {
+    const change = this.change();
+    if (!change || change.extraSeats || this.saving()) return null;
+    this.savingState.set(true);
+    this.errorState.set('');
+    try {
+      await save(change.plan);
+      this.planId.set(change.plan.id);
+      return change.plan;
+    } catch {
+      this.errorState.set('Your plan did not change. Please try again.');
+      return null;
+    } finally {
+      this.savingState.set(false);
+    }
+  }
+
+  private find(id: string) {
+    return this.plans().find((plan) => plan.id === id);
   }
 }

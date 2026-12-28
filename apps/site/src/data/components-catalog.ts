@@ -161,6 +161,7 @@ export const componentsCatalog: ComponentEntry[] = [
       { label: 'Filled', id: 'components-button--gradient-filled' },
       { label: 'Outlined, tonal & quiet', id: 'components-button--outlined-tonal-ghost' },
       { label: 'Ripple', id: 'components-button--ripple' },
+      { label: 'Toggle', id: 'components-button--toggle' },
       { label: 'Sizes', id: 'components-button--sizes' },
       { label: 'With icon', id: 'components-button--with-icon' },
       { label: 'States', id: 'components-button--states' },
@@ -716,7 +717,7 @@ this.confirmationService.confirm({
 
 <n-drawer
   [(visible)]="inspectorOpen"
-  position="right"
+  position="end"
   size="md"
   header="Route Inspector"
 >
@@ -1045,7 +1046,7 @@ import { NButton, NMessageService, NToastComponent } from '@neuralangular/angula
   standalone: true,
   imports: [NButton, NToastComponent],
   template: \`
-    <n-toast position="top-right" />
+    <n-toast position="top-end" />
     <n-button (click)="notify()">Deploy release</n-button>
   \`,
 })
@@ -1066,10 +1067,10 @@ export class DeployBarComponent {
         id: 'toast-positions-keys',
         title: '7 viewport positions & targeted keys',
         description:
-          'Anchor toasts to top-left, top-center, top-right, bottom-left, bottom-center, bottom-right, or center. Use the key attribute to isolate multiple toast regions in one app.',
+          'Anchor toasts to top-start, top-center, top-end, bottom-start, bottom-center, bottom-end, or center. `start` and `end` follow the reading direction. Use the key attribute to isolate multiple toast regions in one app.',
         lang: 'typescript',
         code: `<!-- Shell template -->
-<n-toast position="top-right" key="global" />
+<n-toast position="top-end" key="global" />
 <n-toast position="bottom-center" key="billing" />
 
 // Target a specific region
@@ -1116,7 +1117,7 @@ const toast = inject(NToastService);
 
 toast.success('Deployment live on Vercel Edge.', {
   title: 'Production updated',
-  position: 'bottom-right',
+  position: 'bottom-end',
   duration: 4000,
 });
 
@@ -1146,7 +1147,7 @@ toast.error('Rate limit exceeded on /api/chat.', {
     tokens: ['--n-toast-bg', '--n-overlay-panel-border', '--n-overlay-panel-shadow', '--n-z-toast', '--n-color-success', '--n-color-warning', '--n-color-danger'],
     classes: ['.n-toast-container', '.n-toast', '.n-toast--success', '.n-toast--info', '.n-toast--warn', '.n-toast--error', '.n-toast--secondary', '.n-toast--contrast', '.n-toast--leaving'],
     dos: [
-      'Mount one global <n-toast position="top-right" /> in your root shell so route transitions never clip notifications.',
+      'Mount one global <n-toast position="top-end" /> in your root shell so route transitions never clip notifications.',
       'Enable [preventOpenDuplicates]="true" when polling or network retries could emit identical error toasts.',
       'Use sticky: true for critical failure messages that include recovery steps.',
     ],
@@ -2308,7 +2309,7 @@ items: NDockItem[] = [
   <n-avatar name="Kai Lund" variant="gemini" />
 </n-avatar-group>`,
     tokens: ['--n-surface-2', '--n-color-primary', '--n-color-success', '--n-radius-full'],
-    classes: ['.n-avatar', '.n-avatar--circle', '.n-avatar__status', '.n-avatar-group'],
+    classes: ['.n-avatar', '.n-avatar__status', '.n-avatar-group'],
     dos: ['Always supply meaningful alt text or initials so avatars remain informative when images fail to load.'],
     donts: ['Avoid cramming more than 2–3 characters into initials.'],
     a11yUseCases: ['Render descriptive alt text for portraits and aria-label for initials-only avatars'],
@@ -2614,27 +2615,32 @@ export const appConfig = {
     symbol: 'NButtonGroup',
     selector: 'n-button-group',
     category: 'Actions',
-    summary: 'Material 3 Expressive-inspired connected button group with shared 3px gaps and spring pill-to-squircle corner morphing on press and selection.',
+    summary: 'Joins related buttons in one piece. The selected or pressed button changes its corners with a spring.',
     heroTone: 'violet',
     badge: 'New',
     storybookPath: sb('/docs/components-expressive--docs'),
     liveHeight: 240,
-    liveStories: [{ label: 'Connected Group', id: 'components-expressive--connected-button-group' }],
+    liveStories: [
+      { label: 'Connected', id: 'components-expressive--connected-button-group' },
+      { label: 'Layouts', id: 'components-expressive--button-group-layouts' },
+    ],
     sourceDir: 'packages/ui/src/expressive',
     usageCode: `import { NButton, NButtonGroup } from '@neuralangular/angular-ui';
 
-<n-button-group variant="connected" ariaLabel="Motion mode">
-  <n-button variant="primary" [expressive]="true" [selected]="true">Spatial</n-button>
-  <n-button variant="secondary" [expressive]="true">Effects</n-button>
-  <n-button variant="secondary" [expressive]="true">Standard</n-button>
+<n-button-group ariaLabel="Calendar view">
+  @for (item of views; track item) {
+    <n-button variant="secondary" [selected]="view() === item" (click)="view.set(item)">
+      {{ item }}
+    </n-button>
+  }
 </n-button-group>`,
-    tokens: ['--n-spring-spatial-fast', '--n-duration-spring-fast', '--n-radius-sm', '--n-radius-md', '--n-radius-full'],
-    classes: ['.n-button-group', '.n-button-group--connected', '.n-button-group--vertical'],
-    dos: ['Pair with <n-button [expressive]="true"> and [selected] for tactile spring corner morphing.'],
-    donts: ['Avoid mixing unrelated destructive actions inside a single connected toggle group.'],
-    a11yUseCases: ['Exposes role="group" with optional ariaLabel for segmented actions'],
-    keyboard: [{ key: 'Tab / Enter / Space', action: 'Navigates and activates grouped buttons.' }],
-    ariaNotes: 'Applies role="group"; each child NButton manages its own aria-pressed state via [selected].',
+    tokens: ['--n-morph-pill', '--n-spring-spatial-fast', '--n-duration-spring-fast', '--n-radius-sm', '--n-radius-md'],
+    classes: ['.n-button-group', '.n-button-group--connected', '.n-button-group--vertical', '.n-button-group--full'],
+    dos: ['Use the same variant in every button. [selected] gives the active one its own color and shape.', 'Use fullWidth on phones, so that every button has the same width.'],
+    donts: ['Do not use it for the value of a form. NSelectButton works with Angular forms.', 'Do not put a destructive action next to unrelated ones.'],
+    a11yUseCases: ['The group has role="group" and the name that you give in ariaLabel', 'A selected button has aria-pressed, and a selected link has aria-current'],
+    keyboard: [{ key: 'Tab', action: 'Moves to the next button.' }, { key: 'Enter / Space', action: 'Presses the button.' }],
+    ariaNotes: 'Applies role="group". Each NButton has its own aria-pressed through [selected].',
   },
   {
     slug: 'floating-toolbar',
@@ -2642,12 +2648,14 @@ export const appConfig = {
     symbol: 'NFloatingToolbar',
     selector: 'n-floating-toolbar',
     category: 'Menu',
-    summary: 'Expressive pill floating action dock with frosted backdrop blur, optional vibrant brand-tinted surface, and horizontal/vertical rail orientation.',
+    summary: 'Round bar with the actions for the content next to it. It works with the arrow keys, and scrolls when the actions do not fit.',
     heroTone: 'cyan',
     badge: 'New',
     storybookPath: sb('/docs/components-expressive--docs'),
     liveHeight: 240,
-    liveStories: [{ label: 'Floating Toolbar', id: 'components-expressive--connected-button-group' }],
+    liveStories: [
+      { label: 'Floating Toolbar', id: 'components-expressive--floating-toolbar' },
+    ],
     sourceDir: 'packages/ui/src/expressive',
     usageCode: `import { NButton, NFloatingToolbar, NIcon } from '@neuralangular/angular-ui';
 
@@ -2659,11 +2667,11 @@ export const appConfig = {
 </n-floating-toolbar>`,
     tokens: ['--n-surface-2', '--n-border-2', '--n-elevation-4', '--n-glow-primary-sm', '--n-radius-full'],
     classes: ['.n-floating-toolbar-host', '.n-floating-toolbar-host--vibrant', '.n-floating-toolbar-host--sticky'],
-    dos: ['Keep floating toolbars concise (3–5 primary contextual actions) so content remains unobstructed.'],
-    donts: ['Do not place full-page primary navigation inside a contextual floating toolbar.'],
-    a11yUseCases: ['Uses role="toolbar" with aria-orientation for horizontal or vertical docks'],
-    keyboard: [{ key: 'Tab', action: 'Moves focus across contextual toolbar controls.' }],
-    ariaNotes: 'Exposes role="toolbar", aria-orientation, and optional aria-label.',
+    dos: ['Keep 3 to 5 actions, so that the bar does not cover the content.', 'Give the bar an ariaLabel, and one to each button that only has an icon.'],
+    donts: ['Do not use it for the main navigation of the app.'],
+    a11yUseCases: ['The bar is one tab stop, so people with a keyboard reach the content sooner', 'An action that is added or enabled later joins the arrow keys'],
+    keyboard: [{ key: 'Tab', action: 'Enters the bar at the last used action, and leaves it.' }, { key: 'Arrow keys', action: 'Move between the actions: left and right, or up and down in a vertical bar.' }, { key: 'Home / End', action: 'Go to the first or the last action.' }],
+    ariaNotes: 'Applies role="toolbar" and aria-orientation. With a text field, a list or a slider inside, Tab goes through every control.',
   },
   {
     slug: 'morph-loader',
@@ -2671,7 +2679,7 @@ export const appConfig = {
     symbol: 'NMorphLoader',
     selector: 'n-morph-loader',
     category: 'Misc',
-    summary: 'Material 3 Expressive-inspired shape-morphing loading indicator cycling smoothly through organic SVG silhouettes with pure CSS and zero JS timers.',
+    summary: 'Loading indicator that turns one shape into the next, only with CSS.',
     heroTone: 'violet',
     badge: 'New',
     storybookPath: sb('/docs/components-expressive--docs'),
@@ -2680,14 +2688,15 @@ export const appConfig = {
     sourceDir: 'packages/ui/src/expressive',
     usageCode: `import { NMorphLoader } from '@neuralangular/angular-ui';
 
-<n-morph-loader size="md" [contained]="true" label="Generating response" />`,
-    tokens: ['--n-color-primary', '--n-color-secondary', '--n-color-tertiary', '--n-color-primary-alpha-10', '--n-spring-spatial-default'],
-    classes: ['.n-morph-loader--contained', '.n-morph-loader__stage', '.n-morph-loader__layer'],
-    dos: ['Use for AI generation, creative studio processing, or expressive onboarding states.'],
-    donts: ['Use <n-wavy-progress> or <n-progress> instead when exact completion percentage is known.'],
-    a11yUseCases: ['Emits role="status" and aria-label when label is provided; automatically slows under prefers-reduced-motion'],
+<n-morph-loader label="Loading messages" />
+<n-morph-loader size="sm" [contained]="false" />`,
+    tokens: ['--n-morph-loader-fill', '--n-color-primary', '--n-color-secondary', '--n-color-tertiary', '--n-color-primary-alpha-10', '--n-spring-spatial-default'],
+    classes: ['.n-morph-loader--contained', '.n-morph-loader__stage', '.n-morph-loader__shape'],
+    dos: ['Give it a label if no text on the page says what is loading.'],
+    donts: ['When you know how much is done, use NWavyProgress or NProgress.'],
+    a11yUseCases: ['With label, it is a status that screen readers announce. Without it, they skip it', 'With reduced motion, one shape fades instead of turning'],
     keyboard: [{ key: 'Non-interactive', action: 'Status indicator only; does not capture focus.' }],
-    ariaNotes: '100% SSR-safe pure CSS/SVG animation with zero timers and reduced-motion clamping.',
+    ariaNotes: 'Applies role="status" with label, and aria-hidden without it.',
   },
   {
     slug: 'shape',
@@ -2695,25 +2704,29 @@ export const appConfig = {
     symbol: 'NShape',
     selector: 'n-shape',
     category: 'Misc',
-    summary: 'Expressive geometric and organic SVG shape primitive (8 silhouettes: squircle, pill, clover, flower, starburst, cookie, diamond, arch) with spring hover/press physics.',
+    summary: 'Eight shapes with the colors of the theme, for an icon, initials or decoration.',
     heroTone: 'rose',
     badge: 'New',
     storybookPath: sb('/docs/components-expressive--docs'),
     liveHeight: 260,
-    liveStories: [{ label: 'Shapes Gallery', id: 'components-expressive--shapes-gallery' }],
+    liveStories: [
+      { label: 'Shapes', id: 'components-expressive--shapes-gallery' },
+      { label: 'With content', id: 'components-expressive--shape-content' },
+    ],
     sourceDir: 'packages/ui/src/expressive',
-    usageCode: `import { NShape } from '@neuralangular/angular-ui';
+    usageCode: `import { NIcon, NShape } from '@neuralangular/angular-ui';
 
-<n-shape shape="clover" size="lg" tone="gemini" [interactive]="true">
-  <span>AI</span>
+<n-shape shape="cookie" tone="surface">JO</n-shape>
+<n-shape shape="clover" size="xl" label="Neural assistant">
+  <n-icon name="sparkles" size="lg" />
 </n-shape>`,
     tokens: ['--n-color-primary', '--n-color-secondary', '--n-color-tertiary', '--n-spring-spatial-fast', '--n-duration-spring-fast'],
     classes: ['.n-shape--interactive', '.n-shape__svg', '.n-shape__content'],
-    dos: ['Project initials, icons, or small status glyphs inside <n-shape> for expressive avatars and hero callouts.'],
-    donts: ['Avoid overusing starburst or flower shapes on dense data-table rows where scannability matters.'],
-    a11yUseCases: ['Defaults to decorative=true; set [decorative]="false" with label for semantic emblems'],
+    dos: ['Put initials or an icon inside. The text grows with the shape.'],
+    donts: ['Do not use flower or starburst in the rows of a table, where they make reading harder.', 'Do not run an action from the shape. Put it inside a button.'],
+    a11yUseCases: ['Without label, screen readers only read the content', 'With label, the shape is one image with that name'],
     keyboard: [{ key: 'Non-interactive', action: 'Wrap in a button if used as a clickable trigger.' }],
-    ariaNotes: 'Pure SVG primitive; zero browser globals, full SSR support, and prefers-reduced-motion compliant.',
+    ariaNotes: 'Applies role="img" and aria-label when it has a label.',
   },
   {
     slug: 'wavy-progress',
@@ -2721,24 +2734,27 @@ export const appConfig = {
     symbol: 'NWavyProgress',
     selector: 'n-wavy-progress',
     category: 'Misc',
-    summary: 'Expressive sinusoidal SVG progress bar supporting determinate (0–100%) and indeterminate flowing wave modes using pure CSS transforms.',
+    summary: 'Progress bar with the shape of a wave. It works like NProgress, with a value or without one.',
     heroTone: 'blue',
     badge: 'New',
     storybookPath: sb('/docs/components-expressive--docs'),
     liveHeight: 220,
-    liveStories: [{ label: 'Wavy Progress', id: 'components-expressive--wavy-progress' }],
+    liveStories: [
+      { label: 'Wavy Progress', id: 'components-expressive--wavy-progress' },
+      { label: 'Values', id: 'components-expressive--wavy-progress-values' },
+    ],
     sourceDir: 'packages/ui/src/expressive',
     usageCode: `import { NWavyProgress } from '@neuralangular/angular-ui';
 
-<n-wavy-progress [value]="72" tone="gemini" size="md" label="Model fine-tuning" />
-<n-wavy-progress [indeterminate]="true" tone="primary" size="lg" />`,
-    tokens: ['--n-color-primary', '--n-color-secondary', '--n-color-tertiary', '--n-progress-bg', '--n-spring-spatial-default'],
-    classes: ['.n-wavy__track', '.n-wavy__mask', '.n-wavy__mask--indeterminate', '.n-wavy__svg'],
-    dos: ['Pass a clear label for screen readers and switch to [indeterminate]="true" when total duration is unknown.'],
-    donts: ['Avoid stacking multiple animated wavy bars simultaneously in compact table cells.'],
-    a11yUseCases: ['Implements WAI-ARIA progressbar with clamped aria-valuenow (0–100) and reduced-motion pause'],
+<n-wavy-progress label="Uploading files" [value]="3" [max]="8" showValue />
+<n-wavy-progress ariaLabel="Loading" indeterminate />`,
+    tokens: ['--n-color-primary', '--n-color-secondary', '--n-color-tertiary', '--n-color-success', '--n-color-warning', '--n-color-danger', '--n-spring-effects-default'],
+    classes: ['.n-wavy__bar', '.n-wavy__bar--indeterminate', '.n-wavy__wave', '.n-wavy__track'],
+    dos: ['Say what is in progress with label, or with ariaLabel if the text is already on the page.', 'Use indeterminate when you do not know how long it takes.'],
+    donts: ['Do not put many waves together, such as one in each row of a table.'],
+    a11yUseCases: ['It is a progressbar with its value and its maximum', 'With reduced motion, the wave stays still, and fades if there is no value'],
     keyboard: [{ key: 'Non-interactive', action: 'Progress status readout only.' }],
-    ariaNotes: 'Exposes role="progressbar", aria-valuemin="0", aria-valuemax="100", and aria-valuenow in determinate mode.',
+    ariaNotes: 'Applies role="progressbar" with aria-valuemin, aria-valuemax and aria-valuenow. An indeterminate bar has none of them.',
   },
   {
     slug: 'expressive-morph',
@@ -2746,25 +2762,89 @@ export const appConfig = {
     symbol: 'NExpressiveMorphDirective',
     selector: '[nExpressiveMorph]',
     category: 'Misc',
-    summary: 'Composable attribute directive that brings Material 3 Expressive pill-to-squircle spring corner morphing and toggle aria-pressed semantics to any native button, chip, or link.',
+    summary: 'Makes the corners of your own button, chip or link less round while it is pressed or selected.',
     heroTone: 'violet',
     badge: 'New',
     storybookPath: sb('/docs/components-expressive--docs'),
     liveHeight: 220,
-    liveStories: [{ label: 'Connected Button Group', id: 'components-expressive--connected-button-group' }],
+    liveStories: [
+      { label: 'Shape on press', id: 'components-expressive--expressive-morph' },
+    ],
     sourceDir: 'packages/ui/src/expressive',
     usageCode: `import { NExpressiveMorphDirective } from '@neuralangular/angular-ui';
 
-<button type="button" nExpressiveMorph [nExpressiveSelected]="pinned()">
-  Pin layer
+<button type="button" nExpressiveMorph [nExpressiveSelected]="pinned()" (click)="togglePin()">
+  Pin
 </button>`,
-    tokens: ['--n-spring-spatial-fast', '--n-duration-spring-fast', '--n-radius-full', '--n-radius-md'],
+    tokens: ['--n-morph-pill', '--n-spring-spatial-fast', '--n-duration-spring-fast', '--n-radius-md'],
     classes: ['.n-expressive-morph', '.is-selected'],
-    dos: ['Apply nExpressiveMorph to custom buttons, chips, or toolbar triggers that need spring corner morphing without replacing their native element.'],
-    donts: ['Do not stack nExpressiveMorph on an <n-button [expressive]="true"> which already applies expressive morphing internally.'],
-    a11yUseCases: ['Automatically binds aria-pressed="true" or "false" whenever nExpressiveSelected is defined, and omits it on non-toggle actions'],
-    keyboard: [{ key: 'Enter / Space', action: 'Preserves native host element keyboard activation.' }],
-    ariaNotes: 'Pure host-class and ARIA attribute directive; zero DOM timers, 100% SSR-safe, and prefers-reduced-motion compliant.',
+    dos: ['Set --n-morph-pill to half of the height in an element taller than 56px.'],
+    donts: ['Do not use it in NButton, which has expressive.', 'Do not set --n-morph-pill to 9999px. The corners flash.'],
+    a11yUseCases: ['With nExpressiveSelected, a button has aria-pressed and a selected link has aria-current', 'With reduced motion, the corners change at once'],
+    keyboard: [{ key: 'Enter / Space', action: 'Press the element, as always.' }],
+    ariaNotes: 'Only adds classes, and aria-pressed or aria-current. The rest of the element stays the same.',
+  },
+  {
+    slug: 'fab-menu',
+    name: 'FabMenu',
+    symbol: 'NFabMenu',
+    selector: 'n-fab-menu',
+    category: 'Misc',
+    summary: 'Expressive Floating Action Button (FAB) menu that expands staggered pill actions using spring spatial/effects physics and adapts to custom [nMotionScope] schemes.',
+    heroTone: 'violet',
+    badge: 'New',
+    storybookPath: sb('/docs/components-expressive--docs'),
+    liveHeight: 280,
+    liveStories: [{ label: 'FAB Menu Motion Schemes', id: 'components-expressive--fab-menu-motion-schemes' }],
+    sourceDir: 'packages/ui/src/expressive',
+    usageCode: `import { NFabMenu } from '@neuralangular/angular-ui';
+
+<n-fab-menu
+  [items]="[
+    { id: 'doc', label: 'Document', icon: 'file-text' },
+    { id: 'msg', label: 'Message', icon: 'message-square' },
+    { id: 'folder', label: 'Folder', icon: 'folder' }
+  ]"
+  tone="vibrant"
+  ariaLabel="Create item"
+  (itemSelect)="onCreate($event)"
+/>`,
+    tokens: ['--n-spring-spatial-fast', '--n-spring-spatial-default', '--n-spring-effects-fast', '--n-duration-spring-fast', '--n-duration-spring-default'],
+    classes: ['.n-fab-menu', '.n-fab-menu--open', '.n-fab-menu__trigger', '.n-fab-menu__item'],
+    dos: ['Use <n-fab-menu> for 2–5 related primary creation actions and pair with [nMotionScope] to customize spring stiffness.'],
+    donts: ['Avoid putting more than 6 pill actions in a single FAB menu; use a full menu or command palette instead.'],
+    a11yUseCases: ['Manages aria-expanded, aria-controls, role="menu", and Escape-to-close focus return to the trigger button'],
+    keyboard: [
+      { key: 'Enter / Space', action: 'Toggles the FAB menu or activates the focused pill action.' },
+      { key: 'Escape', action: 'Closes the expanded stack and returns focus to the FAB trigger.' },
+    ],
+    ariaNotes: '100% SSR-safe pure CSS spring animation with deterministic DI-scoped menu IDs and reduced-motion clamping.',
+  },
+  {
+    slug: 'motion-scope',
+    name: 'MotionScope',
+    symbol: 'NMotionScopeDirective',
+    selector: '[nMotionScope]',
+    category: 'Misc',
+    summary: 'Subtree directive that scopes a built-in ("standard" | "expressive") or custom defineNeuralMotionScheme() 6-slot spring scheme to any container or component.',
+    heroTone: 'blue',
+    badge: 'New',
+    storybookPath: sb('/docs/components-expressive--docs'),
+    liveHeight: 280,
+    liveStories: [{ label: 'FAB Menu Motion Schemes', id: 'components-expressive--fab-menu-motion-schemes' }],
+    sourceDir: 'packages/ui/src/expressive',
+    usageCode: `import { NMotionScopeDirective, NFabMenu, NEURAL_MOTION_SCHEMES } from '@neuralangular/angular-ui';
+
+<section [nMotionScope]="NEURAL_MOTION_SCHEMES.extraStiff">
+  <n-fab-menu [items]="items" ariaLabel="Quick actions" />
+</section>`,
+    tokens: ['--n-spring-spatial-fast', '--n-spring-spatial-default', '--n-spring-spatial-slow', '--n-spring-effects-fast', '--n-spring-effects-default', '--n-spring-effects-slow'],
+    classes: ['.n-motion-expressive'],
+    dos: ['Use [nMotionScope] to compare or override spring stiffness locally without mutating the root document motion scheme.'],
+    donts: ['Avoid nesting conflicting motion schemes unnecessarily inside the same micro-interaction.'],
+    a11yUseCases: ['Inherits global prefers-reduced-motion clamping across all scoped descendants'],
+    keyboard: [{ key: 'Non-interactive', action: 'Pure CSS custom property scope directive.' }],
+    ariaNotes: 'Zero DOM observers or browser globals; binds deterministic --n-spring-* tokens during SSR and hydration.',
   },
   {
     slug: 'inplace',

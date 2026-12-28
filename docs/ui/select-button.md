@@ -21,13 +21,15 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 
 ## API
 
-| Input      | Type                  | Default     | Description                                |
-| ---------- | --------------------- | ----------- | ------------------------------------------ |
-| `options`  | `any[]`               | `[]`        | Options rendered as buttons.               |
-| `field`    | `string \| undefined` | `undefined` | Object property used as the display label. |
-| `multiple` | `boolean`             | `false`     | Enables selecting multiple options.        |
-| `value`    | `any` model           | `null`      | Selected option or options.                |
-| `ariaLabel` | `string \| undefined` | `undefined` | Accessible name without a visible label. |
+| Input       | Type                  | Default     | Description                                                                |
+| ----------- | --------------------- | ----------- | -------------------------------------------------------------------------- |
+| `options`   | `any[]`               | `[]`        | Options rendered as buttons.                                               |
+| `field`     | `string \| undefined` | `undefined` | Object property used as the display label.                                 |
+| `multiple`  | `boolean`             | `false`     | Enables selecting multiple options.                                        |
+| `value`     | `any` model           | `null`      | Selected option or options.                                                |
+| `ariaLabel` | `string \| undefined` | `undefined` | Accessible name without a visible label.                                   |
+| `disabled`  | `boolean`             | `false`     | Disables the control.                                                      |
+| `readonly`  | `boolean`             | `false`     | Keeps the value: the control takes the focus, but people cannot change it. |
 
 | Output   | Payload | Description                     |
 | -------- | ------- | ------------------------------- |
@@ -53,7 +55,11 @@ readonly filters = new FormControl<string[]>([], { nonNullable: true });
 ```
 
 ```html
-<n-select-button [options]="filterOptions" [multiple]="true" [formControl]="filters" />
+<n-select-button
+  [options]="filterOptions"
+  [multiple]="true"
+  [formControl]="filters"
+/>
 ```
 
 Single selection supplies the selected option or `null` when it is deselected. A `required` single selection cannot be deselected. Multiple selection supplies an array. Resetting a nullable control to `null` clears the displayed selection. With `updateOn: 'blur'`, focus can move between buttons before the form commits the change. Programmatic writes update selection without emitting `valueChange` or `select`. Standalone consumers can continue using `[(value)]` and `(select)`.

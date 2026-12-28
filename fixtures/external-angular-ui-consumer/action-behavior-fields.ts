@@ -83,7 +83,7 @@ import {
       </div>
 
       <div style="padding: 60px 0 0 60px">
-        <n-speed-dial ariaLabel="Page actions" type="linear" direction="right">
+        <n-speed-dial ariaLabel="Page actions" type="linear" direction="end">
           <button
             n-speed-dial-item
             icon="upload"

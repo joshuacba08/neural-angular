@@ -15,6 +15,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectFieldError, limitAttribute } from '../forms/field-error.js';
 import { injectFieldId, NFieldMessage } from '../forms/field-parts.js';
 import type { NSliderColor } from './slider.types.js';
 
@@ -34,7 +35,7 @@ import type { NSliderColor } from './slider.types.js';
     <div
       class="n-slider"
       [class.n-slider--disabled]="isDisabled()"
-      [class.n-slider--invalid]="!!error()"
+      [class.n-slider--invalid]="!!fieldError()"
       [attr.aria-disabled]="isDisabled() || null"
     >
       @if (label() || showValue()) {
@@ -43,7 +44,9 @@ import type { NSliderColor } from './slider.types.js';
             <label class="n-slider__label" [for]="inputId">{{ label() }}</label>
           }
           @if (showValue()) {
-            <span class="n-slider__value">{{ currentValue() }}</span>
+            <span class="n-slider__value"
+              ><bdi dir="ltr">{{ currentValue() }}</bdi></span
+            >
           }
         </div>
       }
@@ -58,8 +61,9 @@ import type { NSliderColor } from './slider.types.js';
         [step]="step()"
         [value]="currentValue()"
         [disabled]="isDisabled()"
+        [attr.aria-readonly]="readonly() ? 'true' : null"
         [attr.aria-label]="label() ? null : ariaLabel()"
-        [attr.aria-invalid]="error() ? 'true' : null"
+        [attr.aria-invalid]="fieldError() ? 'true' : null"
         [attr.aria-describedby]="descriptionId()"
         [style.background-image]="trackGradient()"
         (input)="handleInput($event)"
@@ -67,7 +71,7 @@ import type { NSliderColor } from './slider.types.js';
       />
     </div>
     @if (descriptionId(); as id) {
-      <n-field-message [id]="id" [hint]="hint()" [error]="error()" />
+      <n-field-message [id]="id" [hint]="hint()" [error]="fieldError()" />
     }
   `,
   styles: [
@@ -186,6 +190,32 @@ import type { NSliderColor } from './slider.types.js';
         outline: 2px solid var(--n-color-primary);
         outline-offset: 3px;
       }
+
+      @media (forced-colors: active) {
+        /* The track is a gradient, which the browser would remove. */
+        .n-slider__input {
+          --n-slider-fill: Highlight;
+          --n-slider-rest: GrayText;
+
+          forced-color-adjust: none;
+        }
+
+        .n-slider__input::-webkit-slider-thumb {
+          background: CanvasText;
+        }
+
+        .n-slider__input::-moz-range-thumb {
+          background: CanvasText;
+        }
+
+        .n-slider__input:focus-visible::-webkit-slider-thumb {
+          outline-color: Highlight;
+        }
+
+        .n-slider__input:focus-visible::-moz-range-thumb {
+          outline-color: Highlight;
+        }
+      }
     `,
   ],
 })
@@ -196,20 +226,23 @@ export class NSlider implements ControlValueAccessor {
   readonly hint = input<string | undefined>(undefined);
   /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
+  protected readonly fieldError = injectFieldError(this.error);
   /** Accessible name when there is no visible `label`. */
   readonly ariaLabel = input<string | undefined>(undefined);
   /** Current numeric value. */
   readonly value = input(0, { transform: numberAttribute });
   /** Lowest value. */
-  readonly min = input(0, { transform: numberAttribute });
+  readonly min = input(0, { transform: limitAttribute(0) });
   /** Highest value. */
-  readonly max = input(100, { transform: numberAttribute });
+  readonly max = input(100, { transform: limitAttribute(100) });
   /** Distance between allowed values. */
   readonly step = input(1, { transform: numberAttribute });
   /** Displays numeric value badge. */
   readonly showValue = input(true, { transform: booleanAttribute });
   /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Keeps the value: the field takes the focus, but people cannot change it. */
+  readonly readonly = input(false, { transform: booleanAttribute });
   /** Accent fill color token. */
   readonly color = input<NSliderColor>('primary');
 
@@ -219,7 +252,7 @@ export class NSlider implements ControlValueAccessor {
   protected readonly inputId = injectFieldId('slider');
   private readonly messageId = `${this.inputId}-message`;
   protected readonly descriptionId = computed(() =>
-    this.error() || this.hint() ? this.messageId : null,
+    this.fieldError() || this.hint() ? this.messageId : null,
   );
   private readonly nativeInput =
     viewChild<ElementRef<HTMLInputElement>>('nativeInput');
@@ -231,6 +264,9 @@ export class NSlider implements ControlValueAccessor {
 
   protected readonly isDisabled = computed(
     () => this.disabled() || this.formDisabled(),
+  );
+  protected readonly isLocked = computed(
+    () => this.isDisabled() || this.readonly(),
   );
   private readonly standaloneValue = linkedSignal(() => this.value());
   protected readonly currentValue = computed(() => {
@@ -254,7 +290,7 @@ export class NSlider implements ControlValueAccessor {
       colorStr = 'var(--n-color-tertiary)';
     }
 
-    return `linear-gradient(90deg, ${colorStr} ${pct}%, rgb(var(--n-ink) / 0.14) ${pct}%)`;
+    return `linear-gradient(calc(90deg * var(--n-dir, 1)), var(--n-slider-fill, ${colorStr}) ${pct}%, var(--n-slider-rest, rgb(var(--n-ink) / 0.14)) ${pct}%)`;
   });
 
   writeValue(value: unknown): void {
@@ -284,10 +320,12 @@ export class NSlider implements ControlValueAccessor {
   }
 
   handleInput(event: Event): void {
-    if (this.isDisabled()) {
+    const el = event.target as HTMLInputElement;
+    if (this.isLocked()) {
+      // A range has no native read-only state, so the thumb goes back.
+      el.value = String(this.currentValue());
       return;
     }
-    const el = event.target as HTMLInputElement;
     const val = Number(el.value);
     if (this.formValue() !== undefined) {
       this.formValue.set(val);

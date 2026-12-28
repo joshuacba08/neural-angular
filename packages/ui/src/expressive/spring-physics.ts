@@ -61,6 +61,16 @@ export function evaluateNeuralSpring(
   return 1 - (c1 * Math.exp(r1 * tSeconds) + c2 * Math.exp(r2 * tSeconds));
 }
 
+/** Keeps a value in its range. An unknown or invalid value gives the default. */
+function clamp(
+  value: number | undefined,
+  min: number,
+  max: number,
+  fallback: number,
+): number {
+  return Math.max(min, Math.min(max, Number.isFinite(value) ? Number(value) : fallback));
+}
+
 /**
  * Generates a deterministic, SSR-safe CSS `linear(...)` spring easing curve
  * and settled duration from physical stiffness and damping ratio parameters.
@@ -68,9 +78,9 @@ export function evaluateNeuralSpring(
 export function generateNeuralSpringLinear(
   config: NeuralSpringConfig = {},
 ): NeuralSpringCurve {
-  const stiffness = Math.max(40, Math.min(2000, config.stiffness ?? 380));
-  const dampingRatio = Math.max(0.2, Math.min(2, config.dampingRatio ?? 0.56));
-  const samples = Math.max(8, Math.min(64, Math.round(config.samples ?? 24)));
+  const stiffness = clamp(config.stiffness, 40, 2000, 380);
+  const dampingRatio = clamp(config.dampingRatio, 0.2, 2, 0.56);
+  const samples = Math.round(clamp(config.samples, 8, 64, 24));
 
   const durationSec = Math.max(
     0.22,

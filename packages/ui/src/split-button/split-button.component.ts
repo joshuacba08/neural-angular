@@ -25,6 +25,7 @@ import {
   handleMenuKeydown,
   restoreMenuFocus,
 } from '../menu/menu-keyboard.js';
+import { provideHostDirection } from '../overlay/direction.js';
 
 export interface NSplitButtonItem {
   label: string;
@@ -42,6 +43,7 @@ export interface NSplitButtonItem {
   selector: 'n-split-button',
   standalone: true,
   imports: [NIcon, NRippleDirective, CdkConnectedOverlay, CdkOverlayOrigin],
+  providers: [provideHostDirection()],
   template: `
     <div class="nn-split-wrap" cdkOverlayOrigin #origin="cdkOverlayOrigin">
       <button
@@ -191,7 +193,7 @@ export interface NSplitButtonItem {
       .nn-btn-gm {
         background: var(--n-gradient-primary-secondary, linear-gradient(135deg, #4285f4 0%, #7b5cf6 100%));
         color: #fff;
-        box-shadow: 0 4px 14px rgba(66, 133, 244, 0.4);
+        box-shadow: 0 4px 14px color-mix(in srgb, var(--n-color-primary) 40%, transparent);
       }
 
       @media (hover: hover) {
@@ -201,8 +203,10 @@ export interface NSplitButtonItem {
       }
 
       .nn-split-main {
-        border-radius: var(--n-radius-full) 0 0 var(--n-radius-full) !important;
-        border-right: 1px solid rgb(var(--n-ink) / 0.18) !important;
+        border-radius: var(--n-radius-full) !important;
+        border-start-end-radius: 0 !important;
+        border-end-end-radius: 0 !important;
+        border-inline-end: 1px solid rgb(var(--n-ink) / 0.18) !important;
       }
 
       .nn-split-caret {
@@ -211,7 +215,9 @@ export interface NSplitButtonItem {
         display: flex;
         align-items: center;
         justify-content: center;
-        border-radius: 0 var(--n-radius-full) var(--n-radius-full) 0 !important;
+        border-radius: var(--n-radius-full) !important;
+        border-start-start-radius: 0 !important;
+        border-end-start-radius: 0 !important;
         cursor: pointer;
         flex-shrink: 0;
         min-width: var(--n-touch-target, auto);
@@ -261,7 +267,7 @@ export interface NSplitButtonItem {
         font: inherit;
         font-size: 12.5px;
         color: var(--n-text-2);
-        text-align: left;
+        text-align: start;
         cursor: pointer;
         transition: background 120ms;
         min-height: var(--n-touch-target, auto);

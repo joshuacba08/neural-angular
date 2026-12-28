@@ -1,9 +1,11 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { computed, linkedSignal, signal, type Signal } from '@angular/core';
 
 export interface ChatMessage {
   readonly id: string;
   readonly role: 'user' | 'assistant';
   readonly text: string;
+  /** Model that wrote the answer. */
+  readonly model?: string;
   readonly thinking?: string;
   readonly toolUsed?: string;
   readonly citations?: readonly string[];
@@ -11,114 +13,123 @@ export interface ChatMessage {
   readonly liked?: boolean;
 }
 
-const CANNED_REPLIES: Record<
-  string,
-  { thinking: string; toolUsed: string; text: string; citations: string[] }
-> = {
-  signals: {
-    thinking:
-      'Inspecting component inputs and derived state. Converting NgOnChanges setters into computed() signals removes manual subscriptions and guarantees SSR-safe rendering.',
-    toolUsed: 'Analyzed 4 Angular components',
-    text: 'Replace mutable @Input() setters with `input.required<T>()` and derive view state via `computed()`. Your template stays zone-free and updates only affected bindings.',
-    citations: ['angular-signals.md', 'ssr-guidelines.md'],
-  },
-  ssr: {
-    thinking:
-      'Checking browser-global references (window, document, localStorage) across standalone components and services.',
-    toolUsed: 'Scanned 12 workspace files',
-    text: 'All 12 components passed SSR safety checks. Move any DOM measurement into `afterNextRender()` and inject `DOCUMENT` instead of reading `window.document` directly.',
-    citations: ['ssr-safety.md', 'hydration.md'],
-  },
-  default: {
-    thinking:
-      'Reviewing workspace architecture, design tokens and Angular 22 standalone conventions before drafting a concise recommendation.',
-    toolUsed: 'Searched Neural Angular docs · 3 sources',
-    text: 'Here is a clean standalone approach: isolate workflow state in a pure Signal store, bind UI primitives to `--n-*` tokens, and keep router/API calls in the host via DI contracts.',
-    citations: ['blocks-guide.md', 'state-patterns.md'],
-  },
-};
+export type ChatReply = Omit<ChatMessage, 'id' | 'role' | 'model' | 'liked'>;
 
-@Injectable()
+export interface ChatRequest {
+  readonly model: string;
+  readonly prompt: string;
+  /** The conversation, with the new prompt at the end. */
+  readonly messages: readonly ChatMessage[];
+  /** Aborted when the person stops the answer or starts a new chat. */
+  readonly signal: AbortSignal;
+}
+
+export type ChatResponder = (request: ChatRequest) => Promise<ChatReply>;
+
 export class AiChatStore {
-  readonly models = ['Gemini 2.5 Pro', 'Gemini 2.5 Flash', 'Claude Sonnet 4'] as const;
-  readonly selectedModel = signal<(typeof this.models)[number]>('Gemini 2.5 Pro');
-  readonly draft = signal('');
-  readonly streaming = signal(false);
-  readonly expandedThinkingId = signal<string | null>('m2');
-  readonly messages = signal<readonly ChatMessage[]>([
-    {
-      id: 'm1',
-      role: 'user',
-      text: 'How should I structure SSR-safe state for an Angular 22 block?',
-    },
-    {
-      id: 'm2',
-      role: 'assistant',
-      thinking:
-        'Evaluating Angular 22 Signals, DI boundaries, and hydration determinism across standalone components.',
-      toolUsed: 'Searched Neural Angular docs · 2 sources',
-      text: 'Keep workflow state in a pure TypeScript Signal controller or reducer, avoid touching window/document during render, and pass external APIs through an InjectionToken gateway.',
-      citations: ['state.md', 'blocks-documentation'],
-      tokens: 148,
-    },
-  ]);
+  private readonly messagesState = linkedSignal(() => this.initial());
+  private readonly modelState = linkedSignal(() => this.models()[0] ?? '');
+  private readonly draftState = signal('');
+  private readonly expandedState = signal<ReadonlySet<string>>(new Set());
+  private readonly errorState = signal('');
+  private readonly request = signal<AbortController | null>(null);
+  private nextId = 0;
 
+  readonly messages = this.messagesState.asReadonly();
+  readonly selectedModel = this.modelState.asReadonly();
+  readonly draft = this.draftState.asReadonly();
+  readonly error = this.errorState.asReadonly();
+  readonly pending = computed(() => this.request() !== null);
   readonly totalTokens = computed(() =>
-    this.messages().reduce((sum, m) => sum + (m.tokens ?? 24), 0),
+    this.messages().reduce((sum, message) => sum + (message.tokens ?? 0), 0),
   );
 
+  constructor(
+    private readonly models: Signal<readonly string[]>,
+    private readonly initial: Signal<readonly ChatMessage[]>,
+  ) {}
+
+  selectModel(model: string) {
+    this.modelState.set(model);
+  }
+
+  write(draft: string) {
+    this.draftState.set(draft);
+  }
+
+  isExpanded(id: string) {
+    return this.expandedState().has(id);
+  }
+
   toggleThinking(id: string) {
-    this.expandedThinkingId.update((cur) => (cur === id ? null : id));
+    const next = new Set(this.expandedState());
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    this.expandedState.set(next);
   }
 
   toggleLike(id: string) {
-    this.messages.update((list) =>
-      list.map((m) => (m.id === id ? { ...m, liked: !m.liked } : m)),
+    this.messagesState.update((list) =>
+      list.map((message) =>
+        message.id === id ? { ...message, liked: !message.liked } : message,
+      ),
     );
   }
 
-  clear() {
-    this.messages.set([]);
-    this.draft.set('');
+  stop() {
+    this.request()?.abort();
+    this.request.set(null);
   }
 
-  send(promptText?: string) {
-    const content = (promptText ?? this.draft()).trim();
-    if (!content || this.streaming()) return;
+  clear() {
+    this.stop();
+    this.messagesState.set([]);
+    this.draftState.set('');
+    this.errorState.set('');
+  }
 
-    const userMsg: ChatMessage = {
-      id: 'u-' + Date.now(),
-      role: 'user',
-      text: content,
-      tokens: Math.max(12, Math.round(content.length / 3.5)),
-    };
-    this.messages.update((list) => [...list, userMsg]);
-    this.draft.set('');
-    this.streaming.set(true);
+  /** Adds the prompt to the conversation. Returns false if there is no text. */
+  async send(prompt: string, respond: ChatResponder) {
+    const text = prompt.trim();
+    if (!text || this.pending()) return false;
+    this.add({ role: 'user', text });
+    this.draftState.set('');
+    await this.ask(text, respond);
+    return true;
+  }
 
-    const lower = content.toLowerCase();
-    const reply = lower.includes('signal')
-      ? CANNED_REPLIES['signals']
-      : lower.includes('ssr')
-        ? CANNED_REPLIES['ssr']
-        : CANNED_REPLIES['default'];
+  /** Asks again for the last prompt, after an error. */
+  async retry(respond: ChatResponder) {
+    const last = this.messages().at(-1);
+    if (last?.role === 'user' && !this.pending())
+      await this.ask(last.text, respond);
+  }
 
-    const assistantId = 'a-' + (Date.now() + 1);
-    setTimeout(() => {
-      this.messages.update((list) => [
-        ...list,
-        {
-          id: assistantId,
-          role: 'assistant',
-          thinking: reply.thinking,
-          toolUsed: reply.toolUsed,
-          text: reply.text,
-          citations: reply.citations,
-          tokens: 164,
-        },
-      ]);
-      this.expandedThinkingId.set(assistantId);
-      this.streaming.set(false);
-    }, 450);
+  private async ask(prompt: string, respond: ChatResponder) {
+    const controller = new AbortController();
+    const model = this.selectedModel();
+    this.request.set(controller);
+    this.errorState.set('');
+    try {
+      const reply = await respond({
+        model,
+        prompt,
+        messages: this.messages(),
+        signal: controller.signal,
+      });
+      // The person can stop the answer while it is on its way.
+      if (!controller.signal.aborted)
+        this.add({ ...reply, role: 'assistant', model });
+    } catch {
+      if (!controller.signal.aborted)
+        this.errorState.set('The answer did not arrive.');
+    } finally {
+      if (this.request() === controller) this.request.set(null);
+    }
+  }
+
+  private add(message: Omit<ChatMessage, 'id'>) {
+    const id = `local-${this.nextId++}`;
+    this.messagesState.update((list) => [...list, { ...message, id }]);
   }
 }

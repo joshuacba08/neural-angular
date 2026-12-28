@@ -1,6 +1,16 @@
 import type { ConnectedPosition } from '@angular/cdk/overlay';
 
-export type NOverlayPosition = 'top' | 'bottom' | 'left' | 'right';
+/**
+ * `left` and `right` are sides of the screen. `start` and `end` follow the text:
+ * `start` is the left where the text reads from left to right.
+ */
+export type NOverlayPosition =
+  | 'top'
+  | 'bottom'
+  | 'left'
+  | 'right'
+  | 'start'
+  | 'end';
 
 export type NOverlayPanelClass = string | string[] | undefined;
 

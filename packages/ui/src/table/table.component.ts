@@ -140,7 +140,7 @@ export class NTemplate<T = any> {
                   <th scope="col" style="width: 38px;"></th>
                 }
                 @if (selectionMode()) {
-                  <th scope="col" style="width: 44px; padding-left: 16px;">
+                  <th scope="col" style="width: 44px; padding-inline-start: 16px;">
                     @if (selectionMode() === 'multiple') {
                       <input
                         type="checkbox"
@@ -221,7 +221,7 @@ export class NTemplate<T = any> {
                     </td>
                   }
                   @if (selectionMode()) {
-                    <td style="padding-left: 16px; width: 44px;">
+                    <td style="padding-inline-start: 16px; width: 44px;">
                       <input
                         type="checkbox"
                         class="n-table__checkbox"
@@ -386,7 +386,7 @@ export class NTemplate<T = any> {
         border-bottom: 1px solid var(--n-table-border, var(--n-border-1, #1e1e38));
         color: var(--n-text-2, #8f8fbf);
         font-size: var(--n-font-size-13, 13px);
-        text-align: left;
+        text-align: start;
         vertical-align: middle;
         white-space: nowrap;
       }
@@ -436,7 +436,7 @@ export class NTemplate<T = any> {
       }
 
       tbody tr.sel td {
-        background: rgba(66, 133, 244, 0.07);
+        background: color-mix(in srgb, var(--n-color-primary) 7%, transparent);
       }
 
       tbody tr:last-child td {
@@ -485,7 +485,7 @@ export class NTemplate<T = any> {
       }
 
       .n-table__cell--end {
-        text-align: right;
+        text-align: end;
       }
 
       .n-table__checkbox {
@@ -622,7 +622,7 @@ export class NTemplate<T = any> {
 
       .n-table__search-ico {
         position: absolute;
-        left: 10px;
+        inset-inline-start: 10px;
         top: 50%;
         transform: translateY(-50%);
         color: var(--n-text-3);
@@ -632,7 +632,8 @@ export class NTemplate<T = any> {
       .n-table__search-input {
         height: 32px;
         width: 220px;
-        padding: 0 10px 0 30px;
+        padding: 0;
+        padding-inline: 30px 10px;
         border-radius: var(--n-radius-sm, 6px);
         border: 1px solid var(--n-field-border);
         background: var(--n-field-bg);
@@ -670,20 +671,21 @@ export class NTemplate<T = any> {
 
       .n-table__loader::after {
         position: absolute;
-        inset: 0 auto 0 0;
+        inset-block: 0;
+        inset-inline-start: 0;
         width: 40%;
-        background: linear-gradient(90deg, transparent, var(--n-color-primary-bright), var(--n-color-secondary));
+        background: linear-gradient(calc(90deg * var(--n-dir, 1)), transparent, var(--n-color-primary-bright), var(--n-color-secondary));
         content: '';
         animation: n-table-loading 1.3s ease-in-out infinite;
       }
 
       @keyframes n-table-loading {
         from {
-          transform: translateX(-100%);
+          transform: translateX(calc(-100% * var(--n-dir, 1)));
         }
 
         to {
-          transform: translateX(250%);
+          transform: translateX(calc(250% * var(--n-dir, 1)));
         }
       }
 
@@ -710,7 +712,7 @@ export class NTemplate<T = any> {
       }
 
       .n-table__expand-btn.is-open {
-        transform: rotate(90deg);
+        transform: rotate(calc(90deg * var(--n-dir, 1)));
         color: var(--n-color-primary-bright);
       }
 
@@ -723,7 +725,8 @@ export class NTemplate<T = any> {
         font-family: var(--n-font-body);
         font-size: 12px;
         line-height: normal;
-        padding: 0 28px 0 10px;
+        padding: 0;
+        padding-inline: 10px 28px;
         border-radius: var(--n-radius-sm, 6px);
         background: var(--n-surface-3, #141428);
         border: 1px solid var(--n-border-1, #1e1e38);
@@ -733,7 +736,7 @@ export class NTemplate<T = any> {
         appearance: none;
         background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238F8FBF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>");
         background-repeat: no-repeat;
-        background-position: right 10px center;
+        background-position: calc(50% + (50% - 10px) * var(--n-dir, 1)) center;
         min-height: var(--n-touch-target, auto);
       }
 
@@ -745,6 +748,16 @@ export class NTemplate<T = any> {
         .n-table__loader::after {
           width: 100%;
           animation: none;
+        }
+      }
+
+      @media (forced-colors: active) {
+        .n-table__loader {
+          outline: 1px solid CanvasText;
+        }
+
+        .n-table__loader::after {
+          background: Highlight;
         }
       }
     `,

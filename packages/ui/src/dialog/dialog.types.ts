@@ -3,6 +3,10 @@ import type { ComponentType } from '@angular/cdk/portal';
 
 export type NDialogSize = 'sm' | 'md' | 'lg' | 'xl' | 'fullscreen';
 
+/**
+ * `left` and `right` are sides of the screen. `start` and `end` follow the text:
+ * `start` is the left where the text reads from left to right.
+ */
 export type NDialogPosition =
   | 'center'
   | 'top'
@@ -12,7 +16,13 @@ export type NDialogPosition =
   | 'topleft'
   | 'topright'
   | 'bottomleft'
-  | 'bottomright';
+  | 'bottomright'
+  | 'start'
+  | 'end'
+  | 'topstart'
+  | 'topend'
+  | 'bottomstart'
+  | 'bottomend';
 
 export interface NDialogConfig<TData = unknown> {
   /** Dialog heading (alias for `header`). */

@@ -15,6 +15,7 @@ import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NMatchText } from '../forms/match-text.component.js';
 import { matchesQuery } from '../forms/option-groups.js';
 import { NIcon } from '../icon/icon.component.js';
+import { logicalKey } from '../overlay/direction.js';
 
 export interface NTreeNode<T = any> {
   label: string;
@@ -49,7 +50,7 @@ export interface NTreeNode<T = any> {
       [attr.aria-expanded]="hasChildren ? !!node.expanded : null"
       (focus)="nodeFocused.emit(node)"
       (keydown)="handleKeydown($event)"
-      [style.padding-left.px]="depth * 18 + 8"
+      [style.padding-inline-start.px]="depth * 18 + 8"
       (click)="handleClick()"
     >
       <!-- Toggle chevron (hidden on leaves) -->
@@ -150,7 +151,8 @@ export class NTreeNodeComponent<T = any> {
       this.handleClick();
     } else if (
       this.hasChildren &&
-      event.key === (this.node.expanded ? 'ArrowLeft' : 'ArrowRight')
+      logicalKey(event, event.target as Element) ===
+        (this.node.expanded ? 'ArrowLeft' : 'ArrowRight')
     ) {
       this.toggle();
     } else {
@@ -243,7 +245,7 @@ export class NTreeNodeComponent<T = any> {
     }
     .nn-tree-search-ico {
       position: absolute;
-      left: 9px;
+      inset-inline-start: 9px;
       top: 50%;
       transform: translateY(-50%);
       color: var(--n-text-3);
@@ -254,7 +256,8 @@ export class NTreeNodeComponent<T = any> {
       width: 100%;
       height: 32px;
       min-height: var(--n-touch-target, auto);
-      padding: 0 10px 0 28px;
+      padding: 0;
+      padding-inline: 28px 10px;
       border-radius: var(--n-radius-sm, 8px);
       border: 1px solid var(--n-field-border);
       background: var(--n-field-bg);
@@ -324,7 +327,7 @@ export class NTreeNodeComponent<T = any> {
       color: var(--n-text-4);
     }
     .nn-tr-toggle.open {
-      transform: rotate(90deg);
+      transform: rotate(calc(90deg * var(--n-dir, 1)));
       color: var(--n-text-2);
     }
     .nn-tr-toggle.leaf {
@@ -457,7 +460,7 @@ export class NTree<T = any> {
 
     const level = (row: HTMLElement) => Number(row.getAttribute('aria-level'));
     let next: HTMLElement | undefined;
-    switch (event.key) {
+    switch (logicalKey(event, rows[index])) {
       case 'ArrowDown':
         next = rows[index + 1];
         break;

@@ -79,6 +79,14 @@ import type { NSkeletonShape } from './skeleton.types.js';
           background-position: -200% 0;
         }
       }
+
+      @media (forced-colors: active) {
+        :host(:not(.n-skeleton--lines)),
+        .n-skeleton__line {
+          outline: 1px dashed GrayText;
+          outline-offset: -1px;
+        }
+      }
     `,
   ],
 })

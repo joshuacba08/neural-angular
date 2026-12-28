@@ -27,14 +27,11 @@ import { NAvatar, NAvatarGroup } from '@neuralangular/angular-ui';
 | `name`    | `string`                                                  | `''`            | Used for initials when `src` is not provided. |
 | `size`    | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'`                    | `'md'`          | Avatar dimensions.                            |
 | `variant` | `'blue-violet' \| 'violet-pink' \| 'gemini' \| 'surface'` | `'blue-violet'` | Background treatment when no image is used.   |
-| `shape`   | `'circle' \| 'rounded'`                                   | `'circle'`      | Shape treatment. `rounded` is deprecated.     |
 | `status`  | `NAvatarStatus`                                           | `null`          | Optional presence marker.                     |
 
 ```ts
-type NAvatarStatus = 'online' | 'active' | 'away' | 'offline' | 'busy' | null;
+type NAvatarStatus = 'online' | 'active' | 'away' | 'offline' | null;
 ```
-
-`busy` is retained for compatibility and resolves to `active`.
 
 ## Examples
 

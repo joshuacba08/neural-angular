@@ -1,0 +1,84 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Getting Started/High Contrast" />
+
+# High Contrast
+
+Some people use a contrast theme, such as those of Windows. The browser then replaces the colors of the page with a few system colors, and removes shadows and gradients. CSS calls it `forced-colors`.
+
+**From version 0.5.0,** every component keeps its states with these themes. You do not need to turn anything on: the rules are in `@neuralangular/angular-ui/styles`. If you import the styles one by one, add this file after the others:
+
+```css
+@import '@neuralangular/angular-ui/styles/high-contrast';
+```
+
+## What people see
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>State</th>
+        <th>With a contrast theme</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Focus</td>
+        <td>A line of 2px in the highlight color of the system.</td>
+      </tr>
+      <tr>
+        <td>Selected</td>
+        <td>
+          A filled background in the highlight color. Cards and table rows have
+          a thick line instead.
+        </td>
+      </tr>
+      <tr>
+        <td>Error</td>
+        <td>A second line inside the field, and its text in bold.</td>
+      </tr>
+      <tr>
+        <td>Disabled</td>
+        <td>The disabled color of the system.</td>
+      </tr>
+      <tr>
+        <td>Progress and dials</td>
+        <td>The value in the highlight color, and a line around the rest.</td>
+      </tr>
+      <tr>
+        <td>Colors that are data</td>
+        <td>
+          The swatches of <code>NColorPicker</code> and the legends of the
+          charts keep their colors.
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+## Your own content
+
+Use system colors when only a background or a shadow shows a state:
+
+```css
+.plan--chosen {
+  background: var(--n-color-primary-alpha-10);
+}
+
+@media (forced-colors: active) {
+  .plan--chosen {
+    outline: 3px solid Highlight;
+  }
+}
+```
+
+- `Highlight` with `HighlightText` is for what is selected, `CanvasText` for lines and shapes, and `GrayText` for what is disabled.
+- A border that is `transparent` becomes visible. Use it on purpose to give an edge to a filled element.
+- `forced-color-adjust: none` keeps your colors. Use it only when the color is the content.
+
+## Try it
+
+- **In Chrome or Edge:** open the developer tools, then **Rendering**, and choose **Emulate CSS media feature forced-colors: active**.
+- **In Windows 11:** **Settings**, **Accessibility**, **Contrast themes**. Try a dark theme and a light one.
+- **In Playwright:** `page.emulateMedia({ forcedColors: 'active' })`.

@@ -61,13 +61,13 @@ import { Component, input } from '@angular/core';
       .n-glow-card--blue .n-glow-card__orb {
         top: -30px;
         right: -30px;
-        background: radial-gradient(circle, rgba(66, 133, 244, 0.32), transparent 70%);
+        background: radial-gradient(circle, color-mix(in srgb, var(--n-color-primary) 32%, transparent), transparent 70%);
       }
 
       .n-glow-card--pink .n-glow-card__orb {
         bottom: -30px;
         left: -30px;
-        background: radial-gradient(circle, rgba(217, 70, 239, 0.26), transparent 70%);
+        background: radial-gradient(circle, color-mix(in srgb, var(--n-color-tertiary) 26%, transparent), transparent 70%);
       }
 
       .n-glow-card--gemini .n-glow-card__orb {
@@ -76,7 +76,7 @@ import { Component, input } from '@angular/core';
         transform: translate(-50%, -50%);
         width: 130px;
         height: 70px;
-        background: radial-gradient(ellipse, rgba(66, 133, 244, 0.18), rgba(217, 70, 239, 0.12), transparent 70%);
+        background: radial-gradient(ellipse, color-mix(in srgb, var(--n-color-primary) 18%, transparent), color-mix(in srgb, var(--n-color-tertiary) 12%, transparent), transparent 70%);
       }
 
       .n-glow-card__content {

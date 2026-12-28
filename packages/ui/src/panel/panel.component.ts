@@ -216,7 +216,7 @@ let nextPanelId = 0;
       }
 
       .n-panel--collapsed .n-panel__chevron {
-        transform: rotate(-90deg);
+        transform: rotate(calc(-90deg * var(--n-dir, 1)));
       }
 
       .n-panel__collapsible {

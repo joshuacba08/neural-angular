@@ -1,5 +1,12 @@
-import { Component, inject, input, OnChanges, output } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import {
+  Component,
+  inject,
+  input,
+  OnChanges,
+  output,
+  type SimpleChanges,
+} from '@angular/core';
+import { PercentPipe } from '@angular/common';
 import {
   NBadge,
   NButton,
@@ -15,7 +22,6 @@ export * from './rag-sources.store';
 @Component({
   selector: 'n-rag-sources',
   imports: [
-    DecimalPipe,
     NBadge,
     NButton,
     NCard,
@@ -23,6 +29,7 @@ export * from './rag-sources.store';
     NIcon,
     NInput,
     NSwitch,
+    PercentPipe,
   ],
   providers: [RagIndexStore],
   styleUrl: '../shared/workspace.css',
@@ -37,6 +44,16 @@ export * from './rag-sources.store';
       display: flex;
       flex-direction: column;
       gap: 10px;
+    }
+    .panel .line {
+      flex-wrap: nowrap;
+    }
+    .panel .identity {
+      flex: 1;
+      min-width: 0;
+    }
+    .panel .line .actions {
+      flex-wrap: nowrap;
     }
     .chunk-card {
       padding: 12px 14px;
@@ -56,15 +73,26 @@ export * from './rag-sources.store';
 })
 export class KnowledgeRagSources implements OnChanges {
   readonly sources = input.required<readonly KnowledgeSource[]>();
+  /** Question to start with. */
+  readonly question = input('');
+  /** Indexes the source again and returns its number of chunks. */
+  readonly sync = input.required<(source: KnowledgeSource) => Promise<number>>();
   readonly reindexed = output<KnowledgeSource>();
+  readonly toggled = output<{ id: string; enabled: boolean }>();
   readonly store = inject(RagIndexStore);
 
-  ngOnChanges() {
-    this.store.load(this.sources());
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['sources']) this.store.load(this.sources());
+    if (changes['question']) this.store.search(this.question());
   }
 
-  sync(source: KnowledgeSource) {
-    this.store.reindex(source.id);
-    this.reindexed.emit(source);
+  toggle(source: KnowledgeSource) {
+    const enabled = this.store.toggleSource(source.id);
+    this.toggled.emit({ id: source.id, enabled });
+  }
+
+  async reindex(source: KnowledgeSource) {
+    if (await this.store.reindex(source, this.sync()))
+      this.reindexed.emit(source);
   }
 }

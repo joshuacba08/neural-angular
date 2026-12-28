@@ -156,13 +156,13 @@ const CHIP_IDS = new InjectionToken('Neural chip IDs', {
       }
 
       .n-chip--tag.n-chip--primary {
-        border-color: rgba(66, 133, 244, 0.22);
+        border-color: color-mix(in srgb, var(--n-color-primary) 22%, transparent);
         background: var(--n-color-primary-alpha-10);
         color: var(--n-color-primary-bright);
       }
 
       .n-chip--tag.n-chip--secondary {
-        border-color: rgba(123, 92, 246, 0.22);
+        border-color: color-mix(in srgb, var(--n-color-secondary) 22%, transparent);
         background: var(--n-color-secondary-alpha-10);
         color: var(--n-color-secondary-bright);
       }
@@ -186,7 +186,8 @@ const CHIP_IDS = new InjectionToken('Neural chip IDs', {
       }
 
       :host(.n-chip-with-avatar) .n-chip--tag {
-        padding: 3px 10px 3px 5px;
+        padding-block: 3px;
+        padding-inline: 5px 10px;
       }
 
       .n-chip--disabled {

@@ -132,9 +132,9 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
       }
 
       .n-job-card__badge--primary {
-        background: rgba(66, 133, 244, 0.15);
+        background: color-mix(in srgb, var(--n-color-primary) 15%, transparent);
         color: var(--n-color-primary-light, #8ab4f8);
-        border-color: rgba(66, 133, 244, 0.25);
+        border-color: color-mix(in srgb, var(--n-color-primary) 25%, transparent);
       }
 
       .n-job-card__badge--success {
@@ -240,10 +240,20 @@ const optionalNumberAttribute = (value: unknown): number | undefined => {
 
       @keyframes n-job-card-shimmer {
         0% {
-          transform: translateX(-100%);
+          transform: translateX(calc(-100% * var(--n-dir, 1)));
         }
         100% {
-          transform: translateX(200%);
+          transform: translateX(calc(200% * var(--n-dir, 1)));
+        }
+      }
+
+      @media (forced-colors: active) {
+        .n-job-card__progress-track {
+          outline: 1px solid CanvasText;
+        }
+
+        .n-job-card__progress-fill {
+          background: Highlight;
         }
       }
     `,

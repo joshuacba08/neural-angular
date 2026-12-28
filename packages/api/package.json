@@ -1,0 +1,81 @@
+{
+  "name": "@neuralangular/angular-api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Portable HTTP endpoint contracts for Neural Angular.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.22.3"
+  },
+  "sideEffects": false,
+  "files": [
+    "dist/**/*.js",
+    "dist/**/*.d.ts",
+    "README.md"
+  ],
+  "bin": {
+    "neural-api": "./dist/cli/neural-api.js"
+  },
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./angular": {
+      "types": "./dist/angular/index.d.ts",
+      "import": "./dist/angular/index.js"
+    },
+    "./openapi": {
+      "types": "./dist/openapi/index.d.ts",
+      "import": "./dist/openapi/index.js"
+    },
+    "./server": {
+      "types": "./dist/server/index.d.ts",
+      "import": "./dist/server/index.js"
+    },
+    "./ssr": {
+      "types": "./dist/ssr/index.d.ts",
+      "import": "./dist/ssr/index.js"
+    },
+    "./testing": {
+      "types": "./dist/testing/index.d.ts",
+      "import": "./dist/testing/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@standard-schema/spec": "1.1.0"
+  },
+  "devDependencies": {
+    "@neuralangular/angular-ssr": "workspace:*",
+    "@seriousme/openapi-schema-validator": "2.12.0",
+    "ajv": "8.20.0",
+    "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "@angular/common": "^22.0.0",
+    "@angular/core": "^22.0.0",
+    "@neuralangular/angular-ssr": "^0.3.0",
+    "rxjs": "^7.4.0",
+    "typescript": ">=6.0 <6.1"
+  },
+  "peerDependenciesMeta": {
+    "@angular/common": {
+      "optional": true
+    },
+    "@angular/core": {
+      "optional": true
+    },
+    "@neuralangular/angular-ssr": {
+      "optional": true
+    },
+    "rxjs": {
+      "optional": true
+    },
+    "typescript": {
+      "optional": true
+    }
+  }
+}

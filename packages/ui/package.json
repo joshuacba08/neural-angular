@@ -1,6 +1,6 @@
 {
   "name": "@neuralangular/angular-ui",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Angular-first UI component library. Modern, accessible, dark-mode ready components built on Angular CDK.",
   "type": "module",
   "license": "MIT",
@@ -54,6 +54,7 @@
     "./styles/motion": "./src/styles/neural-motion.css",
     "./styles/overlay": "./src/styles/neural-overlay.css",
     "./styles/utilities": "./src/styles/neural-utilities.css",
+    "./styles/high-contrast": "./src/styles/neural-high-contrast.css",
     "./styles/tailwind": "./src/styles/neural-tailwind.css"
   },
   "peerDependencies": {

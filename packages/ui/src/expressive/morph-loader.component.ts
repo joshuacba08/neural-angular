@@ -1,14 +1,10 @@
 import {
+  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
-  booleanAttribute,
   computed,
-  inject,
   input,
 } from '@angular/core';
-
-import { NExpressiveIdService } from './expressive-ids.js';
-import { NEURAL_EXPRESSIVE_SHAPES } from './expressive-shapes.js';
 
 export type NMorphLoaderSize = 'sm' | 'md' | 'lg';
 
@@ -18,10 +14,7 @@ const LOADER_SIZES: Record<NMorphLoaderSize, number> = {
   lg: 68,
 };
 
-/**
- * Material 3 Expressive-inspired shape-morphing loading indicator.
- * Pure CSS + SVG compositor animation: zero JS timers, 100% SSR-safe, and WCAG reduced-motion aware.
- */
+/** Indicator for work without a known duration. A shape that turns into others. */
 @Component({
   selector: 'n-morph-loader',
   standalone: true,
@@ -35,103 +28,115 @@ const LOADER_SIZES: Record<NMorphLoaderSize, number> = {
     '[style.height.px]': 'dimensionPx()',
   },
   template: `
-    <div class="n-morph-loader__stage" aria-hidden="true">
-      <svg class="n-morph-loader__svg" viewBox="0 0 100 100">
-        <defs>
-          <linearGradient [attr.id]="gradId" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="var(--n-color-primary, #4285f4)" />
-            <stop offset="50%" stop-color="var(--n-color-secondary, #7b5cf6)" />
-            <stop offset="100%" stop-color="var(--n-color-tertiary, #d946ef)" />
-          </linearGradient>
-        </defs>
-        <path class="n-morph-loader__layer n-morph-loader__layer--1" [attr.d]="cloverPath" [attr.fill]="'url(#' + gradId + ')'" />
-        <path class="n-morph-loader__layer n-morph-loader__layer--2" [attr.d]="cookiePath" [attr.fill]="'url(#' + gradId + ')'" />
-        <path class="n-morph-loader__layer n-morph-loader__layer--3" [attr.d]="starburstPath" [attr.fill]="'url(#' + gradId + ')'" />
-        <path class="n-morph-loader__layer n-morph-loader__layer--4" [attr.d]="squirclePath" [attr.fill]="'url(#' + gradId + ')'" />
-      </svg>
-    </div>
+    <span class="n-morph-loader__stage" aria-hidden="true">
+      <span class="n-morph-loader__shape"></span>
+    </span>
+    @if (label()) {
+      <span class="n-morph-loader__sr">{{ label() }}</span>
+    }
   `,
   styles: [
     `
       :host {
+        position: relative;
+        box-sizing: border-box;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        border-radius: 9999px;
         flex: 0 0 auto;
+        border-radius: 9999px;
       }
 
       :host(.n-morph-loader--contained) {
         background: var(--n-color-primary-alpha-10, rgba(66, 133, 244, 0.12));
-        border: 1px solid var(--n-border-1, rgba(255, 255, 255, 0.08));
-        padding: 8px;
-        box-sizing: border-box;
+        box-shadow: inset 0 0 0 1px var(--n-border-1, rgba(255, 255, 255, 0.08));
       }
 
+      /* One element turns and another changes its shape, each with its rhythm. */
       .n-morph-loader__stage {
-        width: 100%;
-        height: 100%;
-        animation: n-morph-spin 3.6s cubic-bezier(0.34, 1.35, 0.64, 1) infinite;
-      }
-
-      .n-morph-loader__svg {
-        width: 100%;
-        height: 100%;
         display: block;
+        width: 100%;
+        height: 100%;
+        animation: n-morph-spin 4.8s linear infinite;
       }
 
-      .n-morph-loader__layer {
-        transform-origin: 50% 50%;
-        opacity: 0;
-        animation: n-morph-cycle 3.6s var(--n-spring-spatial-default, cubic-bezier(0.34, 1.4, 0.64, 1)) infinite;
+      :host(.n-morph-loader--contained) .n-morph-loader__stage {
+        width: 70%;
+        height: 70%;
       }
 
-      .n-morph-loader__layer--1 { animation-delay: 0s; }
-      .n-morph-loader__layer--2 { animation-delay: -0.9s; }
-      .n-morph-loader__layer--3 { animation-delay: -1.8s; }
-      .n-morph-loader__layer--4 { animation-delay: -2.7s; }
-
-      @keyframes n-morph-spin {
-        0% { transform: rotate(0deg) scale(1); }
-        25% { transform: rotate(90deg) scale(0.92); }
-        50% { transform: rotate(180deg) scale(1.04); }
-        75% { transform: rotate(270deg) scale(0.92); }
-        100% { transform: rotate(360deg) scale(1); }
+      /*
+       * The polygons are the shapes of NShape with 96 points at the same angles,
+       * so the browser can move each point from one shape to the next.
+       */
+      .n-morph-loader__shape {
+        display: block;
+        width: 100%;
+        height: 100%;
+        background: var(
+          --n-morph-loader-fill,
+          linear-gradient(
+            135deg,
+            var(--n-color-primary, #4285f4),
+            var(--n-color-secondary, #7b5cf6) 50%,
+            var(--n-color-tertiary, #d946ef)
+          )
+        );
+        animation: n-morph-shape 4.8s
+          var(--n-spring-spatial-default, cubic-bezier(0.34, 1.4, 0.64, 1)) infinite;
       }
 
-      @keyframes n-morph-cycle {
-        0%, 20% { opacity: 1; transform: scale(1); }
-        25%, 95% { opacity: 0; transform: scale(0.62); }
-        100% { opacity: 1; transform: scale(1); }
+      .n-morph-loader__sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+      }
+
+      @media (forced-colors: active) {
+        .n-morph-loader__shape {
+          background: CanvasText;
+          forced-color-adjust: none;
+        }
       }
 
       @media (prefers-reduced-motion: reduce) {
         .n-morph-loader__stage {
-          animation-duration: 9s;
-        }
-        .n-morph-loader__layer {
           animation: none;
         }
-        .n-morph-loader__layer--1 {
-          opacity: 1;
+
+        .n-morph-loader__shape {
+          clip-path: polygon(50% 2.8%, 53.1% 3.1%, 56% 4.1%, 58.8% 5.6%, 61.4% 7.5%, 63.7% 9.5%, 66% 11.4%, 68.2% 13.2%, 70.4% 14.7%, 72.8% 15.9%, 75.4% 16.9%, 78.2% 17.8%, 81.1% 18.9%, 84% 20.2%, 86.7% 21.8%, 89% 23.9%, 90.9% 26.4%, 92.1% 29.2%, 92.7% 32.3%, 92.8% 35.5%, 92.5% 38.6%, 92% 41.7%, 91.4% 44.6%, 91% 47.3%, 90.8% 50%, 91% 52.7%, 91.4% 55.4%, 92% 58.3%, 92.5% 61.4%, 92.8% 64.5%, 92.7% 67.7%, 92.1% 70.8%, 90.9% 73.6%, 89% 76.1%, 86.7% 78.2%, 84% 79.8%, 81.1% 81.1%, 78.2% 82.2%, 75.4% 83.1%, 72.8% 84.1%, 70.4% 85.3%, 68.2% 86.8%, 66% 88.6%, 63.7% 90.5%, 61.4% 92.5%, 58.8% 94.4%, 56% 95.9%, 53.1% 96.9%, 50% 97.2%, 46.9% 96.9%, 44% 95.9%, 41.2% 94.4%, 38.6% 92.5%, 36.3% 90.5%, 34% 88.6%, 31.8% 86.8%, 29.6% 85.3%, 27.2% 84.1%, 24.6% 83.1%, 21.8% 82.2%, 18.9% 81.1%, 16% 79.8%, 13.3% 78.2%, 11% 76.1%, 9.1% 73.6%, 7.9% 70.8%, 7.3% 67.7%, 7.2% 64.5%, 7.5% 61.4%, 8% 58.3%, 8.6% 55.4%, 9% 52.7%, 9.2% 50%, 9% 47.3%, 8.6% 44.6%, 8% 41.7%, 7.5% 38.6%, 7.2% 35.5%, 7.3% 32.3%, 7.9% 29.2%, 9.1% 26.4%, 11% 23.9%, 13.3% 21.8%, 16% 20.2%, 18.9% 18.9%, 21.8% 17.8%, 24.6% 16.9%, 27.2% 15.9%, 29.6% 14.7%, 31.8% 13.2%, 34% 11.4%, 36.3% 9.5%, 38.6% 7.5%, 41.2% 5.6%, 44% 4.1%, 46.9% 3.1%);
+          animation: n-morph-fade 2.4s ease-in-out infinite;
         }
+      }
+
+      @keyframes n-morph-spin {
+        to { transform: rotate(1turn); }
+      }
+
+      @keyframes n-morph-fade {
+        50% { opacity: 0.35; }
+      }
+
+      @keyframes n-morph-shape {
+        0%, 100% { clip-path: polygon(50% 16.8%, 52.3% 14.9%, 54.8% 13.4%, 57.5% 12.1%, 60.4% 11.2%, 63.3% 10.7%, 66.3% 10.6%, 69.3% 10.8%, 72.3% 11.5%, 75.1% 12.5%, 77.8% 13.8%, 80.3% 15.5%, 82.5% 17.5%, 84.5% 19.7%, 86.2% 22.2%, 87.5% 24.9%, 88.5% 27.7%, 89.2% 30.7%, 89.4% 33.7%, 89.3% 36.7%, 88.8% 39.6%, 87.9% 42.5%, 86.6% 45.2%, 85.1% 47.7%, 83.2% 50%, 85.1% 52.3%, 86.6% 54.8%, 87.9% 57.5%, 88.8% 60.4%, 89.3% 63.3%, 89.4% 66.3%, 89.2% 69.3%, 88.5% 72.3%, 87.5% 75.1%, 86.2% 77.8%, 84.5% 80.3%, 82.5% 82.5%, 80.3% 84.5%, 77.8% 86.2%, 75.1% 87.5%, 72.3% 88.5%, 69.3% 89.2%, 66.3% 89.4%, 63.3% 89.3%, 60.4% 88.8%, 57.5% 87.9%, 54.8% 86.6%, 52.3% 85.1%, 50% 83.2%, 47.7% 85.1%, 45.2% 86.6%, 42.5% 87.9%, 39.6% 88.8%, 36.7% 89.3%, 33.7% 89.4%, 30.7% 89.2%, 27.7% 88.5%, 24.9% 87.5%, 22.2% 86.2%, 19.7% 84.5%, 17.5% 82.5%, 15.5% 80.3%, 13.8% 77.8%, 12.5% 75.1%, 11.5% 72.3%, 10.8% 69.3%, 10.6% 66.3%, 10.7% 63.3%, 11.2% 60.4%, 12.1% 57.5%, 13.4% 54.8%, 14.9% 52.3%, 16.8% 50%, 14.9% 47.7%, 13.4% 45.2%, 12.1% 42.5%, 11.2% 39.6%, 10.7% 36.7%, 10.6% 33.7%, 10.8% 30.7%, 11.5% 27.7%, 12.5% 24.9%, 13.8% 22.2%, 15.5% 19.7%, 17.5% 17.5%, 19.7% 15.5%, 22.2% 13.8%, 24.9% 12.5%, 27.7% 11.5%, 30.7% 10.8%, 33.7% 10.6%, 36.7% 10.7%, 39.6% 11.2%, 42.5% 12.1%, 45.2% 13.4%, 47.7% 14.9%); }
+        25% { clip-path: polygon(50% 2.8%, 53.1% 3.1%, 56% 4.1%, 58.8% 5.6%, 61.4% 7.5%, 63.7% 9.5%, 66% 11.4%, 68.2% 13.2%, 70.4% 14.7%, 72.8% 15.9%, 75.4% 16.9%, 78.2% 17.8%, 81.1% 18.9%, 84% 20.2%, 86.7% 21.8%, 89% 23.9%, 90.9% 26.4%, 92.1% 29.2%, 92.7% 32.3%, 92.8% 35.5%, 92.5% 38.6%, 92% 41.7%, 91.4% 44.6%, 91% 47.3%, 90.8% 50%, 91% 52.7%, 91.4% 55.4%, 92% 58.3%, 92.5% 61.4%, 92.8% 64.5%, 92.7% 67.7%, 92.1% 70.8%, 90.9% 73.6%, 89% 76.1%, 86.7% 78.2%, 84% 79.8%, 81.1% 81.1%, 78.2% 82.2%, 75.4% 83.1%, 72.8% 84.1%, 70.4% 85.3%, 68.2% 86.8%, 66% 88.6%, 63.7% 90.5%, 61.4% 92.5%, 58.8% 94.4%, 56% 95.9%, 53.1% 96.9%, 50% 97.2%, 46.9% 96.9%, 44% 95.9%, 41.2% 94.4%, 38.6% 92.5%, 36.3% 90.5%, 34% 88.6%, 31.8% 86.8%, 29.6% 85.3%, 27.2% 84.1%, 24.6% 83.1%, 21.8% 82.2%, 18.9% 81.1%, 16% 79.8%, 13.3% 78.2%, 11% 76.1%, 9.1% 73.6%, 7.9% 70.8%, 7.3% 67.7%, 7.2% 64.5%, 7.5% 61.4%, 8% 58.3%, 8.6% 55.4%, 9% 52.7%, 9.2% 50%, 9% 47.3%, 8.6% 44.6%, 8% 41.7%, 7.5% 38.6%, 7.2% 35.5%, 7.3% 32.3%, 7.9% 29.2%, 9.1% 26.4%, 11% 23.9%, 13.3% 21.8%, 16% 20.2%, 18.9% 18.9%, 21.8% 17.8%, 24.6% 16.9%, 27.2% 15.9%, 29.6% 14.7%, 31.8% 13.2%, 34% 11.4%, 36.3% 9.5%, 38.6% 7.5%, 41.2% 5.6%, 44% 4.1%, 46.9% 3.1%); }
+        50% { clip-path: polygon(50% 3%, 52.9% 5.7%, 55.2% 10.8%, 57.1% 14.1%, 59.3% 15.2%, 61.8% 15.3%, 65.1% 13.5%, 69.6% 10.2%, 73.5% 9.3%, 74.7% 13.1%, 74.1% 18.7%, 74.1% 22.5%, 75.4% 24.6%, 77.5% 25.9%, 81.3% 25.9%, 86.9% 25.3%, 90.7% 26.5%, 89.8% 30.4%, 86.5% 34.9%, 84.7% 38.2%, 84.8% 40.7%, 85.9% 42.9%, 89.2% 44.8%, 94.3% 47.1%, 97% 50%, 94.3% 52.9%, 89.2% 55.2%, 85.9% 57.1%, 84.8% 59.3%, 84.7% 61.8%, 86.5% 65.1%, 89.8% 69.6%, 90.7% 73.5%, 86.9% 74.7%, 81.3% 74.1%, 77.5% 74.1%, 75.4% 75.4%, 74.1% 77.5%, 74.1% 81.3%, 74.7% 86.9%, 73.5% 90.7%, 69.6% 89.8%, 65.1% 86.5%, 61.8% 84.7%, 59.3% 84.8%, 57.1% 85.9%, 55.2% 89.2%, 52.9% 94.3%, 50% 97%, 47.1% 94.3%, 44.8% 89.2%, 42.9% 85.9%, 40.7% 84.8%, 38.2% 84.7%, 34.9% 86.5%, 30.4% 89.8%, 26.5% 90.7%, 25.3% 86.9%, 25.9% 81.3%, 25.9% 77.5%, 24.6% 75.4%, 22.5% 74.1%, 18.7% 74.1%, 13.1% 74.7%, 9.3% 73.5%, 10.2% 69.6%, 13.5% 65.1%, 15.3% 61.8%, 15.2% 59.3%, 14.1% 57.1%, 10.8% 55.2%, 5.7% 52.9%, 3% 50%, 5.7% 47.1%, 10.8% 44.8%, 14.1% 42.9%, 15.2% 40.7%, 15.3% 38.2%, 13.5% 34.9%, 10.2% 30.4%, 9.3% 26.5%, 13.1% 25.3%, 18.7% 25.9%, 22.5% 25.9%, 24.6% 24.6%, 25.9% 22.5%, 25.9% 18.7%, 25.3% 13.1%, 26.5% 9.3%, 30.4% 10.2%, 34.9% 13.5%, 38.2% 15.3%, 40.7% 15.2%, 42.9% 14.1%, 44.8% 10.8%, 47.1% 5.7%); }
+        75% { clip-path: polygon(50% 4%, 53% 4%, 56.1% 4%, 59.1% 4.1%, 62.3% 4.2%, 65.5% 4.3%, 68.8% 4.7%, 72.1% 5.2%, 75.5% 5.9%, 78.8% 7%, 81.9% 8.4%, 84.9% 10.2%, 87.5% 12.5%, 89.8% 15.1%, 91.6% 18.1%, 93% 21.2%, 94.1% 24.5%, 94.8% 27.9%, 95.3% 31.2%, 95.7% 34.5%, 95.8% 37.7%, 95.9% 40.9%, 96% 43.9%, 96% 47%, 96% 50%, 96% 53%, 96% 56.1%, 95.9% 59.1%, 95.8% 62.3%, 95.7% 65.5%, 95.3% 68.8%, 94.8% 72.1%, 94.1% 75.5%, 93% 78.8%, 91.6% 81.9%, 89.8% 84.9%, 87.5% 87.5%, 84.9% 89.8%, 81.9% 91.6%, 78.8% 93%, 75.5% 94.1%, 72.1% 94.8%, 68.8% 95.3%, 65.5% 95.7%, 62.3% 95.8%, 59.1% 95.9%, 56.1% 96%, 53% 96%, 50% 96%, 47% 96%, 43.9% 96%, 40.9% 95.9%, 37.7% 95.8%, 34.5% 95.7%, 31.2% 95.3%, 27.9% 94.8%, 24.5% 94.1%, 21.2% 93%, 18.1% 91.6%, 15.1% 89.8%, 12.5% 87.5%, 10.2% 84.9%, 8.4% 81.9%, 7% 78.8%, 5.9% 75.5%, 5.2% 72.1%, 4.7% 68.8%, 4.3% 65.5%, 4.2% 62.3%, 4.1% 59.1%, 4% 56.1%, 4% 53%, 4% 50%, 4% 47%, 4% 43.9%, 4.1% 40.9%, 4.2% 37.7%, 4.3% 34.5%, 4.7% 31.2%, 5.2% 27.9%, 5.9% 24.5%, 7% 21.2%, 8.4% 18.1%, 10.2% 15.1%, 12.5% 12.5%, 15.1% 10.2%, 18.1% 8.4%, 21.2% 7%, 24.5% 5.9%, 27.9% 5.2%, 31.2% 4.7%, 34.5% 4.3%, 37.7% 4.2%, 40.9% 4.1%, 43.9% 4%, 47% 4%); }
       }
     `,
   ],
 })
 export class NMorphLoader {
-  /** Visual size token (`sm`, `md`, `lg`). */
+  /** Width and height: 32, 48 or 68px. */
   readonly size = input<NMorphLoaderSize>('md');
-  /** Wraps the morphing silhouette in a soft circular tonal container. */
+  /** Draws a soft circle behind the shape. */
   readonly contained = input(true, { transform: booleanAttribute });
-  /** Optional screen-reader status label for assistive technology. */
+  /** Text for screen readers that describes what is loading. */
   readonly label = input<string | undefined>(undefined);
 
-  protected readonly gradId = inject(NExpressiveIdService).next('n-morph-grad');
-  protected readonly cloverPath = NEURAL_EXPRESSIVE_SHAPES.clover.path;
-  protected readonly cookiePath = NEURAL_EXPRESSIVE_SHAPES.cookie.path;
-  protected readonly starburstPath = NEURAL_EXPRESSIVE_SHAPES.starburst.path;
-  protected readonly squirclePath = NEURAL_EXPRESSIVE_SHAPES.squircle.path;
-
-  readonly dimensionPx = computed(() => LOADER_SIZES[this.size()]);
+  protected readonly dimensionPx = computed(() => LOADER_SIZES[this.size()]);
 }

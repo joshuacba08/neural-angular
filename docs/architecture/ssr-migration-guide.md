@@ -6,7 +6,7 @@
 
 ## Server Rendering Provider
 
-Deprecated:
+Before:
 
 ```ts
 provideNeuralServerRendering({
@@ -14,7 +14,7 @@ provideNeuralServerRendering({
 });
 ```
 
-Recommended:
+Now:
 
 ```ts
 provideServerRendering(withRoutes(serverRoutes));
@@ -25,7 +25,7 @@ provideNeuralServerRuntime({
 });
 ```
 
-`provideNeuralServerRendering()` remains available until the next major version.
+`provideNeuralServerRendering()` no longer exists.
 
 ## Route Paths
 

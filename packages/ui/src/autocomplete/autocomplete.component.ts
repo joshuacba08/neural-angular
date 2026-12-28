@@ -22,6 +22,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectFieldError } from '../forms/field-error.js';
 import {
   injectFieldId,
   NFieldMessage,
@@ -31,6 +32,7 @@ import { FIELD_PANEL_POSITIONS } from '../forms/panel-positions.js';
 import { matchRange } from '../forms/option-groups.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
+import { provideHostDirection } from '../overlay/direction.js';
 
 /**
  * Text field that suggests options while the user types. Works with Angular
@@ -52,11 +54,12 @@ import { NIcon } from '../icon/icon.component.js';
       useExisting: forwardRef(() => NAutoComplete),
       multi: true,
     },
+    provideHostDirection(),
   ],
   template: `
     <div
       class="n-autocomplete"
-      [class.n-autocomplete--invalid]="!!error()"
+      [class.n-autocomplete--invalid]="!!fieldError()"
       [class.n-autocomplete--disabled]="isDisabled()"
     >
       @if (label()) {
@@ -90,8 +93,9 @@ import { NIcon } from '../icon/icon.component.js';
           [placeholder]="placeholder()"
           [value]="displayValue()"
           [disabled]="isDisabled()"
+          [readOnly]="readonly()"
           [required]="required()"
-          [attr.aria-invalid]="error() ? 'true' : null"
+          [attr.aria-invalid]="fieldError() ? 'true' : null"
           [attr.aria-describedby]="descriptionId()"
           (input)="onInput(inputEl.value)"
           (select)="$event.stopPropagation()"
@@ -150,7 +154,7 @@ import { NIcon } from '../icon/icon.component.js';
       </ng-template>
     </div>
     @if (descriptionId(); as id) {
-      <n-field-message [id]="id" [hint]="hint()" [error]="error()" />
+      <n-field-message [id]="id" [hint]="hint()" [error]="fieldError()" />
     }
   `,
   styles: [
@@ -255,13 +259,13 @@ import { NIcon } from '../icon/icon.component.js';
       }
 
       .nn-ac-item.on {
-        background: rgba(66, 133, 244, 0.1);
+        background: color-mix(in srgb, var(--n-color-primary) 10%, transparent);
         color: var(--n-text-1);
       }
 
       @media (hover: hover) {
         .nn-ac-item:hover {
-          background: rgba(66, 133, 244, 0.1);
+          background: color-mix(in srgb, var(--n-color-primary) 10%, transparent);
           color: var(--n-text-1);
         }
       }
@@ -307,6 +311,7 @@ export class NAutoComplete implements ControlValueAccessor {
   readonly hint = input<string | undefined>(undefined);
   /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
+  protected readonly fieldError = injectFieldError(this.error);
   /** Input placeholder text. */
   readonly placeholder = input<string>('');
   /** Filtered array of strings or objects. */
@@ -315,6 +320,8 @@ export class NAutoComplete implements ControlValueAccessor {
   readonly field = input<string | undefined>(undefined);
   /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Keeps the value: the field takes the focus, but people cannot change it. */
+  readonly readonly = input(false, { transform: booleanAttribute });
   /** Marks the field as required. Validation stays in your form. */
   readonly required = input(false, { transform: booleanAttribute });
 
@@ -334,6 +341,9 @@ export class NAutoComplete implements ControlValueAccessor {
   protected readonly isDisabled = computed(
     () => this.disabled() || this.formDisabled(),
   );
+  protected readonly isLocked = computed(
+    () => this.isDisabled() || this.readonly(),
+  );
   private onChange: (value: unknown) => void = () => {};
   private onTouched: () => void = () => {};
 
@@ -341,10 +351,10 @@ export class NAutoComplete implements ControlValueAccessor {
   protected readonly listboxId = `${this.inputId}-listbox`;
   private readonly messageId = `${this.inputId}-message`;
   protected readonly descriptionId = computed(() =>
-    this.error() || this.hint() ? this.messageId : null,
+    this.fieldError() || this.hint() ? this.messageId : null,
   );
   protected readonly popupVisible = computed(
-    () => this.isOpen() && !this.isDisabled() && this.suggestions().length > 0,
+    () => this.isOpen() && !this.isLocked() && this.suggestions().length > 0,
   );
   protected readonly visibleActiveIndex = computed(() => {
     const index = this.activeIndex();
@@ -419,7 +429,7 @@ export class NAutoComplete implements ControlValueAccessor {
   }
 
   onInput(val: string): void {
-    if (this.isDisabled()) {
+    if (this.isLocked()) {
       return;
     }
     this.query.set(val);
@@ -430,13 +440,13 @@ export class NAutoComplete implements ControlValueAccessor {
   }
 
   onFocus(): void {
-    if (!this.isDisabled() && (this.query() || this.suggestions().length > 0)) {
+    if (!this.isLocked() && (this.query() || this.suggestions().length > 0)) {
       this.isOpen.set(true);
     }
   }
 
   selectItem(item: any): void {
-    if (this.isDisabled()) {
+    if (this.isLocked()) {
       return;
     }
     const label = this.getLabel(item);
@@ -474,7 +484,7 @@ export class NAutoComplete implements ControlValueAccessor {
   }
 
   onKeyDown(event: KeyboardEvent): void {
-    if (this.isDisabled() || event.isComposing) {
+    if (this.isLocked() || event.isComposing) {
       return;
     }
 

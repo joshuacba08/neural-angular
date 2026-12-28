@@ -84,9 +84,9 @@ import type { NAlertVariant } from './alert.types.js';
       }
 
       .n-alert--info {
-        background: rgba(66, 133, 244, 0.07);
-        border-color: rgba(66, 133, 244, 0.22);
-        color: var(--n-color-primary-bright);
+        background: color-mix(in srgb, var(--n-color-info) 7%, transparent);
+        border-color: color-mix(in srgb, var(--n-color-info) 22%, transparent);
+        color: color-mix(in srgb, var(--n-color-info) 80%, var(--n-text-1));
       }
 
       .n-alert__icon {
@@ -129,14 +129,14 @@ import type { NAlertVariant } from './alert.types.js';
       }
 
       .n-alert--info .n-alert__description {
-        color: color-mix(in srgb, var(--n-color-primary-bright) 75%, var(--n-text-1));
+        color: color-mix(in srgb, var(--n-color-info) 75%, var(--n-text-1));
       }
 
       .n-alert__actions {
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        margin-left: auto;
+        margin-inline-start: auto;
       }
 
       .n-alert__actions:empty {
@@ -157,7 +157,7 @@ import type { NAlertVariant } from './alert.types.js';
           flex-basis: 100%;
           flex-wrap: wrap;
           order: 1;
-          margin-left: 0;
+          margin-inline-start: 0;
         }
       }
 
@@ -214,14 +214,14 @@ import type { NAlertVariant } from './alert.types.js';
       }
 
       .n-alert--info .n-alert__actions ::ng-deep button {
-        background: rgba(66, 133, 244, 0.14);
-        border-color: rgba(66, 133, 244, 0.25);
-        color: var(--n-color-primary-bright);
+        background: color-mix(in srgb, var(--n-color-info) 14%, transparent);
+        border-color: color-mix(in srgb, var(--n-color-info) 25%, transparent);
+        color: color-mix(in srgb, var(--n-color-info) 80%, var(--n-text-1));
       }
 
       @media (hover: hover) {
         .n-alert--info .n-alert__actions ::ng-deep button:hover {
-          background: rgba(66, 133, 244, 0.22);
+          background: color-mix(in srgb, var(--n-color-info) 22%, transparent);
         }
       }
 

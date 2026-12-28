@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectFieldError } from '../forms/field-error.js';
 import { injectFieldId, NRequiredMark } from '../forms/field-parts.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
@@ -33,7 +34,7 @@ import { NIcon } from '../icon/icon.component.js';
       class="n-input-tags"
       [class.n-input-tags--disabled]="isDisabled()"
       [attr.aria-disabled]="isDisabled() || null"
-      [class.n-input-tags--invalid]="!!error()"
+      [class.n-input-tags--invalid]="!!fieldError()"
       [class.n-input-tags--focused]="focused()"
     >
       @if (label()) {
@@ -52,7 +53,7 @@ import { NIcon } from '../icon/icon.component.js';
               @for (tag of currentTags(); track tag + '-' + $index) {
                 <span class="n-input-tags__chip" role="listitem">
                   <span class="n-input-tags__chip-text">{{ tag }}</span>
-                  @if (!isDisabled()) {
+                  @if (!isLocked()) {
                     <button
                       type="button"
                       class="n-input-tags__chip-remove"
@@ -75,11 +76,11 @@ import { NIcon } from '../icon/icon.component.js';
             [attr.aria-label]="label() ? null : ariaLabel()"
             [value]="draft()"
             [disabled]="isDisabled()"
-            [readOnly]="isAtMax()"
+            [readOnly]="readonly() || isAtMax()"
             [placeholder]="currentTags().length === 0 ? placeholder() : (isAtMax() ? t.tagLimitReached : t.addTagPlaceholder)"
             [attr.aria-required]="required() ? 'true' : null"
-            [attr.aria-invalid]="error() ? 'true' : null"
-            [attr.aria-describedby]="hint() || error() ? messageId : null"
+            [attr.aria-invalid]="fieldError() ? 'true' : null"
+            [attr.aria-describedby]="hint() || fieldError() ? messageId : null"
             (focus)="focused.set(true)"
             (blur)="onBlur()"
             (input)="onDraftInput(textInput, $event)"
@@ -88,7 +89,7 @@ import { NIcon } from '../icon/icon.component.js';
           />
         </div>
 
-        @if (clearable() && currentTags().length > 0 && !isDisabled()) {
+        @if (clearable() && currentTags().length > 0 && !isLocked()) {
           <button
             type="button"
             class="n-input-tags__clear"
@@ -100,18 +101,18 @@ import { NIcon } from '../icon/icon.component.js';
         }
       </div>
 
-      @if (error() || hint() || maxTags() !== null) {
+      @if (fieldError() || hint() || maxTags() !== null) {
         <div class="n-input-tags__footer">
           <span
             class="n-input-tags__message"
-            [class.n-input-tags__message--error]="!!error()"
+            [class.n-input-tags__message--error]="!!fieldError()"
             [id]="messageId"
           >
-            {{ error() || hint() }}
+            {{ fieldError() || hint() }}
           </span>
           @if (maxTags() !== null) {
             <span class="n-input-tags__count">
-              {{ currentTags().length }} / {{ maxTags() }}
+              <bdi dir="ltr">{{ currentTags().length }} / {{ maxTags() }}</bdi>
             </span>
           }
         </div>
@@ -194,10 +195,11 @@ import { NIcon } from '../icon/icon.component.js';
         align-items: center;
         gap: 5px;
         max-width: 100%;
-        padding: 3px 8px 3px 10px;
+        padding-block: 3px;
+        padding-inline: 10px 8px;
         border-radius: var(--n-radius-full, 999px);
-        background: rgba(123, 92, 246, 0.16);
-        border: 1px solid rgba(123, 92, 246, 0.34);
+        background: color-mix(in srgb, var(--n-color-secondary) 16%, transparent);
+        border: 1px solid color-mix(in srgb, var(--n-color-secondary) 34%, transparent);
         color: var(--n-text-1);
         font-size: 12.5px;
         font-weight: 500;
@@ -331,12 +333,15 @@ export class NInputTags implements ControlValueAccessor {
   readonly clearable = input(true, { transform: booleanAttribute });
   /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Keeps the value: the field takes the focus, but people cannot change it. */
+  readonly readonly = input(false, { transform: booleanAttribute });
   /** Marks the field as required. Validation stays in your form. */
   readonly required = input(false, { transform: booleanAttribute });
   /** Help text below the field. */
   readonly hint = input<string | undefined>(undefined);
   /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
+  protected readonly fieldError = injectFieldError(this.error);
 
   /** Current tags. */
   readonly value = model<string[]>([]);
@@ -361,6 +366,9 @@ export class NInputTags implements ControlValueAccessor {
 
   protected readonly isDisabled = computed(
     () => this.disabled() || this.formDisabled(),
+  );
+  protected readonly isLocked = computed(
+    () => this.isDisabled() || this.readonly(),
   );
 
   protected readonly currentTags = computed<string[]>(
@@ -415,7 +423,7 @@ export class NInputTags implements ControlValueAccessor {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
-    if (this.isDisabled() || event.isComposing) {
+    if (this.isLocked() || event.isComposing) {
       return;
     }
     const sep = this.separator();
@@ -434,6 +442,9 @@ export class NInputTags implements ControlValueAccessor {
   }
 
   protected onPaste(event: ClipboardEvent): void {
+    if (this.isLocked()) {
+      return;
+    }
     const text = event.clipboardData?.getData('text') ?? '';
     const sep = this.separator();
     if (sep && text.includes(sep)) {
@@ -444,7 +455,7 @@ export class NInputTags implements ControlValueAccessor {
 
   protected removeAt(index: number, event?: MouseEvent): void {
     event?.stopPropagation();
-    if (this.isDisabled()) {
+    if (this.isLocked()) {
       return;
     }
     const current = this.currentTags();
@@ -460,7 +471,7 @@ export class NInputTags implements ControlValueAccessor {
 
   protected clearAll(event: MouseEvent): void {
     event.stopPropagation();
-    if (this.isDisabled()) {
+    if (this.isLocked()) {
       return;
     }
     this.updateTags([]);

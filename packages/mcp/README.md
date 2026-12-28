@@ -1,7 +1,8 @@
 # @neuralangular/mcp
 
-MCP server that gives AI agents the exact API of the Neural Angular packages
-installed in a project, and checks the code they write against it.
+Official MCP server for Neural Angular: gives AI agents project context, design
+system rules, curated page blueprints, a WCAG-verified theme designer, the exact
+installed API of Neural Angular packages, and a static UI quality inspector.
 
 It covers `@neuralangular/angular-ui`, `angular-flow`, `angular-charts`,
 `angular-editor` and `angular-mobile`.
@@ -34,21 +35,33 @@ VS Code (`.vscode/mcp.json`) uses `servers` instead of `mcpServers`.
 
 ## Tools
 
-| Tool | Purpose |
-| --- | --- |
-| `get_project_context` | Installed versions, and whether styles and providers are set up |
-| `search` | Find components, services, types, functions and recipes |
-| `get_api` | Inputs, outputs, methods, content slots and types |
-| `get_recipe` | Complete components for common tasks |
-| `validate_usage` | Check the names, values, required inputs and imports of a component or template |
-| `validate_flow` | Check the nodes, edges, handles and groups of a Neural Flow graph |
+| Tool | Role | Purpose |
+| --- | --- | --- |
+| `get_project_context` | Setup Expert | Installed versions, styles, theme/motion config, Tailwind, SSR, routes and providers |
+| `get_design_rules` | Rules Enforcer | Design tokens (`--n-*`), visual restraint (anti-AI-slop), layout, states, a11y, SSR and Angular 22 rules |
+| `get_page_blueprint` | Page Architect & Creative Director | Curated page architectures with creative direction, layout anatomy, verified component maps, states and checklists |
+| `design_theme` | Theme Designer | WCAG 2.1 contrast-checked `defineNeuralTheme()` + CSS custom properties and curated starter presets |
+| `search` | Discovery | Find components, directives, services, types, functions and recipes |
+| `get_api` | Component Syntax Expert | Exact inputs, outputs, methods, content slots and types |
+| `get_recipe` | Compilable Starters | Complete standalone components for common tasks |
+| `validate_usage` | API Validator | Check names, values, required inputs and imports of a component or template |
+| `audit_ui` | Quality Inspector | API validation plus static checks for `--n-*` tokens, a11y, SSR safety, Angular 22 idioms and visual restraint |
+| `validate_flow` | Graph Validator | Check nodes, edges, handles and groups of a Neural Flow graph |
+
+## Prompts
+
+MCP clients that support prompts also get three ready-to-use workflows:
+
+- `blueprint-page`: End-to-end 6-step workflow for building a new Neural Angular page or feature.
+- `blueprint-theme`: Guided creation of a WCAG-verified custom `defineNeuralTheme()` theme.
+- `blueprint-audit`: Structured UI audit and repair loop using `audit_ui`.
 
 The server reads the API description inside each installed package, so its
 answers match your version. If a package is missing or has no description, it
 uses its own copy and says so.
 
-`validate_usage` does not replace the Angular compiler, which also finds type
-errors.
+`validate_usage` and `audit_ui` do not replace the Angular compiler, which also
+finds type errors.
 
 ## Options
 
@@ -63,11 +76,16 @@ network. What it reads goes to the agent that you connected.
 ## Use from code
 
 ```ts
-import { validateFlow, validateUsage } from '@neuralangular/mcp';
+import {
+  auditUi,
+  designNeuralTheme,
+  validateFlow,
+  validateUsage,
+} from '@neuralangular/mcp';
 ```
 
-Both functions take manifests as an argument. Each package has its own, such as
-`@neuralangular/angular-ui/ai/manifest.json`.
+Validation functions take manifests as an argument. Each package ships its own,
+such as `@neuralangular/angular-ui/ai/manifest.json`.
 
 ## License
 

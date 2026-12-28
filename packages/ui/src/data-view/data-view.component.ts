@@ -195,7 +195,7 @@ function matchesItem(value: unknown, query: string, depth = 0): boolean {
 
       .n-dv-search__ico {
         position: absolute;
-        left: 9px;
+        inset-inline-start: 9px;
         top: 50%;
         transform: translateY(-50%);
         color: var(--n-text-3);
@@ -228,7 +228,8 @@ function matchesItem(value: unknown, query: string, depth = 0): boolean {
 
       .n-dv-search__input {
         width: 196px;
-        padding: 0 10px 0 28px;
+        padding: 0;
+        padding-inline: 28px 10px;
       }
 
       .n-dv-sort {
@@ -265,7 +266,7 @@ function matchesItem(value: unknown, query: string, depth = 0): boolean {
       }
 
       .n-dv-sw-btn.is-active {
-        background: rgba(123, 92, 246, 0.22);
+        background: color-mix(in srgb, var(--n-color-secondary) 22%, transparent);
         color: var(--n-color-primary-bright);
       }
 

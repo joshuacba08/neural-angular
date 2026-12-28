@@ -25,7 +25,7 @@ const meta: Meta<NOrderList> = {
     dragDrop: true,
     showRankIndex: true,
     showUndo: true,
-    controlsPosition: 'left',
+    controlsPosition: 'start',
   },
 };
 

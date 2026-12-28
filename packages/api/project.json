@@ -1,0 +1,67 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "@neural/angular-api",
+  "projectType": "library",
+  "sourceRoot": "packages/api/src",
+  "tags": ["scope:neural", "type:api", "npm:private"],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["^build"],
+      "options": {
+        "cwd": "packages/api",
+        "command": "tsc -p tsconfig.lib.json && tsc -p tsconfig.cli.json"
+      },
+      "inputs": ["default", "^default", "{workspaceRoot}/tsconfig.base.json"],
+      "outputs": ["{projectRoot}/dist"],
+      "cache": true,
+      "syncGenerators": []
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "cwd": "packages/api",
+        "command": "tsc -p tsconfig.tests.json"
+      },
+      "inputs": ["default", "^default", "{workspaceRoot}/tsconfig.base.json"],
+      "outputs": [],
+      "cache": true,
+      "syncGenerators": []
+    },
+    "external-check": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "node fixtures/api-architecture/check.mjs --api"
+      },
+      "cache": false
+    },
+    "consumer-check": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "node tools/scripts/api-external-consumer-check.mjs"
+      },
+      "cache": false
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["typecheck"],
+      "options": {
+        "cwd": "packages/api",
+        "command": "node --test --test-timeout=60000 tests/contract.test.mjs tests/server.test.mjs tests/access.test.mjs tests/ssr.test.mjs tests/angular.test.mjs tests/catalog.test.mjs tests/openapi.test.mjs tests/docs.test.mjs tests/testing.test.mjs"
+      },
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/fixtures/api-architecture/product.json",
+        "{workspaceRoot}/fixtures/external-angular-api-consumer/migration/**/*",
+        "{workspaceRoot}/docs/api/**/*",
+        "{workspaceRoot}/tsconfig.base.json"
+      ],
+      "outputs": [],
+      "cache": true
+    }
+  }
+}

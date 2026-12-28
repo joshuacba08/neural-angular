@@ -11,7 +11,6 @@ const server = readTypeFile('neuralangular-angular-ssr-server.d.ts');
 
 for (const exportName of [
   'provideNeuralServerRuntime',
-  'provideNeuralServerRendering',
   'provideNeuralHydration',
   'defineNeuralServerRoutes',
   'neuralRoute',
@@ -35,9 +34,10 @@ for (const exportName of [
   );
 }
 
-assert.ok(
-  main.includes('@deprecated') && main.includes('provideNeuralServerRuntime'),
-  'Deprecated rendering API must keep a migration hint.',
+assert.equal(
+  main.includes('provideNeuralServerRendering'),
+  false,
+  "Angular's provideServerRendering() must stay the only rendering provider.",
 );
 
 for (const exportName of [

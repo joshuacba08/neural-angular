@@ -7,4 +7,4 @@ export interface NGalleryItem {
   meta?: string;
 }
 
-export type NGalleryThumbnailPosition = 'bottom' | 'top' | 'left' | 'right';
+export type NGalleryThumbnailPosition = 'bottom' | 'top' | 'start' | 'end';

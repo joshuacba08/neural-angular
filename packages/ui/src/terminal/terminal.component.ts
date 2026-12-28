@@ -79,7 +79,9 @@ export interface NTerminalEntry {
         width: 100%;
       }
 
+      /* Commands read from left to right in every language. */
       .n-terminal {
+        direction: ltr;
         overflow: hidden;
         border: 1px solid var(--n-border-2);
         border-radius: var(--n-radius-lg);
@@ -119,7 +121,7 @@ export interface NTerminalEntry {
       }
 
       .n-terminal__title {
-        margin-left: 8px;
+        margin-inline-start: 8px;
         color: var(--n-text-3);
         font-size: 11.5px;
       }

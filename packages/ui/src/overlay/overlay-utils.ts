@@ -1,7 +1,9 @@
 import { importProvidersFrom, type EnvironmentProviders } from '@angular/core';
+import type { Direction } from '@angular/cdk/bidi';
 import { OverlayModule, type ConnectedPosition, type OverlayRef } from '@angular/cdk/overlay';
 import { Subscription, timer } from 'rxjs';
 
+import { physicalPosition, type PhysicalPosition } from './direction.js';
 import type { NOverlayPanelClass, NOverlayPosition } from './overlay.types.js';
 
 export const N_OVERLAY_EXIT_FAST_MS = 145;
@@ -51,9 +53,20 @@ export function disposeOverlayWithAnimation(
   });
 }
 
+type ScreenSide = PhysicalPosition<NOverlayPosition>;
+
 /** Returns the CDK positions of an overlay, with fallbacks for when it does not fit. */
-export function connectedPositions(position: NOverlayPosition): ConnectedPosition[] {
-  const positions: Record<NOverlayPosition, ConnectedPosition[]> = {
+export function connectedPositions(
+  position: NOverlayPosition,
+  direction: Direction,
+): ConnectedPosition[] {
+  const side = physicalPosition(position, direction);
+  // The CDK counts from the start of the text.
+  const [left, right] =
+    direction === 'rtl'
+      ? (['end', 'start'] as const)
+      : (['start', 'end'] as const);
+  const positions: Record<ScreenSide, ConnectedPosition[]> = {
     top: [
       {
         originX: 'center',
@@ -74,25 +87,25 @@ export function connectedPositions(position: NOverlayPosition): ConnectedPositio
     ],
     left: [
       {
-        originX: 'start',
+        originX: left,
         originY: 'center',
-        overlayX: 'end',
+        overlayX: right,
         overlayY: 'center',
         offsetX: -8,
       },
     ],
     right: [
       {
-        originX: 'end',
+        originX: right,
         originY: 'center',
-        overlayX: 'start',
+        overlayX: left,
         overlayY: 'center',
         offsetX: 8,
       },
     ],
   };
 
-  const opposite: Record<NOverlayPosition, NOverlayPosition> = {
+  const opposite: Record<ScreenSide, ScreenSide> = {
     top: 'bottom',
     bottom: 'top',
     left: 'right',
@@ -100,8 +113,8 @@ export function connectedPositions(position: NOverlayPosition): ConnectedPositio
   };
 
   return [
-    ...positions[position],
-    ...positions[opposite[position]],
+    ...positions[side],
+    ...positions[opposite[side]],
     ...positions.bottom,
     ...positions.top,
     ...positions.right,
@@ -110,8 +123,13 @@ export function connectedPositions(position: NOverlayPosition): ConnectedPositio
 }
 
 /** Side of the trigger where a position of `connectedPositions` puts the panel. */
-export function connectedSide(position: ConnectedPosition): NOverlayPosition {
+export function connectedSide(
+  position: ConnectedPosition,
+  direction: Direction,
+): ScreenSide {
   if (position.overlayY === 'bottom') return 'top';
   if (position.overlayY === 'top') return 'bottom';
-  return position.overlayX === 'end' ? 'left' : 'right';
+  return (position.overlayX === 'end') === (direction === 'ltr')
+    ? 'left'
+    : 'right';
 }

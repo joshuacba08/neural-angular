@@ -20,12 +20,12 @@ let donutChartId = 0;
       >
         <defs>
           <linearGradient [attr.id]="id + '-a'" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#4285F4" />
-            <stop offset="100%" stop-color="#7B5CF6" />
+            <stop offset="0%" stop-color="var(--n-color-primary)" />
+            <stop offset="100%" stop-color="var(--n-color-secondary)" />
           </linearGradient>
           <linearGradient [attr.id]="id + '-b'" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#7B5CF6" />
-            <stop offset="100%" stop-color="#D946EF" />
+            <stop offset="0%" stop-color="var(--n-color-secondary)" />
+            <stop offset="100%" stop-color="var(--n-color-tertiary)" />
           </linearGradient>
         </defs>
 
@@ -132,11 +132,11 @@ let donutChartId = 0;
       }
 
       .n-donut-chart__dot--blue-violet {
-        background: linear-gradient(135deg, #4285f4 0%, #7b5cf6 100%);
+        background: linear-gradient(135deg, var(--n-color-primary) 0%, var(--n-color-secondary) 100%);
       }
 
       .n-donut-chart__dot--violet-pink {
-        background: linear-gradient(135deg, #7b5cf6 0%, #d946ef 100%);
+        background: linear-gradient(135deg, var(--n-color-secondary) 0%, var(--n-color-tertiary) 100%);
         opacity: 0.6;
       }
 
@@ -165,6 +165,18 @@ let donutChartId = 0;
         font-size: var(--n-font-size-10, 10px);
         color: var(--n-text-3);
         line-height: 1.4;
+      }
+
+      @media (forced-colors: active) {
+        /* Each color is the data, and it matches the chart. */
+        .n-donut-chart__dot {
+          forced-color-adjust: none;
+        }
+
+        /* The browser does not change the color of the text of an SVG. */
+        text {
+          fill: CanvasText;
+        }
       }
     `,
   ],

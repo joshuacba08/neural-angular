@@ -1,6 +1,6 @@
 # Design: `neural-verify`
 
-Status: milestones 1 and 2 implemented: all 17 checks, the crawl,
+Status: milestones 1 and 2 implemented: all 20 checks, the crawl,
 `neural.verify.json`, the CLI, the library and the fixture. Milestone 3, a
 "Verify your app" guide, is proposed.
 
@@ -154,25 +154,28 @@ logs are searched for each canary as:
 
 Errors fail the run. Warnings are printed and fail only with `--strict`.
 
-| ID                   | Threat      | Severity | Fails when                                                                                                                    |
-| -------------------- | ----------- | -------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `leak.static`        | T1, T2, T7  | error    | `browser/` contains a canary, a credential pattern, the server-only marker or a secret file (reuses `scanNeuralPublicOutput`) |
-| `leak.html`          | T3, T4      | error    | Any page body, including `ng-state`, or header contains a canary                                                              |
-| `leak.api`           | T5          | error    | Any API response, on success or error paths, contains a canary                                                                |
-| `leak.logs`          | T6          | error    | Server stdout or stderr contains a canary                                                                                     |
-| `leak.stack`         | T6          | error    | A response body contains a stack trace or an absolute path of the build machine                                               |
-| `config.startup`     | T8          | error    | The server starts without a required secret instead of failing                                                                |
-| `cache.private`      | T12         | error    | A route declared `private-no-store` responds without `private` and `no-store`, or with a public `Vercel-CDN-Cache-Control`    |
-| `cache.cookie`       | T12         | error    | A publicly cacheable response sets a cookie                                                                                   |
-| `cache.reflection`   | T12         | error    | A publicly cacheable response contains the request's cookie or authorization canary                                           |
-| `host.poisoning`     | T14         | error    | A foreign `Host` or `X-Forwarded-Host` is accepted and appears in the body or `Location`                                      |
-| `api.origin`         | T9          | error    | A cross-site `POST`, `PUT`, `PATCH` or `DELETE` is not rejected with 403                                                      |
-| `api.cache`          | T12         | error    | An API response is cacheable without an explicit opt-in                                                                       |
-| `api.body-limit`     | T11         | error    | An oversized body is accepted                                                                                                 |
-| `api.rate-limit`     | T10         | warning  | A mutating endpoint sends no `RateLimit-*` headers                                                                            |
-| `headers.nosniff`    | —           | warning  | `X-Content-Type-Options: nosniff` is missing                                                                                  |
-| `headers.hsts`       | —           | warning  | `Strict-Transport-Security` is missing (only when the canonical origin is https)                                              |
-| `headers.powered-by` | —           | warning  | `X-Powered-By` is sent                                                                                                        |
+| ID                   | Threat     | Severity | Fails when                                                                                                                    |
+| -------------------- | ---------- | -------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `leak.static`        | T1, T2, T7 | error    | `browser/` contains a canary, a credential pattern, the server-only marker or a secret file (reuses `scanNeuralPublicOutput`) |
+| `leak.html`          | T3, T4     | error    | Any page body, including `ng-state`, or header contains a canary                                                              |
+| `leak.api`           | T5         | error    | Any API response, on success or error paths, contains a canary                                                                |
+| `leak.logs`          | T6         | error    | Server stdout or stderr contains a canary                                                                                     |
+| `leak.stack`         | T6         | error    | A response body contains a stack trace or an absolute path of the build machine                                               |
+| `config.startup`     | T8         | error    | The server starts without a required secret instead of failing                                                                |
+| `cache.private`      | T12        | error    | A route declared `private-no-store` responds without `private` and `no-store`, or with a public `Vercel-CDN-Cache-Control`    |
+| `cache.cookie`       | T12        | error    | A publicly cacheable response sets a cookie                                                                                   |
+| `cache.reflection`   | T12        | error    | A publicly cacheable response contains the request's cookie or authorization canary                                           |
+| `host.poisoning`     | T14        | error    | A foreign `Host` or `X-Forwarded-Host` is accepted and appears in the body or `Location`                                      |
+| `api.origin`         | T9         | error    | A cross-site `POST`, `PUT`, `PATCH` or `DELETE` is not rejected with 403                                                      |
+| `api.cache`          | T12        | error    | An API response is cacheable without an explicit opt-in                                                                       |
+| `api.body-limit`     | T11        | error    | An oversized body is accepted                                                                                                 |
+| `api.rate-limit`     | T10        | warning  | A mutating endpoint sends no `RateLimit-*` headers                                                                            |
+| `api.contract`       | —          | error    | An operation of the API catalog answers with another status, an undeclared error or data that its schema refuses              |
+| `api.access`         | —          | error    | A protected operation of the API catalog gets anything but 401 without credentials                                            |
+| `api.coverage`       | —          | warning  | An operation of the API catalog was not checked, or only in part                                                              |
+| `headers.nosniff`    | —          | warning  | `X-Content-Type-Options: nosniff` is missing                                                                                  |
+| `headers.hsts`       | —          | warning  | `Strict-Transport-Security` is missing (only when the canonical origin is https)                                              |
+| `headers.powered-by` | —          | warning  | `X-Powered-By` is sent                                                                                                        |
 
 `config.startup` reuses the discovery run: if the server starts listening
 while a required secret is missing, the check fails.
@@ -211,6 +214,13 @@ whose responses CDNs may share; `api.cache` fails for any other endpoint that
 does not send `private`, `no-store` or `no-cache`. `expectHsts` turns on
 `headers.hsts`, which is skipped by default because the server runs over http
 during verification and hosts such as Vercel add the header.
+
+With `catalog`, the verifier also reads the `api.catalog.json` of
+`@neuralangular/angular-api`. It never sends a write that has no sample, and it
+reports each operation as checked, partial, omitted or failed. The schemas come
+from the contract modules that the configuration names, through Standard Schema,
+so this package does not depend on the API package. Precedence and an example are
+in the [package README](../../packages/adapters/README.md#check-a-typed-api).
 
 ## Interfaces
 
@@ -260,7 +270,12 @@ framework: `angular-ssr:verify` runs in CI.
 | `POWERED_BY`           | `X-Powered-By` on every response                                                  |                    | `headers.powered-by` |
 | `NO_NOSNIFF`           | no `X-Content-Type-Options`                                                       |                    | `headers.nosniff`    |
 
-The fixture also declares `FIXTURE_AUTH_MODE`, a non-secret variable whose
+A second fixture, `fixtures/neural-verify-catalog`, has an API catalog, its
+contracts and its own switches, for `api.contract`, `api.access` and
+`api.coverage`. Its server prints every write that it runs, to prove that
+discovery runs none.
+
+The first fixture also declares `FIXTURE_AUTH_MODE`, a non-secret variable whose
 name looks secret. It must reach the server, or the fixture fails to start:
 the schema overrides the name heuristic.
 

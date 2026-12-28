@@ -26,6 +26,7 @@ import { fromEvent, Subscription, timer } from 'rxjs';
 
 import { interactiveTarget } from '../overlay/interactive-target.js';
 import { connectedPositions, connectedSide } from '../overlay/overlay-utils.js';
+import { directionOf, physicalPosition, type PhysicalPosition } from '../overlay/direction.js';
 import { NTooltipComponent } from './tooltip.component.js';
 import { N_TOOLTIP_DATA } from './tooltip.tokens.js';
 import type { NTooltipEvent, NTooltipPosition } from './tooltip.types.js';
@@ -139,12 +140,14 @@ export class NTooltipDirective implements OnDestroy {
       return;
     }
 
+    const direction = directionOf(this.elementRef.nativeElement);
     const positionStrategy = this.overlay
       .position()
       .flexibleConnectedTo(this.elementRef)
-      .withPositions(connectedPositions(this.position()))
+      .withPositions(connectedPositions(this.position(), direction))
       .withPush(true);
     const overlayRef = this.overlay.create({
+      direction,
       hasBackdrop: false,
       panelClass: 'n-tooltip-overlay-panel',
       positionStrategy,
@@ -152,7 +155,7 @@ export class NTooltipDirective implements OnDestroy {
     });
     this.overlayRef = overlayRef;
     this.openSubscriptions = positionStrategy.positionChanges.subscribe(
-      ({ connectionPair }) => this.pointAtTrigger(connectedSide(connectionPair)),
+      ({ connectionPair }) => this.pointAtTrigger(connectedSide(connectionPair, direction)),
     );
     const portalInjector = Injector.create({
       parent: this.injector,
@@ -162,7 +165,7 @@ export class NTooltipDirective implements OnDestroy {
           useValue: {
             id: this.tooltipId,
             text: this.tooltip(),
-            position: this.position(),
+            position: physicalPosition(this.position(), direction),
           },
         },
       ],
@@ -210,7 +213,7 @@ export class NTooltipDirective implements OnDestroy {
   }
 
   /** Puts the arrow in front of the trigger, also when the bubble moved. */
-  private pointAtTrigger(side: NTooltipPosition): void {
+  private pointAtTrigger(side: PhysicalPosition<NTooltipPosition>): void {
     const panel = this.overlayRef?.overlayElement.getBoundingClientRect();
     if (!panel || !this.bubble) return;
 

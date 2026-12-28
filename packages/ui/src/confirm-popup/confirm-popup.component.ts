@@ -39,6 +39,7 @@ import type {
   NConfirmationRejectReason,
   NConfirmationSeverity,
 } from '../confirm-dialog/confirmation.types.js';
+import { directionOf } from '../overlay/direction.js';
 
 let nextConfirmPopupId = 0;
 
@@ -453,14 +454,16 @@ export class NConfirmPopup implements OnDestroy {
     const allowDismiss = confirmation.dismissableMask ?? this.dismissable();
     const allowEscape = confirmation.closeOnEscape ?? this.closeOnEscape();
 
+    const direction = directionOf(this.viewContainerRef.element.nativeElement);
     this.overlayRef = this.overlay.create({
+      direction,
       hasBackdrop: allowDismiss,
       backdropClass: 'n-overlay-transparent-backdrop',
       panelClass: normalizePanelClass('n-confirm-popup-overlay-panel', this.panelClass()),
       positionStrategy: this.overlay
         .position()
         .flexibleConnectedTo(target)
-        .withPositions(connectedPositions(pos))
+        .withPositions(connectedPositions(pos, direction))
         .withPush(true),
       scrollStrategy: this.overlay.scrollStrategies.reposition(),
       disposeOnNavigation: true,

@@ -1,4 +1,4 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { computed, linkedSignal, signal, type Signal } from '@angular/core';
 
 export interface CartItem {
   readonly id: string;
@@ -9,12 +9,23 @@ export interface CartItem {
   readonly image?: string;
 }
 
+export interface CartPromo {
+  readonly code: string;
+  /** Part of the price to take off, from 0 to 1. */
+  readonly rate: number;
+}
+
+export interface CartRates {
+  readonly tax: number;
+  readonly shipping: number;
+  /** Orders from this amount have free shipping. */
+  readonly freeShippingFrom: number;
+}
+
 export type CartAction =
   | { type: 'increment'; id: string }
   | { type: 'decrement'; id: string }
-  | { type: 'remove'; id: string }
-  | { type: 'apply-promo'; code: string }
-  | { type: 'clear-promo' };
+  | { type: 'remove'; id: string };
 
 export interface CartSnapshot {
   readonly items: readonly CartItem[];
@@ -26,107 +37,117 @@ export interface CartSnapshot {
   readonly total: number;
 }
 
-const PROMO_RATES: Record<string, number> = {
-  NEURAL20: 0.2,
-  WELCOME10: 0.1,
-};
+/** Rounds to cents, so that the lines on the screen add up to the total. */
+function cents(amount: number) {
+  return Math.round(amount * 100) / 100;
+}
 
-@Injectable()
+export function cartReducer(
+  items: readonly CartItem[],
+  action: CartAction,
+): readonly CartItem[] {
+  if (action.type === 'remove')
+    return items.filter((item) => item.id !== action.id);
+  const step = action.type === 'increment' ? 1 : -1;
+  return items.map((item) =>
+    item.id === action.id
+      ? { ...item, quantity: Math.max(1, item.quantity + step) }
+      : item,
+  );
+}
+
+export function cartTotals(
+  items: readonly CartItem[],
+  promo: CartPromo | null,
+  rates: CartRates,
+): CartSnapshot {
+  const subtotal = cents(
+    items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0),
+  );
+  const discount = cents(subtotal * (promo?.rate ?? 0));
+  const net = cents(subtotal - discount);
+  const free = !items.length || net >= rates.freeShippingFrom;
+  const shipping = free ? 0 : rates.shipping;
+  const tax = cents(net * rates.tax);
+  return {
+    items,
+    promoCode: promo?.code ?? null,
+    subtotal,
+    discount,
+    shipping,
+    tax,
+    total: cents(net + shipping + tax),
+  };
+}
+
 export class CartStore {
-  readonly items = signal<readonly CartItem[]>([]);
-  readonly promoCode = signal<string | null>(null);
-  readonly promoError = signal('');
-  readonly taxRate = signal(0.08);
-  readonly freeShippingAt = 150;
+  private readonly itemsState = linkedSignal(() => this.saved());
+  private readonly promoState = signal<CartPromo | null>(null);
+  private readonly codeState = signal('');
+  private readonly errorState = signal('');
+  private readonly checkingState = signal(false);
 
+  readonly items = this.itemsState.asReadonly();
+  readonly promo = this.promoState.asReadonly();
+  readonly code = this.codeState.asReadonly();
+  readonly promoError = this.errorState.asReadonly();
+  readonly checking = this.checkingState.asReadonly();
   readonly itemCount = computed(() =>
     this.items().reduce((sum, item) => sum + item.quantity, 0),
   );
-
-  readonly subtotal = computed(() =>
-    this.items().reduce((sum, item) => sum + item.unitPrice * item.quantity, 0),
+  readonly snapshot = computed(() =>
+    cartTotals(this.items(), this.promo(), this.rates()),
   );
-
-  readonly discount = computed(() => {
-    const code = this.promoCode();
-    const rate = code ? (PROMO_RATES[code] ?? 0) : 0;
-    return this.subtotal() * rate;
+  /** What is left to get free shipping. */
+  readonly untilFreeShipping = computed(() => {
+    const { subtotal, discount } = this.snapshot();
+    return cents(
+      Math.max(0, this.rates().freeShippingFrom - (subtotal - discount)),
+    );
   });
 
-  readonly shipping = computed(() => {
-    const net = this.subtotal() - this.discount();
-    if (net <= 0) return 0;
-    return net >= this.freeShippingAt ? 0 : 12;
-  });
-
-  readonly tax = computed(() =>
-    Math.max(0, this.subtotal() - this.discount()) * this.taxRate(),
-  );
-
-  readonly total = computed(
-    () => this.subtotal() - this.discount() + this.shipping() + this.tax(),
-  );
-
-  readonly snapshot = computed<CartSnapshot>(() => ({
-    items: this.items(),
-    promoCode: this.promoCode(),
-    subtotal: this.subtotal(),
-    discount: this.discount(),
-    shipping: this.shipping(),
-    tax: this.tax(),
-    total: this.total(),
-  }));
-
-  replace(items: readonly CartItem[], taxRate?: number) {
-    this.items.set(items);
-    if (taxRate !== undefined) this.taxRate.set(taxRate);
-  }
+  constructor(
+    private readonly saved: Signal<readonly CartItem[]>,
+    private readonly rates: Signal<CartRates>,
+  ) {}
 
   dispatch(action: CartAction) {
-    switch (action.type) {
-      case 'increment':
-        this.items.update((list) =>
-          list.map((item) =>
-            item.id === action.id
-              ? { ...item, quantity: item.quantity + 1 }
-              : item,
-          ),
-        );
-        break;
-      case 'decrement':
-        this.items.update((list) =>
-          list
-            .map((item) =>
-              item.id === action.id
-                ? { ...item, quantity: item.quantity - 1 }
-                : item,
-            )
-            .filter((item) => item.quantity > 0),
-        );
-        break;
-      case 'remove':
-        this.items.update((list) =>
-          list.filter((item) => item.id !== action.id),
-        );
-        break;
-      case 'apply-promo': {
-        const normalized = action.code.trim().toUpperCase();
-        if (!normalized) {
-          this.promoError.set('Enter a promo code (try NEURAL20).');
-          return;
-        }
-        if (PROMO_RATES[normalized]) {
-          this.promoCode.set(normalized);
-          this.promoError.set('');
-        } else {
-          this.promoError.set(`"${normalized}" is not valid. Try NEURAL20.`);
-        }
-        break;
-      }
-      case 'clear-promo':
-        this.promoCode.set(null);
-        this.promoError.set('');
-        break;
+    this.itemsState.update((items) => cartReducer(items, action));
+  }
+
+  writeCode(code: string) {
+    this.codeState.set(code);
+    this.errorState.set('');
+  }
+
+  /** `find` returns the discount of a code, or null if it is not valid. */
+  async applyPromo(find: (code: string) => Promise<CartPromo | null>) {
+    const code = this.code().trim();
+    if (this.checking()) return false;
+    if (!code) {
+      this.errorState.set('Enter a code.');
+      return false;
     }
+    this.checkingState.set(true);
+    this.errorState.set('');
+    try {
+      const promo = await find(code);
+      if (!promo) {
+        this.errorState.set('This code is not valid.');
+        return false;
+      }
+      this.promoState.set(promo);
+      this.codeState.set('');
+      return true;
+    } catch {
+      this.errorState.set('Could not check the code. Please try again.');
+      return false;
+    } finally {
+      this.checkingState.set(false);
+    }
+  }
+
+  clearPromo() {
+    this.promoState.set(null);
   }
 }

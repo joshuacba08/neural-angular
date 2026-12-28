@@ -1,22 +1,87 @@
-import { Meta } from '@storybook/addon-docs/blocks';
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as SignalFormsStories from '../forms/signal-forms.stories';
 
-<Meta title="Getting Started/Reactive Forms" />
+<Meta title="Getting Started/Forms" />
 
-# Reactive Forms
+# Forms
 
-Starting in `@neuralangular/angular-ui@0.2.0`, 27 form controls implement Angular's `ControlValueAccessor` while keeping their standalone signal inputs and outputs intact.
+The fields work with Signal Forms, with Reactive Forms, with `ngModel`, and on their own with inputs and events.
 
 <section className="n-guide-page">
   <div className="n-guide-hero">
     <p className="n-story-eyebrow">Forms &amp; Accessibility</p>
-    <h2>Use FormControl, formControlName, or ngModel across the entire form suite.</h2>
+    <h2>Use formField, formControlName, or ngModel in every field.</h2>
     <p className="n-guide-lede">
       Every supported control synchronizes value, touched state, and disabled state directly with
       Angular Forms—without losing standalone property bindings or keyboard accessibility.
     </p>
   </div>
 
-## Complete Example
+## Signal Forms
+
+**From version 0.5.0.** In 0.4.0 the fields share their value with the form, but you pass the errors yourself.
+
+Put `[formField]` in the field, and it gets all that the form knows: the value, `required`, `disabled`, `readonly`, `min`, `max`, `maxLength`, and its errors.
+
+<Canvas of={SignalFormsStories.Account} layout="padded" sourceState="none" />
+
+```typescript
+import { Component, signal } from '@angular/core';
+import { email, form, FormField, max, maxLength, min, required, submit } from '@angular/forms/signals';
+import { NButton, NCheckbox, NInput, NInputNumber, NSelect, NTextarea } from '@neuralangular/angular-ui';
+
+@Component({
+  selector: 'app-account-form',
+  imports: [FormField, NButton, NCheckbox, NInput, NInputNumber, NSelect, NTextarea],
+  template: `
+    <form novalidate (submit)="save($event)">
+      <n-input label="Email" [formField]="f.email" />
+      <n-select label="Plan" placeholder="Choose a plan" [options]="plans" [formField]="f.plan" />
+      <n-input-number label="Seats" [formField]="f.seats" />
+      <n-textarea label="Notes" [formField]="f.notes" />
+      <n-checkbox label="I accept the terms" [formField]="f.terms" />
+      <n-button type="submit">Create account</n-button>
+    </form>
+  `,
+})
+export class AccountForm {
+  protected readonly plans = [
+    { label: 'Basic', value: 'basic' },
+    { label: 'Team', value: 'team' },
+  ];
+  protected readonly account = signal({
+    email: '',
+    plan: '',
+    seats: 1,
+    notes: '',
+    terms: false,
+  });
+  protected readonly f = form(this.account, (path) => {
+    required(path.email);
+    email(path.email);
+    required(path.plan, { message: 'Choose a plan' });
+    min(path.seats, 1);
+    max(path.seats, 20);
+    maxLength(path.notes, 80);
+    required(path.terms, { message: 'Accept the terms to continue' });
+  });
+
+  protected async save(event: Event): Promise<void> {
+    event.preventDefault();
+    const saved = await submit(this.f, async () => undefined);
+    if (!saved) {
+      this.f().errorSummary()[0]?.fieldTree().focusBoundControl();
+    }
+  }
+}
+```
+
+- A field shows its first error when the person leaves it, or when `submit()` finds errors. It uses the `message` of your rule. Without one, it shows a text of the library, such as “Enter a valid email”, which `provideNeuralMessages()` changes.
+- `error` replaces the error of the form. Pass an empty text to hide it.
+- `focusBoundControl()` moves the focus to the control inside the field.
+- `NToggleButton` and `NPromptInput` do not have a place for an error.
+
+## Reactive Forms
 
 ```typescript
 import { Component } from '@angular/core';
@@ -141,13 +206,17 @@ Form controls share the same inputs, so every field of a form can look and behav
         <td><code>disabled</code></td>
         <td>Prevents interaction. With Reactive Forms, use <code>control.disable()</code> instead.</td>
       </tr>
+      <tr>
+        <td><code>readonly</code></td>
+        <td>Keeps the value. The field takes the focus and screen readers read it, but people cannot change it. The fields for files look disabled.</td>
+      </tr>
     </tbody>
   </table>
 </div>
 
-- The controls do not show validation errors by themselves: your form decides when to pass `error` and with which text.
+- With Reactive Forms and `ngModel`, your form decides when to pass `error` and with which text. With Signal Forms, the fields show their errors by themselves.
 - In Angular forms, the `required` attribute also adds the `Validators.required` rule. An unchecked `NCheckbox` or `NSwitch` passes that rule, so use `Validators.requiredTrue` when the user must accept something.
-- `NSlider` and `NKnob` always have a value, so they have no `required` input. `NToggleButton` is a button and only has `disabled`.
+- `NSlider` and `NKnob` always have a value, so they have no `required` input. `NToggleButton` is a button and only has `disabled` and `readonly`.
 
 See every control in each state in **Forms / Field states**.
 

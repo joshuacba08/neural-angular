@@ -31,6 +31,7 @@ import {
   N_OVERLAY_EXIT_FAST_MS,
 } from '../overlay/overlay-utils.js';
 import { focusPanel } from '../overlay/panel-focus.js';
+import { directionOf } from '../overlay/direction.js';
 import { NPopoverComponent } from './popover.component.js';
 import { N_POPOVER_DATA } from './popover.tokens.js';
 import type {
@@ -148,14 +149,16 @@ export class NPopoverDirective implements OnDestroy {
 
     this.subscriptions.unsubscribe();
     this.subscriptions = new Subscription();
+    const direction = directionOf(this.elementRef.nativeElement);
     this.overlayRef = this.overlay.create({
+      direction,
       hasBackdrop: this.trigger() === 'click',
       backdropClass: 'n-overlay-transparent-backdrop',
       panelClass: 'n-popover-overlay-panel',
       positionStrategy: this.overlay
         .position()
         .flexibleConnectedTo(this.elementRef)
-        .withPositions(connectedPositions(this.position()))
+        .withPositions(connectedPositions(this.position(), direction))
         .withPush(true),
       scrollStrategy: this.overlay.scrollStrategies.reposition(),
       disposeOnNavigation: true,

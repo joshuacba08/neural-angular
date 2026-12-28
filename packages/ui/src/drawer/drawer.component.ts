@@ -11,11 +11,13 @@ import {
   OnDestroy,
   output,
   PLATFORM_ID,
+  signal,
   TemplateRef,
   viewChild,
   ViewContainerRef,
 } from '@angular/core';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
+import type { Direction } from '@angular/cdk/bidi';
 import { Overlay, type OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal, type ComponentType } from '@angular/cdk/portal';
 import { Subscription } from 'rxjs';
@@ -29,6 +31,7 @@ import {
 } from '../overlay/overlay-utils.js';
 import type { NOverlayContentContext } from '../overlay/overlay.types.js';
 import { focusPanelOnOpen } from '../overlay/panel-focus.js';
+import { directionOf, physicalPosition } from '../overlay/direction.js';
 import {
   drawerOverlayWidth,
   resolveDrawerPositionStrategy,
@@ -287,8 +290,11 @@ export class NDrawerComponent implements OnDestroy {
   readonly ariaLabel = input<string | undefined>(undefined);
   /** Text below the title. */
   readonly description = input<string | undefined>(undefined);
-  /** Edge the drawer slides in from, or `full` to cover the viewport. */
-  readonly position = input<NDrawerPosition>('right');
+  /**
+   * Edge that the drawer comes from, or `full` to cover the screen. `end` is
+   * the right, or the left where the text reads from right to left.
+   */
+  readonly position = input<NDrawerPosition>('end');
   /** Width of a drawer at the left or right edge. */
   readonly size = input<NDrawerSize>('md');
   /** Blocks the page behind the drawer with a backdrop. */
@@ -337,8 +343,12 @@ export class NDrawerComponent implements OnDestroy {
   readonly resolvedDescription = computed(
     () => this.data?.config.description ?? this.description(),
   );
-  readonly resolvedPosition = computed<NDrawerPosition>(
-    () => this.data?.config.position ?? this.position(),
+  private readonly openDirection = signal<Direction>('ltr');
+  readonly resolvedPosition = computed(() =>
+    physicalPosition(
+      this.data?.config.position ?? this.position(),
+      this.openDirection(),
+    ),
   );
   readonly resolvedSize = computed<NDrawerSize>(
     () => this.data?.config.size ?? this.size(),
@@ -405,15 +415,16 @@ export class NDrawerComponent implements OnDestroy {
     this.overlaySubs = new Subscription();
 
     const isModal = this.modal();
+    const direction = directionOf(this.viewContainerRef.element.nativeElement);
+    this.openDirection.set(direction);
+    const position = this.resolvedPosition();
     this.overlayRef = this.overlay.create({
+      direction,
       hasBackdrop: isModal,
       backdropClass: 'n-overlay-backdrop',
       panelClass: normalizePanelClass('n-drawer-overlay-panel', this.panelClass()),
-      width: drawerOverlayWidth(this.position()),
-      positionStrategy: resolveDrawerPositionStrategy(
-        this.overlay,
-        this.position(),
-      ),
+      width: drawerOverlayWidth(position),
+      positionStrategy: resolveDrawerPositionStrategy(this.overlay, position),
       scrollStrategy: isModal
         ? this.overlay.scrollStrategies.block()
         : this.overlay.scrollStrategies.noop(),

@@ -31,14 +31,14 @@ export const appConfig = {
 
 ## Public Utilities
 
-| Symbol                                       | Purpose                                                                           |
-| -------------------------------------------- | --------------------------------------------------------------------------------- |
-| `provideNeuralOverlay()`                     | Registers the CDK overlay module as environment providers.                        |
-| `connectedPositions(position)`               | Returns fallback CDK connected positions for `top`, `bottom`, `left`, or `right`. |
-| `connectedSide(position)`                    | Returns the side of the trigger for one of those positions.                       |
-| `normalizePanelClass(baseClass, panelClass)` | Normalizes base and custom panel classes into an array.                           |
-| `NOverlayPosition`                           | `'top' \| 'bottom' \| 'left' \| 'right'`.                                         |
-| `NOverlayContentContext`                     | Template context shape used by overlay content APIs.                              |
+| Symbol                                       | Purpose                                                                                                       |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `provideNeuralOverlay()`                     | Registers the CDK overlay module as environment providers.                                                    |
+| `connectedPositions(position)`               | Returns fallback CDK connected positions for `top`, `bottom`, `left`, or `right`.                             |
+| `connectedSide(position)`                    | Returns the side of the trigger for one of those positions.                                                   |
+| `normalizePanelClass(baseClass, panelClass)` | Normalizes base and custom panel classes into an array.                                                       |
+| `NOverlayPosition`                           | `'top' \| 'bottom' \| 'left' \| 'right' \| 'start' \| 'end'`. `start` and `end` follow the reading direction. |
+| `NOverlayContentContext`                     | Template context shape used by overlay content APIs.                                                          |
 
 ## Related Components
 

@@ -1,0 +1,36 @@
+{
+  "name": "create-neural-angular",
+  "version": "0.1.0",
+  "description": "Create an Angular app with Neural Angular: npm create neural-angular.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Neural Angular Contributors",
+  "homepage": "https://github.com/joshuacba08/neural-angular",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/joshuacba08/neural-angular.git",
+    "directory": "packages/create"
+  },
+  "bugs": {
+    "url": "https://github.com/joshuacba08/neural-angular/issues"
+  },
+  "keywords": [
+    "angular",
+    "create",
+    "design-system",
+    "neural"
+  ],
+  "engines": {
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
+  },
+  "files": [
+    "index.js",
+    "README.md"
+  ],
+  "bin": {
+    "create-neural-angular": "./index.js"
+  },
+  "dependencies": {
+    "@neuralangular/cli": "workspace:^"
+  }
+}

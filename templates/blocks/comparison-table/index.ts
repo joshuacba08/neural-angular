@@ -1,137 +1,89 @@
-import { Component, inject, input, OnChanges, output } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import {
-  NBadge,
   NButton,
   NCard,
+  NEmptyState,
   NIcon,
+  NSelectButton,
   NSwitch,
 } from '@neuralangular/angular-ui';
 import {
   ComparisonPresenter,
-  type ComparisonCell,
+  type ComparisonColumn,
   type ComparisonRow,
 } from './comparison-table.presenter';
 export * from './comparison-table.presenter';
 
 @Component({
   selector: 'n-comparison-matrix',
-  imports: [NBadge, NButton, NCard, NIcon, NSwitch],
-  providers: [ComparisonPresenter],
+  imports: [NButton, NCard, NEmptyState, NIcon, NSelectButton, NSwitch],
   styleUrl: '../shared/workspace.css',
   styles: `
-    .matrix-controls {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 16px;
-    }
-    .diff-toggle {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      color: var(--n-text-2);
-    }
     .matrix-wrap {
       overflow-x: auto;
+      margin-top: 14px;
       border: 1px solid var(--n-border-1);
       border-radius: 14px;
     }
-    table.matrix {
+    .matrix-wrap:focus-visible {
+      outline: 2px solid var(--n-color-primary);
+      outline-offset: 2px;
+    }
+    table {
       width: 100%;
       border-collapse: collapse;
       font-size: 13px;
     }
-    table.matrix th,
-    table.matrix td {
+    th,
+    td {
+      min-width: 96px;
       padding: 12px 14px;
-      text-align: left;
       border-bottom: 1px solid var(--n-border-1);
-      vertical-align: middle;
+      color: var(--n-text-1);
+      text-align: start;
     }
-    table.matrix tr:last-child td {
-      border-bottom: none;
+    tbody tr:last-child > * {
+      border-bottom: 0;
     }
-    table.matrix th {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--n-text-2);
-      background: color-mix(in srgb, var(--n-text-1) 2.5%, transparent);
+    th[scope='row'] {
+      min-width: 190px;
+      font-weight: 620;
     }
-    table.matrix th.col-center,
-    table.matrix td.col-center {
+    th small {
+      display: block;
+      font-weight: 400;
+    }
+    .cell {
       text-align: center;
-      width: 150px;
     }
-    table.matrix th.col-neural,
-    table.matrix td.col-neural {
-      background: color-mix(in srgb, var(--n-color-primary) 8%, transparent);
-      color: var(--n-text-1);
-      font-weight: 600;
+    .is-main {
+      background: color-mix(in srgb, var(--n-color-primary) 9%, transparent);
+      font-weight: 650;
     }
-    .feat-name {
-      font-weight: 600;
-      color: var(--n-text-1);
-      display: block;
+    .yes {
+      color: var(--n-color-success);
     }
-    .feat-note {
-      font-size: 11.5px;
-      color: var(--n-text-2);
-      display: block;
-      margin-top: 2px;
-    }
-    .cell-ok {
-      color: var(--n-color-success, #22c55e);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .cell-no {
-      color: color-mix(in srgb, var(--n-text-2) 55%, transparent);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .cell-text {
-      font-size: 12.5px;
-      font-weight: 500;
-    }
-    .matrix-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-top: 16px;
-      padding-top: 14px;
-      border-top: 1px solid var(--n-border-1);
-    }
-    .matrix-summary {
-      font-size: 13px;
+    .no {
       color: var(--n-text-2);
     }
-    .matrix-summary strong {
-      color: var(--n-text-1);
-    }
-    :host-context([data-n-theme='light']) table.matrix th.col-neural,
-    :host-context([data-n-theme='light']) table.matrix td.col-neural {
-      background: color-mix(in srgb, var(--n-color-primary) 6%, #ffffff);
+    @container (max-width: 600px) {
+      th[scope='row'] {
+        min-width: 130px;
+      }
+      th small {
+        display: none;
+      }
     }
   `,
   templateUrl: './comparison-table.html',
 })
-export class ComparisonMatrix implements OnChanges {
+export class ComparisonMatrix {
   readonly rows = input.required<readonly ComparisonRow[]>();
+  /** The options to compare. The first one stands out. */
+  readonly columns = input.required<readonly ComparisonColumn[]>();
+  readonly title = input('Compare');
+  readonly subtitle = input('');
+  readonly actionLabel = input('Get started');
   readonly ctaClicked = output<void>();
-  readonly presenter = inject(ComparisonPresenter);
-
-  ngOnChanges() {
-    this.presenter.load(this.rows());
-  }
-
-  isBool(value: ComparisonCell): value is boolean {
-    return typeof value === 'boolean';
-  }
+  readonly presenter = new ComparisonPresenter(this.rows, this.columns);
 }

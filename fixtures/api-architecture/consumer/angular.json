@@ -1,0 +1,25 @@
+{
+  "cli": { "cache": { "enabled": false } },
+  "version": 1,
+  "projects": {
+    "probe": {
+      "root": "",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "main.ts",
+            "index": "index.html",
+            "tsConfig": "tsconfig.json",
+            "outputPath": "dist",
+            "optimization": true,
+            "aot": true,
+            "statsJson": true,
+            "progress": false
+          }
+        }
+      }
+    }
+  }
+}

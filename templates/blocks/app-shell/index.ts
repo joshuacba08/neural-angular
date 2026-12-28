@@ -15,16 +15,17 @@ export * from './app-shell.controller';
       border-radius: 14px;
       overflow: hidden;
       min-height: 410px;
+      position: relative;
     }
     .shell.is-collapsed {
-      grid-template-columns: 74px minmax(0, 1fr);
+      grid-template-columns: 64px minmax(0, 1fr);
     }
     .rail {
       display: flex;
       flex-direction: column;
       gap: 14px;
       padding: 14px 10px;
-      border-right: 1px solid var(--n-border-1);
+      border-inline-end: 1px solid var(--n-border-1);
       background: var(--n-surface-1, transparent);
     }
     .brand {
@@ -34,44 +35,18 @@ export * from './app-shell.controller';
       gap: 8px;
       padding: 0 4px;
     }
+    .group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
     .group-label {
       font-size: 11px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.06em;
       color: var(--n-text-2);
-      padding: 0 8px 6px;
-    }
-    .nav-list {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .nav-btn {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      width: 100%;
-      padding: 8px 10px;
-      border: 0;
-      border-radius: 9px;
-      background: transparent;
-      color: var(--n-text-2);
-      font: inherit;
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-      text-align: left;
-    }
-    .nav-btn:hover {
-      background: var(--n-surface-2, rgba(255, 255, 255, 0.05));
-      color: var(--n-text-1);
-    }
-    .nav-btn.is-active {
-      background: color-mix(in srgb, var(--n-color-primary) 16%, transparent);
-      color: var(--n-text-1);
-      font-weight: 600;
+      padding: 0 8px 2px;
     }
     .main {
       display: flex;
@@ -93,35 +68,52 @@ export * from './app-shell.controller';
       gap: 14px;
       flex: 1;
     }
-    .placeholder-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 10px;
+    /* The compact rail hides the labels, but screen readers still get them. */
+    @container (min-width: 541px) {
+      .is-collapsed .label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      .is-collapsed .brand,
+      .is-collapsed .nav-btn {
+        justify-content: center;
+      }
     }
-    .tile {
-      padding: 14px;
-      border-radius: 12px;
-      border: 1px dashed var(--n-border-1);
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
+    /* On phones, the rail is one row that scrolls. */
     @container (max-width: 540px) {
       .shell,
       .shell.is-collapsed {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
       }
       .rail {
-        border-right: 0;
+        flex-direction: row;
+        gap: 4px;
+        padding: 8px;
+        overflow-x: auto;
+        border-inline-end: 0;
         border-bottom: 1px solid var(--n-border-1);
+      }
+      .group {
+        flex-direction: row;
+      }
+      .brand,
+      .group-label {
+        display: none;
       }
     }
   `,
   templateUrl: './app-shell.html',
 })
 export class WorkspaceShell {
-  readonly workspaceName = input('Neural Cloud');
-  readonly userName = input('Sofia Rocha');
+  readonly workspaceName = input.required<string>();
+  readonly userName = input('');
+  /** Short text after the name, such as "Production". */
+  readonly environment = input('');
   readonly items = input.required<readonly ShellNavItem[]>();
   readonly navigated = output<ShellNavItem>();
 

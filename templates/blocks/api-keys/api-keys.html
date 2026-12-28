@@ -3,71 +3,105 @@
     <div>
       <div class="actions" style="gap: 8px">
         <n-icon name="key" size="md" style="color: var(--n-color-primary)" />
-        <h1>API keys</h1>
+        <h1 tabindex="-1">API keys</h1>
       </div>
-      <p>Create scoped tokens for CI/CD deployments and edge SSR routes.</p>
+      <p>Give each service its own key, with only the access it needs.</p>
     </div>
     <n-badge variant="primary">{{ store.keys().length }} active</n-badge>
   </header>
 
-  <div class="create-panel">
+  <form class="create-panel" (submit)="$event.preventDefault(); generate()">
     <n-input
-      placeholder="Token label (e.g. GitHub Actions Prod)"
+      label="Name"
+      placeholder="GitHub Actions"
+      autocomplete="off"
       [value]="store.draftName()"
-      (valueChange)="store.draftName.set($event)"
+      (valueChange)="store.rename($event)"
     />
-    <div class="actions" role="group" aria-label="Token scope">
-      @for (sc of store.scopes; track sc) {
-        <n-button
-          size="sm"
-          [variant]="store.draftScope() === sc ? 'tonal' : 'ghost'"
-          (click)="store.draftScope.set(sc)"
-          >{{ sc }}</n-button
-        >
-      }
-    </div>
+    <n-select-button
+      ariaLabel="Access"
+      required
+      [options]="store.scopes"
+      [value]="store.draftScope()"
+      (valueChange)="store.selectScope($event)"
+    />
     <n-button
-      size="sm"
-      variant="primary"
-      [disabled]="!store.draftName().trim()"
-      (click)="generate()"
+      type="submit"
+      [disabled]="!store.canCreate()"
+      [loading]="store.busy() === 'create'"
     >
       <n-icon name="plus" size="xs" />
       Create key
     </n-button>
-  </div>
+  </form>
 
-  @if (store.revealedSecret(); as secret) {
-    <div class="secret-box n-motion-enter">
-      <div>
-        <small>Copy this secret now — it will only be shown once:</small>
-        <div class="secret-code">{{ secret }}</div>
-      </div>
-      <n-button size="sm" variant="outline" (click)="store.dismissSecret()">
-        <n-icon name="check" size="xs" />
-        Done
-      </n-button>
-    </div>
-  }
-
-  @for (item of store.keys(); track item.id) {
-    <div class="line">
-      <div class="identity">
-        <n-icon name="shield" size="sm" style="color: var(--n-color-primary)" />
+  <div role="status">
+    @if (store.created(); as created) {
+      <div class="secret-box">
         <div>
-          <strong>{{ item.name }}</strong>
-          <p><code>{{ item.prefix }}</code> · {{ item.lastUsed }}</p>
+          <p>Copy this key now. You will not see it again.</p>
+          <code>{{ created.secret }}</code>
+        </div>
+        <div class="actions">
+          <n-button size="sm" (click)="copy(created.secret)">
+            {{ copied() ? 'Copied' : 'Copy' }}
+          </n-button>
+          <n-button size="sm" variant="ghost" (click)="closeSecret()"
+            >Done</n-button
+          >
         </div>
       </div>
-      <div class="actions">
-        <n-badge variant="primary">{{ item.scope }}</n-badge>
-        <n-button size="sm" variant="ghost" (click)="remove(item)">
-          <n-icon name="trash-2" size="xs" />
-          Revoke
-        </n-button>
-      </div>
-    </div>
-  } @empty {
-    <n-empty-state title="No active API keys" />
+    }
+  </div>
+
+  @if (store.error()) {
+    <n-message severity="error" [text]="store.error()" />
+  }
+
+  <ul class="lines">
+    @for (item of store.keys(); track item.id) {
+      <li class="line">
+        <div class="identity">
+          <n-icon name="shield" size="sm" style="color: var(--n-color-primary)" />
+          <div>
+            <strong>{{ item.name }}</strong>
+            <p><code>{{ item.prefix }}</code> · {{ item.lastUsed }}</p>
+          </div>
+        </div>
+        <div class="actions">
+          <n-badge
+            [variant]="item.scope === 'Full access' ? 'warning' : 'neutral'"
+            >{{ item.scope }}</n-badge
+          >
+          <n-button
+            size="sm"
+            variant="ghost"
+            [ariaLabel]="'Revoke ' + item.name"
+            [loading]="store.busy() === item.id"
+            (click)="store.askRevoke(item)"
+          >
+            <n-icon name="trash-2" size="xs" />
+            Revoke
+          </n-button>
+        </div>
+      </li>
+    }
+  </ul>
+  @if (!store.keys().length) {
+    <n-empty-state
+      icon="key"
+      title="No keys yet"
+      description="Create one to connect a service."
+    />
   }
 </n-card>
+
+<n-confirm-dialog
+  severity="danger"
+  acceptLabel="Revoke key"
+  [visible]="store.asking() !== null"
+  [header]="'Revoke ' + store.asking()?.name + '?'"
+  message="The services that use this key stop working at once."
+  (accepted)="revoke()"
+  (rejected)="store.cancelRevoke()"
+/>

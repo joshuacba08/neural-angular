@@ -21,14 +21,16 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 
 ## API
 
-| Input      | Type                  | Default     | Description                                |
-| ---------- | --------------------- | ----------- | ------------------------------------------ |
-| `label`    | `string`              | `''`        | Visible label and accessible name.         |
-| `options`  | `any[]`               | `[]`        | Options rendered in the list.              |
-| `field`    | `string \| undefined` | `undefined` | Object property used as the display label. |
-| `multiple` | `boolean`             | `false`     | Enables multi-selection behavior.          |
-| `value`    | `any` model           | `null`      | Selected value or values.                  |
-| `ariaLabel` | `string` | `'Options'` | Accessible name without a visible label. |
+| Input       | Type                  | Default     | Description                                                                |
+| ----------- | --------------------- | ----------- | -------------------------------------------------------------------------- |
+| `label`     | `string`              | `''`        | Visible label and accessible name.                                         |
+| `options`   | `any[]`               | `[]`        | Options rendered in the list.                                              |
+| `field`     | `string \| undefined` | `undefined` | Object property used as the display label.                                 |
+| `multiple`  | `boolean`             | `false`     | Enables multi-selection behavior.                                          |
+| `value`     | `any` model           | `null`      | Selected value or values.                                                  |
+| `ariaLabel` | `string`              | `'Options'` | Accessible name without a visible label.                                   |
+| `disabled`  | `boolean`             | `false`     | Disables the control.                                                      |
+| `readonly`  | `boolean`             | `false`     | Keeps the value: the control takes the focus, but people cannot change it. |
 
 | Output   | Payload | Description                     |
 | -------- | ------- | ------------------------------- |
@@ -55,7 +57,12 @@ readonly environments = new FormControl<string[]>([], { nonNullable: true });
 ```
 
 ```html
-<n-listbox label="Environments" [options]="environmentOptions" [multiple]="true" [formControl]="environments" />
+<n-listbox
+  label="Environments"
+  [options]="environmentOptions"
+  [multiple]="true"
+  [formControl]="environments"
+/>
 ```
 
 Single selection supplies the selected item or `null` when deselected. Multiple selection supplies an array. Resetting a nullable control to `null` clears the displayed selection in either mode. Focus can move between options before the form marks the list as touched. Programmatic writes update the selection without emitting `valueChange` or `select`. Standalone consumers can continue using `[(value)]` and `select`.
@@ -64,13 +71,13 @@ Single selection supplies the selected item or `null` when deselected. Multiple 
 
 Give each list a `label` that describes its choices. The list exposes its selection mode, the active option, and the selected state of each option. [WAI-ARIA listbox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/)
 
-| Key | Behavior |
-| --- | --- |
-| Tab or Shift+Tab | Enters or leaves the list as a single tab stop. On entry, the first selected option or the first available option is active. |
-| Arrow Up or Arrow Down | Moves the active option by one row. |
-| Home or End | Moves to the first or last option. |
-| Printable characters | Moves to an option whose label starts with the typed characters. |
-| Enter or Space | Toggles the active option. In single mode, choosing a different option replaces the selection. |
+| Key                    | Behavior                                                                                                                     |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Tab or Shift+Tab       | Enters or leaves the list as a single tab stop. On entry, the first selected option or the first available option is active. |
+| Arrow Up or Arrow Down | Moves the active option by one row.                                                                                          |
+| Home or End            | Moves to the first or last option.                                                                                           |
+| Printable characters   | Moves to an option whose label starts with the typed characters.                                                             |
+| Enter or Space         | Toggles the active option. In single mode, choosing a different option replaces the selection.                               |
 
 Moving the active option preserves the selection in both modes. With `updateOn: 'blur'`, changes commit when focus leaves the list.
 

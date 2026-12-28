@@ -16,6 +16,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectFieldError } from '../forms/field-error.js';
 import { injectFieldId, NRequiredMark } from '../forms/field-parts.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import type { NInputNumberSize } from './input-number.types.js';
@@ -41,7 +42,7 @@ import type { NInputNumberSize } from './input-number.types.js';
       [class.n-number--sm]="size() === 'sm'"
       [class.n-number--md]="size() === 'md'"
       [class.n-number--lg]="size() === 'lg'"
-      [class.n-number--invalid]="!!error()"
+      [class.n-number--invalid]="!!fieldError()"
       [class.n-number--disabled]="isDisabled()"
     >
       @if (label()) {
@@ -58,7 +59,7 @@ import type { NInputNumberSize } from './input-number.types.js';
           type="button"
           class="n-number__btn"
           [attr.aria-label]="t.decrease"
-          [disabled]="isDisabled() || atMin()"
+          [disabled]="isLocked() || atMin()"
           (click)="step(-1)"
         >
           &#8722;
@@ -73,9 +74,10 @@ import type { NInputNumberSize } from './input-number.types.js';
           [attr.inputmode]="hasDecimals() ? 'decimal' : 'numeric'"
           [value]="displayText()"
           [disabled]="isDisabled()"
+          [readOnly]="readonly()"
           [required]="required()"
           [attr.aria-label]="label() ? null : ariaLabel()"
-          [attr.aria-invalid]="error() ? 'true' : null"
+          [attr.aria-invalid]="fieldError() ? 'true' : null"
           [attr.aria-describedby]="descriptionId()"
           [attr.aria-valuenow]="currentValue()"
           [attr.aria-valuemin]="min() ?? null"
@@ -89,16 +91,16 @@ import type { NInputNumberSize } from './input-number.types.js';
           type="button"
           class="n-number__btn"
           [attr.aria-label]="t.increase"
-          [disabled]="isDisabled() || atMax()"
+          [disabled]="isLocked() || atMax()"
           (click)="step(1)"
         >
           +
         </button>
       </div>
 
-      @if (error()) {
+      @if (fieldError()) {
         <p class="n-number__message n-number__message--error" [id]="messageId">
-          {{ error() }}
+          {{ fieldError() }}
         </p>
       } @else if (hint()) {
         <p class="n-number__message" [id]="messageId">{{ hint() }}</p>
@@ -183,7 +185,9 @@ import type { NInputNumberSize } from './input-number.types.js';
         opacity: 0.45;
       }
 
+      /* A number keeps its sign before it in every language. */
       .n-number__input {
+        direction: ltr;
         flex: 1;
         min-width: 0;
         border: 0;
@@ -228,20 +232,23 @@ export class NInputNumber implements ControlValueAccessor {
   readonly hint = input<string | undefined>(undefined);
   /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
+  protected readonly fieldError = injectFieldError(this.error);
   /** Accessible name when there is no visible `label`. */
   readonly ariaLabel = input<string | undefined>(undefined);
   /** Current numeric value. */
   readonly value = input(0, { transform: numberAttribute });
   /** Lowest value allowed. */
-  readonly min = input<number | null>(null);
+  readonly min = input<number | null | undefined>(null);
   /** Highest value allowed. */
-  readonly max = input<number | null>(null);
+  readonly max = input<number | null | undefined>(null);
   /** Increment/decrement step. */
   readonly stepValue = input(1, { transform: numberAttribute });
   /** Control height density. */
   readonly size = input<NInputNumberSize>('md');
   /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Keeps the value: the field takes the focus, but people cannot change it. */
+  readonly readonly = input(false, { transform: booleanAttribute });
   /** Marks the field as required. Validation stays in your form. */
   readonly required = input(false, { transform: booleanAttribute });
   /** Emitted with the new value when the user changes it. */
@@ -258,6 +265,9 @@ export class NInputNumber implements ControlValueAccessor {
 
   protected readonly isDisabled = computed(
     () => this.disabled() || this.formDisabled(),
+  );
+  protected readonly isLocked = computed(
+    () => this.isDisabled() || this.readonly(),
   );
   private readonly standaloneValue = linkedSignal(() => this.value());
   protected readonly currentValue = computed(() => {
@@ -288,12 +298,12 @@ export class NInputNumber implements ControlValueAccessor {
   readonly atMin = computed(() => {
     const min = this.min();
     const value = this.currentValue();
-    return min !== null && value !== null && value <= min;
+    return min != null && value !== null && value <= min;
   });
   readonly atMax = computed(() => {
     const max = this.max();
     const value = this.currentValue();
-    return max !== null && value !== null && value >= max;
+    return max != null && value !== null && value >= max;
   });
 
   writeValue(value: unknown): void {
@@ -325,11 +335,11 @@ export class NInputNumber implements ControlValueAccessor {
   }
 
   descriptionId(): string | null {
-    return this.error() || this.hint() ? this.messageId : null;
+    return this.fieldError() || this.hint() ? this.messageId : null;
   }
 
   step(direction: 1 | -1): void {
-    if (this.isDisabled()) {
+    if (this.isLocked()) {
       return;
     }
 
@@ -354,7 +364,7 @@ export class NInputNumber implements ControlValueAccessor {
   }
 
   handleInput(event: Event): void {
-    if (this.isDisabled()) {
+    if (this.isLocked()) {
       return;
     }
     const raw = (event.target as HTMLInputElement | null)?.value ?? '';
@@ -397,8 +407,8 @@ export class NInputNumber implements ControlValueAccessor {
     const max = this.max();
     const isNegative = raw.trim().startsWith('-');
     return isNegative
-      ? max !== null && value > max
-      : min !== null && value < min;
+      ? max != null && value > max
+      : min != null && value < min;
   }
 
   /** Applies what the user wrote and shows the resulting value. */
@@ -410,7 +420,7 @@ export class NInputNumber implements ControlValueAccessor {
   }
 
   private moveBy(steps: number): void {
-    if (this.isDisabled()) {
+    if (this.isLocked()) {
       return;
     }
     const current = this.pending ?? this.currentValue() ?? 0;
@@ -446,11 +456,11 @@ export class NInputNumber implements ControlValueAccessor {
     // Zero without sign: `-0` is a step towards `-0.5`.
     let clamped = next === 0 ? 0 : next;
 
-    if (min !== null) {
+    if (min != null) {
       clamped = Math.max(min, clamped);
     }
 
-    if (max !== null) {
+    if (max != null) {
       clamped = Math.min(max, clamped);
     }
 

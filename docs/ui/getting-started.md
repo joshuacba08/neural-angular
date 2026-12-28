@@ -4,6 +4,14 @@
 
 ## Install
 
+`neural init` installs the packages, loads the styles and registers the providers. It asks for CSS or SCSS and for a theme, and shows the changes before it applies them:
+
+```bash
+npx @neuralangular/cli init
+```
+
+It works in Angular CLI and Nx workspaces. If you do not have an app yet, `npm create neural-angular` creates one with Angular UI. See the [options](../../packages/cli/README.md). To set up the package yourself, follow the rest of this section.
+
 ```bash
 pnpm add @neuralangular/angular-ui
 ```
@@ -25,6 +33,8 @@ Import the full UI stylesheet once in your global application stylesheet:
 @import '@neuralangular/angular-ui/styles';
 ```
 
+This needs a `.css` file, because Sass does not resolve the package. If your global stylesheet is `.scss`, put the import in a file such as `src/neural.css`, and add it to `styles` in `angular.json` before your own.
+
 Granular CSS entry points are available when you need manual layering:
 
 ```css
@@ -38,6 +48,7 @@ Granular CSS entry points are available when you need manual layering:
 @import '@neuralangular/angular-ui/styles/motion';
 @import '@neuralangular/angular-ui/styles/overlay';
 @import '@neuralangular/angular-ui/styles/utilities';
+@import '@neuralangular/angular-ui/styles/high-contrast'; /* From 0.5.0 */
 ```
 
 ### Tailwind CSS v4

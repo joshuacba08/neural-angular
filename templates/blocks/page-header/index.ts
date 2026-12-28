@@ -1,5 +1,14 @@
 import { Component, input, output } from '@angular/core';
-import { NBadge, NButton, NCard, NIcon } from '@neuralangular/angular-ui';
+import {
+  NBadge,
+  NBreadcrumb,
+  NButton,
+  NCard,
+  NIcon,
+  NTabItem,
+  NTabs,
+  type NBreadcrumbItem,
+} from '@neuralangular/angular-ui';
 import {
   PageHeaderController,
   type HeaderMeta,
@@ -9,16 +18,17 @@ export * from './page-header.controller';
 
 @Component({
   selector: 'n-workspace-page-header',
-  imports: [NBadge, NButton, NCard, NIcon],
+  imports: [NBadge, NBreadcrumb, NButton, NCard, NIcon, NTabItem, NTabs],
   styleUrl: '../shared/workspace.css',
   styles: `
-    .crumbs {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      color: var(--n-text-2);
+    n-breadcrumb {
+      display: block;
       margin-bottom: 10px;
+    }
+    header {
+      margin: 0;
+      padding: 0;
+      border: 0;
     }
     .title-row {
       display: flex;
@@ -45,22 +55,17 @@ export * from './page-header.controller';
       font-size: 12.5px;
       color: var(--n-text-1);
     }
-    .tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 16px;
-      padding-top: 14px;
-      border-top: 1px solid var(--n-border-1);
+    n-tabs {
+      margin-top: 14px;
     }
   `,
   templateUrl: './page-header.html',
 })
 export class WorkspacePageHeader {
-  readonly breadcrumb = input<readonly string[]>(['Workspaces', 'Core']);
+  readonly breadcrumb = input<readonly NBreadcrumbItem[]>([]);
   readonly title = input.required<string>();
   readonly subtitle = input('');
-  readonly status = input('Active');
+  readonly status = input('');
   readonly meta = input<readonly HeaderMeta[]>([]);
   readonly tabs = input<readonly HeaderTab[]>([]);
   readonly tabChanged = output<HeaderTab>();
@@ -68,8 +73,9 @@ export class WorkspacePageHeader {
 
   readonly controller = new PageHeaderController(this.tabs);
 
-  chooseTab(tab: HeaderTab) {
-    this.controller.selectTab(tab.id);
-    this.tabChanged.emit(tab);
+  chooseTab(id: string) {
+    this.controller.selectTab(id);
+    const tab = this.controller.activeTab();
+    if (tab) this.tabChanged.emit(tab);
   }
 }

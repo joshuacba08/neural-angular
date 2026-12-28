@@ -1,6 +1,6 @@
 # SSR Versioning Policy
 
-`@neuralangular/angular-ssr` follows semver after the published `0.0.1` baseline.
+`@neuralangular/angular-ssr` follows semver after the published `0.0.1` baseline. Before `1.0.0`, a minor release can also have breaking changes, and the changelog lists them.
 
 ## Patch
 
@@ -35,5 +35,3 @@ Every deprecation must include:
 - A documented replacement.
 - A migration guide entry.
 - At least one minor release before removal.
-
-`provideNeuralServerRendering()` is deprecated in favor of Angular's visible `provideServerRendering(withRoutes(serverRoutes))` plus `provideNeuralServerRuntime()`.

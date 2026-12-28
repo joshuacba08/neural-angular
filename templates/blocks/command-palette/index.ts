@@ -1,4 +1,10 @@
-import { Component, input, output } from '@angular/core';
+import {
+  Component,
+  type ElementRef,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
 import {
   NBadge,
   NButton,
@@ -39,6 +45,15 @@ export * from './command-palette.model';
       gap: 10px;
       padding: 13px 16px;
       border-bottom: 1px solid var(--n-border-1);
+    }
+    .cmd-searchbar:focus-within {
+      box-shadow: inset 0 -2px 0 var(--n-color-primary);
+    }
+    .cmd-crumb:focus-visible,
+    .cmd-clear:focus-visible,
+    .scope-pill:focus-visible {
+      outline: 2px solid var(--n-color-primary);
+      outline-offset: 2px;
     }
     .cmd-search-icon {
       color: var(--n-text-2);
@@ -128,7 +143,7 @@ export * from './command-palette.model';
       padding: 10px;
       max-height: 340px;
       overflow-y: auto;
-      border-right: 1px solid var(--n-border-1);
+      border-inline-end: 1px solid var(--n-border-1);
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -142,18 +157,13 @@ export * from './command-palette.model';
       padding: 4px 8px;
     }
     .cmd-row {
-      width: 100%;
       display: flex;
       align-items: center;
       gap: 10px;
       padding: 8px 10px;
       border-radius: 10px;
       border: 1px solid transparent;
-      background: transparent;
-      color: var(--n-text-1);
-      font: inherit;
       cursor: pointer;
-      text-align: left;
       transition: background 0.12s ease, border-color 0.12s ease;
     }
     .cmd-row.is-active {
@@ -261,7 +271,7 @@ export * from './command-palette.model';
         grid-template-columns: 1fr;
       }
       .cmd-list {
-        border-right: 0;
+        border-inline-end: 0;
       }
       .cmd-inspector {
         display: none;
@@ -272,8 +282,16 @@ export * from './command-palette.model';
 })
 export class CommandPalette {
   readonly commands = input.required<readonly CommandEntry[]>();
+  /** Ids of the pinned commands, which appear first. */
+  readonly pinned = input<readonly string[]>([]);
+  /** Start of the ids in the page. Change it if there are two palettes. */
+  readonly listId = input('command-palette');
   readonly executed = output<CommandEntry>();
-  readonly model = new CommandPaletteModel(this.commands);
+  readonly pinnedChange = output<readonly string[]>();
+  /** Escape, when there is nothing left to clear. */
+  readonly closed = output<void>();
+  readonly model = new CommandPaletteModel(this.commands, this.pinned);
+  private readonly list = viewChild.required<ElementRef<HTMLElement>>('list');
 
   readonly scopes: readonly { id: CommandScope; label: string; prefix?: string }[] = [
     { id: 'all', label: 'All' },
@@ -282,13 +300,18 @@ export class CommandPalette {
     { id: 'team', label: 'Team', prefix: '@' },
   ];
 
+  optionId(index: number) {
+    return `${this.listId()}-${index}`;
+  }
+
   onKeydown(event: KeyboardEvent) {
-    if (event.key === 'ArrowDown') {
+    if (event.isComposing) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
-      this.model.move(1);
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      this.model.move(-1);
+      this.model.move(event.key === 'ArrowDown' ? 1 : -1);
+      this.list()
+        .nativeElement.querySelectorAll('[role=option]')
+        [this.model.activeIndex()]?.scrollIntoView({ block: 'nearest' });
     } else if (event.key === 'Enter') {
       const current = this.model.activeCommand();
       if (current) {
@@ -304,14 +327,17 @@ export class CommandPalette {
       this.model.popPage();
     } else if (event.key === 'Escape') {
       event.preventDefault();
-      this.model.reset();
+      if (this.model.pristine()) this.closed.emit();
+      else this.model.reset();
     }
   }
 
   trigger(entry: CommandEntry) {
-    const result = this.model.activate(entry);
-    if (result) {
-      this.executed.emit(result);
-    }
+    const command = this.model.run(entry);
+    if (command) this.executed.emit(command);
+  }
+
+  togglePin(id: string) {
+    this.pinnedChange.emit(this.model.togglePin(id));
   }
 }

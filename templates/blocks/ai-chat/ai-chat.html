@@ -1,41 +1,40 @@
 <n-card>
   <div class="chat-wrap">
-    <header style="margin-bottom: 4px">
+    <header>
       <div class="actions">
         <n-icon name="sparkles" size="md" style="color: var(--n-color-primary)" />
         <div>
-          <h1>AI copilot</h1>
-          <small>{{ store.totalTokens() }} tokens · Context ready</small>
+          <h1>{{ title() }}</h1>
+          <small>{{ store.totalTokens() | number }} tokens</small>
         </div>
       </div>
       <div class="actions">
-        @for (model of store.models; track model) {
-          <n-button
-            size="sm"
-            [variant]="store.selectedModel() === model ? 'tonal' : 'ghost'"
-            (click)="store.selectedModel.set(model)"
-            >{{ model }}</n-button
-          >
-        }
+        <n-select-button
+          ariaLabel="Model"
+          required
+          [options]="models()"
+          [value]="store.selectedModel()"
+          (valueChange)="store.selectModel($event)"
+        />
         <n-button size="sm" variant="outline" (click)="store.clear()">
           <n-icon name="plus" size="xs" />
-          New
+          New chat
         </n-button>
       </div>
     </header>
 
-    <div class="stream" aria-live="polite">
+    <div #stream class="stream" role="log" aria-label="Conversation" tabindex="0">
       @for (msg of store.messages(); track msg.id) {
         <article
           class="bubble n-motion-enter"
           [class.is-user]="msg.role === 'user'"
-          [class.is-assistant]="msg.role === 'assistant'"
+          [attr.aria-label]="msg.role === 'user' ? 'You' : msg.model"
         >
           @if (msg.role === 'assistant') {
             <div class="meta-bar">
               <div class="actions" style="gap: 6px">
                 <n-icon name="cpu" size="xs" style="color: var(--n-color-primary)" />
-                <strong>{{ store.selectedModel() }}</strong>
+                <strong>{{ msg.model }}</strong>
                 @if (msg.toolUsed) {
                   <n-badge variant="primary">{{ msg.toolUsed }}</n-badge>
                 }
@@ -43,79 +42,104 @@
               @if (msg.thinking) {
                 <button
                   type="button"
-                  class="thinking-btn"
+                  class="small-btn"
+                  [attr.aria-expanded]="store.isExpanded(msg.id)"
                   (click)="store.toggleThinking(msg.id)"
                 >
-                  <n-icon name="sparkles" size="xs" />
-                  {{ store.expandedThinkingId() === msg.id ? 'Hide reasoning' : 'View reasoning' }}
+                  <n-icon
+                    [name]="store.isExpanded(msg.id) ? 'chevron-up' : 'chevron-down'"
+                    size="xs"
+                  />
+                  Reasoning
                 </button>
               }
             </div>
 
-            @if (msg.thinking && store.expandedThinkingId() === msg.id) {
-              <div class="thinking-box n-motion-enter">{{ msg.thinking }}</div>
+            @if (msg.thinking && store.isExpanded(msg.id)) {
+              <div class="thinking-box">{{ msg.thinking }}</div>
             }
           }
 
           <p class="msg-text">{{ msg.text }}</p>
 
-          @if (msg.role === 'assistant' && msg.citations?.length) {
+          @if (msg.role === 'assistant') {
             <div class="meta-bar">
               <div class="citations">
-                @for (cite of msg.citations!; track cite) {
+                @for (cite of msg.citations; track cite) {
                   <span class="cite-chip">
                     <n-icon name="file-text" size="xs" />
                     {{ cite }}
                   </span>
                 }
               </div>
-              <n-button
-                size="sm"
-                variant="ghost"
+              <button
+                type="button"
+                class="small-btn"
+                [attr.aria-pressed]="!!msg.liked"
                 (click)="store.toggleLike(msg.id)"
               >
                 <n-icon name="heart" size="xs" />
-                {{ msg.liked ? 'Helpful' : 'Rate' }}
-              </n-button>
+                Helpful
+              </button>
             </div>
           }
         </article>
+      } @empty {
+        <n-empty-state
+          icon="sparkles"
+          title="Start a conversation"
+          description="Write a question, or choose one below."
+        />
       }
 
-      @if (store.streaming()) {
-        <div class="bubble is-assistant">
+      @if (store.pending()) {
+        <div class="bubble">
           <div class="actions">
             <span class="n-live-dot"></span>
-            <small>{{ store.selectedModel() }} is reasoning and checking sources…</small>
+            <small>{{ store.selectedModel() }} is writing…</small>
           </div>
         </div>
       }
     </div>
 
+    @if (store.error()) {
+      <div class="actions">
+        <n-message severity="error" [text]="store.error()" />
+        <n-button size="sm" variant="outline" (click)="store.retry(respond())"
+          >Try again</n-button
+        >
+      </div>
+    }
+
     <div class="composer">
       <div class="actions">
-        @for (starter of starters; track starter) {
-          <n-button size="sm" variant="outline" (click)="submit(starter)">
-            <n-icon name="zap" size="xs" />
-            {{ starter }}
-          </n-button>
+        @for (starter of starters(); track starter) {
+          <n-button
+            size="sm"
+            variant="outline"
+            [disabled]="store.pending()"
+            (click)="submit(starter)"
+            >{{ starter }}</n-button
+          >
         }
       </div>
-      <div class="composer-row">
+      <form class="row" (submit)="$event.preventDefault(); submit()">
         <n-input
-          placeholder="Ask about Angular Signals, SSR, or paste code..."
+          ariaLabel="Message"
+          placeholder="Ask a question"
+          autocomplete="off"
           [value]="store.draft()"
-          (valueChange)="store.draft.set($event)"
+          (valueChange)="store.write($event)"
         />
-        <n-button
-          variant="primary"
-          [disabled]="!store.draft().trim() || store.streaming()"
-          (click)="submit()"
-        >
-          Send
-          <n-icon name="arrow-right" size="xs" />
-        </n-button>
-      </div>
+        @if (store.pending()) {
+          <n-button variant="outline" (click)="store.stop()">Stop</n-button>
+        } @else {
+          <n-button type="submit" [disabled]="!store.draft().trim()">
+            Send
+            <n-icon name="arrow-right" size="xs" />
+          </n-button>
+        }
+      </form>
     </div>
   </div>
 </n-card>

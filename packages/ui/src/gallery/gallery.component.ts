@@ -21,6 +21,7 @@ import { TemplatePortal } from '@angular/cdk/portal';
 import { Swipe } from '../drag/swipe.directive.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
+import { directionOf, logicalKey } from '../overlay/direction.js';
 import type {
   NGalleryItem,
   NGalleryThumbnailPosition,
@@ -35,8 +36,8 @@ import type {
     <div
       class="n-gallery"
       [class.n-gallery--thumbs-top]="thumbnailsPosition() === 'top'"
-      [class.n-gallery--thumbs-left]="thumbnailsPosition() === 'left'"
-      [class.n-gallery--thumbs-right]="thumbnailsPosition() === 'right'"
+      [class.n-gallery--thumbs-start]="thumbnailsPosition() === 'start'"
+      [class.n-gallery--thumbs-end]="thumbnailsPosition() === 'end'"
       role="group"
       tabindex="0"
       [attr.aria-label]="ariaLabel()"
@@ -60,7 +61,7 @@ import type {
 
           <div class="n-gallery__top-bar">
             <span class="n-gallery__counter">
-              {{ currentIndex() + 1 }} / {{ items().length }}
+              <bdi dir="ltr">{{ currentIndex() + 1 }} / {{ items().length }}</bdi>
             </span>
 
             <div class="n-gallery__tools">
@@ -231,11 +232,11 @@ import type {
         flex-direction: column-reverse;
       }
 
-      .n-gallery--thumbs-left {
+      .n-gallery--thumbs-start {
         flex-direction: row-reverse;
       }
 
-      .n-gallery--thumbs-right {
+      .n-gallery--thumbs-end {
         flex-direction: row;
       }
 
@@ -256,8 +257,8 @@ import type {
         touch-action: none;
       }
 
-      .n-gallery--thumbs-left .n-gallery__stage,
-      .n-gallery--thumbs-right .n-gallery__stage {
+      .n-gallery--thumbs-start .n-gallery__stage,
+      .n-gallery--thumbs-end .n-gallery__stage {
         align-self: flex-start;
       }
 
@@ -280,8 +281,7 @@ import type {
       .n-gallery__top-bar {
         position: absolute;
         top: 10px;
-        left: 10px;
-        right: 10px;
+        inset-inline: 10px;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -322,7 +322,7 @@ import type {
       @media (hover: hover) {
         .n-gallery__tool-btn:hover {
           border-color: var(--n-color-primary);
-          background: rgba(123, 92, 246, 0.32);
+          background: color-mix(in srgb, var(--n-color-secondary) 32%, transparent);
         }
       }
 
@@ -351,11 +351,11 @@ import type {
       }
 
       .n-gallery__nav--prev {
-        left: 12px;
+        inset-inline-start: 12px;
       }
 
       .n-gallery__nav--next {
-        right: 12px;
+        inset-inline-end: 12px;
       }
 
       .n-gallery__caption {
@@ -386,8 +386,8 @@ import type {
         padding: 2px;
       }
 
-      .n-gallery--thumbs-left .n-gallery__thumbs,
-      .n-gallery--thumbs-right .n-gallery__thumbs {
+      .n-gallery--thumbs-start .n-gallery__thumbs,
+      .n-gallery--thumbs-end .n-gallery__thumbs {
         flex-direction: column;
         width: 96px;
         flex-shrink: 0;
@@ -396,8 +396,8 @@ import type {
         contain: size;
       }
 
-      .n-gallery--thumbs-left .n-gallery__thumb,
-      .n-gallery--thumbs-right .n-gallery__thumb {
+      .n-gallery--thumbs-start .n-gallery__thumb,
+      .n-gallery--thumbs-end .n-gallery__thumb {
         flex-basis: 54px;
         width: 100%;
       }
@@ -469,7 +469,7 @@ import type {
       .n-gallery__lb-close {
         position: absolute;
         top: 10px;
-        right: 10px;
+        inset-inline-end: 10px;
         width: 34px;
         height: 34px;
         border-radius: 999px;
@@ -488,6 +488,16 @@ import type {
         font-size: 13px;
         color: rgba(255, 255, 255, 0.85);
         text-align: center;
+      }
+
+      @media (forced-colors: active) {
+        .n-gallery__thumb:not(.n-gallery__thumb--active) {
+          border-color: Canvas;
+        }
+
+        .n-gallery__thumb--active {
+          border-color: Highlight;
+        }
       }
     `,
   ],
@@ -538,6 +548,7 @@ export class NGallery {
     effect((onCleanup) => {
       if (!this.lightboxOpen()) return;
       const view = this.overlay.create({
+        direction: directionOf(this.viewContainerRef.element.nativeElement),
         positionStrategy: this.overlay.position().global(),
         scrollStrategy: this.overlay.scrollStrategies.block(),
         disposeOnNavigation: true,
@@ -616,10 +627,11 @@ export class NGallery {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'ArrowRight') {
+    const key = logicalKey(event, event.currentTarget as Element);
+    if (key === 'ArrowRight') {
       event.preventDefault();
       this.next();
-    } else if (event.key === 'ArrowLeft') {
+    } else if (key === 'ArrowLeft') {
       event.preventDefault();
       this.prev();
     }

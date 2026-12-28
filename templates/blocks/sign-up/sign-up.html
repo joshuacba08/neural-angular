@@ -4,7 +4,7 @@
     <div class="surface">
       <div class="content">
         @if (step === 'confirmation') {
-          <h1 role="status">Check your inbox</h1>
+          <h1 tabindex="-1">Check your inbox</h1>
           <p>
             Confirm your account using the link sent to
             {{ fields.email.value }}.
@@ -15,15 +15,18 @@
         } @else {
           <n-stepper [activeStep]="step === 'details' ? 0 : 1">
             <n-step label="Account details" icon="user" activeIcon="user">
-              <h1>Create your account</h1>
+              <h1 tabindex="-1">Create your account</h1>
               <form
                 [formGroup]="registration.form"
-                (ngSubmit)="registration.review()"
+                (ngSubmit)="review()"
               >
                 <n-input
                   label="Full name"
                   placeholder="Alex Morgan"
                   formControlName="name"
+                  name="name"
+                  autocomplete="name"
+                  required
                   [error]="
                     fields.name.touched && fields.name.invalid
                       ? 'Enter your name.'
@@ -33,6 +36,9 @@
                 <n-input
                   label="Email address"
                   type="email"
+                  name="email"
+                  autocomplete="email"
+                  required
                   formControlName="email"
                   placeholder="you@example.com"
                   [error]="
@@ -45,6 +51,8 @@
                   label="Password"
                   placeholder="At least 8 characters"
                   formControlName="password"
+                  autocomplete="new-password"
+                  required
                   [error]="
                     fields.password.touched && fields.password.invalid
                       ? 'Use at least 8 characters.'
@@ -71,7 +79,7 @@
               <ng-content select="[actions]" />
             </n-step>
             <n-step label="Review" icon="check" activeIcon="check">
-              <h1 role="status">Review your details</h1>
+              <h1 tabindex="-1">Review your details</h1>
               <strong>{{ fields.name.value }}</strong>
               <p>{{ fields.email.value }}</p>
               <n-button

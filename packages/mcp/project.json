@@ -53,7 +53,11 @@
     "test": {
       "executor": "nx:run-commands",
       "dependsOn": ["build"],
-      "inputs": ["default", "knowledge"],
+      "inputs": [
+        "default",
+        "knowledge",
+        "{workspaceRoot}/packages/ui/src/theme/define-theme.ts"
+      ],
       "options": {
         "cwd": "packages/mcp",
         "command": "node --test tests/validators.test.mjs tests/server.test.mjs"
@@ -63,7 +67,10 @@
     },
     "external-check": {
       "executor": "nx:run-commands",
-      "dependsOn": ["build", { "projects": ["@neural/angular-flow"], "target": "build" }],
+      "dependsOn": [
+        "build",
+        { "projects": ["@neural/angular-flow"], "target": "build" }
+      ],
       "options": {
         "command": "node tools/scripts/mcp-external-consumer-check.mjs"
       },

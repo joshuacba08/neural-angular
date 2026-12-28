@@ -26,6 +26,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectFieldError } from '../forms/field-error.js';
 import {
   NFieldMessage,
   NRequiredMark,
@@ -33,6 +34,7 @@ import {
 import { FIELD_PANEL_POSITIONS } from '../forms/panel-positions.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NIcon } from '../icon/icon.component.js';
+import { logicalKey, provideHostDirection } from '../overlay/direction.js';
 import type { NDatePickerDisplay, NDisabledDates } from './datepicker.types.js';
 
 type DatePickerRange = [Date | null, Date | null];
@@ -79,6 +81,7 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
       useExisting: forwardRef(() => NDatePicker),
       multi: true,
     },
+    provideHostDirection(),
   ],
   host: {
     '[class.n-datepicker-host--popup]': 'popup()',
@@ -94,7 +97,7 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
       <div
         class="n-datepicker__field"
         [class.n-datepicker__field--open]="open()"
-        [class.n-datepicker__field--invalid]="!!error()"
+        [class.n-datepicker__field--invalid]="!!fieldError()"
         [class.n-datepicker__field--clearable]="canClear()"
         cdkOverlayOrigin
         #origin="cdkOverlayOrigin"
@@ -107,12 +110,13 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
           role="combobox"
           aria-haspopup="dialog"
           [disabled]="isDisabled()"
+          [attr.aria-readonly]="readonly() ? 'true' : null"
           [attr.aria-expanded]="open()"
           [attr.aria-controls]="open() ? panelId : null"
           [attr.aria-labelledby]="label() ? labelId : null"
           [attr.aria-label]="label() ? null : placeholderText()"
           [attr.aria-required]="required() ? 'true' : null"
-          [attr.aria-invalid]="error() ? 'true' : null"
+          [attr.aria-invalid]="fieldError() ? 'true' : null"
           [attr.aria-describedby]="descriptionId()"
           (click)="openCalendar()"
           (keydown)="handleTriggerKeydown($event)"
@@ -165,11 +169,11 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
       <ng-container [ngTemplateOutlet]="calendar" />
     }
     @if (descriptionId(); as id) {
-      <n-field-message [id]="id" [hint]="hint()" [error]="error()" />
+      <n-field-message [id]="id" [hint]="hint()" [error]="fieldError()" />
     }
 
     <ng-template #calendar>
-      <div class="n-datepicker" [class.n-datepicker--invalid]="!!error() && !popup()">
+      <div class="n-datepicker" [class.n-datepicker--invalid]="!!fieldError() && !popup()">
         @if (label() && !popup()) {
           <div class="n-datepicker__label" [id]="labelId"
             >{{ label() }}@if (required()) {<n-required-mark spoken />}</div
@@ -231,6 +235,7 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
             helpId + ' ' + statusId + (descriptionId() ? ' ' + messageId : '')
           "
           [attr.aria-disabled]="isDisabled() ? 'true' : null"
+          [attr.aria-readonly]="readonly() ? 'true' : null"
           [attr.aria-multiselectable]="
             selectionMode() === 'range' ? 'true' : null
           "
@@ -290,7 +295,7 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
           <button
             type="button"
             class="nn-btn nn-btn-gm nn-btn-sm"
-            [disabled]="isDisabled() || isUnavailable(today)"
+            [disabled]="isLocked() || isUnavailable(today)"
             (click)="selectToday()"
           >
             {{ t.today }}
@@ -298,7 +303,7 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
           <button
             type="button"
             class="nn-btn nn-btn-f nn-btn-sm"
-            [disabled]="isDisabled()"
+            [disabled]="isLocked()"
             (click)="applySelection()"
           >
             {{ t.applyDate }}
@@ -513,6 +518,11 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
         min-height: var(--n-touch-target, auto);
       }
 
+      .dp-day[aria-current='date']:not(.dp-sel) {
+        box-shadow: inset 0 0 0 1px var(--n-color-primary);
+        color: var(--n-text-1);
+      }
+
       .dp-day:focus-visible,
       .n-datepicker__nav-btn:focus-visible {
         outline: 2px solid var(--n-color-primary);
@@ -538,7 +548,7 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
       }
 
       .dp-range {
-        background: rgba(66, 133, 244, 0.06);
+        background: color-mix(in srgb, var(--n-color-primary) 6%, transparent);
         color: var(--n-text-2);
         border-radius: 0;
       }
@@ -605,6 +615,22 @@ const DATEPICKER_IDS = new InjectionToken('Neural date picker IDs', {
       .n-datepicker--invalid {
         border-color: var(--n-color-danger);
       }
+
+      @media (forced-colors: active) {
+        .dp-day[aria-current='date']:not(.dp-sel) {
+          outline: 1px solid CanvasText;
+          outline-offset: -2px;
+        }
+
+        .dp-day.dp-sel {
+          color: HighlightText !important;
+        }
+
+        .dp-range {
+          outline: 1px dashed Highlight;
+          outline-offset: -1px;
+        }
+      }
     `,
   ],
 })
@@ -643,8 +669,11 @@ export class NDatePicker implements ControlValueAccessor {
   readonly hint = input<string | undefined>(undefined);
   /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
+  protected readonly fieldError = injectFieldError(this.error);
   /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Keeps the value: the field takes the focus, but people cannot change it. */
+  readonly readonly = input(false, { transform: booleanAttribute });
   /** Marks the field as required. Needs `label`. */
   readonly required = input(false, { transform: booleanAttribute });
   /** Shows the calendar all the time, or a field that opens it. */
@@ -678,12 +707,15 @@ export class NDatePicker implements ControlValueAccessor {
   readonly apply = output<any>();
 
   protected readonly descriptionId = computed(() =>
-    this.error() || this.hint() ? this.messageId : null,
+    this.fieldError() || this.hint() ? this.messageId : null,
   );
   private readonly formValue = signal<DatePickerValue | undefined>(undefined);
   private readonly formDisabled = signal(false);
   protected readonly isDisabled = computed(
     () => this.disabled() || this.formDisabled(),
+  );
+  protected readonly isLocked = computed(
+    () => this.isDisabled() || this.readonly(),
   );
   private readonly currentSelection = computed(() => {
     const value = this.formValue();
@@ -732,7 +764,7 @@ export class NDatePicker implements ControlValueAccessor {
 
   protected readonly popup = computed(() => this.display() === 'popup');
   private readonly openState = linkedSignal({
-    source: () => this.popup() && !this.isDisabled(),
+    source: () => this.popup() && !this.isLocked(),
     computation: () => false,
   });
   protected readonly open = this.openState.asReadonly();
@@ -761,7 +793,7 @@ export class NDatePicker implements ControlValueAccessor {
     () =>
       this.clearable() &&
       !this.required() &&
-      !this.isDisabled() &&
+      !this.isLocked() &&
       !!this.displayValue(),
   );
 
@@ -920,7 +952,7 @@ export class NDatePicker implements ControlValueAccessor {
   }
 
   protected openCalendar(): void {
-    if (this.isDisabled() || this.open()) {
+    if (this.isLocked() || this.open()) {
       return;
     }
     this.showSelectedMonth();
@@ -1042,7 +1074,7 @@ export class NDatePicker implements ControlValueAccessor {
       target.setDate(Math.min(date.getDate(), end.getDate()));
       return target;
     }
-    let offset = dayOffsets[event.key];
+    let offset = dayOffsets[logicalKey(event, event.target as Element)];
     if (event.key === 'Home') {
       offset = -this.weekdayIndex(date);
     } else if (event.key === 'End') {
@@ -1140,7 +1172,7 @@ export class NDatePicker implements ControlValueAccessor {
   }
 
   onDayClick(date: Date): void {
-    if (this.isDisabled()) {
+    if (this.isLocked()) {
       return;
     }
     const clicked = startOfDay(date);
@@ -1193,7 +1225,7 @@ export class NDatePicker implements ControlValueAccessor {
   }
 
   selectToday(): void {
-    if (this.isDisabled()) {
+    if (this.isLocked()) {
       return;
     }
     const today = startOfDay(new Date());
@@ -1212,7 +1244,7 @@ export class NDatePicker implements ControlValueAccessor {
   }
 
   applySelection(): void {
-    if (!this.isDisabled()) {
+    if (!this.isLocked()) {
       this.apply.emit(this.currentSelection());
       this.closeCalendar();
     }

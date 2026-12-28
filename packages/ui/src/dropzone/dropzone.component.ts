@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectFieldError } from '../forms/field-error.js';
 import { injectNeuralMessages } from '../i18n/neural-messages.provider.js';
 import { NButton } from '../button/button.component.js';
 import { NIcon } from '../icon/icon.component.js';
@@ -240,9 +241,9 @@ let nextDropzoneId = 0;
       }
 
       .n-dropzone--pattern.n-dropzone--dragging {
-        border-color: rgba(66, 133, 244, 0.55);
-        background: rgba(66, 133, 244, 0.07);
-        box-shadow: 0 0 0 3px rgba(66, 133, 244, 0.08);
+        border-color: color-mix(in srgb, var(--n-color-primary) 55%, transparent);
+        background: color-mix(in srgb, var(--n-color-primary) 7%, transparent);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--n-color-primary) 8%, transparent);
       }
 
       .n-dropzone--pattern.n-dropzone--dragging .n-dropzone__icon {
@@ -290,7 +291,7 @@ let nextDropzoneId = 0;
         align-items: center;
         justify-items: start;
         padding: var(--n-space-4);
-        text-align: left;
+        text-align: start;
       }
 
       .n-dropzone--media {
@@ -416,6 +417,12 @@ let nextDropzoneId = 0;
           justify-self: center;
         }
       }
+
+      @media (forced-colors: active) {
+        .n-dropzone--dragging {
+          outline: 3px solid Highlight;
+        }
+      }
     `,
   ],
 })
@@ -430,6 +437,8 @@ export class NDropzone implements ControlValueAccessor {
   readonly multiple = input(false, { transform: booleanAttribute });
   /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Keeps the files: people cannot add or remove them. */
+  readonly readonly = input(false, { transform: booleanAttribute });
   /**
    * Forces the drag state, for example while files are dragged over the page.
    */
@@ -454,6 +463,7 @@ export class NDropzone implements ControlValueAccessor {
   readonly icon = input('upload-cloud');
   /** Error message. Puts the area in the error state. */
   readonly error = input<string | undefined>(undefined);
+  protected readonly fieldError = injectFieldError(this.error);
   /** Selected files. */
   readonly files = model<NDropzoneFile[]>([]);
 
@@ -472,7 +482,7 @@ export class NDropzone implements ControlValueAccessor {
     () => this.formFiles() ?? this.files(),
   );
   protected readonly isDisabled = computed(
-    () => this.disabled() || this.formDisabled(),
+    () => this.disabled() || this.formDisabled() || this.readonly(),
   );
   private onChange: (files: NDropzoneFile[]) => void = () => {};
   private onTouched: () => void = () => {};
@@ -484,7 +494,7 @@ export class NDropzone implements ControlValueAccessor {
       return 'disabled';
     }
 
-    if (this.error()) {
+    if (this.fieldError()) {
       return 'error';
     }
 
@@ -522,8 +532,8 @@ export class NDropzone implements ControlValueAccessor {
     return this.title();
   });
   readonly resolvedDescription = computed(() => {
-    if (this.error()) {
-      return this.error() ?? '';
+    if (this.fieldError()) {
+      return this.fieldError() ?? '';
     }
 
     if (this.state() !== 'filled') {

@@ -129,7 +129,7 @@ import { NChatMessage } from './chat-message.component.js';
 
       .n-chat__log--scroll {
         box-sizing: border-box;
-        padding-right: 4px;
+        padding-inline-end: 4px;
         overflow-y: auto;
         overscroll-behavior: contain;
       }
@@ -214,6 +214,12 @@ import { NChatMessage } from './chat-message.component.js';
         40% {
           transform: translateY(-2px);
           opacity: 1;
+        }
+      }
+
+      @media (forced-colors: active) {
+        .n-chat__typing-dot {
+          background: CanvasText;
         }
       }
     `,

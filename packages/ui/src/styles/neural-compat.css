@@ -155,13 +155,13 @@
 
   /* ── Alpha Opacities ── */
   --nn-blue-10: var(--n-color-primary-alpha-10);
-  --nn-blue-15: rgba(66, 133, 244, 0.15);
-  --nn-blue-20: rgba(66, 133, 244, 0.20);
+  --nn-blue-15: color-mix(in srgb, var(--n-color-primary) 15%, transparent);
+  --nn-blue-20: color-mix(in srgb, var(--n-color-primary) 20%, transparent);
   --nn-violet-10: var(--n-color-secondary-alpha-10);
-  --nn-violet-15: rgba(123, 92, 246, 0.15);
-  --nn-violet-20: rgba(123, 92, 246, 0.20);
+  --nn-violet-15: color-mix(in srgb, var(--n-color-secondary) 15%, transparent);
+  --nn-violet-20: color-mix(in srgb, var(--n-color-secondary) 20%, transparent);
   --nn-pink-10: var(--n-color-tertiary-alpha-10);
-  --nn-pink-15: rgba(217, 70, 239, 0.15);
+  --nn-pink-15: color-mix(in srgb, var(--n-color-tertiary) 15%, transparent);
   --nn-success-10: var(--n-color-success-alpha-10);
   --nn-warning-10: var(--n-color-warning-alpha-10);
   --nn-error-10: var(--n-color-danger-alpha-10);

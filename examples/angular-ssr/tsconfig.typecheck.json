@@ -10,7 +10,18 @@
       ],
       "@neural/angular-ui": [
         "packages/ui/dist/types/neuralangular-angular-ui.d.ts"
-      ]
+      ],
+      "@neuralangular/angular-ssr/server": [
+        "packages/ssr/dist/types/neuralangular-angular-ssr-server.d.ts"
+      ],
+      "@neuralangular/angular-api": ["packages/api/dist/index.d.ts"],
+      "@neuralangular/angular-api/angular": [
+        "packages/api/dist/angular/index.d.ts"
+      ],
+      "@neuralangular/angular-api/server": [
+        "packages/api/dist/server/index.d.ts"
+      ],
+      "@neuralangular/angular-api/ssr": ["packages/api/dist/ssr/index.d.ts"]
     }
   }
 }

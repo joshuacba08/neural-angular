@@ -51,7 +51,7 @@ export type NScrollTopTarget = 'window' | 'parent';
 
       .n-scroll-top {
         position: fixed;
-        right: calc(24px + var(--n-safe-right));
+        inset-inline-end: calc(24px + max(var(--n-safe-left), var(--n-safe-right)));
         bottom: calc(24px + var(--n-safe-bottom));
         z-index: var(--n-z-overlay, 300);
         display: inline-flex;
@@ -73,9 +73,10 @@ export type NScrollTopTarget = 'window' | 'parent';
 
       .n-scroll-top--parent {
         position: sticky;
-        float: right;
-        margin: 0 12px 12px 0;
-        right: 12px;
+        float: inline-end;
+        margin: 0 0 12px;
+        margin-inline-end: 12px;
+        inset-inline-end: 12px;
         bottom: 12px;
       }
 

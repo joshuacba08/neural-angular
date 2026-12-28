@@ -4,6 +4,9 @@
   "files": [],
   "references": [
     {
+      "path": "./packages/api"
+    },
+    {
       "path": "./packages/ui"
     },
     {
@@ -23,6 +26,9 @@
     },
     {
       "path": "./packages/charts"
+    },
+    {
+      "path": "./packages/schematics"
     }
   ]
 }

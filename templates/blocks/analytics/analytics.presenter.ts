@@ -15,13 +15,21 @@ function sum(values: number[]) {
 function change(current: number, previous: number) {
   if (!previous) return undefined;
   const percent = (100 * (current - previous)) / previous;
-  return (percent > 0 ? '+' : '') + percent.toFixed(1) + '%';
+  const text = percent.toFixed(1);
+  return (Number(text) > 0 ? '+' : '') + text + '%';
 }
 
 export class SalesPresenter {
   private readonly daysState = signal<Period>(7);
   readonly days = this.daysState.asReadonly();
-  readonly periods: readonly Period[] = [7, 14, 30];
+  readonly periods: readonly { days: Period; label: string }[] = [
+    { days: 7, label: '7 days' },
+    { days: 14, label: '14 days' },
+    { days: 30, label: '30 days' },
+  ];
+  readonly period = computed(() =>
+    this.periods.find((period) => period.days === this.days()),
+  );
   readonly series = computed(() => this.sales().slice(-this.days()));
   readonly totals = computed(() => {
     const rows = this.series();

@@ -11,8 +11,9 @@ export interface ShellNavItem {
 }
 
 export class ShellController {
-  readonly collapsed = signal(false);
+  private readonly collapsedState = signal(false);
   private readonly activeId = signal<string | null>(null);
+  readonly collapsed = this.collapsedState.asReadonly();
 
   readonly activeItem = computed(() => {
     const list = this.items();
@@ -39,6 +40,6 @@ export class ShellController {
   }
 
   toggleSidebar() {
-    this.collapsed.update((value) => !value);
+    this.collapsedState.update((value) => !value);
   }
 }

@@ -310,9 +310,11 @@
 }
 
 .n-badge-notification {
+  /* Keeps the order of `99+` in every direction. */
+  unicode-bidi: plaintext;
   position: absolute;
   top: -5px;
-  right: -5px;
+  inset-inline-end: -5px;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
@@ -335,7 +337,7 @@
 
 .n-badge-notification--dot {
   top: -3px;
-  right: -3px;
+  inset-inline-end: -3px;
   width: 9px;
   height: 9px;
   min-width: 0;

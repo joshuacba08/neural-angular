@@ -4,4 +4,6 @@
 /.nx/cache
 /.nx/workspace-data
 .nx/self-healing
+# Written by neural-api, whose --check compares the text.
+openapi.json
 .angular

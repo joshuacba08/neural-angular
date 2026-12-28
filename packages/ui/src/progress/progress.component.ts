@@ -15,7 +15,7 @@ import type { NProgressIndeterminateMode, NProgressSize, NProgressVariant } from
             <span class="n-progress__label">{{ label() }}</span>
           }
           @if (showValue() && isSegmented()) {
-            <span class="n-progress__value" aria-hidden="true">{{ clampedStep() }}/{{ totalSteps() }}</span>
+            <span class="n-progress__value" aria-hidden="true"><bdi dir="ltr">{{ clampedStep() }}/{{ totalSteps() }}</bdi></span>
           } @else if (showValue()) {
             <span
               class="n-progress__value"
@@ -411,8 +411,7 @@ import type { NProgressIndeterminateMode, NProgressSize, NProgressVariant } from
         /* Without the movement, a full bar that fades still says "working". */
         .n-progress__indeterminate,
         .n-progress__indeterminate-bar {
-          right: 0;
-          left: 0;
+          inset-inline: 0;
           width: 100%;
           animation: n-progress-fade 2.4s ease-in-out infinite;
         }
@@ -426,37 +425,51 @@ import type { NProgressIndeterminateMode, NProgressSize, NProgressVariant } from
 
       @keyframes n-progress-shimmer {
         from {
-          transform: translateX(-100%);
+          transform: translateX(calc(-100% * var(--n-dir, 1)));
         }
 
         to {
-          transform: translateX(220%);
+          transform: translateX(calc(220% * var(--n-dir, 1)));
         }
       }
 
       @keyframes n-progress-indeterminate-slide {
         0% {
-          left: -50%;
-          right: 100%;
+          inset-inline-start: -50%;
+          inset-inline-end: 100%;
         }
 
         60% {
-          left: 100%;
-          right: -50%;
+          inset-inline-start: 100%;
+          inset-inline-end: -50%;
         }
 
         100% {
-          left: 100%;
-          right: -50%;
+          inset-inline-start: 100%;
+          inset-inline-end: -50%;
         }
       }
       @keyframes n-progress-indeterminate-bar {
         0% {
-          margin-left: -40%;
+          margin-inline-start: -40%;
         }
 
         100% {
-          margin-left: 100%;
+          margin-inline-start: 100%;
+        }
+      }
+
+      @media (forced-colors: active) {
+        .n-progress__track,
+        .n-progress__segment {
+          outline: 1px solid CanvasText;
+        }
+
+        .n-progress__track .n-progress__fill,
+        .n-progress__track .n-progress__indeterminate,
+        .n-progress__track .n-progress__indeterminate-bar,
+        .n-progress__segments .n-progress__segment.n-progress__segment--filled {
+          background: Highlight;
         }
       }
     `,

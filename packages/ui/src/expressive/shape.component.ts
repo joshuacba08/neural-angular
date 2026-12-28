@@ -24,28 +24,24 @@ const SHAPE_SIZE_PX: Record<NShapeSize, number> = {
   xl: 104,
 };
 
-/**
- * Expressive geometric/organic SVG shape container with spring hover/press
- * micro-physics and optional centered content slot (icons, initials, avatars).
- */
+/** Shape with a color of the theme, and an icon or initials inside. */
 @Component({
   selector: 'n-shape',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
+    '[attr.role]': 'accessibleName() ? "img" : null',
+    '[attr.aria-label]': 'accessibleName()',
     '[attr.data-shape]': 'shape()',
     '[attr.data-tone]': 'tone()',
     '[class.n-shape--interactive]': 'interactive()',
-    '[style.width.px]': 'dimensionPx()',
-    '[style.height.px]': 'dimensionPx()',
+    '[style.--n-shape-size]': 'dimensionPx() + "px"',
   },
   template: `
     <svg
       class="n-shape__svg"
       viewBox="0 0 100 100"
-      [attr.aria-hidden]="decorative() ? 'true' : null"
-      [attr.role]="decorative() ? null : 'img'"
-      [attr.aria-label]="decorative() ? null : resolvedLabel()"
+      aria-hidden="true"
     >
       <defs>
         <linearGradient [attr.id]="gradId" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -68,18 +64,18 @@ const SHAPE_SIZE_PX: Record<NShapeSize, number> = {
         align-items: center;
         justify-content: center;
         flex: 0 0 auto;
+        width: var(--n-shape-size);
+        height: var(--n-shape-size);
         vertical-align: middle;
         user-select: none;
         transition: transform var(--n-duration-spring-fast, 340ms)
           var(--n-spring-spatial-fast, cubic-bezier(0.34, 1.56, 0.64, 1));
       }
 
-      :host(.n-shape--interactive) {
-        cursor: pointer;
-      }
-
-      :host(.n-shape--interactive:hover) {
-        transform: scale(1.08) rotate(8deg);
+      @media (hover: hover) {
+        :host(.n-shape--interactive:hover) {
+          transform: scale(1.08) rotate(8deg);
+        }
       }
 
       :host(.n-shape--interactive:active) {
@@ -101,7 +97,14 @@ const SHAPE_SIZE_PX: Record<NShapeSize, number> = {
         align-items: center;
         justify-content: center;
         color: #ffffff;
+        font-size: calc(var(--n-shape-size) * 0.32);
         font-weight: 700;
+        line-height: 1;
+      }
+
+      :host([data-tone='surface']) .n-shape__path {
+        stroke: var(--n-border-2, rgba(255, 255, 255, 0.14));
+        vector-effect: non-scaling-stroke;
       }
 
       :host([data-tone='surface']) .n-shape__content {
@@ -121,19 +124,23 @@ const SHAPE_SIZE_PX: Record<NShapeSize, number> = {
   ],
 })
 export class NShape {
-  /** Expressive silhouette to render. */
+  /** Shape to draw. */
   readonly shape = input<NExpressiveShapeName>('squircle');
-  /** Visual size token (`xs`–`xl`). */
+  /** Width and height: 28, 40, 56, 76 or 104px. The text inside follows it. */
   readonly size = input<NShapeSize>('md');
-  /** Optional explicit pixel override (minimum 12px) when token sizes do not fit. */
+  /** Size in pixels, from 12, instead of `size`. */
   readonly customSize = input<number | undefined>(undefined);
-  /** Visual fill tone from the Neural palette. */
+  /** Color of the shape. */
   readonly tone = input<NShapeTone>('gemini');
-  /** Enables elastic spring scale/rotation on hover and press. */
+  /**
+   * Moves the shape with a spring under the pointer. It is only an effect: to
+   * run an action, put the shape inside a button.
+   */
   readonly interactive = input(false, { transform: booleanAttribute });
-  /** Hides the shape SVG from assistive technology when purely decorative. */
-  readonly decorative = input(true, { transform: booleanAttribute });
-  /** Accessible label used when `decorative` is false. */
+  /**
+   * Accessible name. The shape becomes one image for screen readers, which then
+   * do not read its content. Without it, they only read the content.
+   */
   readonly label = input<string | undefined>(undefined);
 
   protected readonly gradId = inject(NExpressiveIdService).next('n-shape-grad');
@@ -152,9 +159,7 @@ export class NShape {
 
   readonly shapePath = computed(() => this.shapeEntry().path);
 
-  readonly resolvedLabel = computed(
-    () => this.label()?.trim() || this.shapeEntry().label,
-  );
+  protected readonly accessibleName = computed(() => this.label()?.trim() || null);
 
   readonly resolvedFill = computed(() => {
     switch (this.tone()) {

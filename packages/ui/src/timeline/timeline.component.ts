@@ -19,7 +19,7 @@ import type {
       role="list"
       [class.n-timeline--compact]="density() === 'compact'"
       [class.n-timeline--horizontal]="layout() === 'horizontal'"
-      [class.n-timeline--align-right]="align() === 'right'"
+      [class.n-timeline--align-end]="align() === 'end'"
       [class.n-timeline--align-alternate]="align() === 'alternate'"
     >
       <ng-content />
@@ -52,17 +52,17 @@ import type {
         padding-bottom: 6px;
       }
 
-      .n-timeline--align-right ::ng-deep .n-timeline-item {
+      .n-timeline--align-end ::ng-deep .n-timeline-item {
         grid-template-columns: minmax(0, 1fr) var(--n-timeline-dot-size);
       }
 
-      .n-timeline--align-right ::ng-deep .n-timeline-item__rail {
+      .n-timeline--align-end ::ng-deep .n-timeline-item__rail {
         order: 2;
       }
 
-      .n-timeline--align-right ::ng-deep .n-timeline-item__body {
+      .n-timeline--align-end ::ng-deep .n-timeline-item__body {
         order: 1;
-        text-align: right;
+        text-align: end;
       }
 
       .n-timeline--align-alternate:not(.n-timeline--horizontal) ::ng-deep > n-timeline-item > .n-timeline-item {
@@ -79,7 +79,7 @@ import type {
 
       .n-timeline--align-alternate:not(.n-timeline--horizontal) ::ng-deep > n-timeline-item:nth-child(even) > .n-timeline-item > .n-timeline-item__body {
         grid-area: 1 / 1;
-        text-align: right;
+        text-align: end;
       }
 
       .n-timeline--align-alternate:not(.n-timeline--horizontal) ::ng-deep > n-timeline-item:nth-child(even) .n-timeline-item__header--inline,
@@ -99,8 +99,8 @@ import type {
 
       .n-timeline--horizontal ::ng-deep .n-timeline-item__rail::after {
         top: 50%;
-        left: calc(var(--n-timeline-dot-size) + 6px);
-        right: calc(-1 * var(--n-space-4));
+        inset-inline-start: calc(var(--n-timeline-dot-size) + 6px);
+        inset-inline-end: calc(-1 * var(--n-space-4));
         bottom: auto;
         width: auto;
         height: 2px;
@@ -115,7 +115,7 @@ export class NTimeline {
   /** Vertical rail or horizontal milestone strip. */
   readonly layout = input<NTimelineLayout>('vertical');
   /** Rail alignment relative to event cards. */
-  readonly align = input<NTimelineAlign>('left');
+  readonly align = input<NTimelineAlign>('start');
 }
 
 /** One event of an `n-timeline`. */
@@ -350,6 +350,12 @@ export class NTimeline {
 
       .n-timeline-item__slot:empty {
         display: none;
+      }
+
+      @media (forced-colors: active) {
+        .n-timeline-item__rail::after {
+          background: CanvasText;
+        }
       }
     `,
   ],

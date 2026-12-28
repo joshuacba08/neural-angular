@@ -52,4 +52,5 @@ Each option accepts a `description`, which screen readers read after the label. 
 | `orientation` | Input  | `'vertical' \| 'horizontal'` | Direction of the options. Defaults to `'vertical'`.                                          |
 | `value`       | Input  | `T \| null`                  | Selected value for standalone use. Defaults to `null`.                                       |
 | `disabled`    | Input  | `boolean`                    | Disables every option. Defaults to `false`. A disabled form control also disables the group. |
+| `readonly`    | Input  | `boolean`                    | Keeps the value: the field takes the focus, but people cannot change it. |
 | `valueChange` | Output | `T`                          | Emits on a user selection. Supports `[(value)]`.                                             |

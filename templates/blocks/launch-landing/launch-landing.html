@@ -1,83 +1,94 @@
 <n-card>
   <section class="banner" data-n-theme="dark">
     @if (heroImage()) {
-      <img class="banner-art" [src]="heroImage()" alt="" aria-hidden="true" />
+      <img class="banner-art" [src]="heroImage()" alt="" />
     }
     <div class="banner-inner">
-      <span class="beta-pill">
-        <span class="n-live-dot" aria-hidden="true"></span>
-        {{ badge() }}
-      </span>
+      @if (badge()) {
+        <span class="beta-pill">
+          <span class="n-live-dot" aria-hidden="true"></span>
+          {{ badge() }}
+        </span>
+      }
       <h1>{{ headline() }}</h1>
       <p>{{ subtitle() }}</p>
 
-      @if (controller.joinedEmail(); as email) {
-        <n-message
-          severity="success"
-          [showIcon]="false"
-          [text]="'Added ' + email + ' to early access.'"
-        />
-      } @else {
-        <div class="waitlist">
+      <div role="status">
+        @if (controller.joined()) {
+          <p class="done" tabindex="-1">
+            <n-icon name="circle-check" size="sm" />
+            Thank you. We will write to {{ controller.email() }}.
+          </p>
+        }
+      </div>
+      @if (!controller.joined()) {
+        <form
+          class="waitlist"
+          novalidate
+          (submit)="$event.preventDefault(); submit()"
+        >
           <n-input
+            type="email"
+            ariaLabel="Email"
             placeholder="you@company.com"
+            autocomplete="email"
+            [error]="controller.error() || undefined"
             [value]="controller.email()"
-            (valueChange)="controller.email.set($event)"
+            (valueChange)="controller.write($event)"
           />
-          <n-button variant="primary" (click)="submit()">
-            Join beta
+          <n-button type="submit" [loading]="controller.joining()">
+            {{ actionLabel() }}
             <n-icon name="arrow-right" size="xs" />
           </n-button>
-        </div>
-        @if (controller.error()) {
-          <span class="err">{{ controller.error() }}</span>
-        }
+        </form>
       }
 
-      <div class="proof-strip">
-        <span><n-icon name="check" size="xs" /> 30+ live blocks</span>
-        <span><n-icon name="check" size="xs" /> Zero runtime CSS</span>
-        <span><n-icon name="check" size="xs" /> Open source MIT</span>
-      </div>
+      @if (proofs().length) {
+        <ul class="proof-strip">
+          @for (proof of proofs(); track proof) {
+            <li><n-icon name="check" size="xs" /> {{ proof }}</li>
+          }
+        </ul>
+      }
     </div>
   </section>
 
-  <div class="pillars">
-    @for (pillar of pillars; track pillar.num) {
-      <article class="pillar">
-        <div class="pillar-head">
+  @if (pillars().length) {
+    <ul class="pillars">
+      @for (pillar of pillars(); track pillar.title) {
+        <li class="pillar">
           <span class="pillar-icon">
             <n-icon [name]="pillar.icon" size="sm" />
           </span>
-          <span class="pillar-num">{{ pillar.num }}</span>
-        </div>
-        <h2>{{ pillar.title }}</h2>
-        <p>{{ pillar.description }}</p>
-      </article>
-    }
-  </div>
+          <h2>{{ pillar.title }}</h2>
+          <p>{{ pillar.description }}</p>
+        </li>
+      }
+    </ul>
+  }
 
-  <section class="faq-section" aria-label="Frequently asked questions">
-    <div class="faq-head">
+  @if (faqs().length) {
+    <section class="faq-section">
       <h2>Frequently asked questions</h2>
-      <small>{{ faqs().length }} answers</small>
-    </div>
-    @for (faq of faqs(); track faq.id) {
-      @let isOpen = controller.openFaqId() === faq.id;
-      <div class="faq-item" [class.is-open]="isOpen">
-        <button
-          type="button"
-          class="faq-btn"
-          [attr.aria-expanded]="isOpen"
-          (click)="controller.toggleFaq(faq.id)"
-        >
-          <span>{{ faq.question }}</span>
-          <n-icon class="faq-chevron" name="chevron-down" size="sm" />
-        </button>
-        @if (isOpen) {
-          <p class="faq-ans n-motion-enter">{{ faq.answer }}</p>
-        }
-      </div>
-    }
-  </section>
+      @for (faq of faqs(); track faq.id) {
+        @let open = controller.openFaqId() === faq.id;
+        <div class="faq-item" [class.is-open]="open">
+          <h3>
+            <button
+              type="button"
+              class="faq-btn"
+              [attr.aria-expanded]="open"
+              (click)="controller.toggleFaq(faq.id)"
+            >
+              {{ faq.question }}
+              <n-icon class="faq-chevron" name="chevron-down" size="sm" />
+            </button>
+          </h3>
+          @if (open) {
+            <p class="faq-ans">{{ faq.answer }}</p>
+          }
+        </div>
+      }
+    </section>
+  }
 </n-card>

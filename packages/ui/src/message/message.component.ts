@@ -201,7 +201,7 @@ import type {
         width: 24px;
         height: 24px;
         flex: 0 0 auto;
-        margin-left: auto;
+        margin-inline-start: auto;
         border: 0;
         border-radius: var(--n-radius-full);
         background: transparent;

@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { delegateFieldFocus } from '../forms/field-error.js';
 import { NIcon } from '../icon/icon.component.js';
 import { NRippleDirective } from '../ripple/ripple.directive.js';
 
@@ -36,6 +37,7 @@ import { NRippleDirective } from '../ripple/ripple.directive.js';
       [attr.aria-pressed]="isChecked()"
       [attr.aria-label]="ariaLabel()"
       [disabled]="isDisabled()"
+      [attr.aria-disabled]="readonly() ? 'true' : null"
       (click)="toggle()"
       (blur)="onTouched()"
     >
@@ -82,7 +84,7 @@ import { NRippleDirective } from '../ripple/ripple.directive.js';
           linear-gradient(135deg, #4285f4 0%, #7b5cf6 100%)
         );
         color: #fff;
-        box-shadow: 0 4px 14px rgba(66, 133, 244, 0.4);
+        box-shadow: 0 4px 14px color-mix(in srgb, var(--n-color-primary) 40%, transparent);
       }
 
       @media (hover: hover) {
@@ -133,6 +135,8 @@ export class NToggleButton implements ControlValueAccessor {
   readonly ariaLabel = input<string | undefined>(undefined);
   /** Prevents interaction. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Keeps the value: the field takes the focus, but people cannot change it. */
+  readonly readonly = input(false, { transform: booleanAttribute });
 
   /** Pressed state. */
   readonly checked = model<boolean>(false);
@@ -144,11 +148,18 @@ export class NToggleButton implements ControlValueAccessor {
   protected readonly isDisabled = computed(
     () => this.disabled() || this.formDisabled(),
   );
+  protected readonly isLocked = computed(
+    () => this.isDisabled() || this.readonly(),
+  );
   protected readonly isChecked = computed(
     () => this.formChecked() ?? this.checked(),
   );
   private onChange: (checked: boolean) => void = () => {};
   protected onTouched: () => void = () => {};
+
+  constructor() {
+    delegateFieldFocus();
+  }
 
   writeValue(value: unknown): void {
     this.formChecked.set(value === true);
@@ -167,7 +178,7 @@ export class NToggleButton implements ControlValueAccessor {
   }
 
   toggle(): void {
-    if (this.isDisabled()) {
+    if (this.isLocked()) {
       return;
     }
 

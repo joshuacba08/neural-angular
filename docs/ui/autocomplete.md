@@ -21,13 +21,15 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 
 ## API
 
-| Input         | Type                  | Default     | Description                                |
-| ------------- | --------------------- | ----------- | ------------------------------------------ |
-| `label`       | `string`              | `''`        | Visible label associated with the input.   |
-| `placeholder` | `string`              | `''`        | Input placeholder text.                    |
-| `suggestions` | `any[]`               | `[]`        | Items shown in the suggestion list.        |
-| `field`       | `string \| undefined` | `undefined` | Object property used as the display label. |
-| `value`       | `any` model           | `null`      | Current input value or selected item.      |
+| Input         | Type                  | Default     | Description                                                                |
+| ------------- | --------------------- | ----------- | -------------------------------------------------------------------------- |
+| `label`       | `string`              | `''`        | Visible label associated with the input.                                   |
+| `placeholder` | `string`              | `''`        | Input placeholder text.                                                    |
+| `suggestions` | `any[]`               | `[]`        | Items shown in the suggestion list.                                        |
+| `field`       | `string \| undefined` | `undefined` | Object property used as the display label.                                 |
+| `value`       | `any` model           | `null`      | Current input value or selected item.                                      |
+| `disabled`    | `boolean`             | `false`     | Disables the control.                                                      |
+| `readonly`    | `boolean`             | `false`     | Keeps the value: the control takes the focus, but people cannot change it. |
 
 | Output           | Payload  | Description                            |
 | ---------------- | -------- | -------------------------------------- |

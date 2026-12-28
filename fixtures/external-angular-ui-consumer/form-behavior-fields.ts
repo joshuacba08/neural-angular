@@ -73,12 +73,12 @@ import {
         name="mail"
         autocomplete="email"
         inputmode="email"
-        maxlength="12"
+        maxLength="12"
       />
       <n-textarea
         label="Probe notes"
         hint="Keep it short"
-        maxlength="10"
+        maxLength="10"
         value="abc"
       />
       <n-checkbox label="Probe mixed" [indeterminate]="true" />

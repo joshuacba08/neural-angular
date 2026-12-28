@@ -1,7 +1,7 @@
 <n-card>
   <header>
     <div class="actions">
-      <h1>Activity</h1>
+      <h1 #title tabindex="-1">Activity</h1>
       <n-badge variant="primary">{{ store.unread() }} unread</n-badge>
     </div>
     <n-button
@@ -12,55 +12,71 @@
       >Mark all as read</n-button
     >
   </header>
-  <div class="actions">
-    <n-button
-      size="sm"
-      [variant]="store.archived() ? 'ghost' : 'tonal'"
-      (click)="store.showArchived(false)"
-      >Inbox</n-button
-    >
-    <n-button
-      size="sm"
-      [variant]="store.archived() ? 'tonal' : 'ghost'"
-      (click)="store.showArchived(true)"
-      >Archive</n-button
-    >
-  </div>
-  @for (item of store.visible(); track item.id) {
-    <div class="line">
-      <div class="identity">
-        <n-avatar
-          [name]="item.author"
-          [variant]="$even ? 'gemini' : 'surface'"
-        />
-        <div>
-          <strong>{{ item.author }}</strong>
-          @if (!item.read) {
-            <n-badge variant="primary">New</n-badge>
-          }
-          <p>{{ item.text }}</p>
-        </div>
-      </div>
-      <div class="actions">
-        <n-button
-          size="sm"
-          variant="ghost"
-          (click)="apply({ type: 'toggle-read', id: item.id })"
-          >{{ item.read ? 'Mark unread' : 'Mark read' }}</n-button
-        >
-        <n-button
-          size="sm"
-          variant="outline"
-          (click)="
-            apply({ type: item.archived ? 'restore' : 'archive', id: item.id })
+  <n-tabs
+    ariaLabel="Folders"
+    size="sm"
+    [value]="store.folder()"
+    (valueChange)="store.showArchived($event === 'archive')"
+  >
+    <n-tab-item value="inbox" label="Inbox" />
+    <n-tab-item value="archive" label="Archive" />
+    <n-tab-panel [value]="store.folder()">
+      <ul class="lines">
+        @for (item of store.visible(); track item.id) {
+          <li class="line">
+            <div class="identity">
+              <n-avatar
+                [name]="item.author"
+                [variant]="$even ? 'gemini' : 'surface'"
+              />
+              <div>
+                <span class="actions">
+                  <strong>{{ item.author }}</strong>
+                  @if (!item.read) {
+                    <n-badge variant="primary">New</n-badge>
+                  }
+                </span>
+                <p>{{ item.text }}</p>
+              </div>
+            </div>
+            <div class="actions">
+              <n-button
+                size="sm"
+                variant="ghost"
+                [ariaLabel]="
+                  (item.read ? 'Mark unread: ' : 'Mark read: ') + item.text
+                "
+                (click)="apply({ type: 'toggle-read', id: item.id })"
+                >{{ item.read ? 'Mark unread' : 'Mark read' }}</n-button
+              >
+              <!-- The row goes away, so the focus moves to the title. -->
+              <n-button
+                size="sm"
+                variant="outline"
+                [ariaLabel]="
+                  (item.archived ? 'Restore: ' : 'Archive: ') + item.text
+                "
+                (click)="
+                  apply({
+                    type: item.archived ? 'restore' : 'archive',
+                    id: item.id,
+                  });
+                  title.focus()
+                "
+                >{{ item.archived ? 'Restore' : 'Archive' }}</n-button
+              >
+            </div>
+          </li>
+        }
+      </ul>
+      @if (!store.visible().length) {
+        <n-empty-state
+          icon="inbox"
+          [title]="
+            store.archived() ? 'Archive is empty' : 'You’re all caught up'
           "
-          >{{ item.archived ? 'Restore' : 'Archive item' }}</n-button
-        >
-      </div>
-    </div>
-  } @empty {
-    <n-empty-state
-      [title]="store.archived() ? 'Archive is empty' : 'You’re all caught up'"
-    />
-  }
+        />
+      }
+    </n-tab-panel>
+  </n-tabs>
 </n-card>

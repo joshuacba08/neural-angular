@@ -1,0 +1,49 @@
+{
+  "name": "@neuralangular/cli",
+  "version": "0.1.0",
+  "description": "Set up Neural Angular in your Angular app from the terminal.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Neural Angular Contributors",
+  "homepage": "https://github.com/joshuacba08/neural-angular",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/joshuacba08/neural-angular.git",
+    "directory": "packages/cli"
+  },
+  "bugs": {
+    "url": "https://github.com/joshuacba08/neural-angular/issues"
+  },
+  "keywords": [
+    "angular",
+    "cli",
+    "design-system",
+    "neural"
+  ],
+  "engines": {
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
+  },
+  "files": [
+    "dist/bin.js",
+    "dist/blocks",
+    "README.md"
+  ],
+  "bin": {
+    "neural": "./dist/bin.js"
+  },
+  "dependencies": {
+    "@angular-devkit/core": "^22.2.8",
+    "@angular-devkit/schematics": "^22.2.8",
+    "@clack/core": "^1.6.0",
+    "@clack/prompts": "^1.9.0",
+    "@schematics/angular": "^22.2.8",
+    "diff": "^10.0.1",
+    "rxjs": "^7.8.2",
+    "semver": "^7.8.6",
+    "typescript": "^6.0.3"
+  },
+  "devDependencies": {
+    "@types/semver": "^7.7.1",
+    "esbuild": "^0.28.2"
+  }
+}

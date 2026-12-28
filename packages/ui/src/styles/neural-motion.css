@@ -450,9 +450,11 @@
   transform: scale(0.97);
 }
 
-/* ── Neural Expressive: Tactile Shape Morphing & Connected Groups ── */
+/* ── Neural Expressive: Tactile Shape Morphing & Connected Groups ──
+   --n-morph-pill is the radius of the round state. It must be close to half of
+   the height: a spring from 9999px to 12px goes below 0, and the corners flash. */
 .n-expressive-morph {
-  border-radius: var(--n-radius-full);
+  border-radius: var(--n-morph-pill, 28px);
   transition:
     border-radius var(--n-duration-spring-fast) var(--n-spring-spatial-fast),
     transform var(--n-duration-spring-fast) var(--n-spring-spatial-fast),
@@ -460,13 +462,13 @@
     box-shadow var(--n-duration-base) var(--n-spring-effects-default);
 }
 
-.n-expressive-morph:active,
+.n-expressive-morph:active:not(:disabled),
 .n-expressive-morph[aria-pressed="true"],
 .n-expressive-morph.is-selected {
   border-radius: var(--n-radius-md);
 }
 
-.n-expressive-morph:active {
+.n-expressive-morph:active:not(:disabled) {
   transform: scale(0.96);
 }
 
@@ -486,21 +488,21 @@
 }
 
 .n-expressive-group > :first-child {
-  border-top-left-radius: var(--n-radius-full);
-  border-bottom-left-radius: var(--n-radius-full);
+  border-start-start-radius: var(--n-morph-pill, 28px);
+  border-end-start-radius: var(--n-morph-pill, 28px);
 }
 
 .n-expressive-group > :last-child {
-  border-top-right-radius: var(--n-radius-full);
-  border-bottom-right-radius: var(--n-radius-full);
+  border-start-end-radius: var(--n-morph-pill, 28px);
+  border-end-end-radius: var(--n-morph-pill, 28px);
 }
 
 .n-expressive-group > [aria-pressed="true"],
 .n-expressive-group > .is-selected {
-  border-radius: var(--n-radius-full);
+  border-radius: var(--n-morph-pill, 28px);
 }
 
-.n-expressive-group > :active {
+.n-expressive-group > :active:not(:disabled) {
   border-radius: var(--n-radius-md);
   transform: scaleX(1.05) scaleY(0.96);
 }
@@ -579,8 +581,8 @@
   .n-hover-lift:hover,
   .n-hover-scale:hover,
   .n-press-scale:active,
-  .n-expressive-morph:active,
-  .n-expressive-group > :active {
+  .n-expressive-morph:active:not(:disabled),
+  .n-expressive-group > :active:not(:disabled) {
     transform: none !important;
   }
 }

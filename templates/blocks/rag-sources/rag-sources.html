@@ -3,9 +3,9 @@
     <div>
       <div class="actions" style="gap: 8px">
         <n-icon name="hard-drive" size="md" style="color: var(--n-color-primary)" />
-        <h1>Knowledge base RAG</h1>
+        <h1>Knowledge base</h1>
       </div>
-      <p>Toggle indexed sources and test semantic chunk retrieval in real time.</p>
+      <p>Choose what the assistant can read, and test what it finds.</p>
     </div>
     <n-badge variant="primary">
       {{ store.activeCount() }} active · {{ store.totalChunks() }} chunks
@@ -15,52 +15,72 @@
   <div class="rag-grid">
     <div class="panel">
       <h2>Indexed sources</h2>
-      @for (src of store.sources(); track src.id) {
-        <div class="line">
-          <div class="identity">
-            <n-icon name="file-text" size="sm" style="color: var(--n-color-primary)" />
-            <div>
-              <strong>{{ src.name }}</strong>
-              <p>{{ src.type }} · {{ src.chunks }} chunks · {{ src.status }}</p>
+      <ul class="lines">
+        @for (src of store.sources(); track src.id) {
+          <li class="line">
+            <div class="identity">
+              <n-icon name="file-text" size="sm" style="color: var(--n-color-primary)" />
+              <div>
+                <strong>{{ src.name }}</strong>
+                <p role="status">
+                  {{ src.type }} · {{ src.chunks }} chunks · {{ src.status }}
+                </p>
+              </div>
             </div>
-          </div>
-          <div class="actions">
-            <n-button
-              size="sm"
-              variant="ghost"
-              [disabled]="src.status === 'Syncing'"
-              (click)="sync(src)"
-            >
-              <n-icon name="rotate-ccw" size="xs" />
-            </n-button>
-            <n-switch
-              [checked]="src.enabled"
-              (checkedChange)="store.toggleSource(src.id)"
-            />
-          </div>
-        </div>
+            <div class="actions">
+              <n-button
+                size="sm"
+                variant="ghost"
+                iconOnly
+                [ariaLabel]="'Index again: ' + src.name"
+                [loading]="src.status === 'Syncing'"
+                (click)="reindex(src)"
+              >
+                <n-icon name="rotate-ccw" size="xs" />
+              </n-button>
+              <n-switch
+                [ariaLabel]="'Use ' + src.name"
+                [checked]="src.enabled"
+                (checkedChange)="toggle(src)"
+              />
+            </div>
+          </li>
+        }
+      </ul>
+      @if (!store.sources().length) {
+        <n-empty-state icon="file-text" title="No sources yet" />
       }
     </div>
 
     <div class="panel">
       <h2>Retrieval tester</h2>
       <n-input
-        placeholder="Test semantic query..."
+        type="search"
+        ariaLabel="Question"
+        placeholder="Write a question"
         [value]="store.query()"
-        (valueChange)="store.query.set($event)"
+        (valueChange)="store.search($event)"
       />
       @for (hit of store.matches(); track hit.source.id) {
         <article class="chunk-card n-motion-enter">
           <div class="actions" style="justify-content: space-between">
             <strong>{{ hit.source.name }}</strong>
             <n-badge variant="primary">
-              {{ hit.score | number: '1.2-2' }} sim
+              {{ hit.score | percent }} match
             </n-badge>
           </div>
           <p>{{ hit.source.snippet }}</p>
         </article>
       } @empty {
-        <n-empty-state title="Enable at least one source to retrieve chunks" />
+        <n-empty-state
+          icon="search"
+          [title]="store.query().trim() ? 'Nothing found' : 'Test your sources'"
+          [description]="
+            store.activeCount()
+              ? 'Write a question to see which sources answer it.'
+              : 'Turn on at least one source.'
+          "
+        />
       }
     </div>
   </div>

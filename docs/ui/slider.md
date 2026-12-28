@@ -30,6 +30,7 @@ Per-component subpath imports are not part of the published export map in `0.1.2
 | `step`      | `number`                                 | `1`         | Step interval.            |
 | `showValue` | `boolean`                                | `true`      | Shows current value text. |
 | `disabled`  | `boolean`                                | `false`     | Disables interaction.     |
+| `readonly`  | `boolean`                                | `false`     | Keeps the value: the field takes the focus, but people cannot change it. |
 | `color`     | `'primary' \| 'secondary' \| 'tertiary'` | `'primary'` | Track accent color.       |
 | `ariaLabel` | `string \| undefined` | `undefined` | Accessible name without a visible label. |
 

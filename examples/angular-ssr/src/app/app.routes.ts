@@ -24,6 +24,40 @@ export const appRoutes: Route[] = [
   { path: '', component: HomePage, title: 'Neural Angular SSR' },
   { path: 'docs', component: DocsPage, title: 'SSR documentation' },
   { path: 'product/:slug', component: ProductPage, title: 'SSR product route' },
+  {
+    path: 'products/new',
+    loadComponent: () =>
+      import('./new-product.page').then((m) => m.NewProductPage),
+    title: 'New product',
+  },
+  {
+    path: 'products/:id',
+    loadComponent: () =>
+      import('./contract-product.page').then((m) => m.ContractProductPage),
+    data: { base: '/products', mode: 'CSR / HttpClient' },
+    title: 'Product from a shared contract',
+  },
+  {
+    path: 'ssr/products/:id',
+    loadComponent: () =>
+      import('./contract-product.page').then((m) => m.ContractProductPage),
+    data: { base: '/ssr/products', mode: 'SSR / local API' },
+    title: 'Product rendered on the server',
+  },
+  {
+    path: 'ssr/account',
+    loadComponent: () =>
+      import('./ssr-account.page').then((m) => m.SsrAccountPage),
+    title: 'Private read rendered on the server',
+  },
+  {
+    path: 'express/products/:id',
+    loadComponent: () =>
+      import('../comparison/express-product.page').then(
+        (m) => m.ExpressProductPage,
+      ),
+    title: 'Product from a handwritten Express route',
+  },
   { path: 'account', component: AccountPage, title: 'Private account route' },
   { path: 'studio', component: StudioPage, title: 'CSR studio route' },
   { path: 'hydration/basic', component: HydrationBasicPage, title: 'Basic hydration' },

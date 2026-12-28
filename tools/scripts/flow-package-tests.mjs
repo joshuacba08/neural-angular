@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import '@angular/compiler';
-import { createEnvironmentInjector } from '@angular/core';
+import { createEnvironmentInjector, isSignal } from '@angular/core';
 
 const coreBundlePath = resolve(
   'packages/flow/dist/fesm2022/neuralangular-angular-flow-core.mjs',
@@ -703,7 +703,7 @@ for (const symbol of [
   injector.destroy();
 }
 
-// 6b. NFlowStore state is changed through actions; direct writes still work
+// 6b. NFlowStore state is read-only and changes through actions
 {
   const injector = createEnvironmentInjector([flow.NFlowStore]);
   const store = injector.get(flow.NFlowStore);
@@ -726,11 +726,19 @@ for (const symbol of [
   assert.deepEqual(store.containerOrigin(), { x: 10, y: 20 });
   assert.deepEqual(store.containerSize(), { width: 640, height: 480 });
 
-  // Deprecated: writing a store signal directly keeps working until the next major.
-  store.snapToGrid.set(true);
-  assert.equal(store.snapToGrid(), true);
-  store.maxZoom.update((zoom) => zoom + 1);
-  assert.equal(store.maxZoom(), 4);
+  // No public signal can be written. The types of private members are not there.
+  assert.equal(isSignal(store.nodes), true);
+  assert.equal('set' in store.nodes, false);
+  const types = readFileSync(
+    new URL(
+      '../../packages/flow/dist/types/neuralangular-angular-flow.d.ts',
+      import.meta.url,
+    ),
+    'utf8',
+  );
+  const storeTypes = types.match(/declare class NFlowStore \{[\s\S]*?\n\}/)[0];
+  assert.ok(storeTypes.includes('readonly nodes: '));
+  assert.equal(storeTypes.includes('WritableSignal'), false);
 
   injector.destroy();
 }

@@ -1,5 +1,12 @@
 import { Component, inject, input, OnChanges, output } from '@angular/core';
-import { NBadge, NButton, NCard, NIcon, NMessage } from '@neuralangular/angular-ui';
+import {
+  NBadge,
+  NButton,
+  NCard,
+  NIcon,
+  NMessage,
+  NProgress,
+} from '@neuralangular/angular-ui';
 import {
   OnboardingStore,
   type ChecklistStep,
@@ -8,31 +15,30 @@ export * from './onboarding-checklist.store';
 
 @Component({
   selector: 'n-onboarding-checklist',
-  imports: [NBadge, NButton, NCard, NIcon, NMessage],
+  imports: [NBadge, NButton, NCard, NIcon, NMessage, NProgress],
   providers: [OnboardingStore],
   styleUrl: '../shared/workspace.css',
   styles: `
-    .progress-bar {
-      height: 8px;
-      border-radius: 99px;
-      background: var(--n-border-1);
-      overflow: hidden;
+    n-progress {
+      display: block;
       margin-bottom: 14px;
     }
-    .progress-fill {
-      height: 100%;
-      background: var(--n-color-primary);
-      border-radius: 99px;
-      transition: width 0.2s ease;
+    n-message {
+      display: block;
+      margin-bottom: 8px;
     }
     .done-title {
+      color: var(--n-text-2);
       text-decoration: line-through;
-      opacity: 0.65;
     }
   `,
   templateUrl: './onboarding-checklist.html',
 })
 export class OnboardingChecklist implements OnChanges {
+  readonly title = input('Workspace setup');
+  readonly description = input(
+    'Complete these steps to ship your first SSR-enabled deployment.',
+  );
   readonly steps = input.required<readonly ChecklistStep[]>();
   readonly stepTriggered = output<ChecklistStep>();
   readonly store = inject(OnboardingStore);

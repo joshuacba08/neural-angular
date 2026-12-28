@@ -24,6 +24,9 @@ const ssrRoutes = [
   '/product/vision-kit',
   '/account',
   '/studio',
+  '/products/42',
+  '/products/new',
+  '/express/products/42',
   '/data/public',
   '/data/private',
   '/concurrency',
@@ -38,6 +41,9 @@ const apiRoutes = [
   '/api/public-profile',
   '/api/private-profile',
   '/api/concurrency',
+  '/api/products',
+  '/api/products/42',
+  '/api/express/products/42',
 ];
 
 async function expectNoCanary(response: APIResponse | Response, label: string) {

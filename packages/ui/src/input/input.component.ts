@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { injectFieldError } from '../forms/field-error.js';
 import { injectFieldId, NRequiredMark } from '../forms/field-parts.js';
 import { NativeTextValueAccessor } from '../forms/native-text-value-accessor.js';
 import type { NInputSize, NInputVariant } from './input.types.js';
@@ -37,7 +38,7 @@ import type { NInputSize, NInputVariant } from './input.types.js';
       [class.n-field--lg]="size() === 'lg'"
       [class.n-field--filled]="variant() === 'filled'"
       [class.n-field--ghost]="variant() === 'ghost'"
-      [class.n-field--invalid]="!!error()"
+      [class.n-field--invalid]="!!fieldError()"
       [class.n-field--disabled]="isDisabled()"
     >
       @if (label()) {
@@ -58,13 +59,13 @@ import type { NInputSize, NInputVariant } from './input.types.js';
         [attr.name]="name()"
         [attr.autocomplete]="autocomplete()"
         [attr.inputmode]="inputmode()"
-        [attr.maxlength]="maxlength()"
+        [attr.maxlength]="maxLength()"
         [attr.placeholder]="placeholder()"
         [attr.aria-label]="label() ? null : ariaLabel()"
         [disabled]="isDisabled()"
         [readOnly]="readonly()"
         [required]="required()"
-        [attr.aria-invalid]="error() ? 'true' : null"
+        [attr.aria-invalid]="fieldError() ? 'true' : null"
         [attr.aria-describedby]="descriptionId()"
         (input)="handleInput($event)"
         (blur)="form.handleBlur()"
@@ -72,9 +73,9 @@ import type { NInputSize, NInputVariant } from './input.types.js';
         (compositionend)="form.handleCompositionEnd($event)"
       />
 
-      @if (error()) {
+      @if (fieldError()) {
         <p class="n-field__message n-field__message--error" [id]="messageId">
-          {{ error() }}
+          {{ fieldError() }}
         </p>
       } @else if (hint()) {
         <p class="n-field__message" [id]="messageId">{{ hint() }}</p>
@@ -191,6 +192,7 @@ export class NInput implements ControlValueAccessor {
   readonly hint = input<string | undefined>(undefined);
   /** Error message. Replaces the hint and marks the field as invalid. */
   readonly error = input<string | undefined>(undefined);
+  protected readonly fieldError = injectFieldError(this.error);
   /** Text shown while the field is empty. */
   readonly placeholder = input<string | undefined>(undefined);
   /** Accessible name when there is no visible `label`. */
@@ -202,7 +204,7 @@ export class NInput implements ControlValueAccessor {
   /** On-screen keyboard to show, such as `numeric` or `decimal`. */
   readonly inputmode = input<string | undefined>(undefined);
   /** Longest text that the user can type. */
-  readonly maxlength = input<number | undefined, unknown>(undefined, {
+  readonly maxLength = input<number | undefined, unknown>(undefined, {
     transform: (value: unknown) =>
       value == null || value === '' ? undefined : numberAttribute(value),
   });
@@ -253,7 +255,7 @@ export class NInput implements ControlValueAccessor {
   }
 
   descriptionId(): string | null {
-    return this.error() || this.hint() ? this.messageId : null;
+    return this.fieldError() || this.hint() ? this.messageId : null;
   }
 
   handleInput(event: Event): void {

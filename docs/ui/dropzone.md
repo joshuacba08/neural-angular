@@ -28,6 +28,7 @@ import {
 | `accept`      | `string \| undefined`               | `undefined`           | File accept pattern.                    |
 | `multiple`    | `boolean`                           | `false`               | Enables multiple file selection.        |
 | `disabled`    | `boolean`                           | `false`               | Disables browse/drop behavior.          |
+| `readonly`    | `boolean`                           | `false`               | Keeps the value: the field takes the focus, but people cannot change it. |
 | `dragActive`  | `boolean`                           | `false`               | Externally controls drag-active state.  |
 | `maxSize`     | `number \| undefined`               | `undefined`           | Maximum bytes per file.                 |
 | `maxFiles`    | `number \| undefined`               | `undefined`           | Maximum file count.                     |
