@@ -1,10 +1,10 @@
 # @neuralangular/angular-api
 
-Private workspace package · HU-API-002 to HU-API-008 · ESM and TypeScript declarations.
+Private workspace package · HU-API-002 to HU-API-009 · ESM and TypeScript declarations.
 
 Define an operation in a shared module. The caller builds a relative URL. The receiver validates the decoded request. Both sides can check that a successful JSON response still matches the contract. The root module has no runtime dependencies on Angular, Node, Express, SSR or a particular validator.
 
-The root, `/server`, `/angular` and `/testing` entries are implemented. This package has not been published. To add it to an existing application, follow [Move an Express route to a typed contract](../../docs/api/migrate-from-express.md). Defining an endpoint does not register an Express route, send a request or enforce authentication.
+The root, `/server`, `/angular` and `/testing` entries are implemented. This package has not been published. To add it to an existing application, follow [Move an Express route to a typed contract](../../docs/api/migrate-from-express.md). Defining an endpoint does not register an Express route, send a request or identify the caller. For accounts and permissions, see [Protected operations](#protected-operations).
 
 ## A product contract
 
@@ -132,6 +132,7 @@ export const removeProduct = defineEndpoint({
 | `status` | Status of a success: 200 by default, 201 or 202 with a `response` |
 | `status: 204` without `response` | The operation answers without a body. Both are needed, so a forgotten schema does not compile. The result type is `void` |
 | `errors` | Business errors that the caller can act on, from code to 4xx status. Codes use lowercase letters, digits and underscores. Invalid input, origin, size and rate limit errors belong to the server and are not declared |
+| `protected: true` | The caller must be identified and allowed. The server then needs [`defineProtectedHandler`](#protected-operations). Leave it out for an open operation |
 
 ## Server
 
@@ -173,8 +174,10 @@ export const createRoute = defineHandler(createProduct, {
 | Export | Contract |
 | --- | --- |
 | `defineHandler(endpoint, options)` | Returns a route with `fetch(request)` for Web runtimes. The handler receives the validated `params`, `query` and `body`, plus `request`, `url`, `requestId`, `clientIp`, `signal` and `error`. Its result is checked before it is sent with the declared status |
-| `mountApi(app, routes, options?)` | Registers each URL template once in an Express application or router. Throws, before registering anything, if two contracts repeat an ID, handle the same method on the same URL, or match the same URLs without one being more specific. `options` are those of `toNeuralNodeHandler` |
-| `ApiRoute<E>`, `ApiHandlerOptions<E>`, `ApiHandlerContext<E>`, `ApiRouter` | Types for the route, its options, the handler argument and the Express method that `mountApi` calls |
+| `defineProtectedHandler(endpoint, options)` | The same for a contract with `protected: true`. It also needs [`authenticate` and `authorize`](#protected-operations) |
+| `mountApi(app, routes, options?)` | Registers each URL template once in an Express application or router. Throws, before registering anything, if two contracts repeat an ID, handle the same method on the same URL, or match the same URLs without one being more specific. `options` are those of `toNeuralNodeHandler`, plus [`session`](#protected-operations) |
+| `ApiRoute<E>`, `ApiHandlerOptions<E>`, `ApiHandlerContext<E>`, `ApiMountOptions`, `ApiRouter` | Types for the route, its options, the handler argument, the mount options and the Express method that `mountApi` calls |
+| `ProtectedHandlerOptions<E, Identity>`, `ProtectedHandlerContext<E, Identity>`, `ApiAuthenticateContext`, `ApiCallContext` | Types for a protected operation: its options, the argument of `authorize` and `handler`, the argument of `authenticate`, and the second argument of `route.fetch` |
 
 The other options are those of [`defineNeuralApiRoute`](../ssr/README.md): `timeoutMs`, `rateLimit`, `allowedOrigins`, `trustProxyHeaders` and `onError`. `maxBodyBytes` limits a declared body.
 
@@ -195,6 +198,93 @@ URLs match exactly. Unlike a default Express route, `/API/products/42` and `/api
 
 Import `NeuralApiError` from the same copy of `@neuralangular/angular-ssr/server` that this package resolves. SSR recognizes it with `instanceof`, so an error from a second copy becomes a 500.
 
+### Protected operations
+
+Mark the contract. It is shared with the browser, so it only says that the operation is protected. The rules stay on the server.
+
+```ts
+import { defineProtectedHandler } from '@neuralangular/angular-api/server';
+
+export const getOrder = defineEndpoint({
+  id: 'orders.get',
+  method: 'GET',
+  path: '/api/orders/:id',
+  params: getProduct.params,
+  protected: true,
+  response: z.strictObject({ id: z.string(), total: z.number() }),
+  errors: { order_not_found: 404 },
+});
+
+interface User {
+  id: string;
+  organization: string;
+  roles: string[];
+}
+declare function findUser(cookie: string | null): Promise<User | null>;
+declare function findOrder(
+  filter: { id: string; organization: string },
+): Promise<{ id: string; total: number } | undefined>;
+
+export const orderRoute = defineProtectedHandler(getOrder, {
+  authenticate: ({ request }) => findUser(request.headers.get('cookie')),
+  authorize: ({ identity }) => identity.roles.includes('orders'),
+  handler: async ({ identity, params, error }) => {
+    const { organization } = identity;
+    const order = await findOrder({ id: params.id, organization });
+    if (!order) throw error('order_not_found', 'Order not found.');
+    return order;
+  },
+});
+```
+
+| Option | Contract |
+| --- | --- |
+| `authenticate` | Finds out who is calling, with your own sessions or tokens. Receives `request`, `url`, `requestId`, `clientIp`, `signal` and `session`, not the input. Returns an object, or nothing for an anonymous caller |
+| `authorize` | Decides whether that caller can use the operation. Receives the same context as the handler, plus `identity`. Only `true` allows it. To accept every signed-in user, write `() => true` |
+
+`authorize` cannot know who owns a record that has not been read. Filter by `identity` in the query, as above. Never take the user or the organization from the input.
+
+| Situation | Response. The handler does not run |
+| --- | --- |
+| `authenticate` returns nothing, or something that is not an object | 401 `unauthenticated` |
+| `authorize` returns anything but `true` | 403 `forbidden` |
+| Either one throws `NeuralApiError`, or `authorize` throws `error(code, message)` | That status and code. Use it to add a `WWW-Authenticate` header or to answer 404 when the existence of a record is private |
+| Either one throws anything else, for example because the session store is down | Generic 500, and the error goes to `onError` |
+| The policy ends after the timeout or after the client leaves | 504 or 499 |
+
+A protected contract without both functions does not compile. In untyped code it throws when the server starts. So does a policy on a contract without `protected: true`.
+
+**Sessions from Express middleware.** Passport and similar libraries leave the user on the Express request. Hand it over when you mount the API:
+
+```js
+app.use(sessionMiddleware);
+mountApi(app, apiRoutes, { session: (req) => req.user });
+
+// In the route
+authenticate: ({ session }) => session,
+```
+
+`session` has the type `unknown`, so check it or cast it. It works for each request and only `authenticate` receives it. Without Express, pass it as `route.fetch(request, { session })`.
+
+**Order of a request**
+
+1. Your Express middleware, including CORS and sessions
+2. Method: 405
+3. Origin of a write: 403 `forbidden_origin`
+4. Quota: 429
+5. Size, content type and JSON syntax of the body: 413, 415 or 400
+6. `authenticate`: 401
+7. Path values, query and body against the contract: 400
+8. `authorize`: 403
+9. The handler, and the check of its result
+
+- The quota runs first so that it also protects your session store. It counts by IP unless you set `rateLimit.key`, which cannot see the identity. Do not use a header or cookie that nobody has verified as the key: the caller could change it to get a new quota. Limits per user belong in `authorize` or the handler.
+- An anonymous caller does not learn whether the input matches the contract, only whether it is JSON of an accepted size.
+- The origin check stops other websites from writing with the cookies of a user. It does not identify anyone, and a program outside a browser passes it.
+- CORS decides which websites can read an answer in a browser. It is not a permission. The package sends no CORS headers and answers 405 to `OPTIONS`, so handle it in middleware, and add the trusted sites to `allowedOrigins` for writes.
+
+In Angular, 401 and 403 arrive as `kind: 'http'`. Their `code` tells a missing permission (`forbidden`) from a rejected origin (`forbidden_origin`). The component decides whether to send the user to sign in. During server rendering `HttpClient` does not forward the user's cookies, so a protected read gets 401 there unless your interceptor adds them.
+
 ### Generated registry
 
 `mountApi` accepts any array, so you can keep the list by hand. To avoid a second list, let `neural-api` write it.
@@ -214,7 +304,7 @@ The command writes two files in `src/server`. Commit both, so a review shows eac
 | File | Content |
 | --- | --- |
 | `api.generated.ts` | Imports every route. Server only |
-| `api.catalog.json` | `version` and, for each operation, `id`, `method`, `path`, `status` and `errors`. No schemas, source paths or code |
+| `api.catalog.json` | `version` and, for each operation, `id`, `method`, `path`, `status`, `errors` and `protected`. No schemas, source paths or code |
 
 Angular CLI has no step before a build, so add it to the scripts. With Nx, make it a target that `build` and `serve` depend on, as in the [SSR example](../../examples/angular-ssr/project.json).
 
@@ -428,8 +518,8 @@ pnpm nx run @neural/angular-api:external-check
 pnpm nx run @neural/angular-api:consumer-check
 ```
 
-The test target builds the package and checks positive and negative type cases against its declarations. It then runs Node tests for the contracts, the runtime import graphs, the server over HTTP and Fetch, the Angular client with `HttpTestingController`, the `neural-api` command and the testing entry. The external check requires npm, tar and Playwright Chromium. It packs the local library, loads the server entry, runs the packed `neural-api`, exercises the same product operation in Node and an Angular AOT application, checks browser inputs and closes its own test processes. It reuses workspace dependencies.
+The test target builds the package and checks positive and negative type cases against its declarations. It then runs Node tests for the contracts, the runtime import graphs, the server over HTTP and Fetch, the access policies, the Angular client with `HttpTestingController`, the `neural-api` command and the testing entry. The external check requires npm, tar and Playwright Chromium. It packs the local library, loads the server entry, runs the packed `neural-api`, exercises the same product operation in Node and an Angular AOT application, checks browser inputs and closes its own test processes. It reuses workspace dependencies.
 
 The consumer check needs npm, its registry and Playwright Chromium. It installs the packed library in three new applications outside the workspace: the newest supported versions, the oldest ones, and one without a server. The first two follow the migration guide from Express to the contract and back. Use `node tools/scripts/api-external-consumer-check.mjs --only latest` to run one of them.
 
-[Product fixture](tests/product.ts) · [Type cases](tests/types.ts) · [Runtime tests](tests/contract.test.mjs) · [Server types](tests/server-types.ts) · [Server tests](tests/server.test.mjs) · [Client types](tests/angular-types.ts) · [Client tests](tests/angular.test.mjs) · [Command tests](tests/catalog.test.mjs) · [Testing types](tests/testing-types.ts) · [Testing tests](tests/testing.test.mjs) · [Consumer](../../fixtures/external-angular-api-consumer) · [Architecture decision](../../docs/architecture/angular-api-adr-001.md) · [Scrum](../../docs/scrum/EP-API.md#hu-api-002)
+[Product fixture](tests/product.ts) · [Type cases](tests/types.ts) · [Runtime tests](tests/contract.test.mjs) · [Server types](tests/server-types.ts) · [Server tests](tests/server.test.mjs) · [Access tests](tests/access.test.mjs) · [Client types](tests/angular-types.ts) · [Client tests](tests/angular.test.mjs) · [Command tests](tests/catalog.test.mjs) · [Testing types](tests/testing-types.ts) · [Testing tests](tests/testing.test.mjs) · [Consumer](../../fixtures/external-angular-api-consumer) · [Architecture decision](../../docs/architecture/angular-api-adr-001.md) · [Scrum](../../docs/scrum/EP-API.md#hu-api-002)

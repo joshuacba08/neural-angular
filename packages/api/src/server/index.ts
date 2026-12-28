@@ -1,7 +1,12 @@
 export {
   defineHandler,
+  defineProtectedHandler,
+  type ApiAuthenticateContext,
+  type ApiCallContext,
   type ApiHandlerContext,
   type ApiHandlerOptions,
   type ApiRoute,
+  type ProtectedHandlerContext,
+  type ProtectedHandlerOptions,
 } from './handler.js';
-export { mountApi, type ApiRouter } from './mount.js';
+export { mountApi, type ApiMountOptions, type ApiRouter } from './mount.js';

@@ -1,6 +1,6 @@
 # EP-API · API full-stack para Angular
 
-**Estado** · I2 terminado. Historias 001 a 008 terminadas. [HU-API-009 · Políticas de acceso y contexto](#hu-api-009), 012, 013, 015, 016 y 018 están listas. Traspaso técnico de [servidor](../architecture/angular-api-adr-001.md#implementacion-003), [cliente](../architecture/angular-api-adr-001.md#implementacion-004), [ejemplo](../architecture/angular-api-adr-001.md#implementacion-005), [escritura](../architecture/angular-api-adr-001.md#implementacion-006) [catálogo](../architecture/angular-api-adr-001.md#implementacion-007) e [instalación](../architecture/angular-api-adr-001.md#implementacion-008).
+**Estado** · I2 terminado. Historias 001 a 009 terminadas. [HU-API-010 · Ejecución SSR local](#hu-api-010), 012, 013, 015, 016 y 018 están listas. Traspaso técnico de [servidor](../architecture/angular-api-adr-001.md#implementacion-003), [cliente](../architecture/angular-api-adr-001.md#implementacion-004), [ejemplo](../architecture/angular-api-adr-001.md#implementacion-005), [escritura](../architecture/angular-api-adr-001.md#implementacion-006), [catálogo](../architecture/angular-api-adr-001.md#implementacion-007), [instalación](../architecture/angular-api-adr-001.md#implementacion-008) y [acceso](../architecture/angular-api-adr-001.md#implementacion-009).
 
 **Documento de trabajo** · [Índice Scrum](README.md) · [Tablero](#tablero) · [Demostración](#demo) · [Cierre y evidencias](#cierre)
 
@@ -63,8 +63,8 @@ Cada ID enlaza a sus criterios. Los números de la columna «Depende de» corres
 | [HU-API-006](#hu-api-006) | P0 | Escritura explícita y errores | 005 | Cliente y servidor | Hecha | Claude · 2026-12-28 · [Escritura](../../packages/api/README.md#writes) · [Evidencia](#cierre-006) |
 | [HU-API-007](#hu-api-007) | P0 | Catálogo determinista y registro | 005 | Herramientas | Hecha | Claude · 2026-12-28 · [Registro generado](../../packages/api/README.md#generated-registry) · [Evidencia](#cierre-007) |
 | [HU-API-008](#hu-api-008) | P0 | Consumidor externo y guía de migración | 006, 007 | Paquetes y calidad | Hecha | Claude · 2026-12-28 · [Guía](../api/migrate-from-express.md) · [Evidencia](#cierre-008) |
-| [HU-API-009](#hu-api-009) | P1 | Políticas de acceso y contexto | 008 | Servidor | Lista | — |
-| [HU-API-010](#hu-api-010) | P1 | Ejecución SSR local | 009 | SSR | Pendiente | — |
+| [HU-API-009](#hu-api-009) | P1 | Políticas de acceso y contexto | 008 | Servidor | Hecha | Claude · 2026-12-28 · [Operaciones protegidas](../../packages/api/README.md#protected-operations) · [Evidencia](#cierre-009) |
+| [HU-API-010](#hu-api-010) | P1 | Ejecución SSR local | 009 | SSR | Lista | — |
 | [HU-API-011](#hu-api-011) | P1 | Transferencia e hidratación | 010 | SSR y Angular | Pendiente | — |
 | [HU-API-012](#hu-api-012) | P1 | Verificación por catálogo | 008 | Adaptadores | Lista | — |
 | [HU-API-013](#hu-api-013) | P1 | Descripción OpenAPI | 008 | Contratos | Lista | — |
@@ -275,9 +275,11 @@ Como equipo con Angular y Express existentes quiero incorporar una operación y 
 
 Como responsable de una aplicación con cuentas quiero aplicar la política de acceso antes de leer datos de un usuario.
 
-- [ ] Integrar el mecanismo de identidad de la aplicación con el contexto de petición. Una operación protegida sin política disponible se deniega. Probar anónimo, identidad sin permiso e identidad autorizada con `401/403/200`.
-- [ ] Comprobar que el manejador no se ejecuta al denegar acceso. Verificar separación de usuarios y organizaciones con peticiones concurrentes. No confiar en una identidad enviada por el cuerpo del cliente.
-- [ ] Documentar el orden de autenticación, validación, cuotas y autorización. Mantener las comprobaciones de origen y CORS como responsabilidades diferenciadas.
+- [x] Integrar el mecanismo de identidad de la aplicación con el contexto de petición. Una operación protegida sin política disponible se deniega. Probar anónimo, identidad sin permiso e identidad autorizada con `401/403/200`.
+- [x] Comprobar que el manejador no se ejecuta al denegar acceso. Verificar separación de usuarios y organizaciones con peticiones concurrentes. No confiar en una identidad enviada por el cuerpo del cliente.
+- [x] Documentar el orden de autenticación, validación, cuotas y autorización. Mantener las comprobaciones de origen y CORS como responsabilidades diferenciadas.
+
+**Entrega** · [Operaciones protegidas](../../packages/api/README.md#protected-operations) · [Pruebas](../../packages/api/tests/access.test.mjs) · [Evidencia](#cierre-009) · [Decisiones](../architecture/angular-api-adr-001.md#implementacion-009).
 
 <a id="hu-api-010"></a>
 
@@ -596,3 +598,30 @@ El paquete pasa de 50 a 55 pruebas. Se alteraron ocho puntos de la entrada de pr
 **Límites.** Se probaron dos conjuntos de versiones, no todas las combinaciones. No se probó Node 24. `consumer-check` no está en la integración continua, necesita el registro de npm y tarda unos dos minutos y medio. En Windows, `ng build` terminó a veces con un cierre nativo (`0xC0000005`), también fuera de la comprobación: 1 de 94 compilaciones con Node 26.3.0 y ninguna de 64 con Node 22.22.3. La causa no está identificada. El script reintenta una vez solo en ese caso y muestra un aviso. No se midió si el navegador repite la lectura al hidratar, que corresponde a 011. El paquete sigue sin publicarse.
 
 **Siguientes historias.** [009](#hu-api-009) continúa la línea de SSR. 012, 013, 015, 016 y 018 también pueden empezar.
+
+<a id="cierre-009"></a>
+
+### HU-API-009 · Autorizar por operación
+
+**28 de diciembre de 2026 · Claude · Hecha.** Una operación marcada como protegida exige identificar a quien llama y autorizarlo antes de ejecutar el manejador. El trabajo parte de `245f4bd` con cambios locales sin confirmar.
+
+| Criterio | Prueba y resultado |
+| --- | --- |
+| `401/403/200` | Anónimo, usuario sin el rol, usuario de otra organización y usuario autorizado. Solo el último ejecuta el manejador |
+| Sin política disponible | No compila. En JavaScript, falla al definir la ruta. Si la política lanza un error inesperado, responde 500 sin ejecutar el manejador ni mostrar el detalle |
+| Resultados dudosos | Siete valores que no son una identidad dan 401 y seis que no son `true` dan 403 |
+| Identidad en el cuerpo | `authenticate` no recibe el cuerpo. Un `userId` ajeno no cambia quién llama |
+| Concurrencia | 40 peticiones simultáneas por Express, de dos usuarios contra dos organizaciones, detenidas a la vez en los dos pasos de la política. 20 autorizadas y 20 denegadas, cada una con sus datos |
+| Integración con la aplicación | Con la cookie de la petición y con `req.user` de un middleware de Express |
+| Orden | Origen, cuota, límites del cuerpo, identidad, validación y permiso, comprobados con las funciones que se ejecutan en cada caso |
+| Tiempo agotado | Si la política termina tarde, el manejador no se ejecuta |
+
+El paquete pasa de 55 a 63 pruebas. Se alteraron veinte puntos del código: diecinueve se detectaron y el último, una marca indeterminada en el catálogo, llevó a corregir su prueba, que ahora también lo detecta.
+
+**Cambio en el catálogo.** `api.catalog.json` añade `protected` a cada operación. El del ejemplo SSR se regeneró y sus tres operaciones siguen abiertas.
+
+**Comandos.** `typecheck`, `test`, `external-check` y `consumer-check` de `@neural/angular-api`. `build`, `typecheck` y `e2e` de `angular-ssr`, con 34 pruebas correctas. Las tres aplicaciones externas pasan, también la mínima con Neural SSR 0.3.0 de npm, pero ninguna tiene una operación protegida. El cliente de referencia crece 40 bytes, 14 comprimidos, por la comprobación de la marca. Windows x64 y Node 26.3.0.
+
+**Límites.** El middleware de la prueba imita a Passport, que no se instaló. El ejemplo SSR no tiene cuentas, así que no se probó en navegador un inicio de sesión. La cuota no puede contar por usuario. Durante el renderizado, el componente sigue llamando por HTTP y no reenvía la cookie por sí solo, lo que corresponde a 010. El paquete sigue sin publicarse.
+
+**Siguientes historias.** [010](#hu-api-010) puede empezar. 012, 013, 015, 016 y 018 también.

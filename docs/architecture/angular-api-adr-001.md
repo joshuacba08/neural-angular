@@ -1,6 +1,6 @@
 # ADR-001 · Contratos de API y cliente Angular
 
-**Decisión adoptada para I1** · 27 de diciembre de 2026 · [HU-API-001](../scrum/EP-API.md#hu-api-001) · [Prueba reproducible](../../fixtures/api-architecture/check.mjs) · [Implementación de 002](#implementacion-002) · [Implementación de 003](#implementacion-003) · [Implementación de 004](#implementacion-004) · [Aplicación en 005](#implementacion-005) · [Implementación de 006](#implementacion-006) · [Implementación de 007](#implementacion-007) · [Implementación de 008](#implementacion-008)
+**Decisión adoptada para I1** · 27 de diciembre de 2026 · [HU-API-001](../scrum/EP-API.md#hu-api-001) · [Prueba reproducible](../../fixtures/api-architecture/check.mjs) · [Implementación de 002](#implementacion-002) · [Implementación de 003](#implementacion-003) · [Implementación de 004](#implementacion-004) · [Aplicación en 005](#implementacion-005) · [Implementación de 006](#implementacion-006) · [Implementación de 007](#implementacion-007) · [Implementación de 008](#implementacion-008) · [Implementación de 009](#implementacion-009)
 
 **Decisión en una frase.** El contrato será TypeScript independiente de Angular, con validación síncrona mediante Standard Schema V1. La aplicación elegirá el validador. El ejemplo usará Zod Mini. El cliente de lectura delegará en `httpResource` y el servidor reutilizará el adaptador de Neural SSR.
 
@@ -294,3 +294,27 @@ El paquete se instala en aplicaciones nuevas y la [guía](../api/migrate-from-ex
 
 - **011.** Medir si el navegador repite la lectura después de hidratar.
 - **014.** La instalación parte de un archivo local. La guía cambiará al publicar el paquete.
+
+<a id="implementacion-009"></a>
+
+## 14. Aplicación de la decisión en HU-API-009
+
+El contrato indica que una operación está protegida y [`defineProtectedHandler`](../../packages/api/README.md#protected-operations) contiene la política. Neural SSR no cambia.
+
+| Decisión concretada | Motivo y consecuencia |
+| --- | --- |
+| `protected: true` está en el contrato y la regla, en el servidor | El navegador recibe el contrato. El catálogo publica la marca, que 011 y 012 pueden consultar |
+| Una función distinta para las operaciones protegidas | TypeScript no infería la identidad cuando la obligación dependía de una condición dentro de `defineHandler`. Con dos funciones, la inferencia funciona y los errores nombran lo que falta |
+| `authenticate` y `authorize` son obligatorias | Aceptar a cualquier usuario con sesión es una decisión que queda escrita |
+| Falta de política: error al compilar y al arrancar | Se detecta antes de recibir peticiones. No hay una operación protegida montada sin política |
+| Solo `true` autoriza y la identidad debe ser un objeto | Un valor olvidado o equivocado en JavaScript deniega |
+| `authenticate` no recibe parámetros, consulta validada ni cuerpo | La identidad procede de la petición o de la sesión del servidor |
+| Autenticar antes de validar y autorizar después | Un anónimo no averigua qué datos acepta el contrato. La autorización puede usar los parámetros ya validados |
+| Cuota y lectura del cuerpo antes de autenticar | Es el orden de Neural SSR y protege el almacén de sesiones. La cuota no conoce la identidad |
+| `session` en `mountApi` | El manejador recibe un `Request` web, que no conserva `req.user`. El valor se guarda por petición |
+
+### Pendiente para las historias siguientes
+
+- **010.** La lectura local debe pasar por `route.fetch` con la sesión del renderizado, o conservar HTTP. Llamar al manejador directamente omitiría la política.
+- **011.** No transferir ni reutilizar entre usuarios una operación con `protected: true`. La ausencia de la marca no demuestra que los datos sean públicos.
+- **012.** Comprobar con el catálogo que cada operación protegida responde 401 sin identidad.

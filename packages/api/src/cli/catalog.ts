@@ -11,6 +11,7 @@ interface CatalogRoute {
   readonly path: string;
   readonly status: number;
   readonly errors: Readonly<Record<string, number>>;
+  readonly protected: boolean;
 }
 
 /** `root` is an absolute path with forward slashes, like those of TypeScript. */
@@ -75,12 +76,15 @@ export function readRoutes(program: ts.Program, root: string): CatalogRoute[] {
             [code.name, literal(checker.getTypeOfSymbol(code))] as const,
         )
         .sort(([a], [b]) => byText(a, b));
+      const access = typeOf(endpoint, 'protected');
       if (
         typeof id !== 'string' ||
         typeof method !== 'string' ||
         typeof path !== 'string' ||
         typeof status !== 'number' ||
-        errors.some(([, value]) => typeof value !== 'number')
+        errors.some(([, value]) => typeof value !== 'number') ||
+        // A lost literal must not list a protected operation as open.
+        (access && checker.typeToString(access) !== 'true')
       ) {
         problems.push(
           `${label({ file, name })} does not keep the literal values of its ` +
@@ -103,6 +107,7 @@ export function readRoutes(program: ts.Program, root: string): CatalogRoute[] {
         path,
         status,
         errors: Object.fromEntries(errors) as Record<string, number>,
+        protected: access !== undefined,
       });
     }
     if (!found) {
@@ -151,12 +156,13 @@ export function renderRegistry(
 /** Public metadata: no source paths, schemas or code. */
 export function renderCatalog(routes: readonly CatalogRoute[]): string {
   const operations = byId(routes).map(
-    ({ id, method, path, status, errors }) => ({
+    ({ id, method, path, status, errors, protected: access }) => ({
       id,
       method,
       path,
       status,
       errors,
+      protected: access,
     }),
   );
   return JSON.stringify({ version: 1, operations }, null, 2) + '\n';

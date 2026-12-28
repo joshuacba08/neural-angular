@@ -21,6 +21,11 @@ export interface EndpointDefinition {
   readonly status?: 200 | 201 | 202 | 204;
   /** Business errors that a caller can act on: code to 4xx status. */
   readonly errors?: Readonly<Record<string, number>>;
+  /**
+   * The caller must be identified and allowed. The server then requires
+   * `defineProtectedHandler`. The policy itself never goes in the contract.
+   */
+  readonly protected?: true;
 }
 
 type Input<S> = S extends Schema ? Schema.InferInput<S> : never;
@@ -153,6 +158,7 @@ export function defineEndpoint<const E extends EndpointDefinition>(
     !methods.includes(method) ||
     !validResponse(definition) ||
     !validErrors(errors) ||
+    (definition.protected !== undefined && definition.protected !== true) ||
     (keys.length > 0 ? !validSchema(params) : params !== undefined) ||
     (body !== undefined &&
       (method === 'GET' || method === 'HEAD' || !validSchema(body))) ||

@@ -9,6 +9,7 @@ import {
 } from '@neuralangular/angular-api';
 import {
   defineHandler,
+  defineProtectedHandler,
   mountApi,
   type ApiRoute,
 } from '@neuralangular/angular-api/server';
@@ -106,4 +107,80 @@ defineHandler(product, {
     // @ts-expect-error The contract declares no errors.
     throw error('missing', 'x');
   },
+});
+
+const order = defineEndpoint({
+  id: 'orders.get',
+  method: 'GET',
+  path: '/api/orders/:id',
+  params: product.params,
+  protected: true,
+  response: z.strictObject({ id: z.string(), owner: z.string() }),
+  errors: { order_not_found: 404 },
+});
+interface User {
+  readonly id: string;
+  readonly roles: readonly string[];
+}
+const user = async (): Promise<User | null> => null;
+const orders = defineProtectedHandler(order, {
+  authenticate: user,
+  authorize: ({ identity, params, error }) => {
+    if (params.id === '0') throw error('order_not_found', 'x');
+    return identity.roles.includes('orders');
+  },
+  handler: ({ identity, params }) => ({ id: params.id, owner: identity.id }),
+});
+defineProtectedHandler(order, {
+  // The identity is inferred from an inline function too.
+  authenticate: ({ request, session }) => {
+    const unchecked: unknown = session;
+    void unchecked;
+    return request.headers.has('cookie') ? { name: 'Ada' } : undefined;
+  },
+  authorize: async ({ identity }) => identity.name.length > 0,
+  handler: ({ identity }) => ({ id: '1', owner: identity.name }),
+});
+mountApi(express(), [orders], {
+  session: (req: express.Request & { user?: User }) => req.user,
+});
+
+// @ts-expect-error A protected contract needs a policy.
+defineHandler(order, { handler: () => ({ id: '1', owner: 'a' }) });
+// @ts-expect-error The policy is missing.
+defineProtectedHandler(order, { handler: () => ({ id: '1', owner: 'a' }) });
+// @ts-expect-error Signed in is not enough: the rule must be written.
+defineProtectedHandler(order, {
+  authenticate: user,
+  handler: () => ({ id: '1', owner: 'a' }),
+});
+// @ts-expect-error The contract does not say that it is protected.
+defineProtectedHandler(product, {
+  authenticate: user,
+  authorize: () => true,
+  handler: portable,
+});
+defineHandler(product, {
+  // @ts-expect-error An open operation has no identity.
+  handler: ({ identity }) => ({ id: identity.id, name: 'x', price: 1 }),
+});
+defineProtectedHandler(order, {
+  // @ts-expect-error The body and the parameters cannot identify the caller.
+  authenticate: ({ params }) => params,
+  authorize: () => true,
+  handler: () => ({ id: '1', owner: 'a' }),
+});
+defineProtectedHandler(order, {
+  // @ts-expect-error An identity is an object, not a bare ID.
+  authenticate: () => 'user-1',
+  authorize: () => true,
+  handler: () => ({ id: '1', owner: 'a' }),
+});
+defineEndpoint({
+  id: 'open',
+  method: 'GET',
+  path: '/open',
+  response: z.string(),
+  // @ts-expect-error Leave it out for an open operation.
+  protected: false,
 });

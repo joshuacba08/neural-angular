@@ -8,21 +8,24 @@
       "status": 201,
       "errors": {
         "product_name_taken": 409
-      }
+      },
+      "protected": false
     },
     {
       "id": "products.get",
       "method": "GET",
       "path": "/api/products/:id",
       "status": 200,
-      "errors": {}
+      "errors": {},
+      "protected": false
     },
     {
       "id": "products.list",
       "method": "GET",
       "path": "/api/products",
       "status": 200,
-      "errors": {}
+      "errors": {},
+      "protected": false
     }
   ]
 }

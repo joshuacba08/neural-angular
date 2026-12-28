@@ -124,6 +124,8 @@ The order of the whole file matters:
 
 `mountApi` reads and limits the body itself. If a parser runs first, a write answers 500 and the console explains the order.
 
+If the old route checks who is calling, move that check too: nothing in the contract does it by itself. Follow [Protected operations](../../packages/api/README.md#protected-operations).
+
 Finally, use the contract in the component:
 
 ```ts

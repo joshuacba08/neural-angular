@@ -87,18 +87,20 @@ export const createProduct = defineEndpoint({
 });
 export const removeProduct = defineEndpoint({
   id: 'products.remove', method: 'DELETE', path: '/api/products/:id',
-  params: z.strictObject({ id: z.string() }), status: 204,
+  params: z.strictObject({ id: z.string() }), status: 204, protected: true,
 });
 `;
     const files = {
       '../contracts/products.ts': contract,
-      'products.api.ts': `import { defineHandler } from '@neuralangular/angular-api/server';
+      'products.api.ts': `import { defineHandler, defineProtectedHandler } from '@neuralangular/angular-api/server';
 import { createProduct, removeProduct } from '../contracts/products';
 declare const process: { exit(code: number): never };
 process.exit(9);
 export const helper = 1;
 export type Name = string;
-export const remove = defineHandler(removeProduct, { handler: () => undefined });
+export const remove = defineProtectedHandler(removeProduct, {
+  authenticate: () => ({ id: 'secret-value' }), authorize: () => true, handler: () => undefined,
+});
 export const create = defineHandler(createProduct, { handler: () => 'secret-value' });
 `,
       'admin/users.api.ts':
@@ -145,6 +147,7 @@ export const apiRoutes: readonly ApiRoute[] = [
           path: '/api/products',
           status: 201,
           errors: { limit_reached: 422, product_name_taken: 409 },
+          protected: false,
         },
         {
           id: 'products.remove',
@@ -152,6 +155,7 @@ export const apiRoutes: readonly ApiRoute[] = [
           path: '/api/products/:id',
           status: 204,
           errors: {},
+          protected: true,
         },
         {
           id: 'users.create',
@@ -159,6 +163,7 @@ export const apiRoutes: readonly ApiRoute[] = [
           path: '/api/users',
           status: 200,
           errors: {},
+          protected: false,
         },
         {
           id: 'users.list',
@@ -166,6 +171,7 @@ export const apiRoutes: readonly ApiRoute[] = [
           path: '/api/users',
           status: 200,
           errors: {},
+          protected: false,
         },
       ],
     });
@@ -217,6 +223,12 @@ export const wide: ApiRoute = defineHandler(
   { handler: () => 'ok' },
 );
 `,
+      'maybe.api.ts': `${imports}
+export const maybe = defineHandler(defineEndpoint({
+  id: 'maybe', method: 'GET', path: '/maybe', response: z.string(),
+  protected: undefined,
+}), { handler: () => 'ok' });
+`,
       'unknown.api.ts': `export { missing } from './missing';\n`,
       'empty.api.ts': 'export const nothing = 1;\n',
       'path.api.ts': imports + route('bad', 'bad', 'GET', '/bad/'),
@@ -234,6 +246,7 @@ export const wide: ApiRoute = defineHandler(
         'a.api.ts (list) and b.api.ts (again) both handle GET on the same URL.',
         'a.api.ts (list) and b.api.ts (list) both use the ID products.list.',
         'empty.api.ts exports no route. Export the result of defineHandler, or rename the file.',
+        'maybe.api.ts (maybe) does not keep the literal values of its contract. Remove type',
         'path.api.ts (bad) has an invalid path: /bad/',
         'unknown.api.ts (missing) has no known type. Check its imports.',
         'widened.api.ts (wide) does not keep the literal values of its contract. Remove type',
