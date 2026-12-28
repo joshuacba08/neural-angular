@@ -1,6 +1,6 @@
 # @neuralangular/angular-api
 
-Private workspace package · HU-API-002 to HU-API-010 · ESM and TypeScript declarations.
+Private workspace package · HU-API-002 to HU-API-011 · ESM and TypeScript declarations.
 
 Define an operation in a shared module. The caller builds a relative URL. The receiver validates the decoded request. Both sides can check that a successful JSON response still matches the contract. The root module has no runtime dependencies on Angular, Node, Express, SSR or a particular validator.
 
@@ -133,6 +133,7 @@ export const removeProduct = defineEndpoint({
 | `status: 204` without `response` | The operation answers without a body. Both are needed, so a forgotten schema does not compile. The result type is `void` |
 | `errors` | Business errors that the caller can act on, from code to 4xx status. Codes use lowercase letters, digits and underscores. Invalid input, origin, size and rate limit errors belong to the server and are not declared |
 | `protected: true` | The caller must be identified and allowed. The server then needs [`defineProtectedHandler`](#protected-operations). Leave it out for an open operation |
+| `public: true` | Every caller gets the same answer to the same URL. Only for GET, and never together with `protected`. A rendered page [hands it to the browser](#public-reads-and-hydration), and caches may keep it. An operation with neither mark is open, but its answers stay private |
 
 ## Server
 
@@ -179,7 +180,7 @@ export const createRoute = defineHandler(createProduct, {
 | `ApiRoute<E>`, `ApiHandlerOptions<E>`, `ApiHandlerContext<E>`, `ApiMountOptions`, `ApiRouter` | Types for the route, its options, the handler argument, the mount options and the Express method that `mountApi` calls |
 | `ProtectedHandlerOptions<E, Identity>`, `ProtectedHandlerContext<E, Identity>`, `ApiAuthenticateContext`, `ApiCallContext` | Types for a protected operation: its options, the argument of `authorize` and `handler`, the argument of `authenticate`, and the second argument of `route.fetch` |
 
-The other options are those of [`defineNeuralApiRoute`](../ssr/README.md): `timeoutMs`, `rateLimit`, `allowedOrigins`, `trustProxyHeaders` and `onError`. `maxBodyBytes` limits a declared body.
+The other options are those of [`defineNeuralApiRoute`](../ssr/README.md): `timeoutMs`, `rateLimit`, `allowedOrigins`, `trustProxyHeaders` and `onError`. `maxBodyBytes` limits a declared body. `cacheControl` replaces the cache policy of a [public read](#public-reads-and-hydration).
 
 | Request | Response |
 | --- | --- |
@@ -304,7 +305,7 @@ The command writes two files in `src/server`. Commit both, so a review shows eac
 | File | Content |
 | --- | --- |
 | `api.generated.ts` | Imports every route. Server only |
-| `api.catalog.json` | `version` and, for each operation, `id`, `method`, `path`, `status`, `errors` and `protected`. No schemas, source paths or code |
+| `api.catalog.json` | `version` and, for each operation, `id`, `method`, `path`, `status`, `errors`, `protected` and `public`. No schemas, source paths or code |
 
 Angular CLI has no step before a build, so add it to the scripts. With Nx, make it a target that `build` and `serve` depend on, as in the [SSR example](../../examples/angular-ssr/project.json).
 
@@ -500,13 +501,43 @@ Everything else is the same as in a request from the browser:
 
 A page that reads a protected operation this way gets `Cache-Control: private, no-store`, and its shared cache headers are removed. Do not replace them later, for example in Express or in a CDN rule: the HTML now has data of one user.
 
-The browser still repeats the read when the page starts, because Angular does not copy `private, no-store` answers into the HTML.
+The browser repeats the read when the page starts, unless the contract is [public](#public-reads-and-hydration).
 
 | Export | Contract |
 | --- | --- |
 | `createLocalApi(routes, { exclude? })` from `/server` | Returns a function. Call it for each page with `session`, `clientIp`, `requestId` or `signal` |
 | `provideLocalApi()` from `/ssr` | Replaces the last step of `HttpClient` on the server. Requests that stay on HTTP use `fetch`, also if the application chose `withXhr` |
 | `LocalApiContext`, `LocalApiOptions`, `LocalApiRead` | Types of the above |
+
+## Public reads and hydration
+
+Without more information, the browser asks again for what the server has just rendered. Mark the contract when its answer is the same for everyone:
+
+```ts
+export const getOffer = defineEndpoint({
+  id: 'offers.get',
+  method: 'GET',
+  path: '/api/offers/:id',
+  params: z.strictObject({ id: z.string() }),
+  public: true,
+  response: z.strictObject({ id: z.string(), price: z.number() }),
+});
+```
+
+With `provideClientHydration()`, the page then carries the answer and `apiResource` starts with it. This is the HTTP Transfer Cache of Angular: do not turn it off with `withNoHttpTransferCache`. It also works when the server reads over HTTP.
+
+| Read | In the page state | Browser at start |
+| --- | --- | --- |
+| `public: true`, success | Yes | Does not ask |
+| `public: true`, error | No | Asks again |
+| Open or `protected` | Never, whatever the application configures in Angular | Asks again. Until the answer arrives, the resource has no value |
+
+- **The answer can only depend on the URL.** Angular finds it by method and URL, with its query. The handler receives a request without headers and without `clientIp`, so a cookie or a language read by mistake is missing for everyone instead of leaking. Put a language, a currency or a tenant in `params` or `query`. The rate limit still knows the caller.
+- **Caches may keep it.** A success gets `Cache-Control: public, max-age=0, must-revalidate`, so browsers and CDNs check it before each use. Write another policy in `defineHandler(getOffer, { cacheControl: 'public, max-age=60', handler })`. With a `max-age`, `reload()` can get the browser's stored copy. Errors are always `private, no-store`.
+- **The data is as old as the page.** If a CDN keeps the HTML for an hour, the browser starts with data from up to an hour ago, the same that the HTML shows. Give the page a policy that suits its data.
+- **Only for the start.** Once the page is stable, Angular stops using the copy. Another product, a later visit to the same one or `reload()` sends a request.
+
+For [`neural-verify`](../adapters/README.md), set `"cache": "public"` for this URL.
 
 ## Testing
 
@@ -575,7 +606,7 @@ pnpm nx run @neural/angular-api:external-check
 pnpm nx run @neural/angular-api:consumer-check
 ```
 
-The test target builds the package and checks positive and negative type cases against its declarations. It then runs Node tests for the contracts, the runtime import graphs, the server over HTTP and Fetch, the access policies, the reads inside the server compared with HTTP, the Angular client with `HttpTestingController`, the `neural-api` command and the testing entry. The external check requires npm, tar and Playwright Chromium. It packs the local library, loads the server entry, runs the packed `neural-api`, exercises the same product operation in Node and an Angular AOT application, checks browser inputs and closes its own test processes. It reuses workspace dependencies.
+The test target builds the package and checks positive and negative type cases against its declarations. It then runs Node tests for the contracts, the runtime import graphs, the server over HTTP and Fetch, the access policies, the reads inside the server compared with HTTP, what a page hands to the browser, the Angular client with `HttpTestingController`, the `neural-api` command and the testing entry. The external check requires npm, tar and Playwright Chromium. It packs the local library, loads the server entry, runs the packed `neural-api`, exercises the same product operation in Node and an Angular AOT application, checks browser inputs and closes its own test processes. It reuses workspace dependencies.
 
 The consumer check needs npm, its registry and Playwright Chromium. It installs the packed library in three new applications outside the workspace: the newest supported versions, the oldest ones, and one without a server. The first two follow the migration guide from Express to the contract and back. Use `node tools/scripts/api-external-consumer-check.mjs --only latest` to run one of them.
 

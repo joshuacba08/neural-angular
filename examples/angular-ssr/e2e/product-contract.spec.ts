@@ -95,7 +95,11 @@ for (const { name, page: base, api } of versions) {
         const label = `${method} ${path}`;
         const headers = response.headers();
         expect(response.status(), label).toBe(status);
-        expect(headers['cache-control'], label).toBe('private, no-store');
+        expect(headers['cache-control'], label).toBe(
+          status === 200
+            ? 'public, max-age=0, must-revalidate'
+            : 'private, no-store',
+        );
         expect(headers['x-content-type-options'], label).toBe('nosniff');
         expect(headers['allow'], label).toBe(
           status === 405 ? 'GET' : undefined,

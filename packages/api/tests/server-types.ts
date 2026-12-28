@@ -194,3 +194,13 @@ const pageContext: LocalApiContext = localApi({
   clientIp: '127.0.0.1',
 });
 void [pageContext, localApi(), provideLocalApi()];
+
+const shared = { ...product, public: true } as const;
+defineHandler(defineEndpoint(shared), {
+  cacheControl: 'public, max-age=60',
+  handler: portable,
+});
+// @ts-expect-error An answer for everyone cannot need an account.
+defineEndpoint({ ...shared, protected: true });
+// @ts-expect-error A write has no public answer.
+defineEndpoint({ ...shared, method: 'POST' });

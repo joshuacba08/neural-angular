@@ -1,6 +1,11 @@
 {
   "project": "../../dist/examples/angular-ssr",
-  "routes": ["/product/vision-kit", "/express/products/42", "/ssr/products/42"],
+  "routes": [
+    "/product/vision-kit",
+    "/express/products/42",
+    "/ssr/products/42",
+    "/ssr/account"
+  ],
   "api": [
     { "path": "/api/ai/status" },
     { "path": "/api/ai/chat", "method": "POST", "body": { "prompt": "hola" } },
@@ -13,8 +18,9 @@
       "method": "POST",
       "body": { "name": "Verify", "price": 1 }
     },
-    { "path": "/api/products/42" },
-    { "path": "/api/express/products/42" }
+    { "path": "/api/products/42", "cache": "public" },
+    { "path": "/api/express/products/42", "cache": "public" },
+    { "path": "/api/account" }
   ],
   "secrets": {
     "skip": [

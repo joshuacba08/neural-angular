@@ -12,6 +12,7 @@ export const serverRoutes: ServerRoute[] = defineNeuralServerRoutes([
   neuralRoute.server('products/new', { cache: 'private-no-store' }),
   // The same product with its first read on the server, and in the browser.
   neuralRoute.server('ssr/products/:id', { cache: 'private-no-store' }),
+  neuralRoute.server('ssr/account', { cache: 'private-no-store' }),
   neuralRoute.client('products/:id', { cache: 'private-no-store' }),
   neuralRoute.client('express/products/:id', { cache: 'private-no-store' }),
   neuralRoute.server('account', { cache: 'private-no-store' }),

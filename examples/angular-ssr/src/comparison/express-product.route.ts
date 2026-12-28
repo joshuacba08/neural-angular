@@ -38,6 +38,7 @@ export async function readProductWithExpress(
     if (!row) return fail(404, 'product_not_found', 'Product not found.');
     const product = productSchema.safeParse(row);
     if (!product.success) throw new Error('invalid_response');
+    res.set('Cache-Control', 'public, max-age=0, must-revalidate');
     res.json(product.data);
   } catch (error) {
     if (disconnected.signal.aborted) return;

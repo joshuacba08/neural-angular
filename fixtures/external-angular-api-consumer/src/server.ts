@@ -6,7 +6,7 @@ import {
 } from '@angular/ssr/node';
 import express from 'express';
 import { join } from 'node:path';
-import { countProducts, findProduct } from './server/products';
+import { countFinds, countProducts, findProduct } from './server/products';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 const app = express();
@@ -23,7 +23,7 @@ app.use((req, res, next) => {
 app.use(express.json());
 
 app.get('/api/health', (_req, res) => {
-  res.json({ products: countProducts(), reads });
+  res.json({ products: countProducts(), reads, finds: countFinds() });
 });
 
 app.post('/api/feedback', (req, res) => {

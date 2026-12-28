@@ -1,6 +1,6 @@
 # EP-API · API full-stack para Angular
 
-**Estado** · I2 terminado. Historias 001 a 010 terminadas. [HU-API-011 · Transferencia e hidratación](#hu-api-011), 012, 013, 015, 016 y 018 están listas. Traspaso técnico de [servidor](../architecture/angular-api-adr-001.md#implementacion-003), [cliente](../architecture/angular-api-adr-001.md#implementacion-004), [ejemplo](../architecture/angular-api-adr-001.md#implementacion-005), [escritura](../architecture/angular-api-adr-001.md#implementacion-006), [catálogo](../architecture/angular-api-adr-001.md#implementacion-007), [instalación](../architecture/angular-api-adr-001.md#implementacion-008), [acceso](../architecture/angular-api-adr-001.md#implementacion-009) y [lectura local](../architecture/angular-api-adr-001.md#implementacion-010).
+**Estado** · I2 terminado. Historias 001 a 011 terminadas. [HU-API-012 · Verificación por catálogo](#hu-api-012), 013, 015, 016 y 018 están listas. Traspaso técnico de [servidor](../architecture/angular-api-adr-001.md#implementacion-003), [cliente](../architecture/angular-api-adr-001.md#implementacion-004), [ejemplo](../architecture/angular-api-adr-001.md#implementacion-005), [escritura](../architecture/angular-api-adr-001.md#implementacion-006), [catálogo](../architecture/angular-api-adr-001.md#implementacion-007), [instalación](../architecture/angular-api-adr-001.md#implementacion-008), [acceso](../architecture/angular-api-adr-001.md#implementacion-009), [lectura local](../architecture/angular-api-adr-001.md#implementacion-010) y [transferencia](../architecture/angular-api-adr-001.md#implementacion-011).
 
 **Documento de trabajo** · [Índice Scrum](README.md) · [Tablero](#tablero) · [Demostración](#demo) · [Cierre y evidencias](#cierre)
 
@@ -65,7 +65,7 @@ Cada ID enlaza a sus criterios. Los números de la columna «Depende de» corres
 | [HU-API-008](#hu-api-008) | P0 | Consumidor externo y guía de migración | 006, 007 | Paquetes y calidad | Hecha | Claude · 2026-12-28 · [Guía](../api/migrate-from-express.md) · [Evidencia](#cierre-008) |
 | [HU-API-009](#hu-api-009) | P1 | Políticas de acceso y contexto | 008 | Servidor | Hecha | Claude · 2026-12-28 · [Operaciones protegidas](../../packages/api/README.md#protected-operations) · [Evidencia](#cierre-009) |
 | [HU-API-010](#hu-api-010) | P1 | Ejecución SSR local | 009 | SSR | Hecha | Claude · 2026-12-28 · [Lecturas durante el renderizado](../../packages/api/README.md#reads-while-a-page-renders) · [Evidencia](#cierre-010) |
-| [HU-API-011](#hu-api-011) | P1 | Transferencia e hidratación | 010 | SSR y Angular | Lista | — |
+| [HU-API-011](#hu-api-011) | P1 | Transferencia e hidratación | 010 | SSR y Angular | Hecha | Claude · 2026-12-28 · [Lecturas públicas](../../packages/api/README.md#public-reads-and-hydration) · [Evidencia](#cierre-011) |
 | [HU-API-012](#hu-api-012) | P1 | Verificación por catálogo | 008 | Adaptadores | Lista | — |
 | [HU-API-013](#hu-api-013) | P1 | Descripción OpenAPI | 008 | Contratos | Lista | — |
 | [HU-API-014](#hu-api-014) | P1 | Guías y evaluación de publicación | 011, 012, 013 | Documentación | Pendiente | — |
@@ -299,9 +299,11 @@ Como desarrollador SSR quiero evitar HTTP interno donde se pueda mantener el com
 
 Como visitante quiero ver el producto al cargar sin que Angular repita el trabajo al hidratar.
 
-- [ ] Elegir y documentar la integración con Transfer Cache o `TransferState`. Transferir únicamente lecturas públicas y elegibles, con clave que distinga operación, parámetros, consulta y variantes de contenido.
-- [ ] Excluir credenciales, respuestas privadas, `no-store`, errores y mutaciones. Respetar la política de caché de la página que contiene los datos. Probar que un valor privado de A nunca aparece en el HTML o estado transferido de B.
-- [ ] Ejecutar la demostración C en navegador. Medir manejador, llamadas HTTP internas y llamadas del cliente, además de comprobar una navegación posterior a otro producto.
+- [x] Elegir y documentar la integración con Transfer Cache o `TransferState`. Transferir únicamente lecturas públicas y elegibles, con clave que distinga operación, parámetros, consulta y variantes de contenido.
+- [x] Excluir credenciales, respuestas privadas, `no-store`, errores y mutaciones. Respetar la política de caché de la página que contiene los datos. Probar que un valor privado de A nunca aparece en el HTML o estado transferido de B.
+- [x] Ejecutar la demostración C en navegador. Medir manejador, llamadas HTTP internas y llamadas del cliente, además de comprobar una navegación posterior a otro producto.
+
+**Entrega** · [Lecturas públicas](../../packages/api/README.md#public-reads-and-hydration) · [Demostración C](../../examples/angular-ssr/e2e/hydration-data.spec.ts) · [Pruebas](../../packages/api/tests/ssr.test.mjs) · [Evidencia](#cierre-011) · [Decisiones](../architecture/angular-api-adr-001.md#implementacion-011).
 
 ### Épica D · Verificación y entrega
 
@@ -654,3 +656,35 @@ El paquete pasa de 63 a 70 pruebas. Se alteraron veinticinco puntos del código:
 **Límites.** El middleware de Express no se ejecuta en una lectura local y excluir las operaciones que dependen de él es responsabilidad de la aplicación. Las cabeceras que ese middleware añade a la respuesta tampoco aparecen. El navegador repite la lectura al iniciar la página, lo que corresponde a 011. No se midió la diferencia de tiempo. No se probó desplegado en Vercel. El paquete sigue sin publicarse.
 
 **Siguientes historias.** [011](#hu-api-011) puede empezar. 012, 013, 015, 016 y 018 también.
+
+<a id="cierre-011"></a>
+
+### HU-API-011 · Hidratar sin duplicar la lectura pública
+
+**28 de diciembre de 2026 · Claude · Hecha.** Una lectura marcada con `public: true` se ejecuta una vez en el servidor y el navegador empieza con su resultado. El trabajo parte de `68c7239` con cambios locales sin confirmar.
+
+Visita a una página en Chromium, con la aplicación externa instalada desde paquetes:
+
+| Versión | Peticiones HTTP | Ejecuciones del manejador |
+| --- | --- | --- |
+| Antes: contrato sin marca, leído por HTTP | 2 | 2 |
+| Después: `public: true` y lectura local | 0 | 1 |
+
+| Criterio | Prueba y resultado |
+| --- | --- |
+| Solo lecturas públicas | Una operación abierta, una protegida, un 404 y un 500 no aparecen en el estado de la página. Tampoco cuando la aplicación pide a Angular incluir respuestas privadas o con credenciales |
+| Clave | Método, ruta y consulta. El manejador público no recibe cookies, idioma, otras cabeceras ni IP, así que la respuesta no puede variar por algo que falte en la clave |
+| Dos cuentas | Ocho visitas simultáneas en Chromium con dos usuarios. Cada HTML tiene solo su cuenta, el estado transferido no tiene ninguna y la página es `private, no-store` |
+| Navegación posterior | Ir a otro producto y volver al primero envía una petición en cada caso |
+| Error | No se transfiere. El navegador lo pide de nuevo |
+| Caché por HTTP | Un éxito público lleva su política. Los errores y las demás operaciones siguen en `private, no-store` |
+
+El paquete pasa de 70 a 72 pruebas. Se alteraron trece puntos del código y las pruebas detectaron los trece.
+
+**Hallazgo.** Angular 22.0.0 copia a la página cualquier respuesta correcta, aunque sea `no-store`. Las versiones 22.1.0 y posteriores revisadas ya no lo hacen. Por eso la decisión se toma en el contrato y no en la cabecera. Afecta también a llamadas de `HttpClient` ajenas a este paquete, que no se modifican.
+
+**Comandos.** `typecheck`, `test`, `external-check` y `consumer-check` de `@neural/angular-api`. `build`, `typecheck`, `lint`, `verify` y `e2e` de `angular-ssr`, con 41 pruebas correctas. Las cifras de la visita son iguales con Angular 22.3.4 y 22.0.0. El cliente de referencia crece 122 bytes, 33 comprimidos. Windows x64 y Node 26.3.0.
+
+**Límites.** Marcar como pública una operación es responsabilidad de quien escribe el contrato: el paquete quita los datos de la petición, pero no los que el manejador obtenga por otra vía. Una lectura privada desaparece un momento al iniciar la página, hasta que el navegador la recibe. Los datos transferidos tienen la antigüedad del HTML. No se probó con una CDN real ni desplegado en Vercel.
+
+**Siguientes historias.** 012, 013, 015, 016 y 018 pueden empezar. 014 espera a 012 y 013.

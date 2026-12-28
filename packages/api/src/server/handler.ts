@@ -38,6 +38,11 @@ export interface ApiHandlerOptions<E extends EndpointDefinition> extends Omit<
 > {
   /** Larger bodies get 413. Only used when the contract declares a body. */
   maxBodyBytes?: number;
+  /**
+   * `Cache-Control` of a success. Only for a contract with `public: true`.
+   * Default `public, max-age=0, must-revalidate`.
+   */
+  cacheControl?: string;
   handler: (
     context: ApiHandlerContext<E>,
   ) => EndpointResponse<E> | Promise<EndpointResponse<E>>;
@@ -62,7 +67,7 @@ export type ProtectedHandlerContext<
 export interface ProtectedHandlerOptions<
   E extends EndpointDefinition,
   Identity extends object,
-> extends Omit<ApiHandlerOptions<E>, 'handler'> {
+> extends Omit<ApiHandlerOptions<E>, 'handler' | 'cacheControl'> {
   /**
    * Identify the caller, before the input is validated. No identity answers
    * 401. Write it above the other functions so that they know its type.
@@ -174,7 +179,14 @@ function createRoute<E extends EndpointDefinition, Extra = unknown>(
     ) => MaybePromise<EndpointResponse<E>>;
   },
 ): ApiRoute<E> {
-  const { handler, identify, maxBodyBytes, ...controls } = options;
+  const {
+    handler,
+    identify,
+    maxBodyBytes,
+    cacheControl = endpoint.public && 'public, max-age=0, must-revalidate',
+    ...controls
+  } = options;
+  if (cacheControl !== undefined) checkCacheControl(endpoint, cacheControl);
   const route = defineNeuralApiRoute<unknown>({
     ...controls,
     name: endpoint.id,
@@ -182,7 +194,8 @@ function createRoute<E extends EndpointDefinition, Extra = unknown>(
     // Without `parse`, the route only reads and limits the body. The contract
     // validates it below, so the schema runs once.
     body: endpoint.body && { maxBytes: maxBodyBytes },
-    handler: async ({ body, ...context }) => {
+    handler: async ({ body, ...received }) => {
+      const context = endpoint.public ? withoutCaller(received) : received;
       // The route has answered 499 and nobody would catch a rejection.
       if (context.signal.aborted) return undefined;
       const extra = (await identify?.(context)) as Extra;
@@ -199,11 +212,42 @@ function createRoute<E extends EndpointDefinition, Extra = unknown>(
       );
       // The route answers undefined with an empty 204.
       return endpoint.response
-        ? Response.json(result, { status: endpoint.status ?? 200 })
+        ? Response.json(result, {
+            status: endpoint.status ?? 200,
+            headers: cacheControl ? { 'Cache-Control': cacheControl } : {},
+          })
         : undefined;
     },
   });
   return Object.freeze({ ...route, endpoint });
+}
+
+function checkCacheControl(endpoint: EndpointDefinition, value: string): void {
+  if (
+    !endpoint.public ||
+    !/^public\b/i.test(value) ||
+    /no-store/i.test(value)
+  ) {
+    throw new Error(
+      `[neural-api] ${endpoint.id}: cacheControl starts with "public" and ` +
+        'needs "public: true" in the contract.',
+    );
+  }
+}
+
+/**
+ * The answer can only depend on the URL. A handler that reads a cookie or a
+ * language by mistake finds none, instead of sharing the answer of one caller.
+ */
+function withoutCaller<C extends { request: Request; clientIp?: string }>(
+  context: C,
+): C {
+  const { url, signal } = context.request;
+  return {
+    ...context,
+    request: new Request(url, { signal }),
+    clientIp: undefined,
+  };
 }
 
 function readRequest<E extends EndpointDefinition>(

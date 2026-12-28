@@ -379,6 +379,21 @@ async function open(url, prepare) {
   return { page, writes, errors, close: () => context.close() };
 }
 
+/**
+ * A visit in a real browser: HTTP requests for the product, from the server or
+ * the browser, and times that the server looked it up.
+ */
+async function countVisit(http) {
+  const health = async () => (await http.get('/api/health')).json();
+  const before = await health();
+  const view = await open(http.base);
+  await text(view.page, '#product', 'Notebook · 12.5');
+  assert.deepEqual(view.errors, []);
+  await view.close();
+  const after = await health();
+  return [after.reads - before.reads, after.finds - before.finds];
+}
+
 /** HTTP requests for the product while the server renders the page. */
 async function countPageReads(http) {
   const reads = async () =>
@@ -414,8 +429,8 @@ async function migrate(app) {
   );
   edit(
     server,
-    "import { countProducts, findProduct } from './server/products';\n",
-    "import { readProduct } from './server/get-product.api';\nimport { countProducts, findProduct } from './server/products';\n",
+    "import { countFinds, countProducts, findProduct } from './server/products';\n",
+    "import { readProduct } from './server/get-product.api';\nimport { countFinds, countProducts, findProduct } from './server/products';\n",
   );
   edit(
     server,
@@ -428,6 +443,8 @@ async function migrate(app) {
     await checkRead(http, 'contract');
     await checkRest(http);
     assert.equal(await countPageReads(http), 1);
+    // Private unless the contract says otherwise: the browser asks again.
+    assert.deepEqual(await countVisit(http), [2, 2]);
     // Only the exact URL moved.
     const slash = await http.get('/API/products/42/');
     assert.equal(slash.headers.get('x-handled-by'), 'express');
@@ -446,6 +463,11 @@ async function migrate(app) {
     "import { apiRoutes } from './server/api.generated';\n",
   );
   edit(server, 'mountApi(app, [readProduct]);', 'mountApi(app, apiRoutes);');
+  edit(
+    app.path('src/contracts/get-product.contract.ts'),
+    "  path: '/api/products/:id',\n",
+    "  path: '/api/products/:id',\n  public: true,\n",
+  );
   // The pages read inside the process from here on.
   edit(server, 'import { mountApi }', 'import { createLocalApi, mountApi }');
   edit(
@@ -492,6 +514,7 @@ async function migrate(app) {
     await checkRead(http, 'contract');
     await checkRest(http);
     assert.equal(await countPageReads(http), 0);
+    assert.deepEqual(await countVisit(http), [0, 1]);
     const count = async () =>
       (await (await http.get('/api/health')).json()).products;
     const before = await count();

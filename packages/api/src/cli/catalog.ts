@@ -12,6 +12,7 @@ interface CatalogRoute {
   readonly status: number;
   readonly errors: Readonly<Record<string, number>>;
   readonly protected: boolean;
+  readonly public: boolean;
 }
 
 /** `root` is an absolute path with forward slashes, like those of TypeScript. */
@@ -77,6 +78,7 @@ export function readRoutes(program: ts.Program, root: string): CatalogRoute[] {
         )
         .sort(([a], [b]) => byText(a, b));
       const access = typeOf(endpoint, 'protected');
+      const shared = typeOf(endpoint, 'public');
       if (
         typeof id !== 'string' ||
         typeof method !== 'string' ||
@@ -84,7 +86,8 @@ export function readRoutes(program: ts.Program, root: string): CatalogRoute[] {
         typeof status !== 'number' ||
         errors.some(([, value]) => typeof value !== 'number') ||
         // A lost literal must not list a protected operation as open.
-        (access && checker.typeToString(access) !== 'true')
+        (access && checker.typeToString(access) !== 'true') ||
+        (shared && checker.typeToString(shared) !== 'true')
       ) {
         problems.push(
           `${label({ file, name })} does not keep the literal values of its ` +
@@ -108,6 +111,7 @@ export function readRoutes(program: ts.Program, root: string): CatalogRoute[] {
         status,
         errors: Object.fromEntries(errors) as Record<string, number>,
         protected: access !== undefined,
+        public: shared !== undefined,
       });
     }
     if (!found) {
@@ -156,13 +160,23 @@ export function renderRegistry(
 /** Public metadata: no source paths, schemas or code. */
 export function renderCatalog(routes: readonly CatalogRoute[]): string {
   const operations = byId(routes).map(
-    ({ id, method, path, status, errors, protected: access }) => ({
+    // The reserved words need another name.
+    ({
       id,
       method,
       path,
       status,
       errors,
       protected: access,
+      public: open,
+    }) => ({
+      id,
+      method,
+      path,
+      status,
+      errors,
+      protected: access,
+      public: open,
     }),
   );
   return JSON.stringify({ version: 1, operations }, null, 2) + '\n';

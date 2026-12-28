@@ -1,6 +1,6 @@
 # ADR-001 · Contratos de API y cliente Angular
 
-**Decisión adoptada para I1** · 27 de diciembre de 2026 · [HU-API-001](../scrum/EP-API.md#hu-api-001) · [Prueba reproducible](../../fixtures/api-architecture/check.mjs) · [Implementación de 002](#implementacion-002) · [Implementación de 003](#implementacion-003) · [Implementación de 004](#implementacion-004) · [Aplicación en 005](#implementacion-005) · [Implementación de 006](#implementacion-006) · [Implementación de 007](#implementacion-007) · [Implementación de 008](#implementacion-008) · [Implementación de 009](#implementacion-009) · [Implementación de 010](#implementacion-010)
+**Decisión adoptada para I1** · 27 de diciembre de 2026 · [HU-API-001](../scrum/EP-API.md#hu-api-001) · [Prueba reproducible](../../fixtures/api-architecture/check.mjs) · [Implementación de 002](#implementacion-002) · [Implementación de 003](#implementacion-003) · [Implementación de 004](#implementacion-004) · [Aplicación en 005](#implementacion-005) · [Implementación de 006](#implementacion-006) · [Implementación de 007](#implementacion-007) · [Implementación de 008](#implementacion-008) · [Implementación de 009](#implementacion-009) · [Implementación de 010](#implementacion-010) · [Implementación de 011](#implementacion-011)
 
 **Decisión en una frase.** El contrato será TypeScript independiente de Angular, con validación síncrona mediante Standard Schema V1. La aplicación elegirá el validador. El ejemplo usará Zod Mini. El cliente de lectura delegará en `httpResource` y el servidor reutilizará el adaptador de Neural SSR.
 
@@ -339,3 +339,23 @@ El contrato indica que una operación está protegida y [`defineProtectedHandler
 
 - **011.** Angular no transfiere respuestas `private, no-store`, que es lo que envían todas las rutas. El navegador repite la lectura. Hace falta que una operación declare que sus datos son públicos.
 - **014.** Explicar el middleware que no se ejecuta en la guía pública.
+
+<a id="implementacion-011"></a>
+
+## 16. Aplicación de la decisión en HU-API-011
+
+Un contrato con [`public: true`](../../packages/api/README.md#public-reads-and-hydration) entrega su respuesta al navegador dentro de la página.
+
+| Decisión concretada | Motivo y consecuencia |
+| --- | --- |
+| Transfer Cache de Angular, sin usar `TransferState` directamente | `httpResource` ya lo lee antes de pintar, y Angular decide cuándo deja de valer. No hay un segundo almacén |
+| La marca va en el contrato | El cliente decide antes de enviar. La primera versión confiaba en `Cache-Control`, pero Angular 22.0.0 copia a la página también las respuestas `no-store` |
+| Sin la marca, `transferCache: false` | Vale para todas las versiones admitidas y aunque la aplicación pida a Angular incluir respuestas privadas |
+| Tres casos: pública, abierta y protegida | Una operación abierta puede variar por usuario. Marcar como pública es una decisión escrita |
+| El manejador público no recibe cabeceras ni IP | La clave de Angular es método y URL. Si la respuesta solo puede depender de la URL, la clave está completa. Las variantes de idioma o moneda van en la URL |
+| `public, max-age=0, must-revalidate` por defecto | Las cachés comprueban la copia antes de usarla y una recarga trae el dato actual. `cacheControl` lo cambia |
+
+### Pendiente para las historias siguientes
+
+- **012.** El catálogo incluye `public`. La comprobación de caché puede usarlo en lugar de repetir `"cache": "public"` en la configuración.
+- **014.** Explicar en la guía pública la diferencia entre abierta y pública.

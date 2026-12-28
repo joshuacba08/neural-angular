@@ -132,7 +132,7 @@ Finally, use the contract in the component:
 readonly product = apiResource(getProduct, () => ({ params: { id: '42' } }));
 ```
 
-You can do this later. An existing `HttpClient` call keeps working, because the URL and the JSON of a success are the same. When the server renders the page, the component still calls the API over HTTP. To avoid that call, see [Reads while a page renders](../../packages/api/README.md#reads-while-a-page-renders).
+You can do this later. An existing `HttpClient` call keeps working, because the URL and the JSON of a success are the same. When the server renders the page, the component still calls the API over HTTP. To avoid that call, see [Reads while a page renders](../../packages/api/README.md#reads-while-a-page-renders). If the answer is the same for everyone, [mark it as public](../../packages/api/README.md#public-reads-and-hydration) and the browser does not ask for it again.
 
 ## 2. Let a command keep the list
 

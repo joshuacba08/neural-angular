@@ -10,7 +10,13 @@ const rows = new Map<string, Row>([
   ['broken', JSON.parse('{"id":"broken","name":"Pen","price":"1.50"}')],
 ]);
 
-export const findProduct = (id: string) => rows.get(id);
+let finds = 0;
+
+export const countFinds = () => finds;
+export function findProduct(id: string): Row | undefined {
+  finds += 1;
+  return rows.get(id);
+}
 export const countProducts = () => rows.size;
 export const nameExists = (name: string) =>
   [...rows.values()].some((row) => row.name === name);

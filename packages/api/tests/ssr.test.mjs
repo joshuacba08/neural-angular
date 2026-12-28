@@ -22,6 +22,7 @@ import { TestBed } from '@angular/core/testing';
 import {
   bootstrapApplication,
   provideClientHydration,
+  withHttpTransferCacheOptions,
 } from '@angular/platform-browser';
 import {
   provideServerRendering,
@@ -82,6 +83,17 @@ const order = get({
   },
   protected: true,
 });
+const stock = get({
+  id: 'stock.get',
+  path: '/api/stock/:id',
+  params: id,
+  query: {
+    schema: z.strictObject({ lang: z.optional(z.string()) }),
+    fields: { lang: 'one' },
+  },
+  errors: { product_not_found: 404 },
+  public: true,
+});
 const slow = get({ id: 'slow', path: '/api/slow' });
 // Only ends when somebody leaves, unlike `slow`.
 const patient = get({ id: 'patient', path: '/api/patient' });
@@ -111,6 +123,17 @@ async function start({ gate } = {}) {
         return params.id === 'broken'
           ? { id: 1 }
           : { id: params.id, owner: 'public' };
+      }),
+    }),
+    // Tries to leak its caller in a public answer.
+    defineHandler(stock, {
+      cacheControl: 'public, max-age=60',
+      onError: () => undefined,
+      handler: handle(({ params, query, request, clientIp, error }) => {
+        if (params.id === 'none') throw error('product_not_found', 'None.');
+        if (params.id === 'throws') throw new Error('private detail');
+        const caller = [...request.headers.values(), clientIp].join('');
+        return { id: params.id, owner: `stock-${query.lang}${caller}` };
       }),
     }),
     defineHandler(latest, {
@@ -272,6 +295,8 @@ test('HTTP and local answer the same and apply each policy once', async () => {
     [undefined, '/api/products/42', 200, 0, 0, 1],
     [undefined, '/api/products/a%2Fb', 200, 0, 0, 1],
     [undefined, '/api/products/latest', 200, 0, 0, 1],
+    ['ada', '/api/stock/42?lang=es', 200, 0, 0, 1],
+    ['ada', '/api/stock/none', 404, 0, 0, 1],
     [undefined, '/api/products/none', 404, 0, 0, 1],
     [undefined, '/api/products/throws', 500, 0, 0, 1],
     [undefined, '/api/products/broken', 500, 0, 0, 1],
@@ -475,7 +500,7 @@ test('a page with a protected read cannot be cached for others', async () => {
 });
 
 /** Renders a real page, with the interceptors and providers of Angular. */
-function render(server, { user, path = '/orders', local = {} }) {
+function render(server, { user, path = '/orders', local = {}, transfer }) {
   const page = new Request(server.base + path, {
     headers: user ? { cookie: `sid=${user}` } : {},
   });
@@ -483,6 +508,9 @@ function render(server, { user, path = '/orders', local = {} }) {
     '/orders': [order, () => ({ params: { org: users[user].org, id: '1' } })],
     '/throws': [product, () => ({ params: { id: 'throws' } })],
     '/product': [product, () => ({ params: { id: '42' } })],
+    '/stock': [stock, () => ({ params: { id: '42' }, query: { lang: 'es' } })],
+    '/stock/none': [stock, () => ({ params: { id: 'none' } })],
+    '/stock/throws': [stock, () => ({ params: { id: 'throws' } })],
   };
   class Page {
     item = apiResource(...reads[path]);
@@ -501,7 +529,9 @@ function render(server, { user, path = '/orders', local = {} }) {
       {
         providers: [
           provideServerRendering(),
-          provideClientHydration(),
+          provideClientHydration(
+            ...(transfer ? [withHttpTransferCacheOptions(transfer)] : []),
+          ),
           provideHttpClient(),
           local ? provideLocalApi() : [],
         ],
@@ -557,4 +587,84 @@ test('rendered pages: no internal HTTP, no second attempt, no mixed users', asyn
   assert.equal(server.count.http, 0);
   assert.equal(server.count.handler, total);
   assert.equal(warn.mock.callCount(), 0);
+});
+
+/** What the page hands to the browser: the bodies of its reads. */
+function transferred(html) {
+  const state = /<script id="ng-state"[^>]*>(.*?)<\/script>/s.exec(html)?.[1];
+  return Object.values(JSON.parse(state ?? '{}')).flatMap((entry) =>
+    entry?.u ? [entry.b] : [],
+  );
+}
+
+test('only a public success travels in the page, without its caller', async () => {
+  const server = await start();
+  const page = (path, options) => render(server, { path, ...options });
+  for (const user of ['ada', 'bob', undefined]) {
+    const html = await page('/stock', {
+      user,
+      local: { call: (page) => ({ ...context(page), clientIp: '10.0.0.7' }) },
+    });
+    assert.deepEqual(transferred(html), [{ id: '42', owner: 'stock-es' }]);
+  }
+  for (const path of ['/product', '/throws', '/stock/none', '/stock/throws']) {
+    assert.deepEqual(transferred(await page(path)), [], path);
+  }
+  // Even if the application asks Angular to copy private answers.
+  const transfer = {
+    includeNonCacheableRequests: true,
+    includeRequestsWithCredentials: true,
+    includeRequestsWithAuthHeaders: true,
+  };
+  assert.deepEqual(transferred(await page('/product', { transfer })), []);
+  for (const local of [{}, { exclude: [order.id] }]) {
+    const html = await page('/orders', { user: 'ada', transfer, local });
+    assert.deepEqual(transferred(html), []);
+  }
+});
+
+test('over HTTP the answer says who may keep it', async () => {
+  const { base } = await start();
+  const cache = async (path) => {
+    const response = await fetch(base + path, {
+      headers: { cookie: 'sid=ada' },
+    });
+    return [response.status, response.headers.get('cache-control')];
+  };
+  const closed = 'private, no-store';
+  assert.deepEqual(await cache('/api/stock/1'), [200, 'public, max-age=60']);
+  assert.deepEqual(await cache('/api/stock/none'), [404, closed]);
+  assert.deepEqual(await cache('/api/stock/throws'), [500, closed]);
+  assert.deepEqual(await cache('/api/stock/1?x=1'), [400, closed]);
+  assert.deepEqual(await cache('/api/products/1'), [200, closed]);
+  assert.deepEqual(await cache('/api/orgs/north/orders/1'), [200, closed]);
+
+  const options = { handler: () => ({ id: '1', owner: 'x' }) };
+  for (const [endpoint, cacheControl] of [
+    [product, 'public, max-age=60'],
+    [stock, 'max-age=60'],
+    [stock, 'public, no-store'],
+    [stock, ''],
+  ]) {
+    assert.throws(
+      () => defineHandler(endpoint, { ...options, cacheControl }),
+      /cacheControl starts with "public"/,
+      cacheControl,
+    );
+  }
+  const plain = await defineHandler(stock, options).fetch(
+    new Request(base + '/api/stock/1'),
+  );
+  await plain.text();
+  assert.equal(
+    plain.headers.get('cache-control'),
+    'public, max-age=0, must-revalidate',
+  );
+  for (const wrong of [
+    { method: 'POST' },
+    { protected: true },
+    { public: false },
+  ]) {
+    assert.throws(() => defineEndpoint({ ...stock, ...wrong }));
+  }
 });

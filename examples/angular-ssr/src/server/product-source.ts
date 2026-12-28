@@ -5,6 +5,7 @@ const rows = new Map([
   ['slow', '{"id":"slow","name":"Slow notebook","price":20}'],
   ['flaky', '{"id":"flaky","name":"Recovered notebook","price":30}'],
   ['flaky-ssr', '{"id":"flaky-ssr","name":"Recovered lamp","price":40}'],
+  ['flaky-once', '{"id":"flaky-once","name":"Counted lamp","price":45}'],
   // The supplier changed the price to text without notice.
   ['broken', '{"id":"broken","name":"Broken notebook","price":"12.50"}'],
 ]);

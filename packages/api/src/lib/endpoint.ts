@@ -26,6 +26,11 @@ export interface EndpointDefinition {
    * `defineProtectedHandler`. The policy itself never goes in the contract.
    */
   readonly protected?: true;
+  /**
+   * Every caller gets the same answer to the same URL. Only for GET. A page
+   * rendered on the server hands it to the browser, and caches may keep it.
+   */
+  readonly public?: true;
 }
 
 type Input<S> = S extends Schema ? Schema.InferInput<S> : never;
@@ -106,8 +111,13 @@ type QueryCheck<E> = E extends { query: { fields: infer Fields } }
 
 type Checks<E extends EndpointDefinition> = ParamCheck<E['path'], E['params']> &
   QueryCheck<E> &
+  PublicCheck<E> &
   (E['method'] extends 'GET' | 'HEAD' ? { body?: never } : unknown) &
   ResponseCheck<E>;
+
+type PublicCheck<E> = E extends { public: true }
+  ? { method: 'GET'; protected?: never }
+  : unknown;
 
 // Without a response, 204 is mandatory: a forgotten schema must not compile.
 type ResponseCheck<E> = E extends { response: infer S extends Schema }
@@ -159,6 +169,10 @@ export function defineEndpoint<const E extends EndpointDefinition>(
     !validResponse(definition) ||
     !validErrors(errors) ||
     (definition.protected !== undefined && definition.protected !== true) ||
+    (definition.public !== undefined &&
+      (definition.public !== true ||
+        method !== 'GET' ||
+        definition.protected === true)) ||
     (keys.length > 0 ? !validSchema(params) : params !== undefined) ||
     (body !== undefined &&
       (method === 'GET' || method === 'HEAD' || !validSchema(body))) ||

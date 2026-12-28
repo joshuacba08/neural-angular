@@ -65,7 +65,11 @@ export function apiResource<E extends ReadEndpoint>(
   return httpResource<EndpointResponse<E>>(
     (context) => {
       const value = input ? input(context) : ({} as EndpointUrlInput<E>);
-      return value && encode(endpoint, value);
+      if (!value) return undefined;
+      const url = encode(endpoint, value);
+      // Decided here because Angular 22.0 also copies `no-store` answers into
+      // the page, and an application can ask for it in later versions.
+      return { url, ...(!endpoint.public && { transferCache: false }) };
     },
     { ...options, parse: (value) => parseResponse(endpoint, value) },
   );

@@ -45,6 +45,12 @@ export const appRoutes: Route[] = [
     title: 'Product rendered on the server',
   },
   {
+    path: 'ssr/account',
+    loadComponent: () =>
+      import('./ssr-account.page').then((m) => m.SsrAccountPage),
+    title: 'Private read rendered on the server',
+  },
+  {
     path: 'express/products/:id',
     loadComponent: () =>
       import('../comparison/express-product.page').then(
