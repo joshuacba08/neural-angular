@@ -138,22 +138,34 @@ test('renders NFloatingToolbar and computes deterministic spring linear() curves
 /** The values that the corner of an element takes when its shape changes. */
 async function cornerSteps(page: Page, name: string): Promise<number[]> {
   const button = region(page).getByRole('button', { name, exact: true });
+  // Keeps the transition, because on a slow machine it can end before the test
+  // reads it. The press starts one too, so the last one is the change of shape.
+  const change = await button.evaluateHandle((element) => {
+    const last: { transition?: Animation } = {};
+    element.addEventListener('transitionrun', () => {
+      last.transition =
+        element.getAnimations().find(
+          (animation) =>
+            animation instanceof CSSTransition &&
+            animation.transitionProperty === 'border-top-left-radius',
+        ) ?? last.transition;
+    });
+    return last;
+  });
   await button.click();
-  return button.evaluate((element) => {
-    const change = element.getAnimations().find(
-      (animation) =>
-        animation instanceof CSSTransition &&
-        animation.transitionProperty === 'border-top-left-radius',
-    );
-    if (!change) {
+  await expect
+    .poll(() => change.evaluate((last) => !!last.transition))
+    .toBe(true);
+  return button.evaluate((element, { transition }) => {
+    if (!transition) {
       return [];
     }
-    change.pause();
+    transition.pause();
     return Array.from({ length: 18 }, (_, index) => {
-      change.currentTime = index * 20;
+      transition.currentTime = index * 20;
       return parseFloat(getComputedStyle(element).borderTopLeftRadius);
     });
-  });
+  }, change);
 }
 
 test('changes the corners without a jump to square or to a pill', async ({

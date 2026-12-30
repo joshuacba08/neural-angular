@@ -148,6 +148,12 @@
   --header-height: 72px;
 }
 
+/* The filters and panels use `hidden`. Without this, a class with its own
+   `display` shows them again. */
+[hidden] {
+  display: none !important;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
