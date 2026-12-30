@@ -25,6 +25,12 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - **Blocks:** `kanban-board` moves tasks with drag and drop, `data-table` sorts in both directions, `eval-scorecard` separates failures from regressions, `billing-page` asks before it changes the plan, and `product-detail` only offers the variants that exist.
 - **Blocks:** The block templates keep their state private and change it through methods. The views call `selection.search()`, `report.selectPeriod()` and `store.showArchived()` instead of writing a signal, and `SignInFacade` and `RegistrationStore` expose `state`, `pending` and `error` as read-only signals. `docs/architecture/state.md` describes the state pattern and when to use each block's variant.
 
+## MCP 0.2.1
+
+### Fixed
+
+- For projects without Angular UI, the server now describes version 0.6.0. It still described 0.5.0, with `NECharts`, which no longer exists.
+
 ## Angular UI 0.6.0
 
 ### Breaking changes

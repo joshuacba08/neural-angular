@@ -1,6 +1,6 @@
 {
   "name": "@neuralangular/mcp",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "MCP server that gives AI agents the exact API of the Neural Angular packages installed in a project.",
   "type": "module",
   "license": "MIT",
