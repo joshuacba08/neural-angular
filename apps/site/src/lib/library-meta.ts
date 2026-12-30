@@ -24,6 +24,7 @@ const chartsPkg = readWorkspacePackage('../../packages/charts/package.json');
 const editorPkg = readWorkspacePackage('../../packages/editor/package.json');
 const mobilePkg = readWorkspacePackage('../../packages/mobile/package.json');
 const mcpPkg = readWorkspacePackage('../../packages/mcp/package.json');
+const cliPkg = readWorkspacePackage('../../packages/cli/package.json');
 
 const uiIndexContent = readFileSync(
   resolve(process.cwd(), '../../packages/ui/src/index.ts'),
@@ -139,6 +140,11 @@ export const ecosystemMeta = {
     name: mcpPkg.name,
     version: mcpPkg.version,
     nodeRange: mcpPkg.engines?.node ?? '>=22.12.0',
+  },
+  cli: {
+    name: cliPkg.name,
+    version: cliPkg.version,
+    nodeRange: cliPkg.engines?.node ?? '>=22.22.3',
   },
 };
 

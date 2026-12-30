@@ -86,6 +86,7 @@ export const siteConfig = {
   npmEditorUrl: 'https://www.npmjs.com/package/@neuralangular/angular-editor',
   npmMobileUrl: 'https://www.npmjs.com/package/@neuralangular/angular-mobile',
   npmMcpUrl: 'https://www.npmjs.com/package/@neuralangular/mcp',
+  npmCliUrl: 'https://www.npmjs.com/package/@neuralangular/cli',
   githubUrl:
     import.meta.env.PUBLIC_GITHUB_URL ??
     'https://github.com/joshuacba08/neural-angular',
@@ -109,7 +110,7 @@ export const siteConfig = {
           shortLabel: 'Docs',
           icon: 'file-text',
           summary: 'Guides for Get Started, Tutorials, SSR Core, Security, Vercel Adapters & UI System',
-          matchPrefixes: ['/get-started', '/tutorials', '/ssr', '/security', '/vercel', '/ui'],
+          matchPrefixes: ['/get-started', '/cli', '/tutorials', '/ssr', '/security', '/vercel', '/ui'],
         },
         {
           href: '/learn',
@@ -221,7 +222,7 @@ export const siteConfig = {
       shortLabel: 'Docs',
       icon: 'file-text',
       summary: 'Guides for SSR Core, Security, Vercel Adapters, MCP Server, and UI System',
-      matchPrefixes: ['/get-started', '/tutorials', '/ssr', '/security', '/vercel', '/mcp', '/ui'],
+      matchPrefixes: ['/get-started', '/cli', '/tutorials', '/ssr', '/security', '/vercel', '/mcp', '/ui'],
     },
     {
       href: '/foundations',
@@ -305,6 +306,7 @@ export const docsSidebarGroups: DocsTreeGroup[] = [
     title: 'Start Here',
     items: [
       { label: 'Get Started', href: '/get-started', icon: 'rocket' },
+      { label: 'CLI', href: '/cli', icon: 'terminal', badge: 'New', badgeTone: 'new' },
       { label: 'Guided Tutorials', href: '/tutorials', icon: 'list-checks' },
       { label: 'Learn Angular 22', href: '/learn', icon: 'graduation-cap', badge: 'New', badgeTone: 'new' },
     ],
@@ -312,9 +314,9 @@ export const docsSidebarGroups: DocsTreeGroup[] = [
   {
     title: 'Core Platform',
     items: [
-      { label: 'SSR & Routing', href: '/ssr', icon: 'server', badge: 'v0.3', badgeTone: 'updated' },
+      { label: 'SSR & Routing', href: '/ssr', icon: 'server', badge: 'v0.4', badgeTone: 'updated' },
       { label: 'Security Model', href: '/security', icon: 'shield-check', badge: 'T1–T14', badgeTone: 'updated' },
-      { label: 'Vercel Adapter', href: '/vercel', icon: 'cloud-upload', badge: 'v0.2', badgeTone: 'updated' },
+      { label: 'Vercel Adapter', href: '/vercel', icon: 'cloud-upload', badge: 'v0.3', badgeTone: 'updated' },
     ],
   },
   {
@@ -505,6 +507,13 @@ export const searchIndex: SearchItem[] = [
     description: 'Compact sparklines, radial gauges, ring meters, and real-time KPI Bento cards.',
     href: '/charts/widgets',
     keywords: 'charts widgets bento kpi sparkline gauge meter',
+  },
+  {
+    title: 'CLI — Create or Set Up an App',
+    category: 'API & CLI',
+    description: 'Create an Angular 22 app with npm create neural-angular, or set up packages, styles, themes and blocks in the app that you have.',
+    href: '/cli',
+    keywords: 'cli command terminal install setup npm create neural-angular new init add block theme doctor nx scss css',
   },
   {
     title: 'MCP Server — AI Agent Kit',

@@ -41,6 +41,9 @@ function resolveContext(path: string): RouteContext {
   if (path.startsWith('/mobile')) {
     return { pillar: 'Studios', section: 'Neural Mobile', pkg: 'angular-mobile', version: `v${ecosystemMeta.mobile.version}` };
   }
+  if (path.startsWith('/cli')) {
+    return { pillar: 'Documentation', section: 'CLI', pkg: '@neuralangular/cli', version: `v${ecosystemMeta.cli.version}` };
+  }
   if (path.startsWith('/mcp')) {
     return { pillar: 'AI & Lab', section: 'MCP Kit', pkg: '@neuralangular/mcp', version: `v${ecosystemMeta.mcp.version}` };
   }

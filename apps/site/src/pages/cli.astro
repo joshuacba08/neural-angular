@@ -1,0 +1,349 @@
+---
+import { THEME_PRESETS } from '../../../../packages/mcp/src/blueprint-theme';
+import CodeBlock from '../components/CodeBlock.astro';
+import DocPageLayout, { type TocItem } from '../components/DocPageLayout.astro';
+import { blocks } from '../data/blocks';
+import { siteConfig } from '../data/site';
+import { ecosystemMeta } from '../lib/library-meta';
+
+const cli = `npx ${ecosystemMeta.cli.name}`;
+
+const toc: TocItem[] = [
+  { id: 'commands', label: 'Commands' },
+  { id: 'new', label: 'Create an app' },
+  { id: 'init', label: 'Set up an existing app' },
+  { id: 'add', label: 'Add packages' },
+  { id: 'block', label: 'Copy blocks' },
+  { id: 'theme', label: 'Choose or create a theme' },
+  { id: 'doctor', label: 'Check the setup' },
+  { id: 'nx', label: 'Nx workspaces' },
+  { id: 'ci', label: 'CI and AI agents' },
+  { id: 'options', label: 'All options' },
+];
+
+const commands = [
+  { id: 'new', use: 'Create an Angular 22 app with Angular UI' },
+  { id: 'init', use: 'Set up Angular UI in the app that you have' },
+  { id: 'add', use: 'Add Charts, Flow, Editor or Mobile' },
+  { id: 'block', use: 'Copy ready-made screens and sections to your app' },
+  { id: 'theme', use: 'Choose the theme of the app, or create one' },
+  { id: 'doctor', use: 'Find what is missing in the setup, and how to fix it' },
+];
+
+const packages = [
+  { id: 'charts', name: 'Neural Charts', adds: 'Only the package and its peer dependencies' },
+  { id: 'flow', name: 'Neural Flow', adds: 'Its styles' },
+  { id: 'editor', name: 'Neural Editor', adds: 'Its styles, the ones of KaTeX, and the katex, mermaid and echarts packages' },
+  { id: 'mobile', name: 'Neural Mobile', adds: 'provideNeuralMobile(). The app needs Angular UI first' },
+];
+
+const options = [
+  { flag: '--style <css|scss>', commands: 'new, init', use: 'Style language. Default: scss in a new app, or the one that the app has' },
+  { flag: '--theme <name>', commands: 'new, init', use: 'dark (default), light, system or a preset' },
+  { flag: '--ssr', commands: 'new', use: 'Render the pages on the server' },
+  { flag: '--add <packages>', commands: 'new', use: 'Packages to add, with commas between them' },
+  { flag: '--package-manager <name>', commands: 'new', use: 'npm, pnpm, yarn or bun. Default: the one that runs the command' },
+  { flag: '--skip-git', commands: 'new', use: 'Do not create a Git repository' },
+  { flag: '--list', commands: 'block', use: 'Show all the blocks' },
+  { flag: '--path <folder>', commands: 'block', use: 'Folder for the blocks. Default: src/app/blocks' },
+  { flag: '--overwrite', commands: 'block', use: 'Replace the files that you have changed' },
+  { flag: '--primary <hex>', commands: 'theme', use: 'Main color of a new theme' },
+  { flag: '--secondary <hex>', commands: 'theme', use: 'Second color' },
+  { flag: '--background <hex>', commands: 'theme', use: 'Color of the page' },
+  { flag: '--scheme <scheme>', commands: 'theme', use: 'dark (default) or light' },
+  { flag: '--radius <pixels>', commands: 'theme', use: 'Corners, from 0 to 24. Default: 12' },
+  { flag: '--name <name>', commands: 'theme', use: 'Name of the new theme. Default: Custom' },
+  { flag: '--dry-run', commands: 'All but doctor', use: 'Show the changes without writing or installing' },
+  { flag: '-y, --yes', commands: 'All but doctor', use: 'Do not ask; use the options and the default values' },
+  { flag: '--skip-install', commands: 'new, init, add, block', use: 'Change the files, but do not install packages' },
+  { flag: '--project <name>', commands: 'All but new', use: 'App to use, if the workspace has several' },
+  { flag: '--cwd <folder>', commands: 'All', use: 'Folder of the workspace, or where the new app goes' },
+];
+
+const createCode = `# npm
+npm create neural-angular@latest
+
+# pnpm, yarn or bun
+pnpm create neural-angular
+yarn create neural-angular
+bun create neural-angular`;
+
+const createYesCode = `npm create neural-angular@latest my-app -- --ssr --add charts,flow --theme warm-sand --yes`;
+
+const initCode = `# Show the changes, without writing or installing
+${cli} init --dry-run
+
+# Set it up
+${cli} init`;
+
+const addCode = `# Choose from a list
+${cli} add
+
+# Or write the names
+${cli} add charts editor`;
+
+const blockCode = `# Search and choose
+${cli} block
+
+# Or write the names
+${cli} block pricing sign-in
+
+# See all of them
+${cli} block --list`;
+
+const themeCode = `# Choose a theme, or create one step by step
+${cli} theme
+
+# Use a preset
+${cli} theme nordic-slate
+
+# Create one without questions
+${cli} theme --primary 7c3aed --scheme light --name "My brand" --yes`;
+
+const doctorOutput = `┌  Check Neural Angular
+│
+●  Angular 22.3.4 · npm
+│
+◆  Angular UI 0.5.0
+│
+◆  Angular Charts 0.3.1
+│
+◆  my-app: styles and providers
+│
+└  Everything is set up.`;
+
+const nxCode = `# Create the app with Nx, and then set it up
+npx nx g @nx/angular:app apps/shop
+${cli} init --project shop
+
+# Format the files that changed
+npx nx format:write`;
+
+const ciCode = `# Set up an app without questions
+${cli} init --yes --style scss --theme nordic-slate
+
+# Stop the pipeline if something is missing
+${cli} doctor`;
+---
+
+<DocPageLayout
+  title="CLI | Neural Angular"
+  description="Create an Angular 22 app with Neural Angular, or set it up in the app that you have: packages, styles, themes, blocks and a setup check, from the terminal."
+  pathname="/cli"
+  eyebrow="CLI"
+  headline="Set up Neural Angular from the terminal"
+  lede="One command creates an Angular 22 app with a theme and the packages that you choose. In an app that you already have, the CLI adds the packages, styles and providers for you, and shows every change before it writes it."
+  packageName={ecosystemMeta.cli.name}
+  packageVersion={ecosystemMeta.cli.version}
+  installCommand="npm create neural-angular@latest"
+  tip="You do not need to install the CLI. npm create and npx download it when you run it. Add --dry-run to see the changes without writing anything."
+  toc={toc}
+  prev={{ href: '/get-started', label: 'Get Started', eyebrow: 'Previous guide' }}
+  next={{ href: '/tutorials', label: 'Guided Tutorials', eyebrow: 'Next guide' }}
+>
+  <section class="doc-section" id="commands">
+    <h2>Commands</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Command</th>
+            <th>Use</th>
+          </tr>
+        </thead>
+        <tbody>
+          {commands.map((command) => (
+            <tr>
+              <td><a href={`#${command.id}`}><code>{cli} {command.id}</code></a></td>
+              <td>{command.use}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Except for <code>new</code>, run them in the folder of an Angular or Nx workspace. Angular UI
+      and Mobile need Angular 22. The CLI needs Node.js 22.22.3, 24.15 or 26, or later, which are the
+      versions that Angular 22 supports.
+    </p>
+  </section>
+
+  <section class="doc-section" id="new">
+    <h2>Create an app</h2>
+    <CodeBlock title="Create an app" lang="bash" code={createCode} />
+    <p>
+      It asks for the name, the style language, the theme, server rendering and the packages to add.
+      Then it creates an Angular 22 app, as <code>ng new</code> does, with Angular UI and a first page
+      that uses it. It installs everything once, with the package manager that runs the command.
+    </p>
+    <p>
+      To answer in the command, use the options and <code>--yes</code>. With <code>npm create</code>,
+      the options go after <code>--</code>:
+    </p>
+    <CodeBlock title="Create an app without questions" lang="bash" code={createYesCode} />
+    <div class="doc-callout">
+      <strong>Server rendering:</strong> <code>--ssr</code> sets up the server rendering of Angular. For
+      route rules, cache policies and secure endpoints, also install
+      <a href="/ssr">SSR Core</a>, and the <a href="/vercel">Vercel adapter</a> to deploy it.
+    </div>
+  </section>
+
+  <section class="doc-section" id="init">
+    <h2>Set up an existing app</h2>
+    <CodeBlock title="Set up Angular UI" lang="bash" code={initCode} />
+    <p>
+      It asks for the style language and the theme, shows the files that it will change, and waits for
+      your answer. Then it:
+    </p>
+    <ul class="doc-list">
+      <li>Installs <code>{ecosystemMeta.ui.name}</code> and the peer dependencies that the app does not have, with the package manager of the project.</li>
+      <li>Creates <code>src/neural.css</code> with the styles, and loads it before your global stylesheet. With Tailwind CSS v4, it adds the import to your stylesheet instead.</li>
+      <li>Registers the theme, the icons and the overlays in the providers of the app.</li>
+      <li>Sets the theme in <code>index.html</code>, so the page has the right colors before Angular starts.</li>
+    </ul>
+    <p>
+      It keeps the styles and providers that the app already has, so you can run it again. If the
+      install fails, it does not change any source file.
+    </p>
+  </section>
+
+  <section class="doc-section" id="add">
+    <h2>Add packages</h2>
+    <CodeBlock title="Add packages" lang="bash" code={addCode} />
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Package</th>
+            <th>What it adds</th>
+          </tr>
+        </thead>
+        <tbody>
+          {packages.map((item) => (
+            <tr>
+              <td><code>{item.id}</code></td>
+              <td><a href={`/${item.id}`}>{item.name}</a></td>
+              <td>{item.adds}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Load these components in a lazy route. In the first load, they can exceed the size limit of the
+      Angular build. For Mobile, the command prints the steps that create the native project with
+      Capacitor, but it does not run them.
+    </p>
+  </section>
+
+  <section class="doc-section" id="block">
+    <h2>Copy blocks</h2>
+    <p>
+      A block is a screen or a section with its logic, made with Angular UI, such as a checkout, a data
+      table or a chat. The command copies its code to <code>src/app/blocks</code>, so you can change all
+      of it. The app needs Angular UI, so run <code>init</code> first.
+    </p>
+    <CodeBlock title="Copy blocks" lang="bash" code={blockCode} />
+    <p>
+      If you run the command again, it keeps the files that you have changed. To replace them, use
+      <code>--overwrite</code>. See the <a href="/blocks">{blocks.length} blocks</a> with their previews.
+    </p>
+  </section>
+
+  <section class="doc-section" id="theme">
+    <h2>Choose or create a theme</h2>
+    <CodeBlock title="Change the theme" lang="bash" code={themeCode} />
+    <p>
+      It shows the themes with their colors. To create your own, choose the colors, the background and
+      the corners, with a sample of the result. If some text is hard to read, it offers the closest
+      colors that pass WCAG AA. The themes are <code>dark</code>, <code>light</code>,
+      <code>system</code> and these presets:
+    </p>
+    <ul class="doc-list">
+      {THEME_PRESETS.map((preset) => <li><code>{preset.name}</code></li>)}
+    </ul>
+    <p>
+      The command writes a new theme in a file such as <code>my-brand.theme.ts</code>, and the app starts
+      with it. The themes that the app had stay in <code>provideNeuralTheme()</code>, so you can still
+      switch to them. To design a theme in the browser, use the
+      <a href="/foundations/theme-generator">Theme Generator</a>.
+    </p>
+  </section>
+
+  <section class="doc-section" id="doctor">
+    <h2>Check the setup</h2>
+    <CodeBlock title="Check the setup" lang="bash" code={`${cli} doctor`} />
+    <p>
+      It changes nothing. It checks that the packages are installed in versions that work together, and
+      that each app loads their styles and calls their providers. If something is missing, it prints the
+      commands that fix it, and exits with code 1. When all is well, it looks like this:
+    </p>
+    <CodeBlock title="Result" lang="text" code={doctorOutput} />
+  </section>
+
+  <section class="doc-section" id="nx">
+    <h2>Nx workspaces</h2>
+    <p>
+      The commands find the Angular apps in the <code>project.json</code> files, and save their changes
+      there. If the workspace has several apps, choose one with <code>--project</code>.
+      <code>neural new</code> does not create Nx workspaces or apps inside them, so create the app with
+      Nx first:
+    </p>
+    <CodeBlock title="Set up an Nx app" lang="bash" code={nxCode} />
+    <div class="doc-callout">
+      <strong>Build target:</strong> The app needs a <code>build</code> target in its
+      <code>project.json</code> with an Angular executor, such as
+      <code>@angular/build:application</code>. The CLI does not find targets that an Nx plugin adds, such
+      as the ones of Rspack. For those apps, follow the
+      <a href={`${siteConfig.githubUrl}/blob/main/docs/ui/getting-started.md`} target="_blank" rel="noreferrer">manual setup</a>.
+    </div>
+  </section>
+
+  <section class="doc-section" id="ci">
+    <h2>CI and AI agents</h2>
+    <p>
+      In CI, or from an AI agent, there is no terminal to answer the questions. Use <code>--yes</code> to
+      accept the default values, or <code>--dry-run</code> to only see the changes:
+    </p>
+    <CodeBlock title="Run without questions" lang="bash" code={ciCode} />
+    <p>
+      The commands follow <code>NO_COLOR</code> and <code>FORCE_COLOR</code>. With
+      <code>ACCESSIBLE=1</code>, the questions work with a screen reader.
+    </p>
+  </section>
+
+  <section class="doc-section" id="options">
+    <h2>All options</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Option</th>
+            <th>Commands</th>
+            <th>Use</th>
+          </tr>
+        </thead>
+        <tbody>
+          {options.map((option) => (
+            <tr>
+              <td><code>{option.flag}</code></td>
+              <td>{option.commands}</td>
+              <td>{option.use}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p>
+      To see the options of a command, add <code>--help</code>, as in <code>{cli} init --help</code>.
+    </p>
+  </section>
+</DocPageLayout>
+
+<style>
+  .doc-section :is(p, td, .doc-callout) a {
+    color: var(--brand-primary-bright);
+    text-decoration: underline;
+  }
+</style>

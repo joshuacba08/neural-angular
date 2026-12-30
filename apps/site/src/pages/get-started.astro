@@ -4,14 +4,28 @@ import CodeBlock from '../components/CodeBlock.astro';
 import { siteConfig } from '../data/site';
 import { ecosystemMeta } from '../lib/library-meta';
 
+const cli = `npx ${ecosystemMeta.cli.name}`;
+
 const toc: TocItem[] = [
+  { id: 'cli', label: 'Start with the CLI' },
   { id: 'choose-path', label: 'Choose Your Track' },
   { id: 'compatibility', label: 'Version & Runtime Matrix' },
   { id: 'boundaries', label: 'Strict Package Boundaries' },
-  { id: 'quickstart', label: 'Full-Stack Setup' },
+  { id: 'quickstart', label: 'Manual Full-Stack Setup' },
 ];
 
 const fullStackInstall = `pnpm add ${ecosystemMeta.ssr.name} ${ecosystemMeta.adapters.name} ${ecosystemMeta.ui.name} @angular/cdk @lucide/angular`;
+
+const newAppCode = `npm create neural-angular@latest`;
+
+const existingAppCode = `# Packages, styles, theme and providers of Angular UI
+${cli} init
+
+# Charts, Flow, Editor or Mobile
+${cli} add charts flow
+
+# Check that nothing is missing
+${cli} doctor`;
 
 const appBootstrapCode = `// src/app/app.config.ts
 import { ApplicationConfig } from '@angular/core';
@@ -58,11 +72,35 @@ npx neural-verify dist/my-app --strict`;
   heroImageAlt="Production AI studio workspace built with Neural Angular UI"
   heroImageTag="Ecosystem Overview · Production App"
   heroImageCaption="UI, Flow, SSR, and Adapters release independently with strict dependency boundaries."
-  installCommand={fullStackInstall}
+  installCommand={newAppCode}
   toc={toc}
   prev={{ href: '/', label: 'Home Overview', eyebrow: 'Back' }}
-  next={{ href: '/tutorials', label: 'Guided Tutorials', eyebrow: 'Next guide' }}
+  next={{ href: '/cli', label: 'CLI', eyebrow: 'Next guide' }}
 >
+  <section class="doc-section" id="cli" data-reveal>
+    <h2>Start with the CLI</h2>
+    <p>
+      The CLI installs the packages, loads the styles and registers the providers for you. It asks for
+      the theme and the packages that you want, and works with npm, pnpm, yarn and bun.
+    </p>
+
+    <h3>Create an app</h3>
+    <p>This creates an Angular 22 app with Angular UI, a theme and the packages that you choose:</p>
+    <CodeBlock title="Create an app" lang="bash" code={newAppCode} />
+
+    <h3>Add it to your app</h3>
+    <p>
+      In the folder of an Angular 22 app or an Nx workspace, use these commands. <code>init</code> and
+      <code>add</code> show the changes and wait for your answer before they write anything:
+    </p>
+    <CodeBlock title="Set up an existing app" lang="bash" code={existingAppCode} />
+    <div class="doc-callout">
+      <strong>More commands:</strong> The CLI also copies ready-made screens and creates themes. See the
+      <a href="/cli">CLI guide</a>. SSR Core and the Vercel adapter have a
+      <a href="#quickstart">manual setup</a>.
+    </div>
+  </section>
+
   <section class="doc-section" id="choose-path" data-reveal>
     <h2>Choose Your Adoption Track</h2>
     <p>
@@ -71,6 +109,15 @@ npx neural-verify dist/my-app --strict`;
     </p>
 
     <div class="doc-card-grid">
+      <a class="doc-mini-card" href="/cli">
+        <span class="stack-card-ver pink" style="align-self: flex-start;">CLI · v{ecosystemMeta.cli.version}</span>
+        <h4>Set Up From the Terminal &rarr;</h4>
+        <p>
+          Create an app, add packages, copy blocks, change the theme, and check the setup with one
+          command each.
+        </p>
+      </a>
+
       <a class="doc-mini-card" href="/components">
         <span class="stack-card-ver pink" style="align-self: flex-start;">Design System · v{ecosystemMeta.ui.version}</span>
         <h4>UI Components &amp; Tokens &rarr;</h4>
@@ -233,6 +280,13 @@ npx neural-verify dist/my-app --strict`;
             <td><code>{ecosystemMeta.mcp.nodeRange}</code></td>
             <td><code>neural-mcp</code> command</td>
           </tr>
+          <tr>
+            <td><code>{ecosystemMeta.cli.name}</code></td>
+            <td><code>v{ecosystemMeta.cli.version}</code></td>
+            <td>Angular 22 apps</td>
+            <td><code>{ecosystemMeta.cli.nodeRange}</code></td>
+            <td><code>neural</code> command, <code>npm create neural-angular</code></td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -257,7 +311,12 @@ npx neural-verify dist/my-app --strict`;
   </section>
 
   <section class="doc-section" id="quickstart" data-reveal>
-    <h2>Full-Stack Bootstrap &amp; CI Pipeline</h2>
+    <h2>Manual Full-Stack Setup &amp; CI Pipeline</h2>
+    <p>
+      To add server rendering with SSR Core and the Vercel adapter, install the packages and register
+      the providers yourself:
+    </p>
+    <CodeBlock title="Install" lang="bash" code={fullStackInstall} />
     <CodeBlock title="src/app/app.config.ts" lang="typescript" code={appBootstrapCode} />
     <CodeBlock title="Production build & verification pipeline" lang="bash" code={verifyWorkflowCode} />
     <div class="doc-callout">
@@ -269,3 +328,10 @@ npx neural-verify dist/my-app --strict`;
     </div>
   </section>
 </DocPageLayout>
+
+<style>
+  .doc-section :is(p, td, .doc-callout) a {
+    color: var(--brand-primary-bright);
+    text-decoration: underline;
+  }
+</style>

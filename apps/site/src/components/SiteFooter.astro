@@ -57,6 +57,7 @@ const { variant = 'full' } = Astro.props;
     <div class="footer-col">
       <h4>Platform &amp; AI</h4>
       <a href="/get-started">Get Started Hub</a>
+      <a href="/cli">CLI</a>
       <a href="/tutorials">Guided Tutorials</a>
       <a href="/learn">Learn Angular 22</a>
       <a href="/ssr">SSR Core &amp; Multi-Domain</a>
@@ -90,6 +91,9 @@ const { variant = 'full' } = Astro.props;
       </a>
       <a href={siteConfig.npmMcpUrl} target="_blank" rel="noreferrer">
         @neuralangular/mcp <code>v{ecosystemMeta.mcp.version}</code>
+      </a>
+      <a href={siteConfig.npmCliUrl} target="_blank" rel="noreferrer">
+        @neuralangular/cli <code>v{ecosystemMeta.cli.version}</code>
       </a>
     </div>
   </div>
