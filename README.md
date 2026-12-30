@@ -219,7 +219,7 @@ For an urgent fix while `develop` has unreleased work, branch from `main`, merge
 
 ### npm packages
 
-The packages have independent versions and tags. Push at most three tags at once, because GitHub starts no workflow for a larger push.
+The CLI and `create-neural-angular` share a version and release tag. The other packages have independent versions and tags. Push at most three tags at once, because GitHub starts no workflow for a larger push.
 
 | Package | Tag | GitHub Actions workflow |
 | --- | --- | --- |
@@ -231,8 +231,12 @@ The packages have independent versions and tags. Push at most three tags at once
 | `@neuralangular/angular-charts` | `charts-v<version>` | `publish-charts.yml` |
 | `@neuralangular/angular-editor` | `editor-v<version>` | `publish-editor.yml` |
 | `@neuralangular/mcp` | `mcp-v<version>` | `publish-mcp.yml` |
+| `@neuralangular/cli` | `cli-v<version>` | `publish-cli.yml` |
+| `create-neural-angular` | `cli-v<version>` | `publish-cli.yml` |
 
 When an Adapters release requires a new SSR version, publish SSR and confirm that version is available on npm before pushing the Adapters tag. In the same way, publish UI before a Mobile release that needs a new UI version. UI can be published independently.
+
+For CLI releases, set the same version in `packages/cli/package.json` and `packages/create/package.json` and register `publish-cli.yml` in both npm packages. The workflow publishes the CLI first, waits until that version is available on npm, then publishes `create-neural-angular`. If the second job fails after the CLI published successfully, use **Re-run failed jobs** in GitHub Actions.
 
 Each workflow uses [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) with GitHub OIDC. A package maintainer registers `joshuacba08/neural-angular` and the corresponding workflow filename in that package's npm settings, with permission to run `npm publish`. Register each workflow when its first release is ready. npm expires a new connection if it does not complete a publish within two days.
 
@@ -266,7 +270,7 @@ The project grows in layers:
 
 1. Keep hardening `@neuralangular/angular-ui` with production-ready components, documentation, accessibility, theming, and Storybook coverage.
 2. Continue validating `@neuralangular/angular-ssr` through the Angular SSR example and package-level tests.
-3. Publish `@neuralangular/cli` and `create-neural-angular` on npm.
+3. Maintain [`@neuralangular/cli`](https://www.npmjs.com/package/@neuralangular/cli) and [`create-neural-angular`](https://www.npmjs.com/package/create-neural-angular) for app setup and scaffolding.
 4. Add optional meta-framework conventions and deployment adapters after the UI and SSR foundations are proven.
 
 The guiding rule is simple: ship real Angular packages before adding framework-level ceremony.
