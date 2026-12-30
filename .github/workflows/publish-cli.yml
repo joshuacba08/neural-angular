@@ -98,13 +98,14 @@ jobs:
       - name: Install npm with Trusted Publishing support
         run: npm install --global npm@11.21.3 --registry=https://registry.npmjs.org/
 
+      # Without ./ npm reads the path as a GitHub repository.
       - name: Publish the CLI to npm
-        run: npm publish release-artifacts/neuralangular-cli-*.tgz --access public --registry=https://registry.npmjs.org/
+        run: npm publish ./release-artifacts/neuralangular-cli-*.tgz --access public --registry=https://registry.npmjs.org/
 
   publish-create:
     needs: [package, publish-cli]
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       id-token: write
     steps:
@@ -126,16 +127,16 @@ jobs:
         env:
           CLI_VERSION: ${{ needs.package.outputs.version }}
         run: |
-          for attempt in {1..12}; do
+          for attempt in {1..36}; do
             if published=$(npm view "@neuralangular/cli@$CLI_VERSION" version --prefer-online \
               --registry=https://registry.npmjs.org/ --fetch-retries=0 --fetch-timeout=5000) && [[ "$published" == "$CLI_VERSION" ]]; then
               exit 0
             fi
-            echo "Waiting for @neuralangular/cli@$CLI_VERSION on npm ($attempt/12)."
+            echo "Waiting for @neuralangular/cli@$CLI_VERSION on npm ($attempt/36)."
             sleep 10
           done
           echo "::error::@neuralangular/cli@$CLI_VERSION is not visible on npm yet. Re-run failed jobs once it appears."
           exit 1
 
       - name: Publish create-neural-angular to npm
-        run: npm publish release-artifacts/create-neural-angular-*.tgz --access public --registry=https://registry.npmjs.org/
+        run: npm publish ./release-artifacts/create-neural-angular-*.tgz --access public --registry=https://registry.npmjs.org/
