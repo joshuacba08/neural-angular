@@ -231,8 +231,12 @@ The packages have independent versions and tags. Push at most three tags at once
 | `@neuralangular/angular-charts` | `charts-v<version>` | `publish-charts.yml` |
 | `@neuralangular/angular-editor` | `editor-v<version>` | `publish-editor.yml` |
 | `@neuralangular/mcp` | `mcp-v<version>` | `publish-mcp.yml` |
+| `@neuralangular/cli` | `cli-v<version>` | `publish-cli.yml` |
+| `create-neural-angular` | `create-v<version>` | `publish-cli.yml` |
 
 When an Adapters release requires a new SSR version, publish SSR and confirm that version is available on npm before pushing the Adapters tag. In the same way, publish UI before a Mobile release that needs a new UI version. UI can be published independently.
+
+Register `publish-cli.yml` in both npm packages. Before pushing a `create-v<version>` tag, confirm the CLI version from `packages/cli/package.json` at that commit is available on npm.
 
 Each workflow uses [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) with GitHub OIDC. A package maintainer registers `joshuacba08/neural-angular` and the corresponding workflow filename in that package's npm settings, with permission to run `npm publish`. Register each workflow when its first release is ready. npm expires a new connection if it does not complete a publish within two days.
 

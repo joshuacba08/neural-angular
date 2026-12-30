@@ -1,0 +1,109 @@
+name: Publish Neural Angular CLI packages
+
+on:
+  push:
+    tags:
+      - 'cli-v*.*.*'
+      - 'create-v*.*.*'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (builds, tests and packs both packages without publishing)'
+        required: false
+        default: 'true'
+        type: choice
+        options: ['false', 'true']
+
+concurrency:
+  group: publish-cli-${{ github.ref }}
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the tag, main and CI
+        if: ${{ github.event_name == 'push' || inputs.dry_run == 'false' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          case "$GITHUB_REF_NAME" in
+            cli-v*) node tools/release/check-release.mjs packages/cli cli-v ;;
+            create-v*) node tools/release/check-release.mjs packages/create create-v ;;
+            *) echo '::error::Select a cli-v or create-v release tag to publish.'; exit 1 ;;
+          esac
+
+      - uses: ./.github/actions/setup-workspace
+
+      - name: Verify the CLI and both packages in Angular apps
+        run: |
+          pnpm nx run @neural/cli:typecheck
+          pnpm nx run @neural/cli:test
+          pnpm nx run @neural/cli:external-check
+
+      - name: Pack both packages
+        run: |
+          mkdir -p release-artifacts
+          pnpm --dir packages/cli pack --pack-destination "$PWD/release-artifacts"
+          pnpm --dir packages/create pack --pack-destination "$PWD/release-artifacts"
+          tar -tzf release-artifacts/neuralangular-cli-*.tgz
+          tar -tzf release-artifacts/create-neural-angular-*.tgz
+
+      - name: Upload npm tarballs
+        uses: actions/upload-artifact@v4
+        with:
+          name: neural-cli-tarballs
+          path: release-artifacts/*.tgz
+          if-no-files-found: error
+
+  publish:
+    needs: package
+    if: ${{ github.event_name == 'push' || inputs.dry_run == 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+    steps:
+      - name: Download the verified tarballs
+        uses: actions/download-artifact@v4
+        with:
+          name: neural-cli-tarballs
+          path: release-artifacts
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install npm with Trusted Publishing support
+        run: npm install --global npm@11.21.3 --registry=https://registry.npmjs.org/
+
+      - name: Publish the CLI to npm
+        if: startsWith(github.ref_name, 'cli-v')
+        run: npm publish release-artifacts/neuralangular-cli-*.tgz --access public --registry=https://registry.npmjs.org/
+
+      - name: Check the required CLI version on npm
+        if: startsWith(github.ref_name, 'create-v')
+        run: |
+          cli_version=$(tar -xOzf release-artifacts/neuralangular-cli-*.tgz package/package.json |
+            node -p "JSON.parse(require('node:fs').readFileSync(0, 'utf8')).version")
+          if ! published=$(npm view "@neuralangular/cli@$cli_version" version --prefer-online --registry=https://registry.npmjs.org/) || [[ "$published" != "$cli_version" ]]; then
+            echo "::error::Publish @neuralangular/cli@$cli_version and wait for it to appear on npm before publishing create-neural-angular."
+            exit 1
+          fi
+
+      - name: Publish create-neural-angular to npm
+        if: startsWith(github.ref_name, 'create-v')
+        run: npm publish release-artifacts/create-neural-angular-*.tgz --access public --registry=https://registry.npmjs.org/
