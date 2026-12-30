@@ -267,8 +267,13 @@ async function createApp() {
       join(tool, 'node_modules/create-neural-angular/index.js'),
       ...['fresh', '--yes', '--tailwind', '--ssr', '--add', 'charts'],
       ...['--theme', 'warm-sand', '--package-manager', 'npm'],
+      ...['--agents', 'claude,codex,cursor,antigravity'],
     ],
     temp,
+  );
+  assert.match(
+    readFileSync(join(fresh, 'AGENTS.md'), 'utf8'),
+    /^You are an expert in TypeScript, Angular[\s\S]*## Neural Angular/,
   );
   const page = join(fresh, 'src/app/welcome/welcome.html');
   writeFileSync(

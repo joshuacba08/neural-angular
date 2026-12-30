@@ -25,6 +25,18 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - **Blocks:** `kanban-board` moves tasks with drag and drop, `data-table` sorts in both directions, `eval-scorecard` separates failures from regressions, `billing-page` asks before it changes the plan, and `product-detail` only offers the variants that exist.
 - **Blocks:** The block templates keep their state private and change it through methods. The views call `selection.search()`, `report.selectPeriod()` and `store.showArchived()` instead of writing a signal, and `SignInFacade` and `RegistrationStore` expose `state`, `pending` and `error` as read-only signals. `docs/architecture/state.md` describes the state pattern and when to use each block's variant.
 
+## CLI 0.3.0
+
+### Added
+
+- `neural new`, `npm create neural-angular` and `neural init` ask which AI agents you use: Claude, GPT (Codex), Cursor or Antigravity. You can choose several, or use `--agents claude,cursor`. They write the rules of Angular and Neural Angular in `AGENTS.md`, and add the MCP server to the settings that each agent has in the project. They keep the rules and servers that you already have.
+
+## MCP 0.2.2
+
+### Fixed
+
+- `audit_ui` no longer asks for `ChangeDetectionStrategy.OnPush`, which is the default from Angular 22. Now it only warns about components that turn it off.
+
 ## CLI 0.2.1
 
 ### Fixed

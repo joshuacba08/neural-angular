@@ -1,3 +1,4 @@
+import { chain } from '@angular-devkit/schematics';
 import { log, select } from '@clack/prompts';
 import {
   inspectApp,
@@ -6,6 +7,8 @@ import {
   type AppInfo,
   type UiStyle,
 } from '../../schematics/src/index.ts';
+import { agentNote, chooseAgents, parseAgent, setupAgents } from './agents.ts';
+import { angularRules, angularSchematics } from './angular.ts';
 import { applyPlan } from './apply.ts';
 import { example } from './examples.ts';
 import { missingPackages, unsupportedAngular } from './packages.ts';
@@ -23,13 +26,16 @@ import { findTheme } from './themes.ts';
 export interface InitOptions extends ChangeOptions {
   style?: UiStyle;
   theme?: string;
+  /** AI agents that get the rules and the MCP server. */
+  agents?: readonly string[];
 }
 
 export async function init(options: InitOptions): Promise<void> {
   // Wrong options fail before the first question.
   const chosenTheme = options.theme ? findTheme(options.theme) : undefined;
+  const chosenAgents = options.agents?.map(parseAgent);
   const session = await openSession(options);
-  const { cwd, angular, ask } = session;
+  const { cwd, angular, ask, manager, nx } = session;
   const range = unsupportedAngular('ui', angular);
   if (range) {
     throw new Error(
@@ -47,11 +53,24 @@ export async function init(options: InitOptions): Promise<void> {
   }
   const theme =
     chosenTheme ?? (ask && !themed ? await chooseTheme() : undefined);
+  const agents = chosenAgents ?? (ask ? await chooseAgents(session.tree) : []);
+  const rules = [setupUi({ project: app.name, style, theme })];
+  if (agents.length > 0) {
+    rules.push(
+      setupAgents({
+        agents,
+        angular: await angularRules(angularSchematics()),
+        checks: ['build', 'test'].map((target) =>
+          nx ? `npx nx ${target} ${app.name}` : `${manager} run ${target}`,
+        ),
+      }),
+    );
+  }
   await applyPlan(session, {
-    rule: setupUi({ project: app.name, style, theme }),
+    rule: chain(rules),
     packages: missingPackages(cwd, ['ui'], angular),
     subject: 'Angular UI is',
-    next: [example('ui')],
+    next: [example('ui'), ...(agents.length > 0 ? [agentNote(agents)] : [])],
   });
 }
 

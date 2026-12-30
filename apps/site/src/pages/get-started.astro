@@ -18,7 +18,7 @@ const toc: TocItem[] = [
 
 const fullStackInstall = `pnpm add ${ecosystemMeta.ssr.name} ${ecosystemMeta.adapters.name} ${ecosystemMeta.ui.name} @angular/cdk @ng-icons/core @ng-icons/lucide`;
 
-const mcpCode = `claude mcp add neural-angular -- npx -y ${ecosystemMeta.mcp.name}`;
+const agentsCode = `${cli} init --agents claude,codex,cursor,antigravity`;
 
 const newAppCode = `npm create neural-angular@latest`;
 
@@ -90,11 +90,15 @@ npx neural-verify dist/my-app --strict`;
       the first line to describe your own app.
     </p>
     <p>
-      For better results, connect the MCP server before you paste it. The agent then gets the API of
-      your version, page designs and a check of the finished screens. In Claude Code:
+      The CLI also asks which agents you use. It writes the rules of the project for them, and connects
+      the MCP server, which has the API of your version, page designs and a check of the finished
+      screens. In the app that you have, keep only your agents in this command:
     </p>
-    <CodeBlock title="Connect the MCP server" lang="bash" code={mcpCode} />
-    <p>For other editors, see the <a href="/mcp#connect">MCP guide</a>.</p>
+    <CodeBlock title="Set up your agents" lang="bash" code={agentsCode} />
+    <p>
+      See the <a href="/cli#agents">files of each agent</a>. For other editors, see the
+      <a href="/mcp#connect">MCP guide</a>.
+    </p>
   </section>
 
   <section class="doc-section" id="cli" data-reveal>

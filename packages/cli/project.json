@@ -60,7 +60,7 @@
       "inputs": ["bundled", "{workspaceRoot}/package.json"],
       "options": {
         "cwd": "packages/cli",
-        "command": "node --test tests/new.test.mjs tests/nx.test.mjs tests/init.test.mjs tests/add.test.mjs tests/block.test.mjs tests/theme.test.mjs tests/doctor.test.mjs"
+        "command": "node --test tests/new.test.mjs tests/agents.test.mjs tests/nx.test.mjs tests/init.test.mjs tests/add.test.mjs tests/block.test.mjs tests/theme.test.mjs tests/doctor.test.mjs"
       },
       "cache": true,
       "outputs": []

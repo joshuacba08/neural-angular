@@ -16,8 +16,9 @@ const toc: TocItem[] = [
   { id: 'block', label: 'Copy blocks' },
   { id: 'theme', label: 'Choose or create a theme' },
   { id: 'doctor', label: 'Check the setup' },
+  { id: 'agents', label: 'AI agents' },
   { id: 'nx', label: 'Nx workspaces' },
-  { id: 'ci', label: 'CI and AI agents' },
+  { id: 'ci', label: 'Run without questions' },
   { id: 'options', label: 'All options' },
 ];
 
@@ -43,6 +44,7 @@ const options = [
   { flag: '--tailwind', commands: 'new', use: 'Add Tailwind CSS, with the colors of the theme' },
   { flag: '--ssr', commands: 'new', use: 'Render the pages on the server' },
   { flag: '--add <packages>', commands: 'new', use: 'Packages to add, with commas between them' },
+  { flag: '--agents <names>', commands: 'new, init', use: 'Rules and MCP server for claude, codex, cursor or antigravity, with commas between them' },
   { flag: '--package-manager <name>', commands: 'new', use: 'npm, pnpm, yarn or bun. Default: the one that runs the command' },
   { flag: '--skip-git', commands: 'new', use: 'Do not create a Git repository' },
   { flag: '--list', commands: 'block', use: 'Show all the blocks' },
@@ -69,7 +71,7 @@ pnpm create neural-angular
 yarn create neural-angular
 bun create neural-angular`;
 
-const createYesCode = `npm create neural-angular@latest my-app -- --tailwind --ssr --add charts,flow --theme warm-sand --yes`;
+const createYesCode = `npm create neural-angular@latest my-app -- --tailwind --ssr --add charts,flow --theme warm-sand --agents claude,cursor --yes`;
 
 const initCode = `# Show the changes, without writing or installing
 ${cli} init --dry-run
@@ -112,6 +114,19 @@ const doctorOutput = `┌  Check Neural Angular
 ◆  my-app: styles and providers
 │
 └  Everything is set up.`;
+
+const agents = [
+  { id: 'claude', name: 'Claude', rules: 'CLAUDE.md, which loads AGENTS.md', server: '.mcp.json' },
+  { id: 'codex', name: 'GPT (Codex)', rules: 'AGENTS.md', server: '.codex/config.toml' },
+  { id: 'cursor', name: 'Cursor', rules: 'AGENTS.md', server: '.cursor/mcp.json' },
+  { id: 'antigravity', name: 'Antigravity', rules: 'AGENTS.md', server: '.agents/mcp_config.json' },
+];
+
+const agentsCode = `# In a new app
+npm create neural-angular@latest my-app -- --agents claude,cursor
+
+# In the app that you have, or to add an agent later
+${cli} init --agents codex`;
 
 const nxCode = `# Create the app with Nx, and then set it up
 npx nx g @nx/angular:app apps/shop
@@ -173,8 +188,8 @@ ${cli} doctor`;
     <h2>Create an app</h2>
     <CodeBlock title="Create an app" lang="bash" code={createCode} />
     <p>
-      It asks for the name, the style language, Tailwind CSS, the theme, server rendering and the
-      packages to add. Then it creates an Angular 22 app, as <code>ng new</code> does, with Angular UI
+      It asks for the name, the style language, Tailwind CSS, the theme, server rendering, the
+      packages to add and the <a href="#agents">AI agents</a> that you use. Then it creates an Angular 22 app, as <code>ng new</code> does, with Angular UI
       and a start page. It installs everything once, with the package manager that runs the command.
     </p>
     <p>
@@ -288,6 +303,42 @@ ${cli} doctor`;
     <CodeBlock title="Result" lang="text" code={doctorOutput} />
   </section>
 
+  <section class="doc-section" id="agents">
+    <h2>AI agents</h2>
+    <p>
+      <code>new</code> and <code>init</code> ask which AI agents you use, and you can choose several.
+      Each one gets the rules of the project and the <a href="/mcp">MCP server</a>:
+    </p>
+    <CodeBlock title="Choose the agents" lang="bash" code={agentsCode} />
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Agent</th>
+            <th>Rules</th>
+            <th>MCP server</th>
+          </tr>
+        </thead>
+        <tbody>
+          {agents.map((agent) => (
+            <tr>
+              <td><code>{agent.id}</code></td>
+              <td>{agent.name}</td>
+              <td>{agent.rules}</td>
+              <td><code>{agent.server}</code></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p>
+      <code>AGENTS.md</code> has the rules that Angular recommends, and the ones of Neural Angular. The
+      CLI keeps the rules and the servers that the project already has. The first time, the agent may
+      ask you to trust the project and to allow the server.
+    </p>
+  </section>
+
   <section class="doc-section" id="nx">
     <h2>Nx workspaces</h2>
     <p>
@@ -307,7 +358,7 @@ ${cli} doctor`;
   </section>
 
   <section class="doc-section" id="ci">
-    <h2>CI and AI agents</h2>
+    <h2>Run without questions</h2>
     <p>
       In CI, or from an AI agent, there is no terminal to answer the questions. Use <code>--yes</code> to
       accept the default values, or <code>--dry-run</code> to only see the changes:

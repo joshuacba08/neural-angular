@@ -45,7 +45,9 @@ test('every command works in an Nx workspace', (t) => {
     assert.equal(status, 0, output);
     return output;
   };
-  const init = run('init');
+  const init = run('init', '--agents', 'claude');
+  assert.match(app.read('AGENTS.md'), /`npx nx build shop`/);
+  assert.ok(app.has('.mcp.json'));
   assert.match(init, /shop · Angular 22\.3\.1 · npm · Nx/);
   assert.match(init, /npx nx format:write/);
 

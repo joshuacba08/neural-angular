@@ -324,13 +324,13 @@ function auditTypeScript(
 
   if (
     /@Component\s*\(/.test(withoutComments) &&
-    !/ChangeDetectionStrategy\.OnPush/.test(withoutComments)
+    /ChangeDetectionStrategy\.(Eager|Default)\b/.test(withoutComments)
   ) {
     findings.push({
       severity: 'warning',
       category: 'angular',
-      message: 'Component does not declare `ChangeDetectionStrategy.OnPush`.',
-      fix: 'Add `changeDetection: ChangeDetectionStrategy.OnPush` and drive template state with Angular signals.',
+      message: 'Component does not use `OnPush` change detection.',
+      fix: 'Remove `changeDetection`, because `OnPush` is the default from Angular 22, and drive template state with Angular signals.',
     });
   }
 }

@@ -1,21 +1,13 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { styleText } from 'node:util';
-import { schema } from '@angular-devkit/core';
 import {
   chain,
-  formats,
   HostTree,
-  SchematicEngine,
   type Rule,
   type Tree,
 } from '@angular-devkit/schematics';
-import {
-  NodeModulesEngineHost,
-  validateOptionsWithSchema,
-} from '@angular-devkit/schematics/tools';
 import {
   confirm,
   log,
@@ -27,7 +19,6 @@ import {
 } from '@clack/prompts';
 import angular from '@schematics/angular/package.json' with { type: 'json' };
 import { updateWorkspace } from '@schematics/angular/utility';
-import { lastValueFrom, of } from 'rxjs';
 import {
   addPackages,
   PACKAGES,
@@ -36,6 +27,14 @@ import {
   type UiStyle,
 } from '../../schematics/src/index.ts';
 import { ADDABLE, IDS, parseId, type AddableId } from './add.ts';
+import {
+  agentNote,
+  chooseAgents,
+  parseAgent,
+  setupAgents,
+  type AgentId,
+} from './agents.ts';
+import { angularRules, angularSchematics } from './angular.ts';
 import { example } from './examples.ts';
 import {
   installCommand,
@@ -61,6 +60,8 @@ export interface NewOptions {
   ssr?: boolean;
   /** Names of the packages to add to Angular UI. */
   packages?: readonly string[];
+  /** AI agents that get the rules and the MCP server. */
+  agents?: readonly string[];
   manager?: string;
   skipGit: boolean;
   skipInstall: boolean;
@@ -75,6 +76,7 @@ interface AppChoices {
   theme?: ThemeChoice;
   ssr: boolean;
   packages: AddableId[];
+  agents: AgentId[];
   manager: PackageManager;
 }
 
@@ -84,6 +86,7 @@ export async function newApp(options: NewOptions): Promise<void> {
   // Wrong options fail before the first question.
   const theme = options.theme ? findTheme(options.theme) : undefined;
   const packages = options.packages?.map(parseId);
+  const agents = options.agents?.map(parseAgent);
   const manager = parseManager(options.manager) ?? packageManager(cwd);
   checkFolder(cwd);
   if (options.name !== undefined) {
@@ -103,6 +106,7 @@ export async function newApp(options: NewOptions): Promise<void> {
     theme: theme ?? (ask ? await chooseTheme() : undefined),
     ssr: options.ssr ?? (ask ? await chooseSsr() : false),
     packages: packages ?? (ask ? await choosePackages() : []),
+    agents: agents ?? (ask ? await chooseAgents() : []),
     manager,
   };
 
@@ -137,6 +141,7 @@ export async function newApp(options: NewOptions): Promise<void> {
   if (!skipGit) startRepository(folder);
   if (!skipInstall) await installAll(app, folder, install, interactive);
 
+  if (app.agents.length > 0) log.info(agentNote(app.agents));
   for (const id of app.packages) log.message(example(id));
   const start =
     app.manager === 'npm' ? 'npm start' : `${app.manager} run start`;
@@ -158,20 +163,8 @@ export async function newApp(options: NewOptions): Promise<void> {
 async function generate(
   app: AppChoices,
 ): Promise<{ tree: Tree; warnings: string[] }> {
-  const { name, style, tailwind, theme, ssr, packages, manager } = app;
-  const host = new NodeModulesEngineHost([
-    dirname(fileURLToPath(import.meta.url)),
-  ]);
-  const registry = new schema.CoreSchemaRegistry(formats.standardFormats);
-  registry.addPostTransform(schema.transforms.addUndefinedDefaults);
-  host.registerOptionsTransform(validateOptionsWithSchema(registry));
-  const collection = new SchematicEngine(host).createCollection(
-    '@schematics/angular',
-  );
-  const runSchematic = (schematic: string, options: object, tree: Tree) =>
-    lastValueFrom(
-      collection.createSchematic(schematic).call(options, of(tree)),
-    );
+  const { name, style, tailwind, theme, ssr, packages, agents, manager } = app;
+  const runSchematic = angularSchematics();
 
   const workspace = await runSchematic(
     'workspace',
@@ -191,6 +184,15 @@ async function generate(
     raiseBudget(name),
   ];
   if (packages.length > 0) rules.push(addPackages(name, packages));
+  if (agents.length > 0) {
+    rules.push(
+      setupAgents({
+        agents,
+        angular: await angularRules(runSchematic),
+        checks: [`${manager} run build`, `${manager} run test`],
+      }),
+    );
+  }
   const warnings = await runRule(chain(rules), tree);
   const page = startPage({ name, style, stack: stackOf(app) });
   for (const [path, content] of Object.entries(page)) {

@@ -7,7 +7,7 @@ npm create neural-angular@latest
 ```
 
 It asks for the name, the style language, Tailwind CSS, the theme, server
-rendering and the packages to add. With pnpm, yarn or bun, use
+rendering, the packages to add and the AI agents that you use. With pnpm, yarn or bun, use
 `pnpm create neural-angular`, `yarn create neural-angular` or
 `bun create neural-angular`.
 

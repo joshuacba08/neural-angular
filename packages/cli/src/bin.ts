@@ -5,6 +5,7 @@ import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
 import cli from '../package.json' with { type: 'json' };
 import type { UiStyle } from '../../schematics/src/index.ts';
 import { add, ADDABLE } from './add.ts';
+import { AGENT_IDS } from './agents.ts';
 import { block, listBlocks } from './block.ts';
 import { doctor } from './doctor.ts';
 import { init } from './init.ts';
@@ -53,6 +54,8 @@ choose. It asks for what you do not write.
                      ${names(6)}
   --ssr              Render the pages on the server
   --add <packages>   Also add ${Object.keys(ADDABLE).join(', ')}, with commas between them
+  --agents <names>   Rules and MCP server for ${AGENT_IDS.join(', ')},
+                     with commas between them
   --package-manager <name>
                      ${MANAGERS.join(', ')} (default: the one that runs this)
   --skip-git         Do not create a Git repository
@@ -70,6 +73,8 @@ and providers. It shows the changes and asks before it writes anything.
   --theme <name>     ${names(0, 3)} (default: dark), or a preset:
                      ${names(3, 6)},
                      ${names(6)}
+  --agents <names>   Rules and MCP server for ${AGENT_IDS.join(', ')},
+                     with commas between them
 ${CHANGE_HELP}
 ${COMMON_HELP}`,
   add: `Usage: neural add [packages] [options]
@@ -161,6 +166,7 @@ async function main([command = '', ...args]: string[]): Promise<boolean> {
           tailwind: { type: 'boolean' },
           ssr: { type: 'boolean' },
           add: { type: 'string', multiple: true },
+          agents: { type: 'string', multiple: true },
           'package-manager': { type: 'string' },
           'skip-git': { type: 'boolean', default: false },
         },
@@ -178,6 +184,7 @@ async function main([command = '', ...args]: string[]): Promise<boolean> {
           theme: values.theme,
           ssr: values.ssr,
           packages: values.add?.flatMap((ids) => ids.split(',')),
+          agents: values.agents?.flatMap((ids) => ids.split(',')),
           manager: values['package-manager'],
           skipGit: values['skip-git'],
         }),
@@ -190,12 +197,16 @@ async function main([command = '', ...args]: string[]): Promise<boolean> {
           ...CHANGE,
           style: { type: 'string' },
           theme: { type: 'string' },
+          agents: { type: 'string', multiple: true },
         },
       });
       if (values.help) return help(command);
       const { theme } = values;
       const style = parseStyle(values.style);
-      return cancellable(init({ ...changeOptions(values), style, theme }));
+      const agents = values.agents?.flatMap((ids) => ids.split(','));
+      return cancellable(
+        init({ ...changeOptions(values), style, theme, agents }),
+      );
     }
     case 'add': {
       const { values, positionals } = parseArgs({

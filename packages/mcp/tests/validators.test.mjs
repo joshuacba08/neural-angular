@@ -489,6 +489,7 @@ import { NButton, NIcon, NGlowCard } from '@neuralangular/angular-ui';
 @Component({
   selector: 'app-flawed',
   imports: [NButton, NIcon, NGlowCard],
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [\`.box { background: #112233; outline: none; }\`],
   template: \`
     <div *ngIf="ready" style="color: #ff00ff">
@@ -523,6 +524,15 @@ export class FlawedComponent {
   assert.match(warningMessages, /angular:.*OnPush/);
   assert.match(warningMessages, /design:.*Lorem ipsum/);
   assert.match(warningMessages, /design:.*3 <n-glow-card>/);
+
+  // OnPush is the default from Angular 22, so a component does not declare it.
+  const plain = auditUi(
+    `import { Component } from '@angular/core';
+@Component({ selector: 'app-plain', template: '<p>Hi</p>' })
+export class PlainComponent {}`,
+    [ui],
+  );
+  assert.deepEqual(plain.warnings, []);
 
   // Guarded browser access does not trigger SSR error.
   const guarded = `

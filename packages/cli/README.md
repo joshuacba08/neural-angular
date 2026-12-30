@@ -26,8 +26,8 @@ npx @neuralangular/cli new my-app
 ```
 
 `npm create neural-angular my-app` does the same. It asks for the style
-language, Tailwind CSS, the theme, server rendering and the packages to add. Then
-it creates an Angular 22 app, as `ng new` does, with Angular UI and a start page
+language, Tailwind CSS, the theme, server rendering, the packages to add and the
+AI agents that you use. Then it creates an Angular 22 app, as `ng new` does, with Angular UI and a start page
 in `src/app/welcome`. It installs everything once, with the package manager that
 runs the command.
 
@@ -42,11 +42,35 @@ To answer in the command, use the options and `--yes`. With `npm create`, the
 options go after `--`:
 
 ```bash
-npm create neural-angular my-app -- --tailwind --ssr --add charts,flow --theme warm-sand --yes
+npm create neural-angular my-app -- --tailwind --ssr --add charts,flow --theme warm-sand --agents claude,cursor --yes
 ```
 
 It does not create Nx workspaces or apps inside them. For that, use
 `npx nx g @nx/angular:app`, and then `init`.
+
+## AI agents
+
+`new` and `init` ask which AI agents you use. You can choose several, or write
+them with `--agents`:
+
+```bash
+npx @neuralangular/cli init --agents claude,codex,cursor,antigravity
+```
+
+| Agent         | Rules                                | MCP server                |
+| ------------- | ------------------------------------ | ------------------------- |
+| `claude`      | `CLAUDE.md`, which loads `AGENTS.md` | `.mcp.json`               |
+| `codex`       | `AGENTS.md`                          | `.codex/config.toml`      |
+| `cursor`      | `AGENTS.md`                          | `.cursor/mcp.json`        |
+| `antigravity` | `AGENTS.md`                          | `.agents/mcp_config.json` |
+
+`AGENTS.md` has the rules that Angular recommends, and the ones of Neural
+Angular. If the project already has rules, the CLI only adds its own part, and
+keeps the rest. It also keeps your other MCP servers. To add an agent later, run
+`init` again.
+
+The first time that you open the project, the agent may ask you to trust it and
+to allow the `neural-angular` server.
 
 ## Nx
 
@@ -174,6 +198,7 @@ any, so you can use it in CI.
 | `--tailwind`               | `new`                         | Add Tailwind CSS, with the colors of the theme                             |
 | `--ssr`                    | `new`                         | Render the pages on the server                                             |
 | `--add <packages>`         | `new`                         | Packages to add, with commas between them                                  |
+| `--agents <names>`         | `new`, `init`                 | Rules and MCP server for `claude`, `codex`, `cursor` or `antigravity`      |
 | `--package-manager <name>` | `new`                         | `npm`, `pnpm`, `yarn` or `bun`                                             |
 | `--skip-git`               | `new`                         | Do not create a Git repository                                             |
 | `--list`                   | `block`                       | Show all the blocks                                                        |
