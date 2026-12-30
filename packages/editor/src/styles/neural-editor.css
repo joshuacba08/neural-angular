@@ -12,8 +12,9 @@
   --ne-text: var(--n-text-1, rgba(255, 255, 255, 0.93));
   --ne-muted: var(--n-text-2, rgba(255, 255, 255, 0.64));
   --ne-subtle: color-mix(in srgb, var(--ne-text) 62%, transparent);
-  /* Accent for text, and text over the accent. */
+  /* Accent for text, accent for backgrounds, and text over that background. */
   --ne-accent-text: color-mix(in srgb, var(--ne-accent) 62%, var(--ne-text));
+  --ne-accent-solid: color-mix(in srgb, var(--ne-accent) 90%, #000000);
   --ne-on-accent: #ffffff;
   --ne-accent: var(--n-color-secondary, #7b5cf6);
   --ne-blue: var(--n-color-primary, #4f8eff);
@@ -42,6 +43,22 @@
   container: n-ed / inline-size;
 }
 
+/*
+ * White over a dark accent, and black over a light one. The contrast is at least 4.5:1.
+ * The avatar of a person does the same with the color of that person.
+ */
+@supports (color: color(from red srgb-linear r g b)) {
+  .n-ed-root,
+  .n-ed-peer-stack .n-ed-peer-avatar {
+    --ne-on-accent: color(
+      from var(--ne-accent-solid) srgb-linear
+        clamp(0, (0.18 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 10000, 1)
+        clamp(0, (0.18 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 10000, 1)
+        clamp(0, (0.18 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 10000, 1)
+    );
+  }
+}
+
 [data-n-theme='light'] .n-ed-root[data-editor-theme='auto'],
 [data-site-theme='light'] .n-ed-root[data-editor-theme='auto'],
 .n-theme-light .n-ed-root[data-editor-theme='auto'],
@@ -65,6 +82,28 @@
   --ne-danger: #be123c;
   --ne-popover: rgba(255, 255, 255, 0.98);
   --ne-shadow: 0 14px 36px rgba(15, 18, 36, 0.12), 0 2px 6px rgba(15, 18, 36, 0.06);
+}
+
+/* `auto` takes its colors from the page. The other themes have their own. */
+[data-n-theme='light'] .n-ed-root[data-editor-theme='auto'],
+.n-theme-light .n-ed-root[data-editor-theme='auto'],
+[data-n-theme='light'] .n-ed-root:not([data-editor-theme]),
+.n-theme-light .n-ed-root:not([data-editor-theme]) {
+  --ne-bg: var(--n-surface-1, #ffffff);
+  --ne-bg-2: var(--n-surface-2, #f6f8fc);
+  --ne-canvas: var(--n-bg-canvas, #eef2f8);
+  --ne-border: var(--n-border-1, rgba(15, 18, 36, 0.1));
+  --ne-border-strong: var(--n-border-2, rgba(15, 18, 36, 0.18));
+  --ne-text: var(--n-text-1, #161822);
+  --ne-muted: var(--n-text-2, rgba(22, 24, 34, 0.68));
+  --ne-subtle: color-mix(in srgb, var(--ne-text) 72%, transparent);
+  --ne-popover: var(--n-popover-bg, rgba(255, 255, 255, 0.98));
+  --ne-green: var(--n-color-success, #137333);
+  --ne-amber: var(--n-color-warning, #b45309);
+  --ne-danger: var(--n-color-danger, #be123c);
+  --ne-shadow: 0 14px 36px rgb(var(--n-ink, 15 18 36) / 0.12), 0 2px 6px rgb(var(--n-ink, 15 18 36) / 0.06);
+  --ne-accent: var(--n-color-secondary, #4f46e5);
+  --ne-blue: var(--n-color-primary, #1a5fd0);
 }
 
 /* ── Editorial Theme: Neural Dark (Signature) ── */
@@ -657,7 +696,7 @@
 }
 
 .n-ed-bubble-btn.is-active {
-  background: color-mix(in srgb, var(--ne-accent) 90%, #000000);
+  background: var(--ne-accent-solid);
   color: var(--ne-on-accent);
 }
 
@@ -950,7 +989,7 @@
   width: 28px;
   height: 28px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--ne-accent) 90%, #000000);
+  background: var(--ne-accent-solid);
   color: var(--ne-on-accent);
   font-family: var(--ne-font-mono);
   font-size: 0.68rem;
@@ -1158,7 +1197,7 @@
 }
 
 .n-ed-bubble-btn--ai:hover {
-  background: color-mix(in srgb, var(--ne-accent) 90%, #000000);
+  background: var(--ne-accent-solid);
   color: var(--ne-on-accent);
 }
 
@@ -1237,7 +1276,7 @@
   padding: 7px 12px;
   border-radius: 9px;
   border: 0;
-  background: color-mix(in srgb, var(--ne-accent) 90%, #000000);
+  background: var(--ne-accent-solid);
   color: var(--ne-on-accent);
   font-family: var(--ne-font-mono);
   font-size: 0.72rem;
@@ -1531,6 +1570,12 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+
+.n-ed-peer-stack .n-ed-peer-avatar {
+  --ne-accent-solid: var(--ne-peer-color);
+  background: var(--ne-accent-solid);
+  color: var(--ne-on-accent);
 }
 
 .n-ed-peer-stack .n-ed-peer-avatar + .n-ed-peer-avatar {
@@ -2011,7 +2056,7 @@
 }
 
 .n-ed-peer-avatar--accent {
-  background: color-mix(in srgb, var(--ne-accent) 90%, #000000);
+  background: var(--ne-accent-solid);
   color: var(--ne-on-accent);
 }
 

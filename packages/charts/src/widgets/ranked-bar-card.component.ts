@@ -155,11 +155,11 @@ export class NRankedBarCard {
   readonly theme = input<NChartThemeMode>('auto');
   /** Colors for the rows that have no `color`. */
   readonly palette = input<readonly string[]>([
-    '#ec4899',
-    '#d946ef',
-    '#a855f7',
-    '#7b5cf6',
-    '#4f8eff',
+    'var(--n-color-tertiary, #d946ef)',
+    'color-mix(in srgb, var(--n-color-tertiary, #d946ef), var(--n-color-secondary, #7b5cf6))',
+    'var(--n-color-secondary, #7b5cf6)',
+    'color-mix(in srgb, var(--n-color-secondary, #7b5cf6), var(--n-color-primary, #4285f4))',
+    'var(--n-color-primary, #4285f4)',
     '#06b6d4',
   ]);
 

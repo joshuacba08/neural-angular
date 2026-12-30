@@ -125,4 +125,16 @@ assert.equal(twoAxes.series[1].yAxisIndex, 1);
 // 6. All the texts are translated
 assert.deepEqual(Object.keys(N_CHARTS_MESSAGES_ES), Object.keys(N_CHARTS_MESSAGES_EN));
 
+// 7. The zoom slider has the first color of the palette, in any format
+const zoomColor = (color) =>
+  buildCompoundChartOption(
+    { showDataZoom: true, series: [{ name: 'A', data: [1, 2] }] },
+    { ...dark, series: [color] },
+  ).dataZoom[1].fillerColor;
+assert.equal(zoomColor('#0f766e'), 'rgba(15, 118, 110, 0.16)');
+assert.equal(
+  zoomColor('oklch(0.6 0.1 180)'),
+  'color-mix(in srgb, oklch(0.6 0.1 180) 16%, transparent)',
+);
+
 console.log('Neural Charts package tests passed (SSR-safe palettes, compound builder, merge).');

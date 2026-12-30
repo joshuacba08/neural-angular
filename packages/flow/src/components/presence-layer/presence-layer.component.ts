@@ -34,7 +34,7 @@ import { NFlowStore } from '../../store/flow.store.js';
               stroke-linejoin="round"
             />
           </svg>
-          <span class="nf-peer-cursor__label" [style.background]="peer.color">
+          <span class="nf-peer-cursor__label">
             {{ peer.name }}
           </span>
         </div>

@@ -107,7 +107,7 @@ export const NO_DRAG_SELECTOR =
     @if (remotePeer(); as peer) {
       <span
         class="nf-node-peer-badge"
-        [style.background]="peer.color"
+        [style.--nf-peer-color]="peer.color"
         aria-hidden="true"
       >
         {{ peer.name }}

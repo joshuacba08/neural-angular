@@ -65,6 +65,31 @@ async function select(page, range) {
   await page.evaluate((value) => demo.editor.commands.setTextSelection(value), range);
 }
 
+const ACCENTS = ['#7b5cf6', '#6741d9', '#f59e0b', '#fb7185', '#7f7f7f', '#fff', '#000', 'oklch(0.7 0.15 180)'];
+
+/** Color of the text of an element, and its contrast with the background. */
+function readContrast(locator) {
+  return locator.evaluate((element) => {
+    const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const { color, backgroundColor } = getComputedStyle(element);
+    const [text, back] = [color, backgroundColor].map((css) => {
+      context.fillStyle = css;
+      context.fillRect(0, 0, 1, 1);
+      return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    });
+    const [light, dark] = [text, back]
+      .map((rgb) => {
+        const [r, g, b] = rgb.map((channel) => {
+          const part = channel / 255;
+          return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
+      })
+      .sort((first, second) => second - first);
+    return { text: text.join(), contrast: light / dark };
+  });
+}
+
 const TESTS = {
   async 'Markdown with odd syntax opens and is not changed'(open) {
     const md = '***bold italic*** text\n\n```c++\nint a;\n```\n\n- a\n  - b\n\n3. c\n4. d\n\n:::note';
@@ -359,6 +384,92 @@ const TESTS = {
     await page.keyboard.press('Escape');
     await expect(source).toBeHidden();
     await expect(chart.getByRole('button').last()).toBeFocused();
+  },
+
+  async 'The accents and the charts follow the theme of the page'(open) {
+    const spec = '{"title":"Sales","chartType":"bar","labels":["A"],"values":[3]}';
+    const page = await open({ md: `:::chart\n${spec}\n:::` });
+    const bar = (color) => page.locator(`.n-ed-embed-chart-canvas path[fill="${color}"]`);
+    const accent = () =>
+      page.evaluate(() =>
+        getComputedStyle(document.querySelector('.n-ed-root')).getPropertyValue('--ne-accent').trim(),
+      );
+    await expect(bar('#7b5cf6')).toHaveCount(1);
+    await page.evaluate(() => document.documentElement.style.setProperty('--n-text-2', '#5b4a3a'));
+    for (const [scheme, color] of [['dark', '#f59e0b'], ['light', '#b45309'], ['light', '#0f766e']]) {
+      await page.evaluate(([name, value]) => {
+        const root = document.documentElement;
+        root.setAttribute('data-n-theme', name);
+        root.setAttribute('data-n-theme-preset', value);
+        root.style.setProperty('--n-color-secondary', value);
+      }, [scheme, color]);
+      assert.equal(await accent(), color);
+      await expect(bar(color)).toHaveCount(1);
+      await expect(page.locator('.n-ed-embed-chart-canvas text[fill="#5b4a3a"]').first()).toBeVisible();
+    }
+  },
+
+  async 'The auto theme takes the light surfaces and text of the page'(open) {
+    const page = await open({});
+    const root = page.locator('.n-ed-root');
+    const style = (name, value) =>
+      page.evaluate(([key, text]) => document.documentElement.style.setProperty(key, text), [name, value]);
+    await page.evaluate(() => document.documentElement.setAttribute('data-n-theme', 'light'));
+    // Without Angular UI, it has its own light colors.
+    await expect(root).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await style('--n-surface-1', '#fffdf7');
+    await style('--n-text-1', '#2b2118');
+    await style('--n-color-danger', '#9f1239');
+    await expect(root).toHaveCSS('background-color', 'rgb(255, 253, 247)');
+    await expect(root).toHaveCSS('color', 'rgb(43, 33, 24)');
+    assert.equal(
+      await root.evaluate((element) => getComputedStyle(element).getPropertyValue('--ne-danger').trim()),
+      '#9f1239',
+    );
+    await page.evaluate(() => document.querySelector('.n-ed-root').setAttribute('data-editor-theme', 'paper'));
+    await expect(root).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  },
+
+  async 'The text over the accent can be read with any accent'(open) {
+    const page = await open({});
+    const measure = async (accent) => {
+      await page.evaluate((value) => {
+        document.documentElement.style.setProperty('--n-color-secondary', value);
+        document.querySelector('.n-ed-ai-send')?.remove();
+        const button = document.createElement('button');
+        button.className = 'n-ed-ai-send';
+        document.querySelector('.n-ed-root').append(button);
+      }, accent);
+      return readContrast(page.locator('.n-ed-ai-send'));
+    };
+    assert.equal((await measure('#7b5cf6')).text, '255,255,255');
+    assert.equal((await measure('#f59e0b')).text, '0,0,0');
+    for (const accent of ACCENTS) {
+      const { contrast } = await measure(accent);
+      assert.ok(contrast >= 4.5, `${accent}: ${contrast.toFixed(2)}`);
+    }
+  },
+
+  async 'The initials of each person can be read over their color'(open) {
+    const page = await open({});
+    await page.evaluate((colors) => {
+      demo.adapter.set({
+        connect: (handlers) => {
+          handlers.onStatusChange('synced');
+          handlers.onPeersChange(colors.map((color, id) => ({ id: `${id}`, name: `P${id}`, avatar: `P${id}`, color })));
+        },
+        disconnect: () => {},
+        broadcastMarkdown: () => {},
+        broadcastCursor: () => {},
+      });
+    }, ACCENTS);
+    const avatars = page.locator('.n-ed-peer-stack .n-ed-peer-avatar');
+    await expect(avatars).toHaveCount(ACCENTS.length);
+    await expect(avatars.nth(ACCENTS.indexOf('#f59e0b'))).toHaveCSS('background-color', 'rgb(245, 158, 11)');
+    for (const [index, color] of ACCENTS.entries()) {
+      const { contrast } = await readContrast(avatars.nth(index));
+      assert.ok(contrast >= 4.5, `${color}: ${contrast.toFixed(2)}`);
+    }
   },
 
   async 'The keyboard scrolls a wide diagram or formula'(open) {

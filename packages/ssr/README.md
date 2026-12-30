@@ -6,7 +6,7 @@ This package is intentionally thin. It builds on Angular's official server rende
 
 ## Status
 
-`@neuralangular/angular-ssr` is an early package. The current package version is `0.3.0`, and the public surface is small and focused:
+`@neuralangular/angular-ssr` is an early package. The current package version is `0.4.0`, and the public surface is small and focused:
 
 - Client hydration helpers.
 - Server rendering provider composition.

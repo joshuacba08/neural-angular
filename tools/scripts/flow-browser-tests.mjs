@@ -557,6 +557,86 @@ export async function runFlowBrowserTests({ browser, script, css }) {
         .toBeFalsy();
     },
 
+    async 'a light theme gives its surfaces and text to the canvas'() {
+      const page = await open('bare');
+      const colors = () =>
+        page.evaluate(() =>
+          ['--nf-bg', '--nf-surface', '--nf-text', '--nf-text-muted'].map((name) =>
+            getComputedStyle(document.querySelector('n-flow')).getPropertyValue(name).trim(),
+          ),
+        );
+      await page.evaluate(() =>
+        document.documentElement.setAttribute('data-n-theme', 'light'),
+      );
+      // Without Angular UI, it has its own light colors.
+      assert.deepEqual(await colors(), ['#f6f8fc', '#ffffff', '#0f172a', '#475569']);
+      const theme = ['#f7f3ea', '#fffdf7', '#2b2118', '#5b4a3a'];
+      await page.evaluate((values) => {
+        ['--n-bg-canvas', '--n-surface-1', '--n-text-1', '--n-text-2'].forEach((name, index) =>
+          document.documentElement.style.setProperty(name, values[index]),
+        );
+      }, theme);
+      assert.deepEqual(await colors(), theme);
+      await expect(canvas(page)).toHaveCSS('background-color', 'rgb(247, 243, 234)');
+    },
+
+    async 'the name of each person can be read over their color'() {
+      const page = await open('bare');
+      const read = (selector) =>
+        page.locator(selector).evaluate((element) => {
+          const context = document.createElement('canvas').getContext('2d');
+          const { color, backgroundColor } = getComputedStyle(element);
+          const [text, back] = [color, backgroundColor].map((css) => {
+            context.fillStyle = css;
+            context.fillRect(0, 0, 1, 1);
+            return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+          });
+          const [light, dark] = [text, back]
+            .map((rgb) => {
+              const [r, g, b] = rgb.map((channel) => {
+                const part = channel / 255;
+                return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+              });
+              return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
+            })
+            .sort((first, second) => second - first);
+          return { text: text.join(), back: back.join(), contrast: light / dark };
+        });
+      const colors = {
+        '#1e3a8a': ['30,58,138', '255,255,255'],
+        '#f59e0b': ['245,158,11', '0,0,0'],
+        '#7b5cf6': ['123,92,246', '0,0,0'],
+        '#6741d9': ['103,65,217', '255,255,255'],
+        '#7f7f7f': ['127,127,127', '0,0,0'],
+        '#fff': ['255,255,255', '0,0,0'],
+        '#000': ['0,0,0', '255,255,255'],
+        'oklch(0.7 0.15 180)': [],
+      };
+      for (const [color, [back, text]] of Object.entries(colors)) {
+        await page.evaluate(
+          (value) =>
+            window.demo.flow().store.upsertRemotePeer({
+              peerId: 'ana',
+              name: value,
+              color: value,
+              cursor: { x: 200, y: 200 },
+              selectedNodeIds: ['a'],
+              lastSeen: Date.now(),
+            }),
+          color,
+        );
+        for (const selector of ['.nf-peer-cursor__label', '.nf-node-peer-badge']) {
+          await expect(page.locator(selector)).toHaveText(color);
+          const result = await read(selector);
+          assert.ok(
+            result.contrast >= 4.5,
+            `${selector} ${color}: ${result.contrast.toFixed(2)}`,
+          );
+          if (back) assert.deepEqual([result.back, result.text], [back, text], selector);
+        }
+      }
+    },
+
     async 'the replay stops on its last step'() {
       const page = await open();
       await page.evaluate(() => {

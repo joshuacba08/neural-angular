@@ -1160,7 +1160,7 @@
         {
           "name": "palette",
           "type": "readonly string[]",
-          "default": "[ '#ec4899', '#d946ef', '#a855f7', '#7b5cf6', '#4f8eff', '#06b6d4', ]",
+          "default": "[ 'var(--n-color-tertiary, #d946ef)', 'color-mix(in srgb, var(--n-color-tertiary, #d946ef), var(--n-color-secondary, #7b5cf6))', 'var(--n-color-secondary, #7b5cf6)', 'color-mix(in srgb, var(--n-color-secondary, #7b5cf6), var(--n-color-primary, #4285f4))', 'var(--n-color-primary, #4285f4)', '#06b6d4', ]",
           "description": "Colors for the rows that have no `color`."
         }
       ],
@@ -1171,6 +1171,8 @@
       ],
       "tokens": [
         "--n-color-primary",
+        "--n-color-secondary",
+        "--n-color-tertiary",
         "--n-font-mono",
         "--n-progress-bg",
         "--n-text-1",

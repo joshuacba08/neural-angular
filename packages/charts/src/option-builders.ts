@@ -43,6 +43,14 @@ export const N_CHART_MARKS_ID = 'n-chart-marks';
 const isObject = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 
+/** A color of the palette with transparency. The palette can have any CSS color. */
+function translucent(color: string, percent: number): string {
+  const hex = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(color);
+  return hex
+    ? `rgba(${hex.slice(1).map((part) => parseInt(part, 16)).join(', ')}, ${percent / 100})`
+    : `color-mix(in srgb, ${color} ${percent}%, transparent)`;
+}
+
 /** Parts of an option that can be an object or a list of them. */
 const LIST_PARTS = new Set([
   'title', 'legend', 'grid', 'xAxis', 'yAxis', 'polar', 'radiusAxis', 'angleAxis',
@@ -555,7 +563,7 @@ export function buildCompoundChartOption(
               ...zoomTarget,
               ...(horizontal ? { width: 20, right: 10 } : { height: 20, bottom: 10 }),
               borderColor: palette.border,
-              fillerColor: 'rgba(123, 92, 246, 0.16)',
+              fillerColor: translucent(palette.series[0], 16),
               textStyle: { color: palette.textMuted, fontSize: 10 },
             },
           ],

@@ -84,12 +84,19 @@ function loadEmbeddedECharts(): Promise<EChartsMod> {
   return echartsReadyPromise;
 }
 
-function buildEmbeddedChartOption(spec: NEditorChartBlockSpec, light: boolean): Record<string, unknown> {
-  const text = light ? 'rgba(15, 18, 36, 0.88)' : 'rgba(255, 255, 255, 0.9)';
-  const subtle = light ? 'rgba(15, 18, 36, 0.5)' : 'rgba(255, 255, 255, 0.48)';
-  const gridLine = light ? 'rgba(15, 18, 36, 0.08)' : 'rgba(255, 255, 255, 0.07)';
-  const accent = light ? '#6741d9' : '#7b5cf6';
-  const blue = light ? '#1a5fd0' : '#4f8eff';
+function buildEmbeddedChartOption(
+  spec: NEditorChartBlockSpec,
+  light: boolean,
+  style: CSSStyleDeclaration,
+): Record<string, unknown> {
+  // The colors of the editor. The fallbacks are for a page without its styles.
+  const color = (name: string, onLight: string, onDark: string) =>
+    style.getPropertyValue(`--ne-${name}`).trim() || (light ? onLight : onDark);
+  const text = color('text', 'rgba(15, 18, 36, 0.88)', 'rgba(255, 255, 255, 0.9)');
+  const muted = color('muted', 'rgba(15, 18, 36, 0.68)', 'rgba(255, 255, 255, 0.64)');
+  const gridLine = color('border', 'rgba(15, 18, 36, 0.1)', 'rgba(255, 255, 255, 0.1)');
+  const accent = color('accent', '#6741d9', '#7b5cf6');
+  const blue = color('blue', '#1a5fd0', '#4f8eff');
   const cyan = light ? '#0891b2' : '#22d3ee';
   const green = light ? '#137333' : '#34d399';
   const palette = [accent, blue, cyan, green, '#ec4899', '#fbbf24', '#8b5cf6'];
@@ -127,12 +134,12 @@ function buildEmbeddedChartOption(spec: NEditorChartBlockSpec, light: boolean): 
       boundaryGap: spec.chartType === 'bar',
       axisLine: { lineStyle: { color: gridLine } },
       axisTick: { show: false },
-      axisLabel: { color: subtle, fontSize: 11 },
+      axisLabel: { color: muted, fontSize: 11 },
     },
     yAxis: {
       type: 'value',
       splitLine: { lineStyle: { color: gridLine } },
-      axisLabel: { color: subtle, fontSize: 11 },
+      axisLabel: { color: muted, fontSize: 11 },
     },
     series: [
       {
@@ -149,7 +156,7 @@ function buildEmbeddedChartOption(spec: NEditorChartBlockSpec, light: boolean): 
         lineStyle: { width: 2.5, color: accent },
         areaStyle:
           spec.chartType === 'area'
-            ? { color: light ? 'rgba(103, 65, 217, 0.18)' : 'rgba(123, 92, 246, 0.24)' }
+            ? { color: accent, opacity: light ? 0.13 : 0.17 }
             : undefined,
         data: spec.values,
       },
@@ -250,7 +257,10 @@ export const NChartBlockExtension = Node.create<{ messages: NEditorMessages }>({
             if (destroyed) return;
             chart ??= echarts.init(preview, undefined, { renderer: 'svg' });
             const latest = parseChartSpec(block.source());
-            if (latest) chart.setOption(buildEmbeddedChartOption(latest, usesLightTheme(view.dom)), true);
+            if (latest) {
+              const style = getComputedStyle(view.dom);
+              chart.setOption(buildEmbeddedChartOption(latest, usesLightTheme(view.dom), style), true);
+            }
             chart.resize();
           })
           .catch(() => {

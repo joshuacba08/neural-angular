@@ -12,7 +12,7 @@ The root, `/server`, `/angular`, `/ssr`, `/openapi` and `/testing` entries are i
 | --- | --- |
 | Root and `/testing` | A validator with [Standard Schema](https://standardschema.dev/) V1 that answers without promises |
 | `/angular` | Angular 22 and RxJS 7.4 or later |
-| `/server` | `@neuralangular/angular-ssr` 0.3. Express 4 or 5 only for `mountApi` |
+| `/server` | `@neuralangular/angular-ssr` 0.3 or 0.4. Express 4 or 5 only for `mountApi` |
 | `/ssr` | Angular 22 with server rendering, and `/server` |
 | `/openapi` | A validator that converts its schemas to JSON Schema 2020-12, or a function that does |
 | `neural-api` | Node 22.22.3 or later and TypeScript 6.0 |

@@ -132,7 +132,7 @@ export class NFlowMiniMapComponent {
           : geometry
             ? geometry.color
             : node.type === 'group'
-              ? 'rgba(138, 180, 248, 0.12)'
+              ? 'var(--nf-minimap-group, rgba(138, 180, 248, 0.12))'
               : node.selected
                 ? 'var(--nf-minimap-node-selected, #669df6)'
                 : 'var(--nf-minimap-node, rgba(138, 180, 248, 0.34))',

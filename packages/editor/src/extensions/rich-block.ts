@@ -28,7 +28,7 @@ export function observeTheme(view: EditorView, callback: () => void): () => void
   const observer = new MutationObserver(callback);
   observer.observe(view.dom.ownerDocument.documentElement, {
     attributes: true,
-    attributeFilter: ['data-site-theme', 'data-n-theme', 'class'],
+    attributeFilter: ['data-site-theme', 'data-n-theme', 'data-n-theme-preset', 'class'],
   });
   const root = view.dom.closest('.n-ed-root');
   if (root) {

@@ -1405,4 +1405,16 @@ for (const symbol of [
   injB.destroy();
 }
 
+// The accents and the neutral colors come from the theme. A fixed color is fine as the fallback of a
+// variable, and for the types of the ports.
+const fixedAccents = readFileSync('packages/flow/src/styles/neural-flow.css', 'utf8')
+  .split('\n')
+  .filter((line, index, lines) => !lines[index - 1]?.includes('data-port-type'))
+  .filter((line) =>
+    /rgba\((66, 133, 244|102, 157, 246|138, 180, 248|123, 92, 246|255, 255, 255|15, 23, 42)|#(4285f4|669df6|8ab4f8|7b5cf6|9d7bff|1a1a2e)/i.test(
+      line.replace(/var\(--.*/, ''),
+    ),
+  );
+assert.deepEqual(fixedAccents, [], 'Use a --nf-* token, such as --nf-primary or --nf-ink, instead of a fixed color');
+
 console.log('Neural Flow v0.8.0 package tests passed (Executable Code Nodes, Fixture Tests, Sandbox Timeout/Memory/Network Limits, Pin & Reuse in Flow B, Triggers & CRM Dedup, Shapes, Reusable Subflows, Wire Insert, Heal Delete, Pinned Rearrange, Quick-Add, Collab, Export, A11y, Replay, Diff, 5k-node Quadtree).');

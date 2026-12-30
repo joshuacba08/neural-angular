@@ -6,20 +6,10 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 
 ### Added
 
-- **CLI:** `neural init`, in the new `@neuralangular/cli`, sets up Angular UI in an Angular 22 app. It asks for CSS or SCSS and for a theme, with a sample of its colors, and shows the changes before it applies them. `--dry-run` only shows them, and `--yes` runs without questions.
-- `neural add` adds Charts, Flow, Editor or Mobile to an app, with the styles, providers and packages that they need. `neural doctor` finds what is missing in the setup, and prints the commands that fix it.
-- `neural block` copies any of the 36 blocks to an app, with the shared files that it uses, and keeps the files that you have changed. `neural theme` changes the theme of an app or creates one step by step, and offers colors that are easier to read when the contrast is low.
-- `npm create neural-angular`, or `neural new`, creates an Angular 22 app with Angular UI, a theme and the packages that you choose, with one install.
-- The CLI works in Nx workspaces. It finds the Angular apps in the `project.json` files, and saves its changes there.
 - **Mobile starter:** `templates/mobile-starter` is an Angular app with tabs, a list, a detail screen, a form, theme settings, and Capacitor for Android. The site has new guides to use it and to release an app on Android.
 
 - **Angular API (experimental, not on npm):** `@neuralangular/angular-api` defines an HTTP operation once and uses it in Express and in Angular, with types and with checks of the data on both sides. It has reads with `apiResource`, writes with `apiMutation`, business errors, protected operations, and test data. `docs/api/migrate-from-express.md` moves one Express route and goes back.
 - **Angular API:** `neural-api` finds the routes, and writes their registry and a catalog. With `--openapi` it also writes an OpenAPI 3.1 document. A page can read its API without HTTP while it renders, and a contract with `public: true` is not requested again by the browser.
-- **Angular Adapters:** `neural-verify` reads the catalog of a typed API, with `catalog` in `neural.verify.json`. It checks the status, the data and the 401 of each operation, and lists the ones that it could not check. It never sends a write that has no sample.
-
-### Changed
-
-- **Angular Adapters:** Node 22.15 or later is required. Before, it was 22.12.
 
 ### Security
 
@@ -34,13 +24,68 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - **Blocks:** `kanban-board` moves tasks with drag and drop, `data-table` sorts in both directions, `eval-scorecard` separates failures from regressions, `billing-page` asks before it changes the plan, and `product-detail` only offers the variants that exist.
 - **Blocks:** The block templates keep their state private and change it through methods. The views call `selection.search()`, `report.selectPeriod()` and `store.showArchived()` instead of writing a signal, and `SignInFacade` and `RegistrationStore` expose `state`, `pending` and `error` as read-only signals. `docs/architecture/state.md` describes the state pattern and when to use each block's variant.
 
-### Removed
+## CLI 0.1.0
 
-- **Angular SSR:** `provideNeuralServerRendering()`. Use `provideServerRendering(withRoutes(serverRoutes))` from Angular with `provideNeuralServerRuntime()`.
+The first version of `@neuralangular/cli` and `create-neural-angular`.
+
+### Added
+
+- `neural init` sets up Angular UI in an Angular 22 app. It asks for CSS or SCSS and for a theme, with a sample of its colors, and shows the changes before it applies them. `--dry-run` only shows them, and `--yes` runs without questions.
+- `neural add` adds Charts, Flow, Editor or Mobile to an app, with the styles, providers and packages that they need. `neural doctor` finds what is missing in the setup, and prints the commands that fix it.
+- `neural block` copies any of the 36 blocks to an app, with the shared files that it uses, and keeps the files that you have changed. `neural theme` changes the theme of an app or creates one step by step, and offers colors that are easier to read when the contrast is low.
+- `npm create neural-angular`, or `neural new`, creates an Angular 22 app with Angular UI, a theme and the packages that you choose, with one install.
+- The CLI works in Nx workspaces. It finds the Angular apps in the `project.json` files, and saves its changes there.
+
+## Angular Flow 0.9.1
+
+It includes 0.9.0, which was not published on npm.
 
 ### Fixed
 
-- **Angular Editor:** The keyboard scrolls the flows, diagrams and formulas that are wider than the document, and the code in read-only mode.
+- The connections, handles, minimap, selected and hovered nodes, subflows and quick add use the accents of the theme instead of a fixed blue and violet. In the default light theme, they are darker and easier to see. The minimap has a new `--nf-minimap-group` token. The backgrounds, borders, texts, buttons and shadows also follow the theme in both modes. In the light mode, the buttons show the pointer over them. The colors of the types and states stay the same. The name of each connected person, next to their cursor and on their nodes, is white or black, whichever is easier to read over their color.
+
+## Angular Editor 0.6.1
+
+It includes 0.6.0, which was not published on npm.
+
+### Fixed
+
+- The keyboard scrolls the flows, diagrams and formulas that are wider than the document, and the code in read-only mode.
+- With the `auto` theme, the light mode uses the colors of the page, as the dark mode did, so its default accent goes from indigo to violet. The charts use the accents, texts and lines of the editor theme, and change with a custom theme. The text over the accent, and over the color of each connected person, is white or black, whichever is easier to read.
+
+## Angular Charts 0.3.1
+
+### Fixed
+
+- The zoom slider uses the first color of the palette. `NRankedBarCard` goes from the tertiary to the primary color of the theme, so its default colors no longer start with pink.
+
+## MCP 0.2.0
+
+### Added
+
+- `get_design_rules` returns the design tokens and the rules for layout, states, accessibility, SSR and Angular.
+- `get_page_blueprint` returns the structure of common pages, with the components for each part and a checklist.
+- `design_theme` creates a theme with `defineNeuralTheme()` and checks the contrast of its colors.
+- `audit_ui` checks a component for its API, tokens, accessibility, SSR safety and Angular idioms.
+- The prompts `blueprint-page`, `blueprint-theme` and `blueprint-audit` guide an agent through each of these tasks.
+- `get_project_context` also returns the theme, the motion, Tailwind, SSR and the routes of the project.
+
+## Angular SSR 0.4.0
+
+### Breaking changes
+
+- `provideNeuralServerRendering()` no longer exists. Use `provideServerRendering(withRoutes(serverRoutes))` from Angular with `provideNeuralServerRuntime()`.
+
+## Angular Adapters 0.3.0
+
+### Breaking changes
+
+- Node 22.15 or later is required. Before, it was 22.12.
+
+### Added
+
+- `neural-verify` reads the catalog of a typed API, with `catalog` in `neural.verify.json`. It checks the status, the data and the 401 of each operation, and lists the ones that it could not check. It never sends a write that has no sample.
+- It works with Angular SSR 0.3 and 0.4.
 
 ## Angular UI 0.5.0
 

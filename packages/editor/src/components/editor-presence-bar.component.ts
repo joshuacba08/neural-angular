@@ -33,7 +33,7 @@ import { NEditorRoot } from './editor-root.component.js';
             class="n-ed-peer-avatar"
             role="img"
             [attr.aria-label]="peer.name"
-            [style.background]="peer.color"
+            [style.--ne-peer-color]="peer.color"
             [title]="peer.name + (peer.cursorLabel ? ' · ' + peer.cursorLabel : '')"
           >
             {{ peer.avatar }}
