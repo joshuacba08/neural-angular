@@ -332,7 +332,10 @@ const TESTS = {
     await page.keyboard.press('Enter');
     await page.getByRole('button', { name: 'Insert below' }).click();
     assert.equal(await page.evaluate(() => demo.md()), 'One two\n\nFrom the global provider\n\nEnd');
+    // The editor takes the focus back in the next frame.
+    await expect(page.locator('.ProseMirror')).toBeFocused();
     await page.evaluate(() => demo.root().openAiPanel());
+    await expect(page.getByRole('dialog').getByRole('textbox')).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.locator('.ProseMirror')).toBeFocused();
