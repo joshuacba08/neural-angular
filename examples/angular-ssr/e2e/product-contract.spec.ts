@@ -47,13 +47,24 @@ for (const { name, page: base, api } of versions) {
     test('A3 the server never sends an incompatible price', async ({
       page,
     }) => {
-      const response = page.waitForResponse(`**${api}/broken`);
+      const answers: { status: number; body: string }[] = [];
+      // Read here, because the browser can discard the body of a response.
+      await page.route(`**${api}/broken`, async (route) => {
+        const response = await route.fetch();
+        answers.push({
+          status: response.status(),
+          body: await response.text(),
+        });
+        await route.fulfill({ response });
+      });
       await page.goto(`${base}/broken`);
-      expect((await response).status()).toBe(500);
-      expect(await (await response).text()).not.toContain('12.50');
       const product = page.getByTestId('product');
       await expect(product).toContainText('could not be loaded');
       await expect(product).not.toContainText('12.50');
+      expect(answers).toHaveLength(1);
+      expect(answers[0].status).toBe(500);
+      expect(answers[0].body).toContain('internal_error');
+      expect(answers[0].body).not.toContain('12.50');
     });
 
     test('A3 the page rejects a 200 from an incompatible server', async ({
