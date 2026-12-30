@@ -4,7 +4,6 @@ on:
   push:
     tags:
       - 'cli-v*.*.*'
-      - 'create-v*.*.*'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -27,6 +26,8 @@ jobs:
     permissions:
       actions: read
       contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -34,16 +35,22 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Check that the packages share a version
+        id: version
+        run: |
+          cli_version=$(node -p "require('./packages/cli/package.json').version")
+          create_version=$(node -p "require('./packages/create/package.json').version")
+          if [[ "$cli_version" != "$create_version" ]]; then
+            echo "::error::The CLI version ($cli_version) must match the create-neural-angular version ($create_version)."
+            exit 1
+          fi
+          echo "version=$cli_version" >> "$GITHUB_OUTPUT"
+
       - name: Check the tag, main and CI
         if: ${{ github.event_name == 'push' || inputs.dry_run == 'false' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          case "$GITHUB_REF_NAME" in
-            cli-v*) node tools/release/check-release.mjs packages/cli cli-v ;;
-            create-v*) node tools/release/check-release.mjs packages/create create-v ;;
-            *) echo '::error::Select a cli-v or create-v release tag to publish.'; exit 1 ;;
-          esac
+        run: node tools/release/check-release.mjs packages/cli cli-v
 
       - uses: ./.github/actions/setup-workspace
 
@@ -67,8 +74,9 @@ jobs:
           name: neural-cli-tarballs
           path: release-artifacts/*.tgz
           if-no-files-found: error
+          overwrite: true
 
-  publish:
+  publish-cli:
     needs: package
     if: ${{ github.event_name == 'push' || inputs.dry_run == 'false' }}
     runs-on: ubuntu-latest
@@ -91,19 +99,43 @@ jobs:
         run: npm install --global npm@11.21.3 --registry=https://registry.npmjs.org/
 
       - name: Publish the CLI to npm
-        if: startsWith(github.ref_name, 'cli-v')
         run: npm publish release-artifacts/neuralangular-cli-*.tgz --access public --registry=https://registry.npmjs.org/
 
-      - name: Check the required CLI version on npm
-        if: startsWith(github.ref_name, 'create-v')
+  publish-create:
+    needs: [package, publish-cli]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+    steps:
+      - name: Download the verified tarballs
+        uses: actions/download-artifact@v4
+        with:
+          name: neural-cli-tarballs
+          path: release-artifacts
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install npm with Trusted Publishing support
+        run: npm install --global npm@11.21.3 --registry=https://registry.npmjs.org/
+
+      - name: Wait for the CLI version to appear on npm
+        env:
+          CLI_VERSION: ${{ needs.package.outputs.version }}
         run: |
-          cli_version=$(tar -xOzf release-artifacts/neuralangular-cli-*.tgz package/package.json |
-            node -p "JSON.parse(require('node:fs').readFileSync(0, 'utf8')).version")
-          if ! published=$(npm view "@neuralangular/cli@$cli_version" version --prefer-online --registry=https://registry.npmjs.org/) || [[ "$published" != "$cli_version" ]]; then
-            echo "::error::Publish @neuralangular/cli@$cli_version and wait for it to appear on npm before publishing create-neural-angular."
-            exit 1
-          fi
+          for attempt in {1..12}; do
+            if published=$(npm view "@neuralangular/cli@$CLI_VERSION" version --prefer-online \
+              --registry=https://registry.npmjs.org/ --fetch-retries=0 --fetch-timeout=5000) && [[ "$published" == "$CLI_VERSION" ]]; then
+              exit 0
+            fi
+            echo "Waiting for @neuralangular/cli@$CLI_VERSION on npm ($attempt/12)."
+            sleep 10
+          done
+          echo "::error::@neuralangular/cli@$CLI_VERSION is not visible on npm yet. Re-run failed jobs once it appears."
+          exit 1
 
       - name: Publish create-neural-angular to npm
-        if: startsWith(github.ref_name, 'create-v')
         run: npm publish release-artifacts/create-neural-angular-*.tgz --access public --registry=https://registry.npmjs.org/
