@@ -144,3 +144,10 @@ export function createUiApp(t, files = {}) {
   neural(['init', '--yes', '--skip-install'], app.folder);
   return app;
 }
+
+/** What the CLI asks for: a Neural package with the version of the workspace. */
+export function spec(id) {
+  const file = new URL(`../../${id}/package.json`, import.meta.url);
+  const { name, version } = JSON.parse(readFileSync(file, 'utf8'));
+  return `${name}@^${version}`;
+}

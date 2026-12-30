@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { APP, createApp, fakeNpm, neural } from './app.mjs';
+import { APP, createApp, fakeNpm, neural, spec } from './app.mjs';
 
 test('--dry-run shows the changes and writes nothing', (t) => {
   const app = createApp(t);
@@ -9,7 +9,7 @@ test('--dry-run shows the changes and writes nothing', (t) => {
     app.folder,
   );
   assert.equal(status, 0, output);
-  assert.match(output, /\+ @neuralangular\/angular-ui\r?\n/);
+  assert.ok(output.includes(`+ ${spec('ui')}`), output);
   assert.match(output, /\+ @angular\/forms@22\.3\.1/);
   assert.match(output, /\+@import '@neuralangular\/angular-ui\/styles';/);
   assert.match(output, /\+.*defaultTheme: paperIndigoTheme\.name/);
@@ -25,7 +25,7 @@ test('--yes writes the files, and a second run changes nothing', (t) => {
   const args = ['init', '--yes', '--skip-install', '--style', 'css'];
   const first = neural(args, app.folder);
   assert.equal(first.status, 0, first.output);
-  assert.match(first.output, /npm install "@neuralangular\/angular-ui"/);
+  assert.ok(first.output.includes(`npm install "${spec('ui')}"`), first.output);
   assert.ok(app.has('src/styles.css') && !app.has('src/styles.scss'));
   assert.match(app.read('src/app/app.config.ts'), /defaultTheme: 'dark'/);
   assert.deepEqual(

@@ -8,6 +8,7 @@ import {
   fakeNpm,
   installed,
   neural,
+  spec,
 } from './app.mjs';
 
 const root = JSON.parse(
@@ -21,7 +22,7 @@ test('--dry-run shows what each package needs', (t) => {
     app.folder,
   );
   assert.equal(status, 0, output);
-  assert.match(output, /\+ @neuralangular\/angular-charts\r?\n/);
+  assert.ok(output.includes(`+ ${spec('charts')}`), output);
   assert.match(output, /\+ @tiptap\/core@\^3\.0\.0/);
   // The Editor imports them, but does not list them as peer dependencies.
   for (const name of ['katex', 'mermaid']) {
@@ -40,10 +41,7 @@ test('installs the packages, and then writes the files', (t) => {
     fakeNpm(app.folder, 0),
   );
   assert.equal(status, 0, output);
-  assert.deepEqual(JSON.parse(app.read('npm.json')), [
-    'install',
-    '@neuralangular/angular-flow',
-  ]);
+  assert.deepEqual(JSON.parse(app.read('npm.json')), ['install', spec('flow')]);
   assert.match(app.read('src/neural.css'), /angular-flow\/styles/);
   assert.match(output, /NFlowComponent/);
 });

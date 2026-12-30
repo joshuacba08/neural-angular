@@ -116,15 +116,19 @@ export function missingFrom(
 }
 
 /**
- * What to ask the package manager for. It chooses the version of the Neural
- * packages, because this CLI does not know which ones are on npm.
+ * What to ask the package manager for. The Neural packages have the version that
+ * this CLI was made with. Without it, pnpm skips the versions of the last day
+ * and installs an older one, which may not have what the CLI writes.
  */
 export function installSpec(
   name: string,
   range: string,
   angular: string,
 ): string {
-  if (name.startsWith('@neuralangular/')) return name;
+  const id = PACKAGE_IDS.find((id) => PACKAGES[id].name === name);
+  // The check of the CLI sets this while a version is not on npm yet.
+  if (id && process.env['NEURAL_ANY_VERSION']) return name;
+  if (id) return `${name}@^${MANIFESTS[id].version}`;
   // Except for the CDK, Angular needs the same version in all its packages.
   return name.startsWith('@angular/') && name !== '@angular/cdk'
     ? `${name}@${angular}`

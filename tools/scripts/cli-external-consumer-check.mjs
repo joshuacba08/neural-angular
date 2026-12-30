@@ -63,6 +63,7 @@ export default [
 `;
 
 try {
+  await checkVersions();
   mkdirSync(tool);
   writeFileSync(join(tool, 'package.json'), '{"name":"tool","private":true}');
   await Promise.all([
@@ -204,6 +205,34 @@ try {
   // The link first, so that its target is only removed once.
   rmSync(join(css, 'node_modules'), { force: true, recursive: false });
   rmSync(temp, { recursive: true, force: true, maxRetries: 5 });
+}
+
+/**
+ * The CLI asks npm for the versions of the workspace. Between a new version and
+ * its release npm does not have it, so the check uses the one that npm has. The
+ * CLI itself must not be released in that state.
+ */
+async function checkVersions() {
+  const waiting = [];
+  await Promise.all(
+    Object.keys(PACKAGES).map(async (id) => {
+      const { name, version } = JSON.parse(
+        readFileSync(join(root, 'packages', id, 'package.json'), 'utf8'),
+      );
+      const url = `https://registry.npmjs.org/${name}/${version}`;
+      const { ok, status } = await fetch(url);
+      if (ok) return;
+      if (status !== 404) throw new Error(`npm returned ${status}: ${url}`);
+      waiting.push(`${name}@${version}`);
+    }),
+  );
+  if (waiting.length === 0) return;
+  const message = `Not on npm yet: ${waiting.join(', ')}.`;
+  if (process.env.GITHUB_REF_NAME?.startsWith('cli-v')) {
+    throw new Error(`${message} Publish them before the CLI.`);
+  }
+  console.warn(`${message} The check uses the versions that npm has.`);
+  process.env.NEURAL_ANY_VERSION = '1';
 }
 
 /** Packs the CLI and create-neural-angular. Returns the tarballs. */

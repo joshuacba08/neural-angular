@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { createApp, fakeNpm, neural } from './app.mjs';
+import { createApp, fakeNpm, neural, spec } from './app.mjs';
 
 /** A folder without a workspace. */
 function emptyFolder(t) {
@@ -55,8 +55,8 @@ test('creates an app with Angular UI and the chosen packages', (t) => {
 
   const [command, ...packages] = JSON.parse(app.read('npm.json'));
   assert.equal(command, 'install');
-  assert.ok(packages.includes('@neuralangular/angular-ui'));
-  assert.ok(packages.includes('@neuralangular/angular-flow'));
+  assert.ok(packages.includes(spec('ui')));
+  assert.ok(packages.includes(spec('flow')));
   assert.ok(!packages.some((name) => name.startsWith('@angular/core')));
   assert.ok(!packages.some((name) => name.startsWith('echarts')));
 });
@@ -87,7 +87,8 @@ test('has default values, and --dry-run writes nothing', (t) => {
   assert.equal(status, 0, output);
   assert.match(output, /my-app · Angular 22 · SCSS · Dark · Angular UI/);
   assert.match(output, /\+ src\/app\/app\.scss/);
-  assert.match(output, /pnpm add -w "@neuralangular\/angular-ui"/);
+  // Without a version, pnpm installs one that is older than a day.
+  assert.ok(output.includes(`pnpm add -w "${spec('ui')}"`), output);
   assert.deepEqual(readdirSync(app.folder), before);
 });
 

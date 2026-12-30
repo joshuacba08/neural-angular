@@ -25,6 +25,12 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - **Blocks:** `kanban-board` moves tasks with drag and drop, `data-table` sorts in both directions, `eval-scorecard` separates failures from regressions, `billing-page` asks before it changes the plan, and `product-detail` only offers the variants that exist.
 - **Blocks:** The block templates keep their state private and change it through methods. The views call `selection.search()`, `report.selectPeriod()` and `store.showArchived()` instead of writing a signal, and `SignInFacade` and `RegistrationStore` expose `state`, `pending` and `error` as read-only signals. `docs/architecture/state.md` describes the state pattern and when to use each block's variant.
 
+## CLI 0.2.1
+
+### Fixed
+
+- The CLI now asks for the versions of the Neural Angular packages that it was made with. Before, pnpm installed an older Angular UI when the last version had less than a day.
+
 ## MCP 0.2.1
 
 ### Fixed

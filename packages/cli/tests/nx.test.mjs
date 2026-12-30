@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { APP, createApp, neural } from './app.mjs';
+import { APP, createApp, neural, spec } from './app.mjs';
 
 const { architect } = JSON.parse(APP['angular.json']).projects.shop;
 const { builder, options } = architect.build;
@@ -78,7 +78,7 @@ test('installs in the root of a pnpm monorepo', (t) => {
     'pnpm-workspace.yaml': 'packages:\n  - apps/*\n',
   });
   const { output } = neural(['init', '--yes', '--skip-install'], app.folder);
-  assert.match(output, /pnpm add -w "@neuralangular\/angular-ui"/);
+  assert.ok(output.includes(`pnpm add -w "${spec('ui')}"`), output);
 });
 
 test('explains that no project is an Angular app', (t) => {
