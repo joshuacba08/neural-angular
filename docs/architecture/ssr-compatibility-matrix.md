@@ -43,7 +43,7 @@ The static audit target scans `packages/ui/src`, `packages/ssr/src` and `example
 | `confirm-dialog` | progressive | Confirmation modal portal attaches in the browser via CDK Overlay. |
 | `confirm-popup` | progressive | Anchored confirmation popup attaches in the browser via CDK Overlay. |
 | `context-menu` | progressive | Pointer-positioned right-click overlay attaches in the browser via CDK Overlay. |
-| `data-card` | client-only | ECharts and resize observers require browser activation. |
+| `data-card` | universal | Cards and SVG charts render on the server. |
 | `data-view` | universal | Data layout and list/grid rendering. |
 | `datepicker` | progressive | Calendar renders on server; interaction hydrates on client. |
 | `dialog` | progressive | Overlay creation must happen from user interaction. |

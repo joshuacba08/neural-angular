@@ -25,9 +25,31 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - **Blocks:** `kanban-board` moves tasks with drag and drop, `data-table` sorts in both directions, `eval-scorecard` separates failures from regressions, `billing-page` asks before it changes the plan, and `product-detail` only offers the variants that exist.
 - **Blocks:** The block templates keep their state private and change it through methods. The views call `selection.search()`, `report.selectPeriod()` and `store.showArchived()` instead of writing a signal, and `SignInFacade` and `RegistrationStore` expose `state`, `pending` and `error` as read-only signals. `docs/architecture/state.md` describes the state pattern and when to use each block's variant.
 
-## CLI 0.1.1
+## Angular UI 0.6.0
+
+### Breaking changes
+
+- **Icons:** `NIcon` uses [ng-icons](https://ng-icons.github.io/ng-icons/) instead of `@lucide/angular`. Install `@ng-icons/core` and `@ng-icons/lucide`, and remove `@lucide/angular`. The names of the icons are the same.
+- **Icons:** `extra` in `provideNeuralIcons()` is now an object with a name and an SVG for each icon, such as `{ rocket: lucideRocket }`. It accepts the icons of any ng-icons pack and your own SVG. `defineNeuralIcon()` is gone.
+- **Charts:** `NECharts` is gone, and Angular UI no longer needs `echarts`. Use `NChart` of `@neuralangular/angular-charts`.
+
+### Improved
+
+- `ng serve` shows the first page of a new app much sooner. Before, the browser had to read the 2,217 components of `@lucide/angular`, which took more than 10 seconds.
+
+## CLI 0.2.0
 
 `@neuralangular/cli` and `create-neural-angular` now share the version.
+
+### Added
+
+- `neural new` and `npm create neural-angular` can add Tailwind CSS, with a question or with `--tailwind`. It also works in apps with SCSS, and its classes use the colors of the theme.
+- New apps have a complete start page, with the chosen theme, components to try and the next commands. It has its own folder, `src/app/welcome`, so it is easy to delete.
+
+### Improved
+
+- New apps no longer install ECharts, unless you add Charts or Editor.
+- New apps warn about the size of the first load from 750 kB instead of 500 kB. The limit that stops the build is still 1 MB.
 
 ### Fixed
 

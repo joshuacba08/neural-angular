@@ -40,6 +40,7 @@ const packages = [
 const options = [
   { flag: '--style <css|scss>', commands: 'new, init', use: 'Style language. Default: scss in a new app, or the one that the app has' },
   { flag: '--theme <name>', commands: 'new, init', use: 'dark (default), light, system or a preset' },
+  { flag: '--tailwind', commands: 'new', use: 'Add Tailwind CSS, with the colors of the theme' },
   { flag: '--ssr', commands: 'new', use: 'Render the pages on the server' },
   { flag: '--add <packages>', commands: 'new', use: 'Packages to add, with commas between them' },
   { flag: '--package-manager <name>', commands: 'new', use: 'npm, pnpm, yarn or bun. Default: the one that runs the command' },
@@ -68,7 +69,7 @@ pnpm create neural-angular
 yarn create neural-angular
 bun create neural-angular`;
 
-const createYesCode = `npm create neural-angular@latest my-app -- --ssr --add charts,flow --theme warm-sand --yes`;
+const createYesCode = `npm create neural-angular@latest my-app -- --tailwind --ssr --add charts,flow --theme warm-sand --yes`;
 
 const initCode = `# Show the changes, without writing or installing
 ${cli} init --dry-run
@@ -104,7 +105,7 @@ const doctorOutput = `┌  Check Neural Angular
 │
 ●  Angular 22.3.4 · npm
 │
-◆  Angular UI 0.5.0
+◆  Angular UI 0.6.0
 │
 ◆  Angular Charts 0.3.1
 │
@@ -172,9 +173,14 @@ ${cli} doctor`;
     <h2>Create an app</h2>
     <CodeBlock title="Create an app" lang="bash" code={createCode} />
     <p>
-      It asks for the name, the style language, the theme, server rendering and the packages to add.
-      Then it creates an Angular 22 app, as <code>ng new</code> does, with Angular UI and a first page
-      that uses it. It installs everything once, with the package manager that runs the command.
+      It asks for the name, the style language, Tailwind CSS, the theme, server rendering and the
+      packages to add. Then it creates an Angular 22 app, as <code>ng new</code> does, with Angular UI
+      and a start page. It installs everything once, with the package manager that runs the command.
+    </p>
+    <p>
+      Tailwind CSS also works with SCSS, because it has its own file, <code>src/tailwind.css</code>.
+      To use your own first page, change the route in <code>src/app/app.routes.ts</code>, and delete
+      the folder <code>src/app/welcome</code>.
     </p>
     <p>
       To answer in the command, use the options and <code>--yes</code>. With <code>npm create</code>,

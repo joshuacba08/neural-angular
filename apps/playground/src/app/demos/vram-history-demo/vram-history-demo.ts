@@ -1,10 +1,10 @@
 import { Component } from '@angular/core';
-import { NECharts } from '@neural/angular-ui';
+import { NChart } from '@neural/angular-charts';
 
 @Component({
   selector: 'app-vram-history-demo',
-  imports: [NECharts],
-  template: `<n-echarts [options]="options" height="96px" />`,
+  imports: [NChart],
+  template: `<n-chart [options]="options" height="96px" />`,
 })
 export class VramHistoryDemo {
   protected readonly options = {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { listApps, setupUi } from '../src/index.ts';
+import { listApps, setupTailwind, setupUi } from '../src/index.ts';
 import { apply, buildOptions, newApp } from './app.mjs';
 
 const DARK = { name: 'dark', colorScheme: 'dark' };
@@ -132,6 +132,27 @@ test('with Tailwind CSS, loads the styles after its import', async () => {
     "@import 'tailwindcss';\n@import '@neuralangular/angular-ui/styles/tailwind';\n.a { gap: 0 }\n",
   );
   assert.ok(!tree.exists('/src/neural.css'));
+});
+
+test('adds Tailwind CSS to an app with SCSS', async () => {
+  const tree = await newApp({ style: 'scss' });
+  await apply(setupTailwind('shop'), tree);
+  await setup(tree);
+  assert.deepEqual(buildOptions(tree).styles, [
+    'src/tailwind.css',
+    'src/styles.scss',
+  ]);
+  assert.equal(
+    tree.readText('/src/tailwind.css'),
+    "@import 'tailwindcss';\n@import '@neuralangular/angular-ui/styles/tailwind';\n",
+  );
+  assert.deepEqual(tree.readJson('/.postcssrc.json'), {
+    plugins: { '@tailwindcss/postcss': {} },
+  });
+  const { devDependencies } = tree.readJson('/package.json');
+  for (const name of ['tailwindcss', '@tailwindcss/postcss', 'postcss']) {
+    assert.ok(devDependencies[name], name);
+  }
 });
 
 test('keeps the styles and providers that the app already has', async () => {

@@ -6,7 +6,6 @@ import { NBarChart } from './bar-chart.component.js';
 import { NDataCard } from './data-card.component.js';
 import { NDonutChart } from './donut-chart.component.js';
 import { NSparkline } from './sparkline.component.js';
-import { NECharts } from './echarts.component.js';
 
 const meta: Meta<NDataCard> = {
   title: 'Display & FX/Data Card',
@@ -14,7 +13,7 @@ const meta: Meta<NDataCard> = {
   tags: ['!autodocs'],
   decorators: [
     moduleMetadata({
-      imports: [NDataCard, NBarChart, NDonutChart, NSparkline, NECharts, NBadge, NIcon],
+      imports: [NDataCard, NBarChart, NDonutChart, NSparkline, NBadge, NIcon],
     }),
   ],
   argTypes: {
@@ -221,75 +220,3 @@ export const SparklineMetrics: Story = {
     `,
   }),
 };
-
-export const EChartsGpuHistory: Story = {
-  render: () => ({
-    props: {
-      chartOptions: {
-        backgroundColor: 'transparent',
-        tooltip: {
-          trigger: 'axis',
-          axisPointer: { type: 'shadow' }
-        },
-        grid: {
-          top: '10px',
-          bottom: '20px',
-          left: '10px',
-          right: '10px',
-          containLabel: true
-        },
-        xAxis: {
-          type: 'category',
-          data: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16'],
-          axisLine: { show: false },
-          axisTick: { show: false },
-          axisLabel: { color: 'rgba(255, 255, 255, 0.3)', fontSize: 10 }
-        },
-        yAxis: {
-          type: 'value',
-          splitLine: { lineStyle: { color: 'rgba(255, 255, 255, 0.04)' } },
-          axisLabel: { color: 'rgba(255, 255, 255, 0.3)', fontSize: 10 }
-        },
-        series: [
-          {
-            name: 'GPU %',
-            type: 'bar',
-            barWidth: '60%',
-            data: [55, 70, 95, 72, 60, 98, 85, 68, 92, 80, 58, 96, 75, 99, 85, 82],
-            itemStyle: {
-              color: {
-                type: 'linear',
-                x: 0, y: 0, x2: 0, y2: 1,
-                colorStops: [
-                  { offset: 0, color: '#4285F4' },
-                  { offset: 1, color: 'rgba(66, 133, 244, 0.1)' }
-                ]
-              },
-              borderRadius: [4, 4, 0, 0]
-            }
-          }
-        ]
-      }
-    },
-    template: `
-      <div style="width: min(600px, calc(100vw - 48px));">
-        <n-data-card variant="gradient">
-          <div style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 18px;">
-            <div>
-              <div style="font-size: 11.5px; color: var(--n-text-3); margin-bottom: 5px;">
-                GPU Utilization &middot; Interactive ECharts
-              </div>
-              <div style="font-family: var(--n-font-mono); font-size: 28px; font-weight: 700; background: linear-gradient(135deg, #4285F4 0%, #7B5CF6 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -.03em; line-height: 1;">
-                82%
-              </div>
-            </div>
-            <n-badge variant="success" [dot]="true">Active</n-badge>
-          </div>
-
-          <n-echarts [options]="chartOptions" height="150px" />
-        </n-data-card>
-      </div>
-    `,
-  }),
-};
-

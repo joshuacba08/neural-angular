@@ -65,7 +65,7 @@ import * as DataCardStories from './data-card.stories';
 ### Import
 
 ```ts
-import { NDataCard, NBarChart, NDonutChart, NSparkline, NECharts } from '@neuralangular/angular-ui';
+import { NDataCard, NBarChart, NDonutChart, NSparkline } from '@neuralangular/angular-ui';
 ```
 
 > **v0.2.x** — Import from the root entry `@neuralangular/angular-ui`. Per-component subpath imports are planned for a future release.
@@ -94,11 +94,9 @@ Premium inline SVG trendlines indicating value changes over time.
 
 <Canvas of={DataCardStories.SparklineMetrics} layout="padded" sourceState="shown" />
 
-### Interactive Chart (Apache ECharts)
+### More charts
 
-A lazy-loaded, SSR-safe ECharts wrapper that automatically resizes and updates theme styling on dark/light changes.
-
-<Canvas of={DataCardStories.EChartsGpuHistory} layout="centered" sourceState="shown" />
+These charts are plain SVG. For axes, tooltips, zoom and 14 types of chart, use `@neuralangular/angular-charts`.
 
 ### Behavior and accessibility
 
@@ -116,41 +114,6 @@ A lazy-loaded, SSR-safe ECharts wrapper that automatically resizes and updates t
 ### NDataCard Inputs
 
 <ArgTypes of={DataCardStories} sort="requiredFirst" />
-
-### NECharts Inputs
-
-<div className="n-doc-table-wrap">
-  <table>
-    <thead>
-      <tr>
-        <th>Input</th>
-        <th>Type</th>
-        <th>Default</th>
-        <th>Description</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td><code>options</code></td>
-        <td><code>any</code></td>
-        <td><code>&#123;&#125;</code></td>
-        <td>Standard configuration options object for Apache ECharts.</td>
-      </tr>
-      <tr>
-        <td><code>height</code></td>
-        <td><code>string</code></td>
-        <td><code>'200px'</code></td>
-        <td>Height of the ECharts DOM container.</td>
-      </tr>
-      <tr>
-        <td><code>theme</code></td>
-        <td><code>'light' | 'dark'</code></td>
-        <td><code>undefined</code></td>
-        <td>Manual light/dark style override. Defaults to tracking system/application theme.</td>
-      </tr>
-    </tbody>
-  </table>
-</div>
 
 ### NBarChart Inputs
 

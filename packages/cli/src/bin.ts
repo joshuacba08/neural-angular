@@ -47,6 +47,7 @@ Creates an Angular app with Angular UI, its theme and the packages that you
 choose. It asks for what you do not write.
 
   --style <css|scss> Style language of the app (default: scss)
+  --tailwind         Add Tailwind CSS, with the colors of the theme
   --theme <name>     ${names(0, 3)} (default: dark), or a preset:
                      ${names(3, 6)},
                      ${names(6)}
@@ -157,6 +158,7 @@ async function main([command = '', ...args]: string[]): Promise<boolean> {
           ...CHANGE,
           style: { type: 'string' },
           theme: { type: 'string' },
+          tailwind: { type: 'boolean' },
           ssr: { type: 'boolean' },
           add: { type: 'string', multiple: true },
           'package-manager': { type: 'string' },
@@ -172,6 +174,7 @@ async function main([command = '', ...args]: string[]): Promise<boolean> {
           ...changeOptions(values),
           name: positionals[0],
           style: parseStyle(values.style),
+          tailwind: values.tailwind,
           theme: values.theme,
           ssr: values.ssr,
           packages: values.add?.flatMap((ids) => ids.split(',')),

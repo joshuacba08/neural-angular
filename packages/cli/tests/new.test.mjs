@@ -26,11 +26,24 @@ test('creates an app with Angular UI and the chosen packages', (t) => {
   ].architect;
   assert.deepEqual(build.options.styles, ['src/neural.css', 'src/styles.css']);
   assert.ok(build.options.server);
+  assert.deepEqual(
+    build.configurations.production.budgets.find(
+      ({ type }) => type === 'initial',
+    ),
+    { type: 'initial', maximumWarning: '750kB', maximumError: '1MB' },
+  );
   assert.match(app.read('my-app/src/neural.css'), /angular-flow\/styles/);
   const config = app.read('my-app/src/app/app.config.ts');
   assert.match(config, /defaultTheme: warmSandTheme\.name/);
   assert.match(config, /provideNeuralMobile\(\)/);
-  assert.match(app.read('my-app/src/app/app.html'), /<n-button/);
+  assert.match(app.read('my-app/src/app/app.routes.ts'), /welcome\/welcome/);
+  assert.match(app.read('my-app/src/app/welcome/welcome.html'), /<n-button/);
+  assert.match(
+    app.read('my-app/src/app/welcome/welcome.ts'),
+    /'CSS',\n {4}'Warm Sand',\n {4}'SSR',/,
+  );
+  // Tailwind and ECharts only come with the ones that need them.
+  assert.ok(!app.has('my-app/src/tailwind.css'));
   // The icon is not text, so it must not change.
   assert.deepEqual(
     [...readFileSync(join(app.folder, 'my-app/public/favicon.ico'))].slice(
@@ -45,6 +58,23 @@ test('creates an app with Angular UI and the chosen packages', (t) => {
   assert.ok(packages.includes('@neuralangular/angular-ui'));
   assert.ok(packages.includes('@neuralangular/angular-flow'));
   assert.ok(!packages.some((name) => name.startsWith('@angular/core')));
+  assert.ok(!packages.some((name) => name.startsWith('echarts')));
+});
+
+test('adds Tailwind CSS next to SCSS', (t) => {
+  const app = emptyFolder(t);
+  const { status, output } = neural(
+    ['new', 'my-app', '--yes', '--tailwind', '--skip-install'],
+    app.folder,
+  );
+  assert.equal(status, 0, output);
+  assert.match(output, /SCSS · Tailwind CSS · Dark/);
+  assert.match(
+    app.read('my-app/src/tailwind.css'),
+    /tailwindcss';\n@import '@neuralangular\/angular-ui\/styles\/tailwind'/,
+  );
+  assert.ok(app.has('my-app/src/app/welcome/welcome.scss'));
+  assert.match(app.read('my-app/package.json'), /"@tailwindcss\/postcss"/);
 });
 
 test('has default values, and --dry-run writes nothing', (t) => {

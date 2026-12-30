@@ -23,7 +23,6 @@ import {
   NDatePicker,
   NDialogService,
   NDrawerService,
-  NECharts,
   NInput,
   NSelect,
   NTextarea,
@@ -33,6 +32,7 @@ import {
   provideNeuralOverlay,
   provideNeuralTheme,
 } from '@neuralangular/angular-ui';
+import { lucideRocket } from '@ng-icons/lucide';
 import { AutocompleteAndListboxFields } from './autocomplete-and-listbox-fields';
 import { CheckboxAndRadioFields } from './checkbox-and-radio-fields';
 import { ColorAndKnobFields } from './color-and-knob-fields';
@@ -111,7 +111,6 @@ import { ToggleAndSelectButtons } from './toggle-and-select-buttons';
     NButton,
     NCascadeSelect,
     NDatePicker,
-    NECharts,
     NInput,
     NSelect,
     NTextarea,
@@ -121,8 +120,6 @@ import { ToggleAndSelectButtons } from './toggle-and-select-buttons';
   template: `
     <n-button (click)="theme.setTheme('light')">Light theme</n-button>
     <n-button (click)="theme.setTheme('system')">System theme</n-button>
-    <n-button (click)="showChart.set(!showChart())">Toggle chart</n-button>
-    <n-button (click)="chartLabel.set('Updated chart')">Update chart</n-button>
     <n-button (click)="openOverlay('dialog', overlayContent)"
       >Open dialog</n-button
     >
@@ -141,9 +138,6 @@ import { ToggleAndSelectButtons } from './toggle-and-select-buttons';
         >Accept</n-button
       >
     </ng-template>
-    @if (showChart()) {
-      <n-echarts [options]="chartOptions()" />
-    }
     <section aria-label="Single date">
       <n-datepicker label="Appointment" />
     </section>
@@ -285,8 +279,6 @@ export class Consumer {
   protected readonly overlayProjects = ['Alpha', 'Beta'];
   protected readonly overlayZones = [{ label: 'Peru', value: 'pe' }];
   protected readonly overlayFolders = [{ key: 'docs', label: 'Documents' }];
-  protected readonly showChart = signal(false);
-  protected readonly chartLabel = signal('Initial chart');
   protected readonly name = new FormControl(
     'Initial name',
     Validators.required,
@@ -337,13 +329,6 @@ export class Consumer {
   protected readonly presetOptions = signal(this.presetChoices);
   protected readonly preset = new FormControl('standard', { updateOn: 'blur' });
   protected readonly presetEdits = signal(0);
-  protected readonly chartOptions = computed(() => ({
-    aria: { enabled: true, label: { description: this.chartLabel() } },
-    xAxis: { type: 'category', data: ['A', 'B'] },
-    yAxis: { type: 'value' },
-    series: [{ type: 'bar', data: [1, 2] }],
-    animation: false,
-  }));
 
   protected openOverlay(
     kind: 'dialog' | 'drawer',
@@ -367,7 +352,13 @@ export const config: ApplicationConfig = {
   providers: [
     provideClientHydration(withEventReplay()),
     provideNeuralTheme({ defaultTheme: 'system' }),
-    provideNeuralIcons(),
+    provideNeuralIcons({
+      extra: {
+        rocket: lucideRocket,
+        'neural-hex':
+          '<svg viewBox="0 0 24 24"><path d="M12 2l9 5v10z"/></svg>',
+      },
+    }),
     provideNeuralOverlay(),
   ],
 };

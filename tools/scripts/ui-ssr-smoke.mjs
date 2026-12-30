@@ -153,7 +153,6 @@ for (const exportName of [
   'defineNeuralTheme',
   'serializeNeuralThemeToCss',
   'normalizeNeuralThemeConfig',
-  'defineNeuralIcon',
 ]) {
   assert.ok(exportName in ui, `Expected ${exportName} to be exported from UI bundle.`);
 }
@@ -314,9 +313,13 @@ const fixedAccents = globSync('packages/ui/src/**/*.component.ts').filter(
 );
 assert.deepEqual(fixedAccents, [], 'Use --n-color-* instead of a fixed accent');
 
-const sampleIcon = ui.defineNeuralIcon('smoke-hex', [['circle', { cx: 12, cy: 12, r: 9 }]]);
-assert.equal(sampleIcon.name, 'smoke-hex');
-assert.equal(sampleIcon.node.length, 1);
+for (const name of ui.NEURAL_LUCIDE_ICON_NAMES) {
+  assert.match(
+    ui.NEURAL_LUCIDE_ICONS[name],
+    /^<svg /,
+    `The icon ${name} has no SVG.`,
+  );
+}
 
 // Each class has one public name. The dynamic dialog API reuses the dialog ref.
 const names = new Map();

@@ -130,7 +130,7 @@ test('does not leave hover styles behind after a tap', async ({ page }) => {
   expect(await page.evaluate(() => matchMedia('(hover: hover)').matches)).toBe(
     false,
   );
-  const toggle = page.getByRole('button', { name: 'Toggle chart' });
+  const toggle = page.getByRole('button', { name: 'System theme' });
   const filter = () =>
     toggle.evaluate((element) => {
       const { filter, transform, boxShadow } = getComputedStyle(element);
@@ -147,7 +147,7 @@ test('does not leave hover styles behind after a tap', async ({ page }) => {
 test('raises small controls to 44px only in the touch density', async ({
   page,
 }) => {
-  const button = page.getByRole('button', { name: 'Toggle chart' });
+  const button = page.getByRole('button', { name: 'System theme' });
   const toggle = page.getByRole('switch').last();
   const slider = page.locator('.n-slider__input').first();
   const size = async (target: Locator) => {

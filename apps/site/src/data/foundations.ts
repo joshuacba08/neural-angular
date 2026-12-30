@@ -132,7 +132,7 @@ export const foundationsNavGroups: FoundationNavGroup[] = [
         href: '/foundations/icons',
         icon: 'smile',
         description: 'Interactive explorer of all 74 curated Lucide icons, <n-icon> sizing/spin/stroke API, and custom SVG registration.',
-        keywords: 'icons lucide n-icon svg glyph registry provideNeuralIcons defineNeuralIcon spin stroke explorer',
+        keywords: 'icons lucide n-icon svg glyph registry provideNeuralIcons ng-icons spin stroke explorer',
         badge: '74',
         badgeTone: 'new',
       },

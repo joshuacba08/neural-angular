@@ -26,10 +26,12 @@ import {
   text,
 } from '@clack/prompts';
 import angular from '@schematics/angular/package.json' with { type: 'json' };
+import { updateWorkspace } from '@schematics/angular/utility';
 import { lastValueFrom, of } from 'rxjs';
 import {
   addPackages,
   PACKAGES,
+  setupTailwind,
   setupUi,
   type UiStyle,
 } from '../../schematics/src/index.ts';
@@ -54,6 +56,7 @@ export interface NewOptions {
   cwd: string;
   name?: string;
   style?: UiStyle;
+  tailwind?: boolean;
   theme?: string;
   ssr?: boolean;
   /** Names of the packages to add to Angular UI. */
@@ -68,6 +71,7 @@ export interface NewOptions {
 interface AppChoices {
   name: string;
   style: UiStyle;
+  tailwind: boolean;
   theme?: ThemeChoice;
   ssr: boolean;
   packages: AddableId[];
@@ -95,6 +99,7 @@ export async function newApp(options: NewOptions): Promise<void> {
   const app: AppChoices = {
     name: options.name ?? (await chooseName(cwd)),
     style: options.style ?? (ask ? await chooseStyle() : 'scss'),
+    tailwind: options.tailwind ?? (ask ? await chooseTailwind() : false),
     theme: theme ?? (ask ? await chooseTheme() : undefined),
     ssr: options.ssr ?? (ask ? await chooseSsr() : false),
     packages: packages ?? (ask ? await choosePackages() : []),
@@ -111,18 +116,7 @@ export async function newApp(options: NewOptions): Promise<void> {
     // Angular gives pnpm a workspace file, and the folder does not exist yet.
     app.manager === 'pnpm' ? ['-w'] : [],
   );
-  log.info(
-    [
-      app.name,
-      `Angular ${angular.version.split('.')[0]}`,
-      app.style.toUpperCase(),
-      app.theme?.label ?? 'Dark',
-      app.ssr && 'SSR',
-      ...['ui' as const, ...app.packages].map((id) => PACKAGES[id].label),
-    ]
-      .filter(Boolean)
-      .join(styleText('dim', ' · ')),
-  );
+  log.info([app.name, ...stackOf(app)].join(styleText('dim', ' · ')));
   if (dryRun) {
     log.step(
       [
@@ -161,14 +155,10 @@ export async function newApp(options: NewOptions): Promise<void> {
 }
 
 /** Runs the schematics of Angular and the ones of Neural Angular in memory. */
-async function generate({
-  name,
-  style,
-  theme,
-  ssr,
-  packages,
-  manager,
-}: AppChoices): Promise<{ tree: Tree; warnings: string[] }> {
+async function generate(
+  app: AppChoices,
+): Promise<{ tree: Tree; warnings: string[] }> {
+  const { name, style, tailwind, theme, ssr, packages, manager } = app;
   const host = new NodeModulesEngineHost([
     dirname(fileURLToPath(import.meta.url)),
   ]);
@@ -194,13 +184,50 @@ async function generate({
     { name, projectRoot: '', style, ssr, skipInstall: true },
     workspace,
   );
-  const rules: Rule[] = [setupUi({ project: name, theme })];
+  const rules: Rule[] = [
+    // First, because Angular UI then loads its styles in the sheet of Tailwind.
+    ...(tailwind ? [setupTailwind(name)] : []),
+    setupUi({ project: name, theme }),
+    raiseBudget(name),
+  ];
   if (packages.length > 0) rules.push(addPackages(name, packages));
   const warnings = await runRule(chain(rules), tree);
-  for (const [path, content] of Object.entries(startPage(name, style))) {
-    tree.overwrite(path, content);
+  const page = startPage({ name, style, stack: stackOf(app) });
+  for (const [path, content] of Object.entries(page)) {
+    if (tree.exists(path)) tree.overwrite(path, content);
+    else tree.create(path, content);
   }
   return { tree, warnings };
+}
+
+/**
+ * Angular warns from 500 kB, which an app with a few components and overlays
+ * already reaches. The limit that stops the build stays the same.
+ */
+function raiseBudget(name: string): Rule {
+  return updateWorkspace((workspace) => {
+    const build = workspace.projects.get(name)?.targets.get('build');
+    const production = build?.configurations?.['production'];
+    const budgets = production?.['budgets'] as { type: string }[] | undefined;
+    if (!production || !budgets) return;
+    production['budgets'] = budgets.map((budget) =>
+      budget.type === 'initial'
+        ? { ...budget, maximumWarning: '750kB' }
+        : budget,
+    );
+  });
+}
+
+/** What the person chose, for the summary and the first page. */
+function stackOf(app: AppChoices): string[] {
+  return [
+    `Angular ${angular.version.split('.')[0]}`,
+    app.style.toUpperCase(),
+    ...(app.tailwind ? ['Tailwind CSS'] : []),
+    app.theme?.label ?? 'Dark',
+    ...(app.ssr ? ['SSR'] : []),
+    ...['ui' as const, ...app.packages].map((id) => PACKAGES[id].label),
+  ];
 }
 
 function packagesOf(tree: Tree, ids: readonly AddableId[]): string[] {
@@ -300,6 +327,15 @@ async function chooseStyle(): Promise<UiStyle> {
         { value: 'scss', label: 'SCSS' },
         { value: 'css', label: 'CSS' },
       ],
+    }),
+  );
+}
+
+async function chooseTailwind(): Promise<boolean> {
+  return answer<boolean>(
+    await confirm({
+      message: 'Add Tailwind CSS?',
+      initialValue: false,
     }),
   );
 }

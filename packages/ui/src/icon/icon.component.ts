@@ -5,7 +5,7 @@ import {
   input,
   numberAttribute,
 } from '@angular/core';
-import { LucideDynamicIcon } from '@lucide/angular';
+import { NgIcon } from '@ng-icons/core';
 
 import type { NIconName, NIconSize } from './icon.types.js';
 
@@ -20,11 +20,11 @@ const ICON_SIZE_VARS: Record<NIconSize, string> = {
 /** Arrows and chevrons that point back or forward in the text. */
 const READING_ARROW = /^(arrow|chevron|chevrons)-(left|right)$/;
 
-/** Icon from the Lucide set registered with Neural. */
+/** Icon registered with `provideNeuralIcons()`. */
 @Component({
   selector: 'n-icon',
   standalone: true,
-  imports: [LucideDynamicIcon],
+  imports: [NgIcon],
   host: {
     '[attr.data-icon-name]': 'name() || null',
     '[attr.data-icon-size]': 'size()',
@@ -34,15 +34,14 @@ const READING_ARROW = /^(arrow|chevron|chevrons)-(left|right)$/;
   },
   template: `
     @if (name()) {
-      <svg
+      <ng-icon
         class="n-icon"
-        [lucideIcon]="name()"
-        [attr.focusable]="'false'"
+        [name]="name()"
+        [strokeWidth]="strokeWidth()"
         [attr.aria-hidden]="decorative() ? 'true' : null"
         [attr.role]="decorative() ? null : 'img'"
         [attr.aria-label]="decorative() ? null : resolvedLabel()"
         [attr.title]="decorative() ? null : resolvedLabel()"
-        [attr.stroke-width]="strokeWidth()"
       />
     } @else {
       <span
@@ -82,7 +81,6 @@ const READING_ARROW = /^(arrow|chevron|chevrons)-(left|right)$/;
         color: currentColor;
         overflow: visible;
         pointer-events: none;
-        stroke: currentColor;
       }
 
       :host([data-icon-flip='rtl']) .n-icon {
@@ -117,7 +115,7 @@ const READING_ARROW = /^(arrow|chevron|chevrons)-(left|right)$/;
   ],
 })
 export class NIcon {
-  /** Registered Lucide icon name available through the Neural provider. */
+  /** Name of the icon in the Neural pack, or of one that the app added. */
   readonly name = input<NIconName | ''>('');
   /** Applies one of the shared icon size tokens. */
   readonly size = input<NIconSize>('md');
@@ -128,7 +126,7 @@ export class NIcon {
   readonly label = input<string | undefined>(undefined);
   /** Hides the icon from assistive technologies when it is purely visual. */
   readonly decorative = input(true, { transform: booleanAttribute });
-  /** Adjusts the Lucide stroke weight while preserving the same glyph. */
+  /** Width of the lines, for icons made with lines such as the Lucide ones. */
   readonly strokeWidth = input(2, { transform: numberAttribute });
   /** Continuously rotates the icon (useful for loaders such as `loader-circle`). */
   readonly spin = input(false, { transform: booleanAttribute });

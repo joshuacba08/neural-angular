@@ -8,7 +8,7 @@ The package is intentionally Angular-native: import standalone components, regis
 
 ## Package Status
 
-Current package version: `0.5.0`.
+Current package version: `0.6.0`.
 
 This release exposes one TypeScript package entry point plus CSS style entry points:
 
@@ -41,8 +41,8 @@ Peer dependencies:
 - `@angular/common` `^22.0.0`
 - `@angular/cdk` `^22.0.0`
 - `@angular/forms` `^22.0.0`
-- `@lucide/angular` `^1.18.0`
-- `echarts` `^6.1.0`
+- `@ng-icons/core` `^36.2.1`
+- `@ng-icons/lucide` `^36.2.1`
 
 Runtime requirement:
 
@@ -294,7 +294,7 @@ The root entry currently exports the following major areas.
 | Feedback              | `NProgress`, `NProgressRing`, `NSpinner`, `NSkeleton`, `NEmptyState`, `NToastService`, `NToastComponent`, `NMessage`, `NMessageService`, `NBlockUI`, `NMeterGroup`                                                                                                                                                                                                                                                                                    |
 | Overlays              | `provideNeuralOverlay`, `NDialogService`, `NDialogComponent`, `NDrawerService`, `NDrawerComponent`, `NBottomSheetService`, `NBottomSheet`, `NTooltipDirective`, `NTooltipComponent`, `NPopoverDirective`, `NPopoverComponent`, `NCommandPalette`, `NCommandPaletteGroup`, `NCommandPaletteItem`, `NConfirmDialog`, `NConfirmPopup`, `NConfirmationService`, `NDynamicDialogService`                                                                                                          |
 | Data display          | `NStatCard`, `NMetricCard`, `NDataCard`, `NTable`, `NDataView`, `NGridItem`, `NListItem`, `NTimeline`, `NTimelineItem`, `NTree`, `NTreeNodeComponent`, `NOrgChart`, `NOrgChartNodeComponent`, `NPickList`, `NJobCard`, `NTemplate`, `NTreeTableCellTemplate`, `NVirtualItemTemplate`, `NOrderListItemTemplate`, `NFilterService`, `NPaginator`, `NTreeTable`, `NVirtualScroller`, `NOrderList`                                                        |
-| Charts                | `NBarChart`, `NDonutChart`, `NSparkline`, `NECharts`                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Charts                | `NBarChart`, `NDonutChart`, `NSparkline`                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Media and upload      | `NDropzone`, `NFileCard`, `NMediaPreview`, `NImageCompare`, `formatFileSize`, `getFileExtension`, `getMediaKindFromMime`, `getMediaKindFromFile`, `matchesAccept`, `NFileUpload`, `NCarousel`, `NCarouselItemTemplate`, `NGallery`                                                                                                                                                                                                                    |
 | AI UI                 | `NPromptInput`, `NChat`, `NChatMessage`, `NStreamingText`, `NVoiceOrb`, `NAIPipeline`, `NAIPipelineStep`, shared AI message and status types, `NTerminal`, `NTerminalService`                                                                                                                                                                                                                                                                         |
 | Directives            | `NAnimateOnScrollDirective`, `NAutoFocusDirective`, `NBindDirective`, `NClassNamesDirective`, `NFocusTrapDirective`, `NRippleDirective`, `NStyleClassDirective`                                                                                                                                                                                                                                                                                       |
@@ -307,7 +307,7 @@ The UI package is designed to be usable in Angular applications that may render 
 
 - Components avoid unguarded browser globals.
 - Theme application is browser-scoped.
-- Icon registration uses Angular providers and `@lucide/angular`.
+- Icon registration uses Angular providers and ng-icons.
 - Overlay behavior is delegated to Angular CDK.
 - Media helpers avoid owning backend, object URL, upload transport, audio, canvas, and streaming integrations.
 

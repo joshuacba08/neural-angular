@@ -22,8 +22,8 @@ Peer dependencies:
 - `@angular/common` `^22.0.0`
 - `@angular/cdk` `^22.0.0`
 - `@angular/forms` `^22.0.0`
-- `@lucide/angular` `^1.18.0`
-- `echarts` `^6.1.0`
+- `@ng-icons/core` `^36.2.1`
+- `@ng-icons/lucide` `^36.2.1`
 
 ## Styles
 

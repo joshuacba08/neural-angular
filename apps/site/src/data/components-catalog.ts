@@ -2532,7 +2532,7 @@ readonly attrs: NBindValue = {
     symbol: 'NIcon',
     selector: 'n-icon',
     category: 'Misc',
-    summary: 'SSR-safe SVG icon primitive powered by @lucide/angular with 74 curated icons, tokenized sizes (xs–xl), strokeWidth, spin animation, and custom SVG registration.',
+    summary: 'SSR-safe SVG icon primitive powered by ng-icons with 74 curated icons, tokenized sizes (xs–xl), strokeWidth, spin animation, and custom SVG registration.',
     heroTone: 'blue',
     badge: 'New',
     storybookPath: sb('/docs/components-icon--docs'),
@@ -2554,19 +2554,20 @@ readonly attrs: NBindValue = {
     examples: [
       {
         id: 'provider-extra',
-        title: 'Extend with extra Lucide or custom SVG icons',
-        description: 'Register additional @lucide/angular glyphs or SSR-safe custom SVG definitions via defineNeuralIcon() at app startup. Browse all 74 built-in glyphs in Foundations → Icons (/foundations/icons).',
+        title: 'Add icons or your own SVG',
+        description: 'Add any icon from an ng-icons package, or the code of your own SVG, with the name that you want to use. Browse all 74 built-in glyphs in Foundations → Icons (/foundations/icons).',
         lang: 'typescript',
-        code: `import { LucideRocket } from '@lucide/angular';
-import { defineNeuralIcon, provideNeuralIcons } from '@neuralangular/angular-ui';
+        code: `import { lucideRocket } from '@ng-icons/lucide';
+import { provideNeuralIcons } from '@neuralangular/angular-ui';
 
-const neuralHex = defineNeuralIcon('neural-hex', [
-  ['polygon', { points: '12 2 21 7 21 17 12 22 3 17 3 7 12 2' }],
-]);
+const neuralHex =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l9 5v10l-9 5-9-5V7z"/></svg>';
 
 export const appConfig = {
   providers: [
-    provideNeuralIcons({ extra: [LucideRocket, neuralHex] }),
+    provideNeuralIcons({
+      extra: { rocket: lucideRocket, 'neural-hex': neuralHex },
+    }),
   ],
 };`,
       },

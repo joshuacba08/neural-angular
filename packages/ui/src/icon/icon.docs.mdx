@@ -12,7 +12,7 @@ import {
 
 # Icon
 
-`NIcon` is the shared glyph primitive for the Neural UI system. It wraps Lucide with a typed registry, token-based sizing, `currentColor` inheritance, and a provider-first setup that stays friendly to Angular SSR.
+`NIcon` is the shared glyph primitive for the Neural UI system. It shows [ng-icons](https://ng-icons.github.io/ng-icons/) with a typed registry, token-based sizing, `currentColor` inheritance, and a provider-first setup that stays friendly to Angular SSR.
 
 <div className="n-doc-tabs">
   <input
@@ -239,29 +239,33 @@ The arrows and chevrons that point to the left or right turn with `dir="rtl"`. U
 
 ### Provider Setup
 
-Register the curated Neural icon pack once at the app boundary. You can also append additional `@lucide/angular` icons or SSR-safe custom SVG definitions via `defineNeuralIcon`.
+Register the curated Neural icon pack once at the app boundary. In `extra` you can add any icon from an ng-icons package, or the code of an SVG of your own, with the name that `<n-icon>` uses for it.
 
 ```ts
-import { LucideRocket } from '@lucide/angular';
+import { lucideRocket } from '@ng-icons/lucide';
 import {
-  defineNeuralIcon,
   provideNeuralIcons,
   provideNeuralTheme,
 } from '@neuralangular/angular-ui';
 
-const neuralHex = defineNeuralIcon('neural-hex', [
-  ['polygon', { points: '12 2 21 7 21 17 12 22 3 17 3 7 12 2' }],
-]);
+const neuralHex =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l9 5v10l-9 5-9-5V7z"/></svg>';
 
 export const appConfig = {
   providers: [
     provideNeuralTheme({ defaultTheme: 'dark' }),
     provideNeuralIcons({
-      extra: [LucideRocket, neuralHex],
+      extra: { rocket: lucideRocket, 'neural-hex': neuralHex },
     }),
   ],
 };
 ```
+
+```html
+<n-icon name="rocket" />
+```
+
+Each icon set is a package. To use another one, install it, such as `@ng-icons/heroicons`, and add its icons the same way.
 
 For one-off inline SVGs or third-party glyphs, omit `name` and project the SVG directly inside `<n-icon>`:
 

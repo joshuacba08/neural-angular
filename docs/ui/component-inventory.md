@@ -1,6 +1,6 @@
 # Component Inventory
 
-This inventory tracks the public UI surface of `@neuralangular/angular-ui` in version 0.5.0.
+This inventory tracks the public UI surface of `@neuralangular/angular-ui` in version 0.6.0.
 
 The package currently exposes a single TypeScript entry point:
 
@@ -26,7 +26,7 @@ Per-component package subpath imports are not part of the export map.
 | -------- | ------------------------------------------------------------------------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------- |
 | Theme    | `provideNeuralTheme`, `NeuralThemeService`, `NEURAL_THEME_CONFIG`, `NEURAL_DEFAULT_THEME_CONFIG` | Shipped | Browser-scoped theme application using `data-n-theme`.                                                      |
 | Tokens   | token names and token group metadata                                                             | Shipped | Public CSS API is the `--n-*` token layer. Legacy `--nn-*` names are compatibility aliases.                 |
-| Icons    | `NIcon`, `provideNeuralIcons`, curated Lucide registry                                           | Shipped | Uses Angular providers and `@lucide/angular`; no global icon script required.                               |
+| Icons    | `NIcon`, `provideNeuralIcons`, curated Lucide registry                                           | Shipped | Uses Angular providers and ng-icons; no global icon script required.                                        |
 | Overlays | `provideNeuralOverlay`, overlay positioning helpers and types                                    | Shipped | Shared CDK overlay foundation for dialog, drawer, toast, tooltip, popover, command palette, and speed dial. |
 
 ## Core Actions And Surfaces
@@ -143,13 +143,12 @@ Per-component package subpath imports are not part of the export map.
 
 ## Charts
 
-| Component       | Public symbols | Status      | Notes                                                                                                |
-| --------------- | -------------- | ----------- | ---------------------------------------------------------------------------------------------------- |
-| Bar chart       | `NBarChart`    | MVP         | Lightweight chart primitive.                                                                         |
-| Donut chart     | `NDonutChart`  | MVP         | Segment-based chart primitive.                                                                       |
-| Sparkline       | `NSparkline`   | MVP         | Inline trend chart.                                                                                  |
-| ECharts wrapper | `NECharts`     | MVP         | Uses the `echarts` peer dependency.                                                                  |
-| Generic chart   | none           | Not shipped | `NChart` was an earlier candidate name, but the package currently exports concrete chart primitives. |
+| Component     | Public symbols | Status      | Notes                                           |
+| ------------- | -------------- | ----------- | ----------------------------------------------- |
+| Bar chart     | `NBarChart`    | MVP         | Lightweight chart primitive.                    |
+| Donut chart   | `NDonutChart`  | MVP         | Segment-based chart primitive.                  |
+| Sparkline     | `NSparkline`   | MVP         | Inline trend chart.                             |
+| Generic chart | none           | Not shipped | `NChart` is in `@neuralangular/angular-charts`. |
 
 ## Media And Upload
 

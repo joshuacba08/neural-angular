@@ -171,6 +171,13 @@ try {
     const html = read(/^index\.html$/);
     assert.match(html, new RegExp(`<html[^>]*data-n-theme="${scheme}"`));
     assert.match(html, /<n-button/, 'The page was not rendered on the server.');
+    if (app === fresh) {
+      assert.match(
+        styles,
+        /\.bg-n-surface-2\s*\{/,
+        'Tailwind CSS did not create the class of the theme.',
+      );
+    }
     if (app === scss) {
       assert.match(read(/\.js$/), /oceanTheme|["'`]ocean["'`]/);
       for (const part of [/\.nf-handle/, /\.n-ed-root/, /\.katex/]) {
@@ -229,10 +236,15 @@ async function createApp() {
     process.execPath,
     [
       join(tool, 'node_modules/create-neural-angular/index.js'),
-      ...['fresh', '--yes', '--ssr', '--add', 'charts'],
+      ...['fresh', '--yes', '--tailwind', '--ssr', '--add', 'charts'],
       ...['--theme', 'warm-sand', '--package-manager', 'npm'],
     ],
     temp,
+  );
+  const page = join(fresh, 'src/app/welcome/welcome.html');
+  writeFileSync(
+    page,
+    `${readFileSync(page, 'utf8')}<p class="bg-n-surface-2">Tailwind</p>\n`,
   );
   const ng = join(fresh, 'node_modules/@angular/cli/bin/ng.js');
   await run(process.execPath, [ng, 'test', '--watch=false'], fresh);

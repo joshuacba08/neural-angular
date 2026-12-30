@@ -4729,38 +4729,6 @@
       ]
     },
     {
-      "name": "NECharts",
-      "kind": "component",
-      "selector": "n-echarts",
-      "description": "Renders an Apache ECharts chart that follows the Neural theme and resizes with its container.",
-      "source": "src/data-card/echarts.component.ts",
-      "inputs": [
-        {
-          "name": "options",
-          "type": "any",
-          "default": "{}",
-          "description": "ECharts option object."
-        },
-        {
-          "name": "height",
-          "type": "string",
-          "default": "'200px'",
-          "description": "CSS height of the chart."
-        },
-        {
-          "name": "theme",
-          "type": "'light' | 'dark' | undefined",
-          "values": [
-            "light",
-            "dark"
-          ],
-          "default": "undefined",
-          "description": "Color theme of the chart. Follows the app theme when not set."
-        }
-      ],
-      "outputs": []
-    },
-    {
       "name": "NEmptyState",
       "kind": "component",
       "selector": "n-empty-state",
@@ -5694,14 +5662,14 @@
       "name": "NIcon",
       "kind": "component",
       "selector": "n-icon",
-      "description": "Icon from the Lucide set registered with Neural.",
+      "description": "Icon registered with `provideNeuralIcons()`.",
       "source": "src/icon/icon.component.ts",
       "inputs": [
         {
           "name": "name",
           "type": "\"\" | NIconName",
           "default": "''",
-          "description": "Registered Lucide icon name available through the Neural provider."
+          "description": "Name of the icon in the Neural pack, or of one that the app added."
         },
         {
           "name": "size",
@@ -5734,7 +5702,7 @@
           "type": "number",
           "default": "2",
           "transform": "numberAttribute",
-          "description": "Adjusts the Lucide stroke weight while preserving the same glyph."
+          "description": "Width of the lines, for icons made with lines such as the Lucide ones."
         },
         {
           "name": "spin",
@@ -15153,19 +15121,9 @@
       "definition": "type NeuralColorToken = (typeof NEURAL_COLOR_TOKENS)[number];"
     },
     {
-      "name": "NeuralCustomIconOptions",
-      "source": "src/icon/icon-provider.ts",
-      "definition": "interface NeuralCustomIconOptions {\n  /** Optional alternative names that resolve to the same custom icon. */\n  readonly aliases?: readonly string[];\n  /** Optional intrinsic icon viewBox size (defaults to 24). */\n  readonly size?: number;\n}"
-    },
-    {
-      "name": "NeuralIconSource",
-      "source": "src/icon/icon-provider.ts",
-      "definition": "type NeuralIconSource = LucideIcon | LucideIconData;"
-    },
-    {
       "name": "NeuralIconsOptions",
       "source": "src/icon/icon-provider.ts",
-      "definition": "interface NeuralIconsOptions {\n  /** Additional Lucide icons or custom SVG icon definitions to register. */\n  readonly extra?: readonly NeuralIconSource[];\n  /**\n   * Include the built-in curated Neural icon pack.\n   * @default true\n   */\n  readonly includeDefaults?: boolean;\n}"
+      "definition": "interface NeuralIconsOptions {\n  /**\n   * More icons, by the name that `<n-icon>` uses for them. Each one is an icon\n   * from an ng-icons package, or the code of an SVG of your own.\n   */\n  readonly extra?: Readonly<Record<string, string>>;\n  /**\n   * Include the built-in curated Neural icon pack.\n   * @default true\n   */\n  readonly includeDefaults?: boolean;\n}"
     },
     {
       "name": "NeuralLucideIconCategory",
@@ -15386,6 +15344,7 @@
     {
       "name": "NEURAL_LUCIDE_ICONS",
       "kind": "constant",
+      "description": "The SVG of each icon in the pack, by its name.",
       "source": "src/icon/neural-icons.ts"
     },
     {
@@ -15574,13 +15533,6 @@
       "source": "src/expressive/spring-engine.ts"
     },
     {
-      "name": "defineNeuralIcon",
-      "kind": "function",
-      "type": "(name: string, node: readonly LucideIconNode[], options?: NeuralCustomIconOptions): LucideIconData",
-      "description": "Creates a typed, SSR-safe custom SVG icon definition for `provideNeuralIcons`.",
-      "source": "src/icon/icon-provider.ts"
-    },
-    {
       "name": "defineNeuralMotionScheme",
       "kind": "function",
       "type": "(input?: NeuralMotionSchemeInput): NeuralMotionSchemeDefinition",
@@ -15668,7 +15620,7 @@
       "name": "provideNeuralIcons",
       "kind": "function",
       "type": "(options?: NeuralIconsOptions): EnvironmentProviders",
-      "description": "Registers the curated Neural icon pack and any extra Lucide or custom icons at the application boundary.",
+      "description": "Registers the curated Neural icon pack and any extra icons at the application boundary. An extra icon with the name of a built-in one replaces it.",
       "source": "src/icon/icon-provider.ts"
     },
     {

@@ -26,15 +26,23 @@ npx @neuralangular/cli new my-app
 ```
 
 `npm create neural-angular my-app` does the same. It asks for the style
-language, the theme, server rendering and the packages to add. Then it creates
-an Angular 22 app, as `ng new` does, with Angular UI and a first page that uses
-it. It installs everything once, with the package manager that runs the command.
+language, Tailwind CSS, the theme, server rendering and the packages to add. Then
+it creates an Angular 22 app, as `ng new` does, with Angular UI and a start page
+in `src/app/welcome`. It installs everything once, with the package manager that
+runs the command.
+
+Tailwind CSS also works with SCSS, because it has its own file,
+`src/tailwind.css`. Its classes use the colors of the theme. In an app that
+exists, run `ng add tailwindcss` before `init`.
+
+To use your own first page, change the route in `src/app/app.routes.ts`, and
+delete `src/app/welcome`.
 
 To answer in the command, use the options and `--yes`. With `npm create`, the
 options go after `--`:
 
 ```bash
-npm create neural-angular my-app -- --ssr --add charts,flow --theme warm-sand --yes
+npm create neural-angular my-app -- --tailwind --ssr --add charts,flow --theme warm-sand --yes
 ```
 
 It does not create Nx workspaces or apps inside them. For that, use
@@ -163,6 +171,7 @@ any, so you can use it in CI.
 | -------------------------- | ----------------------------- | -------------------------------------------------------------------------- |
 | `--style <css\|scss>`      | `new`, `init`                 | Style language of the app. Default: `scss` in a new app, or the one it has |
 | `--theme <name>`           | `new`, `init`                 | `dark` (default), `light`, `system` or a preset                            |
+| `--tailwind`               | `new`                         | Add Tailwind CSS, with the colors of the theme                             |
 | `--ssr`                    | `new`                         | Render the pages on the server                                             |
 | `--add <packages>`         | `new`                         | Packages to add, with commas between them                                  |
 | `--package-manager <name>` | `new`                         | `npm`, `pnpm`, `yarn` or `bun`                                             |

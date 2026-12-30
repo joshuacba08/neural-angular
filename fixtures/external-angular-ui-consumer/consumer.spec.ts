@@ -2109,34 +2109,15 @@ test('exposes range endpoints and preserves pending changes across calendar navi
   await expect(touched).toHaveText('true');
 });
 
-test('updates and disposes a chart and follows the system theme', async ({
-  page,
-}) => {
+test('follows the system theme', async ({ page }) => {
   const errors: Error[] = [];
   page.on('pageerror', (error) => errors.push(error));
   const root = page.locator('html');
   await expect(root).toHaveAttribute('data-n-theme', 'dark');
   await expect(root).toHaveCSS('--n-surface-1', '#0f0f1c');
-  await page.getByRole('button', { name: 'Toggle chart' }).click();
-  const chart = page.locator('.n-echarts__container');
-  await expect(chart).toHaveAttribute('aria-label', 'Initial chart');
-  const instance = await chart.getAttribute('_echarts_instance_');
-  expect(instance).toBeTruthy();
-
-  await page.getByRole('button', { name: 'Update chart' }).click();
-  await expect(chart).toHaveAttribute('aria-label', 'Updated chart');
-  await expect(chart).toHaveAttribute('_echarts_instance_', instance!);
 
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(root).toHaveAttribute('data-n-theme', 'light');
-  await expect(chart).toHaveAttribute('_echarts_instance_', /\S/);
-  await expect(chart).not.toHaveAttribute('_echarts_instance_', instance!);
-  await expect(chart).toHaveAttribute('aria-label', 'Updated chart');
-
-  const container = await chart.elementHandle();
-  await page.getByRole('button', { name: 'Toggle chart' }).click();
-  await expect(chart).toHaveCount(0);
-  expect(await container!.getAttribute('_echarts_instance_')).toBeFalsy();
 
   await page.getByRole('button', { name: 'Light theme' }).click();
   await page.emulateMedia({ colorScheme: 'dark' });
@@ -2144,41 +2125,6 @@ test('updates and disposes a chart and follows the system theme', async ({
   await page.getByRole('button', { name: 'System theme' }).click();
   await expect(root).toHaveAttribute('data-n-theme', 'dark');
   expect(errors).toEqual([]);
-});
-
-test('does not initialize a chart removed while the module is loading', async ({
-  page,
-}) => {
-  const errors: Error[] = [];
-  page.on('pageerror', (error) => errors.push(error));
-  const requestStarted = Promise.withResolvers<void>();
-  const releaseRequest = Promise.withResolvers<void>();
-  await page.route(`${origin}/**/*.js`, async (route) => {
-    requestStarted.resolve();
-    await releaseRequest.promise;
-    await route.fallback();
-  });
-
-  const toggle = page.getByRole('button', { name: 'Toggle chart' });
-  const chart = page.locator('.n-echarts__container');
-  try {
-    await toggle.click();
-    const discarded = await chart.elementHandle();
-    await requestStarted.promise;
-    await toggle.click();
-    await expect(chart).toHaveCount(0);
-
-    releaseRequest.resolve();
-    await toggle.click();
-    await expect(chart).toHaveAttribute('aria-label', 'Initial chart');
-    expect(await discarded!.getAttribute('_echarts_instance_')).toBeFalsy();
-    expect(
-      await discarded!.evaluate((element) => element.childElementCount),
-    ).toBe(0);
-    expect(errors).toEqual([]);
-  } finally {
-    releaseRequest.resolve();
-  }
 });
 
 async function dragTo(page: Page, item: Locator, over: Locator, ratio: number) {

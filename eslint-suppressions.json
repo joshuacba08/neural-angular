@@ -46,11 +46,6 @@
       "count": 1
     }
   },
-  "packages/ui/src/data-card/echarts.component.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
   "packages/ui/src/data-view/data-view.component.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 3

@@ -199,6 +199,23 @@ test('says the status of NAIPipelineStep', async ({ page }) => {
   await expect(step.locator('n-icon')).toBeVisible();
 });
 
+test('shows the icons of the pack and the ones that the app adds in NIcon', async ({
+  page,
+}) => {
+  const icons = region(page).getByTestId('icons');
+  await expect(icons.locator('svg')).toHaveCount(4);
+  // The first one is only visual.
+  await expect(icons.locator('ng-icon[aria-hidden="true"]')).toHaveCount(1);
+  for (const name of ['Delete', 'Rocket', 'Neural Hex']) {
+    await expect(icons.getByRole('img', { name })).toBeVisible();
+  }
+  const chevron = icons.locator('svg').first();
+  await expect(chevron).toHaveCSS('stroke-width', '3px');
+  const size = await icons.locator('n-icon').first().boundingBox();
+  const drawing = await chevron.boundingBox();
+  expect(drawing!.width).toBeCloseTo(size!.width, 0);
+});
+
 test('ignores accents and repeats global patterns in NFilterService', async ({
   page,
 }) => {

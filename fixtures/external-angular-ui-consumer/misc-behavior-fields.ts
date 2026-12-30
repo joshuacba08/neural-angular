@@ -12,6 +12,7 @@ import {
   NFilterService,
   NFluid,
   NFocusTrapDirective,
+  NIcon,
   NInplace,
   NMeterGroup,
   NProgress,
@@ -37,6 +38,7 @@ import {
     NChip,
     NFluid,
     NFocusTrapDirective,
+    NIcon,
     NInplace,
     NMeterGroup,
     NProgress,
@@ -48,6 +50,12 @@ import {
   ],
   template: `
     <section aria-label="Misc behavior">
+      <p data-testid="icons">
+        <n-icon name="chevron-down" size="lg" strokeWidth="3" />
+        <n-icon name="trash-2" [decorative]="false" label="Delete" />
+        <n-icon name="rocket" [decorative]="false" />
+        <n-icon name="neural-hex" [decorative]="false" />
+      </p>
       <n-avatar name="Éva Núñez" status="away" src="data:image/png;base64,bm90" />
       <n-avatar-group ariaLabel="Team" [max]="2">
         <n-avatar name="Ana Gil" />

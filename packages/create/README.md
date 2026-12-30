@@ -6,9 +6,10 @@ Creates an Angular 22 app with Neural Angular:
 npm create neural-angular@latest
 ```
 
-It asks for the name, the style language, the theme, server rendering and the
-packages to add. With pnpm, yarn or bun, use `pnpm create neural-angular`,
-`yarn create neural-angular` or `bun create neural-angular`.
+It asks for the name, the style language, Tailwind CSS, the theme, server
+rendering and the packages to add. With pnpm, yarn or bun, use
+`pnpm create neural-angular`, `yarn create neural-angular` or
+`bun create neural-angular`.
 
 It runs `neural new` of
 [@neuralangular/cli](https://www.npmjs.com/package/@neuralangular/cli), which

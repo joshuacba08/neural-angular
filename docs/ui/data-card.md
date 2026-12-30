@@ -1,6 +1,6 @@
 # NDataCard And Charts
 
-`NDataCard` displays entity metadata as label/value rows and can host lightweight chart primitives such as bars, donuts, sparklines, and an ECharts wrapper.
+`NDataCard` displays entity metadata as label/value rows and can host lightweight chart primitives such as bars, donuts and sparklines. For axes, tooltips and more types of chart, use `@neuralangular/angular-charts`.
 
 ## Status
 
@@ -18,7 +18,6 @@ import {
   NBarChart,
   NDataCard,
   NDonutChart,
-  NECharts,
   NSparkline,
   type NDataCardItem,
   type NDonutSegment,
@@ -53,7 +52,6 @@ interface NDataCardItem {
 | `NBarChart`   | `data`, `height`, `gridLines`, `labels`  |
 | `NDonutChart` | `segments`, `centerValue`, `centerLabel` |
 | `NSparkline`  | `points`, `variant`                      |
-| `NECharts`    | `options`, `height`, `theme`             |
 
 ## Example
 

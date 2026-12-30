@@ -1,6 +1,6 @@
 # NIcon
 
-`NIcon` is the shared icon primitive for Neural Angular UI. It renders curated Lucide glyphs through Angular-native bindings, inherits `currentColor`, resolves sizes from design tokens, and stays SSR-safe.
+`NIcon` is the shared icon primitive for Neural Angular UI. It renders a curated pack of Lucide icons with ng-icons, inherits `currentColor`, resolves sizes from design tokens, and stays SSR-safe.
 
 ## Status
 
@@ -30,6 +30,24 @@ export const appConfig = {
 };
 ```
 
+To add icons, install the ng-icons package of their set and give each one a name. An SVG of your own is a text:
+
+```ts
+import { lucideRocket } from '@ng-icons/lucide';
+import { provideNeuralIcons } from '@neuralangular/angular-ui';
+
+const neuralHex =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l9 5v10l-9 5-9-5V7z"/></svg>';
+
+export const appConfig = {
+  providers: [
+    provideNeuralIcons({
+      extra: { rocket: lucideRocket, 'neural-hex': neuralHex },
+    }),
+  ],
+};
+```
+
 ## Import
 
 ```ts
@@ -49,7 +67,7 @@ import {
 | `size`        | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | `'md'`      | Token-backed icon size.                                                                                                          |
 | `label`       | `string \| undefined`                  | `undefined` | Accessible label for semantic icons.                                                                                             |
 | `decorative`  | `boolean`                              | `true`      | Hides the icon from assistive tech when true.                                                                                    |
-| `strokeWidth` | `number`                               | `2`         | Lucide SVG stroke width.                                                                                                         |
+| `strokeWidth` | `number`                               | `2`         | Width of the lines.                                                                                                              |
 | `flipRtl`     | `boolean \| undefined`                 | `undefined` | Turns the icon where the text reads from right to left. Without a value, only the arrows and chevrons to the left or right turn. |
 
 ## Examples

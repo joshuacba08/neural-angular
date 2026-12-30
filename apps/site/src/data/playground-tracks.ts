@@ -179,8 +179,8 @@ export const playgroundTracks: PlaygroundTrack[] = [
         defaultPreviewTab: 'ui',
         activeFile: 'src/app/app.config.ts',
         terminalBoot: [
-          '$ pnpm add @neuralangular/angular-ui @angular/cdk @lucide/angular',
-          'Packages: +3 added · @neuralangular/angular-ui',
+          '$ pnpm add @neuralangular/angular-ui @angular/cdk @ng-icons/core @ng-icons/lucide',
+          'Packages: +4 added · @neuralangular/angular-ui',
           '✔ Peer dependencies verified (Angular 22.x · SSR-safe)',
           'Tip: Open the README tab on the right for the full architectural walkthrough.',
         ],
@@ -193,13 +193,13 @@ export const playgroundTracks: PlaygroundTrack[] = [
 Welcome to **Neural Angular UI** (\`@neuralangular/angular-ui\`). In this guided tutorial you will install the standalone Angular 22 design system and bootstrap SSR-safe runtime theming.
 
 ## What you will learn
-- Installing \`@neuralangular/angular-ui\` alongside \`@angular/cdk\` and \`@lucide/angular\`.
+- Installing \`@neuralangular/angular-ui\` alongside \`@angular/cdk\` and the \`@ng-icons\` packages.
 - Loading the 9-layer CSS contract (\`tokens\`, \`dark\`, \`light\`, \`motion\`, \`utilities\`, \`base\`).
 - Registering \`provideNeuralTheme()\` so \`NeuralThemeService\` manages \`data-n-theme\` without touching browser globals during SSR.
 
 ## Installation command
 \`\`\`bash
-pnpm add @neuralangular/angular-ui @angular/cdk @lucide/angular
+pnpm add @neuralangular/angular-ui @angular/cdk @ng-icons/core @ng-icons/lucide
 \`\`\`
 
 ## Architecture Notes
