@@ -6,6 +6,7 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 
 ### Added
 
+- **Site:** A new page explains the CLI and all its options, and the first step of Get Started is now `npm create neural-angular`.
 - **Mobile starter:** `templates/mobile-starter` is an Angular app with tabs, a list, a detail screen, a form, theme settings, and Capacitor for Android. The site has new guides to use it and to release an app on Android.
 
 - **Angular API (experimental, not on npm):** `@neuralangular/angular-api` defines an HTTP operation once and uses it in Express and in Angular, with types and with checks of the data on both sides. It has reads with `apiResource`, writes with `apiMutation`, business errors, protected operations, and test data. `docs/api/migrate-from-express.md` moves one Express route and goes back.
@@ -23,6 +24,14 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - **Blocks:** Prices, promo codes, sample answers and people are no longer inside the blocks. Each block that needs a server gets a function that returns a promise, and shows an error with another try if it rejects. If you copied one of these blocks before, the new version needs these inputs: `models` and `respond` in `ai-chat`; `models` and `run` in `prompt-playground`; `sync` in `rag-sources`; `dictate` in `voice-composer`; `gateway` in `api-keys`; `remove` in `confirm-modal`; `plans` and `changePlan` in `billing-page`; `findPromo` in `cart`, and `rates` for its tax and shipping; `deliveries` and `place` in `checkout`; `pricing` in `subscription-builder`; `columns` in `comparison-table`, with `values` in each row; `headline` in `hero`; `headline` and `join` in `launch-landing`; and `NBreadcrumbItem` objects in the `breadcrumb` of `page-header`.
 - **Blocks:** `kanban-board` moves tasks with drag and drop, `data-table` sorts in both directions, `eval-scorecard` separates failures from regressions, `billing-page` asks before it changes the plan, and `product-detail` only offers the variants that exist.
 - **Blocks:** The block templates keep their state private and change it through methods. The views call `selection.search()`, `report.selectPeriod()` and `store.showArchived()` instead of writing a signal, and `SignInFacade` and `RegistrationStore` expose `state`, `pending` and `error` as read-only signals. `docs/architecture/state.md` describes the state pattern and when to use each block's variant.
+
+## CLI 0.1.1
+
+`@neuralangular/cli` and `create-neural-angular` now share the version.
+
+### Fixed
+
+- The README of the CLI no longer says that Nx workspaces are not supported. The CLI has supported them since 0.1.0. For the apps whose build target comes from an Nx plugin, it links to the manual setup.
 
 ## CLI 0.1.0
 

@@ -48,7 +48,9 @@ one with `--project`. After a change, `npx nx format:write` formats the files.
 
 The app needs a `build` target in its `project.json` with an Angular executor,
 such as `@angular/build:application` or `@nx/angular:application`. The CLI does
-not find targets that an Nx plugin adds, such as the ones of Rspack.
+not find targets that an Nx plugin adds, such as the ones of Rspack. For those
+apps, follow the
+[manual setup](https://github.com/joshuacba08/neural-angular/blob/main/docs/ui/getting-started.md).
 
 ## What `neural init` does
 
@@ -192,9 +194,3 @@ npx @neuralangular/cli init --yes --style scss --theme nordic-slate
 
 The commands follow `NO_COLOR` and `FORCE_COLOR`. With `ACCESSIBLE=1`, the
 questions work with a screen reader.
-
-## Limits
-
-Nx workspaces are not supported yet. Follow the
-[manual setup](https://github.com/joshuacba08/neural-angular/blob/main/docs/ui/getting-started.md)
-there.

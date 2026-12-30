@@ -1,6 +1,6 @@
 {
   "name": "@neuralangular/cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Set up Neural Angular in your Angular app from the terminal.",
   "type": "module",
   "license": "MIT",

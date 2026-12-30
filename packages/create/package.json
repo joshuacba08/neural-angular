@@ -1,6 +1,6 @@
 {
   "name": "create-neural-angular",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Create an Angular app with Neural Angular: npm create neural-angular.",
   "type": "module",
   "license": "MIT",
