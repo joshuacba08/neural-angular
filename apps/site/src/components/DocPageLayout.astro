@@ -35,7 +35,8 @@ interface Props {
   packageName?: string;
   packageVersion?: string;
   installCommand?: string;
-  tip?: string;
+  /** Use false to leave out the tip. */
+  tip?: string | false;
   tipLabel?: string;
   sidebar?: 'docs' | 'foundations' | 'flow' | 'charts' | 'mobile' | 'learn';
   sectionLabel?: string;
@@ -126,6 +127,8 @@ const defaultTip =
             <h1>{headline}</h1>
             <p class="ngd-header-lede">{lede}</p>
 
+            <slot name="hero-action" />
+
             {installCommand && (
               <div class="ngd-install-strip">
                 <span class="cli-prompt">$</span>
@@ -154,10 +157,12 @@ const defaultTip =
         </header>
 
         <!-- angular.dev-style Subtle TIP Strip -->
-        <div class="ngd-tip-bar">
-          <i data-lucide="sparkles" class="ngd-tip-icon"></i>
-          <p><strong>{tipLabel}:</strong> {defaultTip}</p>
-        </div>
+        {tip !== false && (
+          <div class="ngd-tip-bar">
+            <i data-lucide="sparkles" class="ngd-tip-icon"></i>
+            <p><strong>{tipLabel}:</strong> {defaultTip}</p>
+          </div>
+        )}
 
         <!-- Optional Compact Visual / Scientific Figure Banner -->
         {hasHeroVisualSlot ? (

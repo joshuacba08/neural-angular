@@ -1,0 +1,224 @@
+---
+import { siteConfig } from '../data/site';
+import { ecosystemMeta } from '../lib/library-meta';
+
+const newAppCommand = 'npm create neural-angular@latest';
+
+const ideas = [
+  {
+    label: 'Dashboard',
+    app: 'an analytics dashboard with key figures, charts and a table with filters',
+    command: 'new dashboard --tailwind --add charts --yes',
+  },
+  {
+    label: 'Booking app',
+    app: 'a booking app for a small hotel, with a calendar, a guest list and a page for each booking',
+    command: 'new bookings --tailwind --yes',
+  },
+  {
+    label: 'AI chat',
+    app: 'an AI chat with a list of conversations, streamed answers and a stop button',
+    command: 'new chat --tailwind --yes',
+  },
+  {
+    label: 'Workflow builder',
+    app: 'a workflow builder with triggers, HTTP calls and approval steps on a canvas',
+    command: 'new workflows --tailwind --add flow --yes',
+  },
+].map((idea) => ({ ...idea, command: `npx -y ${ecosystemMeta.cli.name}@latest ${idea.command}` }));
+
+const [first] = ideas;
+---
+
+<!-- The script joins the text of the prompt, so its lines must not have extra spaces. -->
+<div class="agent-prompt" data-agent-prompt>
+  <div class="agent-prompt-bar">
+    <div class="agent-prompt-ideas" role="group" aria-label="App idea">
+      {ideas.map((idea, index) => (
+        <button
+          type="button"
+          class="agent-prompt-idea"
+          aria-pressed={index === 0 ? 'true' : 'false'}
+          data-app={idea.app}
+          data-command={idea.command}
+        >
+          {idea.label}
+        </button>
+      ))}
+    </div>
+    <button type="button" class="agent-prompt-copy" data-prompt-copy data-copy-text="">
+      <i data-lucide="copy" aria-hidden="true"></i>
+      Copy prompt
+    </button>
+  </div>
+
+  <div class="agent-prompt-text" data-prompt-text>
+    <p>Build <mark data-prompt-app>{first.app}</mark>. Use Angular and Neural Angular.</p>
+    <p>1. Create the app: <code data-prompt-command>{first.command}</code></p>
+    <p>2. Look up each component before you use it, with the MCP server (<code>npx -y {ecosystemMeta.mcp.name}</code>) or in <code>node_modules/@neuralangular/*/ai/manifest.json</code>.</p>
+    <p>3. Finish when the build and the tests pass. Guide: {siteConfig.siteUrl}/cli</p>
+  </div>
+</div>
+
+<div class="agent-prompt-terminal">
+  <span>Or do it yourself:</span>
+  <div class="ngd-install-strip">
+    <span class="cli-prompt">$</span>
+    <code>{newAppCommand}</code>
+    <button type="button" class="ngd-install-copy" data-copy-text={newAppCommand} aria-label="Copy the command">
+      Copy
+    </button>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-agent-prompt]').forEach((root) => {
+    const ideas = root.querySelectorAll<HTMLButtonElement>('.agent-prompt-idea');
+    const app = root.querySelector<HTMLElement>('[data-prompt-app]')!;
+    const command = root.querySelector<HTMLElement>('[data-prompt-command]')!;
+    const copy = root.querySelector<HTMLElement>('[data-prompt-copy]')!;
+    const lines = root.querySelectorAll<HTMLElement>('[data-prompt-text] p');
+
+    const updateCopy = () => {
+      copy.dataset.copyText = [...lines].map((line) => line.textContent?.trim()).join('\n');
+    };
+
+    ideas.forEach((idea) =>
+      idea.addEventListener('click', () => {
+        ideas.forEach((other) => other.setAttribute('aria-pressed', String(other === idea)));
+        app.textContent = idea.dataset.app ?? '';
+        command.textContent = idea.dataset.command ?? '';
+        updateCopy();
+      }),
+    );
+    updateCopy();
+  });
+</script>
+
+<style>
+  .agent-prompt {
+    /* Also uses the space below the edit button of the header (34px and a gap of 16px). */
+    margin: 8px -50px 0 0;
+    border-radius: 14px;
+    border: 1px solid var(--ed-border-strong);
+    background: rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+  }
+
+  :global(html[data-site-theme='light']) .agent-prompt {
+    background: #ffffff;
+  }
+
+  .agent-prompt-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--ed-border);
+  }
+
+  .agent-prompt-ideas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .agent-prompt-idea,
+  .agent-prompt-copy {
+    min-height: 32px;
+    padding: 0 12px;
+    border-radius: 99px;
+    border: 1px solid transparent;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .agent-prompt-idea {
+    background: transparent;
+    color: var(--ed-ink-2);
+  }
+
+  .agent-prompt-idea:hover {
+    color: var(--ed-ink);
+  }
+
+  .agent-prompt-idea[aria-pressed='true'] {
+    background: var(--ed-accent-soft);
+    border-color: var(--ed-accent);
+    color: var(--ed-ink);
+  }
+
+  .agent-prompt-copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--ed-accent);
+    color: var(--ed-on-accent);
+  }
+
+  /* White text needs a darker cyan and green. */
+  :global(html[data-site-theme='light']) .agent-prompt-copy {
+    background: color-mix(in srgb, var(--ed-accent) 84%, black);
+  }
+
+  .agent-prompt-copy:hover {
+    filter: brightness(1.1);
+  }
+
+  .agent-prompt-copy :global(svg) {
+    width: 14px;
+    height: 14px;
+  }
+
+  .agent-prompt-text {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 16px 18px 18px;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    line-height: 1.65;
+    color: var(--ed-ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  .agent-prompt-text p {
+    margin: 0;
+  }
+
+  .agent-prompt-text p:first-child {
+    font-size: 0.95rem;
+    color: var(--ed-ink);
+  }
+
+  .agent-prompt-text mark {
+    padding: 1px 4px;
+    border-radius: 5px;
+    background: var(--ed-accent-soft);
+    color: inherit;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  .agent-prompt-text code {
+    font: inherit;
+    color: var(--ed-blue);
+  }
+
+  .agent-prompt-terminal {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    font-size: 0.82rem;
+    color: var(--ed-ink-2);
+  }
+
+  .agent-prompt-terminal .ngd-install-strip {
+    margin-top: 0;
+  }
+</style>

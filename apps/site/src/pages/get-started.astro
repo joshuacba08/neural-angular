@@ -1,5 +1,6 @@
 ---
 import DocPageLayout, { type TocItem } from '../components/DocPageLayout.astro';
+import AgentPrompt from '../components/AgentPrompt.astro';
 import CodeBlock from '../components/CodeBlock.astro';
 import { siteConfig } from '../data/site';
 import { ecosystemMeta } from '../lib/library-meta';
@@ -7,6 +8,7 @@ import { ecosystemMeta } from '../lib/library-meta';
 const cli = `npx ${ecosystemMeta.cli.name}`;
 
 const toc: TocItem[] = [
+  { id: 'agent', label: 'Start with an AI agent' },
   { id: 'cli', label: 'Start with the CLI' },
   { id: 'choose-path', label: 'Choose Your Track' },
   { id: 'compatibility', label: 'Version & Runtime Matrix' },
@@ -15,6 +17,8 @@ const toc: TocItem[] = [
 ];
 
 const fullStackInstall = `pnpm add ${ecosystemMeta.ssr.name} ${ecosystemMeta.adapters.name} ${ecosystemMeta.ui.name} @angular/cdk @ng-icons/core @ng-icons/lucide`;
+
+const mcpCode = `claude mcp add neural-angular -- npx -y ${ecosystemMeta.mcp.name}`;
 
 const newAppCode = `npm create neural-angular@latest`;
 
@@ -66,17 +70,33 @@ npx neural-verify dist/my-app --strict`;
   description="Start adopting Neural Angular incrementally: SSR Core, Vercel Build Output API v3, Canary Security Verification, or the Angular 22 UI Design System."
   pathname="/get-started"
   eyebrow="Get Started"
-  headline="Start with one package, or adopt the full Angular production stack"
-  lede="Every package in Neural Angular is independently versioned and useful on its own. Pick the entry path that solves your team's immediate bottleneck—without replacing Angular's native mental model."
+  headline="Start with a prompt"
+  lede="Choose an idea, and paste the prompt into your AI agent."
   heroImage="/screenshots/final-v3.png"
   heroImageAlt="Production AI studio workspace built with Neural Angular UI"
   heroImageTag="Ecosystem Overview · Production App"
   heroImageCaption="UI, Flow, SSR, and Adapters release independently with strict dependency boundaries."
-  installCommand={newAppCode}
+  tip={false}
   toc={toc}
   prev={{ href: '/', label: 'Home Overview', eyebrow: 'Back' }}
   next={{ href: '/cli', label: 'CLI', eyebrow: 'Next guide' }}
 >
+  <AgentPrompt slot="hero-action" />
+
+  <section class="doc-section" id="agent" data-reveal>
+    <h2>Start with an AI agent</h2>
+    <p>
+      The prompt works in agents that can run commands, such as Claude Code, Cursor or Copilot. Change
+      the first line to describe your own app.
+    </p>
+    <p>
+      For better results, connect the MCP server before you paste it. The agent then gets the API of
+      your version, page designs and a check of the finished screens. In Claude Code:
+    </p>
+    <CodeBlock title="Connect the MCP server" lang="bash" code={mcpCode} />
+    <p>For other editors, see the <a href="/mcp#connect">MCP guide</a>.</p>
+  </section>
+
   <section class="doc-section" id="cli" data-reveal>
     <h2>Start with the CLI</h2>
     <p>

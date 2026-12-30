@@ -1851,7 +1851,8 @@ body.motion-paused .ed-poster::after {
 @media (prefers-reduced-motion: reduce) {
   .ed-mosaic-col,
   .ed-pulse-dot,
-  .ed-scan-sweep {
+  .ed-scan-sweep,
+  .ed-flow-dash {
     animation: none !important;
   }
 

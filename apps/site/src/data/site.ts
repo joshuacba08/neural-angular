@@ -1,3 +1,4 @@
+import { ecosystemMeta } from '../lib/library-meta';
 import { blocks } from './blocks';
 import { lessonHref, lessons } from './learn';
 
@@ -301,6 +302,8 @@ export const siteConfig = {
   ] satisfies NavDestination[],
 };
 
+const minorVersion = (version: string) => `v${version.split('.').slice(0, 2).join('.')}`;
+
 export const docsSidebarGroups: DocsTreeGroup[] = [
   {
     title: 'Start Here',
@@ -314,16 +317,16 @@ export const docsSidebarGroups: DocsTreeGroup[] = [
   {
     title: 'Core Platform',
     items: [
-      { label: 'SSR & Routing', href: '/ssr', icon: 'server', badge: 'v0.4', badgeTone: 'updated' },
+      { label: 'SSR & Routing', href: '/ssr', icon: 'server', badge: minorVersion(ecosystemMeta.ssr.version), badgeTone: 'updated' },
       { label: 'Security Model', href: '/security', icon: 'shield-check', badge: 'T1–T14', badgeTone: 'updated' },
-      { label: 'Vercel Adapter', href: '/vercel', icon: 'cloud-upload', badge: 'v0.3', badgeTone: 'updated' },
+      { label: 'Vercel Adapter', href: '/vercel', icon: 'cloud-upload', badge: minorVersion(ecosystemMeta.adapters.version), badgeTone: 'updated' },
     ],
   },
   {
     title: 'AI & UI Guides',
     items: [
       { label: 'MCP Server', href: '/mcp', icon: 'bot', badge: 'New', badgeTone: 'new' },
-      { label: 'UI System', href: '/ui', icon: 'layers', badge: 'v0.5', badgeTone: 'updated' },
+      { label: 'UI System', href: '/ui', icon: 'layers', badge: minorVersion(ecosystemMeta.ui.version), badgeTone: 'updated' },
     ],
   },
   {

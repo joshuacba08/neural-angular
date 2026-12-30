@@ -43,10 +43,10 @@ const workflowSteps = [
     call: `get_project_context({})`,
     output: `# Project
 - @angular/core: 22.3.3
-- @neuralangular/angular-ssr: 0.1.0
+- @neuralangular/angular-ssr: ${ecosystemMeta.ssr.version}
 
 ## @neuralangular/angular-ui
-API: @neuralangular/angular-ui 0.9.0 (installed in this project)
+API: @neuralangular/angular-ui ${ecosystemMeta.ui.version} (installed in this project)
 Styles: loaded in src/styles.css
 provideNeuralTheme(): in src/app.config.ts
 

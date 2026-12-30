@@ -464,8 +464,8 @@ const socialImage = new URL('/social-card.svg', siteUrl);
             });
           });
 
-          // Global motion pause/resume toggle (rail + hero mosaic buttons)
-          const motionButtons = document.querySelectorAll('#ed-motion-toggle, [data-motion-toggle]');
+          // Motion pause/resume toggle (home hero and footer buttons)
+          const motionButtons = document.querySelectorAll('[data-motion-toggle]');
           function syncMotionIcons(paused) {
             motionButtons.forEach((btn) => {
               btn.setAttribute('aria-pressed', paused ? 'true' : 'false');
