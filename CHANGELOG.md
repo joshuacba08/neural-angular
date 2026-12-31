@@ -25,6 +25,48 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - **Blocks:** `kanban-board` moves tasks with drag and drop, `data-table` sorts in both directions, `eval-scorecard` separates failures from regressions, `billing-page` asks before it changes the plan, and `product-detail` only offers the variants that exist.
 - **Blocks:** The block templates keep their state private and change it through methods. The views call `selection.search()`, `report.selectPeriod()` and `store.showArchived()` instead of writing a signal, and `SignInFacade` and `RegistrationStore` expose `state`, `pending` and `error` as read-only signals. `docs/architecture/state.md` describes the state pattern and when to use each block's variant.
 
+## CLI 0.4.0
+
+### Fixed
+
+- An app with SSR answered 400 to every page when you started its server, also on `localhost`, because Angular does not allow any host by default. Now it answers to `localhost`, and to the domains in `NG_ALLOWED_HOSTS`.
+
+### Changed
+
+- With SSR, `neural new` and `npm create neural-angular` write a server with [Hono](https://hono.dev) instead of Express. It uses the standard `Request` and `Response`, and has security headers, long cache for the files of the build, and `GET /api/health`.
+
+### Added
+
+- With SSR, the CLI asks where you will deploy the app: a Node.js server or Vercel. You can also use `--deploy node` or `--deploy vercel`. For Vercel, the app has the same server and its settings in `vercel.json`, so you only import the repository.
+- With SSR, the app has `@neuralangular/angular-ssr`: cache rules for each page, hydration that does not keep private data, and variables that the server checks when it starts. A page shows how to read data of the API on the server, without a request over the network.
+
+## Angular SSR 0.5.0
+
+### Added
+
+- `provideNeuralLocalApi()` lets the pages read the API of their own server inside the process while they render. Before, the server called itself over the network, which fails in a protected preview.
+
+### Changed
+
+- `rxjs` is now a peer dependency. Angular already needs it.
+
+## Angular Adapters 0.4.0
+
+### Fixed
+
+- `neural-vercel-build` works inside `vercel build`, and so in the builds of Vercel. Before, it refused to write in the folder that Vercel had just made.
+- The scripts that Angular names with small letters, such as `chunk-BBZp0cXo.js`, have the long cache too.
+
+### Added
+
+- `createNeuralVercelHandler()` runs a server that uses `Request` and `Response`, such as Hono, in a Vercel Function.
+- `createNeuralVercelEngineOptions()` gives Angular the domains and the proxy headers of Vercel.
+- The prerendered pages have security headers. Vercel sends those pages without your server. Change them with `--header`, or with `pageHeaders`.
+
+### Changed
+
+- The deployments also answer to the domain of their branch, `VERCEL_BRANCH_URL`.
+
 ## CLI 0.3.0
 
 ### Added

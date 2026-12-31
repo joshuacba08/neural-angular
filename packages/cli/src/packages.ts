@@ -2,14 +2,17 @@ import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { satisfies } from 'semver';
+import adapters from '../../adapters/package.json' with { type: 'json' };
 import charts from '../../charts/package.json' with { type: 'json' };
 import editor from '../../editor/package.json' with { type: 'json' };
 import flow from '../../flow/package.json' with { type: 'json' };
 import mobile from '../../mobile/package.json' with { type: 'json' };
 import { PACKAGES, type PackageId } from '../../schematics/src/index.ts';
+import ssr from '../../ssr/package.json' with { type: 'json' };
 import ui from '../../ui/package.json' with { type: 'json' };
 
 export interface Manifest {
+  name?: string;
   version?: string;
   packageManager?: string;
   workspaces?: unknown;
@@ -125,10 +128,15 @@ export function installSpec(
   range: string,
   angular: string,
 ): string {
-  const id = PACKAGE_IDS.find((id) => PACKAGES[id].name === name);
-  // The check of the CLI sets this while a version is not on npm yet.
-  if (id && process.env['NEURAL_ANY_VERSION']) return name;
-  if (id) return `${name}@^${MANIFESTS[id].version}`;
+  const neural = [...Object.values(MANIFESTS), ssr, adapters].find(
+    (manifest) => manifest.name === name,
+  );
+  // The check of the CLI sets these while a version is not on npm yet: files
+  // to install instead, or any version.
+  const local = JSON.parse(process.env['NEURAL_LOCAL_PACKAGES'] ?? '{}')[name];
+  if (local) return `${name}@${local}`;
+  if (neural && process.env['NEURAL_ANY_VERSION']) return name;
+  if (neural) return `${name}@^${neural.version}`;
   // Except for the CDK, Angular needs the same version in all its packages.
   return name.startsWith('@angular/') && name !== '@angular/cdk'
     ? `${name}@${angular}`

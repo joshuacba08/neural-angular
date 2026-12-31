@@ -12,6 +12,7 @@ import { init } from './init.ts';
 import { newApp } from './new.ts';
 import { MANAGERS } from './packages.ts';
 import { cancellable } from './session.ts';
+import { DEPLOY_TARGETS } from './ssr.ts';
 import { theme } from './theme.ts';
 import { THEMES } from './themes.ts';
 
@@ -52,7 +53,9 @@ choose. It asks for what you do not write.
   --theme <name>     ${names(0, 3)} (default: dark), or a preset:
                      ${names(3, 6)},
                      ${names(6)}
-  --ssr              Render the pages on the server
+  --ssr              Render the pages on the server, with an API
+  --deploy <${Object.keys(DEPLOY_TARGETS).join('|')}>
+                     Where the app with SSR goes (default: node)
   --add <packages>   Also add ${Object.keys(ADDABLE).join(', ')}, with commas between them
   --agents <names>   Rules and MCP server for ${AGENT_IDS.join(', ')},
                      with commas between them
@@ -165,6 +168,7 @@ async function main([command = '', ...args]: string[]): Promise<boolean> {
           theme: { type: 'string' },
           tailwind: { type: 'boolean' },
           ssr: { type: 'boolean' },
+          deploy: { type: 'string' },
           add: { type: 'string', multiple: true },
           agents: { type: 'string', multiple: true },
           'package-manager': { type: 'string' },
@@ -183,6 +187,7 @@ async function main([command = '', ...args]: string[]): Promise<boolean> {
           tailwind: values.tailwind,
           theme: values.theme,
           ssr: values.ssr,
+          deploy: values.deploy,
           packages: values.add?.flatMap((ids) => ids.split(',')),
           agents: values.agents?.flatMap((ids) => ids.split(',')),
           manager: values['package-manager'],

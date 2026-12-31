@@ -11,6 +11,7 @@ const cli = `npx ${ecosystemMeta.cli.name}`;
 const toc: TocItem[] = [
   { id: 'commands', label: 'Commands' },
   { id: 'new', label: 'Create an app' },
+  { id: 'ssr', label: 'Server rendering' },
   { id: 'init', label: 'Set up an existing app' },
   { id: 'add', label: 'Add packages' },
   { id: 'block', label: 'Copy blocks' },
@@ -42,7 +43,8 @@ const options = [
   { flag: '--style <css|scss>', commands: 'new, init', use: 'Style language. Default: scss in a new app, or the one that the app has' },
   { flag: '--theme <name>', commands: 'new, init', use: 'dark (default), light, system or a preset' },
   { flag: '--tailwind', commands: 'new', use: 'Add Tailwind CSS, with the colors of the theme' },
-  { flag: '--ssr', commands: 'new', use: 'Render the pages on the server' },
+  { flag: '--ssr', commands: 'new', use: 'Render the pages on the server, with an API' },
+  { flag: '--deploy <node|vercel>', commands: 'new', use: 'Where the app with SSR goes. Default: node' },
   { flag: '--add <packages>', commands: 'new', use: 'Packages to add, with commas between them' },
   { flag: '--agents <names>', commands: 'new, init', use: 'Rules and MCP server for claude, codex, cursor or antigravity, with commas between them' },
   { flag: '--package-manager <name>', commands: 'new', use: 'npm, pnpm, yarn or bun. Default: the one that runs the command' },
@@ -128,6 +130,18 @@ npm create neural-angular@latest my-app -- --agents claude,cursor
 # In the app that you have, or to add an agent later
 ${cli} init --agents codex`;
 
+const serverFiles = [
+  { path: 'src/server.ts', use: 'The server: security headers, files, API and pages' },
+  { path: 'src/server/api.ts', use: 'The API, with methods, errors and private answers by default' },
+  { path: 'src/server/env.ts', use: 'Variables and secrets, which the server checks when it starts' },
+  { path: 'src/app/app.routes.server.ts', use: 'When each page is made, and who can keep a copy of it' },
+];
+
+const serverCode = `ng build
+NG_ALLOWED_HOSTS=example.com,www.example.com node dist/my-app/server/server.mjs`;
+
+const vercelCode = `npm create neural-angular@latest my-app -- --deploy vercel`;
+
 const nxCode = `# Create the app with Nx, and then set it up
 npx nx g @nx/angular:app apps/shop
 ${cli} init --project shop
@@ -202,10 +216,51 @@ ${cli} doctor`;
       the options go after <code>--</code>:
     </p>
     <CodeBlock title="Create an app without questions" lang="bash" code={createYesCode} />
+  </section>
+
+  <section class="doc-section" id="ssr">
+    <h2>Server rendering</h2>
+    <p>
+      With <code>--ssr</code>, the app has a server with <a href="https://hono.dev">Hono</a>, which uses
+      the standard <code>Request</code> and <code>Response</code>, and the rules of
+      <a href="/ssr">SSR Core</a>:
+    </p>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>File</th>
+            <th>Use</th>
+          </tr>
+        </thead>
+        <tbody>
+          {serverFiles.map((file) => (
+            <tr>
+              <td><code>{file.path}</code></td>
+              <td>{file.use}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p>
+      To protect the app, the server only answers to <code>localhost</code>. In production, write your
+      domains in <code>NG_ALLOWED_HOSTS</code>, with commas between them:
+    </p>
+    <CodeBlock title="Start the server in production" lang="bash" code={serverCode} />
+    <p>
+      <code>GET /api/health</code> tells your host that the server works. The page <code>/server</code>
+      shows how to read the API before the page is sent.
+    </p>
+    <p>
+      To deploy to Vercel, choose it when the command asks, or write <code>--deploy vercel</code>. The
+      server is the same, and <code>vercel.json</code> has the settings, so you only import the repository.
+      The app uses the <a href="/vercel">Vercel adapter</a>.
+    </p>
+    <CodeBlock title="Create an app for Vercel" lang="bash" code={vercelCode} />
     <div class="doc-callout">
-      <strong>Server rendering:</strong> <code>--ssr</code> sets up the server rendering of Angular. For
-      route rules, cache policies and secure endpoints, also install
-      <a href="/ssr">SSR Core</a>, and the <a href="/vercel">Vercel adapter</a> to deploy it.
+      <strong>Data in Vercel:</strong> there can be several copies of the server, and they stop at any
+      moment. Keep sessions, counters and files in a database or a store.
     </div>
   </section>
 

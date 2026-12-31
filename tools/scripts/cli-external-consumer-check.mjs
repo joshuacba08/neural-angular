@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import {
   cpSync,
   mkdirSync,
@@ -7,11 +8,14 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
+import { createServer, request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { basename, join, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { BLOCKS } from '../../packages/cli/src/blocks.ts';
 import { EXAMPLES } from '../../packages/cli/src/examples.ts';
 import { PACKAGES } from '../../packages/schematics/src/index.ts';
@@ -209,13 +213,17 @@ try {
 
 /**
  * The CLI asks npm for the versions of the workspace. Between a new version and
- * its release npm does not have it, so the check uses the one that npm has. The
- * CLI itself must not be released in that state.
+ * its release npm does not have it. The check then uses the local build of the
+ * packages of the server, because the CLI writes code that needs them, and the
+ * version that npm has of the others. The CLI itself must not be released in
+ * that state.
  */
 async function checkVersions() {
   const waiting = [];
+  const local = {};
+  const server = ['ssr', 'adapters'];
   await Promise.all(
-    Object.keys(PACKAGES).map(async (id) => {
+    [...Object.keys(PACKAGES), ...server].map(async (id) => {
       const { name, version } = JSON.parse(
         readFileSync(join(root, 'packages', id, 'package.json'), 'utf8'),
       );
@@ -224,6 +232,16 @@ async function checkVersions() {
       if (ok) return;
       if (status !== 404) throw new Error(`npm returned ${status}: ${url}`);
       waiting.push(`${name}@${version}`);
+      if (!server.includes(id)) return;
+      const folder = join(temp, 'local', id);
+      mkdirSync(folder, { recursive: true });
+      await run(
+        'npm',
+        ['pack', '--pack-destination', folder],
+        join(root, 'packages', id),
+      );
+      const [file] = readdirSync(folder);
+      local[name] = `file:${join(folder, file).replaceAll(sep, '/')}`;
     }),
   );
   if (waiting.length === 0) return;
@@ -231,8 +249,11 @@ async function checkVersions() {
   if (process.env.GITHUB_REF_NAME?.startsWith('cli-v')) {
     throw new Error(`${message} Publish them before the CLI.`);
   }
-  console.warn(`${message} The check uses the versions that npm has.`);
+  console.warn(
+    `${message} The check uses the local build of ${Object.keys(local).join(', ') || 'none'}, and the versions that npm has of the others.`,
+  );
   process.env.NEURAL_ANY_VERSION = '1';
+  process.env.NEURAL_LOCAL_PACKAGES = JSON.stringify(local);
 }
 
 /** Packs the CLI and create-neural-angular. Returns the tarballs. */
@@ -265,7 +286,8 @@ async function createApp() {
     process.execPath,
     [
       join(tool, 'node_modules/create-neural-angular/index.js'),
-      ...['fresh', '--yes', '--tailwind', '--ssr', '--add', 'charts'],
+      ...['fresh', '--yes', '--tailwind', '--deploy', 'vercel'],
+      ...['--add', 'charts'],
       ...['--theme', 'warm-sand', '--package-manager', 'npm'],
       ...['--agents', 'claude,codex,cursor,antigravity'],
     ],
@@ -282,7 +304,151 @@ async function createApp() {
   );
   const ng = join(fresh, 'node_modules/@angular/cli/bin/ng.js');
   await run(process.execPath, [ng, 'test', '--watch=false'], fresh);
-  await run(process.execPath, [ng, 'build'], fresh);
+  // The command of vercel.json. It also makes the build of any other server.
+  await run('npm', ['run', 'build:vercel'], fresh);
+  await checkServer();
+  await checkVercel();
+}
+
+/**
+ * Runs the output for Vercel as Vercel does: first the files, with the headers
+ * of the routes, and then the Function, alone in a folder.
+ */
+async function checkVercel() {
+  const output = join(fresh, '.vercel/output');
+  const { routes } = JSON.parse(
+    readFileSync(join(output, 'config.json'), 'utf8'),
+  );
+  const alone = join(temp, 'function');
+  cpSync(join(output, 'functions/ssr.func'), alone, { recursive: true });
+  const host = 'fresh.vercel.app';
+  const settings = {
+    VERCEL: '1',
+    VERCEL_URL: 'fresh-a1b2.vercel.app',
+    VERCEL_PROJECT_PRODUCTION_URL: host,
+  };
+  Object.assign(process.env, settings);
+  const { default: handler } = await import(
+    pathToFileURL(join(alone, 'server.mjs')).href
+  );
+  // Like a protected preview, which does not let the server call itself.
+  const network = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url) => {
+    calls.push(String(url.url ?? url));
+    return new Response('Log in to Vercel', { status: 401 });
+  };
+  const server = createServer((req, res) => {
+    const { pathname } = new URL(req.url, 'http://localhost');
+    for (const { src, headers, handle } of routes) {
+      if (handle) break;
+      if (!new RegExp(src).test(pathname)) continue;
+      for (const [name, value] of Object.entries(headers)) {
+        res.setHeader(name, value);
+      }
+    }
+    for (const path of [pathname, join(pathname, 'index.html')]) {
+      const file = join(output, 'static', path);
+      if (statSync(file, { throwIfNoEntry: false })?.isFile()) {
+        res.setHeader('x-from', 'file');
+        return res.end(readFileSync(file));
+      }
+    }
+    return handler(req, res);
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const get = (path, from = host) =>
+    new Promise((resolve, reject) => {
+      const headers = {
+        host: from,
+        'x-forwarded-host': from,
+        'x-forwarded-proto': 'https',
+        'x-forwarded-for': '203.0.113.7',
+      };
+      const { port } = server.address();
+      const signal = AbortSignal.timeout(20_000);
+      request(
+        { host: '127.0.0.1', port, path, headers, signal },
+        async (response) => {
+          let text = '';
+          for await (const chunk of response) text += chunk;
+          resolve({
+            status: response.statusCode,
+            headers: response.headers,
+            text,
+          });
+        },
+      )
+        .on('error', reject)
+        .end();
+    });
+  try {
+    const start = await get('/');
+    assert.equal(start.status, 200);
+    assert.equal(start.headers['x-from'], 'file');
+    assert.equal(start.headers['x-frame-options'], 'SAMEORIGIN');
+    for (const domain of [host, settings.VERCEL_URL]) {
+      const page = await get('/server', domain);
+      assert.equal(page.status, 200, page.text);
+      assert.match(page.text, /\d\d:\d\d:\d\d UTC/, 'The page has no data.');
+      assert.match(page.headers['vercel-cdn-cache-control'], /s-maxage/);
+      assert.equal(page.headers['x-frame-options'], 'SAMEORIGIN');
+    }
+    assert.deepEqual(calls, [], 'The page used the network for its own API.');
+    const health = await get('/api/health');
+    assert.deepEqual(JSON.parse(health.text), { status: 'ok' });
+    assert.equal((await get('/nope')).status, 404);
+    assert.equal((await get('/server', 'evil.example')).status, 400);
+  } finally {
+    globalThis.fetch = network;
+    for (const name of Object.keys(settings)) delete process.env[name];
+    server.close();
+    server.closeAllConnections();
+  }
+}
+
+/** Starts the server of the app as in production, and calls it. */
+async function checkServer() {
+  const child = spawn(process.execPath, ['dist/fresh/server/server.mjs'], {
+    cwd: fresh,
+    env: { ...process.env, PORT: '0', NG_ALLOWED_HOSTS: undefined },
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  try {
+    const url = await new Promise((resolve, reject) => {
+      let output = '';
+      child.stdout.on('data', (chunk) => {
+        output += chunk;
+        const ready = /http:\/\/localhost:\d+/.exec(output);
+        if (ready) resolve(ready[0]);
+      });
+      child.on('error', reject);
+      child.on('close', (code) =>
+        reject(new Error(`The server stopped with ${code}. ${output}`)),
+      );
+    });
+    const get = (path) =>
+      fetch(url + path, { signal: AbortSignal.timeout(20_000) });
+
+    const start = await get('/');
+    assert.equal(start.status, 200, 'The server refuses its own pages.');
+    assert.equal(start.headers.get('x-content-type-options'), 'nosniff');
+    const page = await get('/server');
+    assert.equal(page.status, 200);
+    assert.match(page.headers.get('cache-control'), /s-maxage/);
+    const html = await page.text();
+    assert.match(html, /\d\d:\d\d:\d\d UTC/, 'The page has no server data.');
+    const [script] = /main-[A-Z0-9]{8}\.js/.exec(html);
+    const file = await get(`/${script}`);
+    assert.equal(file.status, 200);
+    assert.match(file.headers.get('cache-control'), /immutable/);
+    assert.deepEqual(await (await get('/api/health')).json(), { status: 'ok' });
+    assert.equal((await get('/api/nope')).status, 404);
+    assert.equal((await get('/nope')).status, 404);
+  } finally {
+    child.kill();
+  }
 }
 
 /**

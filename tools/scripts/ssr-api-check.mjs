@@ -12,6 +12,8 @@ const server = readTypeFile('neuralangular-angular-ssr-server.d.ts');
 for (const exportName of [
   'provideNeuralServerRuntime',
   'provideNeuralHydration',
+  'provideNeuralLocalApi',
+  'NeuralLocalApiContext',
   'defineNeuralServerRoutes',
   'neuralRoute',
   'normalizeNeuralServerPath',

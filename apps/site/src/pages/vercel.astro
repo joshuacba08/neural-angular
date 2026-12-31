@@ -7,6 +7,8 @@ import { ecosystemMeta } from '../lib/library-meta';
 const toc: TocItem[] = [
   { id: 'quick-deploy', label: 'Build Output API v3' },
   { id: 'node-handler', label: 'Vercel Node Handler' },
+  { id: 'web-handler', label: 'Hono and Other Web Servers' },
+  { id: 'page-headers', label: 'Security Headers' },
   { id: 'multi-domain', label: 'Multi-Domain & Localized CDN' },
   { id: 'cache-promotion', label: 'CDN Cache Promotion Rules' },
   { id: 'cli-and-programmatic', label: 'CLI & Programmatic API' },
@@ -31,6 +33,31 @@ import { createNeuralVercelNodeHandler } from '@neuralangular/angular-adapters/v
 
 const angularApp = new AngularNodeAppEngine();
 export default createNeuralVercelNodeHandler(angularApp);`;
+
+const newAppCode = `npm create neural-angular@latest my-app -- --deploy vercel`;
+
+const webHandlerCode = `// src/server.ts
+import { AngularAppEngine } from '@angular/ssr';
+import {
+  createNeuralVercelEngineOptions,
+  createNeuralVercelHandler,
+} from '@neuralangular/angular-adapters/vercel';
+import { Hono } from 'hono';
+
+// Your domains. The ones that Vercel gives to the app are added.
+const angular = new AngularAppEngine(createNeuralVercelEngineOptions(['www.example.com']));
+const app = new Hono();
+
+app.get('/api/health', (c) => c.json({ status: 'ok' }));
+app.use(async (c, next) => (await angular.handle(c.req.raw)) ?? next());
+
+export default createNeuralVercelHandler((request) => app.fetch(request));`;
+
+const pageHeadersCode = `# Change one header and remove another
+npx neural-vercel-build \\
+  --input dist/my-app \\
+  --header "X-Frame-Options: DENY" \\
+  --header "Cross-Origin-Opener-Policy:"`;
 
 const multiDomainCode = `import { AngularNodeAppEngine } from '@angular/ssr/node';
 import { defineNeuralRequestDomains } from '@neuralangular/angular-ssr';
@@ -113,6 +140,11 @@ vercel env run -e preview -- pnpm nx serve my-app`;
       atomically—and aborts without publishing if the secret scan finds a leak.
     </p>
     <CodeBlock title="Build, verify, and deploy" lang="bash" code={quickDeployCode} />
+    <p>
+      For a new app, the <a href="/cli#ssr">CLI</a> writes the server and <code>vercel.json</code>, and you
+      only import the repository in Vercel:
+    </p>
+    <CodeBlock title="Create an app for Vercel" lang="bash" code={newAppCode} />
   </section>
 
   <section class="doc-section" id="node-handler">
@@ -123,6 +155,27 @@ vercel env run -e preview -- pnpm nx serve my-app`;
       with zero framework lock-in and stays thin enough to inspect in minutes.
     </p>
     <CodeBlock title="src/server.ts" lang="typescript" code={handlerCode} />
+  </section>
+
+  <section class="doc-section" id="web-handler">
+    <h2>Hono and Other Web Servers</h2>
+    <p>
+      <code>createNeuralVercelHandler</code> runs a server that takes a <code>Request</code> and returns a
+      <code>Response</code>. The requests have the public address of the site, and public answers go to the
+      CDN with the same rules as the Node handler.
+    </p>
+    <CodeBlock title="src/server.ts with Hono" lang="typescript" code={webHandlerCode} />
+  </section>
+
+  <section class="doc-section" id="page-headers">
+    <h2>Security Headers</h2>
+    <p>
+      Vercel sends the prerendered pages without your server, so <code>neural-vercel-build</code> adds their
+      security headers: <code>X-Frame-Options</code>, <code>X-Content-Type-Options</code>,
+      <code>Referrer-Policy</code> and <code>Cross-Origin-Opener-Policy</code>. The answers of your server
+      keep the headers that it sets.
+    </p>
+    <CodeBlock title="Change the headers" lang="bash" code={pageHeadersCode} />
   </section>
 
   <section class="doc-section" id="multi-domain">

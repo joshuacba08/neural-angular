@@ -453,6 +453,9 @@ importers:
       '@angular/ssr':
         specifier: ^21.0.0 || ^22.0.0
         version: 22.2.8(32c4aaf6c435de73366dc8282032323a)
+      rxjs:
+        specifier: ^7.4.0
+        version: 7.8.2
 
   packages/ui:
     dependencies:

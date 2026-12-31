@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import {
   existsSync,
   mkdirSync,
@@ -10,6 +11,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import { createServer, request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -38,6 +40,34 @@ assert.deepEqual(runtime.allowedHosts, [
 assert.equal(runtime.canonicalOrigin, 'https://neural.example.com');
 assert.deepEqual(runtime.trustProxyHeaders, {
   headers: ['x-forwarded-host', 'x-forwarded-proto'],
+});
+
+const preview = {
+  VERCEL: '1',
+  VERCEL_URL: 'neural-a1b2.vercel.app',
+  VERCEL_BRANCH_URL: 'neural-git-main.vercel.app',
+  VERCEL_PROJECT_PRODUCTION_URL: 'neural.example.com',
+};
+assert.deepEqual(
+  adapters.createNeuralVercelEngineOptions(['www.example.com'], preview),
+  {
+    allowedHosts: [
+      'www.example.com',
+      'neural-a1b2.vercel.app',
+      'neural-git-main.vercel.app',
+      'neural.example.com',
+    ],
+    trustProxyHeaders: [
+      'x-forwarded-host',
+      'x-forwarded-proto',
+      'x-forwarded-for',
+    ],
+  },
+);
+// Outside Vercel, anyone can write those headers.
+assert.deepEqual(adapters.createNeuralVercelEngineOptions(['localhost'], {}), {
+  allowedHosts: ['localhost'],
+  trustProxyHeaders: [],
 });
 
 const domains = new Map([
@@ -137,9 +167,27 @@ try {
   assert.equal(config.version, 3);
   const immutable = new RegExp(config.routes[0].src);
   assert.match('/main-R4JZC7AB.js', immutable);
+  assert.match('/chunk-BBZp0c_o.js', immutable);
+  assert.doesNotMatch('/user-settings.js', immutable);
   assert.match('/media/inter.0123456789abcdef.woff2', immutable);
   assert.doesNotMatch('/ngsw-worker.js', immutable);
   assert.doesNotMatch('/styles.css', immutable);
+  // Only the pages that Vercel sends by itself get these headers.
+  const [pages] = config.routes.slice(1, -2);
+  assert.equal(config.routes.length, 4);
+  assert.equal(pages.continue, true);
+  assert.equal(pages.headers['X-Frame-Options'], 'SAMEORIGIN');
+  assert.equal(pages.headers['X-Content-Type-Options'], 'nosniff');
+  for (const path of [
+    '/',
+    '/index.html',
+    '/docs',
+    '/docs/',
+    '/docs/index.html',
+  ])
+    assert.match(path, new RegExp(pages.src));
+  for (const path of ['/docs/more', '/docsx', '/api/docs', '/indexXhtml'])
+    assert.doesNotMatch(path, new RegExp(pages.src));
   assert.deepEqual(config.routes.at(-2), { handle: 'filesystem' });
   assert.deepEqual(config.routes.at(-1), { src: '/.*', dest: '/ssr' });
 
@@ -179,6 +227,9 @@ try {
     'iad1, hnd1,iad1',
     '--memory',
     '1024',
+    '--header',
+    'X-Frame-Options: DENY',
+    '--header=Referrer-Policy:',
     '--json',
   ]);
   assert.equal(cliBuild.status, 0, cliBuild.stderr);
@@ -190,6 +241,11 @@ try {
   assert.equal(settings.runtime, 'nodejs24.x');
   assert.equal(settings.maxDuration, 'max');
   assert.equal(settings.memory, 1024);
+  const { headers } = JSON.parse(
+    readFileSync(join(cliOutput, 'config.json'), 'utf8'),
+  ).routes[1];
+  assert.equal(headers['X-Frame-Options'], 'DENY');
+  assert.equal('Referrer-Policy' in headers, false);
   assert.deepEqual(settings.regions, ['iad1', 'hnd1']);
 
   for (const [args, expected] of [
@@ -198,6 +254,7 @@ try {
     [['--runtime', 'nodejs22.x', '--runtime=nodejs24.x'], /Duplicate option/],
     [['--regions', 'iad1,,hnd1'], /region/],
     [['--memory', '0'], /positive integer/],
+    [['--header', 'X-Frame-Options'], /name and a value/],
   ]) {
     const rejected = runCli(['--input', input, '--output', cliOutput, ...args]);
     assert.equal(rejected.status, 1);
@@ -298,6 +355,34 @@ try {
     readFileSync(join(output, 'static/index.html'), 'utf8'),
     '<h1>Updated</h1>',
   );
+  // `vercel build` writes its own file before it runs the build.
+  const started = join(tempRoot, 'started');
+  mkdirSync(started);
+  writeFileSync(join(started, 'builds.json'), '{"builds":[]}');
+  for (let build = 0; build < 2; build++) {
+    adapters.buildNeuralVercelOutput({ inputPath: input, outputPath: started });
+    assert.deepEqual(readdirSync(started).sort(), [
+      'builds.json',
+      'config.json',
+      'functions',
+      'static',
+    ]);
+  }
+  assert.equal(
+    readFileSync(join(started, 'builds.json'), 'utf8'),
+    '{"builds":[]}',
+  );
+  const mixed = join(tempRoot, 'mixed');
+  mkdirSync(mixed);
+  writeFileSync(join(mixed, 'builds.json'), '{}');
+  writeFileSync(join(mixed, 'notes.txt'), 'mine');
+  assert.throws(
+    () =>
+      adapters.buildNeuralVercelOutput({ inputPath: input, outputPath: mixed }),
+    /non-Vercel directory/,
+  );
+  assert.ok(existsSync(join(mixed, 'notes.txt')));
+
   const unrelated = join(tempRoot, 'unrelated');
   mkdirSync(unrelated);
   writeFileSync(join(unrelated, 'config.json'), '{"version":1}');
@@ -320,6 +405,8 @@ try {
 }
 
 await testSecretScan();
+testPageHeaders();
+await testWebHandler();
 
 console.log('Neural Angular adapters package tests passed.');
 
@@ -328,6 +415,152 @@ function listFiles(directory) {
     const path = join(directory, entry.name);
     return entry.isDirectory() ? listFiles(path) : [path];
   });
+}
+
+function testPageHeaders() {
+  const root = mkdtempSync(join(tmpdir(), 'neural-vercel-pages-'));
+  const inputPath = join(root, 'dist');
+  const routes = (pageHeaders) => {
+    const outputPath = join(root, 'output');
+    adapters.buildNeuralVercelOutput({ inputPath, outputPath, pageHeaders });
+    const text = readFileSync(join(outputPath, 'config.json'), 'utf8');
+    return JSON.parse(text).routes.slice(1, -2);
+  };
+  const page = (path) => {
+    mkdirSync(join(inputPath, 'browser', path, '..'), { recursive: true });
+    writeFileSync(join(inputPath, 'browser', path), '<h1>Page</h1>');
+  };
+  try {
+    mkdirSync(join(inputPath, 'server'), { recursive: true });
+    writeFileSync(join(inputPath, 'server/server.mjs'), 'export default 1;');
+    page('404.html');
+    page('a+b/index.html');
+    page('música/index.html');
+
+    const [special, ...none] = routes({
+      'x-frame-options': 'DENY',
+      'Referrer-Policy': '',
+      'Content-Security-Policy': "default-src 'self'",
+    });
+    assert.deepEqual(none, []);
+    assert.deepEqual(special.headers, {
+      'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
+      'X-Content-Type-Options': 'nosniff',
+      'x-frame-options': 'DENY',
+      'Content-Security-Policy': "default-src 'self'",
+    });
+    const pattern = new RegExp(special.src);
+    for (const path of ['/404.html', '/a+b', '/música', '/m%C3%BAsica/'])
+      assert.match(path, pattern);
+    for (const path of ['/', '/404xhtml', '/aab'])
+      assert.doesNotMatch(path, pattern);
+
+    assert.deepEqual(routes(false), []);
+    for (const headers of [{ 'Bad name': 'x' }, { 'X-Page': 'a\r\nb' }])
+      assert.throws(() => routes(headers), /Invalid page header/);
+
+    // Vercel rejects a pattern with more than 4096 characters.
+    for (let i = 0; i < 400; i++) page(`products/product-${i}/index.html`);
+    const many = routes();
+    assert.ok(many.length > 1);
+    assert.ok(many.every(({ src }) => src.length <= 4096));
+    for (const path of ['/products/product-0', '/products/product-399/'])
+      assert.equal(
+        many.filter(({ src }) => new RegExp(src).test(path)).length,
+        1,
+      );
+  } finally {
+    rmSync(root, { force: true, recursive: true });
+  }
+}
+
+/** Runs a server that uses `Request` and `Response` as Vercel does. */
+async function testWebHandler() {
+  const seen = [];
+  const answer = async (request) => {
+    seen.push(request);
+    if (request.method === 'POST') return new Response(await request.text());
+    return new Response('page', {
+      headers: {
+        'Cache-Control': 'public, max-age=0, s-maxage=300',
+        'X-Test': '1',
+      },
+    });
+  };
+  const start = async (vercel) => {
+    if (vercel) process.env.VERCEL = '1';
+    const server = createServer(adapters.createNeuralVercelHandler(answer));
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    return server;
+  };
+  const call = (server, { body, ...options } = {}) =>
+    new Promise((done, fail) => {
+      const { port } = server.address();
+      const req = request(
+        { host: '127.0.0.1', port, path: '/a?b=1', ...options },
+        async (response) => {
+          let text = '';
+          for await (const chunk of response) text += chunk;
+          done({
+            status: response.statusCode,
+            headers: response.headers,
+            text,
+          });
+        },
+      );
+      req.on('error', fail);
+      req.end(body);
+    });
+  const proxy = {
+    host: 'neural.example.com',
+    'x-forwarded-host': 'neural.example.com',
+    'x-forwarded-proto': 'https',
+    forwarded: 'for=203.0.113.7;host=neural.example.com;proto=https',
+  };
+
+  const previous = process.env.VERCEL;
+  const servers = [];
+  try {
+    const vercel = await start(true);
+    servers.push(vercel);
+    const page = await call(vercel, { headers: proxy });
+    assert.equal(page.status, 200);
+    assert.equal(page.text, 'page');
+    assert.equal(page.headers['x-test'], '1');
+    assert.match(page.headers['vercel-cdn-cache-control'], /s-maxage=300/);
+    assert.equal(seen.at(-1).url, 'https://neural.example.com/a?b=1');
+    assert.equal(seen.at(-1).headers.get('forwarded'), null);
+    const post = await call(vercel, {
+      method: 'POST',
+      headers: proxy,
+      body: 'data',
+    });
+    assert.equal(post.text, 'data');
+    const personal = await call(vercel, {
+      headers: { ...proxy, authorization: 'me' },
+    });
+    assert.equal(personal.headers['vercel-cdn-cache-control'], undefined);
+    const poisoned = await call(vercel, {
+      headers: { ...proxy, 'x-forwarded-host': 'evil.example' },
+    });
+    assert.equal(poisoned.status, 400);
+
+    delete process.env.VERCEL;
+    const other = await start(false);
+    servers.push(other);
+    await call(other, {
+      headers: { ...proxy, 'x-forwarded-host': 'evil.example' },
+    });
+    assert.equal(seen.at(-1).url, 'http://neural.example.com/a?b=1');
+  } finally {
+    if (previous === undefined) delete process.env.VERCEL;
+    else process.env.VERCEL = previous;
+    for (const server of servers) {
+      server.close();
+      server.closeAllConnections();
+    }
+  }
 }
 
 async function testSecretScan() {

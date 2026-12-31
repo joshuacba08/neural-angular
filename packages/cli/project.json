@@ -11,7 +11,9 @@
     "@neural/angular-charts",
     "@neural/angular-flow",
     "@neural/angular-editor",
-    "@neural/angular-mobile"
+    "@neural/angular-mobile",
+    "@neural/angular-ssr",
+    "@neural/angular-adapters"
   ],
   "namedInputs": {
     "bundled": [
@@ -24,7 +26,9 @@
       "{workspaceRoot}/packages/charts/package.json",
       "{workspaceRoot}/packages/flow/package.json",
       "{workspaceRoot}/packages/editor/package.json",
-      "{workspaceRoot}/packages/mobile/package.json"
+      "{workspaceRoot}/packages/mobile/package.json",
+      "{workspaceRoot}/packages/ssr/package.json",
+      "{workspaceRoot}/packages/adapters/package.json"
     ]
   },
   "targets": {
@@ -60,14 +64,18 @@
       "inputs": ["bundled", "{workspaceRoot}/package.json"],
       "options": {
         "cwd": "packages/cli",
-        "command": "node --test tests/new.test.mjs tests/agents.test.mjs tests/nx.test.mjs tests/init.test.mjs tests/add.test.mjs tests/block.test.mjs tests/theme.test.mjs tests/doctor.test.mjs"
+        "command": "node --test tests/new.test.mjs tests/agents.test.mjs tests/ssr.test.mjs tests/nx.test.mjs tests/init.test.mjs tests/add.test.mjs tests/block.test.mjs tests/theme.test.mjs tests/doctor.test.mjs"
       },
       "cache": true,
       "outputs": []
     },
     "external-check": {
       "executor": "nx:run-commands",
-      "dependsOn": ["build"],
+      "dependsOn": [
+        "build",
+        "@neural/angular-ssr:build",
+        "@neural/angular-adapters:build"
+      ],
       "options": {
         "command": "node tools/scripts/cli-external-consumer-check.mjs"
       },

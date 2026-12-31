@@ -14,6 +14,9 @@ const usage = `Usage: neural-vercel-build --input <angular-dist> [options]
   --max-duration <n|max>     Function timeout in seconds or plan maximum
   --memory <MB>              Function memory
   --regions <codes>          Comma-separated function regions
+  --header <name: value>     Header for the prerendered pages, which Vercel
+                             sends without your server. Repeat it for several;
+                             an empty value removes a default security header
   --secret-env <names>       Comma-separated variables to treat as secrets,
                              besides names like *_API_KEY, *_SECRET, *_TOKEN
   --skip-secret-scan         Publish browser/ without scanning it for secrets
@@ -31,6 +34,7 @@ function main(): void {
       'max-duration': { type: 'string' },
       memory: { type: 'string' },
       regions: { type: 'string' },
+      header: { type: 'string', multiple: true },
       'secret-env': { type: 'string' },
       'skip-secret-scan': { type: 'boolean' },
       json: { type: 'boolean' },
@@ -44,7 +48,7 @@ function main(): void {
   }
   const seen = new Set<string>();
   for (const token of tokens) {
-    if (token.kind !== 'option') continue;
+    if (token.kind !== 'option' || token.name === 'header') continue;
     if (seen.has(token.name))
       throw new Error(`Duplicate option --${token.name}.`);
     seen.add(token.name);
@@ -64,6 +68,7 @@ function main(): void {
         : optionalInteger(values['max-duration'], 'max-duration'),
     memory: optionalInteger(values.memory, 'memory'),
     regions: values.regions?.split(','),
+    pageHeaders: parseHeaders(values.header),
     secretScan: values['skip-secret-scan']
       ? false
       : { secretEnvNames: parseNames(values['secret-env']) },
@@ -100,6 +105,20 @@ function optionalInteger(
     throw new Error(`--${name} must be a positive integer.`);
   }
   return parsed;
+}
+
+function parseHeaders(headers: string[] = []): Record<string, string> {
+  return Object.fromEntries(
+    headers.map((header) => {
+      const colon = header.indexOf(':');
+      if (colon < 1) {
+        throw new Error(
+          `--header needs a name and a value, such as "X-Frame-Options: DENY". Received ${JSON.stringify(header)}.`,
+        );
+      }
+      return [header.slice(0, colon).trim(), header.slice(colon + 1).trim()];
+    }),
+  );
 }
 
 function parseNames(value: string | undefined): string[] {

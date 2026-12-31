@@ -26,7 +26,10 @@
       "executor": "nx:run-commands",
       "dependsOn": ["build"],
       "options": {
-        "command": "node tools/scripts/ssr-package-tests.mjs"
+        "commands": [
+          "node tools/scripts/ssr-package-tests.mjs",
+          "node --test tools/scripts/ssr-local-api-tests.mjs"
+        ]
       },
       "cache": true,
       "outputs": []

@@ -4,9 +4,16 @@ export interface NeuralVercelEnvironment {
   readonly NEURAL_ALLOWED_HOSTS?: string;
   readonly NEURAL_CANONICAL_ORIGIN?: string;
   readonly VERCEL?: string;
+  readonly VERCEL_BRANCH_URL?: string;
   readonly VERCEL_PROJECT_PRODUCTION_URL?: string;
   readonly VERCEL_URL?: string;
 }
+
+/** The headers that Vercel writes with the address that the person opened. */
+export const VERCEL_PROXY_HEADERS = [
+  'x-forwarded-host',
+  'x-forwarded-proto',
+] as const;
 
 export interface NeuralVercelRuntimeOverrides extends Omit<
   NeuralServerRuntimeOptions,
@@ -33,6 +40,7 @@ export function createNeuralVercelRuntimeOptions(
     : unique([
         ...configuredHosts,
         normalizeHost(environment.VERCEL_URL),
+        normalizeHost(environment.VERCEL_BRANCH_URL),
         normalizeHost(environment.VERCEL_PROJECT_PRODUCTION_URL),
       ]);
   const canonicalOrigin =
@@ -47,8 +55,28 @@ export function createNeuralVercelRuntimeOptions(
     allowedHosts: allowedHosts.length > 0 ? allowedHosts : undefined,
     canonicalOrigin,
     trustProxyHeaders: environment.VERCEL
-      ? { headers: ['x-forwarded-host', 'x-forwarded-proto'] }
+      ? { headers: [...VERCEL_PROXY_HEADERS] }
       : false,
+  };
+}
+
+/**
+ * Options for `AngularAppEngine` and `AngularNodeAppEngine`: the domains that
+ * Vercel gives to the deployment, besides yours, and the headers of its proxy.
+ * Outside Vercel, only your domains.
+ */
+export function createNeuralVercelEngineOptions(
+  allowedHosts: readonly string[] = [],
+  environment: NeuralVercelEnvironment = process.env,
+): { allowedHosts: readonly string[]; trustProxyHeaders: readonly string[] } {
+  const runtime = createNeuralVercelRuntimeOptions(environment, {
+    allowedHosts,
+  });
+  return {
+    allowedHosts: runtime.allowedHosts ?? [],
+    trustProxyHeaders: environment.VERCEL
+      ? [...VERCEL_PROXY_HEADERS, 'x-forwarded-for']
+      : [],
   };
 }
 

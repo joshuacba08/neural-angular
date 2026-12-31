@@ -48,6 +48,41 @@ npm create neural-angular my-app -- --tailwind --ssr --add charts,flow --theme w
 It does not create Nx workspaces or apps inside them. For that, use
 `npx nx g @nx/angular:app`, and then `init`.
 
+## Server rendering
+
+With `--ssr`, the app has a server with [Hono](https://hono.dev) in
+`src/server.ts`. It uses the standard `Request` and `Response`, and has:
+
+- Security headers, and long cache for the files of the build.
+- An API in `src/server/api.ts`, with `GET /api/health` for your host and an
+  example that the page `/server` shows.
+- The variables of the server in `src/server/env.ts`. If one is missing or
+  wrong, the server does not start, and says which one.
+- The rules of each page in `src/app/app.routes.server.ts`: when it is made, and
+  who can keep a copy of it.
+
+These rules come from
+[`@neuralangular/angular-ssr`](https://neuralangular.oroyajs.com/ssr).
+
+To protect the app, the server only answers to `localhost`. In production, write
+your domains in `NG_ALLOWED_HOSTS`, with commas between them:
+
+```bash
+ng build
+NG_ALLOWED_HOSTS=example.com,www.example.com node dist/my-app/server/server.mjs
+```
+
+### Vercel
+
+`new` asks where you will deploy the app. Choose Vercel, or write
+`--deploy vercel`, and then import the repository in Vercel. The server is the
+same, and it answers to the domains that Vercel gives to the app.
+`vercel.json` runs `build:vercel`, which prepares the files and the Function with
+[`@neuralangular/angular-adapters`](https://neuralangular.oroyajs.com/vercel).
+
+There can be several copies of the server in Vercel, and they stop at any
+moment. Keep sessions, counters and files in a database or a store.
+
 ## AI agents
 
 `new` and `init` ask which AI agents you use. You can choose several, or write
@@ -196,7 +231,8 @@ any, so you can use it in CI.
 | `--style <css\|scss>`      | `new`, `init`                 | Style language of the app. Default: `scss` in a new app, or the one it has |
 | `--theme <name>`           | `new`, `init`                 | `dark` (default), `light`, `system` or a preset                            |
 | `--tailwind`               | `new`                         | Add Tailwind CSS, with the colors of the theme                             |
-| `--ssr`                    | `new`                         | Render the pages on the server                                             |
+| `--ssr`                    | `new`                         | Render the pages on the server, with an API                                |
+| `--deploy <node\|vercel>`  | `new`                         | Where the app with SSR goes. Default: `node`                               |
 | `--add <packages>`         | `new`                         | Packages to add, with commas between them                                  |
 | `--agents <names>`         | `new`, `init`                 | Rules and MCP server for `claude`, `codex`, `cursor` or `antigravity`      |
 | `--package-manager <name>` | `new`                         | `npm`, `pnpm`, `yarn` or `bun`                                             |

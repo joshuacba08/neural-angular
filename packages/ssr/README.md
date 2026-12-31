@@ -6,7 +6,7 @@ This package is intentionally thin. It builds on Angular's official server rende
 
 ## Status
 
-`@neuralangular/angular-ssr` is an early package. The current package version is `0.4.0`, and the public surface is small and focused:
+`@neuralangular/angular-ssr` is an early package. The current package version is `0.5.0`, and the public surface is small and focused:
 
 - Client hydration helpers.
 - Server rendering provider composition.
@@ -36,6 +36,7 @@ Peer dependencies:
 - `@angular/core` `^21.0.0 || ^22.0.0`
 - `@angular/platform-browser` `^21.0.0 || ^22.0.0`
 - `@angular/ssr` `^21.0.0 || ^22.0.0`
+- `rxjs` `^7.4.0`
 
 The package declares Node `>=22.12.0`.
 
@@ -137,6 +138,34 @@ provideNeuralServerRuntime((request) => ({
   locale: new URL(request.url).pathname.startsWith('/es/') ? 'es' : undefined,
 }));
 ```
+
+### Read your own API without the network
+
+When a page reads `/api/...` while it renders, Angular makes the server call
+itself over HTTP. That is slower, and it fails if the address of the site asks for
+a password, for example in a protected preview. `provideNeuralLocalApi()` answers
+those reads inside the process:
+
+```ts
+// app.config.server.ts
+providers: [
+  provideServerRendering(withRoutes(serverRoutes)),
+  provideNeuralLocalApi(),
+];
+
+// server.ts
+const context: NeuralLocalApiContext = {
+  neuralLocalApi: (request) => app.fetch(request),
+};
+app.use(
+  async (c, next) => (await angular.handle(c.req.raw, context)) ?? next(),
+);
+```
+
+It answers the `GET` requests of `HttpClient` and `httpResource()` that read JSON
+or text under `/api`. Use `{ path: '/v1' }` for another path. The interceptors run
+as always, and the browser still reuses the answers. The API gets the headers that
+the page writes, as over HTTP: the cookies of the person are not added.
 
 For Vercel Build Output API generation and Node Function helpers, install
 `@neuralangular/angular-adapters` and import its `/vercel` entry point.

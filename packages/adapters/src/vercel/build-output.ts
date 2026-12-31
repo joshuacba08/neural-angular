@@ -41,7 +41,32 @@ export interface NeuralVercelBuildOptions {
    * a secret or server-only code is found. `false` skips the scan.
    */
   secretScan?: false | Omit<NeuralSecretScanOptions, 'root'>;
+  /**
+   * Headers for the pages in `browser/`. Vercel sends those pages without your
+   * server, so they do not have the headers that your server adds. These are
+   * added to `NEURAL_VERCEL_PAGE_HEADERS`; an empty value removes one. `false`
+   * adds none.
+   */
+  pageHeaders?: false | Readonly<Record<string, string>>;
 }
+
+/**
+ * The security headers of the pages that Vercel sends without your server.
+ * Vercel adds `Strict-Transport-Security` by itself.
+ */
+export const NEURAL_VERCEL_PAGE_HEADERS: Readonly<Record<string, string>> = {
+  // Lets people sign in with a popup of another site, such as Google.
+  'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'SAMEORIGIN',
+};
+
+/** What `vercel build` writes in the output for itself. */
+const vercelCliFiles = ['builds.json', 'diagnostics'];
+
+/** Vercel accepts up to 4096 characters in the pattern of a route. */
+const maxPatternLength = 4000;
 
 export interface NeuralVercelBuildResult {
   inputPath: string;
@@ -80,6 +105,7 @@ export function buildNeuralVercelOutput(
     .replaceAll('\\', '/')
     .replace(/^\.\//, '');
   const handlerPath = resolve(serverPath, handler);
+  const pageHeaders = resolvePageHeaders(options.pageHeaders);
 
   assertDirectory(browserPath, 'Angular browser output');
   assertDirectory(serverPath, 'Angular server output');
@@ -115,7 +141,14 @@ export function buildNeuralVercelOutput(
       ...options,
       runtime,
       regions,
+      pageHeaders,
     });
+    for (const name of vercelCliFiles) {
+      const file = resolve(outputPath, name);
+      if (existsSync(file)) {
+        cpSync(file, resolve(next, name), { recursive: true });
+      }
+    }
     if (existsSync(outputPath)) renameSync(outputPath, previous);
     try {
       renameSync(next, outputPath);
@@ -143,7 +176,10 @@ function writeOutput(
   browserPath: string,
   serverPath: string,
   handler: string,
-  options: NeuralVercelBuildOptions & { runtime: NeuralVercelNodeRuntime },
+  options: NeuralVercelBuildOptions & {
+    runtime: NeuralVercelNodeRuntime;
+    pageHeaders: Record<string, string>;
+  },
 ): void {
   const staticPath = resolve(outputPath, 'static');
   const functionPath = resolve(outputPath, 'functions/ssr.func');
@@ -165,16 +201,78 @@ function writeOutput(
     version: 3,
     routes: [
       {
-        src: '/.*(?:-[A-Z0-9]{8}|[.-][a-f0-9]{16,64})\\.(?:css|js|mjs|woff2?)$',
+        src: '/.*(?:-[A-Z0-9]{8}|\\bchunk-[\\w-]{8}|[.-][a-f0-9]{16,64})\\.(?:css|js|mjs|woff2?)$',
         headers: {
           'Cache-Control': 'public, max-age=31536000, immutable',
         },
         continue: true,
       },
+      ...pageHeaderRoutes(browserPath, options.pageHeaders),
       { handle: 'filesystem' },
       { src: '/.*', dest: '/ssr' },
     ],
   });
+}
+
+function resolvePageHeaders(
+  changes: NeuralVercelBuildOptions['pageHeaders'] = {},
+): Record<string, string> {
+  if (changes === false) return {};
+  const headers = new Map(
+    Object.entries(NEURAL_VERCEL_PAGE_HEADERS).map(([name, value]) => [
+      name.toLowerCase(),
+      [name, value],
+    ]),
+  );
+  for (const [name, value] of Object.entries(changes)) {
+    if (!/^[\w!#$%&'*+.^`|~-]+$/.test(name) || /[\r\n\0]/.test(value)) {
+      throw new Error(`Invalid page header: ${JSON.stringify(name)}.`);
+    }
+    if (value.trim()) headers.set(name.toLowerCase(), [name, value.trim()]);
+    else headers.delete(name.toLowerCase());
+  }
+  return Object.fromEntries(headers.values());
+}
+
+/**
+ * The routes name each page. A pattern for every address would also change the
+ * answers of the server, which has its own headers.
+ */
+function pageHeaderRoutes(
+  browserPath: string,
+  headers: Record<string, string>,
+): object[] {
+  if (Object.keys(headers).length === 0) return [];
+  const patterns = readdirSync(browserPath, {
+    recursive: true,
+    encoding: 'utf8',
+  })
+    .filter((file) => file.endsWith('.html'))
+    .map((file) => file.replaceAll('\\', '/'))
+    .sort()
+    .flatMap((file) => [...new Set([file, encodeURI(file)])])
+    .map((file) =>
+      file
+        .replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')
+        // Vercel also sends about/index.html for /about and /about/.
+        .replace(/^index\\\.html$/, '(?:index\\.html)?')
+        .replace(/\/index\\\.html$/, '(?:/(?:index\\.html)?)?'),
+    );
+
+  const groups: string[] = [];
+  for (const pattern of patterns) {
+    const joined = `${groups.at(-1)}|${pattern}`;
+    if (groups.length > 0 && joined.length <= maxPatternLength) {
+      groups[groups.length - 1] = joined;
+    } else {
+      groups.push(pattern);
+    }
+  }
+  return groups.map((group) => ({
+    src: `^/(?:${group})$`,
+    headers,
+    continue: true,
+  }));
 }
 
 export function readNeuralVercelBuildConfig(outputPath: string): unknown {
@@ -223,7 +321,11 @@ function assertSafeOutputPath(outputPath: string, inputPath: string): void {
       `Refusing to clean unsafe Vercel output path: ${outputPath}`,
     );
   }
-  if (existing && readdirSync(outputPath).length > 0) {
+  // `vercel build` makes the folder with these files, and then runs the build.
+  const others = existing
+    ? readdirSync(outputPath).filter((name) => !vercelCliFiles.includes(name))
+    : [];
+  if (others.length > 0) {
     const config = resolve(outputPath, 'config.json');
     if (
       !lstatSync(config, { throwIfNoEntry: false })?.isFile() ||

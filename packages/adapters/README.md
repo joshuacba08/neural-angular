@@ -25,6 +25,43 @@ const angularApp = new AngularNodeAppEngine();
 export default createNeuralVercelNodeHandler(angularApp);
 ```
 
+For Hono, or another server that takes a `Request` and returns a `Response`, use
+`createNeuralVercelHandler`:
+
+```ts
+import { AngularAppEngine } from '@angular/ssr';
+import {
+  createNeuralVercelEngineOptions,
+  createNeuralVercelHandler,
+} from '@neuralangular/angular-adapters/vercel';
+import { Hono } from 'hono';
+
+// Your domains. The ones that Vercel gives to the app are added.
+const angular = new AngularAppEngine(
+  createNeuralVercelEngineOptions(['www.example.com']),
+);
+const app = new Hono();
+app.use(async (c, next) => (await angular.handle(c.req.raw)) ?? next());
+
+export default createNeuralVercelHandler((request) => app.fetch(request));
+```
+
+`npm create neural-angular@latest my-app -- --deploy vercel` creates an app with
+this server and its `vercel.json`.
+
+## Security headers
+
+Vercel sends the prerendered pages without your server. `neural-vercel-build`
+adds `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` and
+`Cross-Origin-Opener-Policy` to them. The answers of your server keep the headers
+that it sets. To change a header, or to remove it with an empty value:
+
+```bash
+neural-vercel-build --input dist/my-app --header "X-Frame-Options: DENY" --header "Cross-Origin-Opener-Policy:"
+```
+
+In a script, use `pageHeaders`, which is an object, or `false` for none.
+
 ## Multiple domains and languages
 
 Vercel sends the public domain in `Host` and the same value in
@@ -115,7 +152,7 @@ styles and fonts with Angular-style hash suffixes. Stable names such as
 ## Build output
 
 Use a dedicated output directory, either empty or containing a previous
-Build Output API v3 build. The handler path is relative to `server/` and
+Build Output API v3 build. It can also be the one that `vercel build` prepares. The handler path is relative to `server/` and
 defaults to `server.mjs`. The CLI prepares the new output in a sibling
 directory, then swaps it into place. A failed copy leaves the previous build
 available. Run `pnpm vercel:check` in this workspace to verify the example

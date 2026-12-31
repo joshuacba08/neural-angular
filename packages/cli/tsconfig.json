@@ -20,7 +20,9 @@
         "@neural/angular-ui",
         "@neural/angular-charts",
         "@neural/angular-flow",
-        "@neural/angular-mobile"
+        "@neural/angular-mobile",
+        "@neural/angular-ssr",
+        "@neural/angular-adapters"
       ]
     }
   }

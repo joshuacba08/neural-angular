@@ -1,5 +1,7 @@
+import { VERCEL_PROXY_HEADERS } from './runtime.js';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
+  createWebRequestFromNodeRequest,
   writeResponseToNodeResponse,
   type AngularNodeAppEngine,
 } from '@angular/ssr/node';
@@ -14,6 +16,33 @@ export interface NeuralVercelNodeHandlerOptions {
     request: IncomingMessage,
     response: ServerResponse,
   ) => void | Promise<void>;
+}
+
+/**
+ * Runs a server that takes a `Request` and returns a `Response`, such as Hono,
+ * in a Vercel Function. The requests have the public address of the site, and
+ * Vercel keeps a copy of the answers whose cache is public.
+ *
+ * ```ts
+ * export default createNeuralVercelHandler((request) => app.fetch(request));
+ * ```
+ */
+export function createNeuralVercelHandler(
+  fetch: (request: Request) => Response | Promise<Response>,
+): NeuralVercelNodeHandler {
+  return createNeuralVercelNodeHandler({
+    handle: async (nodeRequest) => {
+      const onVercel = Boolean(process.env['VERCEL']);
+      const request = createWebRequestFromNodeRequest(
+        nodeRequest as IncomingMessage,
+        // Only Vercel writes these headers. Elsewhere, anyone can.
+        onVercel ? VERCEL_PROXY_HEADERS : false,
+      );
+      // It repeats the other headers, and Angular warns about it in the logs.
+      if (onVercel) request.headers.delete('forwarded');
+      return fetch(request);
+    },
+  });
 }
 
 export function createNeuralVercelNodeHandler(

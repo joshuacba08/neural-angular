@@ -38,6 +38,7 @@ import { angularRules, angularSchematics } from './angular.ts';
 import { example } from './examples.ts';
 import {
   installCommand,
+  installSpec,
   MANAGERS,
   missingFrom,
   packageManager,
@@ -45,6 +46,14 @@ import {
   type PackageManager,
 } from './packages.ts';
 import { answer, checkTerminal, CLI, welcome } from './session.ts';
+import {
+  DEPLOY_TARGETS,
+  parseDeploy,
+  SERVER_NOTES,
+  serverPackages,
+  setupServer,
+  type DeployTarget,
+} from './ssr.ts';
 import { startPage } from './start-page.ts';
 import { chooseTheme } from './theme-creator.ts';
 import { findTheme, type ThemeChoice } from './themes.ts';
@@ -58,6 +67,8 @@ export interface NewOptions {
   tailwind?: boolean;
   theme?: string;
   ssr?: boolean;
+  /** Where the app with SSR goes. */
+  deploy?: string;
   /** Names of the packages to add to Angular UI. */
   packages?: readonly string[];
   /** AI agents that get the rules and the MCP server. */
@@ -74,7 +85,8 @@ interface AppChoices {
   style: UiStyle;
   tailwind: boolean;
   theme?: ThemeChoice;
-  ssr: boolean;
+  /** Where the server goes. Without it, the app has no server. */
+  server?: DeployTarget;
   packages: AddableId[];
   agents: AgentId[];
   manager: PackageManager;
@@ -87,6 +99,11 @@ export async function newApp(options: NewOptions): Promise<void> {
   const theme = options.theme ? findTheme(options.theme) : undefined;
   const packages = options.packages?.map(parseId);
   const agents = options.agents?.map(parseAgent);
+  const deploy =
+    options.deploy === undefined ? undefined : parseDeploy(options.deploy);
+  if (deploy && options.ssr === false) {
+    throw new Error('--deploy is for the apps with SSR. Remove --no-ssr.');
+  }
   const manager = parseManager(options.manager) ?? packageManager(cwd);
   checkFolder(cwd);
   if (options.name !== undefined) {
@@ -104,7 +121,7 @@ export async function newApp(options: NewOptions): Promise<void> {
     style: options.style ?? (ask ? await chooseStyle() : 'scss'),
     tailwind: options.tailwind ?? (ask ? await chooseTailwind() : false),
     theme: theme ?? (ask ? await chooseTheme() : undefined),
-    ssr: options.ssr ?? (ask ? await chooseSsr() : false),
+    server: await chooseServer(options.ssr, deploy, ask),
     packages: packages ?? (ask ? await choosePackages() : []),
     agents: agents ?? (ask ? await chooseAgents() : []),
     manager,
@@ -116,7 +133,7 @@ export async function newApp(options: NewOptions): Promise<void> {
   const folder = join(cwd, app.name);
   const install = installCommand(
     app.manager,
-    packagesOf(tree, app.packages),
+    packagesOf(tree, app),
     // Angular gives pnpm a workspace file, and the folder does not exist yet.
     app.manager === 'pnpm' ? ['-w'] : [],
   );
@@ -141,6 +158,7 @@ export async function newApp(options: NewOptions): Promise<void> {
   if (!skipGit) startRepository(folder);
   if (!skipInstall) await installAll(app, folder, install, interactive);
 
+  if (app.server) log.info(SERVER_NOTES[app.server]);
   if (app.agents.length > 0) log.info(agentNote(app.agents));
   for (const id of app.packages) log.message(example(id));
   const start =
@@ -163,7 +181,9 @@ export async function newApp(options: NewOptions): Promise<void> {
 async function generate(
   app: AppChoices,
 ): Promise<{ tree: Tree; warnings: string[] }> {
-  const { name, style, tailwind, theme, ssr, packages, agents, manager } = app;
+  const { name, style, tailwind, theme, server, packages, agents, manager } =
+    app;
+  const ssr = server !== undefined;
   const runSchematic = angularSchematics();
 
   const workspace = await runSchematic(
@@ -194,7 +214,8 @@ async function generate(
     );
   }
   const warnings = await runRule(chain(rules), tree);
-  const page = startPage({ name, style, stack: stackOf(app) });
+  if (server) setupServer(tree, name, style, server);
+  const page = startPage({ name, style, ssr, stack: stackOf(app) });
   for (const [path, content] of Object.entries(page)) {
     if (tree.exists(path)) tree.overwrite(path, content);
     else tree.create(path, content);
@@ -227,18 +248,25 @@ function stackOf(app: AppChoices): string[] {
     app.style.toUpperCase(),
     ...(app.tailwind ? ['Tailwind CSS'] : []),
     app.theme?.label ?? 'Dark',
-    ...(app.ssr ? ['SSR'] : []),
+    ...(app.server ? ['SSR'] : []),
+    ...(app.server === 'vercel' ? ['Vercel'] : []),
     ...['ui' as const, ...app.packages].map((id) => PACKAGES[id].label),
   ];
 }
 
-function packagesOf(tree: Tree, ids: readonly AddableId[]): string[] {
+function packagesOf(tree: Tree, { packages, server }: AppChoices): string[] {
   const manifest = JSON.parse(tree.readText('/package.json'));
-  return missingFrom(
-    { ...manifest.dependencies, ...manifest.devDependencies },
-    ['ui', ...ids],
-    manifest.dependencies['@angular/core'],
-  );
+  const angular = manifest.dependencies['@angular/core'];
+  return [
+    ...missingFrom(
+      { ...manifest.dependencies, ...manifest.devDependencies },
+      ['ui', ...packages],
+      angular,
+    ),
+    ...Object.entries(server ? serverPackages(server) : {}).map(
+      ([name, range]) => installSpec(name, range, angular),
+    ),
+  ];
 }
 
 function filesOf(tree: Tree): { path: string; content: Buffer }[] {
@@ -342,11 +370,30 @@ async function chooseTailwind(): Promise<boolean> {
   );
 }
 
-async function chooseSsr(): Promise<boolean> {
-  return answer<boolean>(
-    await confirm({
-      message: 'Render the pages on the server (SSR)?',
-      initialValue: false,
+/** Asks only for what the options do not say. */
+async function chooseServer(
+  ssr: boolean | undefined,
+  deploy: DeployTarget | undefined,
+  ask: boolean,
+): Promise<DeployTarget | undefined> {
+  if (deploy) return deploy;
+  if (ssr === undefined && ask) {
+    ssr = answer<boolean>(
+      await confirm({
+        message: 'Render the pages on the server (SSR)?',
+        initialValue: false,
+      }),
+    );
+  }
+  if (!ssr) return undefined;
+  if (!ask) return 'node';
+  return answer<DeployTarget>(
+    await select<DeployTarget>({
+      message: 'Where will you deploy the app?',
+      options: (Object.keys(DEPLOY_TARGETS) as DeployTarget[]).map((value) => ({
+        value,
+        ...DEPLOY_TARGETS[value],
+      })),
     }),
   );
 }

@@ -11,6 +11,7 @@ export {
 export * from './lib/cache/index.js';
 export * from './lib/compatibility/index.js';
 export * from './lib/hydration/index.js';
+export * from './lib/local-api/index.js';
 export * from './lib/rendering/index.js';
 export * from './lib/request/index.js';
 export * from './lib/routes/index.js';

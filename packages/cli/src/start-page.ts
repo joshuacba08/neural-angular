@@ -8,6 +8,8 @@ const GITHUB = 'https://github.com/joshuacba08/neural-angular';
 export interface StartPageOptions {
   name: string;
   style: UiStyle;
+  /** The app has the page of the server. */
+  ssr: boolean;
   /** What the app has, such as its theme and its packages. */
   stack: readonly string[];
 }
@@ -19,6 +21,7 @@ export interface StartPageOptions {
 export function startPage({
   name,
   style,
+  ssr,
   stack,
 }: StartPageOptions): Record<string, string> {
   return {
@@ -43,7 +46,15 @@ export const routes: Routes = [
     path: '',
     loadComponent: () => import('./welcome/welcome').then((m) => m.Welcome),
   },
-];
+${
+  ssr
+    ? `  {
+    path: 'server',
+    loadComponent: () => import('./server-demo/server-demo').then((m) => m.ServerDemo),
+  },
+`
+    : ''
+}];
 `,
     '/src/app/app.spec.ts': `import { TestBed } from '@angular/core/testing';
 import { App } from './app';
@@ -147,7 +158,7 @@ ${stack.map((item) => `    '${item.replace(/['\\]/g, '\\$&')}',`).join('\n')}
       {{ name }}
     </span>
     <nav class="links" aria-label="Neural Angular">
-      <a href="${SITE}/get-started">Docs</a>
+${ssr ? '      <a href="/server">Server example</a>\n' : ''}      <a href="${SITE}/get-started">Docs</a>
       <a href="${GITHUB}">GitHub</a>
     </nav>
   </header>

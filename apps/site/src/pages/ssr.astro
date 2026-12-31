@@ -545,6 +545,7 @@ expectSafePrivateCache({
 
     <ul class="doc-list">
       <li><strong>Authenticated request exclusion:</strong> Transfer Cache automatically skips requests with <code>withCredentials</code>, <code>credentials: 'include'</code>, or auth headers unless explicitly opted in.</li>
+      <li><strong>Your own API without the network:</strong> <code>provideNeuralLocalApi()</code> lets a page read the API of its own server inside the process while it renders. Your server passes the API to Angular in <code>neuralLocalApi</code>, as in the apps that the <a href="/cli#ssr">CLI</a> creates.</li>
       <li><strong>Strict header denylist:</strong> <code>authorization</code>, <code>proxy-authorization</code>, <code>cookie</code>, <code>set-cookie</code>, <code>x-api-key</code>, and <code>x-auth-token</code> can <em>never</em> be serialized into HTML—regardless of configuration.</li>
       <li><strong>Angular 21 &amp; 22 parity:</strong> Opts into incremental hydration on Angular 21 and preserves enabled-by-default incremental hydration on Angular 22 unless <code>incremental: false</code> is set.</li>
     </ul>
