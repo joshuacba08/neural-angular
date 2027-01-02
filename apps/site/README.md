@@ -12,7 +12,7 @@ Astro documentation and landing site for every Neural Angular package. It reads 
 - `/ui` — `@neuralangular/angular-ui` guide (setup, Reactive Forms across 27 controls, interactive sandbox, public `--n-*` design tokens, and deep links to Storybook).
 - `/mcp` — `@neuralangular/mcp` server for AI agents: setup, tools, and recipes.
 - `/foundations` — Tokens, theme, colors, typography, spacing, elevation, motion, icons, and styling modes.
-- `/flow`, `/charts`, `/editor` — Overview, setup, and API of each package.
+- `/flow`, `/charts`, `/editor`, `/scheduler` — Overview, setup, and API of each package.
 - `/mobile` — Mobile screens, the starter app, and Android with Capacitor.
 - `/blocks` & `/blocks/[family]/[category]/[slug]` — Complete workflows with a live preview and a download.
 - `/playground` — Monaco IDE with guided tracks for UI, Flow, SSR, and security.

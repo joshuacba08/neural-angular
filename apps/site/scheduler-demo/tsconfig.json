@@ -1,0 +1,23 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": false,
+    "declaration": false,
+    "declarationMap": false,
+    "emitDeclarationOnly": false,
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "types": [],
+    "paths": {
+      "@neuralangular/angular-scheduler": ["packages/scheduler/src/index.ts"],
+      "@neuralangular/angular-scheduler/core": ["packages/scheduler/core/index.ts"],
+      "@neuralangular/angular-ui": ["packages/ui/src/index.ts"]
+    }
+  },
+  "angularCompilerOptions": {
+    "strictInjectionParameters": true,
+    "strictTemplates": true
+  },
+  "files": ["main.ts"]
+}

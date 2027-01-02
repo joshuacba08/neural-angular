@@ -1,0 +1,281 @@
+---
+import CodeBlock from '../../components/CodeBlock.astro';
+import DocPageLayout from '../../components/DocPageLayout.astro';
+import SchedulerExample from '../../components/SchedulerExample.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc = [
+  { id: 'demo', label: 'Live demo' },
+  { id: 'views', label: 'Views' },
+  { id: 'start', label: 'First calendar' },
+  { id: 'edit', label: 'Move & resize' },
+  { id: 'find', label: 'Find & undo' },
+  { id: 'resources', label: 'Resources & timeline' },
+  { id: 'repeat', label: 'Events that repeat' },
+  { id: 'availability', label: 'Availability & bookings' },
+  { id: 'actions', label: 'Actions & categories' },
+  { id: 'files', label: 'Import, export & print' },
+  { id: 'access', label: 'Keyboard & screen readers' },
+];
+const demo = '/_scheduler-demo/index.html';
+
+const editCode = `<n-scheduler
+  editable
+  [snapDuration]="15"
+  [events]="events()"
+  (eventChange)="save($event.updates)"
+/>`;
+
+const repeatCode = `readonly events = signal<readonly NSchedulerEvent[]>([
+  {
+    id: 'standup',
+    title: 'Standup',
+    start: new Date('2027-01-04T09:00:00Z'),
+    end: new Date('2027-01-04T09:15:00Z'),
+    recurrence: { frequency: 'weekly', weekdays: [1, 2, 3, 4, 5] },
+  },
+]);
+
+save(updates: NSchedulerUpdates): void {
+  this.events.update((events) => applyUpdates(events, updates));
+}`;
+
+const availabilityCode = `<n-scheduler
+  showConflicts
+  [events]="events()"
+  [blocks]="blocks"
+  [openings]="openings()"
+  (openingActivate)="book($event.opening)"
+/>`;
+
+const actionsCode = `<n-scheduler
+  renamable
+  hoverDetails
+  eventSelection
+  [events]="events()"
+  [categories]="[
+    { id: 'team', title: 'Team', color: 'primary' },
+    { id: 'clients', title: 'Clients', color: 'success' },
+  ]"
+  [eventActions]="[
+    { id: 'delete', title: 'Delete', shortcut: 'Delete', danger: true },
+  ]"
+  (eventAction)="run($event.action, $event.events)"
+/>`;
+
+const filesCode = `import {
+  eventsFromICalendar,
+  eventsToICalendar,
+} from '@neuralangular/angular-scheduler/core';
+
+const text = eventsToICalendar(events, { timeZone: 'Europe/Madrid' });
+
+const { events, problems } = eventsFromICalendar(await file.text(), {
+  timeZone: 'Europe/Madrid',
+});`;
+
+const resourcesCode = `<n-scheduler
+  view="timeline-day"
+  [views]="['day', 'timeline-day', 'timeline-week']"
+  [resources]="[
+    { id: 'north', title: 'North building' },
+    { id: 'atlas', title: 'Atlas room', parentId: 'north' },
+    { id: 'borea', title: 'Borea room', parentId: 'north' },
+  ]"
+  [events]="events()"
+/>`;
+---
+
+<DocPageLayout
+  title="Neural Scheduler — Calendar of Events for Angular | Neural Angular"
+  description="Month, week, day, agenda, year and timeline views for Angular, with rooms and people as resources. Events that repeat, blocked time and bookings, in any time zone."
+  pathname="/scheduler"
+  sourcePath="scheduler/index.astro"
+  sidebar="scheduler"
+  sectionLabel="Studios"
+  eyebrow="Neural Scheduler"
+  headline="Neural Scheduler"
+  lede="A calendar of events for Angular. It has month, week, day, agenda, year and timeline views, shows rooms or people as resources, repeats events, takes bookings, understands time zones, and works with the keyboard, touch and screen readers."
+  packageName={ecosystemMeta.scheduler.name}
+  packageVersion={ecosystemMeta.scheduler.version}
+  tipLabel="PREVIEW"
+  tip="This is the first version. Its API can still change before 1.0."
+  toc={toc}
+  next={{ href: '/scheduler/setup', label: 'Setup & API', eyebrow: 'Next' }}
+>
+  <section class="doc-section" id="demo">
+    <h2>Live demo</h2>
+    <p>
+      Drag an event to move it, or its sides to change its duration. Click a day or an hour, or drag
+      over several, to add one. Press an event to see its details, where you can edit it or delete
+      it, and press <kbd>Ctrl</kbd> + <kbd>Z</kbd> if you change your mind. On a touch screen, hold
+      an event for a moment before you move it, and swipe to see other days.
+    </p>
+    <iframe
+      class="scheduler-demo"
+      src={demo}
+      title="Calendar of a product team"
+      loading="lazy"></iframe>
+    <p>
+      <a href={demo} target="_blank" rel="noreferrer">Open the demo in a new tab</a>
+    </p>
+  </section>
+
+  <section class="doc-section" id="views">
+    <h2>Views</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr><th>View</th><th>What it shows</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Month</td><td>The weeks of a month. Events of several days cross the weeks, and a button shows the ones that do not fit.</td></tr>
+          <tr><td>Week</td><td>The hours of each day, with events that overlap next to each other and a row for all-day events. It can show only some days, such as Monday to Friday.</td></tr>
+          <tr><td>Day</td><td>The hours of one day, or of as many days as you want.</td></tr>
+          <tr><td>Agenda</td><td>A list of the days that have events, or of every day.</td></tr>
+          <tr><td>Year</td><td>Twelve small months, with the colors of the events of each day. Press a day to see them.</td></tr>
+          <tr><td>Timeline</td><td>A day, a week, a month, a year or the days that you want, from left to right, with a row for each resource.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="start">
+    <h2>First calendar</h2>
+    <p>
+      Give it a list of events. With <code>quickCreate</code>, people press a day, or drag over
+      several, and write a title. <code>eventCreate</code> has the new event, ready for your list:
+    </p>
+    <SchedulerExample name="start" title="Your first calendar" height={520} />
+  </section>
+
+  <section class="doc-section" id="edit">
+    <h2>Move &amp; resize</h2>
+    <p>
+      With <code>editable</code>, people change events with the mouse, touch or the keyboard. The
+      calendar never changes your data: <code>eventChange</code> says what to save, and your app saves
+      it. Try the
+      <a href="/scheduler/setup#editing">rules, limits and overlaps</a>.
+    </p>
+    <CodeBlock title="calendar.html" lang="html" code={editCode} />
+  </section>
+
+  <section class="doc-section" id="find">
+    <h2>Find &amp; undo</h2>
+    <p>
+      <code>searchable</code> adds a button to find events, and <code>undoable</code> lets people
+      take back what they just changed. With <code>eventSelection</code>, they can move several
+      events together. And the letters that they know from other calendars work here too, such as
+      <kbd>W</kbd> for the week and <kbd>C</kbd> for a new event.
+    </p>
+    <SchedulerExample name="find" title="Move several events, undo, and search" height={640} />
+  </section>
+
+  <section class="doc-section" id="resources">
+    <h2>Resources &amp; timeline</h2>
+    <p>
+      A resource is what an event uses, such as a room, a person or a machine. The timeline has a
+      row for each one, and groups that people can close. They can move an event to another row, and
+      choose which resources they see. Thousands of rows stay fast, because the page only has the
+      ones in sight.
+    </p>
+    <iframe
+      class="scheduler-demo scheduler-demo--timeline"
+      src={`${demo}?view=timeline-day`}
+      title="Timeline of a product team"
+      loading="lazy"></iframe>
+    <CodeBlock title="calendar.html" lang="html" code={resourcesCode} />
+    <p>
+      The month, week and day views can also have a column for each resource. See
+      <a href="/scheduler/setup#resources">groups, filters and columns</a>.
+    </p>
+  </section>
+
+  <section class="doc-section" id="repeat">
+    <h2>Events that repeat</h2>
+    <p>
+      An event can repeat by day, week, month or year, with the rules that calendars use. Move the
+      Standup of the demo: the calendar asks if only that one changes, that one and the following
+      ones, or all of them. At 9:00 it stays at 9:00, also when the clock changes.
+    </p>
+    <CodeBlock title="calendar.ts" lang="typescript" code={repeatCode} />
+    <p>
+      It also reads and writes the text of iCalendar. Try the
+      <a href="/scheduler/setup#recurrence">rules, exceptions and your own form</a>.
+    </p>
+  </section>
+
+  <section class="doc-section" id="availability">
+    <h2>Availability &amp; bookings</h2>
+    <p>
+      Block the time in which there cannot be events, such as lunch breaks and holidays. Offer time
+      to book, which says how many places are left. And mark the events that are at the same time in
+      the same resource.
+    </p>
+    <CodeBlock title="calendar.html" lang="html" code={availabilityCode} />
+    <p>
+      In the demo, press an Interview on a Thursday to book it. Try the
+      <a href="/scheduler/setup#availability">blocks, places and conflicts</a>.
+    </p>
+  </section>
+
+  <section class="doc-section" id="actions">
+    <h2>Actions &amp; categories</h2>
+    <p>
+      Say what people can do with an event, such as to delete it. The calendar shows it in the menu
+      of the right button, in the details and with a key. People can select several events and do it
+      once, move them together, and change a title over the event. Categories give the events their color, and the legend
+      hides the ones that people do not want to see.
+    </p>
+    <CodeBlock title="calendar.html" lang="html" code={actionsCode} />
+    <p>
+      In the demo, press the right button on an event or on an hour. Try the
+      <a href="/scheduler/setup#actions">actions, several events and titles</a>.
+    </p>
+  </section>
+
+  <section class="doc-section" id="files">
+    <h2>Import, export &amp; print</h2>
+    <p>
+      Save the events for Google Calendar, Outlook or Apple Calendar, for a spreadsheet, or as JSON.
+      And read those files again: what the calendar cannot read is in a list of problems, and never
+      stops the rest. To print, call <code>print()</code>: the paper only has the calendar, with the size and the title that you choose.
+    </p>
+    <CodeBlock title="calendar.ts" lang="typescript" code={filesCode} />
+    <p>
+      Try the <a href="/scheduler/setup#files">formats with your own file</a>.
+    </p>
+  </section>
+
+  <section class="doc-section" id="access">
+    <h2>Keyboard &amp; screen readers</h2>
+    <p>
+      The calendar is a grid with one tab stop. The arrow keys move between days and hours,
+      <kbd>Shift</kbd> and the arrow keys select a range, and <kbd>Tab</kbd> goes to the events of
+      the day. Each event says its title, date and time. On an event, <kbd>M</kbd> moves it and
+      <kbd>R</kbd> changes its duration. <kbd>D</kbd>, <kbd>W</kbd> and <kbd>M</kbd> change the
+      view, and <kbd>/</kbd> opens the search. See
+      <a href="/scheduler/setup#keyboard">all the keys</a>.
+    </p>
+    <p>
+      It also reads from right to left, keeps its borders and its selection in the contrast themes
+      of Windows, and has its texts in English and Spanish. Its dates can be in other calendars, such
+      as the Persian, the Japanese or the Indian one.
+    </p>
+  </section>
+</DocPageLayout>
+
+<style>
+  .scheduler-demo {
+    display: block;
+    width: 100%;
+    height: 44rem;
+    border: 1px solid var(--ed-line, rgb(128 128 128 / 0.3));
+    border-radius: 12px;
+  }
+
+  .scheduler-demo--timeline {
+    height: 26rem;
+    margin-block: 1rem;
+  }
+</style>

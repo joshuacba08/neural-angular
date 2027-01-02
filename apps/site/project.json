@@ -43,6 +43,24 @@
         "extractLicenses": false
       }
     },
+    "build-scheduler": {
+      "dependsOn": [],
+      "executor": "@angular/build:application",
+      "outputs": ["{projectRoot}/public/_scheduler-demo"],
+      "options": {
+        "outputPath": { "base": "apps/site/public/_scheduler-demo", "browser": "" },
+        "browser": "apps/site/scheduler-demo/main.ts",
+        "index": "apps/site/scheduler-demo/index.html",
+        "tsConfig": "apps/site/scheduler-demo/tsconfig.json",
+        "styles": [
+          "packages/ui/src/styles/index.css",
+          "packages/scheduler/src/styles/neural-scheduler.css",
+          "apps/site/scheduler-demo/styles.css"
+        ],
+        "optimization": { "scripts": true, "styles": true, "fonts": false },
+        "extractLicenses": false
+      }
+    },
     "build-flow": {
       "dependsOn": [],
       "executor": "@angular/build:application",

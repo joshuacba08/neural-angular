@@ -1,0 +1,1009 @@
+---
+import ApiReference from '../../components/ApiReference.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import DocPageLayout from '../../components/DocPageLayout.astro';
+import SchedulerExample from '../../components/SchedulerExample.astro';
+import { schedulerApi, schedulerParts, schedulerStore } from '../../data/scheduler';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc = [
+  { id: 'installation', label: 'Installation' },
+  { id: 'dates', label: 'Dates & time zones' },
+  { id: 'hours', label: 'Days & hours' },
+  { id: 'loading', label: 'Load what is on screen' },
+  { id: 'selection', label: 'Selection' },
+  { id: 'create', label: 'Create events' },
+  { id: 'editing', label: 'Move & resize' },
+  { id: 'find', label: 'Find & undo' },
+  { id: 'resources', label: 'Resources' },
+  { id: 'timeline', label: 'Timeline' },
+  { id: 'recurrence', label: 'Events that repeat' },
+  { id: 'availability', label: 'Availability' },
+  { id: 'categories', label: 'Categories' },
+  { id: 'actions', label: 'Actions & several events' },
+  { id: 'files', label: 'Import & export' },
+  { id: 'print', label: 'Print' },
+  { id: 'parts', label: 'Parts & toolbar' },
+  { id: 'templates', label: 'Templates' },
+  { id: 'keyboard', label: 'Keyboard' },
+  { id: 'languages', label: 'Languages' },
+  { id: 'calendars', label: 'Other calendars' },
+  { id: 'look', label: 'Look of the events' },
+  { id: 'theme', label: 'Theme' },
+  { id: 'phone', label: 'Phones & small places' },
+  { id: 'access', label: 'Screen readers & contrast' },
+  { id: 'speed', label: 'Many events' },
+  { id: 'ssr', label: 'Server rendering' },
+  { id: 'api', label: 'API' },
+];
+
+const text = (value = '') => value.replace(/`/g, '');
+---
+
+<DocPageLayout
+  title="Setup & API — Neural Scheduler | Neural Angular"
+  description="Install @neuralangular/angular-scheduler, load the events on screen, choose the parts, write your own templates, and see its whole API."
+  pathname="/scheduler/setup"
+  sourcePath="scheduler/setup.astro"
+  sidebar="scheduler"
+  sectionLabel="Neural Scheduler"
+  eyebrow="Setup & API"
+  headline="Setup & API"
+  lede="How to add the calendar to an app, give it events, and change what it shows. Every live example is a whole component: open its Code tab and copy it."
+  packageName={ecosystemMeta.scheduler.name}
+  packageVersion={ecosystemMeta.scheduler.version}
+  tipLabel="PREVIEW"
+  tip="This page describes the first version. Its API can still change before 1.0."
+  toc={toc}
+  prev={{ href: '/scheduler', label: 'Live demo', eyebrow: 'Back' }}
+>
+  <section class="doc-section" id="installation">
+    <h2>Installation</h2>
+    <p>
+      The package needs <code>@angular/cdk</code>. It does not need
+      <code>@neuralangular/angular-ui</code>, but it takes its theme when the app has it. Import the
+      styles once, in this order:
+    </p>
+    <CodeBlock title="terminal" lang="bash" code={`npm install @neuralangular/angular-scheduler @angular/cdk`} />
+    <CodeBlock
+      title="styles.css"
+      lang="css"
+      code={`/* Only if the app uses Angular UI. */
+@import '@neuralangular/angular-ui/styles';
+@import '@neuralangular/angular-scheduler/styles';`}
+    />
+    <p>
+      The live examples of this page also use <code>@neuralangular/angular-ui</code> for the lists
+      and switches around the calendar. The calendar works without them.
+    </p>
+  </section>
+
+  <section class="doc-section" id="dates">
+    <h2>Dates &amp; time zones</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr><th>Event</th><th><code>start</code> and <code>end</code></th><th>In another time zone</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>With time</td><td><code>Date</code></td><td>It moves to the time of that place</td></tr>
+          <tr><td>All day, with <code>allDay: true</code></td><td><code>'2027-01-15'</code></td><td>It stays on the same day</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      <code>end</code> is never included. An all-day event from <code>2027-01-15</code> to
+      <code>2027-01-18</code> is on the 15, 16 and 17. Set <code>timeZone</code> to show the times of
+      a place. Without it, each person sees the times of their browser.
+    </p>
+    <SchedulerExample name="dates" title="The same events in four time zones" height={700} />
+    <CodeBlock
+      title="events.ts"
+      lang="typescript"
+      code={`const events: NSchedulerEvent[] = [
+  {
+    id: 'review',
+    title: 'Design review',
+    color: 'secondary', // or any CSS color
+    start: new Date('2027-01-13T09:30:00Z'),
+    end: new Date('2027-01-13T11:00:00Z'),
+  },
+  {
+    id: 'conference',
+    title: 'Conference',
+    allDay: true,
+    start: '2027-01-15',
+    end: '2027-01-18',
+  },
+];`}
+    />
+  </section>
+
+  <section class="doc-section" id="hours">
+    <h2>Days &amp; hours</h2>
+    <SchedulerExample name="hours" title="The days and the hours of a week" height={680} />
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr><th>Input</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>firstDayOfWeek</code></td><td>From <code>0</code>, Sunday, to <code>6</code>, Saturday</td></tr>
+          <tr><td><code>weekdays</code></td><td>The days of the week that the month, week and day views show</td></tr>
+          <tr><td><code>weekNumbers</code></td><td>The ISO number of each week. Press one in the month to open that week.</td></tr>
+          <tr><td><code>timeRange</code></td><td>The hours that the week and day views show</td></tr>
+          <tr><td><code>scrollTime</code></td><td>The hour at the top when a week or a day opens</td></tr>
+          <tr><td><code>slotDuration</code></td><td>Minutes of each slot</td></tr>
+          <tr><td><code>businessHours</code></td><td>Hours in which the business is open. The others have another background, but they still take events. To stop them, use <a href="#availability"><code>blocks</code></a> or <code>canChange</code>.</td></tr>
+          <tr><td><code>hourCycle</code></td><td><code>h12</code> or <code>h23</code>. Without it, the one of the language.</td></tr>
+          <tr><td><code>dayCount</code>, <code>agendaDays</code></td><td>How many days the day view and the agenda show</td></tr>
+          <tr><td><code>agendaEmptyDays</code></td><td>Shows in the agenda also the days without events. With <code>quickCreate</code>, press one to write an event in it.</td></tr>
+          <tr><td><code>maxEventsPerDay</code></td><td>Lines of events in each day of the month. A button shows the other ones, and with <code>editable</code> people can drag them from there to another day.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      <code>[(view)]</code> and <code>[(date)]</code> say what people see. Bind them to keep it in
+      the address of the page, or to move the calendar from your app:
+    </p>
+    <CodeBlock
+      title="calendar.ts"
+      lang="typescript"
+      code={`// <n-scheduler [(view)]="view" [(date)]="date" [events]="events()" />
+readonly view = signal<NSchedulerView>('week');
+readonly date = signal<string | null>('2027-01-13'); // null is today`}
+    />
+  </section>
+
+  <section class="doc-section" id="loading">
+    <h2>Load what is on screen</h2>
+    <p>
+      <code>visibleRangeChange</code> emits at the start and each time that the calendar shows other
+      days. <code>from</code> and <code>to</code> are ready for your server:
+    </p>
+    <SchedulerExample name="loading" title="Change the month to load its events" height={560} />
+    <CodeBlock
+      title="calendar.ts"
+      lang="typescript"
+      code={`// <n-scheduler [events]="events.value()" (visibleRangeChange)="visible.set($event)" />
+readonly visible = signal<NSchedulerRangeChange | undefined>(undefined);
+
+readonly events = resource({
+  params: () => this.visible(),
+  loader: ({ params, abortSignal }) =>
+    this.api.events(params.from, params.to, abortSignal),
+  defaultValue: [],
+});`}
+    />
+  </section>
+
+  <section class="doc-section" id="selection">
+    <h2>Selection</h2>
+    <p>
+      <code>selectionMode</code> says what people can choose: <code>none</code>,
+      <code>single</code>, <code>multiple</code> or <code>range</code>, which is the default.
+      <code>[(selection)]</code> has what is selected now, and <code>rangeSelect</code> emits when a
+      person finishes. Whole days and hours do not go in the same selection.
+    </p>
+    <SchedulerExample name="selection" title="What each mode can select" height={640} />
+    <p>On a touch screen, a tap selects one cell, so that a finger can still scroll the calendar.</p>
+  </section>
+
+  <section class="doc-section" id="create">
+    <h2>Create events</h2>
+    <p>
+      With <code>quickCreate</code>, a click on a day or an hour opens a small panel next to it, with
+      a field for the title. The new event is already in its place while the person writes. A click
+      makes an event of one hour, or of the minutes in <code>createDuration</code>, and dragging over
+      several hours makes one as long as them. <code>eventCreate</code> has the new event, with its id, its days or
+      time, its category and its resource: add it to your data. The
+      <code>rangeActions</code> are also in the panel. Use one to open your own form, which gets the
+      title that the person wrote.
+    </p>
+    <SchedulerExample name="create" title="Click an hour and write a title" height={720} />
+    <p>
+      <code>sidebar</code> shows a panel with a small month, the categories and the resources. The
+      button of the toolbar hides it, and on a phone it opens over the calendar. To put your own
+      content first, such as a button, use <code>&lt;n-scheduler-sidebar&gt;</code> inside
+      <code>&lt;n-scheduler-root&gt;</code>. <code>&lt;n-scheduler-navigator&gt;</code> is the small
+      month alone.
+    </p>
+    <CodeBlock
+      title="calendar.html"
+      lang="html"
+      code={`<n-scheduler-root quickCreate [events]="events()" (eventCreate)="add($event)">
+  <n-scheduler-toolbar viewSelector="menu" />
+  <n-scheduler-sidebar>
+    <button type="button" (click)="openForm()">New event</button>
+  </n-scheduler-sidebar>
+  <n-scheduler-week />
+  <n-scheduler-month />
+</n-scheduler-root>`}
+    />
+  </section>
+
+  <section class="doc-section" id="editing">
+    <h2>Move &amp; resize</h2>
+    <p>
+      Set <code>editable</code>, and apply the <code>updates</code> that <code>eventChange</code>
+      gives you: the events to save, and the ids to delete. It also has the <code>event</code> as it
+      is now, <code>previous</code>, and <code>reason</code>, which is <code>move</code> or
+      <code>resize</code>. If you do not apply them, the event goes back to its place.
+    </p>
+    <SchedulerExample name="editing" title="Drag the events with other rules" height={600} />
+    <CodeBlock
+      title="calendar.ts"
+      lang="typescript"
+      code={`// <n-scheduler editable [events]="events()" (eventChange)="save($event)" />
+async save({ updates }: NSchedulerEventChange): Promise<void> {
+  const before = this.events();
+  this.events.set(applyUpdates(before, updates)); // the person sees the change now
+  try {
+    await this.api.save(updates.save, updates.remove);
+  } catch {
+    this.events.set(before);
+  }
+}`}
+    />
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr><th>Input</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>editable</code></td><td>Use <code>move</code> or <code>resize</code> to allow only one of them. An event can have its own <code>editable</code>.</td></tr>
+          <tr><td><code>snapDuration</code></td><td>Minutes between the times that an event can take. By default, the ones of <code>slotDuration</code>.</td></tr>
+          <tr><td><code>min</code>, <code>max</code></td><td>First and last day for events and selections</td></tr>
+          <tr><td><code>allowOverlap</code></td><td>With <code>false</code>, two events cannot be at the same time. All-day events only count with each other.</td></tr>
+          <tr><td><code>canChange</code></td><td>A function with your own rules. It gets the <code>event</code>, <code>previous</code> and <code>reason</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      An event keeps the time of the clock when it goes to another day, also when the clock changes
+      for daylight saving time. In the week and day views, an event can go between the hours and the
+      all-day row.
+    </p>
+    <p>
+      These rules are for the calendar. Check them again on your server. For people who cannot drag,
+      also add an <a href="#actions">action</a> that opens a form, as the
+      <a href="/scheduler#demo">demo</a> does.
+    </p>
+    <p>
+      With <code>eventSelection</code>, dragging one of the selected events moves all of them, and so
+      does <kbd>M</kbd>. If one cannot be in its new place, none moves. It is one
+      <code>eventChange</code>: <code>updates</code> has everything to save, and
+      <code>changes</code> has each event with its <code>previous</code>. Of an event that repeats,
+      only the selected days change.
+    </p>
+    <p>
+      When a day has more events than lines, people can also move the hidden ones: open their list
+      and drag one to another day, or press <kbd>M</kbd> on it. With a finger, hold it first.
+    </p>
+  </section>
+
+  <section class="doc-section" id="find">
+    <h2>Find &amp; undo</h2>
+    <SchedulerExample name="find" title="Move several events, undo, and search" height={640} />
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr><th>Input</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>searchable</code></td><td>Adds a button to find events by their title, category or resource. It opens with <kbd>/</kbd> too. Accents and capital letters do not matter. Choose an event and the calendar goes to its day.</td></tr>
+          <tr><td><code>undoable</code></td><td>After a person moves, resizes, renames or creates an event, a message has an Undo button for 10 seconds. <kbd>Ctrl</kbd> + <kbd>Z</kbd> does the same.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      The calendar does not have your data, so it only searches the <code>events</code> that you gave
+      it. If you <a href="#loading">load what is on screen</a>, it does not find the other ones.
+    </p>
+    <p>
+      <code>(undo)</code> has the updates that take everything back. Apply them as the ones of
+      <code>eventChange</code>. For what your app does, such as to delete an event, call
+      <code>offerUndo()</code> with a text and the updates of <code>revertUpdates()</code>:
+    </p>
+    <CodeBlock
+      title="calendar.ts"
+      lang="typescript"
+      code={`// <n-scheduler #calendar undoable (undo)="apply($event)" (eventAction)="remove($event, calendar)" />
+remove({ events: [event] }: NSchedulerEventAction, calendar: NScheduler): void {
+  const before = this.events();
+  const updates = removeEvent(before, { event, scope: 'one' }, this.timeZone);
+  this.apply(updates);
+  calendar.offerUndo(\`\${event.title} deleted\`, revertUpdates(before, updates));
+}
+
+apply(updates: NSchedulerUpdates): void {
+  this.events.update((events) => applyUpdates(events, updates));
+}`}
+    />
+    <p>
+      For a search of your own, such as one on your server, <code>calendar.showEvent(event)</code>
+      goes to an event and puts the focus on it.
+    </p>
+  </section>
+
+  <section class="doc-section" id="resources">
+    <h2>Resources</h2>
+    <p>
+      Give the calendar a list of <code>resources</code>, and each event its
+      <code>resourceIds</code>. An event can use several resources. What people select also has
+      <code>resourceIds</code>, so a new event goes to the right one.
+    </p>
+    <SchedulerExample name="resources" title="Rooms in rows or in columns" height={520} />
+    <CodeBlock
+      title="calendar.ts"
+      lang="typescript"
+      code={`readonly resources: NSchedulerResource[] = [
+  { id: 'north', title: 'North building' },
+  { id: 'atlas', title: 'Atlas room', parentId: 'north', color: 'primary' },
+  {
+    id: 'borea',
+    title: 'Borea room',
+    parentId: 'north',
+    businessHours: [{ days: [1, 2, 3], start: '10:00', end: '14:00' }],
+  },
+];
+
+readonly events = signal<readonly NSchedulerEvent[]>([
+  {
+    id: 'review',
+    title: 'Design review',
+    start: new Date('2027-01-13T09:30:00Z'),
+    end: new Date('2027-01-13T11:00:00Z'),
+    resourceIds: ['atlas'],
+  },
+]);`}
+    />
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr><th>Input</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>groupBy</code></td><td>Columns of the month, week and day views. With <code>resource</code>, each resource has its days. With <code>date</code>, each day has its resources. The timelines always have a row for each resource.</td></tr>
+          <tr><td><code>[(visibleResources)]</code></td><td>The ids that people see, or <code>null</code> for all. People change it in the panel at the side, or with the Resources button of the toolbar when there is no panel.</td></tr>
+          <tr><td><code>[(collapsedResources)]</code></td><td>The ids of the groups that are closed</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul>
+      <li>A resource with others inside is a group. It does not take events, unless it has <code>assignable: true</code>.</li>
+      <li>An event without a color takes the one of its resource.</li>
+      <li>A resource can have its own <code>businessHours</code>. If not, it takes the ones of its group or of the calendar.</li>
+      <li>With <code>[allowOverlap]="false"</code>, two events can be at the same time in different resources.</li>
+      <li>Events without a resource of the list go in their own row or column.</li>
+      <li>In a narrow place, the columns show one resource, and people choose it in the toolbar.</li>
+    </ul>
+  </section>
+
+  <section class="doc-section" id="timeline">
+    <h2>Timeline</h2>
+    <p>
+      There are four: <code>timeline-day</code>, <code>timeline-week</code>,
+      <code>timeline-month</code> and <code>timeline-year</code>. Add the ones that you need to <code>views</code>. For another
+      period, say how many days the day timeline has, and how many minutes each column has:
+    </p>
+    <SchedulerExample name="timeline" title="One day, two weeks or six weeks" height={480} />
+    <CodeBlock
+      title="calendar.html"
+      lang="html"
+      code={`<!-- Two weeks, with a column for each half day -->
+<n-scheduler
+  view="timeline-day"
+  [views]="['timeline-day', 'timeline-month']"
+  [timeline]="{ days: 14, slotDuration: 720 }"
+  [resources]="resources"
+  [events]="events()"
+/>`}
+    />
+    <p>
+      With <code>slotDuration: 1440</code>, each column is a day. Give the calendar a
+      <code>height</code>, and it only renders the rows and columns in sight. With
+      <code>height="auto"</code> it has to render every row.
+    </p>
+  </section>
+
+  <section class="doc-section" id="recurrence">
+    <h2>Events that repeat</h2>
+    <p>
+      Give an event its <code>recurrence</code>. Its <code>start</code> and <code>end</code> are the
+      ones of the first time, and the calendar makes an event for each time on screen:
+    </p>
+    <SchedulerExample name="recurrence" title="Five rules, and the text that they save" height={640} />
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr><th>To repeat</th><th><code>recurrence</code></th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Monday to Friday</td><td><code>{`{ frequency: 'weekly', weekdays: [1, 2, 3, 4, 5] }`}</code></td></tr>
+          <tr><td>Every two weeks, 10 times</td><td><code>{`{ frequency: 'weekly', interval: 2, count: 10 }`}</code></td></tr>
+          <tr><td>The last day of each month</td><td><code>{`{ frequency: 'monthly', monthDays: [-1] }`}</code></td></tr>
+          <tr><td>The second Tuesday, until June</td><td><code>{`{ frequency: 'monthly', weekdays: [{ weekday: 2, position: 2 }], until: '2027-06-30' }`}</code></td></tr>
+          <tr><td>Every year, except one</td><td><code>{`{ frequency: 'yearly', except: ['2028-01-15'] }`}</code></td></tr>
+          <tr><td>Every week, and one day more</td><td><code>{`{ frequency: 'weekly', include: ['2027-02-20'] }`}</code></td></tr>
+          <tr><td>Only some days, without a rule</td><td><code>{`{ frequency: 'daily', count: 1, include: ['2027-02-03', '2027-02-20'] }`}</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      If your server keeps the rules of iCalendar, use them. A rule that the calendar cannot repeat,
+      such as one by hour, throws an error that says why:
+    </p>
+    <CodeBlock
+      title="events.ts"
+      lang="typescript"
+      code={`recurrence: parseRecurrence('FREQ=MONTHLY;BYDAY=-1FR;COUNT=6'),
+
+// To save it again
+formatRecurrence(event.recurrence);`}
+    />
+    <p>
+      When a person moves one of them, the calendar asks which ones change. To not ask, set
+      <code>recurrenceScope</code> to <code>one</code>, <code>following</code> or <code>all</code>.
+      An event that changed alone is a new event in your data, with <code>occurrenceOf</code> to take
+      the place of the one of that day. The <code>updates</code> already have everything to save.
+    </p>
+    <p>For a form or a button to delete, the same functions say what to save:</p>
+    <CodeBlock
+      title="calendar.ts"
+      lang="typescript"
+      code={`// The event comes from (eventActivate) or from the nSchedulerDetails template.
+rename(event: NSchedulerEvent, title: string, scope: NSchedulerScope): void {
+  const next = { ...event, title };
+  this.apply(
+    changeEvent(this.events(), { previous: event, next, scope }, this.timeZone),
+  );
+}
+
+remove(event: NSchedulerEvent, scope: NSchedulerScope): void {
+  this.apply(removeEvent(this.events(), { event, scope }, this.timeZone));
+}
+
+private apply(updates: NSchedulerUpdates): void {
+  this.events.update((events) => applyUpdates(events, updates));
+}`}
+    />
+    <ul>
+      <li>A rule repeats in the time zone of the calendar. If people change that time zone, give the rule its own <code>timeZone</code>, so 9:00 stays at 9:00 in that place.</li>
+      <li>The first time always counts, also when the rule does not have its day.</li>
+      <li>A month without the day, such as February 30, has no event.</li>
+      <li>When you load only what is on screen, also load every event that repeats and started before.</li>
+    </ul>
+  </section>
+
+  <section class="doc-section" id="availability">
+    <h2>Availability</h2>
+    <p>
+      <code>blocks</code> is time in which there cannot be events. People cannot select it or move an
+      event to it. Without <code>resourceIds</code>, it is for the whole calendar. With the id of a
+      group, it is for all its resources.
+    </p>
+    <SchedulerExample name="availability" title="Book a visit" height={640} />
+    <p>
+      <code>openings</code> is time that people can book. <code>(openingActivate)</code> says which
+      one a person pressed, and an opening without places does not emit:
+    </p>
+    <CodeBlock
+      title="bookings.ts"
+      lang="typescript"
+      code={`// <n-scheduler [blocks]="blocks" [openings]="openings()" (openingActivate)="book($event.opening)" />
+readonly blocks: NSchedulerBlock[] = [
+  {
+    id: 'lunch',
+    title: 'Lunch break',
+    start: new Date('2027-01-04T13:00:00Z'),
+    end: new Date('2027-01-04T14:00:00Z'),
+    recurrence: { frequency: 'weekly', weekdays: [1, 2, 3, 4, 5] },
+  },
+  { id: 'holiday', title: 'Holiday', allDay: true, start: '2027-01-06', end: '2027-01-07' },
+];
+
+// Visits of 45 minutes with a pause of 15, for 4 people
+readonly openings = signal(
+  splitOpenings(
+    {
+      id: 'visit',
+      title: 'Visit',
+      start: new Date('2027-01-12T09:00:00Z'),
+      end: new Date('2027-01-12T13:00:00Z'),
+      capacity: 4,
+      booked: 0,
+    },
+    { duration: 45, pause: 15 },
+  ),
+);
+
+book({ id }: NSchedulerOpening): void {
+  this.openings.update((openings) =>
+    openings.map((opening) =>
+      opening.id === id
+        ? { ...opening, booked: Number(opening.booked) + 1 }
+        : opening,
+    ),
+  );
+}`}
+    />
+    <p>
+      An opening can also repeat. In that case <code>booked</code> has the number of each day, such as
+      <code>{`{ '2027-01-12': 3 }`}</code>, and <code>occurrenceOf</code> says which day a person
+      pressed. Two people can press the last place at the same time, so your server decides.
+    </p>
+    <p>
+      <code>showConflicts</code> marks the events at the same time in the same resource, and their
+      details say with which ones. To stop them, use <code>[allowOverlap]="false"</code>.
+    </p>
+  </section>
+
+  <section class="doc-section" id="categories">
+    <h2>Categories</h2>
+    <p>
+      An event can have several categories. Without its own <code>color</code>, it takes the one of its
+      category, and then the one of its resource. <code>&lt;n-scheduler&gt;</code> shows the legend
+      when there are categories. In <code>&lt;n-scheduler-root&gt;</code>, add
+      <code>&lt;n-scheduler-legend /&gt;</code>.
+    </p>
+    <SchedulerExample name="categories" title="Press a category to hide its events" height={560} />
+    <CodeBlock
+      title="calendar.html"
+      lang="html"
+      code={`<n-scheduler
+  [categories]="[
+    { id: 'team', title: 'Team', color: 'primary' },
+    { id: 'clients', title: 'Clients', color: 'success' },
+  ]"
+  [(visibleCategories)]="visible"
+  [events]="[{ id: '1', title: 'Demo', start, end, categoryIds: ['clients'] }]"
+/>`}
+    />
+    <p>
+      <code>visibleCategories</code> has the ids that people see, or <code>null</code> for all. An
+      event without a category is always there.
+    </p>
+  </section>
+
+  <section class="doc-section" id="actions">
+    <h2>Actions &amp; several events</h2>
+    <p>
+      The calendar shows your actions, and your app does them. They are in the menu of the right
+      button, in the details, and next to the selected events. Without actions, the right button opens
+      the menu of the browser.
+    </p>
+    <SchedulerExample name="actions" title="Menus, several events and titles" height={600} />
+    <CodeBlock
+      title="calendar.ts"
+      lang="typescript"
+      code={`readonly actions: NSchedulerAction<readonly NSchedulerEvent[]>[] = [
+  { id: 'duplicate', title: 'Duplicate', shortcut: 'D' },
+  {
+    id: 'delete',
+    title: 'Delete',
+    shortcut: 'Delete',
+    danger: true,
+    enabled: (events) => events.every(({ editable }) => editable !== false),
+  },
+];
+
+run({ action, events }: NSchedulerEventAction): void {
+  if (action !== 'delete') return;
+  for (const event of events) {
+    const updates = removeEvent(this.events(), { event, scope: 'one' }, this.timeZone);
+    this.events.update((all) => applyUpdates(all, updates));
+  }
+}`}
+    />
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr><th>Input</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>eventActions</code></td><td>What people can do with one event or several. <code>(eventAction)</code> has the action, the events and the element, to open your own panel.</td></tr>
+          <tr><td><code>rangeActions</code></td><td>The menu of a day or an hour, or of the selected ones. <code>(rangeAction)</code> has the action, the range, and the <code>title</code> that the person wrote with <code>quickCreate</code>.</td></tr>
+          <tr><td><code>eventSelection</code></td><td>People select events with <kbd>Ctrl</kbd> or <kbd>Shift</kbd> and a click, with <kbd>X</kbd>, or from the menu and the details.</td></tr>
+          <tr><td><code>selectedEvents</code></td><td>The ids of the selected events. It has two-way binding. Empty it after an action.</td></tr>
+          <tr><td><code>renamable</code></td><td><kbd>F2</kbd> or the menu opens a field over the event. The new title comes in <code>(eventChange)</code>, with the reason <code>rename</code>.</td></tr>
+          <tr><td><code>hoverDetails</code></td><td>Shows the details when the mouse waits on an event. On a touch screen, people press it.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      In <code>&lt;n-scheduler-root&gt;</code>, add <code>&lt;n-scheduler-selection /&gt;</code>
+      after the views to have the bar of the selected events. A <code>shortcut</code> only works on
+      an event, and there it goes before the <a href="#keyboard">keys of the calendar</a>.
+    </p>
+  </section>
+
+  <section class="doc-section" id="files">
+    <h2>Import &amp; export</h2>
+    <p>These functions are also in <code>/core</code>, so a server can use them without Angular.</p>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr><th>Format</th><th>Functions</th><th>What it keeps</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>iCalendar (<code>.ics</code>)</td><td><code>eventsToICalendar</code>, <code>eventsFromICalendar</code></td><td>Dates, time zones, rules, exceptions, other days (<code>RDATE</code>) and the names of the categories. Not the colors or the resources.</td></tr>
+          <tr><td>CSV</td><td><code>eventsToCsv</code>, <code>eventsFromCsv</code></td><td>Everything. To read one of your own, it only needs the columns <code>title</code> and <code>start</code>, and <code>end</code> for the events with time.</td></tr>
+          <tr><td>JSON</td><td><code>eventsToJson</code>, <code>eventsFromJson</code></td><td>Everything</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <CodeBlock
+      title="calendar.ts"
+      lang="typescript"
+      code={`const text = eventsToICalendar(this.events(), {
+  timeZone: 'Europe/Madrid',
+  categories: this.categories,
+  details: ({ data }) => ({ location: data?.room }),
+});
+
+const { events, problems } = eventsFromICalendar(await file.text(), {
+  timeZone: 'Europe/Madrid',
+  categories: this.categories,
+});`}
+    />
+    <p>
+      Reading never throws. <code>problems</code> says which event of the file has each problem. An
+      event with a rule that the calendar cannot repeat, such as one by hour, stays with its first
+      time, and a day of <code>RDATE</code> at another hour is not in the calendar. In iCalendar, <code>data</code> has the description, the place and the link. In a CSV, a
+      text that a spreadsheet would run as a formula starts with an apostrophe, and reading it
+      removes it.
+    </p>
+    <SchedulerExample name="files" title="Change the file and see the calendar" height={860} />
+  </section>
+
+  <section class="doc-section" id="print">
+    <h2>Print</h2>
+    <p>
+      <code>print()</code> opens the window to print with only the calendar, in light colors and with
+      all the rows and events of the view, also the ones out of sight.
+    </p>
+    <SchedulerExample name="print" title="A week on paper, with its title" height={620} />
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr><th>Option</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>size</code></td><td>The paper: <code>a3</code>, <code>a4</code>, <code>a5</code>, <code>letter</code>, <code>legal</code> or <code>ledger</code></td></tr>
+          <tr><td><code>orientation</code></td><td><code>portrait</code> or <code>landscape</code></td></tr>
+          <tr><td><code>margin</code></td><td>The space around the page, as in CSS</td></tr>
+          <tr><td><code>title</code></td><td>A title over the calendar. Browsers also use it for the name of a PDF.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Without options, the person chooses the page in the window of the browser. In a long timeline the events are narrow. The agenda is better to read their titles on paper.
+    </p>
+  </section>
+
+  <section class="doc-section" id="parts">
+    <h2>Parts &amp; toolbar</h2>
+    <p>
+      <code>&lt;n-scheduler&gt;</code> has every view. With <code>&lt;n-scheduler-root&gt;</code> you
+      choose them, and the app only downloads those. What you put in the toolbar goes next to the
+      views:
+    </p>
+    <SchedulerExample name="parts" title="A toolbar of the app" height={520} />
+    <CodeBlock
+      title="calendar.html"
+      lang="html"
+      code={`<n-scheduler-root [(view)]="view" [events]="events()">
+  <n-scheduler-toolbar>
+    <button type="button" (click)="create()">New event</button>
+  </n-scheduler-toolbar>
+  <n-scheduler-week />
+  <n-scheduler-agenda />
+</n-scheduler-root>`}
+    />
+    <p>For a toolbar of your own, read the state of the calendar from a component inside it:</p>
+    <CodeBlock
+      title="calendar-bar.ts"
+      lang="typescript"
+      code={`@Component({
+  selector: 'app-calendar-bar',
+  template: \`
+    <button type="button" (click)="scheduler.previous()">Previous</button>
+    <h2>{{ scheduler.title() }}</h2>
+    <button type="button" (click)="scheduler.next()">Next</button>
+  \`,
+})
+export class CalendarBar {
+  protected readonly scheduler = injectNScheduler();
+}`}
+    />
+  </section>
+
+  <section class="doc-section" id="templates">
+    <h2>Templates</h2>
+    <p>
+      A template in the scheduler is for every view. Inside a view, such as
+      <code>&lt;n-scheduler-week&gt;</code>, it is only for that view.
+    </p>
+    <SchedulerExample name="templates" title="Classes with their teacher and their places" height={520} />
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr><th>Template</th><th>What it draws</th><th>What it gets, with <code>let-</code></th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>nSchedulerEvent</code></td><td>The content of each event. It goes inside a button, so it cannot have links or other buttons.</td><td>The event, <code>view</code>, <code>time</code>, <code>continuesBefore</code>, <code>continuesAfter</code>, <code>repeats</code>, <code>conflict</code>, <code>selected</code>, <code>categories</code></td></tr>
+          <tr><td><code>nSchedulerCell</code></td><td>Something in each day and hour, behind the events, such as a price. The mouse goes through it, so it cannot have links or buttons.</td><td>The day, <code>view</code>, <code>minutes</code>, <code>resource</code>, <code>today</code>, <code>closed</code>, <code>disabled</code></td></tr>
+          <tr><td><code>nSchedulerDayNumber</code></td><td>The number of each day of the month and the year. It cannot have links or buttons either.</td><td>The day, <code>view</code>, <code>label</code>, <code>today</code>, <code>outside</code>, <code>eventCount</code></td></tr>
+          <tr><td><code>nSchedulerDayHeader</code></td><td>The header of each day, except in the month and the year</td><td>The same as <code>nSchedulerDayNumber</code></td></tr>
+          <tr><td><code>nSchedulerWeekday</code></td><td>The days of the week over the month and the year</td><td>Its number, <code>view</code>, <code>label</code>, <code>name</code></td></tr>
+          <tr><td><code>nSchedulerHour</code></td><td>The hours of the week, the day and the timelines</td><td>Its minutes, <code>view</code>, <code>label</code></td></tr>
+          <tr><td><code>nSchedulerCorner</code></td><td>The corner over the hours, the numbers of the weeks or the resources</td><td>The view, <code>label</code></td></tr>
+          <tr><td><code>nSchedulerMore</code></td><td>The text of the button of the hidden events</td><td>How many, <code>date</code>, <code>view</code>, <code>label</code></td></tr>
+          <tr><td><code>nSchedulerResource</code></td><td>The name of each resource</td><td>The resource, <code>view</code>, <code>group</code>, <code>collapsed</code>, <code>eventCount</code></td></tr>
+          <tr><td><code>nSchedulerSummary</code></td><td>The events of a closed group in a timeline</td><td>How many, <code>resource</code>, <code>view</code></td></tr>
+          <tr><td><code>nSchedulerEmpty</code></td><td>What the agenda says without events, or in a day without events</td><td>The day or <code>null</code>, <code>view</code>, <code>label</code></td></tr>
+          <tr><td><code>nSchedulerCreate</code></td><td>Your form in the panel of <code>quickCreate</code></td><td>The time, <code>when</code>, <code>categories</code>, <code>save</code>, <code>close</code></td></tr>
+          <tr><td><code>nSchedulerDetails</code></td><td>The body of the details of an event. It can have links and buttons.</td><td>The event, <code>when</code>, <code>resources</code>, <code>categories</code>, <code>recurrence</code>, <code>conflicts</code>, <code>close</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <CodeBlock
+      title="calendar.html"
+      lang="html"
+      code={`<n-scheduler [events]="events()">
+  <ng-template nSchedulerEvent let-event let-time="time">
+    <strong>{{ event.title }}</strong>
+    <span>{{ time }}</span>
+  </ng-template>
+  <ng-template nSchedulerDetails let-event let-close="close">
+    <p>{{ event.data.room }}</p>
+    <button type="button" (click)="close()">Done</button>
+  </ng-template>
+</n-scheduler>`}
+    />
+    <p>
+      This one puts the price of each night in its day, changes the text of the hidden events and of
+      the free days of the agenda, and has its own form to book:
+    </p>
+    <SchedulerExample name="nights" title="The price of each night" height={680} />
+    <p>
+      To draw the whole event, without its color or its border, add <code>eventStyle="none"</code>.
+      To open a dialog of your own, set <code>[details]="false"</code> and use
+      <code>(eventActivate)</code>. It gives the event and its button.
+    </p>
+  </section>
+
+  <section class="doc-section" id="keyboard">
+    <h2>Keyboard</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr><th>Key</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Arrow keys</td><td>Move to another day, hour or resource</td></tr>
+          <tr><td><kbd>Home</kbd>, <kbd>End</kbd></td><td>First and last day of the week</td></tr>
+          <tr><td><kbd>Page Up</kbd>, <kbd>Page Down</kbd></td><td>Previous and next month, week or day</td></tr>
+          <tr><td><kbd>Shift</kbd> and arrow keys</td><td>Extend the selection</td></tr>
+          <tr><td><kbd>Enter</kbd>, <kbd>Space</kbd></td><td>Select</td></tr>
+          <tr><td><kbd>D</kbd>, <kbd>W</kbd>, <kbd>M</kbd>, <kbd>Y</kbd>, <kbd>A</kbd></td><td>Day, week, month, year or agenda, when the calendar has that view. Press <kbd>W</kbd> again to go to the timeline of the week, and the same for the others.</td></tr>
+          <tr><td><kbd>J</kbd> or <kbd>N</kbd>, <kbd>K</kbd> or <kbd>P</kbd></td><td>Next and previous month, week or day</td></tr>
+          <tr><td><kbd>T</kbd></td><td>Go to today</td></tr>
+          <tr><td><kbd>C</kbd>, with <code>quickCreate</code></td><td>New event in the day or hour with the focus</td></tr>
+          <tr><td><kbd>/</kbd>, with <code>searchable</code></td><td>Search</td></tr>
+          <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd>, with <code>undoable</code></td><td>Undo the last change, while its message is there</td></tr>
+          <tr><td><kbd>Tab</kbd></td><td>Go to the events of the day</td></tr>
+          <tr><td><kbd>M</kbd> on an event, also in the list of the hidden ones</td><td>Move it with the arrow keys. <kbd>Enter</kbd> saves and <kbd>Escape</kbd> cancels.</td></tr>
+          <tr><td><kbd>M</kbd>, and then up or down in a timeline</td><td>Move the event to another resource</td></tr>
+          <tr><td><kbd>R</kbd> on an event</td><td>Change its end with the arrow keys, or its start with <kbd>Shift</kbd> and the arrow keys</td></tr>
+          <tr><td><kbd>F2</kbd> on an event, with <code>renamable</code></td><td>Change its title</td></tr>
+          <tr><td><kbd>X</kbd> on an event, with <code>eventSelection</code></td><td>Select it, or remove it from the selection</td></tr>
+          <tr><td><kbd>Ctrl</kbd> + <kbd>A</kbd>, with <code>eventSelection</code></td><td>Select the events of the view</td></tr>
+          <tr><td><kbd>Shift</kbd> + <kbd>F10</kbd> or the menu key</td><td>Open the menu of an event, or of a day or hour</td></tr>
+          <tr><td><kbd>Escape</kbd></td><td>Go back to the day, close the details or clear the selection</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      The keys work while the focus is in the calendar, so they do not change the ones of your page.
+      On an event, <kbd>M</kbd> and the shortcuts of your actions go first.
+    </p>
+  </section>
+
+  <section class="doc-section" id="languages">
+    <h2>Languages</h2>
+    <p>
+      <code>locale</code> decides how the dates look. It is the <code>LOCALE_ID</code> of the app by
+      default. The texts are in English, and Spanish is ready to use:
+    </p>
+    <SchedulerExample name="spanish" title="The calendar in Spanish" height={520} />
+    <CodeBlock
+      title="app.config.ts"
+      lang="typescript"
+      code={`import {
+  N_SCHEDULER_MESSAGES_ES,
+  provideNSchedulerMessages,
+} from '@neuralangular/angular-scheduler';
+
+export const appConfig: ApplicationConfig = {
+  providers: [provideNSchedulerMessages(N_SCHEDULER_MESSAGES_ES)],
+};`}
+    />
+  </section>
+
+  <section class="doc-section" id="calendars">
+    <h2>Other calendars</h2>
+    <p>
+      <code>calendar</code> writes the dates in another calendar, such as <code>persian</code>,
+      <code>islamic-umalqura</code>, <code>japanese</code>, <code>indian</code> or
+      <code>buddhist</code>, and <code>numberingSystem</code> changes the digits. They are the names
+      of <code>Intl.DateTimeFormat</code>.
+    </p>
+    <SchedulerExample name="calendars" title="Five calendars" height={620} />
+    <CodeBlock
+      title="calendar.html"
+      lang="html"
+      code={`<n-scheduler locale="fa" calendar="persian" numberingSystem="arabext" [events]="events()" />`}
+    />
+    <p>
+      Only the texts change. Each page is still a Gregorian month, so its title can have two months
+      of the other calendar. Counts, such as “3 events”, come from the messages.
+    </p>
+  </section>
+
+  <section class="doc-section" id="look">
+    <h2>Look of the events</h2>
+    <SchedulerExample name="look" title="Three styles, and the hours of two time zones" height={680} />
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr><th>Input</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>eventStyle</code></td><td><code>solid</code>, which is the default, <code>soft</code>, <code>outline</code>, or <code>none</code> when a <a href="#templates">template</a> draws the whole event. With <code>solid</code>, the text is black or white, the one that reads better on each color.</td></tr>
+          <tr><td><code>dimPast</code></td><td>Gives less color to the events that already ended</td></tr>
+          <tr><td><code>secondTimeZone</code></td><td>Adds the hours of another place in the week and day views</td></tr>
+          <tr><td><code>viewSelector</code>, in the toolbar</td><td><code>buttons</code> or <code>menu</code>. By default, more than five views go in a menu.</td></tr>
+          <tr><td><code>density</code></td><td><code>compact</code> shows more in less space</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="theme">
+    <h2>Theme</h2>
+    <p>
+      The calendar is dark by default, and light inside <code>data-n-theme="light"</code>. Change its
+      variables to adjust it:
+    </p>
+    <SchedulerExample name="theme" title="Change the variables" height={580} />
+    <CodeBlock
+      title="styles.css"
+      lang="css"
+      code={`.team-calendar {
+  --ns-slot-size: 2rem; /* height of each slot */
+  --ns-lane-size: 1.75rem; /* height of the events of the month */
+  --ns-event-radius: 8px;
+}`}
+    />
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr><th>Variable</th><th>What it changes</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>--ns-slot-size</code>, <code>--ns-lane-size</code>, <code>--ns-lane-gap</code></td><td>Height of each slot, height of each line of events, and the space between the lines</td></tr>
+          <tr><td><code>--ns-gutter-size</code></td><td>Width of the column with the hours</td></tr>
+          <tr><td><code>--ns-radius</code>, <code>--ns-event-radius</code></td><td>Corners of the controls and of the events</td></tr>
+          <tr><td><code>--ns-bg</code>, <code>--ns-panel-bg</code>, <code>--ns-closed</code></td><td>Background of the calendar, of its panels, and of the closed hours</td></tr>
+          <tr><td><code>--ns-text</code>, <code>--ns-text-muted</code>, <code>--ns-accent-text</code></td><td>Colors of the texts</td></tr>
+          <tr><td><code>--ns-border</code>, <code>--ns-border-soft</code>, <code>--ns-border-strong</code></td><td>Lines between the days, between the hours, and around the controls</td></tr>
+          <tr><td><code>--ns-primary</code>, <code>--ns-secondary</code>, <code>--ns-tertiary</code>, <code>--ns-success</code>, <code>--ns-warning</code>, <code>--ns-danger</code>, <code>--ns-neutral</code></td><td>The named colors of the events</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      The panels open outside the calendar, at the end of the page. To change their colors too, set
+      the variables in <code>:root</code> or in the element with <code>data-n-theme</code>.
+    </p>
+  </section>
+
+  <section class="doc-section" id="phone">
+    <h2>Phones &amp; small places</h2>
+    <p>
+      The calendar looks at its own width and not at the one of the screen, so it also fits in a
+      column of a page. When it is narrow:
+    </p>
+    <ul>
+      <li>The views go in a menu, and the panel at the side opens over the calendar.</li>
+      <li>The month keeps its seven days. The week scrolls to the sides.</li>
+      <li>The calendar with columns of resources shows one of them, and people choose which.</li>
+      <li>A swipe goes to the next or to the previous days, except where the finger scrolls to the sides, as in a timeline or a wide week.</li>
+      <li>A tap selects one cell. To move an event, people hold it for a moment.</li>
+    </ul>
+  </section>
+
+  <section class="doc-section" id="access">
+    <h2>Screen readers &amp; contrast</h2>
+    <ul>
+      <li>Each view is a grid with one tab stop, and the agenda is a list. Give the calendar its name with <code>ariaLabel</code>.</li>
+      <li>Each event is a button that says its title, its dates and its time. What changes, such as a new month or an event that moves, is said too.</li>
+      <li>Everything that the mouse does has its <a href="#keyboard">keys</a>.</li>
+      <li>In the contrast themes of Windows, the events, the focus and the selection keep their borders. With less motion in the system, nothing moves.</li>
+      <li>The tests run axe on the stories, in dark and light. Your colors and your templates are yours to check: the text over a solid color is black or white, the one that reads better.</li>
+    </ul>
+  </section>
+
+  <section class="doc-section" id="speed">
+    <h2>Many events</h2>
+    <ul>
+      <li>The timelines only have the rows and the columns in sight, so give the calendar a <code>height</code>.</li>
+      <li>The month shows <code>maxEventsPerDay</code> lines, and a button for the other events.</li>
+      <li><a href="#loading">Load what is on screen</a> if you have years of events.</li>
+      <li>Change the list with <code>applyUpdates()</code>, which keeps the other events as they were.</li>
+      <li>With <a href="#parts"><code>&lt;n-scheduler-root&gt;</code></a>, the app only downloads the views that it uses.</li>
+    </ul>
+  </section>
+
+  <section class="doc-section" id="ssr">
+    <h2>Server rendering</h2>
+    <p>
+      The server does not know where the visitor is. Without <code>timeZone</code>, it renders in UTC
+      and the browser changes to its own time zone after hydration. If you know the time zone, for
+      example from the profile of the user, set it and the page does not change.
+    </p>
+  </section>
+
+  <section class="doc-section" id="api">
+    <h2>API</h2>
+    <p>
+      <code>&lt;n-scheduler-root&gt;</code> has the same inputs and outputs, except
+      <code>views</code>: its views are the ones that you put inside.
+    </p>
+    <ApiReference declarations={schedulerApi} />
+
+    <h3>Parts and templates</h3>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr><th>Name</th><th>Selector</th><th>Description</th></tr>
+        </thead>
+        <tbody>
+          {schedulerParts.map((part) => (
+            <tr>
+              <td><code>{part.name}</code></td>
+              <td><code>{part.selector}</code></td>
+              <td>{text(part.description)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <h3><code>injectNScheduler()</code></h3>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr><th>Member</th><th>Type</th><th>Description</th></tr>
+        </thead>
+        <tbody>
+          {schedulerStore.properties.map((property) => (
+            <tr>
+              <td><code>{property.name}</code></td>
+              <td><code>{property.type}</code></td>
+              <td>{text(property.description)}</td>
+            </tr>
+          ))}
+          {schedulerStore.methods.map((method) => (
+            <tr>
+              <td><code>{method.name}()</code></td>
+              <td><code>{method.signature}</code></td>
+              <td>{text(method.description)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</DocPageLayout>

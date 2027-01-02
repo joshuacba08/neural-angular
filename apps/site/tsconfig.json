@@ -5,6 +5,8 @@
     "dist",
     "blocks-preview",
     "bookings-app",
+    "scheduler-demo",
+    "public/_scheduler-demo",
     "flow-demo",
     "public/_flow-demo",
     "public/_block-preview",
@@ -16,6 +18,9 @@
     },
     {
       "path": "../../packages/charts"
+    },
+    {
+      "path": "../../packages/scheduler"
     },
     {
       "path": "../../packages/ui"

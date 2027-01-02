@@ -18,7 +18,7 @@ interface RouteContext {
 
 function resolveContext(path: string): RouteContext {
   if (path === '/' || path === '') {
-    return { pillar: 'Ecosystem', section: 'Overview', pkg: '8 packages', version: 'Angular 22' };
+    return { pillar: 'Ecosystem', section: 'Overview', pkg: '9 packages', version: 'Angular 22' };
   }
   if (path.startsWith('/components')) {
     return { pillar: 'Design System', section: 'Components', pkg: 'angular-ui', version: `v${ecosystemMeta.ui.version}` };
@@ -37,6 +37,9 @@ function resolveContext(path: string): RouteContext {
   }
   if (path.startsWith('/editor')) {
     return { pillar: 'Studios', section: 'Neural Editor', pkg: 'angular-editor', version: `v${ecosystemMeta.editor.version}` };
+  }
+  if (path.startsWith('/scheduler')) {
+    return { pillar: 'Studios', section: 'Neural Scheduler', pkg: 'angular-scheduler', version: `v${ecosystemMeta.scheduler.version}` };
   }
   if (path.startsWith('/mobile')) {
     return { pillar: 'Studios', section: 'Neural Mobile', pkg: 'angular-mobile', version: `v${ecosystemMeta.mobile.version}` };

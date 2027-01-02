@@ -183,6 +183,14 @@ export const siteConfig = {
           matchPrefixes: ['/editor'],
         },
         {
+          href: '/scheduler',
+          label: 'Scheduler',
+          shortLabel: 'Scheduler',
+          icon: 'calendar-days',
+          summary: 'Calendar of events with month, week, day and agenda views, time zones and keyboard support',
+          matchPrefixes: ['/scheduler'],
+        },
+        {
           href: '/mobile',
           label: 'Mobile',
           shortLabel: 'Mobile',
@@ -274,6 +282,14 @@ export const siteConfig = {
       matchPrefixes: ['/editor'],
     },
     {
+      href: '/scheduler',
+      label: 'Scheduler',
+      shortLabel: 'Scheduler',
+      icon: 'calendar-days',
+      summary: 'Calendar of events with month, week, day and agenda views, time zones and keyboard support',
+      matchPrefixes: ['/scheduler'],
+    },
+    {
       href: '/mobile',
       label: 'Mobile',
       shortLabel: 'Mobile',
@@ -338,6 +354,7 @@ export const docsSidebarGroups: DocsTreeGroup[] = [
       { label: 'Neural Flow', href: '/flow', icon: 'git-branch', hub: true },
       { label: 'Neural Charts', href: '/charts', icon: 'bar-chart-3', hub: true },
       { label: 'Neural Editor', href: '/editor', icon: 'pen-tool', hub: true },
+      { label: 'Neural Scheduler', href: '/scheduler', icon: 'calendar-days', hub: true },
       { label: 'Neural Mobile', href: '/mobile', icon: 'smartphone', hub: true },
       { label: 'Playground IDE', href: '/playground', icon: 'flask-conical', hub: true },
       {
@@ -538,6 +555,20 @@ export const searchIndex: SearchItem[] = [
     description: 'Install @neuralangular/angular-editor, configure provideNeuralEditor(), compose <n-editor-root> parts, and register custom ProseMirror extensions.',
     href: '/editor/setup',
     keywords: 'editor setup install provideNeuralEditor n-editor n-editor-root callout slash commands markdown',
+  },
+  {
+    title: 'Neural Scheduler — Calendar of Events',
+    category: 'Studio',
+    description: 'Month, week, day, agenda and timeline views for Angular, with resources, time zones, overlapping events, selection of days and hours, and keyboard support.',
+    href: '/scheduler',
+    keywords: 'scheduler calendar events agenda month week day timeline gantt resources rooms people booking appointment meeting timetable time zone recurrence repeat rrule availability conflicts year categories legend context menu ics icalendar csv import export print persian japanese',
+  },
+  {
+    title: 'Neural Scheduler — Setup & API',
+    category: 'Studio',
+    description: 'Install @neuralangular/angular-scheduler, load the events on screen, choose the parts, and write your own templates.',
+    href: '/scheduler/setup',
+    keywords: 'scheduler setup install n-scheduler n-scheduler-root events templates keyboard all-day rangeSelect visibleRangeChange resources groupBy timeline-day timeline-week timeline-month recurrence rrule parseRecurrence changeEvent removeEvent applyUpdates blocks openings splitOpenings showConflicts categories eventActions rangeActions eventSelection selectedEvents renamable hoverDetails print eventsToICalendar eventsFromICalendar eventsToCsv eventsToJson calendar numberingSystem',
   },
   {
     title: 'Neural Flow — Overview & Interactive Showcase',

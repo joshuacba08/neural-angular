@@ -4,6 +4,7 @@ import DocsSidebar from './DocsSidebar.astro';
 import FoundationsSidebar from './FoundationsSidebar.astro';
 import FlowSidebar from './FlowSidebar.astro';
 import ChartsSidebar from './ChartsSidebar.astro';
+import SchedulerSidebar from './SchedulerSidebar.astro';
 import MobileSidebar from './MobileSidebar.astro';
 import LearnSidebar from './LearnSidebar.astro';
 import SiteFooter from './SiteFooter.astro';
@@ -38,7 +39,7 @@ interface Props {
   /** Use false to leave out the tip. */
   tip?: string | false;
   tipLabel?: string;
-  sidebar?: 'docs' | 'foundations' | 'flow' | 'charts' | 'mobile' | 'learn';
+  sidebar?: 'docs' | 'foundations' | 'flow' | 'charts' | 'scheduler' | 'mobile' | 'learn';
   sectionLabel?: string;
   sourcePath?: string;
   toc: TocItem[];
@@ -79,6 +80,7 @@ const sectionHomeMap: Record<NonNullable<Props['sidebar']>, string> = {
   foundations: '/foundations',
   flow: '/flow',
   charts: '/charts',
+  scheduler: '/scheduler',
   mobile: '/mobile',
   learn: '/learn',
 };
@@ -97,6 +99,8 @@ const defaultTip =
       <FlowSidebar activePath={pathname} />
     ) : sidebar === 'charts' ? (
       <ChartsSidebar activePath={pathname} />
+    ) : sidebar === 'scheduler' ? (
+      <SchedulerSidebar activePath={pathname} />
     ) : sidebar === 'mobile' ? (
       <MobileSidebar activePath={pathname} />
     ) : sidebar === 'learn' ? (
