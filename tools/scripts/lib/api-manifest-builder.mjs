@@ -28,6 +28,9 @@ export const buildFlowManifest = (root) =>
 export const buildChartsManifest = (root) =>
   buildManifest(root, 'packages/charts', '@neuralangular/angular-charts');
 
+export const buildSchedulerManifest = (root) =>
+  buildManifest(root, 'packages/scheduler', '@neuralangular/angular-scheduler');
+
 export const buildMobileManifest = (root) =>
   buildManifest(root, 'packages/mobile', '@neuralangular/angular-mobile');
 

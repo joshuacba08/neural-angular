@@ -152,6 +152,7 @@ const preview: Preview = {
             'Tag',
             'Terminal',
           ],
+          'Scheduler',
           'App Patterns',
           [
             'AI Pipeline',

@@ -1,0 +1,2837 @@
+/* ============================================================================
+ * Neural Scheduler (@neuralangular/angular-scheduler): tokens and styles.
+ * It takes the tokens of @neuralangular/angular-ui (--n-*) and has its own
+ * values for apps without it.
+ * ============================================================================ */
+
+:root,
+.n-theme-dark,
+[data-n-theme='dark'] {
+  --ns-bg: var(--n-surface-1, #0f0f1c);
+  --ns-surface: var(--n-surface-2, #141426);
+  --ns-raised: var(--n-surface-3, #1a1a2e);
+  --ns-panel-bg: var(--n-popover-bg, #1a1a2e);
+  --ns-ink: var(--n-ink, 255 255 255);
+  --ns-border: var(--n-border-1, rgb(255 255 255 / 0.1));
+  --ns-border-soft: var(--n-border-0, rgb(255 255 255 / 0.06));
+  --ns-border-strong: var(--n-border-2, rgb(255 255 255 / 0.18));
+  --ns-text: var(--n-text-1, rgb(255 255 255 / 0.92));
+  --ns-text-muted: var(--n-text-2, rgb(255 255 255 / 0.66));
+  --ns-closed: rgb(var(--ns-ink) / 0.022);
+  --ns-conflict: var(--n-color-warning, #fbbc04);
+  --ns-primary: var(--n-color-primary-bright, #669df6);
+  --ns-secondary: var(--n-color-secondary-bright, #9f86ff);
+  --ns-tertiary: var(--n-color-tertiary-bright, #e879f9);
+  --ns-success: var(--n-color-success, #34a853);
+  --ns-warning: var(--n-color-warning, #fbbc04);
+  --ns-danger: var(--n-color-danger, #ea4335);
+  --ns-danger-text: #f6aea9;
+  --ns-neutral: #94a3b8;
+  --ns-accent-text: var(--n-color-primary-light, #8ab4f8);
+  --ns-shadow: var(--n-elevation-3, 0 12px 32px rgb(0 0 0 / 0.5));
+  --ns-on-primary: #0b1020;
+  --ns-tint: 24%;
+}
+
+.n-theme-light,
+[data-n-theme='light'] {
+  --ns-bg: var(--n-surface-1, #ffffff);
+  --ns-surface: var(--n-surface-2, #f9fafe);
+  --ns-raised: var(--n-surface-3, #f1f3f9);
+  --ns-panel-bg: var(--n-popover-bg, #ffffff);
+  --ns-ink: var(--n-ink, 15 18 36);
+  --ns-border: var(--n-border-1, rgb(15 18 36 / 0.11));
+  --ns-border-soft: var(--n-border-0, rgb(15 18 36 / 0.06));
+  --ns-border-strong: var(--n-border-2, rgb(15 18 36 / 0.18));
+  --ns-text: var(--n-text-1, rgb(15 18 36 / 0.92));
+  --ns-text-muted: var(--n-text-2, rgb(15 18 36 / 0.74));
+  --ns-closed: rgb(var(--ns-ink) / 0.02);
+  --ns-conflict: var(--n-color-warning, #8a5300);
+  --ns-primary: var(--n-color-primary, #1a5fd0);
+  --ns-secondary: var(--n-color-secondary, #6741d9);
+  --ns-tertiary: var(--n-color-tertiary, #a21caf);
+  --ns-success: var(--n-color-success, #137333);
+  --ns-warning: var(--n-color-warning, #8a5300);
+  --ns-danger: var(--n-color-danger, #b3201c);
+  --ns-danger-text: var(--n-color-danger, #b3201c);
+  --ns-neutral: #475569;
+  --ns-accent-text: var(--n-color-primary, #1a5fd0);
+  --ns-shadow: var(--n-elevation-3, 0 12px 32px rgb(15 18 36 / 0.14));
+  --ns-on-primary: #ffffff;
+  --ns-tint: 14%;
+}
+
+/* ── Frame ── */
+.ns-scheduler,
+.ns-panel {
+  --ns-radius: var(--n-radius-sm, 8px);
+  --ns-event-radius: 6px;
+  --ns-lane-size: 1.5rem;
+  --ns-lane-gap: 2px;
+  --ns-slot-size: 1.5rem;
+  --ns-gutter-size: 4rem;
+  --ns-event: var(--ns-primary);
+
+  box-sizing: border-box;
+  color: var(--ns-text);
+  font-family: var(--n-font-body, system-ui, -apple-system, sans-serif);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.ns-scheduler[data-density='compact'] {
+  --ns-lane-size: 1.25rem;
+  --ns-slot-size: 1.125rem;
+  font-size: 0.75rem;
+}
+
+.ns-scheduler {
+  container: ns-scheduler / inline-size;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--ns-bg);
+  border: 1px solid var(--ns-border);
+  border-radius: var(--n-radius-md, 12px);
+}
+
+.ns-scheduler *,
+.ns-panel * {
+  box-sizing: border-box;
+}
+
+.ns-view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.ns-view[hidden] {
+  display: none;
+}
+
+.ns-view > ns-time-grid,
+.ns-view > ns-timeline-grid,
+.ns-contents {
+  display: contents;
+}
+
+.ns-sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── Scroll bars ── */
+.ns-grid,
+.ns-agenda,
+.ns-panel {
+  scrollbar-color: rgb(var(--ns-ink) / 0.22) transparent;
+  scrollbar-width: thin;
+}
+
+/* ── Buttons and toolbar ── */
+.ns-button {
+  display: inline-flex;
+  gap: 0.375rem;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2.125rem;
+  padding: 0 0.875rem;
+  color: var(--ns-text);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+.ns-button:hover {
+  background: rgb(var(--ns-ink) / 0.07);
+}
+
+.ns-button--icon {
+  flex: none;
+  inline-size: 2.125rem;
+  padding: 0;
+}
+
+.ns-button svg,
+.ns-menu__item svg {
+  flex: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ns-toolbar__nav svg:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+.ns-button:focus-visible,
+.ns-event:focus-visible,
+.ns-more:focus-visible,
+.ns-cell:focus-visible,
+.ns-resource__toggle:focus-visible,
+.ns-agenda:focus-visible {
+  outline: 2px solid var(--ns-accent-text);
+  outline-offset: -2px;
+}
+
+.ns-event:focus-visible {
+  outline-offset: 1px;
+  z-index: 2;
+}
+
+.ns-button--outline {
+  background: rgb(var(--ns-ink) / 0.04);
+  border-color: var(--ns-border-strong);
+}
+
+.ns-button--outline:hover,
+.ns-dropdown[aria-expanded='true'] {
+  background: rgb(var(--ns-ink) / 0.09);
+}
+
+.ns-button:disabled {
+  color: var(--ns-text-muted);
+  cursor: default;
+}
+
+.ns-dropdown {
+  padding-inline-end: 0.625rem;
+}
+
+.ns-dropdown__text {
+  overflow: hidden;
+  max-inline-size: 9rem;
+  text-overflow: ellipsis;
+}
+
+.ns-dropdown__arrow {
+  color: var(--ns-text-muted);
+  transition: transform 120ms ease;
+}
+
+.ns-dropdown[aria-expanded='true'] > .ns-dropdown__arrow {
+  transform: rotate(180deg);
+}
+
+.ns-toolbar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  border-block-end: 1px solid var(--ns-border);
+}
+
+.ns-toolbar:has(+ .ns-legend) {
+  padding-block-end: 0.25rem;
+  border-block-end: 0;
+}
+
+.ns-toolbar__nav,
+.ns-toolbar__end {
+  display: flex;
+  gap: 0.375rem;
+  align-items: center;
+}
+
+.ns-toolbar__nav > .ns-button--icon + .ns-button--icon {
+  margin-inline-start: -0.375rem;
+}
+
+.ns-toolbar__nav > [aria-expanded] {
+  margin-inline: -0.25rem 0.125rem;
+}
+
+.ns-toolbar__end {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-inline-start: auto;
+}
+
+.ns-toolbar__title {
+  margin: 0;
+  font-family: var(--n-font-display, inherit);
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+.ns-badge {
+  min-inline-size: 1.25rem;
+  padding: 0 0.3125rem;
+  color: var(--ns-on-primary);
+  font-size: 0.6875rem;
+  line-height: 1.25rem;
+  background: var(--ns-primary);
+  border-radius: 999px;
+}
+
+.ns-views {
+  display: flex;
+  padding: 2px;
+  background: rgb(var(--ns-ink) / 0.06);
+  border-radius: 999px;
+}
+
+.ns-views .ns-button {
+  min-block-size: 1.875rem;
+  color: var(--ns-text-muted);
+}
+
+.ns-views .ns-button[aria-pressed='true'] {
+  color: var(--ns-text);
+  background: var(--ns-raised);
+  border-color: var(--ns-border-strong);
+}
+
+.ns-views[data-many],
+.ns-views-menu {
+  display: none;
+}
+
+.ns-views[data-many] + .ns-views-menu {
+  display: inline-flex;
+}
+
+@container ns-scheduler (max-width: 46rem) {
+  .ns-views {
+    display: none;
+  }
+
+  .ns-views-menu {
+    display: inline-flex;
+  }
+}
+
+.ns-button--primary {
+  color: var(--ns-on-primary);
+  background: var(--ns-primary);
+}
+
+.ns-button--primary:hover {
+  background: color-mix(in srgb, var(--ns-primary) 88%, var(--ns-text));
+}
+
+@container ns-scheduler (max-width: 34rem) {
+  .ns-toolbar {
+    padding: 0.625rem 0.75rem;
+  }
+
+  .ns-toolbar__title {
+    font-size: 1.125rem;
+    flex: 1 0 100%;
+    order: -1;
+  }
+}
+
+/* `9:00 AM` keeps its order in a page from right to left. */
+.ns-event__time,
+.ns-slot-row > .ns-gutter > span {
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
+  unicode-bidi: plaintext;
+}
+
+/* ── Grid ── */
+.ns-grid {
+  position: relative;
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  user-select: none;
+}
+
+.ns-head-row,
+.ns-time__days,
+.ns-day-row,
+.ns-slot-row {
+  display: grid;
+  grid-template-columns:
+    var(--ns-gutter-track,)
+    repeat(var(--ns-columns), minmax(var(--ns-day-min), 1fr));
+  min-inline-size: max-content;
+}
+
+.ns-month {
+  --ns-day-min: 5.5rem;
+  --ns-head-size: 2.125rem;
+
+  display: grid;
+  grid-template-rows: auto;
+  grid-auto-rows: minmax(min-content, 1fr);
+}
+
+.ns-month[data-week-numbers] {
+  --ns-gutter-track: 3rem;
+}
+
+.ns-time {
+  --ns-day-min: 5.5rem;
+  --ns-head-size: 2px;
+  --ns-gutter-track: var(--ns-gutter-size);
+}
+
+.ns-month__head,
+.ns-time__head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 4;
+  min-inline-size: max-content;
+  background: var(--ns-bg);
+  border-block-end: 1px solid var(--ns-border);
+}
+
+.ns-month__head {
+  border-block-end-color: transparent;
+}
+
+.ns-head-cell {
+  display: flex;
+  gap: 0.375rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 0.25rem;
+  color: var(--ns-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.ns-month__head .ns-head-cell {
+  justify-content: flex-start;
+  padding: 0.625rem 0.625rem 0.25rem;
+}
+
+/* The day is what people look for, so its number is the biggest thing. */
+.ns-time__days > .ns-head-cell {
+  flex-direction: column;
+  gap: 0.125rem;
+  padding-block: 0.5rem 0.375rem;
+}
+
+.ns-head-cell__number {
+  min-inline-size: 1.625rem;
+  padding: 0.125rem 0.25rem;
+  color: var(--ns-text);
+  font-size: 1rem;
+  text-align: center;
+  border-radius: 999px;
+}
+
+.ns-time__days .ns-head-cell__number {
+  min-inline-size: 2.5rem;
+  padding: 0 0.375rem;
+  font-family: var(--n-font-display, inherit);
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 2.5rem;
+  letter-spacing: -0.02em;
+}
+
+[data-density='compact'] .ns-time__days .ns-head-cell__number {
+  min-inline-size: 2rem;
+  font-size: 1.125rem;
+  line-height: 2rem;
+}
+
+.ns-head-cell[data-today] {
+  color: var(--ns-accent-text);
+}
+
+.ns-head-cell[data-today] .ns-head-cell__number,
+.ns-day[data-today] > .ns-day__number {
+  color: var(--ns-on-primary);
+  background: var(--ns-primary);
+}
+
+.ns-gutter {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 3;
+  padding-inline: 0.5rem;
+  color: var(--ns-text-muted);
+  font-size: 0.6875rem;
+  text-align: end;
+  background: var(--ns-bg);
+}
+
+.ns-time__days > .ns-gutter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  align-content: flex-end;
+  justify-content: flex-end;
+  padding-block-end: 0.5rem;
+}
+
+/* Two columns of hours, one for each time zone. */
+.ns-time[data-zones] {
+  --ns-gutter-track: calc(var(--ns-gutter-size) * 1.9);
+}
+
+.ns-time[data-zones] .ns-gutter {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+}
+
+.ns-time[data-zones] .ns-time__all-day > .ns-gutter {
+  display: block;
+}
+
+.ns-gutter__second {
+  opacity: 0.85;
+}
+
+.ns-gutter__zone {
+  overflow-wrap: anywhere;
+}
+
+.ns-time__all-day > .ns-gutter,
+.ns-month__week > .ns-gutter {
+  padding-block: 0.375rem;
+}
+
+.ns-cell {
+  position: relative;
+  min-inline-size: 0;
+  border-inline-start: 1px solid var(--ns-border);
+  scroll-margin-block: 6rem 1rem;
+  scroll-margin-inline: var(--ns-gutter-size) 1rem;
+}
+
+.ns-month__week > .ns-cell:first-child {
+  border-inline-start: 0;
+}
+
+.ns-month__week {
+  border-block-start: 1px solid var(--ns-border);
+}
+
+.ns-month__head + .ns-month__week {
+  border-block-start: 0;
+}
+
+.ns-month__week > .ns-cell {
+  border-inline-start-color: var(--ns-border-soft);
+}
+
+.ns-cell[data-closed] {
+  background: var(--ns-closed);
+}
+
+.ns-cell:hover {
+  background: rgb(var(--ns-ink) / 0.045);
+}
+
+.ns-cell[data-selected] {
+  background: color-mix(in srgb, var(--ns-primary) 20%, transparent);
+}
+
+/* What the app draws in a cell, behind its events. */
+.ns-cell__content {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  padding: 0.125rem 0.375rem;
+  color: var(--ns-text-muted);
+  font-size: 0.6875rem;
+  line-height: 1.375rem;
+  pointer-events: none;
+}
+
+.ns-month .ns-cell__content {
+  padding-block-start: 0.1875rem;
+  text-align: end;
+}
+
+/* ── Whole days ── */
+.ns-day {
+  min-block-size: calc(
+    var(--ns-head-size) + max(var(--ns-lanes), var(--ns-min-lanes, 1)) *
+      (var(--ns-lane-size) + var(--ns-lane-gap)) + 2px
+  );
+}
+
+.ns-month .ns-day {
+  --ns-min-lanes: 2;
+}
+
+.ns-time__all-day > .ns-cell {
+  border-inline-start-color: var(--ns-border-soft);
+}
+
+.ns-day__number {
+  position: absolute;
+  inset-block-start: 0.25rem;
+  inset-inline-start: 0.25rem;
+  min-inline-size: 1.625rem;
+  padding: 0 0.25rem;
+  font-weight: 600;
+  line-height: 1.625rem;
+  text-align: center;
+  border-radius: 999px;
+}
+
+.ns-day[data-outside] > .ns-day__number {
+  color: var(--ns-text-muted);
+  font-weight: 400;
+}
+
+/* The number of a day opens it, and the one of a week opens the week. */
+.ns-link {
+  border: 0;
+  color: inherit;
+  font: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+.ns-gutter > .ns-link {
+  padding: 0.125rem 0.25rem;
+  white-space: nowrap;
+  border-radius: 999px;
+}
+
+.ns-day > .ns-link,
+.ns-head-cell > .ns-link {
+  padding-block: 0;
+  font-weight: 600;
+}
+
+.ns-link:hover {
+  background: rgb(var(--ns-ink) / 0.1);
+}
+
+/* On a phone the seven days fit, and the titles use all the space. */
+@container ns-scheduler (max-width: 40rem) {
+  .ns-month {
+    --ns-day-min: 2.5rem;
+  }
+
+  .ns-month[data-week-numbers] {
+    --ns-gutter-track: 2.25rem;
+  }
+
+  .ns-month .ns-gutter {
+    padding-inline: 0.125rem;
+  }
+
+  /* Next to the number there is no space. */
+  .ns-month .ns-cell__content {
+    inset-block-start: auto;
+    padding: 0 0.1875rem 0.125rem;
+    text-align: center;
+  }
+
+  .ns-month .ns-event,
+  .ns-month .ns-more {
+    padding-inline: 0.1875rem;
+    font-size: 0.6875rem;
+  }
+
+  /* There is no space for the dot, so the whole event has its color. */
+  .ns-month .ns-event[data-variant='chip'] {
+    color: var(--ns-event-text);
+    background: var(--ns-fill);
+  }
+
+  .ns-month .ns-event[data-opening][data-variant='chip'] {
+    border: 1px dashed var(--ns-event);
+  }
+
+  .ns-month .ns-event {
+    border-radius: 4px;
+  }
+
+  .ns-month .ns-event__edge::after {
+    display: none;
+  }
+
+  .ns-month .ns-day__blocked,
+  .ns-month .ns-event__icon,
+  .ns-month .ns-event__time,
+  .ns-month .ns-event[data-variant='chip']::before {
+    display: none;
+  }
+
+  .ns-month .ns-event__title,
+  .ns-month .ns-more {
+    overflow: hidden;
+    text-overflow: clip;
+    white-space: nowrap;
+  }
+
+  .ns-month__head .ns-head-cell {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .ns-month .ns-day__number {
+    inset-inline: 0;
+    inline-size: fit-content;
+    margin-inline: auto;
+  }
+
+  .ns-time {
+    --ns-day-min: 5.5rem;
+    --ns-gutter-size: 3.25rem;
+  }
+
+  .ns-time .ns-gutter {
+    padding-inline: 0.25rem 0.5rem;
+  }
+
+  .ns-time__days .ns-head-cell__number {
+    min-inline-size: 2rem;
+    font-size: 1.125rem;
+    line-height: 2rem;
+  }
+}
+
+/* ── Events ── */
+.ns-event {
+  --ns-fill: color-mix(in srgb, var(--ns-event) var(--ns-tint), var(--ns-bg));
+  --ns-fill-hover: color-mix(
+    in srgb,
+    var(--ns-event) calc(var(--ns-tint) + 10%),
+    var(--ns-bg)
+  );
+  --ns-event-text: var(--ns-text);
+  --ns-event-muted: var(--ns-text-muted);
+
+  display: flex;
+  gap: 0.375rem;
+  align-items: center;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0 0.5rem;
+  overflow: hidden;
+  color: var(--ns-event-text);
+  font: inherit;
+  text-align: start;
+  background: var(--ns-fill);
+  border: 1px solid transparent;
+  border-inline-start: 3px solid var(--ns-event);
+  border-radius: var(--ns-event-radius);
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.ns-scheduler[data-event-style='outline'] .ns-event {
+  --ns-fill: var(--ns-bg);
+  --ns-fill-hover: color-mix(in srgb, var(--ns-event) 12%, var(--ns-bg));
+
+  border-color: color-mix(in srgb, var(--ns-event) 65%, var(--ns-bg));
+  border-inline-start-color: var(--ns-event);
+}
+
+/* The template draws the whole event. */
+.ns-scheduler[data-event-style='none'] .ns-event:not([data-variant='row']) {
+  --ns-fill: transparent;
+  --ns-fill-hover: transparent;
+
+  padding: 0;
+  border-width: 0;
+  border-inline-start-width: 0;
+}
+
+/*
+ * The text is black or white, the one that has more contrast with the color.
+ * Without this function of CSS, the events keep their light background.
+ */
+@supports (color: color(from red srgb-linear r g b)) {
+  .ns-scheduler[data-event-style='solid']
+    .ns-event:not([data-opening], [data-variant='row']) {
+    --ns-white: clamp(
+      0,
+      (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000,
+      1
+    );
+    --ns-fill: var(--ns-event);
+    --ns-fill-hover: color-mix(in srgb, var(--ns-event) 90%, var(--ns-bg));
+    --ns-event-text: color(
+      from var(--ns-event) srgb-linear var(--ns-white) var(--ns-white)
+        var(--ns-white)
+    );
+    --ns-event-muted: var(--ns-event-text);
+
+    border-width: 0;
+    border-inline-start-width: 0;
+  }
+}
+
+.ns-scheduler[data-dim-past]
+  .ns-event[data-past]:not([data-variant='row'], [data-preview]) {
+  --ns-fill: color-mix(in srgb, var(--ns-event) 16%, var(--ns-bg));
+  --ns-fill-hover: color-mix(in srgb, var(--ns-event) 24%, var(--ns-bg));
+  --ns-event-text: var(--ns-text-muted);
+  --ns-event-muted: var(--ns-text-muted);
+}
+
+.ns-event:hover {
+  background: var(--ns-fill-hover);
+}
+
+.ns-event__title {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ns-event__time {
+  flex: none;
+  color: var(--ns-event-muted);
+  font-size: 0.92em;
+  white-space: nowrap;
+}
+
+.ns-day > .ns-event,
+.ns-more {
+  position: absolute;
+  inset-block-start: calc(
+    var(--ns-head-size) + var(--ns-lane) *
+      (var(--ns-lane-size) + var(--ns-lane-gap))
+  );
+  inset-inline-start: 2px;
+  z-index: 1;
+  block-size: var(--ns-lane-size);
+  /* Each day after the first one adds its border. */
+  inline-size: calc(
+    100% * var(--ns-span, 1) + (var(--ns-span, 1) - 1) * 1px - 4px
+  );
+}
+
+.ns-event[data-variant='chip'] {
+  color: var(--ns-text);
+  background: transparent;
+  border: 1px solid transparent;
+}
+
+[data-dim-past] .ns-event[data-past][data-variant='chip'] {
+  color: var(--ns-text-muted);
+}
+
+.ns-event[data-variant='chip'] > .ns-event__time {
+  color: var(--ns-text-muted);
+}
+
+.ns-event[data-variant='chip']::before {
+  flex: none;
+  order: -2;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  background: var(--ns-event);
+  border-radius: 999px;
+  content: '';
+}
+
+.ns-event[data-variant='chip']:hover {
+  background: rgb(var(--ns-ink) / 0.08);
+}
+
+/* The time goes first, and the titles of a day keep their order. */
+.ns-event[data-variant='chip'] > .ns-event__time {
+  order: -1;
+}
+
+.ns-event[data-variant='chip']
+  > .ns-event__title
+  ~ .ns-event__time
+  ~ .ns-event__time {
+  order: 0;
+  margin-inline-start: auto;
+}
+
+/* The time and the series only show where they fit whole. */
+.ns-day > .ns-event,
+.ns-slot > .ns-event {
+  container: ns-event / inline-size;
+}
+
+@container ns-event (max-width: 7.5rem) {
+  .ns-event:is([data-variant='chip'], [data-short])
+    > :is(.ns-event__time, .ns-event__icon--series) {
+    display: none;
+  }
+}
+
+@container ns-event (min-width: 5rem) and (max-width: 7.5rem) {
+  .ns-event[data-short][data-opening] > .ns-event__time:last-of-type {
+    display: block;
+  }
+}
+
+@container ns-event (max-width: 3.5rem) {
+  .ns-event > .ns-event__time {
+    display: none;
+  }
+}
+
+.ns-event[data-continues-before]:not(
+    [data-variant='row'],
+    [data-variant='block']
+  ) {
+  inset-inline-start: 0;
+  border-inline-start-style: dashed;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.ns-event[data-continues-after]:not(
+    [data-variant='row'],
+    [data-variant='block']
+  ) {
+  border-inline-end-style: dashed;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.ns-more {
+  padding: 0 0.5rem;
+  color: var(--ns-text-muted);
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  background: transparent;
+  border: 0;
+  border-radius: var(--ns-event-radius);
+  cursor: pointer;
+}
+
+.ns-more:hover {
+  background: rgb(var(--ns-ink) / 0.08);
+}
+
+[data-selecting] .ns-event,
+[data-selecting] .ns-more,
+[data-editing] .ns-event,
+[data-editing] .ns-more {
+  pointer-events: none;
+}
+
+.ns-cell[aria-disabled] {
+  cursor: not-allowed;
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent 0 6px,
+    rgb(var(--ns-ink) / 0.05) 6px 7px
+  );
+}
+
+/* ── Blocked time ── */
+.ns-block {
+  position: absolute;
+  z-index: 0;
+  padding: 0.125rem 0.375rem;
+  overflow: clip;
+  color: var(--ns-text-muted);
+  font-size: 0.6875rem;
+  background: repeating-linear-gradient(
+    -45deg,
+    rgb(var(--ns-ink) / 0.03) 0 6px,
+    rgb(var(--ns-ink) / 0.09) 6px 7px
+  );
+  pointer-events: none;
+}
+
+.ns-block > span {
+  position: sticky;
+  inset-block-start: 0;
+  display: inline-block;
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ns-slot > .ns-block {
+  inset-block-start: calc(var(--ns-top) * var(--ns-slot-size));
+  inset-inline: 0;
+  block-size: calc(var(--ns-length) * var(--ns-slot-size));
+}
+
+.ns-track > .ns-block {
+  inset-block: 0;
+  inset-inline-start: calc(var(--ns-from) / var(--ns-columns) * 100%);
+  inline-size: calc(var(--ns-size) / var(--ns-columns) * 100%);
+  white-space: nowrap;
+}
+
+.ns-track > .ns-block > span {
+  inset-inline-start: calc(var(--ns-gutter-size) + 0.375rem);
+}
+
+/* The band already shows it. */
+.ns-cell[data-blocked] {
+  background: none;
+}
+
+.ns-day__blocked {
+  position: absolute;
+  inset-block-start: 0.1875rem;
+  inset-inline: 2.25rem 0.375rem;
+  overflow: hidden;
+  color: var(--ns-text-muted);
+  font-size: 0.6875rem;
+  line-height: 1.375rem;
+  text-align: end;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Time to book ── */
+.ns-event[data-opening] {
+  --ns-event-muted: var(--ns-text-muted);
+
+  background: color-mix(in srgb, var(--ns-event) 7%, var(--ns-bg));
+  border-color: color-mix(in srgb, var(--ns-event) 55%, transparent);
+  border-style: dashed;
+}
+
+.ns-event[data-opening]:hover {
+  background: color-mix(in srgb, var(--ns-event) 16%, var(--ns-bg));
+}
+
+.ns-event[data-opening][aria-disabled] {
+  color: var(--ns-text-muted);
+  cursor: not-allowed;
+}
+
+.ns-event[data-opening][data-variant='chip'] {
+  background: transparent;
+  border-color: transparent;
+}
+
+.ns-event[data-opening][data-variant='chip']::before {
+  background: transparent;
+  border: 1.5px solid var(--ns-event);
+}
+
+/* ── Series and conflicts ── */
+.ns-event__icon {
+  flex: none;
+  inline-size: 0.8125rem;
+  block-size: 0.8125rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ns-event[data-conflict]:is([data-variant='chip'], [data-variant='row'])
+  > .ns-event__icon:first-child {
+  color: var(--ns-conflict);
+}
+
+.ns-slot > .ns-event:not([data-short]) > .ns-event__icon {
+  position: absolute;
+  inset-block-end: 0.1875rem;
+  inset-inline-end: 0.25rem;
+}
+
+.ns-slot
+  > .ns-event[data-conflict]:not([data-short])
+  > .ns-event__icon:first-child {
+  inset-block: 0.1875rem auto;
+}
+
+.ns-slot > .ns-event[data-conflict]:not([data-short]) > .ns-event__title {
+  padding-inline-end: 0.875rem;
+}
+
+/* ── Move and resize ── */
+.ns-event[data-editable] {
+  -webkit-touch-callout: none;
+}
+
+.ns-event[data-dragging] {
+  opacity: 0.4;
+}
+
+.ns-cell > .ns-event[data-preview] {
+  z-index: 3;
+  background: var(--ns-fill-hover);
+  border-color: var(--ns-event);
+  box-shadow: var(--ns-shadow);
+}
+
+.ns-cell > .ns-event[data-not-allowed] {
+  --ns-event: var(--ns-danger);
+
+  border-style: dashed;
+}
+
+.ns-event[data-not-allowed] > .ns-event__title {
+  text-decoration: line-through;
+}
+
+.ns-event__edge {
+  position: absolute;
+  inset-block: 0;
+  inline-size: 0.5rem;
+  cursor: ew-resize;
+}
+
+.ns-event__edge[data-ns-edge='start'] {
+  inset-inline-start: -3px;
+}
+
+.ns-event__edge[data-ns-edge='end'] {
+  inset-inline-end: 0;
+}
+
+.ns-slot > .ns-event > .ns-event__edge {
+  inset-block: auto;
+  inset-inline: 0;
+  block-size: min(0.5rem, 30%);
+  inline-size: auto;
+  cursor: ns-resize;
+}
+
+.ns-slot > .ns-event > .ns-event__edge[data-ns-edge='start'] {
+  inset-block-start: 0;
+}
+
+.ns-slot > .ns-event > .ns-event__edge[data-ns-edge='end'] {
+  inset-block-end: 0;
+}
+
+/* A line in the middle of the edge says that it moves. */
+.ns-event__edge::after {
+  position: absolute;
+  inset: 0;
+  inline-size: 2px;
+  block-size: 50%;
+  margin: auto;
+  background: currentColor;
+  border-radius: 999px;
+  opacity: 0;
+  content: '';
+}
+
+.ns-slot > .ns-event > .ns-event__edge::after {
+  inline-size: 1.25rem;
+  block-size: 2px;
+}
+
+.ns-event:hover > .ns-event__edge::after,
+.ns-event:focus-visible > .ns-event__edge::after {
+  opacity: 0.55;
+}
+
+@media (pointer: coarse) {
+  .ns-event__edge {
+    inline-size: 0.875rem;
+  }
+
+  .ns-slot > .ns-event > .ns-event__edge {
+    block-size: min(0.875rem, 30%);
+  }
+
+  .ns-event > .ns-event__edge::after {
+    opacity: 0.4;
+  }
+}
+
+.ns-grid[data-editing='move'] {
+  cursor: grabbing;
+}
+
+.ns-grid[data-editing='resize'] {
+  cursor: ns-resize;
+}
+
+.ns-grid[data-editing]:has([data-not-allowed]) {
+  cursor: not-allowed;
+}
+
+/* ── Hours ── */
+.ns-slot-row {
+  block-size: var(--ns-slot-size);
+}
+
+/* Only the hours have a line. The other slots show under the mouse. */
+.ns-slot {
+  border-block-start: 1px solid transparent;
+}
+
+.ns-slot-row[data-hour] > .ns-slot {
+  border-block-start-color: var(--ns-border);
+}
+
+.ns-slot-row:first-child > .ns-slot {
+  border-block-start-color: transparent;
+}
+
+.ns-slot-row > .ns-gutter > span {
+  position: relative;
+  inset-block-start: -0.5em;
+  white-space: nowrap;
+}
+
+/* The line of the hour starts a little before the days. */
+.ns-slot-row[data-hour]:not(:first-child) > .ns-gutter::after {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  inline-size: 0.375rem;
+  border-block-start: 1px solid var(--ns-border);
+  content: '';
+}
+
+.ns-slot-row > .ns-gutter {
+  padding-inline-end: 0.625rem;
+}
+
+.ns-slot-row:first-child > .ns-gutter > span {
+  inset-block-start: 0;
+}
+
+.ns-slot-row > .ns-gutter > .ns-sr-only {
+  position: absolute;
+}
+
+.ns-slot > .ns-event {
+  position: absolute;
+  inset-block-start: calc(var(--ns-top) * var(--ns-slot-size));
+  inset-inline-start: calc(var(--ns-offset) * 100% + 1px);
+  z-index: 1;
+  flex-direction: column;
+  gap: 0;
+  align-items: stretch;
+  block-size: calc(var(--ns-length) * var(--ns-slot-size) - 2px);
+  inline-size: calc(var(--ns-size) * 100% - 4px);
+  padding-block: 0.25rem;
+  line-height: 1.3;
+}
+
+.ns-slot > .ns-event[data-short] {
+  flex-direction: row;
+  gap: 0.375rem;
+  align-items: center;
+  padding-block: 0;
+  font-size: clamp(
+    0.625rem,
+    calc(var(--ns-length) * var(--ns-slot-size) * 0.8),
+    0.75rem
+  );
+  line-height: 1.1;
+}
+
+.ns-slot > .ns-event .ns-event__time {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ns-slot > .ns-event[data-short] .ns-event__time {
+  flex: 0 1000 auto;
+}
+
+.ns-slot > .ns-event[data-continues-before] {
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+  border-block-start-style: dashed;
+}
+
+.ns-slot > .ns-event[data-continues-after] {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  border-block-end-style: dashed;
+}
+
+.ns-now {
+  position: absolute;
+  inset-block-start: calc(var(--ns-top) * var(--ns-slot-size));
+  inset-inline: 0;
+  z-index: 2;
+  border-block-start: 2px solid var(--ns-danger);
+  pointer-events: none;
+}
+
+.ns-now::before {
+  position: absolute;
+  inset-block-start: -7px;
+  inset-inline-start: -6px;
+  inline-size: 12px;
+  block-size: 12px;
+  background: var(--ns-danger);
+  border-radius: 999px;
+  content: '';
+}
+
+/* ── Resources ── */
+.ns-resource {
+  display: flex;
+  gap: 0.375rem;
+  align-items: center;
+  min-inline-size: 0;
+  color: var(--ns-text);
+  font-size: 0.8125rem;
+  text-align: start;
+}
+
+.ns-resource__title {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ns-resource__color {
+  flex: none;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  background: var(--ns-event);
+  border-radius: 999px;
+}
+
+.ns-resource__count {
+  flex: none;
+  color: var(--ns-text-muted);
+  font-size: 0.6875rem;
+  font-weight: 400;
+}
+
+.ns-resource__toggle {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: var(--ns-event-radius);
+  cursor: pointer;
+}
+
+.ns-resource__toggle:hover {
+  background: rgb(var(--ns-ink) / 0.1);
+}
+
+.ns-resource__toggle svg {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ns-resource__toggle[aria-expanded='false'] svg {
+  transform: rotate(-90deg);
+}
+
+.ns-resource__toggle[aria-expanded='false'] svg:dir(rtl) {
+  transform: rotate(90deg);
+}
+
+/* The name stays in sight while its columns scroll. */
+.ns-head-cell--resource > .ns-resource {
+  position: sticky;
+  inset-inline: calc(var(--ns-gutter-track, 0rem) + 0.5rem) 0.5rem;
+}
+
+.ns-head-cell--resource {
+  justify-content: flex-start;
+  min-inline-size: 0;
+  padding-inline: 0.5rem;
+  border-block-end: 1px solid var(--ns-border-soft);
+}
+
+.ns-filter {
+  display: grid;
+  gap: 0.125rem;
+  padding: 0 0.5rem 0.75rem;
+}
+
+.ns-filter__option {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-block-size: 2.125rem;
+  padding-inline: calc(var(--ns-depth) * 1.25rem + 0.5rem) 0.5rem;
+  border-radius: var(--ns-radius);
+  cursor: pointer;
+}
+
+.ns-filter__option input {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin: 0;
+  appearance: none;
+  background: rgb(var(--ns-ink) / 0.04);
+  border: 1.5px solid var(--ns-text-muted);
+  border-radius: 5px;
+  cursor: inherit;
+}
+
+.ns-filter__option input:is(:checked, :indeterminate) {
+  background: var(--ns-primary);
+  border-color: var(--ns-primary);
+}
+
+.ns-filter__option input::before {
+  inline-size: 0.6875rem;
+  block-size: 0.6875rem;
+  background: var(--ns-on-primary);
+  content: '';
+  clip-path: polygon(14% 44%, 0 62%, 40% 96%, 100% 18%, 84% 5%, 37% 66%);
+  opacity: 0;
+}
+
+.ns-filter__option input:indeterminate::before {
+  clip-path: inset(42% 5%);
+}
+
+.ns-filter__option input:is(:checked, :indeterminate)::before {
+  opacity: 1;
+}
+
+.ns-filter__option input:disabled {
+  opacity: 0.5;
+}
+
+.ns-filter__option input:focus-visible {
+  outline: 2px solid var(--ns-accent-text);
+  outline-offset: 2px;
+}
+
+.ns-filter__option:hover {
+  background: rgb(var(--ns-ink) / 0.06);
+}
+
+.ns-filter > .ns-button {
+  margin: 0.5rem 0.5rem 0;
+}
+
+/* ── Timelines ── */
+.ns-timeline,
+.ns-probe {
+  --ns-gutter-size: 7rem;
+  --ns-column-min: 2.75rem;
+  --ns-line: calc(var(--ns-lane-size) + var(--ns-lane-gap));
+  --ns-row-space: 0.5rem;
+}
+
+.ns-timeline[data-hours],
+.ns-probe:has(+ .ns-timeline[data-hours]) {
+  --ns-column-min: 4rem;
+}
+
+/* Only the hours have a text, over several columns. */
+.ns-timeline[data-fine],
+.ns-probe:has(+ .ns-timeline[data-fine]) {
+  --ns-column-min: 2.5rem;
+}
+
+.ns-timeline[data-resources] {
+  --ns-gutter-size: 13rem;
+}
+
+@container ns-scheduler (max-width: 40rem) {
+  .ns-timeline,
+  .ns-timeline[data-resources] {
+    --ns-gutter-size: 7rem;
+  }
+}
+
+/* It tells the size of a line and of a column. */
+.ns-probe {
+  position: absolute;
+  inline-size: var(--ns-column-min);
+  block-size: var(--ns-line);
+  margin-block-start: var(--ns-row-space);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.ns-timeline__head,
+.ns-timeline__body {
+  min-inline-size: calc(
+    var(--ns-gutter-size) + var(--ns-columns) * var(--ns-column-min)
+  );
+}
+
+.ns-timeline__head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 4;
+  background: var(--ns-bg);
+  border-block-end: 1px solid var(--ns-border);
+}
+
+.ns-timeline__body {
+  position: relative;
+  block-size: calc(
+    var(--ns-lines) * var(--ns-line) + var(--ns-rows) * var(--ns-row-space)
+  );
+}
+
+.ns-timeline__line {
+  display: flex;
+  block-size: 2.25rem;
+}
+
+.ns-timeline__line + .ns-timeline__line {
+  block-size: 1.625rem;
+}
+
+.ns-timeline__row {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(
+    var(--ns-before) * var(--ns-line) + var(--ns-row) * var(--ns-row-space)
+  );
+  display: flex;
+  block-size: calc(var(--ns-lanes) * var(--ns-line) + var(--ns-row-space));
+}
+
+/* In the row, the border would let the line of the time show under the names. */
+.ns-timeline__row > * {
+  border-block-end: 1px solid var(--ns-border);
+}
+
+.ns-timeline .ns-gutter {
+  display: flex;
+  flex: none;
+  align-items: center;
+  inline-size: var(--ns-gutter-size);
+  padding-inline: 0.75rem 0.5rem;
+  border-inline-end: 1px solid var(--ns-border);
+}
+
+.ns-timeline__row > .ns-gutter {
+  padding-inline-start: calc(0.75rem + var(--ns-depth) * 1rem);
+}
+
+.ns-track {
+  position: relative;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.ns-track > .ns-cell,
+.ns-track > .ns-head-cell {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--ns-from) / var(--ns-columns) * 100%);
+  inline-size: calc(var(--ns-size, 1) / var(--ns-columns) * 100%);
+}
+
+.ns-track > .ns-cell {
+  border-inline-start-color: var(--ns-border-soft);
+}
+
+.ns-timeline[data-hours] .ns-cell[data-day-start] {
+  border-inline-start-color: var(--ns-border-strong);
+}
+
+.ns-track > .ns-cell:first-child,
+.ns-track > .ns-head-cell:first-child {
+  border-inline-start-color: transparent;
+}
+
+.ns-timeline .ns-head-cell {
+  padding-block: 0;
+}
+
+.ns-timeline:not([data-hours]) .ns-timeline__day {
+  flex-direction: column;
+  gap: 0;
+  font-size: 0.6875rem;
+  line-height: 1.1;
+}
+
+.ns-timeline:not([data-hours]) .ns-head-cell__number {
+  min-inline-size: 1.25rem;
+  padding: 0 0.1875rem;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+}
+
+.ns-timeline:not([data-hours]) .ns-timeline__line {
+  block-size: 2.5rem;
+}
+
+.ns-timeline__day {
+  display: flex;
+  gap: 0.375rem;
+  align-items: center;
+}
+
+.ns-timeline[data-hours] .ns-timeline__day {
+  position: sticky;
+  inset-inline: calc(var(--ns-gutter-size) + 0.5rem) 0.5rem;
+}
+
+.ns-timeline[data-hours] .ns-track > .ns-head-cell {
+  justify-content: flex-start;
+  padding-inline: 0.375rem;
+}
+
+.ns-timeline__hour {
+  font-size: 0.6875rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+/* The cells under the events still take the pointer. */
+.ns-timeline__events {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ns-timeline .ns-timeline__events > .ns-event,
+.ns-summary {
+  position: absolute;
+  inset-block-start: calc(
+    var(--ns-lane, 0) * var(--ns-line) + var(--ns-row-space) / 2
+  );
+  inset-inline-start: calc(var(--ns-from) / var(--ns-columns) * 100% + 1px);
+  z-index: 1;
+  inline-size: calc(var(--ns-size) / var(--ns-columns) * 100% - 2px);
+  block-size: var(--ns-lane-size);
+}
+
+.ns-timeline .ns-timeline__events > .ns-event {
+  /* `hidden` would keep the title from following the scroll. */
+  overflow: clip;
+  padding-inline: min(
+    0.5rem,
+    calc(var(--ns-size) / var(--ns-columns) * 100% * 0.12)
+  );
+  pointer-events: auto;
+}
+
+/* In an event with little space, an ellipsis takes the place of the text. */
+.ns-timeline__events > .ns-event > .ns-event__title {
+  text-overflow: clip;
+}
+
+/* The rows under the group already say it. */
+.ns-timeline__row[data-group] .ns-block > span {
+  display: none;
+}
+
+/* In a short event, the title goes before the time. */
+.ns-timeline__events > .ns-event > .ns-event__time {
+  flex: 0 1000 auto;
+  overflow: hidden;
+}
+
+.ns-timeline__row[data-group] .ns-cell[aria-disabled] {
+  background: var(--ns-closed);
+}
+
+.ns-timeline[data-editing] .ns-timeline__events > .ns-event,
+.ns-timeline[data-selecting] .ns-timeline__events > .ns-event {
+  pointer-events: none;
+}
+
+/* The title of a long event stays in sight. */
+.ns-timeline__events > .ns-event > .ns-event__title {
+  position: sticky;
+  inset-inline-start: calc(var(--ns-gutter-size) + 0.375rem);
+}
+
+.ns-timeline__events > .ns-event:focus-visible {
+  scroll-margin-inline: var(--ns-gutter-size) 1rem;
+}
+
+.ns-timeline__events > .ns-event[data-preview] {
+  z-index: 2;
+  background: var(--ns-fill-hover);
+  border-color: var(--ns-event);
+  box-shadow: var(--ns-shadow);
+}
+
+.ns-timeline__events > .ns-event[data-not-allowed] {
+  --ns-event: var(--ns-danger);
+
+  border-style: dashed;
+}
+
+.ns-grid.ns-timeline[data-editing='resize'] {
+  cursor: ew-resize;
+}
+
+.ns-summary {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: var(--ns-text);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  background: color-mix(
+    in srgb,
+    var(--ns-neutral) var(--ns-tint),
+    var(--ns-bg)
+  );
+  border: 1px solid color-mix(in srgb, var(--ns-neutral) 55%, transparent);
+  border-radius: var(--ns-event-radius);
+}
+
+.ns-timeline__now {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(
+    var(--ns-gutter-size) + (100% - var(--ns-gutter-size)) * var(--ns-from) /
+      var(--ns-columns)
+  );
+  z-index: 2;
+  border-inline-start: 2px solid var(--ns-danger);
+  pointer-events: none;
+}
+
+.ns-event__resources {
+  overflow: hidden;
+  color: var(--ns-text-muted);
+  font-size: 0.92em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* In a list without much space, the time goes under the title. */
+.ns-panel .ns-event[data-variant='row'] {
+  flex-wrap: wrap;
+  gap: 0 0.625rem;
+  padding-inline: 0.5rem;
+}
+
+.ns-panel .ns-event[data-variant='row'] > .ns-event__time {
+  order: 1;
+  inline-size: auto;
+}
+
+.ns-panel .ns-event[data-variant='row'] > .ns-event__resources {
+  display: none;
+}
+
+/* ── Lists ── */
+.ns-list {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ns-event[data-variant='row'] {
+  gap: 0.75rem;
+  inline-size: 100%;
+  min-block-size: 2.5rem;
+  padding: 0.375rem 0.75rem;
+  background: transparent;
+  border-color: transparent;
+}
+
+.ns-event[data-variant='row']:hover {
+  background: rgb(var(--ns-ink) / 0.06);
+}
+
+.ns-event[data-variant='row']::before {
+  flex: none;
+  order: -2;
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  background: var(--ns-event);
+  border-radius: 999px;
+  content: '';
+}
+
+.ns-event[data-variant='row'][data-opening]::before {
+  background: transparent;
+  border: 2px solid var(--ns-event);
+}
+
+.ns-event[data-variant='row'] > .ns-event__time {
+  order: -1;
+  inline-size: 9.5rem;
+  color: var(--ns-text-muted);
+}
+
+.ns-event[data-variant='row'] > .ns-event__time ~ .ns-event__time {
+  order: 0;
+  inline-size: auto;
+}
+
+@container ns-scheduler (max-width: 40rem) {
+  .ns-agenda .ns-event[data-variant='row'] {
+    flex-wrap: wrap;
+    gap: 0 0.625rem;
+  }
+
+  .ns-agenda .ns-event[data-variant='row'] > .ns-event__title {
+    flex: 1;
+  }
+
+  .ns-agenda .ns-event[data-variant='row'] > .ns-event__resources {
+    flex: none;
+    max-inline-size: 40%;
+  }
+
+  .ns-agenda
+    .ns-event[data-variant='row']
+    > .ns-event__time:not(.ns-event__time ~ .ns-event__time) {
+    order: 1;
+    flex: 1 0 100%;
+    inline-size: auto;
+    padding-inline-start: 1.375rem;
+  }
+}
+
+.ns-event[data-variant='row'] > .ns-event__title {
+  flex: 1;
+}
+
+.ns-agenda {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+}
+
+.ns-agenda__day {
+  display: grid;
+  grid-template-columns: minmax(9rem, 15rem) minmax(0, 1fr);
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+  border-block-end: 1px solid var(--ns-border-soft);
+}
+
+.ns-agenda__date {
+  margin: 0;
+  padding-block: 0.625rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.ns-agenda__day[data-today] > .ns-agenda__date {
+  color: var(--ns-accent-text);
+}
+
+.ns-agenda__free {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.375rem;
+  color: var(--ns-text-muted);
+  font-size: 0.8125rem;
+}
+
+.ns-agenda__add {
+  flex: 1;
+  margin-inline: -0.625rem;
+  padding: 0.5rem 0.625rem;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.ns-agenda__add:hover {
+  color: var(--ns-text);
+  background: rgb(var(--ns-ink) / 0.045);
+}
+
+.ns-agenda__empty {
+  margin: 0;
+  padding: 3rem 1rem;
+  color: var(--ns-text-muted);
+  text-align: center;
+}
+
+@container ns-scheduler (max-width: 40rem) {
+  .ns-agenda__day {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+  }
+}
+
+/* ── Panels ── */
+/* The event of the list goes to the grid, which is under it. */
+.ns-panel[data-carrying] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ns-panel {
+  display: flex;
+  flex-direction: column;
+  inline-size: min(20rem, calc(100vw - 1rem));
+  max-block-size: min(28rem, calc(100vh - 1rem));
+  overflow: auto;
+  background: var(--ns-panel-bg);
+  border: 1px solid var(--ns-border);
+  border-radius: var(--n-radius-lg, 16px);
+  box-shadow: var(--ns-shadow);
+}
+
+.ns-panel__header {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 0.75rem 0.5rem 0.75rem 1rem;
+  padding-inline: 1rem 0.5rem;
+}
+
+.ns-panel__header > div {
+  min-inline-size: 0;
+  padding-block: 0.375rem;
+}
+
+.ns-panel__title {
+  position: relative;
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+:is(.ns-hover, [data-slot='scheduler-details']) .ns-panel__title {
+  padding-inline-start: 1.625rem;
+}
+
+:is(.ns-hover, [data-slot='scheduler-details']) .ns-panel__title::before {
+  position: absolute;
+  inset-block-start: 0.2rem;
+  inset-inline-start: 0;
+  inline-size: 1rem;
+  block-size: 1rem;
+  background: var(--ns-event);
+  border-radius: 5px;
+  content: '';
+}
+
+.ns-panel__line {
+  display: flex;
+  gap: 0.625rem;
+  margin: 0.5rem 0 0;
+  color: var(--ns-text-muted);
+}
+
+.ns-panel__line > span {
+  unicode-bidi: plaintext;
+}
+
+.ns-panel__line > svg {
+  flex: none;
+  margin-block-start: 0.05rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ns-panel__line[data-icon='conflict'] {
+  color: var(--ns-conflict);
+}
+
+/* ── New event ── */
+.ns-create {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0 1rem 1rem;
+}
+
+.ns-create__title {
+  inline-size: 100%;
+  min-block-size: 2.5rem;
+  padding: 0;
+  color: var(--ns-text);
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 500;
+  background: transparent;
+  border: 0;
+  border-block-end: 2px solid var(--ns-border-strong);
+  border-radius: 0;
+}
+
+.ns-create__title::placeholder {
+  color: var(--ns-text-muted);
+  opacity: 1;
+}
+
+.ns-create__title:focus {
+  border-block-end-color: var(--ns-primary);
+  outline: 2px solid transparent;
+}
+
+.ns-create__categories,
+.ns-create__end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.ns-create__end {
+  justify-content: flex-end;
+}
+
+.ns-create__category {
+  min-block-size: 1.75rem;
+  padding-inline: 0.625rem;
+  font-weight: 500;
+}
+
+.ns-create__category::before {
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  background: var(--ns-event);
+  border-radius: 999px;
+  content: '';
+}
+
+.ns-create__category[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--ns-event) 18%, transparent);
+  border-color: var(--ns-event);
+}
+
+.ns-panel__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0 1rem 1rem;
+}
+
+.ns-panel__actions > .ns-button {
+  inline-size: 100%;
+  justify-content: flex-start;
+  background: rgb(var(--ns-ink) / 0.04);
+  border-color: var(--ns-border-strong);
+  white-space: normal;
+}
+
+.ns-panel__body,
+.ns-panel__list {
+  padding: 0 1rem 1rem;
+}
+
+/* ── Year ── */
+.ns-year {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr));
+  gap: 1.25rem 1.5rem;
+  align-content: start;
+  padding: 1rem;
+}
+
+.ns-year__title {
+  padding-block-end: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.ns-year__title .ns-button {
+  min-block-size: 1.75rem;
+  margin-inline-start: -0.25rem;
+  padding-inline: 0.375rem;
+  font-weight: 600;
+}
+
+.ns-year__row {
+  display: grid;
+  grid-template-columns: repeat(var(--ns-columns), minmax(0, 1fr));
+}
+
+.ns-year__weekday {
+  overflow: hidden;
+  color: var(--ns-text-muted);
+  font-size: 0.6875rem;
+  line-height: 1.5rem;
+  text-align: center;
+}
+
+.ns-year__day[data-closed] {
+  background: none;
+}
+
+.ns-year__day {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  block-size: 2.25rem;
+  border: 0;
+  border-radius: var(--ns-event-radius);
+}
+
+.ns-year__number {
+  min-inline-size: 1.5rem;
+  margin-block-start: 0.125rem;
+  padding-inline: 0.25rem;
+  line-height: 1.375rem;
+  text-align: center;
+  border-radius: 999px;
+}
+
+.ns-year__day[data-today] > .ns-year__number {
+  color: var(--ns-on-primary);
+  font-weight: 600;
+  background: var(--ns-primary);
+}
+
+/* The button covers the day, so it is easy to press. */
+.ns-year__events {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: 2px;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 0 0.25rem;
+  background: transparent;
+  border: 0;
+  border-radius: inherit;
+  cursor: pointer;
+}
+
+.ns-year__events:hover {
+  background: rgb(var(--ns-ink) / 0.07);
+}
+
+.ns-year__events:focus-visible {
+  outline: 2px solid var(--ns-accent-text);
+  outline-offset: -2px;
+}
+
+[data-selecting] .ns-year__events {
+  pointer-events: none;
+}
+
+.ns-year__dot {
+  inline-size: 0.3125rem;
+  block-size: 0.3125rem;
+  background: var(--ns-event);
+  border-radius: 999px;
+}
+
+.ns-timeline[data-year],
+.ns-probe:has(+ .ns-timeline[data-year]) {
+  --ns-column-min: 1.75rem;
+}
+
+.ns-timeline[data-year] .ns-timeline__line {
+  block-size: 1.875rem;
+}
+
+.ns-timeline[data-year] .ns-timeline__line:first-child .ns-head-cell {
+  justify-content: flex-start;
+  padding-inline: 0.5rem;
+  border-inline-start-color: var(--ns-border-strong);
+}
+
+.ns-timeline[data-year] .ns-timeline__line:first-child .ns-timeline__day {
+  position: sticky;
+  inset-inline: calc(var(--ns-gutter-size) + 0.5rem) 0.5rem;
+  font-size: 0.8125rem;
+}
+
+/* ── Categories and selected events ── */
+.ns-legend,
+.ns-selection {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  align-items: center;
+  padding: 0.375rem 0.75rem;
+  border-block-end: 1px solid var(--ns-border);
+}
+
+.ns-selection {
+  gap: 0.5rem;
+  border-block: 1px solid var(--ns-border);
+  border-block-end: 0;
+  background: color-mix(in srgb, var(--ns-primary) 12%, var(--ns-bg));
+}
+
+.ns-selection__count {
+  margin-inline-end: auto;
+  font-weight: 600;
+}
+
+.ns-legend__item {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-block-size: 1.75rem;
+  padding-inline: 0.625rem;
+  font-weight: 500;
+}
+
+.ns-legend__item::before {
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  background: var(--ns-event);
+  border: 2px solid var(--ns-event);
+  border-radius: 999px;
+  content: '';
+}
+
+@container ns-scheduler (max-width: 34rem) {
+  .ns-legend {
+    gap: 0;
+  }
+
+  .ns-legend__item {
+    gap: 0.375rem;
+    padding-inline: 0.4375rem;
+  }
+}
+
+.ns-legend__item[aria-pressed='false'] {
+  color: var(--ns-text-muted);
+  text-decoration: line-through;
+}
+
+.ns-legend__item[aria-pressed='false']::before {
+  background: transparent;
+}
+
+.ns-event[data-selected] {
+  outline: 2px solid var(--ns-accent-text);
+  outline-offset: -1px;
+}
+
+.ns-event[data-selected]:focus-visible {
+  outline-width: 3px;
+  outline-offset: 1px;
+}
+
+.ns-button[data-danger],
+.ns-menu__item[data-danger] {
+  color: var(--ns-danger-text);
+}
+
+.ns-legend[data-layout='list'] {
+  display: grid;
+  gap: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ns-legend[data-layout='list'] .ns-legend__item {
+  justify-content: flex-start;
+  min-block-size: 2rem;
+  padding-inline: 0.5rem;
+  text-decoration: none;
+  border-radius: var(--ns-radius);
+}
+
+.ns-legend[data-layout='list'] .ns-legend__item::before {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  border-width: 1.5px;
+  border-radius: 5px;
+}
+
+/* ── Panel at the side ── */
+.ns-scheduler[data-sidebar] {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+[data-sidebar] > .ns-toolbar {
+  grid-row: 1;
+  grid-column: 1 / -1;
+}
+
+[data-sidebar] > .ns-legend {
+  grid-row: 2;
+  grid-column: 2;
+}
+
+[data-sidebar] > :is(.ns-view, :has(> .ns-view)) {
+  grid-row: 3;
+  grid-column: 2;
+  min-inline-size: 0;
+}
+
+[data-sidebar] > :is(.ns-selection, ns-panel) {
+  grid-row: 4;
+  grid-column: 2;
+}
+
+.ns-sidebar {
+  display: flex;
+  grid-row: 2 / 5;
+  grid-column: 1;
+  flex-direction: column;
+  gap: 1rem;
+  inline-size: 16rem;
+  min-block-size: 0;
+  padding: 1rem 0.75rem;
+  overflow: auto;
+  scrollbar-color: rgb(var(--ns-ink) / 0.22) transparent;
+  scrollbar-width: thin;
+  border-inline-end: 1px solid var(--ns-border);
+}
+
+.ns-sidebar[data-state='closed'] {
+  display: none;
+}
+
+@container ns-scheduler (max-width: 54.99rem) {
+  .ns-sidebar[data-state='auto'] {
+    display: none;
+  }
+
+  /* There is no space next to the view, so it goes over it. */
+  .ns-sidebar {
+    z-index: 6;
+    max-inline-size: 85cqi;
+    background: var(--ns-panel-bg);
+    box-shadow: var(--ns-shadow);
+  }
+
+  .ns-sidebar[data-state='open'] {
+    grid-column: 1 / -1;
+  }
+}
+
+.ns-sidebar__title {
+  margin: 0 0 0.25rem;
+  padding-inline: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.ns-sidebar .ns-filter {
+  gap: 0;
+  padding: 0;
+}
+
+.ns-sidebar .ns-filter__option {
+  min-block-size: 2rem;
+}
+
+.ns-sidebar .ns-filter > .ns-button:disabled {
+  display: none;
+}
+
+.ns-navigator__head {
+  display: flex;
+  align-items: center;
+  padding-inline-start: 0.5rem;
+}
+
+.ns-navigator__head .ns-button {
+  inline-size: 1.75rem;
+  min-block-size: 1.75rem;
+}
+
+.ns-navigator__head svg:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+.ns-navigator__title {
+  flex: 1;
+  font-weight: 600;
+}
+
+.ns-navigator__row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.ns-navigator__weekday {
+  color: var(--ns-text-muted);
+  font-size: 0.6875rem;
+  line-height: 1.75rem;
+  text-align: center;
+}
+
+.ns-navigator__cell {
+  display: grid;
+  place-items: center;
+  margin-block: 1px;
+}
+
+.ns-navigator__cell[data-shown] {
+  background: color-mix(in srgb, var(--ns-primary) 16%, transparent);
+}
+
+.ns-navigator__cell[data-shown]:is(:first-child, :not([data-shown]) + *) {
+  border-start-start-radius: 999px;
+  border-end-start-radius: 999px;
+}
+
+.ns-navigator__cell[data-shown]:is(:last-child, :has(+ :not([data-shown]))) {
+  border-start-end-radius: 999px;
+  border-end-end-radius: 999px;
+}
+
+.ns-navigator__day {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  padding: 0;
+  color: var(--ns-text);
+  font: inherit;
+  font-size: 0.75rem;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.ns-navigator__day[data-outside] {
+  color: var(--ns-text-muted);
+}
+
+.ns-navigator__day:hover {
+  background: rgb(var(--ns-ink) / 0.1);
+}
+
+.ns-navigator__day[data-selected] {
+  font-weight: 600;
+  background: color-mix(in srgb, var(--ns-primary) 24%, transparent);
+}
+
+.ns-navigator__day[data-today] {
+  color: var(--ns-on-primary);
+  font-weight: 600;
+  background: var(--ns-primary);
+}
+
+.ns-navigator__day:focus-visible {
+  outline: 2px solid var(--ns-accent-text);
+  outline-offset: 1px;
+}
+
+/* ── Menu, title and details over the mouse ── */
+.ns-panel__items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  border-block-start: 1px solid var(--ns-border-soft);
+}
+
+.ns-panel__items > .ns-button--outline {
+  padding-inline: 0.625rem;
+  background: transparent;
+  border-color: transparent;
+}
+
+.ns-panel__items > .ns-button--outline:hover {
+  background: rgb(var(--ns-ink) / 0.07);
+}
+
+.ns-menu {
+  inline-size: max-content;
+  min-inline-size: 11rem;
+  max-inline-size: min(20rem, calc(100vw - 1rem));
+  padding: 0.375rem;
+}
+
+.ns-menu__item {
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: 2.25rem;
+  padding: 0.25rem 0.75rem;
+  color: var(--ns-text);
+  font: inherit;
+  text-align: start;
+  background: transparent;
+  border: 0;
+  border-radius: var(--ns-radius);
+  cursor: pointer;
+}
+
+.ns-menu__item:hover,
+.ns-menu__item:focus {
+  background: rgb(var(--ns-ink) / 0.08);
+  outline: none;
+}
+
+.ns-menu__item[aria-checked='true'] {
+  color: var(--ns-accent-text);
+  font-weight: 600;
+}
+
+.ns-menu__item:focus-visible {
+  outline: 2px solid var(--ns-accent-text);
+  outline-offset: -2px;
+}
+
+.ns-menu__item > kbd {
+  color: var(--ns-text-muted);
+  font: inherit;
+  font-size: 0.92em;
+}
+
+.ns-rename {
+  inline-size: 14rem;
+  overflow: visible;
+  border-radius: var(--ns-event-radius);
+}
+
+.ns-rename__input {
+  min-block-size: 2.25rem;
+  padding: 0 0.5rem;
+  color: var(--ns-text);
+  font: inherit;
+  font-weight: 600;
+  background: var(--ns-bg);
+  border: 0;
+  border-inline-start: 3px solid var(--ns-event);
+  border-radius: inherit;
+}
+
+.ns-rename__input:focus {
+  outline: 2px solid var(--ns-accent-text);
+}
+
+.ns-hover .ns-panel__header {
+  padding-inline-end: 1rem;
+}
+
+/* ── Print ── */
+/* ── Search ── */
+.ns-search {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  inline-size: min(22rem, 100%);
+  padding: 0.25rem 1rem 1rem;
+}
+
+.ns-search__field {
+  inline-size: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--ns-border-strong);
+  border-radius: var(--ns-radius);
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  background: var(--ns-bg);
+}
+
+.ns-search__field::placeholder {
+  color: var(--ns-text-muted);
+  opacity: 1;
+}
+
+.ns-search__field:focus {
+  border-color: var(--ns-accent-text);
+  outline: 1px solid var(--ns-accent-text);
+}
+
+.ns-search__count {
+  margin: 0;
+  padding-inline: 0.5rem;
+  color: var(--ns-text-muted);
+  font-size: 0.75rem;
+}
+
+.ns-search__count:empty {
+  display: none;
+}
+
+.ns-search__list {
+  overflow: auto;
+  max-block-size: 18rem;
+}
+
+.ns-search__result {
+  display: grid;
+  grid-template-columns: 0.625rem minmax(0, 1fr);
+  gap: 0 0.625rem;
+  align-items: center;
+  inline-size: 100%;
+  padding: 0.375rem 0.5rem;
+  border: 0;
+  border-radius: var(--ns-radius);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  background: none;
+  cursor: pointer;
+}
+
+.ns-search__result::before {
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  border-radius: 3px;
+  background: var(--ns-event);
+  content: '';
+}
+
+.ns-search__result:hover {
+  background: rgb(var(--ns-ink) / 0.06);
+}
+
+.ns-search__result:focus-visible {
+  outline: 2px solid var(--ns-accent-text);
+  outline-offset: -2px;
+}
+
+.ns-search__title {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.ns-search__when {
+  grid-column: 2;
+  color: var(--ns-text-muted);
+  font-size: 0.75rem;
+}
+
+/* ── Undo ── */
+.ns-undo {
+  position: absolute;
+  inset-block-end: 1rem;
+  inset-inline-start: 1rem;
+  z-index: 8;
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  max-inline-size: calc(100% - 2rem);
+  padding: 0.375rem 0.375rem 0.375rem 1rem;
+  border: 1px solid var(--ns-border-strong);
+  border-radius: var(--ns-radius);
+  background: var(--ns-panel-bg);
+  box-shadow: var(--ns-shadow);
+}
+
+.ns-undo__text {
+  overflow-wrap: anywhere;
+  margin-inline-end: 0.5rem;
+}
+
+.ns-undo__button {
+  color: var(--ns-accent-text);
+  font-weight: 600;
+}
+
+.ns-print-title {
+  margin: 0 0 0.75rem;
+  color: var(--ns-text);
+  font-size: 1.25rem;
+}
+
+@media print {
+  /* `print()` leaves only the scheduler in the page. */
+  [data-ns-print]:not(.ns-scheduler) > :not([data-ns-print]) {
+    display: none !important;
+  }
+
+  [data-ns-print] {
+    block-size: auto !important;
+    max-block-size: none !important;
+    min-block-size: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  .ns-scheduler {
+    print-color-adjust: exact;
+    block-size: auto !important;
+    border: 0;
+    border-radius: 0;
+  }
+
+  /* A flex container does not grow with what goes to the next page. */
+  .ns-scheduler,
+  .ns-scheduler > .ns-view:not([hidden]),
+  .ns-scheduler > :has(> .ns-view):not([hidden]) {
+    display: block !important;
+  }
+
+  .ns-scheduler .ns-grid,
+  .ns-scheduler .ns-agenda {
+    overflow: visible;
+  }
+
+  .ns-toolbar__nav,
+  .ns-toolbar__end,
+  .ns-sidebar,
+  .ns-selection,
+  .ns-undo,
+  .ns-now,
+  .ns-timeline__now {
+    display: none !important;
+  }
+
+  /* The days of a year do not fit. Their months do. */
+  .ns-timeline[data-year] .ns-head-cell__number {
+    visibility: hidden;
+  }
+
+  .ns-toolbar {
+    display: block;
+  }
+
+  .ns-month,
+  .ns-time {
+    --ns-day-min: 0px;
+  }
+
+  .ns-timeline,
+  .ns-timeline[data-hours],
+  .ns-timeline[data-year] {
+    /* With its unit, because other sizes multiply it. */
+    --ns-column-min: 0px;
+  }
+
+  .ns-day-row,
+  .ns-slot-row,
+  .ns-agenda__day,
+  .ns-year__month {
+    break-inside: avoid;
+  }
+
+  .ns-head-cell,
+  .ns-gutter {
+    position: static;
+  }
+
+  .ns-track > .ns-head-cell {
+    position: absolute;
+  }
+}
+
+/* ── Contrast themes remove the backgrounds ── */
+@media (forced-colors: active) {
+  .ns-search__result::before {
+    forced-color-adjust: none;
+  }
+
+  .ns-filter__option input {
+    appearance: auto;
+  }
+
+  .ns-event,
+  .ns-panel {
+    border-color: CanvasText;
+  }
+
+  .ns-scheduler[data-event-style]
+    .ns-event:not([data-variant='chip'], [data-variant='row']) {
+    border: 1px solid CanvasText;
+  }
+
+  /* The system draws the lines that are transparent. */
+  .ns-slot-row:not([data-hour]) > .ns-slot {
+    border-block-start-color: Canvas;
+  }
+
+  .ns-navigator__day[data-selected],
+  .ns-navigator__day[data-today] {
+    border: 1px solid CanvasText;
+  }
+
+  .ns-navigator__day[data-selected] {
+    border-width: 2px;
+  }
+
+  .ns-navigator__cell[data-shown] {
+    border-block-end: 2px solid Highlight;
+  }
+
+  .ns-event[data-variant='chip'] {
+    border-color: transparent;
+  }
+
+  .ns-event[data-variant='chip']::before,
+  .ns-now::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  .ns-now {
+    border-color: CanvasText;
+  }
+
+  .ns-head-cell[data-today] .ns-head-cell__number,
+  .ns-day[data-today] > .ns-day__number {
+    border: 1px solid CanvasText;
+  }
+
+  .ns-cell[data-selected] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .ns-event[data-preview] {
+    outline: 2px solid Highlight;
+  }
+
+  .ns-block {
+    border: 1px dotted GrayText;
+  }
+
+  .ns-summary {
+    border-color: CanvasText;
+  }
+
+  .ns-resource__color,
+  .ns-legend__item::before,
+  .ns-year__dot {
+    forced-color-adjust: none;
+  }
+
+  .ns-event[data-selected] {
+    outline-color: Highlight;
+  }
+
+  .ns-timeline__now {
+    border-color: CanvasText;
+  }
+
+  .ns-views .ns-button[aria-pressed='true'] {
+    border-color: Highlight;
+    outline: 1px solid Highlight;
+  }
+
+  .ns-cell:focus-visible,
+  .ns-event:focus-visible,
+  .ns-more:focus-visible {
+    outline: 3px solid CanvasText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ns-button,
+  .ns-dropdown__arrow,
+  .ns-event {
+    transition: none;
+  }
+}

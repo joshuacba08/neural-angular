@@ -1,0 +1,99 @@
+name: Publish @neuralangular/angular-scheduler
+
+on:
+  push:
+    tags:
+      - 'scheduler-v*.*.*'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (does not publish, just builds and checks)'
+        required: false
+        default: 'true'
+        type: choice
+        options: ['false', 'true']
+
+permissions:
+  actions: read # Required to read the CI result
+  contents: read
+  id-token: write # Required for npm Trusted Publishing
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check the tag, main and CI
+        if: ${{ github.event.inputs.dry_run != 'true' }}
+        run: node tools/release/check-release.mjs packages/scheduler scheduler-v
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 11.6.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install npm with Trusted Publishing support
+        run: npm install --global npm@11.21.3 --registry=https://registry.npmjs.org/
+
+      - name: Get pnpm store path
+        shell: bash
+        run: echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
+
+      - name: Cache pnpm store
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium for the browser tests
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Verify Scheduler package
+        run: |
+          pnpm nx run @neural/angular-scheduler:lint
+          pnpm nx run @neural/angular-scheduler:test
+          pnpm nx run @neural/angular-scheduler:browser-check
+
+      - name: Build @neuralangular/angular-scheduler
+        run: pnpm nx run @neural/angular-scheduler:build
+
+      - name: Pack Scheduler
+        run: |
+          mkdir -p release-artifacts
+          pnpm --dir packages/scheduler pack --pack-destination ../../release-artifacts
+          tar -tzf release-artifacts/neuralangular-angular-scheduler-*.tgz
+
+      - name: Upload Scheduler tarball
+        uses: actions/upload-artifact@v7
+        with:
+          name: neural-angular-scheduler-tarball
+          path: release-artifacts/neuralangular-angular-scheduler-*.tgz
+
+      - name: Publish to npm
+        if: ${{ github.event.inputs.dry_run != 'true' }}
+        run: npm publish --access public --registry=https://registry.npmjs.org/
+        working-directory: packages/scheduler
+
+      - name: Print publish summary
+        if: ${{ github.event.inputs.dry_run != 'true' }}
+        run: |
+          VERSION=$(node -p "require('./packages/scheduler/package.json').version")
+          echo "### Published @neuralangular/angular-scheduler@$VERSION" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "https://www.npmjs.com/package/@neuralangular/angular-scheduler" >> $GITHUB_STEP_SUMMARY

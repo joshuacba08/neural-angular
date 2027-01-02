@@ -2,7 +2,11 @@ import type { StorybookConfig } from '@storybook/angular';
 import remarkGfm from 'remark-gfm';
 
 const config: StorybookConfig = {
-  stories: ['../**/*.stories.@(js|jsx|ts|tsx)', '../**/*.docs.mdx'],
+  stories: [
+    '../**/*.stories.@(js|jsx|ts|tsx)',
+    '../**/*.docs.mdx',
+    '../../scheduler/src/**/*.stories.ts',
+  ],
   staticDirs: [{ from: '../../../tools/brand', to: '/brand' }],
   docs: {
     defaultName: 'Docs',

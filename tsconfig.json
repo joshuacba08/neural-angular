@@ -28,6 +28,9 @@
       "path": "./packages/charts"
     },
     {
+      "path": "./packages/scheduler"
+    },
+    {
       "path": "./packages/schematics"
     }
   ]

@@ -1,0 +1,60 @@
+{
+  "name": "@neuralangular/angular-scheduler",
+  "version": "0.1.0",
+  "description": "Angular scheduler with month, week, day, agenda, year and timeline views, resources, recurring events, categories, actions, iCalendar, availability, time zones, keyboard support and replaceable templates, built with Signals.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Neural Angular Contributors",
+  "homepage": "https://github.com/joshuacba08/neural-angular",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/joshuacba08/neural-angular.git",
+    "directory": "packages/scheduler"
+  },
+  "bugs": {
+    "url": "https://github.com/joshuacba08/neural-angular/issues"
+  },
+  "keywords": [
+    "angular",
+    "scheduler",
+    "calendar",
+    "events",
+    "agenda",
+    "recurrence",
+    "rrule",
+    "booking",
+    "time-zone",
+    "signals",
+    "neural"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "dist/fesm2022",
+    "dist/types",
+    "src/styles",
+    "ai/manifest.json",
+    "README.md"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/types/neuralangular-angular-scheduler.d.ts",
+      "default": "./dist/fesm2022/neuralangular-angular-scheduler.mjs"
+    },
+    "./core": {
+      "types": "./dist/types/neuralangular-angular-scheduler-core.d.ts",
+      "default": "./dist/fesm2022/neuralangular-angular-scheduler-core.mjs"
+    },
+    "./styles": "./src/styles/neural-scheduler.css",
+    "./ai/manifest.json": "./ai/manifest.json"
+  },
+  "peerDependencies": {
+    "@angular/cdk": "^21.0.0 || ^22.0.0",
+    "@angular/common": "^21.0.0 || ^22.0.0",
+    "@angular/core": "^21.0.0 || ^22.0.0"
+  }
+}

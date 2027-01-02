@@ -20,6 +20,7 @@
     "flow:test": "nx run @neural/angular-flow:test",
     "flow:manifest": "node tools/scripts/flow-manifest.mjs",
     "charts:manifest": "node tools/scripts/charts-manifest.mjs",
+    "scheduler:manifest": "node tools/scripts/scheduler-manifest.mjs",
     "mobile:manifest": "node tools/scripts/mobile-manifest.mjs",
     "editor:manifest": "node tools/scripts/editor-manifest.mjs",
     "mcp:build": "nx run @neural/mcp:build",

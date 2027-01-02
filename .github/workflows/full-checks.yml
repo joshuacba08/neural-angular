@@ -61,6 +61,16 @@ jobs:
             run: pnpm nx run @neural/cli:external-check
           - name: Editor in the browser
             run: pnpm nx run @neural/angular-editor:browser-check
+          - name: Scheduler in the browser
+            run: pnpm nx run @neural/angular-scheduler:browser-check
+          - name: Scheduler in Firefox and WebKit
+            run: |
+              pnpm exec playwright install --with-deps firefox webkit
+              pnpm nx run @neural/angular-scheduler:build
+              node tools/scripts/scheduler-browser-check.mjs --browser=firefox
+              node tools/scripts/scheduler-browser-check.mjs --browser=webkit
+          - name: Scheduler npm consumer
+            run: pnpm nx run @neural/angular-scheduler:external-check
           - name: Charts in the browser
             run: pnpm nx run @neural/angular-charts:browser-check
           - name: Site blocks

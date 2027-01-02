@@ -1,0 +1,2381 @@
+{
+  "schemaVersion": 1,
+  "package": "@neuralangular/angular-scheduler",
+  "declarations": [
+    {
+      "name": "NScheduler",
+      "kind": "component",
+      "selector": "n-scheduler",
+      "exportAs": "nScheduler",
+      "description": "A complete scheduler with its toolbar and its views. To choose the parts, use `<n-scheduler-root>`.",
+      "source": "src/components/scheduler.component.ts",
+      "inputs": [
+        {
+          "name": "view",
+          "type": "NSchedulerView",
+          "values": [
+            "month",
+            "week",
+            "day",
+            "agenda",
+            "timeline-day",
+            "timeline-week",
+            "timeline-month",
+            "year",
+            "timeline-year"
+          ],
+          "default": "'month'",
+          "twoWay": true,
+          "description": "The view that people see."
+        },
+        {
+          "name": "date",
+          "type": "string | null",
+          "default": "null",
+          "twoWay": true,
+          "description": "Date that the view shows, as `YYYY-MM-DD`. Without it, today."
+        },
+        {
+          "name": "events",
+          "type": "readonly NSchedulerEvent<TData>[]",
+          "default": "[]",
+          "description": "Events to show. The scheduler never changes them."
+        },
+        {
+          "name": "blocks",
+          "type": "readonly NSchedulerBlock[]",
+          "default": "[]",
+          "description": "Time in which there cannot be events, such as lunch breaks and holidays."
+        },
+        {
+          "name": "openings",
+          "type": "readonly NSchedulerOpening<unknown>[]",
+          "default": "[]",
+          "description": "Time that people can book, next to the events."
+        },
+        {
+          "name": "showConflicts",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Marks the events at the same time as another one in the same resource."
+        },
+        {
+          "name": "categories",
+          "type": "readonly NSchedulerCategory[]",
+          "default": "[]",
+          "description": "Kinds of events, with their colors. The legend shows or hides each one."
+        },
+        {
+          "name": "visibleCategories",
+          "type": "readonly string[] | null",
+          "default": "null",
+          "twoWay": true,
+          "description": "Ids of the categories that people see. With `null`, all of them."
+        },
+        {
+          "name": "eventSelection",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Lets people select events with Ctrl or Shift and a click, with the X key or from the menu."
+        },
+        {
+          "name": "selectedEvents",
+          "type": "readonly string[]",
+          "default": "[]",
+          "twoWay": true,
+          "description": "Ids of the selected events."
+        },
+        {
+          "name": "eventActions",
+          "type": "readonly NSchedulerAction<readonly NSchedulerEvent<TData>[]>[]",
+          "default": "[]",
+          "description": "What people can do with events, such as to delete them. It is in the details, in the menu of the right button and next to the selected events."
+        },
+        {
+          "name": "rangeActions",
+          "type": "readonly NSchedulerAction<NSchedulerRange>[]",
+          "default": "[]",
+          "description": "What people can do with days or time, in the menu of the right button."
+        },
+        {
+          "name": "renamable",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Lets people change the title of an event with F2 or from its menu."
+        },
+        {
+          "name": "resources",
+          "type": "readonly NSchedulerResource<unknown>[]",
+          "default": "[]",
+          "description": "Rooms, people or machines. The events say theirs in `resourceIds`."
+        },
+        {
+          "name": "groupBy",
+          "type": "NSchedulerGroupBy",
+          "values": [
+            "none",
+            "resource",
+            "date"
+          ],
+          "default": "'none'",
+          "description": "Gives each resource its columns in the month, week and day views: with its days together (`resource`), or inside each day (`date`). The timelines always have a row for each resource."
+        },
+        {
+          "name": "visibleResources",
+          "type": "readonly string[] | null",
+          "default": "null",
+          "twoWay": true,
+          "description": "Ids of the resources that people see. With `null`, all of them."
+        },
+        {
+          "name": "collapsedResources",
+          "type": "readonly string[]",
+          "default": "[]",
+          "twoWay": true,
+          "description": "Ids of the groups that hide their resources."
+        },
+        {
+          "name": "timeline",
+          "type": "NSchedulerTimelineOptions",
+          "default": "{}",
+          "description": "Days and columns of the day and week timelines."
+        },
+        {
+          "name": "selection",
+          "type": "readonly NSchedulerRange[]",
+          "default": "[]",
+          "twoWay": true,
+          "description": "Selected days or time."
+        },
+        {
+          "name": "selectionMode",
+          "type": "NSchedulerSelectionMode",
+          "values": [
+            "none",
+            "single",
+            "multiple",
+            "range"
+          ],
+          "default": "'range'",
+          "description": "What people can select: nothing, one cell, several cells, or a range."
+        },
+        {
+          "name": "timeZone",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "IANA name of the time zone, such as `America/Lima`. Without it, the one of the browser."
+        },
+        {
+          "name": "locale",
+          "type": "string",
+          "default": "inject(LOCALE_ID)",
+          "description": "Language of the dates, such as `es-PE`. It is `LOCALE_ID` by default."
+        },
+        {
+          "name": "hourCycle",
+          "type": "'h12' | 'h23' | undefined",
+          "values": [
+            "h12",
+            "h23"
+          ],
+          "default": "undefined",
+          "description": "Clock of 12 hours (`h12`) or 24 hours (`h23`). Without it, the one of the language."
+        },
+        {
+          "name": "calendar",
+          "type": "string",
+          "default": "'gregory'",
+          "description": "Calendar of the dates that people read, such as `persian`, `japanese` or `islamic-umalqura`. The weeks and the months of the grid do not change."
+        },
+        {
+          "name": "numberingSystem",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Digits of the dates, such as `arab` or `deva`. Without it, the ones of the language."
+        },
+        {
+          "name": "firstDayOfWeek",
+          "type": "NWeekday",
+          "default": "0",
+          "description": "First day of the week, from 0 (Sunday) to 6 (Saturday)."
+        },
+        {
+          "name": "weekdays",
+          "type": "readonly NWeekday[]",
+          "default": "[0, 1, 2, 3, 4, 5, 6]",
+          "description": "Days of the week that the month, week and day views show."
+        },
+        {
+          "name": "weekNumbers",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Shows the ISO number of each week."
+        },
+        {
+          "name": "dayCount",
+          "type": "number",
+          "default": "1",
+          "transform": "numberAttribute",
+          "description": "Days that the day view shows."
+        },
+        {
+          "name": "agendaDays",
+          "type": "number",
+          "default": "30",
+          "transform": "numberAttribute",
+          "description": "Days that the agenda shows."
+        },
+        {
+          "name": "agendaEmptyDays",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Shows also the days without events in the agenda."
+        },
+        {
+          "name": "slotDuration",
+          "type": "number",
+          "default": "30",
+          "transform": "numberAttribute",
+          "description": "Minutes of each slot in the week and day views."
+        },
+        {
+          "name": "timeRange",
+          "type": "NSchedulerTimeRange",
+          "default": "{ start: '00:00', end: '24:00', }",
+          "description": "Hours that the week and day views show."
+        },
+        {
+          "name": "scrollTime",
+          "type": "string",
+          "default": "'08:00'",
+          "description": "Time at the top when a week or a day opens."
+        },
+        {
+          "name": "businessHours",
+          "type": "readonly NBusinessHours[]",
+          "default": "[]",
+          "description": "Hours in which the business is open. The others have another background."
+        },
+        {
+          "name": "maxEventsPerDay",
+          "type": "number",
+          "default": "3",
+          "transform": "numberAttribute",
+          "description": "Lines of events in each day of the month and in the all-day row."
+        },
+        {
+          "name": "editable",
+          "type": "NSchedulerEditable",
+          "default": "false",
+          "description": "Lets people move events and change their duration. Use `move` or `resize` for only one of them. Each event can say something else."
+        },
+        {
+          "name": "snapDuration",
+          "type": "number | undefined",
+          "default": "undefined",
+          "description": "Minutes between the times that an event can take. It is `slotDuration` by default."
+        },
+        {
+          "name": "min",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "First day that people can select or move an event to, as `YYYY-MM-DD`."
+        },
+        {
+          "name": "max",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Last day that people can select or move an event to, as `YYYY-MM-DD`."
+        },
+        {
+          "name": "allowOverlap",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Lets people put an event at the same time as another one."
+        },
+        {
+          "name": "canChange",
+          "type": "((change: NSchedulerEventMove<TData>) => boolean) | undefined",
+          "default": "undefined",
+          "description": "Decides if an event can be in a place, while a person moves or resizes it."
+        },
+        {
+          "name": "recurrenceScope",
+          "type": "'ask' | 'all' | 'following' | 'one'",
+          "values": [
+            "ask",
+            "all",
+            "following",
+            "one"
+          ],
+          "default": "'ask'",
+          "description": "Which events change when a person moves or resizes one that repeats. By default, the scheduler asks."
+        },
+        {
+          "name": "details",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Opens the details of an event when a person presses it."
+        },
+        {
+          "name": "hoverDetails",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Shows the details of an event when the mouse waits on it."
+        },
+        {
+          "name": "quickCreate",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Opens a field next to the selected days or time, to write the title of a new event. What people save is in `eventCreate`."
+        },
+        {
+          "name": "createDuration",
+          "type": "number",
+          "default": "60",
+          "transform": "numberAttribute",
+          "description": "Minutes of a new event when a person presses an hour with `quickCreate`, instead of dragging over several."
+        },
+        {
+          "name": "undoable",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Offers to undo what people do with the events: to move, resize, rename or create them. What to save is in `undo`."
+        },
+        {
+          "name": "searchable",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Adds a button to the toolbar to find events by their title, category or resource."
+        },
+        {
+          "name": "eventStyle",
+          "type": "'solid' | 'soft' | 'outline' | 'none'",
+          "values": [
+            "solid",
+            "soft",
+            "outline",
+            "none"
+          ],
+          "default": "'solid'",
+          "description": "How the events look: with all their color (`solid`), with a light background (`soft`), or only with their border (`outline`)."
+        },
+        {
+          "name": "dimPast",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Gives less color to the events that already ended."
+        },
+        {
+          "name": "secondTimeZone",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "IANA name of another time zone, for a second column of hours in the week and day views."
+        },
+        {
+          "name": "density",
+          "type": "'comfortable' | 'compact'",
+          "values": [
+            "comfortable",
+            "compact"
+          ],
+          "default": "'comfortable'",
+          "description": "Space between the lines."
+        },
+        {
+          "name": "height",
+          "type": "string",
+          "default": "'40rem'",
+          "description": "CSS height. With `auto`, it grows with its content."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Name for screen readers, such as `Team calendar`."
+        },
+        {
+          "name": "views",
+          "type": "readonly NSchedulerView[]",
+          "default": "[ 'month', 'week', 'day', 'agenda', ]",
+          "description": "Views that people can choose, in order. Add the year and the timelines that you need."
+        },
+        {
+          "name": "sidebar",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Shows a panel at the side with a small month, the categories and the resources. People can hide it."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "eventActivate",
+          "type": "NSchedulerEventActivation<TData>",
+          "description": "A person pressed an event."
+        },
+        {
+          "name": "eventChange",
+          "type": "NSchedulerEventChange<TData>",
+          "description": "A person moved, resized or renamed an event. Apply `updates` to your data, for example with `applyUpdates()`. If you do not, it goes back to its place."
+        },
+        {
+          "name": "undo",
+          "type": "NSchedulerUpdates<TData>",
+          "description": "A person undid the last change, with `undoable` or `offerUndo()`. Apply the updates to your data, for example with `applyUpdates()`."
+        },
+        {
+          "name": "openingActivate",
+          "type": "NSchedulerOpeningActivation<unknown>",
+          "description": "A person pressed some time to book that still has places."
+        },
+        {
+          "name": "eventAction",
+          "type": "NSchedulerEventAction<TData>",
+          "description": "A person chose one of the `eventActions`."
+        },
+        {
+          "name": "rangeAction",
+          "type": "NSchedulerRangeAction",
+          "description": "A person chose one of the `rangeActions`."
+        },
+        {
+          "name": "eventCreate",
+          "type": "NSchedulerEvent<TData>",
+          "description": "A person wrote a new event with `quickCreate`. It has an id, the title, and the days or time. Add it to your data."
+        },
+        {
+          "name": "rangeSelect",
+          "type": "NSchedulerRange",
+          "description": "A person finished a selection. Use it to open your own form."
+        },
+        {
+          "name": "visibleRangeChange",
+          "type": "NSchedulerRangeChange",
+          "description": "The view shows other days. It also emits at the start."
+        }
+      ]
+    },
+    {
+      "name": "NSchedulerAgenda",
+      "kind": "component",
+      "selector": "n-scheduler-agenda",
+      "description": "Agenda view: a list of the days that have events, or of every day.",
+      "source": "src/components/scheduler-agenda.component.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NSchedulerCellTemplate",
+      "kind": "directive",
+      "selector": "ng-template[nSchedulerCell]",
+      "description": "Draws something in each cell, behind the events: in a day of the month or of the all-day row, or in a slot of the hours. The mouse goes through it, so it cannot have links or buttons.",
+      "source": "src/directives/scheduler-templates.directive.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NSchedulerCornerTemplate",
+      "kind": "directive",
+      "selector": "ng-template[nSchedulerCorner]",
+      "description": "Draws the corner over the hours, the numbers of the weeks or the resources.",
+      "source": "src/directives/scheduler-templates.directive.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NSchedulerCreateTemplate",
+      "kind": "directive",
+      "selector": "ng-template[nSchedulerCreate]",
+      "description": "Draws the form of a new event, in the panel that `quickCreate` opens. It takes the place of the title, the categories and the buttons.",
+      "source": "src/directives/scheduler-templates.directive.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NSchedulerDay",
+      "kind": "component",
+      "selector": "n-scheduler-day",
+      "description": "Day view: the hours of one day, or of as many days as `dayCount` says.",
+      "source": "src/components/scheduler-day.component.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NSchedulerDayHeaderTemplate",
+      "kind": "directive",
+      "selector": "ng-template[nSchedulerDayHeader]",
+      "description": "Draws the header of each day of the week, day and agenda views.",
+      "source": "src/directives/scheduler-templates.directive.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NSchedulerDayNumberTemplate",
+      "kind": "directive",
+      "selector": "ng-template[nSchedulerDayNumber]",
+      "description": "Draws the number of each day of the month and year views.",
+      "source": "src/directives/scheduler-templates.directive.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NSchedulerDetailsTemplate",
+      "kind": "directive",
+      "selector": "ng-template[nSchedulerDetails]",
+      "description": "Draws the body of the details that open from an event, under its title and its date. It can have links and buttons.",
+      "source": "src/directives/scheduler-templates.directive.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NSchedulerEmptyTemplate",
+      "kind": "directive",
+      "selector": "ng-template[nSchedulerEmpty]",
+      "description": "Draws what the agenda says without events, or in a day without events.",
+      "source": "src/directives/scheduler-templates.directive.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NSchedulerEventTemplate",
+      "kind": "directive",
+      "selector": "ng-template[nSchedulerEvent]",
+      "description": "Draws the content of each event. Put it in the scheduler for every view, or inside one view for that view only. It goes inside a button, so it cannot have links or other buttons.",
+      "source": "src/directives/scheduler-templates.directive.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NSchedulerHourTemplate",
+      "kind": "directive",
+      "selector": "ng-template[nSchedulerHour]",
+      "description": "Draws the hours of the week, the day and the timelines.",
+      "source": "src/directives/scheduler-templates.directive.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NSchedulerLegend",
+      "kind": "component",
+      "selector": "n-scheduler-legend",
+      "description": "The categories with their colors. Each one hides or shows its events.",
+      "source": "src/components/scheduler-legend.component.ts",
+      "inputs": [
+        {
+          "name": "layout",
+          "type": "'inline' | 'list'",
+          "values": [
+            "inline",
+            "list"
+          ],
+          "default": "'inline'",
+          "description": "One next to the other, or one in each line."
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "name": "NSchedulerMonth",
+      "kind": "component",
+      "selector": "n-scheduler-month",
+      "description": "Month view: the weeks of a month, with its events in lines.",
+      "source": "src/components/scheduler-month.component.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NSchedulerMoreTemplate",
+      "kind": "directive",
+      "selector": "ng-template[nSchedulerMore]",
+      "description": "Draws the text of the button that shows the hidden events of a day.",
+      "source": "src/directives/scheduler-templates.directive.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NSchedulerNavigator",
+      "kind": "component",
+      "selector": "n-scheduler-navigator",
+      "description": "A small month. It shows the days of the view, and a day changes the date.",
+      "source": "src/components/scheduler-navigator.component.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NSchedulerResourceTemplate",
+      "kind": "directive",
+      "selector": "ng-template[nSchedulerResource]",
+      "description": "Draws the name of each resource, in its row or over its columns.",
+      "source": "src/directives/scheduler-templates.directive.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NSchedulerRoot",
+      "kind": "component",
+      "selector": "n-scheduler-root",
+      "exportAs": "nSchedulerRoot",
+      "description": "A scheduler that you compose: put the toolbar and the views that you need inside it. Your app only downloads those views.",
+      "source": "src/components/scheduler-root.component.ts",
+      "inputs": [
+        {
+          "name": "view",
+          "type": "NSchedulerView",
+          "values": [
+            "month",
+            "week",
+            "day",
+            "agenda",
+            "timeline-day",
+            "timeline-week",
+            "timeline-month",
+            "year",
+            "timeline-year"
+          ],
+          "default": "'month'",
+          "twoWay": true,
+          "description": "The view that people see."
+        },
+        {
+          "name": "date",
+          "type": "string | null",
+          "default": "null",
+          "twoWay": true,
+          "description": "Date that the view shows, as `YYYY-MM-DD`. Without it, today."
+        },
+        {
+          "name": "events",
+          "type": "readonly NSchedulerEvent<TData>[]",
+          "default": "[]",
+          "description": "Events to show. The scheduler never changes them."
+        },
+        {
+          "name": "blocks",
+          "type": "readonly NSchedulerBlock[]",
+          "default": "[]",
+          "description": "Time in which there cannot be events, such as lunch breaks and holidays."
+        },
+        {
+          "name": "openings",
+          "type": "readonly NSchedulerOpening<unknown>[]",
+          "default": "[]",
+          "description": "Time that people can book, next to the events."
+        },
+        {
+          "name": "showConflicts",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Marks the events at the same time as another one in the same resource."
+        },
+        {
+          "name": "categories",
+          "type": "readonly NSchedulerCategory[]",
+          "default": "[]",
+          "description": "Kinds of events, with their colors. The legend shows or hides each one."
+        },
+        {
+          "name": "visibleCategories",
+          "type": "readonly string[] | null",
+          "default": "null",
+          "twoWay": true,
+          "description": "Ids of the categories that people see. With `null`, all of them."
+        },
+        {
+          "name": "eventSelection",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Lets people select events with Ctrl or Shift and a click, with the X key or from the menu."
+        },
+        {
+          "name": "selectedEvents",
+          "type": "readonly string[]",
+          "default": "[]",
+          "twoWay": true,
+          "description": "Ids of the selected events."
+        },
+        {
+          "name": "eventActions",
+          "type": "readonly NSchedulerAction<readonly NSchedulerEvent<TData>[]>[]",
+          "default": "[]",
+          "description": "What people can do with events, such as to delete them. It is in the details, in the menu of the right button and next to the selected events."
+        },
+        {
+          "name": "rangeActions",
+          "type": "readonly NSchedulerAction<NSchedulerRange>[]",
+          "default": "[]",
+          "description": "What people can do with days or time, in the menu of the right button."
+        },
+        {
+          "name": "renamable",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Lets people change the title of an event with F2 or from its menu."
+        },
+        {
+          "name": "resources",
+          "type": "readonly NSchedulerResource<unknown>[]",
+          "default": "[]",
+          "description": "Rooms, people or machines. The events say theirs in `resourceIds`."
+        },
+        {
+          "name": "groupBy",
+          "type": "NSchedulerGroupBy",
+          "values": [
+            "none",
+            "resource",
+            "date"
+          ],
+          "default": "'none'",
+          "description": "Gives each resource its columns in the month, week and day views: with its days together (`resource`), or inside each day (`date`). The timelines always have a row for each resource."
+        },
+        {
+          "name": "visibleResources",
+          "type": "readonly string[] | null",
+          "default": "null",
+          "twoWay": true,
+          "description": "Ids of the resources that people see. With `null`, all of them."
+        },
+        {
+          "name": "collapsedResources",
+          "type": "readonly string[]",
+          "default": "[]",
+          "twoWay": true,
+          "description": "Ids of the groups that hide their resources."
+        },
+        {
+          "name": "timeline",
+          "type": "NSchedulerTimelineOptions",
+          "default": "{}",
+          "description": "Days and columns of the day and week timelines."
+        },
+        {
+          "name": "selection",
+          "type": "readonly NSchedulerRange[]",
+          "default": "[]",
+          "twoWay": true,
+          "description": "Selected days or time."
+        },
+        {
+          "name": "selectionMode",
+          "type": "NSchedulerSelectionMode",
+          "values": [
+            "none",
+            "single",
+            "multiple",
+            "range"
+          ],
+          "default": "'range'",
+          "description": "What people can select: nothing, one cell, several cells, or a range."
+        },
+        {
+          "name": "timeZone",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "IANA name of the time zone, such as `America/Lima`. Without it, the one of the browser."
+        },
+        {
+          "name": "locale",
+          "type": "string",
+          "default": "inject(LOCALE_ID)",
+          "description": "Language of the dates, such as `es-PE`. It is `LOCALE_ID` by default."
+        },
+        {
+          "name": "hourCycle",
+          "type": "'h12' | 'h23' | undefined",
+          "values": [
+            "h12",
+            "h23"
+          ],
+          "default": "undefined",
+          "description": "Clock of 12 hours (`h12`) or 24 hours (`h23`). Without it, the one of the language."
+        },
+        {
+          "name": "calendar",
+          "type": "string",
+          "default": "'gregory'",
+          "description": "Calendar of the dates that people read, such as `persian`, `japanese` or `islamic-umalqura`. The weeks and the months of the grid do not change."
+        },
+        {
+          "name": "numberingSystem",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Digits of the dates, such as `arab` or `deva`. Without it, the ones of the language."
+        },
+        {
+          "name": "firstDayOfWeek",
+          "type": "NWeekday",
+          "default": "0",
+          "description": "First day of the week, from 0 (Sunday) to 6 (Saturday)."
+        },
+        {
+          "name": "weekdays",
+          "type": "readonly NWeekday[]",
+          "default": "[0, 1, 2, 3, 4, 5, 6]",
+          "description": "Days of the week that the month, week and day views show."
+        },
+        {
+          "name": "weekNumbers",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Shows the ISO number of each week."
+        },
+        {
+          "name": "dayCount",
+          "type": "number",
+          "default": "1",
+          "transform": "numberAttribute",
+          "description": "Days that the day view shows."
+        },
+        {
+          "name": "agendaDays",
+          "type": "number",
+          "default": "30",
+          "transform": "numberAttribute",
+          "description": "Days that the agenda shows."
+        },
+        {
+          "name": "agendaEmptyDays",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Shows also the days without events in the agenda."
+        },
+        {
+          "name": "slotDuration",
+          "type": "number",
+          "default": "30",
+          "transform": "numberAttribute",
+          "description": "Minutes of each slot in the week and day views."
+        },
+        {
+          "name": "timeRange",
+          "type": "NSchedulerTimeRange",
+          "default": "{ start: '00:00', end: '24:00', }",
+          "description": "Hours that the week and day views show."
+        },
+        {
+          "name": "scrollTime",
+          "type": "string",
+          "default": "'08:00'",
+          "description": "Time at the top when a week or a day opens."
+        },
+        {
+          "name": "businessHours",
+          "type": "readonly NBusinessHours[]",
+          "default": "[]",
+          "description": "Hours in which the business is open. The others have another background."
+        },
+        {
+          "name": "maxEventsPerDay",
+          "type": "number",
+          "default": "3",
+          "transform": "numberAttribute",
+          "description": "Lines of events in each day of the month and in the all-day row."
+        },
+        {
+          "name": "editable",
+          "type": "NSchedulerEditable",
+          "default": "false",
+          "description": "Lets people move events and change their duration. Use `move` or `resize` for only one of them. Each event can say something else."
+        },
+        {
+          "name": "snapDuration",
+          "type": "number | undefined",
+          "default": "undefined",
+          "description": "Minutes between the times that an event can take. It is `slotDuration` by default."
+        },
+        {
+          "name": "min",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "First day that people can select or move an event to, as `YYYY-MM-DD`."
+        },
+        {
+          "name": "max",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Last day that people can select or move an event to, as `YYYY-MM-DD`."
+        },
+        {
+          "name": "allowOverlap",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Lets people put an event at the same time as another one."
+        },
+        {
+          "name": "canChange",
+          "type": "((change: NSchedulerEventMove<TData>) => boolean) | undefined",
+          "default": "undefined",
+          "description": "Decides if an event can be in a place, while a person moves or resizes it."
+        },
+        {
+          "name": "recurrenceScope",
+          "type": "'ask' | 'all' | 'following' | 'one'",
+          "values": [
+            "ask",
+            "all",
+            "following",
+            "one"
+          ],
+          "default": "'ask'",
+          "description": "Which events change when a person moves or resizes one that repeats. By default, the scheduler asks."
+        },
+        {
+          "name": "details",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Opens the details of an event when a person presses it."
+        },
+        {
+          "name": "hoverDetails",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Shows the details of an event when the mouse waits on it."
+        },
+        {
+          "name": "quickCreate",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Opens a field next to the selected days or time, to write the title of a new event. What people save is in `eventCreate`."
+        },
+        {
+          "name": "createDuration",
+          "type": "number",
+          "default": "60",
+          "transform": "numberAttribute",
+          "description": "Minutes of a new event when a person presses an hour with `quickCreate`, instead of dragging over several."
+        },
+        {
+          "name": "undoable",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Offers to undo what people do with the events: to move, resize, rename or create them. What to save is in `undo`."
+        },
+        {
+          "name": "searchable",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Adds a button to the toolbar to find events by their title, category or resource."
+        },
+        {
+          "name": "eventStyle",
+          "type": "'solid' | 'soft' | 'outline' | 'none'",
+          "values": [
+            "solid",
+            "soft",
+            "outline",
+            "none"
+          ],
+          "default": "'solid'",
+          "description": "How the events look: with all their color (`solid`), with a light background (`soft`), or only with their border (`outline`)."
+        },
+        {
+          "name": "dimPast",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Gives less color to the events that already ended."
+        },
+        {
+          "name": "secondTimeZone",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "IANA name of another time zone, for a second column of hours in the week and day views."
+        },
+        {
+          "name": "density",
+          "type": "'comfortable' | 'compact'",
+          "values": [
+            "comfortable",
+            "compact"
+          ],
+          "default": "'comfortable'",
+          "description": "Space between the lines."
+        },
+        {
+          "name": "height",
+          "type": "string",
+          "default": "'40rem'",
+          "description": "CSS height. With `auto`, it grows with its content."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Name for screen readers, such as `Team calendar`."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "eventActivate",
+          "type": "NSchedulerEventActivation<TData>",
+          "description": "A person pressed an event."
+        },
+        {
+          "name": "eventChange",
+          "type": "NSchedulerEventChange<TData>",
+          "description": "A person moved, resized or renamed an event. Apply `updates` to your data, for example with `applyUpdates()`. If you do not, it goes back to its place."
+        },
+        {
+          "name": "undo",
+          "type": "NSchedulerUpdates<TData>",
+          "description": "A person undid the last change, with `undoable` or `offerUndo()`. Apply the updates to your data, for example with `applyUpdates()`."
+        },
+        {
+          "name": "openingActivate",
+          "type": "NSchedulerOpeningActivation<unknown>",
+          "description": "A person pressed some time to book that still has places."
+        },
+        {
+          "name": "eventAction",
+          "type": "NSchedulerEventAction<TData>",
+          "description": "A person chose one of the `eventActions`."
+        },
+        {
+          "name": "rangeAction",
+          "type": "NSchedulerRangeAction",
+          "description": "A person chose one of the `rangeActions`."
+        },
+        {
+          "name": "eventCreate",
+          "type": "NSchedulerEvent<TData>",
+          "description": "A person wrote a new event with `quickCreate`. It has an id, the title, and the days or time. Add it to your data."
+        },
+        {
+          "name": "rangeSelect",
+          "type": "NSchedulerRange",
+          "description": "A person finished a selection. Use it to open your own form."
+        },
+        {
+          "name": "visibleRangeChange",
+          "type": "NSchedulerRangeChange",
+          "description": "The view shows other days. It also emits at the start."
+        }
+      ],
+      "slots": [
+        "*"
+      ]
+    },
+    {
+      "name": "NSchedulerSelection",
+      "kind": "component",
+      "selector": "n-scheduler-selection",
+      "description": "How many events are selected, and what people can do with them. It only takes space when there is one.",
+      "source": "src/components/scheduler-selection.component.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NSchedulerSidebar",
+      "kind": "component",
+      "selector": "n-scheduler-sidebar",
+      "description": "A panel at the side with a small month, the categories and the resources. What you put inside it goes first, such as a button to create an event. The toolbar has the button that hides it.",
+      "source": "src/components/scheduler-sidebar.component.ts",
+      "inputs": [],
+      "outputs": [],
+      "slots": [
+        "*"
+      ]
+    },
+    {
+      "name": "NSchedulerSummaryTemplate",
+      "kind": "directive",
+      "selector": "ng-template[nSchedulerSummary]",
+      "description": "Draws how many events a collapsed group of a timeline has at each time.",
+      "source": "src/directives/scheduler-templates.directive.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NSchedulerTimelineDay",
+      "kind": "component",
+      "selector": "n-scheduler-timeline-day",
+      "description": "Timeline of a day, or of as many days as `timeline.days` says, with a row for each resource.",
+      "source": "src/components/scheduler-timeline.component.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NSchedulerTimelineMonth",
+      "kind": "component",
+      "selector": "n-scheduler-timeline-month",
+      "description": "Timeline of a month, with a column for each day and a row for each resource.",
+      "source": "src/components/scheduler-timeline.component.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NSchedulerTimelineWeek",
+      "kind": "component",
+      "selector": "n-scheduler-timeline-week",
+      "description": "Timeline of a week, with a row for each resource.",
+      "source": "src/components/scheduler-timeline.component.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NSchedulerTimelineYear",
+      "kind": "component",
+      "selector": "n-scheduler-timeline-year",
+      "description": "Timeline of a year, with a narrow column for each day and a row for each resource.",
+      "source": "src/components/scheduler-timeline.component.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NSchedulerToolbar",
+      "kind": "component",
+      "selector": "n-scheduler-toolbar",
+      "description": "Previous, next, today, the title and the views. Put your own buttons inside it, or write another toolbar with `injectNScheduler()`.",
+      "source": "src/components/scheduler-toolbar.component.ts",
+      "inputs": [
+        {
+          "name": "viewSelector",
+          "type": "'auto' | 'buttons' | 'menu'",
+          "values": [
+            "auto",
+            "buttons",
+            "menu"
+          ],
+          "default": "'auto'",
+          "description": "How people change the view: with a button for each one (`buttons`), or with a menu. By default, more than five views go in a menu. The buttons also do it where they do not fit."
+        }
+      ],
+      "outputs": [],
+      "slots": [
+        "*"
+      ]
+    },
+    {
+      "name": "NSchedulerWeek",
+      "kind": "component",
+      "selector": "n-scheduler-week",
+      "description": "Week view: seven days with their hours, or only the weekdays that you choose.",
+      "source": "src/components/scheduler-week.component.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NSchedulerWeekdayTemplate",
+      "kind": "directive",
+      "selector": "ng-template[nSchedulerWeekday]",
+      "description": "Draws the days of the week over the month and year views.",
+      "source": "src/directives/scheduler-templates.directive.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NSchedulerYear",
+      "kind": "component",
+      "selector": "n-scheduler-year",
+      "description": "Year view: twelve small months. Each day shows if it has events.",
+      "source": "src/components/scheduler-year.component.ts",
+      "inputs": [],
+      "outputs": []
+    }
+  ],
+  "services": [
+    {
+      "name": "NSchedulerStore",
+      "description": "State of one scheduler. The parts of the scheduler share it, and your own parts can read it with `injectNScheduler()`.",
+      "source": "src/store/scheduler.store.ts",
+      "properties": [
+        {
+          "name": "now",
+          "type": "Signal<Date>",
+          "description": "The current time. It changes every minute in the browser."
+        },
+        {
+          "name": "view",
+          "type": "Signal<NSchedulerView>",
+          "description": "The view that people see."
+        },
+        {
+          "name": "views",
+          "type": "Signal<NSchedulerView[]>",
+          "description": "Views that the scheduler has, in order."
+        },
+        {
+          "name": "timeZone",
+          "type": "Signal<string>",
+          "description": "Time zone of the dates and the times."
+        },
+        {
+          "name": "today",
+          "type": "Signal<string>",
+          "description": "Today, in the time zone of the scheduler."
+        },
+        {
+          "name": "date",
+          "type": "Signal<string>",
+          "description": "The date that decides what the view shows."
+        },
+        {
+          "name": "selection",
+          "type": "Signal<readonly NSchedulerRange[]>",
+          "description": "Days or time that are selected."
+        },
+        {
+          "name": "format",
+          "type": "Signal<NSchedulerFormatter>",
+          "description": "Writes dates and times in the language and the time zone of the scheduler."
+        },
+        {
+          "name": "range",
+          "type": "Signal<NSchedulerVisibleRange>",
+          "description": "Days that the view shows."
+        },
+        {
+          "name": "title",
+          "type": "Signal<string>",
+          "description": "Name of the days that the view shows, such as `January 2027`."
+        },
+        {
+          "name": "visibleEvents",
+          "type": "Signal<NSchedulerEvent<unknown>[]>",
+          "description": "Events of the days that the view shows."
+        },
+        {
+          "name": "categories",
+          "type": "Signal<readonly NSchedulerCategory[]>",
+          "description": "Categories of the events."
+        },
+        {
+          "name": "visibleCategories",
+          "type": "Signal<readonly string[] | null>",
+          "description": "Ids of the categories that people see, or `null` for all."
+        },
+        {
+          "name": "selectedEvents",
+          "type": "Signal<readonly NSchedulerEvent[]>",
+          "description": "Events that people selected. Some can be out of the days of the view."
+        },
+        {
+          "name": "resources",
+          "type": "Signal<readonly NSchedulerResource<any>[]>",
+          "description": "Resources of the scheduler."
+        },
+        {
+          "name": "visibleResources",
+          "type": "Signal<readonly string[] | null>",
+          "description": "Ids of the resources that people see, or `null` for all."
+        },
+        {
+          "name": "resourceRows",
+          "type": "Signal<readonly NSchedulerResourceRow<unknown>[]>",
+          "description": "Resources that the view shows, in order. There is always one at least."
+        },
+        {
+          "name": "sidebarOpen",
+          "type": "Signal<boolean>",
+          "description": "Whether the panel at the side is in sight."
+        },
+        {
+          "name": "edit",
+          "type": "Signal<NSchedulerEdit | null>",
+          "description": "The event that a person is moving or resizing, if there is one."
+        }
+      ],
+      "methods": [
+        {
+          "name": "setView",
+          "signature": "(view: NSchedulerView): void",
+          "description": "Changes the view."
+        },
+        {
+          "name": "openView",
+          "signature": "(view: NSchedulerView, date: NCalendarDate): void",
+          "description": "Shows a date in a view. The keyboard goes to it."
+        },
+        {
+          "name": "showEvent",
+          "signature": "(event: NSchedulerEvent): void",
+          "description": "Shows an event: its days, and the keyboard on it."
+        },
+        {
+          "name": "search",
+          "signature": "(text: string): readonly NSchedulerFound[]",
+          "description": "Finds the events that have every word of a text in their title, their categories or their resources. First the next ones, and then the last ones. Of an event that repeats, only the next time."
+        },
+        {
+          "name": "offerUndo",
+          "signature": "(text: string, updates: NSchedulerUpdates): void",
+          "description": "Offers to undo something that your app did, such as to delete an event. Get the updates with `revertUpdates()`. If the person wants, they come in `(undo)`."
+        },
+        {
+          "name": "undoLast",
+          "signature": "(): boolean",
+          "description": "Undoes the last change, while the scheduler offers it. Returns whether it did."
+        },
+        {
+          "name": "goTo",
+          "signature": "(date: NCalendarDate): void",
+          "description": "Shows a date."
+        },
+        {
+          "name": "toggleSidebar",
+          "signature": "(): void",
+          "description": "Shows or hides the panel at the side."
+        },
+        {
+          "name": "goToToday",
+          "signature": "(): void",
+          "description": "Shows today."
+        },
+        {
+          "name": "next",
+          "signature": "(): void",
+          "description": "Shows the next days, weeks or month."
+        },
+        {
+          "name": "previous",
+          "signature": "(): void",
+          "description": "Shows the previous days, weeks or month."
+        },
+        {
+          "name": "setSelection",
+          "signature": "(selection: readonly NSchedulerRange[]): void",
+          "description": "Changes the selection, without telling the app that a person chose it."
+        },
+        {
+          "name": "openResourceFilter",
+          "signature": "(origin: HTMLElement): void",
+          "description": "Opens the list with which people choose the resources that they see. With the same button, it closes."
+        },
+        {
+          "name": "setVisibleResources",
+          "signature": "(ids: readonly string[] | null): void",
+          "description": "Shows only some resources, or all of them with `null`."
+        },
+        {
+          "name": "toggleResource",
+          "signature": "(id: string): void",
+          "description": "Hides or shows the resources of a group."
+        },
+        {
+          "name": "conflictsOf",
+          "signature": "(event: NSchedulerEvent): readonly NSchedulerEvent[]",
+          "description": "Events at the same time as another one, in the same resource."
+        },
+        {
+          "name": "describeRecurrence",
+          "signature": "(event: NSchedulerEvent): string",
+          "description": "Says when an event repeats. It is empty when it does not."
+        },
+        {
+          "name": "setVisibleCategories",
+          "signature": "(ids: readonly string[] | null): void",
+          "description": "Shows only some categories, or all of them with `null`."
+        },
+        {
+          "name": "toggleCategory",
+          "signature": "(id: string): void",
+          "description": "Hides or shows the events of a category."
+        },
+        {
+          "name": "isCategoryVisible",
+          "signature": "(id: string): boolean",
+          "description": "Whether people see the events of a category."
+        },
+        {
+          "name": "print",
+          "signature": "(options?: NSchedulerPrintOptions): void",
+          "description": "Prints the scheduler alone, with everything that its view has."
+        },
+        {
+          "name": "isEventSelected",
+          "signature": "(event: NSchedulerEvent): boolean",
+          "description": "Whether an event is selected."
+        },
+        {
+          "name": "toggleEvent",
+          "signature": "({ id }: NSchedulerEvent): void",
+          "description": "Selects an event, or removes it from the selection."
+        },
+        {
+          "name": "selectAllEvents",
+          "signature": "(): void",
+          "description": "Selects every event of the days that the view shows."
+        },
+        {
+          "name": "clearSelectedEvents",
+          "signature": "(): boolean",
+          "description": "Leaves no event selected. Returns whether there was one."
+        },
+        {
+          "name": "closePanel",
+          "signature": "(): void",
+          "description": "Closes the details of an event or the list of hidden events."
+        },
+        {
+          "name": "cancelEdit",
+          "signature": "(): void",
+          "description": "Leaves the event that a person is moving or resizing as it was."
+        }
+      ]
+    }
+  ],
+  "types": [
+    {
+      "name": "NBusinessHours",
+      "description": "Hours in which the business is open.",
+      "source": "core/src/types.ts",
+      "definition": "interface NBusinessHours {\n  /** Days of the week with these hours. */\n  days: readonly NWeekday[];\n  /** When it opens. */\n  start: NTimeOfDay;\n  /** When it closes. */\n  end: NTimeOfDay;\n}"
+    },
+    {
+      "name": "NCalendarDate",
+      "description": "A day of the calendar, without time or time zone: `YYYY-MM-DD`.",
+      "source": "core/src/types.ts",
+      "definition": "type NCalendarDate = string;"
+    },
+    {
+      "name": "NRecurrenceWeekday",
+      "description": "A day of the week, or one of them in the month: the second one, or the last one (-1).",
+      "source": "core/src/types.ts",
+      "definition": "type NRecurrenceWeekday =\n  | NWeekday\n  | { weekday: NWeekday; position: number };"
+    },
+    {
+      "name": "NSchedulerAction",
+      "description": "Something that people can do with events or with selected time.",
+      "source": "core/src/types.ts",
+      "definition": "interface NSchedulerAction<TTarget = unknown> {\n  /** Identifies the action. Your app receives it. */\n  id: string;\n  /** Its text. */\n  title: string;\n  /** Shows that it is dangerous, such as to delete. */\n  danger?: boolean;\n  /**\n   * Key that does it when the focus is on an event, such as `Delete` or `d`.\n   * It has no effect for selected time.\n   */\n  shortcut?: string;\n  /** Decides if people can do it now. Without it, they always can. */\n  enabled?: (target: TTarget) => boolean;\n}"
+    },
+    {
+      "name": "NSchedulerAgendaDay",
+      "description": "The events of one day of the agenda.",
+      "source": "core/src/layout.ts",
+      "definition": "interface NSchedulerAgendaDay<TData = unknown> {\n  date: NCalendarDate;\n  spans: readonly NSchedulerSpan<TData>[];\n}"
+    },
+    {
+      "name": "NSchedulerAllDayEvent",
+      "description": "An event of one or more whole days. Its days are the same in every time zone.",
+      "source": "core/src/types.ts",
+      "definition": "interface NSchedulerAllDayEvent<\n  TData = unknown,\n> extends NSchedulerEventBase<TData> {\n  allDay: true;\n  /** First day. */\n  start: NCalendarDate;\n  /** The day after the last one, as in iCalendar. */\n  end: NCalendarDate;\n}"
+    },
+    {
+      "name": "NSchedulerAxis",
+      "description": "The columns of a timeline: every slot of every day.",
+      "source": "core/src/timeline.ts",
+      "definition": "interface NSchedulerAxis {\n  /** Days, in order. */\n  days: readonly NCalendarDate[];\n  /** Where each slot of a day starts, in minutes. Only 0 when a column is a day. */\n  slots: readonly number[];\n  /** Minutes of each slot. It is 1440 when a column is a day. */\n  slotMinutes: number;\n}"
+    },
+    {
+      "name": "NSchedulerBlock",
+      "description": "Time in which there cannot be events, such as a lunch break or a holiday.",
+      "source": "core/src/types.ts",
+      "definition": "type NSchedulerBlock = {\n  /** Identifies it. */\n  id: string;\n  /** Why it is blocked. People see it. */\n  title?: string;\n  /** Resources that it blocks, with the ones inside them. Without it, all of them. */\n  resourceIds?: readonly string[];\n  /** When it repeats. */\n  recurrence?: NSchedulerRecurrence;\n} & (\n  | { allDay?: false; start: Date; end: Date }\n  | { allDay: true; start: NCalendarDate; end: NCalendarDate }\n);"
+    },
+    {
+      "name": "NSchedulerCategory",
+      "description": "A kind of event, with its color. People can hide the events of each one.",
+      "source": "core/src/types.ts",
+      "definition": "interface NSchedulerCategory {\n  /** Identifies the category. The events have it in `categoryIds`. */\n  id: string;\n  /** Name that people see and screen readers read. */\n  title: string;\n  /** Color of its events that do not have one. */\n  color?: NSchedulerColor;\n}"
+    },
+    {
+      "name": "NSchedulerCell",
+      "description": "A cell of the grid: a whole day, or a slot of the day when it has minutes.",
+      "source": "src/store/scheduler.store.ts",
+      "definition": "interface NSchedulerCell {\n  /** Its day. */\n  date: NCalendarDate;\n  /** Minutes from the start of the day, or `null` for the whole day. */\n  minutes: number | null;\n  /** Id of its resource, or `null` when it has none. */\n  resource: string | null;\n}"
+    },
+    {
+      "name": "NSchedulerCellContext",
+      "description": "What a template of a cell receives.",
+      "source": "src/directives/scheduler-templates.directive.ts",
+      "definition": "interface NSchedulerCellContext {\n  /** Its day, as `let-date`. */\n  $implicit: NCalendarDate;\n  /** View that shows it. */\n  view: NSchedulerView;\n  /** Minutes from the start of the day, or `null` when it is a whole day. */\n  minutes: number | null;\n  /** Id of its resource, or `null` when it has none. */\n  resource: string | null;\n  /** Whether it is today. */\n  today: boolean;\n  /** Whether it is out of the business hours. */\n  closed: boolean;\n  /** Whether people cannot use it, because of a block, `min` or `max`. */\n  disabled: boolean;\n}"
+    },
+    {
+      "name": "NSchedulerColor",
+      "description": "Color of an event: a name of the theme, or any CSS color.",
+      "source": "core/src/types.ts",
+      "definition": "type NSchedulerColor =\n  | 'primary'\n  | 'secondary'\n  | 'tertiary'\n  | 'success'\n  | 'warning'\n  | 'danger'\n  | 'neutral'\n  | (string & {});"
+    },
+    {
+      "name": "NSchedulerCornerContext",
+      "description": "What a template of the corner of a view receives.",
+      "source": "src/directives/scheduler-templates.directive.ts",
+      "definition": "interface NSchedulerCornerContext {\n  /** View that shows it, as `let-view`. */\n  $implicit: NSchedulerView;\n  /** What the corner says: the resources, the time zone or the number of the week. */\n  label: string;\n}"
+    },
+    {
+      "name": "NSchedulerCreateContext",
+      "description": "What the template to create an event receives.",
+      "source": "src/directives/scheduler-templates.directive.ts",
+      "definition": "interface NSchedulerCreateContext {\n  /** The time that the person chose, as `let-range`. */\n  $implicit: NSchedulerRange;\n  /** The time in words. */\n  when: string;\n  /** Categories that the event can have. */\n  categories: readonly NSchedulerCategory[];\n  /** Emits `eventCreate` and closes the panel. */\n  save: (title: string, categoryId?: string) => void;\n  /** Closes the panel without an event. */\n  close: () => void;\n}"
+    },
+    {
+      "name": "NSchedulerDayContext",
+      "description": "What a template of the number or the header of a day receives.",
+      "source": "src/directives/scheduler-templates.directive.ts",
+      "definition": "interface NSchedulerDayContext {\n  /** The day, as `let-date`. */\n  $implicit: NCalendarDate;\n  /** View that shows it. */\n  view: NSchedulerView;\n  /** Its number, in the language of the scheduler. */\n  label: string;\n  /** Whether it is today. */\n  today: boolean;\n  /** Whether it belongs to another month. */\n  outside: boolean;\n  /** How many events it has. */\n  eventCount: number;\n}"
+    },
+    {
+      "name": "NSchedulerDaySegment",
+      "description": "An event in the column of a day, with its place next to the others.",
+      "source": "core/src/layout.ts",
+      "definition": "interface NSchedulerDaySegment<TData = unknown> {\n  span: NSchedulerSpan<TData>;\n  /** Where it starts in this day, in minutes. */\n  start: number;\n  /** Where it ends in this day, in minutes. */\n  end: number;\n  /** Where its left side is, from 0 to 1. */\n  offset: number;\n  /** How wide it is, from 0 to 1. */\n  size: number;\n  /** Whether it started before this day or before the visible hours. */\n  continuesBefore: boolean;\n  /** Whether it ends after this day or after the visible hours. */\n  continuesAfter: boolean;\n}"
+    },
+    {
+      "name": "NSchedulerDetailsContext",
+      "description": "What the template of the details receives.",
+      "source": "src/directives/scheduler-templates.directive.ts",
+      "definition": "interface NSchedulerDetailsContext<TData = unknown> {\n  /** The event, as `let-event`. */\n  $implicit: NSchedulerEvent<TData>;\n  /** When it happens. */\n  when: string;\n  /** Names of its resources. It is empty when it has none. */\n  resources: string;\n  /** Names of its categories. It is empty when it has none. */\n  categories: string;\n  /** When it repeats, such as `Every week on Monday`. It is empty when it does not. */\n  recurrence: string;\n  /** Events at the same time. Only with `showConflicts`. */\n  conflicts: readonly NSchedulerEvent<TData>[];\n  /** Closes the details. */\n  close: () => void;\n}"
+    },
+    {
+      "name": "NSchedulerEdge",
+      "description": "Side of an event that changes when its duration changes.",
+      "source": "core/src/edit.ts",
+      "definition": "type NSchedulerEdge = 'start' | 'end';"
+    },
+    {
+      "name": "NSchedulerEditLimits",
+      "description": "Limits for the events that people change.",
+      "source": "core/src/edit.ts",
+      "definition": "interface NSchedulerEditLimits {\n  /** First day that an event can have. */\n  min?: NCalendarDate | null;\n  /** Last day that an event can have. */\n  max?: NCalendarDate | null;\n  /** Whether two events can be at the same time in the same resource. */\n  allowOverlap: boolean;\n}"
+    },
+    {
+      "name": "NSchedulerEditOptions",
+      "description": "How events change.",
+      "source": "core/src/edit.ts",
+      "definition": "interface NSchedulerEditOptions {\n  /** IANA name of the time zone in which people see the event. */\n  timeZone: string;\n  /** Minutes between the times that an event can take, such as 15. */\n  step: number;\n  /** Lets the minutes take the event to another day, as in a timeline. */\n  acrossDays?: boolean;\n}"
+    },
+    {
+      "name": "NSchedulerEditable",
+      "description": "What people can change in an event: everything, nothing, its place or its duration.",
+      "source": "core/src/types.ts",
+      "definition": "type NSchedulerEditable = boolean | 'move' | 'resize';"
+    },
+    {
+      "name": "NSchedulerEmptyContext",
+      "description": "What a template of the days without events receives.",
+      "source": "src/directives/scheduler-templates.directive.ts",
+      "definition": "interface NSchedulerEmptyContext {\n  /** The day, as `let-date`. It is `null` when no day has events. */\n  $implicit: NCalendarDate | null;\n  /** View that shows it. */\n  view: NSchedulerView;\n  /** What the view says, such as `No events`. */\n  label: string;\n}"
+    },
+    {
+      "name": "NSchedulerEvent",
+      "description": "An event of the scheduler.",
+      "source": "core/src/types.ts",
+      "definition": "type NSchedulerEvent<TData = unknown> =\n  | NSchedulerTimedEvent<TData>\n  | NSchedulerAllDayEvent<TData>;"
+    },
+    {
+      "name": "NSchedulerEventAction",
+      "description": "What a person chose to do with one event or more.",
+      "source": "src/components/scheduler-base.directive.ts",
+      "definition": "interface NSchedulerEventAction<TData = unknown> {\n  /** Id of the action. */\n  action: string;\n  /**\n   * The event of the menu, or every selected one. One that repeats is only the\n   * one of its day, with `occurrenceOf`.\n   */\n  events: readonly NSchedulerEvent<TData>[];\n  /** What the person pressed, to open your own panel next to it. */\n  element: HTMLElement;\n}"
+    },
+    {
+      "name": "NSchedulerEventActivation",
+      "description": "An event that a person pressed.",
+      "source": "src/components/scheduler-base.directive.ts",
+      "definition": "interface NSchedulerEventActivation<TData = unknown> {\n  event: NSchedulerEvent<TData>;\n  /** Its button, to open your own panel next to it. */\n  element: HTMLElement;\n}"
+    },
+    {
+      "name": "NSchedulerEventBase",
+      "description": "What every event has.",
+      "source": "core/src/types.ts",
+      "definition": "interface NSchedulerEventBase<TData = unknown> {\n  /** Identifies the event. It must be unique in the list. */\n  id: string;\n  /** Name that people see and screen readers read. */\n  title: string;\n  /** Color of the event. It is `primary` when it is left out. */\n  color?: NSchedulerColor;\n  /** Ids of its resources, such as a room and a person. */\n  resourceIds?: readonly string[];\n  /** Ids of its categories, such as the kind of meeting. */\n  categoryIds?: readonly string[];\n  /** What people can change in this event. Without it, what the scheduler says. */\n  editable?: NSchedulerEditable;\n  /** When it repeats. Its `start` and `end` are the ones of the first time. */\n  recurrence?: NSchedulerRecurrence;\n  /**\n   * The event that repeats, and the day of this one. Save it with an event that\n   * changed alone, so it takes the place of the one of that day.\n   */\n  occurrenceOf?: NSchedulerOccurrence;\n  /** Anything else that your app needs, such as a location or an owner. */\n  data?: TData;\n}"
+    },
+    {
+      "name": "NSchedulerEventChange",
+      "description": "An event that a person moved, or to which they gave another duration or title.",
+      "source": "core/src/types.ts",
+      "definition": "interface NSchedulerEventChange<\n  TData = unknown,\n> extends NSchedulerEventMove<TData> {\n  /** Which events change. It is `one` for an event that does not repeat. */\n  scope: NSchedulerScope;\n  /**\n   * Every event that changed. There are several when a person moves the\n   * selected ones together, and the first one is `event`.\n   */\n  changes: readonly {\n    event: NSchedulerEvent<TData>;\n    previous: NSchedulerEvent<TData>;\n  }[];\n  /** What to save. For an event that does not repeat, only `event`. */\n  updates: NSchedulerUpdates<TData>;\n}"
+    },
+    {
+      "name": "NSchedulerEventContext",
+      "description": "What a template of an event receives.",
+      "source": "src/directives/scheduler-templates.directive.ts",
+      "definition": "interface NSchedulerEventContext<TData = unknown> {\n  /** The event, as `let-event`. */\n  $implicit: NSchedulerEvent<TData>;\n  /** View that shows it. */\n  view: NSchedulerView;\n  /** Its time, such as `9:30 – 11:00 AM`. It is empty for all-day events. */\n  time: string;\n  /** Whether it started before what this view or row shows. */\n  continuesBefore: boolean;\n  /** Whether it ends after what this view or row shows. */\n  continuesAfter: boolean;\n  /** Whether it is one of an event that repeats. */\n  repeats: boolean;\n  /** Whether it is at the same time as another one. Only with `showConflicts`. */\n  conflict: boolean;\n  /** Whether people selected it. */\n  selected: boolean;\n  /** Names of its categories. It is empty when it has none. */\n  categories: string;\n}"
+    },
+    {
+      "name": "NSchedulerEventMove",
+      "description": "An event as a person wants to leave it: in another place, or with another title.",
+      "source": "core/src/types.ts",
+      "definition": "interface NSchedulerEventMove<TData = unknown> {\n  /** The event with its new dates, resources or title. */\n  event: NSchedulerEvent<TData>;\n  /** The event as it was. */\n  previous: NSchedulerEvent<TData>;\n  /** What the person does. */\n  reason: 'move' | 'resize' | 'rename';\n}"
+    },
+    {
+      "name": "NSchedulerFormatOptions",
+      "description": "What decides how dates and times read.",
+      "source": "core/src/format.ts",
+      "definition": "interface NSchedulerFormatOptions {\n  /** Language and region, such as `es-PE`. */\n  locale: string;\n  /** IANA name of the time zone, such as `America/Lima`. */\n  timeZone: string;\n  /** Clock of 12 or 24 hours. Without it, the one of the language. */\n  hourCycle?: 'h12' | 'h23';\n  /**\n   * Calendar of the dates that people read, such as `persian` or `japanese`.\n   * It is `gregory` by default.\n   */\n  calendar?: string;\n  /** Digits, such as `arab` or `deva`. Without it, the ones of the language. */\n  numberingSystem?: string;\n}"
+    },
+    {
+      "name": "NSchedulerFormatter",
+      "description": "Writes dates and times for people. Days never change with the time zone.",
+      "source": "core/src/format.ts",
+      "definition": "interface NSchedulerFormatter {\n  /** Time of a moment, such as `9:30 AM`. */\n  time(instant: Date): string;\n  /** From one moment to another, such as `9:30 – 11:00 AM`. */\n  timeRange(start: Date, end: Date): string;\n  /** The shortest time of a moment, such as `9 AM` or `9:30 AM`. */\n  shortTime(instant: Date): string;\n  /** Time of the clock from the start of the day, such as `9:00 AM`. */\n  clock(minutes: number): string;\n  /** The shortest time of the clock, such as `9 AM` or `9:30 AM`. */\n  shortClock(minutes: number): string;\n  /** Number of the day. */\n  dayNumber(date: NCalendarDate): string;\n  /**\n   * Number of the day, with its month on the first day of a month of another\n   * calendar, such as `1 Bahman`.\n   */\n  dayLabel(date: NCalendarDate): string;\n  /** Short name of the day of the week. */\n  weekday(date: NCalendarDate): string;\n  /** One letter of the day of the week, when the language has it. */\n  weekdayNarrow(date: NCalendarDate): string;\n  /** Full name of the day of the week. */\n  weekdayLong(date: NCalendarDate): string;\n  /** Full date, such as `Friday, January 1, 2027`. */\n  fullDate(date: NCalendarDate): string;\n  /** Month and year. In another calendar, it can be two months. */\n  month(date: NCalendarDate): string;\n  /** Name of the month, without its year. */\n  monthName(date: NCalendarDate): string;\n  /** The year of a date. */\n  year(date: NCalendarDate): string;\n  /** From one day to the last one, without repeating what they share. */\n  dateRange(start: NCalendarDate, last: NCalendarDate): string;\n  /** Short name of the time zone at a moment, such as `GMT+9`. */\n  zoneName(instant: Date): string;\n  /** When an event happens, with its date. */\n  event(event: NSchedulerEvent): string;\n  /** Days or time of a selection. */\n  range(range: NSchedulerRange): string;\n}"
+    },
+    {
+      "name": "NSchedulerFromICalendarOptions",
+      "description": "How to read a file of iCalendar.",
+      "source": "core/src/icalendar.ts",
+      "definition": "interface NSchedulerFromICalendarOptions {\n  /** Time zone of the times that do not say theirs. */\n  timeZone: string;\n  /** Categories of your app. The others keep their name as their id. */\n  categories?: readonly NSchedulerCategory[];\n}"
+    },
+    {
+      "name": "NSchedulerGroupBy",
+      "description": "How the month, week and day views split into resources.",
+      "source": "core/src/types.ts",
+      "definition": "type NSchedulerGroupBy = 'none' | 'resource' | 'date';"
+    },
+    {
+      "name": "NSchedulerHourContext",
+      "description": "What a template of an hour receives.",
+      "source": "src/directives/scheduler-templates.directive.ts",
+      "definition": "interface NSchedulerHourContext {\n  /** Minutes from the start of the day, as `let-minutes`. */\n  $implicit: number;\n  /** View that shows it. */\n  view: NSchedulerView;\n  /** The hour, such as `9 AM`. */\n  label: string;\n}"
+    },
+    {
+      "name": "NSchedulerICalendarData",
+      "description": "Texts of an event in iCalendar that the scheduler does not have.",
+      "source": "core/src/icalendar.ts",
+      "definition": "interface NSchedulerICalendarData {\n  description?: string;\n  location?: string;\n  url?: string;\n}"
+    },
+    {
+      "name": "NSchedulerImport",
+      "description": "Events of a file, and what could not be read.",
+      "source": "core/src/transfer.ts",
+      "definition": "interface NSchedulerImport<TData = unknown> {\n  events: NSchedulerEvent<TData>[];\n  /** Read them before you save the events. It is empty when everything is fine. */\n  problems: NSchedulerImportProblem[];\n}"
+    },
+    {
+      "name": "NSchedulerImportProblem",
+      "description": "Something that could not be read from a file.",
+      "source": "core/src/transfer.ts",
+      "definition": "interface NSchedulerImportProblem {\n  /** Which event of the file it is, from 1. It is 0 for the whole file. */\n  item: number;\n  /** What happens, in English. */\n  message: string;\n}"
+    },
+    {
+      "name": "NSchedulerMessages",
+      "description": "Texts of the scheduler and of what it tells screen readers.",
+      "source": "src/i18n/scheduler-messages.ts",
+      "definition": "interface NSchedulerMessages {\n  scheduler: string;\n  toolbar: string;\n  previous: Record<NSchedulerView, string>;\n  next: Record<NSchedulerView, string>;\n  today: string;\n  /** Name of the control that changes the view. */\n  viewSelector: string;\n  views: Record<NSchedulerView, string>;\n  /** Keyboard help that screen readers read on the grid. */\n  gridHelp: string;\n  /** Keyboard help to move and resize events. It goes after `gridHelp`. */\n  editHelp: string;\n  /** A person starts to move an event with the keyboard. */\n  moving: (title: string) => string;\n  /** A person starts to change the duration of an event with the keyboard. */\n  resizing: (title: string) => string;\n  /** An event has a new time. */\n  changed: (title: string, when: string) => string;\n  changeCanceled: string;\n  changeNotAllowed: string;\n  allDay: string;\n  /** Header of the column with the numbers of the weeks. */\n  weekColumn: string;\n  /** Number of a week, such as `W 3`. */\n  week: (number: number) => string;\n  /** Full name of a week, for screen readers. */\n  weekLabel: (number: number) => string;\n  /** How many events a day has. It goes after the date. */\n  eventCount: (count: number) => string;\n  /** Short text for the events that have no place. */\n  more: (count: number) => string;\n  /** Full text for the events that have no place. */\n  moreLabel: (count: number, date: string) => string;\n  continuesBefore: string;\n  continuesAfter: string;\n  selected: (range: string) => string;\n  selectionCleared: string;\n  noEvents: string;\n  /** In the agenda, a day without events. */\n  noEventsOfDay: string;\n  /** Button of a day without events, to create one. */\n  createOn: (day: string) => string;\n  close: string;\n  timeZone: string;\n  /** Header of the resources, and the button to choose them. */\n  resources: string;\n  /** Place of the events without a resource. */\n  noResource: string;\n  /** Name of the only row of a timeline without resources. */\n  events: string;\n  showAllResources: string;\n  expand: (title: string) => string;\n  collapse: (title: string) => string;\n  /** Words to say when an event repeats. */\n  recurrence: NSchedulerRecurrenceMessages;\n  /** The event is one of a series. */\n  repeats: string;\n  /** Question when a person changes an event that repeats. */\n  scopeTitle: (title: string) => string;\n  scopes: Record<NSchedulerScope, string>;\n  /** The time of a cell is blocked. Its reason goes after it. */\n  blocked: string;\n  /** Title of the time to book that does not have another one. */\n  available: string;\n  /** How many places are left in some time to book. */\n  openingsLeft: (left: number) => string;\n  /** Some time to book without places. */\n  full: string;\n  /** The event is at the same time as others. */\n  conflict: (titles: string) => string;\n  /** Name of the list of categories. */\n  categories: string;\n  /** Button of a day in the year view. */\n  showDay: (date: string) => string;\n  /** Opens the field to change the title of an event. */\n  rename: string;\n  /** Name of the field to change the title of an event. */\n  titleField: string;\n  /** Name of the menu of an event or of some time. */\n  actionsOf: (title: string) => string;\n  selectEvent: string;\n  deselectEvent: string;\n  /** The event is selected. It is part of its name. */\n  eventSelected: string;\n  /** How many events are selected. It can be 0. */\n  eventsSelected: (count: number) => string;\n  clearSelectedEvents: string;\n  /** Name of the panel at the side, and of the button that opens it. */\n  sidebar: string;\n  /** Name of the small month to choose a date. */\n  navigator: string;\n  /** Name of the panel to create an event in the selected time. */\n  createEvent: string;\n  /** Text in the empty field of the title. */\n  addTitle: string;\n  /** Title of an event that a person creates without one. */\n  untitled: string;\n  save: string;\n  /** Button and field to find events. */\n  search: string;\n  /** Text in the empty field of the search. */\n  searchHint: string;\n  noResults: string;\n  /** Button to undo the last change. */\n  undo: string;\n  /** The last change is undone. */\n  undone: string;\n}"
+    },
+    {
+      "name": "NSchedulerMinutes",
+      "description": "Part of a day, in minutes from its start.",
+      "source": "core/src/availability.ts",
+      "definition": "interface NSchedulerMinutes {\n  start: number;\n  end: number;\n}"
+    },
+    {
+      "name": "NSchedulerMoreContext",
+      "description": "What a template of the button of the hidden events receives.",
+      "source": "src/directives/scheduler-templates.directive.ts",
+      "definition": "interface NSchedulerMoreContext {\n  /** How many events are hidden, as `let-count`. */\n  $implicit: number;\n  /** Their day. */\n  date: NCalendarDate;\n  /** View that shows it. */\n  view: NSchedulerView;\n  /** What the button says, such as `+3 more`. */\n  label: string;\n}"
+    },
+    {
+      "name": "NSchedulerOccurrence",
+      "description": "One of the times that an event happens.",
+      "source": "core/src/types.ts",
+      "definition": "interface NSchedulerOccurrence {\n  /** Id of the event that repeats. */\n  id: string;\n  /** Day on which its rule puts it, in the time zone of the rule. */\n  date: NCalendarDate;\n}"
+    },
+    {
+      "name": "NSchedulerOpening",
+      "description": "Time that people can book, such as a visit or a class.",
+      "source": "core/src/types.ts",
+      "definition": "interface NSchedulerOpening<TData = unknown> {\n  /** Identifies it. */\n  id: string;\n  /** What people can book. Without it, the scheduler says that it is available. */\n  title?: string;\n  /** When it starts. */\n  start: Date;\n  /** When it ends. */\n  end: Date;\n  /** How many people can book it. It is 1 by default. */\n  capacity?: number;\n  /** How many already did. When it repeats, the number of each day. */\n  booked?: number | Readonly<Record<NCalendarDate, number>>;\n  /** Color of the opening. It is `success` by default. */\n  color?: NSchedulerColor;\n  /** Ids of its resources. */\n  resourceIds?: readonly string[];\n  /** When it repeats. */\n  recurrence?: NSchedulerRecurrence;\n  /** The opening that repeats, and the day of this one. */\n  occurrenceOf?: NSchedulerOccurrence;\n  /** Anything else that your app needs. */\n  data?: TData;\n}"
+    },
+    {
+      "name": "NSchedulerOpeningActivation",
+      "description": "Time to book that a person pressed.",
+      "source": "src/components/scheduler-base.directive.ts",
+      "definition": "interface NSchedulerOpeningActivation<TData = unknown> {\n  /** The opening. When it repeats, `occurrenceOf` has its day. */\n  opening: NSchedulerOpening<TData>;\n  /** Its button, to open your own panel next to it. */\n  element: HTMLElement;\n}"
+    },
+    {
+      "name": "NSchedulerPeriod",
+      "description": "Days between which a function looks for events. `end` is not included.",
+      "source": "core/src/recurrence.ts",
+      "definition": "interface NSchedulerPeriod {\n  start: NCalendarDate;\n  end: NCalendarDate;\n}"
+    },
+    {
+      "name": "NSchedulerPrintOptions",
+      "description": "How to print the scheduler. What you leave out is up to the browser.",
+      "source": "src/utils/printer.ts",
+      "definition": "interface NSchedulerPrintOptions {\n  /** Size of the page. */\n  size?: 'a3' | 'a4' | 'a5' | 'letter' | 'legal' | 'ledger';\n  /** How the page goes. A week or a timeline fits better in `landscape`. */\n  orientation?: 'portrait' | 'landscape';\n  /** Space around the page, as in CSS, such as `12mm`. */\n  margin?: string;\n  /** Title over the calendar. It is also the name of the file, in a PDF. */\n  title?: string;\n}"
+    },
+    {
+      "name": "NSchedulerRange",
+      "description": "Days or time that a person selected. `end` is not included.",
+      "source": "core/src/types.ts",
+      "definition": "type NSchedulerRange =\n  | {\n      allDay: true;\n      start: NCalendarDate;\n      end: NCalendarDate;\n      /** Resource of the cells, when the view shows resources. */\n      resourceIds?: readonly string[];\n    }\n  | { allDay: false; start: Date; end: Date; resourceIds?: readonly string[] };"
+    },
+    {
+      "name": "NSchedulerRangeAction",
+      "description": "What a person chose to do with some time.",
+      "source": "src/components/scheduler-base.directive.ts",
+      "definition": "interface NSchedulerRangeAction {\n  /** Id of the action. */\n  action: string;\n  /** The selected days or time. */\n  range: NSchedulerRange;\n  /** What the person wrote in the field of `quickCreate`. Empty in the menu. */\n  title: string;\n  /** Its cell, to open your own panel next to it. */\n  element: HTMLElement;\n}"
+    },
+    {
+      "name": "NSchedulerRangeChange",
+      "description": "What the scheduler shows now. Use it to load only those events.",
+      "source": "src/components/scheduler-base.directive.ts",
+      "definition": "interface NSchedulerRangeChange extends NSchedulerVisibleRange {\n  view: NSchedulerView;\n  /** When the first day starts, in the time zone of the scheduler. */\n  from: Date;\n  /** When the last day ends. */\n  to: Date;\n}"
+    },
+    {
+      "name": "NSchedulerRangeOptions",
+      "description": "What decides the days of a view.",
+      "source": "core/src/range.ts",
+      "definition": "interface NSchedulerRangeOptions {\n  /** First day of the week. */\n  firstDayOfWeek: NWeekday;\n  /** Days of the week that the month, week and day views show. */\n  weekdays: readonly NWeekday[];\n  /** Days that the day view shows. */\n  dayCount: number;\n  /** Days that the agenda shows. */\n  agendaDays: number;\n  /** Days that the day timeline shows. Without it, `dayCount`. */\n  timelineDays?: number;\n}"
+    },
+    {
+      "name": "NSchedulerRecurrence",
+      "description": "When an event repeats. It has the same parts as a rule of iCalendar.",
+      "source": "core/src/types.ts",
+      "definition": "interface NSchedulerRecurrence {\n  frequency: 'daily' | 'weekly' | 'monthly' | 'yearly';\n  /** 2 for every two days, weeks, months or years. It is 1 by default. */\n  interval?: number;\n  /** How many times it happens, with the first one. */\n  count?: number;\n  /** Last day on which it can start, or the last moment. Use it or `count`. */\n  until?: NCalendarDate | Date;\n  /** Days of the week. By week, it is the one of the event by default. */\n  weekdays?: readonly NRecurrenceWeekday[];\n  /** Days of the month, from 1. The last one is -1. */\n  monthDays?: readonly number[];\n  /** Months, from 1 to 12. */\n  months?: readonly number[];\n  /** Only some of the days that the rule finds in each period, such as the last one (-1). */\n  positions?: readonly number[];\n  /** First day of the week, to repeat every two weeks. It is Monday by default. */\n  weekStart?: NWeekday;\n  /**\n   * Time zone in which it repeats, so 9:00 is always 9:00 in that place. It is\n   * the one of the scheduler by default.\n   */\n  timeZone?: string;\n  /** Days on which it does not happen. */\n  except?: readonly NCalendarDate[];\n  /** More days on which it happens, also after its end. They do not count in `count`. */\n  include?: readonly NCalendarDate[];\n}"
+    },
+    {
+      "name": "NSchedulerRecurrenceMessages",
+      "description": "Words with which the scheduler says when an event repeats.",
+      "source": "src/i18n/recurrence-text.ts",
+      "definition": "interface NSchedulerRecurrenceMessages {\n  /** How often, such as `Every 2 weeks`. */\n  every: (\n    frequency: NSchedulerRecurrence['frequency'],\n    interval: number,\n  ) => string;\n  /** Adds the days to how often it repeats. */\n  on: (every: string, days: string) => string;\n  /** A day of the month. The last one is -1. */\n  monthDay: (day: number) => string;\n  /** One of the days in the month, such as the second Tuesday, or the last one (-1). */\n  position: (position: number, days: string) => string;\n  /** How many times it happens. */\n  times: (count: number) => string;\n  /** The last day. */\n  until: (date: string) => string;\n  /** Other days on which it happens. `dates` is empty when there are many. */\n  also: (count: number, dates: string) => string;\n}"
+    },
+    {
+      "name": "NSchedulerResource",
+      "description": "Something that events use, such as a room, a person or a machine.",
+      "source": "core/src/types.ts",
+      "definition": "interface NSchedulerResource<TData = unknown> {\n  /** Identifies the resource. The events have it in `resourceIds`. */\n  id: string;\n  /** Name that people see and screen readers read. */\n  title: string;\n  /** Color of its events that do not have one. */\n  color?: NSchedulerColor;\n  /** Id of the resource that has this one inside. */\n  parentId?: string;\n  /** Whether people can put events in it. Groups do not take events unless you set it. */\n  assignable?: boolean;\n  /** Hours in which it is open. Without them, the ones of its group or of the scheduler. */\n  businessHours?: readonly NBusinessHours[];\n  /** Anything else that your app needs, such as a photo or a capacity. */\n  data?: TData;\n}"
+    },
+    {
+      "name": "NSchedulerResourceContext",
+      "description": "What a template of a resource receives.",
+      "source": "src/directives/scheduler-templates.directive.ts",
+      "definition": "interface NSchedulerResourceContext<TData = unknown> {\n  /** The resource, as `let-resource`. */\n  $implicit: NSchedulerResource<TData>;\n  /** View that shows it. */\n  view: NSchedulerView;\n  /** Whether it has other resources. */\n  group: boolean;\n  /** Whether its resources are hidden. */\n  collapsed: boolean;\n  /** How many events it has in this view. */\n  eventCount: number;\n}"
+    },
+    {
+      "name": "NSchedulerResourceOptions",
+      "description": "What decides the resources that people see.",
+      "source": "core/src/resources.ts",
+      "definition": "interface NSchedulerResourceOptions {\n  /** Ids to show, or `null` for all. The groups around them are shown too. */\n  visible: readonly string[] | null;\n  /** Ids of the groups that hide their resources. */\n  collapsed: readonly string[];\n}"
+    },
+    {
+      "name": "NSchedulerResourceRow",
+      "description": "A resource as the scheduler shows it: a row of a timeline, or a column.",
+      "source": "core/src/resources.ts",
+      "definition": "interface NSchedulerResourceRow<TData = unknown> {\n  /** Its id, or `null` for the events without a resource. */\n  id: string | null;\n  /** The resource, or `null` for the events without one. */\n  resource: NSchedulerResource<TData> | null;\n  /** How many groups it is in. */\n  depth: number;\n  /** Id of its outermost group, or its own id. */\n  root: string | null;\n  /** Whether it has other resources. */\n  group: boolean;\n  /** Whether its resources are hidden. */\n  collapsed: boolean;\n  /** Whether people can put events in it. */\n  assignable: boolean;\n  /** Its id and the ones of the resources in it that people can see. */\n  members: readonly string[];\n}"
+    },
+    {
+      "name": "NSchedulerRowLayout",
+      "description": "The events of a row of days.",
+      "source": "core/src/layout.ts",
+      "definition": "interface NSchedulerRowLayout<TData = unknown> {\n  /** Events with a place in the row. */\n  segments: readonly NSchedulerRowSegment<TData>[];\n  /** Every event of each day, also the hidden ones. */\n  days: readonly (readonly NSchedulerSpan<TData>[])[];\n  /** How many events of each day have no place in the row. */\n  hidden: readonly number[];\n  /** How many lines the row needs, with the one that says how many are hidden. */\n  lanes: number;\n}"
+    },
+    {
+      "name": "NSchedulerRowSegment",
+      "description": "An event in a row of days, such as a week of the month.",
+      "source": "core/src/layout.ts",
+      "definition": "interface NSchedulerRowSegment<TData = unknown> {\n  span: NSchedulerSpan<TData>;\n  /** Index of its first day in the row. */\n  column: number;\n  /** How many days of the row it covers. */\n  columns: number;\n  /** Its line, from 0. */\n  lane: number;\n  /** Whether it started before this row. */\n  continuesBefore: boolean;\n  /** Whether it ends after this row. */\n  continuesAfter: boolean;\n}"
+    },
+    {
+      "name": "NSchedulerScope",
+      "description": "Events that change when a person changes an event that repeats.",
+      "source": "core/src/types.ts",
+      "definition": "type NSchedulerScope = 'one' | 'following' | 'all';"
+    },
+    {
+      "name": "NSchedulerSelectionMode",
+      "description": "What people can select: nothing, one cell, several cells, or a range.",
+      "source": "core/src/types.ts",
+      "definition": "type NSchedulerSelectionMode = 'none' | 'single' | 'multiple' | 'range';"
+    },
+    {
+      "name": "NSchedulerShift",
+      "description": "How far an event goes, by the calendar and the clock.",
+      "source": "core/src/edit.ts",
+      "definition": "interface NSchedulerShift {\n  /** Days, or a negative number to go back. */\n  days: number;\n  /** Minutes, or a negative number to go back. */\n  minutes: number;\n}"
+    },
+    {
+      "name": "NSchedulerSpan",
+      "description": "An event with the days and the times that it has in a time zone.",
+      "source": "core/src/layout.ts",
+      "definition": "interface NSchedulerSpan<TData = unknown> {\n  event: NSchedulerEvent<TData>;\n  /** Day on which it starts. */\n  startDate: NCalendarDate;\n  /** Last day that it covers. */\n  lastDate: NCalendarDate;\n  /** Minutes from the start of the first day. */\n  startMinutes: number;\n  /** Minutes from the start of the last day. */\n  endMinutes: number;\n  /** Whether it goes with the whole days: an all-day event, or 24 hours or more. */\n  wholeDays: boolean;\n}"
+    },
+    {
+      "name": "NSchedulerSummaryContext",
+      "description": "What a template of the events of a collapsed group receives.",
+      "source": "src/directives/scheduler-templates.directive.ts",
+      "definition": "interface NSchedulerSummaryContext<TData = unknown> {\n  /** How many events are at the same time, as `let-count`. */\n  $implicit: number;\n  /** The group. */\n  resource: NSchedulerResource<TData> | null;\n  /** View that shows it. */\n  view: NSchedulerView;\n}"
+    },
+    {
+      "name": "NSchedulerTimeRange",
+      "description": "Hours that the week and day views show.",
+      "source": "core/src/types.ts",
+      "definition": "interface NSchedulerTimeRange {\n  /** First hour. */\n  start: NTimeOfDay;\n  /** Last hour. It is not included. */\n  end: NTimeOfDay;\n}"
+    },
+    {
+      "name": "NSchedulerTimedEvent",
+      "description": "An event that starts and ends at a time.",
+      "source": "core/src/types.ts",
+      "definition": "interface NSchedulerTimedEvent<\n  TData = unknown,\n> extends NSchedulerEventBase<TData> {\n  allDay?: false;\n  /** When it starts. */\n  start: Date;\n  /** When it ends. The event does not include this moment. */\n  end: Date;\n}"
+    },
+    {
+      "name": "NSchedulerTimelineLayout",
+      "description": "The events of a row of a timeline.",
+      "source": "core/src/timeline.ts",
+      "definition": "interface NSchedulerTimelineLayout<TData = unknown> {\n  segments: readonly NSchedulerTimelineSegment<TData>[];\n  /** How many lines they need. */\n  lanes: number;\n}"
+    },
+    {
+      "name": "NSchedulerTimelineOptions",
+      "description": "What the day and week timelines show.",
+      "source": "core/src/types.ts",
+      "definition": "interface NSchedulerTimelineOptions {\n  /** Days of the day timeline. Without it, `dayCount`. */\n  days?: number;\n  /**\n   * Minutes of each column. Use 1440 for one column per day. Without it,\n   * `slotDuration` in the day timeline and 240 in the week one.\n   */\n  slotDuration?: number;\n}"
+    },
+    {
+      "name": "NSchedulerTimelineSegment",
+      "description": "An event in a row of a timeline. Its sides are in columns, from 0.",
+      "source": "core/src/timeline.ts",
+      "definition": "interface NSchedulerTimelineSegment<TData = unknown> {\n  span: NSchedulerSpan<TData>;\n  /** Where it starts. */\n  start: number;\n  /** Where it ends. */\n  end: number;\n  /** Its line, from 0. */\n  lane: number;\n  /** Whether it started before what the timeline shows. */\n  continuesBefore: boolean;\n  /** Whether it ends after what the timeline shows. */\n  continuesAfter: boolean;\n}"
+    },
+    {
+      "name": "NSchedulerTimelineSummary",
+      "description": "Time with one event or more, in a group that hides its resources.",
+      "source": "core/src/timeline.ts",
+      "definition": "interface NSchedulerTimelineSummary {\n  start: number;\n  end: number;\n  /** How many events it has. */\n  count: number;\n}"
+    },
+    {
+      "name": "NSchedulerToICalendarOptions",
+      "description": "How to write a file of iCalendar.",
+      "source": "core/src/icalendar.ts",
+      "definition": "interface NSchedulerToICalendarOptions<TData = unknown> {\n  /** Time zone in which the events without their own one repeat. */\n  timeZone: string;\n  /** Name of the calendar. */\n  name?: string;\n  /** Names of the categories of the events. */\n  categories?: readonly NSchedulerCategory[];\n  /** The description, the place and the link of each event. */\n  details?: (event: NSchedulerEvent<TData>) => NSchedulerICalendarData;\n  /** When you write the file. It is now by default. */\n  now?: Date;\n}"
+    },
+    {
+      "name": "NSchedulerUpdates",
+      "description": "What to do in your data. Apply it with `applyUpdates()`.",
+      "source": "core/src/types.ts",
+      "definition": "interface NSchedulerUpdates<TData = unknown> {\n  /** Events to save. Replace the ones with the same id, and add the others. */\n  save: readonly NSchedulerEvent<TData>[];\n  /** Ids of the events to delete. */\n  remove: readonly string[];\n}"
+    },
+    {
+      "name": "NSchedulerView",
+      "description": "The views of the scheduler.",
+      "source": "core/src/types.ts",
+      "definition": "type NSchedulerView =\n  | 'month'\n  | 'week'\n  | 'day'\n  | 'agenda'\n  | 'timeline-day'\n  | 'timeline-week'\n  | 'timeline-month'\n  | 'year'\n  | 'timeline-year';"
+    },
+    {
+      "name": "NSchedulerVisibleRange",
+      "description": "Days that a view shows.",
+      "source": "core/src/types.ts",
+      "definition": "interface NSchedulerVisibleRange {\n  /** First day. */\n  start: NCalendarDate;\n  /** The day after the last one. */\n  end: NCalendarDate;\n  /** Every day that the view shows, in order. */\n  days: readonly NCalendarDate[];\n}"
+    },
+    {
+      "name": "NSchedulerWeekdayContext",
+      "description": "What a template of a day of the week receives.",
+      "source": "src/directives/scheduler-templates.directive.ts",
+      "definition": "interface NSchedulerWeekdayContext {\n  /** Its number, as `let-weekday`. Sunday is 0. */\n  $implicit: NWeekday;\n  /** View that shows it. */\n  view: NSchedulerView;\n  /** Its short name. */\n  label: string;\n  /** Its whole name. */\n  name: string;\n}"
+    },
+    {
+      "name": "NTimeOfDay",
+      "description": "Time of the day in 24 hours: `HH:mm`. `24:00` is the end of the day.",
+      "source": "core/src/types.ts",
+      "definition": "type NTimeOfDay = string;"
+    },
+    {
+      "name": "NWeekday",
+      "description": "Day of the week, from 0 (Sunday) to 6 (Saturday).",
+      "source": "core/src/types.ts",
+      "definition": "type NWeekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;"
+    },
+    {
+      "name": "NZonedTime",
+      "description": "A moment as the clock and the calendar of a time zone show it.",
+      "source": "core/src/time-zone.ts",
+      "definition": "interface NZonedTime {\n  /** Day in the time zone. */\n  date: NCalendarDate;\n  /** Minutes from the start of the day, by the clock. */\n  minutes: number;\n}"
+    }
+  ],
+  "symbols": [
+    {
+      "name": "N_SCHEDULER_MESSAGES",
+      "kind": "constant",
+      "description": "Texts that the scheduler uses.",
+      "source": "src/i18n/scheduler-messages.provider.ts"
+    },
+    {
+      "name": "N_SCHEDULER_MESSAGES_EN",
+      "kind": "constant",
+      "description": "English texts. They are the default.",
+      "source": "src/i18n/scheduler-messages.ts"
+    },
+    {
+      "name": "N_SCHEDULER_MESSAGES_ES",
+      "kind": "constant",
+      "description": "Spanish texts of the scheduler.",
+      "source": "src/i18n/scheduler-messages.es.ts"
+    },
+    {
+      "name": "addDays",
+      "kind": "function",
+      "type": "(date: NCalendarDate, days: number): NCalendarDate",
+      "description": "Adds days to a calendar date. Use a negative number to go back.",
+      "source": "core/src/calendar-date.ts"
+    },
+    {
+      "name": "addMonths",
+      "kind": "function",
+      "type": "(date: NCalendarDate, months: number): NCalendarDate",
+      "description": "Adds months. January 31 plus one month is the last day of February.",
+      "source": "core/src/calendar-date.ts"
+    },
+    {
+      "name": "applyUpdates",
+      "kind": "function",
+      "type": "<TData>(events: readonly NSchedulerEvent<TData>[], { save, remove }: NSchedulerUpdates<TData>): NSchedulerEvent<TData>[]",
+      "description": "Returns a list with some updates: the new events go at the end.",
+      "source": "core/src/series.ts"
+    },
+    {
+      "name": "calendarDateToUtc",
+      "kind": "function",
+      "type": "(date: NCalendarDate): Date",
+      "description": "Returns a calendar date as the start of that day in UTC. Throws if it is not valid.",
+      "source": "core/src/calendar-date.ts"
+    },
+    {
+      "name": "changeEvent",
+      "kind": "function",
+      "type": "<TData>(events: readonly NSchedulerEvent<TData>[], { previous, next, scope, }: { previous: NSchedulerEvent<TData>; next: NSchedulerEvent<TData>; scope: NSchedulerScope; }, timeZone: string): NSchedulerUpdates<TData>",
+      "description": "Returns what to save when an event changes. Pass the event as it was and as it is now, which can have another title or another rule. For an event that repeats, `scope` says which ones change: only this one, this one and the following ones, or all of them.",
+      "source": "core/src/series.ts"
+    },
+    {
+      "name": "checkOrder",
+      "kind": "function",
+      "type": "(event: NSchedulerEvent): void",
+      "description": "Checks that an event ends after it starts.",
+      "source": "core/src/transfer.ts"
+    },
+    {
+      "name": "compareSpans",
+      "kind": "function",
+      "type": "(a: NSchedulerSpan, b: NSchedulerSpan): number",
+      "description": "Orders events by day, longer ones first, and then by time and title.",
+      "source": "core/src/layout.ts"
+    },
+    {
+      "name": "coveredMinutes",
+      "kind": "function",
+      "type": "(spans: readonly NSchedulerSpan[], date: NCalendarDate): NSchedulerMinutes[]",
+      "description": "Returns the parts of a day that some events cover, joined and in order.",
+      "source": "core/src/availability.ts"
+    },
+    {
+      "name": "coversDay",
+      "kind": "function",
+      "type": "(span: NSchedulerSpan, day: NCalendarDate): boolean",
+      "description": "Whether an event covers a day.",
+      "source": "core/src/layout.ts"
+    },
+    {
+      "name": "createSchedulerFormatter",
+      "kind": "function",
+      "type": "({ locale, timeZone, hourCycle, calendar, numberingSystem, }: NSchedulerFormatOptions): NSchedulerFormatter",
+      "description": "Makes the functions that write dates and times in a language and a time zone.",
+      "source": "core/src/format.ts"
+    },
+    {
+      "name": "daysBetween",
+      "kind": "function",
+      "type": "(from: NCalendarDate, to: NCalendarDate): number",
+      "description": "Returns how many days there are from one date to another.",
+      "source": "core/src/calendar-date.ts"
+    },
+    {
+      "name": "eventsFromCsv",
+      "kind": "function",
+      "type": "<TData = unknown>(text: string, options: { timeZone: string; }): NSchedulerImport<TData>",
+      "description": "Reads events from CSV. Only `title` and `start` are necessary. The other columns are the ones of `eventsToCsv()`, in any order. It never throws. What it cannot read is in `problems`.",
+      "source": "core/src/csv.ts"
+    },
+    {
+      "name": "eventsFromICalendar",
+      "kind": "function",
+      "type": "(text: string, { timeZone, categories }: NSchedulerFromICalendarOptions): NSchedulerImport<NSchedulerICalendarData>",
+      "description": "Reads the events of a file of iCalendar (`.ics`). It never throws. What the scheduler cannot do, such as an event that repeats each hour, is in `problems`, and the event stays with its first time.",
+      "source": "core/src/icalendar.ts"
+    },
+    {
+      "name": "eventsFromJson",
+      "kind": "function",
+      "type": "<TData = unknown>(text: string, options: { timeZone: string; }): NSchedulerImport<TData>",
+      "description": "Reads events from JSON: a list, or an object with `events`. It never throws. What it cannot read is in `problems`. The type of `data` is the one that you say, so check it when other people write the file.",
+      "source": "core/src/json.ts"
+    },
+    {
+      "name": "eventsOverlap",
+      "kind": "function",
+      "type": "(a: NSchedulerEvent, b: NSchedulerEvent): boolean",
+      "description": "Whether two events are at the same time. An all-day event, such as a holiday, only overlaps with other all-day events.",
+      "source": "core/src/edit.ts"
+    },
+    {
+      "name": "eventsToCsv",
+      "kind": "function",
+      "type": "(events: readonly NSchedulerEvent[]): string",
+      "description": "Writes events as CSV, for a spreadsheet. The times are in UTC, lists have `|` between their ids, and `data` is JSON. A text that a spreadsheet would run as a formula starts with an apostrophe, and `eventsFromCsv()` removes it.",
+      "source": "core/src/csv.ts"
+    },
+    {
+      "name": "eventsToICalendar",
+      "kind": "function",
+      "type": "<TData>(events: readonly NSchedulerEvent<TData>[], { timeZone, name, categories, details, now, }: NSchedulerToICalendarOptions<TData>): string",
+      "description": "Writes events in the format of iCalendar (`.ics`), which Google Calendar, Outlook and Apple Calendar read. Give it the events of your app, not the ones of a view, so the ones that repeat are only once.",
+      "source": "core/src/icalendar.ts"
+    },
+    {
+      "name": "eventsToJson",
+      "kind": "function",
+      "type": "<TData>(events: readonly NSchedulerEvent<TData>[]): string",
+      "description": "Writes events as JSON, with everything that they have.",
+      "source": "core/src/json.ts"
+    },
+    {
+      "name": "expandEvents",
+      "kind": "function",
+      "type": "<TData>(events: readonly NSchedulerEvent<TData>[], period: NSchedulerPeriod, timeZone: string): NSchedulerEvent<TData>[]",
+      "description": "Returns the events of a list with the ones that repeat as separate events, one for each time that they happen in some days.",
+      "source": "core/src/recurrence.ts"
+    },
+    {
+      "name": "findConflicts",
+      "kind": "function",
+      "type": "<TData>(events: readonly NSchedulerEvent<TData>[]): Map<string, NSchedulerEvent<TData>[]>",
+      "description": "Returns, by id, the events at the same time in the same resource.",
+      "source": "core/src/availability.ts"
+    },
+    {
+      "name": "fitsLimits",
+      "kind": "function",
+      "type": "(event: NSchedulerEvent, others: readonly NSchedulerEvent[], { min, max, allowOverlap }: NSchedulerEditLimits, timeZone: string): boolean",
+      "description": "Whether an event respects the limits, next to the other events.",
+      "source": "core/src/edit.ts"
+    },
+    {
+      "name": "formatRecurrence",
+      "kind": "function",
+      "type": "(rule: NSchedulerRecurrence): string",
+      "description": "Writes a rule in the format of iCalendar, such as `FREQ=WEEKLY;BYDAY=MO,WE`. The days in `except` and `include` and the time zone are not part of a rule.",
+      "source": "core/src/recurrence.ts"
+    },
+    {
+      "name": "fromZonedTime",
+      "kind": "function",
+      "type": "(date: NCalendarDate, minutes: number, timeZone: string): Date",
+      "description": "Returns the moment at which a time zone shows a day and a time. When the clock goes forward and skips that time, it returns the same time after the jump, such as 3:30 for 2:30. When the clock goes back and the time happens twice, it returns the first one.",
+      "source": "core/src/time-zone.ts"
+    },
+    {
+      "name": "groupByDay",
+      "kind": "function",
+      "type": "<TData>(spans: readonly NSchedulerSpan<TData>[], days: readonly NCalendarDate[], { emptyDays }?: { emptyDays?: boolean; }): NSchedulerAgendaDay<TData>[]",
+      "description": "Groups events by day. An event of several days is in each one of them.",
+      "source": "core/src/layout.ts"
+    },
+    {
+      "name": "injectNScheduler",
+      "kind": "function",
+      "type": "(): NSchedulerStore",
+      "description": "Reads the state of the scheduler from a component inside it.",
+      "source": "src/store/scheduler.store.ts"
+    },
+    {
+      "name": "injectNSchedulerMessages",
+      "kind": "function",
+      "type": "(): NSchedulerMessages",
+      "description": "Reads the scheduler texts in an injection context.",
+      "source": "src/i18n/scheduler-messages.provider.ts"
+    },
+    {
+      "name": "isBlocked",
+      "kind": "function",
+      "type": "(event: NSchedulerEvent, blocks: readonly NSchedulerBlock[], timeZone: string): boolean",
+      "description": "Whether an event is in blocked time. An all-day event is only blocked when one of its days is blocked from start to end. It does not look at the resources: pass the blocks of the ones of the event.",
+      "source": "core/src/availability.ts"
+    },
+    {
+      "name": "isCalendarDate",
+      "kind": "function",
+      "type": "(value: string): value is NCalendarDate",
+      "description": "Whether a text is a real day in the form `YYYY-MM-DD`.",
+      "source": "core/src/calendar-date.ts"
+    },
+    {
+      "name": "isOccurrence",
+      "kind": "function",
+      "type": "(event: NSchedulerEvent): boolean",
+      "description": "Whether it is one of the times that an event happens, made from its rule.",
+      "source": "core/src/recurrence.ts"
+    },
+    {
+      "name": "isSeries",
+      "kind": "function",
+      "type": "(event: NSchedulerEvent): boolean",
+      "description": "Whether an event repeats: the one that the app has, not each time it happens.",
+      "source": "core/src/recurrence.ts"
+    },
+    {
+      "name": "isoWeekNumber",
+      "kind": "function",
+      "type": "(date: NCalendarDate): number",
+      "description": "Returns the ISO 8601 number of the week of a date.",
+      "source": "core/src/calendar-date.ts"
+    },
+    {
+      "name": "layoutDay",
+      "kind": "function",
+      "type": "<TData>(spans: readonly NSchedulerSpan<TData>[], day: NCalendarDate, options: { start: number; end: number; minimum: number; }): NSchedulerDaySegment<TData>[]",
+      "description": "Places the events of a day by time. Events at the same time share the width, and each one uses the free space next to it.",
+      "source": "core/src/layout.ts"
+    },
+    {
+      "name": "layoutRow",
+      "kind": "function",
+      "type": "<TData>(spans: readonly NSchedulerSpan<TData>[], days: readonly NCalendarDate[], maxLanes: number): NSchedulerRowLayout<TData>",
+      "description": "Places events in a row of days. A day with more than `maxLanes` events keeps its last line to say how many are hidden.",
+      "source": "core/src/layout.ts"
+    },
+    {
+      "name": "layoutTimeline",
+      "kind": "function",
+      "type": "<TData>(spans: readonly NSchedulerSpan<TData>[], { days, slots, slotMinutes }: NSchedulerAxis): NSchedulerTimelineLayout<TData>",
+      "description": "Places events in a row of a timeline, with the ones at the same time in different lines. When a column is a day, an event takes its whole days.",
+      "source": "core/src/timeline.ts"
+    },
+    {
+      "name": "messageOf",
+      "kind": "function",
+      "type": "(error: unknown): string",
+      "description": "Returns the text of an error.",
+      "source": "core/src/transfer.ts"
+    },
+    {
+      "name": "minutesOf",
+      "kind": "function",
+      "type": "(time: NTimeOfDay): number",
+      "description": "Returns the minutes from the start of the day to a time such as `09:30`.",
+      "source": "core/src/calendar-date.ts"
+    },
+    {
+      "name": "monthsOf",
+      "kind": "function",
+      "type": "(days: readonly NCalendarDate[]): NCalendarDate[][]",
+      "description": "Splits days into the months that they belong to.",
+      "source": "core/src/range.ts"
+    },
+    {
+      "name": "moveEvent",
+      "kind": "function",
+      "type": "<TData>(event: NSchedulerEvent<TData>, { days, minutes }: NSchedulerShift, { timeZone, step, acrossDays }: NSchedulerEditOptions): NSchedulerEvent<TData>",
+      "description": "Returns the event in another place. It never changes the one that it gets. It keeps the time of the clock when it goes to another day, also if the clock changes between them, and it starts in the same day when it goes to another time, unless `acrossDays` is set. Events of less than 24 hours keep their duration.",
+      "source": "core/src/edit.ts"
+    },
+    {
+      "name": "occurrencesBetween",
+      "kind": "function",
+      "type": "<TData>(events: readonly NSchedulerEvent<TData>[], { start, end }: NSchedulerPeriod, timeZone: string): NSchedulerEvent<TData>[]",
+      "description": "Returns each time that the events of a list repeat in some days.",
+      "source": "core/src/recurrence.ts"
+    },
+    {
+      "name": "openingsLeft",
+      "kind": "function",
+      "type": "({ capacity, booked, occurrenceOf, }: NSchedulerOpening): number",
+      "description": "Places that an opening still has, from 0.",
+      "source": "core/src/availability.ts"
+    },
+    {
+      "name": "parseRecurrence",
+      "kind": "function",
+      "type": "(text: string): NSchedulerRecurrence",
+      "description": "Reads a rule of iCalendar, such as `FREQ=WEEKLY;BYDAY=MO,WE`. It throws an error if the rule has something that the scheduler cannot repeat.",
+      "source": "core/src/recurrence.ts"
+    },
+    {
+      "name": "provideNSchedulerMessages",
+      "kind": "function",
+      "type": "(messages: Partial<NSchedulerMessages>): EnvironmentProviders",
+      "description": "Sets the texts of the scheduler. Texts that are left out stay in English.",
+      "source": "src/i18n/scheduler-messages.provider.ts"
+    },
+    {
+      "name": "readMoment",
+      "kind": "function",
+      "type": "(text: string, timeZone: string): Date",
+      "description": "Reads a moment. Without its offset, it is the time of `timeZone`.",
+      "source": "core/src/transfer.ts"
+    },
+    {
+      "name": "reassignEvent",
+      "kind": "function",
+      "type": "<TData>(event: NSchedulerEvent<TData>, from: string | null, to: string | null): NSchedulerEvent<TData>",
+      "description": "Returns the event in another resource. It keeps its other resources. Use `null` for no resource.",
+      "source": "core/src/resources.ts"
+    },
+    {
+      "name": "removeEvent",
+      "kind": "function",
+      "type": "<TData>(events: readonly NSchedulerEvent<TData>[], { event, scope }: { event: NSchedulerEvent<TData>; scope: NSchedulerScope; }, timeZone: string): NSchedulerUpdates<TData>",
+      "description": "Returns what to save and to delete when a person deletes an event. For an event that repeats, `scope` says which ones go away.",
+      "source": "core/src/series.ts"
+    },
+    {
+      "name": "resizeEvent",
+      "kind": "function",
+      "type": "<TData>(event: NSchedulerEvent<TData>, edge: NSchedulerEdge, { days, minutes }: NSchedulerShift, { timeZone, step }: NSchedulerEditOptions): NSchedulerEvent<TData>",
+      "description": "Returns the event with another start or end. An all-day event keeps one day at least, and the others one step, or what they lasted if it was less.",
+      "source": "core/src/edit.ts"
+    },
+    {
+      "name": "resourceRows",
+      "kind": "function",
+      "type": "<TData>(resources: readonly NSchedulerResource<TData>[], { visible, collapsed }: NSchedulerResourceOptions): NSchedulerResourceRow<TData>[]",
+      "description": "Orders the resources with each group before its content. A group that does not exist, or that is inside itself, does not hide a resource.",
+      "source": "core/src/resources.ts"
+    },
+    {
+      "name": "revertUpdates",
+      "kind": "function",
+      "type": "<TData>(events: readonly NSchedulerEvent<TData>[], { save, remove }: NSchedulerUpdates<TData>): NSchedulerUpdates<TData>",
+      "description": "Returns the updates that undo others. Pass the events as they were before those updates.",
+      "source": "core/src/series.ts"
+    },
+    {
+      "name": "sameResources",
+      "kind": "function",
+      "type": "(a: NSchedulerEvent, b: NSchedulerEvent): boolean",
+      "description": "Whether two events have the same resources, in any order.",
+      "source": "core/src/resources.ts"
+    },
+    {
+      "name": "sameTime",
+      "kind": "function",
+      "type": "(a: NSchedulerEvent, b: NSchedulerEvent): boolean",
+      "description": "Whether two events start and end at the same moments.",
+      "source": "core/src/edit.ts"
+    },
+    {
+      "name": "shareResource",
+      "kind": "function",
+      "type": "(a: NSchedulerEvent, b: NSchedulerEvent): boolean",
+      "description": "Whether two events have a resource in common, or neither of them has any.",
+      "source": "core/src/edit.ts"
+    },
+    {
+      "name": "shiftDate",
+      "kind": "function",
+      "type": "(view: NSchedulerView, date: NCalendarDate, direction: 1 | -1, options: NSchedulerRangeOptions): NCalendarDate",
+      "description": "Returns the date of the previous (-1) or next (1) period of a view.",
+      "source": "core/src/range.ts"
+    },
+    {
+      "name": "spanOf",
+      "kind": "function",
+      "type": "<TData>(event: NSchedulerEvent<TData>, timeZone: string): NSchedulerSpan<TData>",
+      "description": "Returns the days and the times of an event in a time zone.",
+      "source": "core/src/layout.ts"
+    },
+    {
+      "name": "splitOpenings",
+      "kind": "function",
+      "type": "<TData>(opening: NSchedulerOpening<TData>, options: { duration: number; pause?: number; }): NSchedulerOpening<TData>[]",
+      "description": "Splits some time into openings of the same length, such as visits of 30 minutes with a pause of 10. The last one never ends after `end`.",
+      "source": "core/src/availability.ts"
+    },
+    {
+      "name": "startOfMonth",
+      "kind": "function",
+      "type": "(date: NCalendarDate): NCalendarDate",
+      "description": "Returns the first day of the month of a date.",
+      "source": "core/src/calendar-date.ts"
+    },
+    {
+      "name": "startOfWeek",
+      "kind": "function",
+      "type": "(date: NCalendarDate, firstDayOfWeek: NWeekday): NCalendarDate",
+      "description": "Returns the first day of the week of a date.",
+      "source": "core/src/calendar-date.ts"
+    },
+    {
+      "name": "summarizeTimeline",
+      "kind": "function",
+      "type": "(segments: readonly NSchedulerTimelineSegment[]): NSchedulerTimelineSummary[]",
+      "description": "Joins the events that touch, to show when a group is busy.",
+      "source": "core/src/timeline.ts"
+    },
+    {
+      "name": "timelinePosition",
+      "kind": "function",
+      "type": "({ days, slots, slotMinutes }: NSchedulerAxis, date: NCalendarDate, minutes: number): number | null",
+      "description": "Returns the column of a time, with decimals, or `null` if it is not shown.",
+      "source": "core/src/timeline.ts"
+    },
+    {
+      "name": "toAllDayEvent",
+      "kind": "function",
+      "type": "<TData>(event: NSchedulerEvent<TData>, date: NCalendarDate): NSchedulerAllDayEvent<TData>",
+      "description": "Returns the event as an all-day event of one day.",
+      "source": "core/src/edit.ts"
+    },
+    {
+      "name": "toCalendarDate",
+      "kind": "function",
+      "type": "(instant: Date, timeZone: string): NCalendarDate",
+      "description": "Returns the day that a moment has in a time zone.",
+      "source": "core/src/time-zone.ts"
+    },
+    {
+      "name": "toTimedEvent",
+      "kind": "function",
+      "type": "<TData>(event: NSchedulerEvent<TData>, date: NCalendarDate, minutes: number, duration: number, timeZone: string): NSchedulerTimedEvent<TData>",
+      "description": "Returns the event with a time, which can be one that lasted all day.",
+      "source": "core/src/edit.ts"
+    },
+    {
+      "name": "toZonedTime",
+      "kind": "function",
+      "type": "(instant: Date, timeZone: string): NZonedTime",
+      "description": "Returns the day and the time that a moment has in a time zone.",
+      "source": "core/src/time-zone.ts"
+    },
+    {
+      "name": "utcToCalendarDate",
+      "kind": "function",
+      "type": "(utc: Date): NCalendarDate",
+      "description": "Returns the calendar date of a moment in UTC.",
+      "source": "core/src/calendar-date.ts"
+    },
+    {
+      "name": "visibleRange",
+      "kind": "function",
+      "type": "(view: NSchedulerView, date: NCalendarDate, options: NSchedulerRangeOptions): NSchedulerVisibleRange",
+      "description": "Returns the days that a view shows for a date.",
+      "source": "core/src/range.ts"
+    },
+    {
+      "name": "weekdayOf",
+      "kind": "function",
+      "type": "(date: NCalendarDate): NWeekday",
+      "description": "Returns the day of the week, from 0 (Sunday) to 6 (Saturday).",
+      "source": "core/src/calendar-date.ts"
+    },
+    {
+      "name": "weeksOf",
+      "kind": "function",
+      "type": "(range: Pick<NSchedulerVisibleRange, \"days\">, firstDayOfWeek: NWeekday): NCalendarDate[][]",
+      "description": "Splits the days of the month view into weeks.",
+      "source": "core/src/range.ts"
+    }
+  ]
+}

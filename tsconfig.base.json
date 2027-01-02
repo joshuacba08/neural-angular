@@ -101,6 +101,11 @@
       "@neuralangular/angular-flow/export": ["packages/flow/export/index.ts"],
       "@neural/angular-flow/notations": ["packages/flow/notations/index.ts"],
       "@neuralangular/angular-flow/notations": ["packages/flow/notations/index.ts"],
+      "@neural/angular-scheduler": ["packages/scheduler/src/index.ts"],
+      "@neuralangular/angular-scheduler": ["packages/scheduler/src/index.ts"],
+      "@neuralangular/angular-scheduler/core": [
+        "packages/scheduler/core/index.ts"
+      ],
       "@neural/angular-mobile": ["packages/mobile/src/index.ts"],
       "@neural/angular-charts": ["packages/charts/src/index.ts"],
       "@neuralangular/angular-charts": ["packages/charts/src/index.ts"],

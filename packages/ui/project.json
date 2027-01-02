@@ -66,6 +66,7 @@
         "compodoc": false,
         "styles": [
           "packages/ui/src/styles/index.css",
+          "packages/scheduler/src/styles/neural-scheduler.css",
           "packages/ui/src/stories/storybook-theme.css"
         ]
       },
@@ -77,6 +78,13 @@
     },
     "build-storybook": {
       "executor": "@storybook/angular:build-storybook",
+      "inputs": [
+        "default",
+        "^production",
+        "{projectRoot}/.storybook/**/*",
+        "{workspaceRoot}/packages/scheduler/core/**/*",
+        "{workspaceRoot}/packages/scheduler/src/**/*"
+      ],
       "outputs": ["{options.outputDir}"],
       "options": {
         "outputDir": "dist/storybook/@neural/angular-ui",
@@ -85,6 +93,7 @@
         "compodoc": false,
         "styles": [
           "packages/ui/src/styles/index.css",
+          "packages/scheduler/src/styles/neural-scheduler.css",
           "packages/ui/src/stories/storybook-theme.css"
         ]
       },

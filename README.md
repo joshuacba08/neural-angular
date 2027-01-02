@@ -8,6 +8,7 @@ The current focus is the UI system and the first SSR helper layer:
 - `@neuralangular/angular-ssr`: typed helpers for Angular server rendering, hydration, route rules, cache headers, request context, and SSR testing.
 - `@neuralangular/angular-adapters`: provider-specific production output; the first `/vercel` entry emits Build Output API v3 for Node.js 22 Functions.
 - `@neuralangular/angular-mobile`: connects an app to the phone with Capacitor: back button, system bars, keyboard, and haptics.
+- `@neuralangular/angular-scheduler`: calendar of events with month, week, day, agenda, year and timeline views, resources, events that repeat, bookings, categories, actions, import and export, time zones and keyboard support.
 - `@neuralangular/mcp`: MCP server that gives AI agents the exact API of the packages installed in a project.
 - `@neuralangular/cli`: sets up Neural Angular in an app from the terminal, with `neural init`, `add`, `block`, `theme` and `doctor`. `neural new`, or `npm create neural-angular`, creates an app.
 - `apps/playground`: local Angular playground for validating UI components.
@@ -39,6 +40,7 @@ neural-angular/
 │  ├─ ssr/               # @neuralangular/angular-ssr
 │  ├─ adapters/          # @neuralangular/angular-adapters
 │  ├─ mobile/            # @neuralangular/angular-mobile
+│  ├─ scheduler/         # @neuralangular/angular-scheduler
 │  ├─ mcp/               # @neuralangular/mcp
 │  ├─ cli/               # @neuralangular/cli
 │  ├─ create/            # create-neural-angular, which runs neural new
@@ -230,6 +232,7 @@ The CLI and `create-neural-angular` share a version and release tag. The other p
 | `@neuralangular/angular-flow` | `flow-v<version>` | `publish-flow.yml` |
 | `@neuralangular/angular-charts` | `charts-v<version>` | `publish-charts.yml` |
 | `@neuralangular/angular-editor` | `editor-v<version>` | `publish-editor.yml` |
+| `@neuralangular/angular-scheduler` | `scheduler-v<version>` | `publish-scheduler.yml` |
 | `@neuralangular/mcp` | `mcp-v<version>` | `publish-mcp.yml` |
 | `@neuralangular/cli` | `cli-v<version>` | `publish-cli.yml` |
 | `create-neural-angular` | `cli-v<version>` | `publish-cli.yml` |

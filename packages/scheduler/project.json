@@ -1,0 +1,65 @@
+{
+  "name": "@neural/angular-scheduler",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/scheduler/src",
+  "projectType": "library",
+  "tags": [
+    "scope:neural",
+    "type:scheduler"
+  ],
+  "targets": {
+    "build": {
+      "executor": "@nx/angular:package",
+      "options": {
+        "project": "packages/scheduler/ng-package.json",
+        "tsConfig": "packages/scheduler/tsconfig.lib.json"
+      },
+      "outputs": [
+        "{projectRoot}/dist"
+      ]
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        "build"
+      ],
+      "options": {
+        "commands": [
+          "node tools/scripts/scheduler-manifest.mjs --check",
+          "node tools/scripts/scheduler-package-tests.mjs"
+        ],
+        "parallel": false
+      },
+      "cache": true,
+      "outputs": []
+    },
+    "external-check": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        "build"
+      ],
+      "options": {
+        "command": "node tools/scripts/scheduler-external-consumer-check.mjs"
+      },
+      "cache": false
+    },
+    "browser-check": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        "build"
+      ],
+      "options": {
+        "command": "node tools/scripts/scheduler-browser-check.mjs"
+      },
+      "cache": false
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/scripts/ssr-audit.mjs"
+      },
+      "cache": true,
+      "outputs": []
+    }
+  }
+}
