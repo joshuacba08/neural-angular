@@ -759,6 +759,8 @@ const TESTS = {
     for (const style of ['solid', 'soft', 'outline']) {
       for (const theme of ['dark', 'light']) {
         const page = await open({ view: 'week', style });
+        // The background changes with a transition, and a slow machine measures it before the end.
+        await page.emulateMedia({ reducedMotion: 'reduce' });
         await page.evaluate((name) => { document.documentElement.dataset.nTheme = name; }, theme);
         await page.evaluate(() => window.demo.events.update((all) => all.map((event, index) => ({ ...event, color: ['#fde047', '#7c3aed', '#111827', '#e11d48', '#f8fafc', '#808080'][index % 6] }))));
         await page.waitForTimeout(200);
