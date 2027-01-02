@@ -21,6 +21,10 @@ export const EXAMPLES: Record<PackageId, { symbols: string; code: string }> = {
     symbols: 'NEditor',
     code: '<n-editor [(markdown)]="text" />',
   },
+  scheduler: {
+    symbols: 'NScheduler',
+    code: '<n-scheduler [events]="events" />',
+  },
   mobile: {
     symbols: 'NeuralMobileService',
     code: `inject(NeuralMobileService).haptic('success');`,

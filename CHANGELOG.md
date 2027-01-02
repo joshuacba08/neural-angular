@@ -6,7 +6,6 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 
 ### Added
 
-- **MCP:** The answers import each symbol from its entry point, such as `@neuralangular/angular-flow/layouts`, and the validators say when the entry point is wrong.
 - **Site:** Seven new pages explain how to edit a flow, its connections, its shapes, its lanes, its layouts, its images and files, and its tables and classes, with live examples and their code.
 - **Site:** A new page explains the CLI and all its options, and the first step of Get Started is now `npm create neural-angular`.
 - **Mobile starter:** `templates/mobile-starter` is an Angular app with tabs, a list, a detail screen, a form, theme settings, and Capacitor for Android. The site has new guides to use it and to release an app on Android.
@@ -26,6 +25,45 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - **Blocks:** Prices, promo codes, sample answers and people are no longer inside the blocks. Each block that needs a server gets a function that returns a promise, and shows an error with another try if it rejects. If you copied one of these blocks before, the new version needs these inputs: `models` and `respond` in `ai-chat`; `models` and `run` in `prompt-playground`; `sync` in `rag-sources`; `dictate` in `voice-composer`; `gateway` in `api-keys`; `remove` in `confirm-modal`; `plans` and `changePlan` in `billing-page`; `findPromo` in `cart`, and `rates` for its tax and shipping; `deliveries` and `place` in `checkout`; `pricing` in `subscription-builder`; `columns` in `comparison-table`, with `values` in each row; `headline` in `hero`; `headline` and `join` in `launch-landing`; and `NBreadcrumbItem` objects in the `breadcrumb` of `page-header`.
 - **Blocks:** `kanban-board` moves tasks with drag and drop, `data-table` sorts in both directions, `eval-scorecard` separates failures from regressions, `billing-page` asks before it changes the plan, and `product-detail` only offers the variants that exist.
 - **Blocks:** The block templates keep their state private and change it through methods. The views call `selection.search()`, `report.selectPeriod()` and `store.showArchived()` instead of writing a signal, and `SignInFacade` and `RegistrationStore` expose `state`, `pending` and `error` as read-only signals. `docs/architecture/state.md` describes the state pattern and when to use each block's variant.
+
+## Angular Scheduler 0.1.0
+
+The first version of `@neuralangular/angular-scheduler`, a calendar of events for Angular. The site has a guide with 23 live examples, each one with the code that runs.
+
+### Added
+
+- Month, week, day, agenda, year and timeline views. Use `<n-scheduler>`, or choose its parts with `<n-scheduler-root>`. A side panel has a small month, the categories and the resources.
+- Rooms, people or machines can be the resources of the events, in rows or in columns, with groups that close and a filter. The timelines stay fast with thousands of them.
+- Time zones, all-day events, events of several days, business hours, and a second time zone next to the hours.
+- People create events from a day or an hour, and move and resize them with the mouse, touch or the keyboard, one or several together, also from the list of the events that do not fit in a day. You set the steps, the limits, the overlaps and your own rules.
+- Events that repeat with the rules of iCalendar, with days to skip and other days out of the rule. People change one of them, the following ones or all.
+- Blocked time, time to book with a number of places, and marks for the events at the same time.
+- Categories with colors that people show or hide. Your actions are in a context menu, in the details and with keys.
+- Search, undo, a new title in its place, letters to change the view, and swipes on a phone.
+- Import and export of iCalendar, CSV and JSON, and `print()` with the paper, the margin and the title that you choose.
+- Three styles of events, 13 templates, texts in English and Spanish, and dates of other calendars, such as the Persian or the Japanese one.
+- Keyboard for every action, names and roles for screen readers, right to left and server rendering. Its tests run in Chromium, Firefox and WebKit.
+
+## MCP 0.3.0
+
+### Added
+
+- The server knows Angular Scheduler, with its own domain, `scheduler`, and a recipe of a team calendar.
+- The API of Angular Flow 0.16.0, with its entry points for layouts, export and notations.
+
+### Fixed
+
+- The answers import each symbol from its entry point, such as `@neuralangular/angular-flow/layouts`, and the validators say when the entry point is wrong.
+
+## CLI 0.5.0
+
+### Added
+
+- `neural add scheduler` installs Angular Scheduler with its styles.
+
+### Changed
+
+- `neural add flow` installs Angular Flow 0.16.0.
 
 ## Angular Flow 0.16.0
 

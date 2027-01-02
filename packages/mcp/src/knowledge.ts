@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isReadable, type ApiManifest } from './manifest.ts';
 
-export const DOMAINS = ['ui', 'flow', 'charts', 'editor', 'mobile'] as const;
+export const DOMAINS = ['ui', 'flow', 'charts', 'editor', 'scheduler', 'mobile'] as const;
 export type Domain = (typeof DOMAINS)[number];
 
 export const PACKAGE_OF: Record<Domain, string> = {
@@ -11,6 +11,7 @@ export const PACKAGE_OF: Record<Domain, string> = {
   flow: '@neuralangular/angular-flow',
   charts: '@neuralangular/angular-charts',
   editor: '@neuralangular/angular-editor',
+  scheduler: '@neuralangular/angular-scheduler',
   mobile: '@neuralangular/angular-mobile',
 };
 

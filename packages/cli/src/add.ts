@@ -34,6 +34,7 @@ export const ADDABLE: Record<AddableId, string> = {
   charts: 'charts and dashboard cards',
   flow: 'node and workflow editors',
   editor: 'rich text and Markdown editing',
+  scheduler: 'calendar of events',
   mobile: 'Android and iOS apps with Capacitor',
 };
 export const IDS = Object.keys(ADDABLE) as AddableId[];

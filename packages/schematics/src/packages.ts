@@ -1,4 +1,4 @@
-export type PackageId = 'ui' | 'charts' | 'flow' | 'editor' | 'mobile';
+export type PackageId = 'ui' | 'charts' | 'flow' | 'editor' | 'scheduler' | 'mobile';
 
 export interface PackageSetup {
   name: string;
@@ -39,6 +39,12 @@ export const PACKAGES: Record<PackageId, PackageSetup> = {
       'katex/dist/katex.min.css',
       '@neuralangular/angular-editor/styles',
     ],
+    providers: [],
+  },
+  scheduler: {
+    name: '@neuralangular/angular-scheduler',
+    label: 'Angular Scheduler',
+    styles: ['@neuralangular/angular-scheduler/styles'],
     providers: [],
   },
   mobile: {

@@ -106,7 +106,7 @@ try {
   created.catch(() => undefined);
 
   await run(process.execPath, [neural, 'init', '--yes'], scss);
-  const added = ['charts', 'flow', 'editor', 'mobile'];
+  const added = ['charts', 'flow', 'editor', 'scheduler', 'mobile'];
   await run(process.execPath, [neural, 'add', ...added, '--yes'], scss);
   await run(
     process.execPath,
@@ -185,13 +185,14 @@ try {
     }
     if (app === scss) {
       assert.match(read(/\.js$/), /oceanTheme|["'`]ocean["'`]/);
-      for (const part of [/\.nf-handle/, /\.n-ed-root/, /\.katex/]) {
+      for (const part of [/\.nf-handle/, /\.n-ed-root/, /\.ns-scheduler/, /\.katex/]) {
         assert.match(styles, part);
       }
       for (const [id, element] of [
         ['charts', '<n-chart'],
         ['flow', '<n-flow'],
         ['editor', '<n-editor'],
+        ['scheduler', '<n-scheduler'],
         ['blocks', 'Welcome back'],
       ]) {
         const route = readFileSync(join(output, id, 'index.html'), 'utf8');
@@ -214,8 +215,8 @@ try {
 /**
  * The CLI asks npm for the versions of the workspace. Between a new version and
  * its release npm does not have it. The check then uses the local build of the
- * packages of the server, because the CLI writes code that needs them, and the
- * version that npm has of the others. The CLI itself must not be released in
+ * packages of the server, because the CLI writes code that needs them, and of a
+ * package without any release, and the version that npm has of the others. The CLI itself must not be released in
  * that state.
  */
 async function checkVersions() {
@@ -232,7 +233,8 @@ async function checkVersions() {
       if (ok) return;
       if (status !== 404) throw new Error(`npm returned ${status}: ${url}`);
       waiting.push(`${name}@${version}`);
-      if (!server.includes(id)) return;
+      const released = (await fetch(`https://registry.npmjs.org/${name}`)).ok;
+      if (released && !server.includes(id)) return;
       const folder = join(temp, 'local', id);
       mkdirSync(folder, { recursive: true });
       await run(
@@ -473,6 +475,7 @@ ${load(id)}
 })
 export default class Page {
   nodes = [];
+  events = [];
   edges = [];
   text = 'Hello';
 }

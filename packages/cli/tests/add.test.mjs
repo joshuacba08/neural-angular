@@ -46,6 +46,18 @@ test('installs the packages, and then writes the files', (t) => {
   assert.match(output, /NFlowComponent/);
 });
 
+test('adds the Scheduler with its styles and the CDK', (t) => {
+  const app = createApp(t);
+  const { status, output } = neural(
+    ['add', 'scheduler', '--dry-run'],
+    app.folder,
+  );
+  assert.equal(status, 0, output);
+  assert.ok(output.includes(`+ ${spec('scheduler')}`), output);
+  assert.match(output, /\+ @angular\/cdk@/);
+  assert.match(output, /\+@import '@neuralangular\/angular-scheduler\/styles';/);
+});
+
 test('Mobile needs Angular UI first', (t) => {
   const app = createApp(t);
   const before = neural(['add', 'mobile', '--yes'], app.folder);
@@ -99,7 +111,7 @@ test('says when there is nothing to do', (t) => {
 test('explains wrong names', (t) => {
   const { folder } = createApp(t);
   for (const [args, message] of [
-    [['nope'], /Unknown package "nope".*charts, flow, editor, mobile/],
+    [['nope'], /Unknown package "nope".*charts, flow, editor, scheduler, mobile/],
     [['ui'], /To set up Angular UI, run .* init/],
     [[], /Choose what to add/],
   ]) {

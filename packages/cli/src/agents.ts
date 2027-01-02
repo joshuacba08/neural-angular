@@ -92,7 +92,7 @@ The interface of this project uses Neural Angular (\`${PACKAGES.ui.name}\`).
 - Do not write its API from memory. Look it up with the \`${SERVER}\` MCP server, or in \`node_modules/@neuralangular/*/ai/manifest.json\`.
 - For a new screen, start with \`get_page_blueprint\`. When you finish it, run \`audit_ui\` and fix what it reports.
 - Use the \`--n-*\` tokens for colors, spacing, corners and motion, not fixed values.
-- To add a package, run \`${CLI} add <name> --yes\`, with charts, flow, editor or mobile. Load Charts, Flow and Editor in a lazy route.
+- To add a package, run \`${CLI} add <name> --yes\`, with charts, flow, editor, scheduler or mobile. Load Charts, Flow, Editor and Scheduler in a lazy route.
 - To copy a ready-made screen, run \`${CLI} block <name> --yes\`. \`${CLI} block --list\` shows all of them.
 - If something looks wrong in the setup, run \`${CLI} doctor\`.
 - If the project has a \`welcome\` folder from the CLI, it is only a start page. Replace it with the app.

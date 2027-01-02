@@ -1,12 +1,12 @@
 # Neural Angular MCP: architecture
 
-Status: phases 1 and 2 are implemented for UI, Flow, Charts, Editor and Mobile.
+Status: phases 1 and 2 are implemented for UI, Flow, Charts, Editor, Scheduler and Mobile.
 The SSR and deploy domains are proposed.
 
 ## Decision
 
 One server, `@neuralangular/mcp`, with one internal domain per package: `ui`,
-`flow`, `charts`, `editor`, `mobile` and, in phase 3, `ssr` and `deploy`. Common
+`flow`, `charts`, `editor`, `scheduler`, `mobile` and, in phase 3, `ssr` and `deploy`. Common
 tasks cross packages, such as a chat with a history table, server rendering and
 a Vercel deployment. One server needs one installation and gives agents one set
 of tools. `--domains ui,flow` limits it.
@@ -102,9 +102,9 @@ and the dev server. This server does not repeat those tools.
 
 ## Phases
 
-1. Manifests. Done for UI, Flow, Charts, Editor and Mobile; SSR and adapters are
+1. Manifests. Done for UI, Flow, Charts, Editor, Scheduler and Mobile; SSR and adapters are
    part of phase 3.
-2. Server over stdio with the UI, Flow, Charts, Editor and Mobile domains, and the
+2. Server over stdio with the UI, Flow, Charts, Editor, Scheduler and Mobile domains, and the
    `/mcp` page. Done.
 3. SSR and deploy domains, with `run_verify`.
 4. Read-only HTTP server and MCP Apps.

@@ -6,14 +6,14 @@ Creates Angular apps with Neural Angular, or sets it up in the app that you have
 npm create neural-angular@latest
 ```
 
-| Command                           | Use                                     |
-| --------------------------------- | --------------------------------------- |
-| `npx @neuralangular/cli new`      | Create an Angular app                   |
-| `npx @neuralangular/cli init`     | Set up Angular UI                       |
-| `npx @neuralangular/cli add flow` | Add Charts, Flow, Editor or Mobile      |
-| `npx @neuralangular/cli block`    | Copy ready-made screens and sections    |
-| `npx @neuralangular/cli theme`    | Choose the theme, or create one         |
-| `npx @neuralangular/cli doctor`   | Find what is missing, and how to fix it |
+| Command                           | Use                                           |
+| --------------------------------- | --------------------------------------------- |
+| `npx @neuralangular/cli new`      | Create an Angular app                         |
+| `npx @neuralangular/cli init`     | Set up Angular UI                             |
+| `npx @neuralangular/cli add flow` | Add Charts, Flow, Editor, Scheduler or Mobile |
+| `npx @neuralangular/cli block`    | Copy ready-made screens and sections          |
+| `npx @neuralangular/cli theme`    | Choose the theme, or create one               |
+| `npx @neuralangular/cli doctor`   | Find what is missing, and how to fix it       |
 
 Except for `new`, run them in the folder of an Angular or Nx workspace. Angular
 UI and Mobile need Angular 22. The CLI needs the Node.js versions that Angular 22 supports:
@@ -160,6 +160,7 @@ answer, as `init` does.
 | `charts` | Nothing else                                                      |
 | `flow`   | Its styles                                                        |
 | `editor` | Its styles, the ones of KaTeX, and `katex`, `mermaid`, `echarts`  |
+| `scheduler` | Its styles                                                     |
 | `mobile` | `provideNeuralMobile()`. It needs Angular UI, so run `init` first |
 
 The Editor loads KaTeX, Mermaid and ECharts only when a document uses them, but

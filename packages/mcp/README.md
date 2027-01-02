@@ -5,7 +5,7 @@ system rules, curated page blueprints, a WCAG-verified theme designer, the exact
 installed API of Neural Angular packages, and a static UI quality inspector.
 
 It covers `@neuralangular/angular-ui`, `angular-flow`, `angular-charts`,
-`angular-editor` and `angular-mobile`.
+`angular-editor`, `angular-scheduler` and `angular-mobile`.
 
 ## Connect
 
@@ -66,7 +66,7 @@ finds type errors.
 ## Options
 
 - `--project <folder>`: Angular project to read. By default, the current folder.
-- `--domains <list>`: `ui`, `flow`, `charts`, `editor` and `mobile`, separated by commas. By default, all.
+- `--domains <list>`: `ui`, `flow`, `charts`, `editor`, `scheduler` and `mobile`, separated by commas. By default, all.
 
 ## Safety
 

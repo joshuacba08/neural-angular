@@ -174,7 +174,7 @@ test('describes components, services, types and functions', async () => {
 
 test('gives recipes that pass its own checks and UI audit', async () => {
   const ids = [...(await call('get_recipe', {})).matchAll(/^- ([\w-]+):/gm)];
-  assert.equal(ids.length, 10);
+  assert.equal(ids.length, 11);
   for (const [, id] of ids) {
     const recipe = await call('get_recipe', { id });
     const code = /```ts\n([\s\S]*?)\n```/.exec(recipe)?.[1];

@@ -37,6 +37,12 @@
       "@neuralangular/angular-flow/notations": [
         "packages/flow/dist/types/neuralangular-angular-flow-notations.d.ts"
       ],
+      "@neuralangular/angular-scheduler": [
+        "packages/scheduler/dist/types/neuralangular-angular-scheduler.d.ts"
+      ],
+      "@neuralangular/angular-scheduler/core": [
+        "packages/scheduler/dist/types/neuralangular-angular-scheduler-core.d.ts"
+      ],
       "@neuralangular/angular-mobile": [
         "packages/mobile/dist/types/neuralangular-angular-mobile.d.ts"
       ]

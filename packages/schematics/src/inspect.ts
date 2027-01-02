@@ -37,6 +37,7 @@ export async function inspectApp(
     charts: status('charts'),
     flow: status('flow'),
     editor: status('editor'),
+    scheduler: status('scheduler'),
     mobile: status('mobile'),
   };
 }

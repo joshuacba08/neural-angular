@@ -106,6 +106,19 @@
     ]
   },
   {
+    "id": "team-calendar",
+    "title": "Team calendar",
+    "description": "Calendar with month, week, day and agenda views that loads only the events on screen, creates an event from a selection, repeats events and shows the details of each one.",
+    "domains": ["ui", "scheduler"],
+    "file": "team-calendar.ts",
+    "setup": [
+      "Install @neuralangular/angular-scheduler and @angular/cdk.",
+      "Global stylesheet: @import '@neuralangular/angular-ui/styles'; and then @import '@neuralangular/angular-scheduler/styles';",
+      "App config providers: provideNeuralTheme() and provideHttpClient().",
+      "Server: a GET /api/events route that returns the events between from and to, with the dates in ISO 8601, and every event that repeats and started before `to`. rule is the RRULE of an event that repeats."
+    ]
+  },
+  {
     "id": "mobile-hub",
     "title": "Mobile app shell with bottom navigation",
     "description": "Capacitor-ready mobile screen with sticky app bar, thumb-zone bottom navigation, bottom sheet, haptics and Android back-button handling.",

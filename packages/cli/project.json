@@ -11,6 +11,7 @@
     "@neural/angular-charts",
     "@neural/angular-flow",
     "@neural/angular-editor",
+    "@neural/angular-scheduler",
     "@neural/angular-mobile",
     "@neural/angular-ssr",
     "@neural/angular-adapters"
@@ -26,6 +27,7 @@
       "{workspaceRoot}/packages/charts/package.json",
       "{workspaceRoot}/packages/flow/package.json",
       "{workspaceRoot}/packages/editor/package.json",
+      "{workspaceRoot}/packages/scheduler/package.json",
       "{workspaceRoot}/packages/mobile/package.json",
       "{workspaceRoot}/packages/ssr/package.json",
       "{workspaceRoot}/packages/adapters/package.json"
@@ -74,7 +76,8 @@
       "dependsOn": [
         "build",
         "@neural/angular-ssr:build",
-        "@neural/angular-adapters:build"
+        "@neural/angular-adapters:build",
+        "@neural/angular-scheduler:build"
       ],
       "options": {
         "command": "node tools/scripts/cli-external-consumer-check.mjs"

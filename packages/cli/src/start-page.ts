@@ -136,7 +136,7 @@ ${stack.map((item) => `    '${item.replace(/['\\]/g, '\\$&')}',`).join('\n')}
     {
       icon: 'zap',
       title: 'Add a package',
-      text: 'Charts, node diagrams, a rich text editor, or native mobile features.',
+      text: 'Charts, node diagrams, a rich text editor, a calendar, or native mobile features.',
       command: '${CLI} add',
     },
   ];

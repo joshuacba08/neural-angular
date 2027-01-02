@@ -56,6 +56,10 @@ const SETUP: Record<Domain, Setup> = {
     ],
     styles: true,
   },
+  scheduler: {
+    use: 'calendars of events with month, week, day, agenda, year and timeline views, recurring events, bookings, categories, context menus and iCalendar files',
+    styles: true,
+  },
   mobile: {
     use: 'Android and iOS apps with Capacitor',
     peers: [

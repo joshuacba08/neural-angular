@@ -77,9 +77,9 @@ test('registers Mobile once, also when another file has it', async () => {
 
 test('a second run changes nothing', async () => {
   const tree = await newApp();
-  await add(tree, 'flow', 'editor', 'mobile');
+  await add(tree, 'flow', 'editor', 'scheduler', 'mobile');
   const before = tree.files.map((path) => [path, tree.readContent(path)]);
-  await add(tree, 'flow', 'editor', 'mobile');
+  await add(tree, 'flow', 'editor', 'scheduler', 'mobile');
   assert.deepEqual(
     tree.files.map((path) => [path, tree.readContent(path)]),
     before,
@@ -98,7 +98,7 @@ test('inspectApp finds what is missing', async () => {
   assert.equal(empty.flow.used, false);
 
   await apply(UI, tree);
-  await add(tree, 'flow', 'editor', 'mobile');
+  await add(tree, 'flow', 'editor', 'scheduler', 'mobile');
   tree.create(
     '/src/app/graph.ts',
     "import { runFlow } from '@neuralangular/angular-flow/core';",

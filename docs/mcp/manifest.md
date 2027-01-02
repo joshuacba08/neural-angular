@@ -1,7 +1,7 @@
 # The API manifests
 
 The `ai/manifest.json` of `packages/ui`, `packages/flow`, `packages/charts`,
-`packages/editor` and `packages/mobile` describes the public API of each package.
+`packages/editor`, `packages/scheduler` and `packages/mobile` describes the public API of each package.
 They are generated: do not edit them by hand.
 
 ```bash
@@ -9,6 +9,7 @@ pnpm ui:manifest
 pnpm flow:manifest
 pnpm charts:manifest
 pnpm editor:manifest
+pnpm scheduler:manifest
 pnpm mobile:manifest
 ```
 
@@ -58,8 +59,8 @@ export class NSplitButton {
 CI runs these:
 
 - `@neural/angular-ui:lint`, `@neural/angular-mobile:lint`,
-  `@neural/angular-flow:test`, `@neural/angular-charts:test` and
-  `@neural/angular-editor:test` fail when a description is missing or the
+  `@neural/angular-flow:test`, `@neural/angular-charts:test`,
+  `@neural/angular-editor:test` and `@neural/angular-scheduler:test` fail when a description is missing or the
   manifest is out of date.
 - `site:lint` fails when an example in the component catalog uses a component,
   input, output or value that does not exist, or does not import what it uses.

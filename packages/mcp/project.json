@@ -9,7 +9,8 @@
     "@neural/angular-flow",
     "@neural/angular-charts",
     "@neural/angular-mobile",
-    "@neural/angular-editor"
+    "@neural/angular-editor",
+    "@neural/angular-scheduler"
   ],
   "// targets": "to see all targets run: nx show project @neural/mcp --web",
   "namedInputs": {

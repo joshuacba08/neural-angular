@@ -8,6 +8,7 @@ import editor from '../../editor/package.json' with { type: 'json' };
 import flow from '../../flow/package.json' with { type: 'json' };
 import mobile from '../../mobile/package.json' with { type: 'json' };
 import { PACKAGES, type PackageId } from '../../schematics/src/index.ts';
+import scheduler from '../../scheduler/package.json' with { type: 'json' };
 import ssr from '../../ssr/package.json' with { type: 'json' };
 import ui from '../../ui/package.json' with { type: 'json' };
 
@@ -29,6 +30,7 @@ const MANIFESTS: Record<PackageId, Manifest> = {
   charts,
   flow,
   editor,
+  scheduler,
   mobile,
 };
 
