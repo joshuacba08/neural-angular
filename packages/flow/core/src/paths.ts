@@ -1,3 +1,4 @@
+import { getOrthogonalRoute, simplifyOrthogonalPoints } from './orthogonal.js';
 import type {
   NFlowDimensions,
   NFlowEdgeType,
@@ -159,6 +160,10 @@ export function getStraightPath(params: NFlowPathParams): NFlowPathResult {
     labelY,
     offsetX: Math.abs(labelX - sourceX),
     offsetY: Math.abs(labelY - sourceY),
+    points: [
+      { x: sourceX, y: sourceY },
+      { x: targetX, y: targetY },
+    ],
   };
 }
 
@@ -302,45 +307,25 @@ function getOrthogonalPoints(
   ]);
 }
 
-function simplifyOrthogonalPoints(points: NFlowPoint[]): NFlowPoint[] {
-  const deduped: NFlowPoint[] = [];
-  for (const pt of points) {
-    const prev = deduped[deduped.length - 1];
-    if (
-      !prev ||
-      Math.abs(prev.x - pt.x) > 0.01 ||
-      Math.abs(prev.y - pt.y) > 0.01
-    ) {
-      deduped.push(pt);
-    }
-  }
-
-  if (deduped.length <= 2) {
-    return deduped;
-  }
-
-  const simplified: NFlowPoint[] = [deduped[0]];
-  for (let i = 1; i < deduped.length - 1; i++) {
-    const a = simplified[simplified.length - 1];
-    const b = deduped[i];
-    const c = deduped[i + 1];
-
-    const collinearX =
-      Math.abs(a.x - b.x) < 0.01 && Math.abs(b.x - c.x) < 0.01;
-    const collinearY =
-      Math.abs(a.y - b.y) < 0.01 && Math.abs(b.y - c.y) < 0.01;
-
-    if (!collinearX && !collinearY) {
-      simplified.push(b);
-    }
-  }
-  simplified.push(deduped[deduped.length - 1]);
-  return simplified;
+/** Returns an edge that goes straight between its corners. */
+export function getPolylinePath(
+  points: readonly NFlowPoint[],
+  borderRadius: number,
+): NFlowPathResult {
+  const label = findPolylineLabelPoint(points);
+  return {
+    path: buildRoundedPolylinePath(points, borderRadius),
+    labelX: label.x,
+    labelY: label.y,
+    offsetX: Math.abs(label.x - points[0].x),
+    offsetY: Math.abs(label.y - points[0].y),
+    points,
+  };
 }
 
 /** Returns the SVG path of a line through the points, with rounded corners. */
 export function buildRoundedPolylinePath(
-  points: NFlowPoint[],
+  points: readonly NFlowPoint[],
   borderRadius: number,
 ): string {
   if (points.length === 0) {
@@ -391,7 +376,9 @@ export function buildRoundedPolylinePath(
 }
 
 /** Returns the point of a line where its label fits best. */
-export function findPolylineLabelPoint(points: NFlowPoint[]): NFlowPoint {
+export function findPolylineLabelPoint(
+  points: readonly NFlowPoint[],
+): NFlowPoint {
   if (points.length < 2) {
     return points[0] ?? { x: 0, y: 0 };
   }
@@ -443,17 +430,7 @@ export function getSmoothStepPath(params: NFlowPathParams): NFlowPathResult {
     targetPosition,
     offset,
   );
-
-  const path = buildRoundedPolylinePath(points, borderRadius);
-  const label = findPolylineLabelPoint(points);
-
-  return {
-    path,
-    labelX: label.x,
-    labelY: label.y,
-    offsetX: Math.abs(label.x - sourceX),
-    offsetY: Math.abs(label.y - sourceY),
-  };
+  return getPolylinePath(points, borderRadius);
 }
 
 /**
@@ -464,24 +441,161 @@ export function getStepPath(params: NFlowPathParams): NFlowPathResult {
 }
 
 /**
- * Routes an edge cleanly through user-defined intermediate waypoints with rounded corners.
+ * Orthogonal path of an organization chart. The edges that leave the same handle
+ * with the same `trunk` are one line until they turn to their targets. Get its
+ * length with `getTrunkLengths`.
  */
-export function getWaypointPath(
-  source: NFlowPoint,
-  target: NFlowPoint,
-  waypoints: readonly NFlowPoint[],
-  borderRadius = 12,
+export function getTreePath(
+  params: NFlowPathParams & { trunk?: number },
 ): NFlowPathResult {
-  const points: NFlowPoint[] = [source, ...waypoints, target];
-  const path = buildRoundedPolylinePath(points, borderRadius);
-  const label = findPolylineLabelPoint(points);
+  const {
+    sourceX,
+    sourceY,
+    sourcePosition = 'right',
+    targetX,
+    targetY,
+    targetPosition = 'left',
+    borderRadius = 10,
+    trunk,
+  } = params;
+  const source = { x: sourceX, y: sourceY };
+  const target = { x: targetX, y: targetY };
+  const out = POSITION_VECTOR[sourcePosition];
+  const into = POSITION_VECTOR[targetPosition];
+  const ahead = (targetX - sourceX) * out.x + (targetY - sourceY) * out.y;
+  const facing = out.x === -into.x && out.y === -into.y;
+  if (trunk === undefined || !facing || trunk <= 0 || trunk >= ahead) {
+    return getSmoothStepPath(params);
+  }
+  const turn = { x: sourceX + out.x * trunk, y: sourceY + out.y * trunk };
+  const corner =
+    out.x === 0 ? { x: targetX, y: turn.y } : { x: turn.x, y: targetY };
+  return getPolylinePath(
+    simplifyOrthogonalPoints([source, turn, corner, target]),
+    borderRadius,
+  );
+}
+
+/** Whether an edge of this type only has horizontal and vertical lines. */
+export function isOrthogonalEdgeType(type: NFlowEdgeType): boolean {
+  return (
+    type === 'smoothstep' ||
+    type === 'step' ||
+    type === 'smart' ||
+    type === 'tree'
+  );
+}
+
+/** Options of `getWaypointPath`. */
+export interface NFlowWaypointPathOptions {
+  /**
+   * With a Bezier type the line is a curve, and with `'straight'` it goes straight
+   * from each point to the next one. The other types only have horizontal and
+   * vertical lines. Default: `'bezier'`.
+   */
+  type?: NFlowEdgeType;
+  /** Side of the source node where the curve leaves. Default: `'right'`. */
+  sourcePosition?: NFlowPosition;
+  /** Side of the target node where the curve arrives. Default: `'left'`. */
+  targetPosition?: NFlowPosition;
+  /** Radius of the corners. Default: 12. The `'step'` type has none. */
+  borderRadius?: number;
+  /** Distance from the nodes to the first corner, when the line has to turn around. Default: 24. */
+  offset?: number;
+}
+
+const OUTWARD: Record<NFlowPosition, NFlowPoint> = {
+  left: { x: -1, y: 0 },
+  right: { x: 1, y: 0 },
+  top: { x: 0, y: -1 },
+  bottom: { x: 0, y: 1 },
+};
+
+/** Returns a curve that goes through all the points and leaves straight from both nodes. */
+function getCurveThrough(
+  points: readonly NFlowPoint[],
+  sourcePosition: NFlowPosition,
+  targetPosition: NFlowPosition,
+): NFlowPathResult {
+  const last = points.length - 1;
+  const lengths = points
+    .slice(1)
+    .map((p, i) => Math.hypot(p.x - points[i].x, p.y - points[i].y));
+  const directions = points.map((_, i): NFlowPoint => {
+    if (i === 0) {
+      return OUTWARD[sourcePosition];
+    }
+    if (i === last) {
+      const out = OUTWARD[targetPosition];
+      return { x: -out.x, y: -out.y };
+    }
+    const dx = points[i + 1].x - points[i - 1].x;
+    const dy = points[i + 1].y - points[i - 1].y;
+    const length = Math.hypot(dx, dy) || 1;
+    return { x: dx / length, y: dy / length };
+  });
+
+  let path = `M${points[0].x},${points[0].y}`;
+  let label = points[0];
+  const longest = lengths.indexOf(Math.max(...lengths));
+  for (let i = 0; i < last; i++) {
+    // A third of the distance keeps the curve from making loops.
+    const reach = lengths[i] / 3;
+    const a = points[i];
+    const b = points[i + 1];
+    const c1 = {
+      x: a.x + directions[i].x * reach,
+      y: a.y + directions[i].y * reach,
+    };
+    const c2 = {
+      x: b.x - directions[i + 1].x * reach,
+      y: b.y - directions[i + 1].y * reach,
+    };
+    path += ` C${c1.x},${c1.y} ${c2.x},${c2.y} ${b.x},${b.y}`;
+    if (i === longest) {
+      label = {
+        x: (a.x + 3 * c1.x + 3 * c2.x + b.x) / 8,
+        y: (a.y + 3 * c1.y + 3 * c2.y + b.y) / 8,
+      };
+    }
+  }
   return {
     path,
     labelX: label.x,
     labelY: label.y,
-    offsetX: Math.abs(label.x - source.x),
-    offsetY: Math.abs(label.y - source.y),
+    offsetX: Math.abs(label.x - points[0].x),
+    offsetY: Math.abs(label.y - points[0].y),
   };
+}
+
+/** Draws an edge through the points that the user has put on it. */
+export function getWaypointPath(
+  source: NFlowPoint,
+  target: NFlowPoint,
+  waypoints: readonly NFlowPoint[],
+  options: NFlowWaypointPathOptions = {},
+): NFlowPathResult {
+  const {
+    type = 'bezier',
+    sourcePosition = 'right',
+    targetPosition = 'left',
+    borderRadius = 12,
+    offset,
+  } = options;
+  const points: NFlowPoint[] = [source, ...waypoints, target];
+  if (type === 'bezier' || type === 'simplebezier') {
+    return getCurveThrough(points, sourcePosition, targetPosition);
+  }
+  return getPolylinePath(
+    isOrthogonalEdgeType(type)
+      ? getOrthogonalRoute(source, target, waypoints, {
+          sourcePosition,
+          targetPosition,
+          offset,
+        })
+      : points,
+    type === 'step' ? 0 : borderRadius,
+  );
 }
 
 /**
@@ -498,6 +612,7 @@ export function getEdgePath(
       return getStepPath(params);
     case 'smoothstep':
     case 'smart':
+    case 'tree':
       return getSmoothStepPath(params);
     case 'simplebezier':
       return getSimpleBezierPath(params);

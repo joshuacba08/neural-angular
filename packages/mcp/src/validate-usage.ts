@@ -19,6 +19,13 @@ export function validateUsage(
   const exportsOf = new Map(
     manifests.map((manifest) => [manifest.package, exportedNames(manifest)]),
   );
+  const entryOf = new Map(
+    manifests.flatMap(({ declarations, services, types, symbols }) =>
+      [...declarations, ...services, ...types, ...symbols].flatMap(
+        ({ name, from }) => (from ? [[name, from] as const] : []),
+      ),
+    ),
+  );
   // Names can also come from a path alias or a file that re-exports them.
   const imported = new Set<string>();
   const ownTags = new Set(
@@ -40,6 +47,11 @@ export function validateUsage(
       );
     }
     for (const name of names) {
+      const home = entryOf.get(name);
+      if (home && home !== from) {
+        problems.push(`${name} is exported by "${home}", not by "${from}".`);
+        continue;
+      }
       if (exportsOf.get(entry.package)?.has(name)) continue;
       const owner = [...exportsOf].find(([, exported]) => exported.has(name));
       problems.push(
@@ -118,7 +130,11 @@ function entryPoint(from: string, manifests: readonly ApiManifest[]) {
   return {
     package: owner.package,
     exists:
-      from === owner.package || from === '@neuralangular/angular-flow/core',
+      from === owner.package ||
+      from === '@neuralangular/angular-flow/core' ||
+      from === '@neuralangular/angular-flow/layouts' ||
+      from === '@neuralangular/angular-flow/export' ||
+      from === '@neuralangular/angular-flow/notations',
   };
 }
 

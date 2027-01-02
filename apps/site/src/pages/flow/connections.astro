@@ -1,0 +1,150 @@
+---
+import CodeBlock from '../../components/CodeBlock.astro';
+import DocPageLayout, { type TocItem } from '../../components/DocPageLayout.astro';
+import FlowExample from '../../components/FlowExample.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'route', label: 'Move the line' },
+  { id: 'keyboard', label: 'With the keyboard' },
+  { id: 'labels', label: 'Texts' },
+  { id: 'markers', label: 'Ends & strokes' },
+  { id: 'tree', label: 'Organization charts' },
+  { id: 'rules', label: 'Limits, cycles & approval' },
+];
+
+const keys = [
+  ['Go to the next or the previous connection', 'E, Shift+E'],
+  ['Go to the next or the previous part of the selected connection', 'Tab, Shift+Tab'],
+  ['Move the part', 'Arrows (Shift for bigger steps)'],
+  ['Remove the point or the text', 'Delete'],
+  ['Write the text', 'F2, or Enter on a text'],
+  ['Leave the part', 'Escape'],
+];
+
+const defaultsCode = `<n-flow
+  [(nodes)]="nodes"
+  [(edges)]="edges"
+  [defaultEdgeOptions]="{ type: 'smoothstep', markerEnd: 'triangle', strokeDash: 'dashed' }"
+/>`;
+
+const storeCode = `// 0 is the start of the line and 1 is its end
+store.moveEdgeLabel('order-stock', 0.25);
+
+store.setEdgeLabel('order-stock', 'urgent');
+store.setEdgeLabel('order-stock', '0..n', 'endLabel');
+
+// Opens the field on the canvas
+store.startEdgeLabelEdit('order-stock');`;
+
+const coreCode = `import { createsCycle } from '@neuralangular/angular-flow/core';
+
+// The same check on your server
+if (createsCycle(connection, savedEdges)) {
+  throw new Error('This connection makes a cycle.');
+}`;
+---
+
+<DocPageLayout
+  title="Connections — Neural Flow | Neural Angular"
+  description="Move the lines of a diagram, write their texts, choose their ends and strokes, limit each port, refuse cycles, and ask your server before connecting in Neural Flow."
+  pathname="/flow/connections"
+  sourcePath="flow/connections.astro"
+  sidebar="flow"
+  sectionLabel="Neural Flow"
+  eyebrow="Learn · Connections"
+  headline="Connections"
+  lede="Let people change the route and the texts of a connection, and decide what can be connected. Every live example is a whole component: open its Code tab and copy it."
+  packageName={ecosystemMeta.flow.name}
+  packageVersion={ecosystemMeta.flow.version}
+  tipLabel="VERSION"
+  tip="This page needs version 0.16.0 or later."
+  toc={toc}
+  prev={{ href: '/flow/paths-handles', label: 'Paths & Magnetic Handles', eyebrow: 'Learn' }}
+  next={{ href: '/flow/shapes', label: 'Shapes & Palette', eyebrow: 'Learn' }}
+>
+  <section class="doc-section" id="route">
+    <h2>Move the line</h2>
+    <p>
+      Select a connection to see what can move. The bars move a part of a line with right angles, and the line keeps its
+      right angles. In a curve or a straight line, drag the <code>+</code> to bend it. Drag a round point to move it, and
+      double-click it to remove it.
+    </p>
+    <FlowExample name="route" title="Parts of a line" height={440} />
+    <p>
+      The route is saved in <code>waypoints</code>, and follows the nodes when they move. To go back to the automatic
+      route, use <em>Remove waypoints</em> in the context menu, or <code>clearEdgeWaypoints(id)</code>.
+    </p>
+  </section>
+
+  <section class="doc-section" id="keyboard">
+    <h2>With the keyboard</h2>
+    <p>Everything on this page also works without a mouse. Screen readers hear the name of each part.</p>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr><th>Action</th><th>Keys</th></tr>
+        </thead>
+        <tbody>
+          {keys.map(([action, key]) => (
+            <tr><td>{action}</td><td><code>{key}</code></td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="labels">
+    <h2>Texts</h2>
+    <p>
+      A connection has a <code>label</code> on the line, and a <code>startLabel</code> and an <code>endLabel</code> next
+      to its ends. Double-click a text to write on the canvas, or drag the one on the line to another place.
+    </p>
+    <FlowExample name="labels" title="Texts on the line and at its ends" height={420} />
+    <p>
+      <code>labelPosition</code> goes from <code>0</code>, the start, to <code>1</code>, the end. Set{' '}
+      <code>[editableLabels]="false"</code> if people should not change the texts.
+    </p>
+    <CodeBlock title="From your code" lang="typescript" code={storeCode} />
+  </section>
+
+  <section class="doc-section" id="markers">
+    <h2>Ends &amp; strokes</h2>
+    <p>
+      Use <code>markerStart</code> and <code>markerEnd</code> for the ends, with the name of a shape or an object with its
+      size and color. <code>strokeDash</code> takes a name or your own lengths, and <code>lineCap</code> changes the end of
+      each dash.
+    </p>
+    <FlowExample name="markers" title="The ten ends and the strokes" height={440} />
+    <CodeBlock title="The same look for all the connections" lang="html" code={defaultsCode} />
+    <p>The canvas layer and the SVG export draw the same ends and strokes.</p>
+  </section>
+
+  <section class="doc-section" id="tree">
+    <h2>Organization charts</h2>
+    <p>
+      With <code>type: 'tree'</code>, the connections that leave the same port share their first part, also when the nodes
+      are not in a row. Move a node to see how its branch follows.
+    </p>
+    <FlowExample name="tree" title="A shared trunk" height={440} />
+  </section>
+
+  <section class="doc-section" id="rules">
+    <h2>Limits, cycles &amp; approval</h2>
+    <ul class="doc-list">
+      <li><code>maxConnections</code> on <code>&lt;n-flow-handle&gt;</code> limits how many connections a port takes.</li>
+      <li><code>[allowCycles]="false"</code> refuses a connection that goes back to a previous node.</li>
+      <li><code>[isValidConnection]</code> is for your own rules, and answers while people drag.</li>
+      <li>
+        <code>[approveConnection]</code> runs when people drop the line. It can return a promise: a dashed line stays until
+        it answers, and an error counts as a no.
+      </li>
+    </ul>
+    <FlowExample name="rules" title="Two rules and a slow answer" height={440} />
+    <p>
+      The rules also apply to the keyboard, to a connection that changes its end, to nodes that connect when they are
+      near, and to new nodes. They do not change the edges that your code sets, so check them on your server too:
+    </p>
+    <CodeBlock title="Without Angular" lang="typescript" code={coreCode} />
+  </section>
+</DocPageLayout>

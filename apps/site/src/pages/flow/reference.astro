@@ -8,6 +8,9 @@ const toc: TocItem[] = [
   { id: 'flow-inputs', label: '<n-flow> Inputs & Outputs' },
   { id: 'texts', label: 'Texts & Languages' },
   { id: 'store-api', label: 'NFlowStore Imperative API' },
+  { id: 'layouts-exports', label: '@neuralangular/angular-flow/layouts' },
+  { id: 'export-exports', label: '@neuralangular/angular-flow/export' },
+  { id: 'notations-exports', label: '@neuralangular/angular-flow/notations' },
   { id: 'core-exports', label: '@neuralangular/angular-flow/core' },
 ];
 
@@ -21,7 +24,9 @@ const componentRows = [
   { selector: '<n-flow>', symbol: 'NFlowComponent', role: 'Root interactive workflow canvas with per-instance NFlowStore, GPU viewport transform, pan/zoom, marquee selection, and keyboard handling.' },
   { selector: '<n-flow-handle>', symbol: 'NFlowHandleComponent', role: 'Named source/target port placed on any node border (top, right, bottom, left) with ResizeObserver anchor tracking and magnetic snapping.' },
   { selector: '<n-flow-background>', symbol: 'NFlowBackgroundComponent', role: 'Infinite zoom-synced SVG grid background (dots, lines, cross).' },
-  { selector: '<n-flow-controls>', symbol: 'NFlowControlsComponent', role: 'Floating glassmorphic toolbar with Zoom In, Zoom Out, Zoom % (press it to go back to 100%), Fit View, and Lock/Unlock. The arrow keys move between its buttons.' },
+  { selector: '<n-flow-controls>', symbol: 'NFlowControlsComponent', role: 'Floating glassmorphic toolbar with Zoom In, Zoom Out, Zoom % (press it to go back to 100%), Fit View, the layouts, and Lock/Unlock. Your own buttons go inside it. The arrow keys move between all of them.' },
+  { selector: '<n-flow-export>', symbol: 'NFlowExportComponent', role: 'Button that saves the flow as an image or a file, and prints it on several sheets. It is in the /export entry point.' },
+  { selector: '<n-flow-record-node>', symbol: 'NFlowRecordNodeComponent', role: 'Table or class with its fields. Give it to [nodeTypes] with N_FLOW_RECORD_TYPES. It is in the /notations entry point.' },
   { selector: '<n-flow-minimap>', symbol: 'NFlowMiniMapComponent', role: 'Overview of the nodes with a viewport frame to press or drag. Its scale stays still during a drag.' },
   { selector: '<n-flow-panel>', symbol: 'NFlowPanelComponent', role: 'Overlay slot positioned in any corner or edge center (top-left, top-right, bottom-left, etc.).' },
   { selector: '<n-flow-node-resizer>', symbol: 'NFlowNodeResizerComponent', role: '8-handle node resizer with min/max bounds, aspect ratio lock, snap-to-grid, and automatic undo checkpoints. The corners also work with the arrow keys.' },
@@ -31,7 +36,14 @@ const componentRows = [
   { selector: '<n-flow-execution-bar>', symbol: 'NFlowExecutionBarComponent', role: 'Floating Time-Travel Execution Replay scrubber with Play/Pause, step controls, and latency/token/cost summary.' },
   { selector: '<n-flow-payload-inspector>', symbol: 'NFlowPayloadInspectorComponent', role: 'Interactive JSON payload, latency, token, cost, and error inspector for clicked nodes and edge payload chips.' },
   { selector: '<n-flow-quick-add>', symbol: 'NFlowQuickAddComponent', role: 'Searchable Blueprint Command Palette (Ctrl+K / Drop-to-Add) with keyboard navigation and automatic wire connection.' },
-  { selector: '<n-flow-shape-node>', symbol: 'NFlowShapeNodeComponent', role: 'Editable rectangle, circle, diamond, or hexagon with named ports, optional media, and projected Angular actions.' },
+  { selector: '<n-flow-context-menu>', symbol: 'NFlowContextMenuComponent', role: 'Menu with the commands of a node, an edge, or the canvas. It opens with the right button, a long press, Shift+F10, or the menu key.' },
+  { selector: '<n-flow-shape-node>', symbol: 'NFlowShapeNodeComponent', role: 'One of sixteen shapes, or your own symbol, with named ports, optional media, and projected Angular actions.' },
+  { selector: '<n-flow-palette>', symbol: 'NFlowPaletteComponent', role: 'Shapes and nodes to drag to the canvas, add with a click or a key, or draw.' },
+  { selector: '<n-flow-properties>', symbol: 'NFlowPropertiesComponent', role: 'Panel that changes the data, the look, the place and the size of the selection.' },
+  { selector: '<n-flow-lanes-node>', symbol: 'NFlowLanesNodeComponent', role: 'Node of type lanes: rows or columns, with phases across them, that keep the nodes that people drop on them.' },
+  { selector: '<n-flow-layers>', symbol: 'NFlowLayersComponent', role: 'Panel to show, hide, lock, name and order the layers, and to move the selection to one.' },
+  { selector: '<n-flow-search>', symbol: 'NFlowSearchComponent', role: 'Finds nodes and connections by their texts, and goes through them. It opens with Ctrl or Cmd plus F.' },
+  { selector: '<n-flow-outline>', symbol: 'NFlowOutlineComponent', role: 'The diagram as an accessible tree: nodes in reading order, what is inside them, and their connections.' },
   { selector: '<n-flow-presence-layer>', symbol: 'NFlowPresenceLayerComponent', role: 'Multiplayer presence overlay rendering live remote collaborator cursors inside the flow viewport.' },
   { selector: '<n-flow-subflow-node>', symbol: 'NFlowSubflowNodeComponent', role: 'Reusable subflow instance node displaying named input/output handles, internal node count, Reuse Copy, and Unpack actions.' },
   { selector: '<n-flow-trigger-node>', symbol: 'NFlowTriggerNodeComponent', role: 'Workflow trigger node supporting schedule, webhook, and event sources with deduplication key path display.' },
@@ -42,6 +54,7 @@ const componentRows = [
 
 const inputRows = [
   { prop: '[(nodes)] / [(edges)]', type: 'model<NFlowNode[] / NFlowEdge[]>', desc: 'Two-way reactive graph state.' },
+  { prop: '[(layers)]', type: 'model<NFlowLayer[]>', desc: 'Layers, from the back to the front. Each one can be hidden or locked.' },
   { prop: '[nodeTypes]', type: 'Record<string, Type<unknown>>', desc: 'Map of node type names to standalone Angular components.' },
   { prop: '[defaultEdgeOptions]', type: 'NFlowDefaultEdgeOptions', desc: 'Default type, animation, markers, strokeWidth, pulseColor, and pulseDuration.' },
   { prop: '[connectionRadius]', type: 'number (default: 38)', desc: 'Magnetic snapping capture radius in flow coordinates.' },
@@ -59,6 +72,12 @@ const inputRows = [
   { prop: '[panOnScroll]', type: 'boolean (default: false)', desc: 'The wheel moves the canvas instead of zooming. Ctrl or Cmd with the wheel zooms.' },
   { prop: '[zoomOnPinch]', type: 'boolean (default: true)', desc: 'Zooms with two fingers on touch screens.' },
   { prop: '[autoPan]', type: 'boolean (default: true)', desc: 'Moves the canvas when a drag of a node, connection, or waypoint reaches its edge.' },
+  { prop: '[editableLabels]', type: 'boolean (default: true)', desc: 'People can write and move the texts of the connections.' },
+  { prop: '[shapes]', type: 'NFlowShapeDefinition[]', desc: 'Your own SVG symbols for the nodes of type shape.' },
+  { prop: '[allowCycles]', type: 'boolean (default: true)', desc: 'Accepts connections that go back to a previous node.' },
+  { prop: '[approveConnection]', type: 'NFlowApproveConnectionFn', desc: 'Accepts or refuses a connection when people drop it. It can return a promise.' },
+  { prop: '[commands]', type: 'readonly NFlowCommandChange[]', desc: 'Adds commands to the keyboard and the context menu, and changes or removes the ones of the flow.' },
+  { prop: '[layouts]', type: 'readonly NFlowLayoutChoice[]', desc: 'Layouts that people can choose in the controls and in the context menu.' },
   { prop: '[fitViewOnInit]', type: 'boolean', desc: 'Automatically centers and fits the graph when container dimensions are measured.' },
   { prop: '(connect) / (edgeReconnect) / (connectDropOnPane)', type: 'OutputEmitterRef', desc: 'Typed events for connections, edge rewiring, and Drop-to-Add wire releases on open canvas.' },
 ];
@@ -77,7 +96,7 @@ const inputRows = [
   packageName={ecosystemMeta.flow.name}
   packageVersion={ecosystemMeta.flow.version}
   toc={toc}
-  prev={{ href: '/flow/paths-handles', label: 'Paths & Magnetic Handles', eyebrow: 'Learn' }}
+  prev={{ href: '/flow/data-models', label: 'Tables, Classes & BPMN', eyebrow: 'Learn' }}
   next={{ href: '/flow/examples', label: 'AI Agents & Media Flows', eyebrow: 'Examples' }}
 >
   <section class="doc-section" id="components">
@@ -146,15 +165,43 @@ const inputRows = [
     <ul class="doc-list">
       <li><strong>State &amp; Options</strong>: every state signal, such as <code>nodes()</code>, <code>viewport()</code> or <code>snapToGrid()</code>, is read-only. Change options with <code>configure(&#123; snapToGrid: true &#125;)</code> and the container size with <code>setContainerBounds(origin, size)</code>.</li>
       <li><strong>Viewport</strong>: <code>fitView(options?)</code>, <code>zoomIn(step?)</code>, <code>zoomOut(step?)</code>, <code>zoomTo(zoom, anchor?)</code>, <code>setViewport(vp)</code>, <code>screenToFlowPosition(pt)</code>, <code>flowToScreenPosition(pt)</code>.</li>
-      <li><strong>Graph mutations, Subflows &amp; History</strong>: <code>addNodes</code>, <code>addEdges</code>, <code>updateNodeData</code>, <code>resizeNode</code>, <code>setNodeStatus</code>, <code>toggleGroupCollapse</code>, <code>groupSelectedNodes</code>, <code>ungroupNode</code>, <code>addEdgeWaypoint</code>, <code>moveEdgeWaypoint</code>, <code>removeEdgeWaypoint</code>, <code>deleteSelected</code>, <code>undo()</code>, <code>redo()</code>, <code>copySelected()</code>, <code>paste()</code>, <code>duplicateSelected()</code>, <code>autoLayout(options?)</code>.</li>
+      <li><strong>Graph mutations, Subflows &amp; History</strong>: <code>addNodes</code>, <code>addEdges</code>, <code>updateNodeData</code>, <code>resizeNode</code>, <code>setNodeStatus</code>, <code>toggleGroupCollapse</code>, <code>groupSelectedNodes</code>, <code>ungroupNode</code>, <code>addEdgeWaypoint</code>, <code>moveEdgeWaypoint</code>, <code>removeEdgeWaypoint</code>, <code>moveEdgeSegment</code>, <code>moveEdgeLabel</code>, <code>setEdgeLabel</code>, <code>startEdgeLabelEdit</code>, <code>getConnectionIssue</code>, <code>deleteSelected</code>, <code>undo()</code>, <code>redo()</code>, <code>copySelected()</code>, <code>cutSelected()</code>, <code>paste(options?)</code> (a promise), <code>duplicateSelected()</code>, <code>autoLayout(options?)</code> (a promise), <code>cancelLayout()</code>, <code>isArranging()</code>. <code>updateNodeData</code> adds an undo step, unless you pass <code>&#123; history: false &#125;</code>.</li>
+      <li><strong>Arrange &amp; Commands</strong>: <code>alignSelected(alignment)</code>, <code>distributeSelected(direction)</code>, <code>reorderSelected(direction)</code>, <code>commands()</code>, <code>runCommand(id)</code>, <code>canRunCommand(id)</code>, <code>openContextMenu(options)</code>, <code>closeContextMenu()</code>.</li>
       <li><strong>Selection</strong>: <code>selectNode(id, additive?)</code>, <code>selectEdge(id, additive?)</code>, <code>selectAll()</code>, <code>clearSelection()</code>.</li>
-      <li><strong>Serialization &amp; Telemetry</strong>: <code>toObject()</code> returns a JSON-serializable <code>&#123; nodes, edges, viewport &#125;</code> snapshot; <code>performanceStats()</code> exposes live culling, LOD, and renderer counts.</li>
+      <li><strong>Serialization &amp; Telemetry</strong>: <code>toObject()</code> returns a JSON-serializable <code>&#123; version, nodes, edges, viewport, layers &#125;</code> snapshot, and <code>load(saved, options?)</code> opens it; <code>drawForExport(work)</code> draws everything, also out of view, while you copy it; <code>performanceStats()</code> exposes live culling, LOD, and renderer counts.</li>
       <li><strong>Execution, Replay &amp; Diff</strong>: <code>startExecutionTrace</code>, <code>recordExecutionEvent</code>, <code>loadExecutionTrace</code>, <code>seekExecutionStep</code>, <code>exitReplay</code>, <code>clearExecution</code>, <code>inspectNode</code>, <code>inspectEdge</code>, <code>compareWithSnapshot</code>, <code>clearGraphDiff</code>.</li>
       <li><strong>Collab, Export, Quick-Add &amp; A11y</strong>: <code>connectCollab</code>, <code>disconnectCollab</code>, <code>openQuickAdd</code>, <code>exportMermaid</code>, <code>importMermaid</code>, <code>exportSvg</code>, <code>exportJsonSchema</code>, <code>focusNextNode</code>, <code>focusDirectionalNode</code>, <code>nudgeSelectedNodes</code>.</li>
       <li><strong>Visual Editing &amp; Reusable Subflows</strong>: <code>insertNodeOnEdge</code>, <code>deleteNodesAndReconnect</code>, <code>deleteSelectedAndReconnect</code>, <code>setNodePinned</code>, <code>togglePinNode</code>, <code>rearrangeBranch</code>, <code>extractSubflow</code>, <code>instantiateSavedSubflow</code>, <code>expandSubflowInstance</code>, <code>savedSubflows()</code>.</li>
       <li><strong>Triggers &amp; Integrations</strong>: <code>previewIntegrationNode</code>, <code>runTriggerIntegrationFlow</code>, <code>resetDeduplicationStore</code>, <code>deduplicationLog()</code>.</li>
       <li><strong>Executable Code Nodes</strong>: <code>publishCodeModule</code>, <code>pinCodeModuleVersion</code>, <code>getCodeModule</code>, <code>listCodeModuleVersions</code>, <code>runCodeNodeTests</code>, <code>runCodeNode</code>, <code>reuseCodeModuleInFlow</code>, <code>codeModules()</code>, <code>codeTestResults()</code>.</li>
     </ul>
+  </section>
+
+  <section class="doc-section" id="layouts-exports">
+    <h2><code>@neuralangular/angular-flow/layouts</code></h2>
+    <p>
+      The <a href="/flow/layouts">automatic layouts</a>, without Angular: <code>N_FLOW_LAYOUTS</code>,{' '}
+      <code>layeredLayout</code>, <code>treeLayout</code>, <code>mindMapLayout</code>, <code>radialLayout</code>,{' '}
+      <code>forceLayout</code>, <code>gridLayout</code>, <code>timelineLayout</code>, <code>createWorkerLayout</code>{' '}
+      and <code>runLayoutWorker</code>.
+    </p>
+  </section>
+
+  <section class="doc-section" id="export-exports">
+    <h2><code>@neuralangular/angular-flow/export</code></h2>
+    <p>
+      <a href="/flow/export">Images and paper</a>, for the browser: <code>NFlowExportComponent</code>,{' '}
+      <code>exportFlowImage</code>, <code>printFlow</code> and <code>saveFlowFile</code>.
+    </p>
+  </section>
+
+  <section class="doc-section" id="notations-exports">
+    <h2><code>@neuralangular/angular-flow/notations</code></h2>
+    <p>
+      <a href="/flow/data-models">Tables, classes and BPMN</a>: <code>N_FLOW_RECORD_TYPES</code>,{' '}
+      <code>NFlowRecordNodeComponent</code>, <code>N_FLOW_RELATIONS</code>, <code>N_FLOW_BPMN_SHAPES</code> and{' '}
+      <code>N_FLOW_BPMN_SHAPES_ES</code>.
+    </p>
   </section>
 
   <section class="doc-section" id="core-exports">
@@ -164,10 +211,13 @@ const inputRows = [
       <code>flowToScreenPosition</code>, <code>zoomAtPoint</code>, <code>snapPositionToGrid</code>,{' '}
       <code>getNodesBounds</code>, <code>calculateFitViewViewport</code>, <code>getBezierPath</code>,{' '}
       <code>getSimpleBezierPath</code>, <code>getSmoothStepPath</code>, <code>getStepPath</code>,{' '}
-      <code>getStraightPath</code>, <code>getEdgePath</code>, <code>findNearestMagneticHandle</code>,{' '}
+      <code>getStraightPath</code>, <code>getTreePath</code>, <code>getEdgePath</code>,{' '}
+      <code>getOrthogonalRoute</code>, <code>getPointOnPath</code>, <code>createsCycle</code>, <code>findNearestMagneticHandle</code>,{' '}
       <code>addEdge</code>, <code>applyNodeChanges</code>, <code>applyEdgeChanges</code>,{' '}
       <code>getConnectedEdges</code>, <code>getIncomers</code>, <code>getOutgoers</code>, <code>resolveHelperLines</code>,{' '}
-      <code>layoutWorkflowGraph</code>, <code>cloneSubgraph</code>, <code>arePortTypesCompatible</code>,{' '}
+      <code>layoutWorkflowGraph</code>, <code>getFacingSide</code>, <code>getFloatingEnd</code>, <code>cloneSubgraph</code>, <code>withDescendants</code>,{' '}
+      <code>serializeFlowFragment</code>, <code>parseFlowFragment</code>, <code>alignRects</code>,{' '}
+      <code>distributeRects</code>, <code>reorderNodes</code>, <code>getNodeZIndex</code>, <code>arePortTypesCompatible</code>,{' '}
       <code>getSmartPath</code>, <code>getWaypointPath</code>, <code>findProximityConnection</code>,{' '}
       <code>resolveAbsolutePositions</code>, <code>getEffectiveHiddenNodeIds</code>,{' '}
       <code>clampChildPositionToParent</code>, <code>computeExpandedParentBounds</code>,{' '}
@@ -176,7 +226,7 @@ const inputRows = [
       <code>generateStressGraph</code>, <code>createExecutionTrace</code>, <code>appendExecutionEvent</code>,{' '}
       <code>reconstructExecutionStateAt</code>, <code>summarizeExecutionState</code>, <code>diffWorkflowGraphs</code>,{' '}
       <code>exportFlowToMermaid</code>, <code>importMermaidToFlow</code>, <code>exportFlowToSvg</code>,{' '}
-      <code>exportFlowToJsonSchema</code>, <code>applyCollabOperation</code>, <code>createBroadcastChannelAdapter</code>,{' '}
+      <code>exportFlowToJsonSchema</code>, <code>parseFlow</code>, <code>getPrintLayout</code>, <code>changeRecord</code>, <code>getRecordLayout</code>, <code>parseRecordField</code>, <code>formatRecordField</code>, <code>applyCollabOperation</code>, <code>createBroadcastChannelAdapter</code>,{' '}
       <code>createInMemoryCollabBus</code>, <code>getKeyboardSelectionCycle</code>,{' '}
       <code>findDirectionalNeighborNode</code>, <code>insertNodeOnEdge</code>,{' '}
       <code>deleteNodesAndReconnect</code>, <code>rearrangeBranchPreservingPinned</code>,{' '}

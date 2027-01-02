@@ -26,11 +26,42 @@ export type NFlowEdgeType =
   | 'step'
   | 'straight'
   | 'simplebezier'
-  | 'smart';
+  | 'smart'
+  | 'tree';
 
 export type NFlowEdgeAnimation = 'none' | 'dash' | 'pulse' | 'both';
 
-export type NFlowMarkerType = 'arrow' | 'arrowclosed';
+/**
+ * Shape at the end of an edge. `triangle`, `diamondopen` and `circleopen` are
+ * hollow. `bar` and `crowfoot` stand for one and many. `one`, `zeroorone`,
+ * `oneormany` and `zeroormany` also say the least that there can be.
+ */
+export type NFlowMarkerType =
+  | 'arrow'
+  | 'arrowclosed'
+  | 'triangle'
+  | 'diamond'
+  | 'diamondopen'
+  | 'circle'
+  | 'circleopen'
+  | 'square'
+  | 'bar'
+  | 'crowfoot'
+  | 'one'
+  | 'zeroorone'
+  | 'oneormany'
+  | 'zeroormany';
+
+/** Stroke of an edge. A list has the lengths of the lines and the gaps, as in SVG. */
+export type NFlowStrokeDash =
+  | 'solid'
+  | 'dashed'
+  | 'dotted'
+  | 'dashdot'
+  | readonly number[];
+
+/** Shape of the ends of a line, and of each of its dashes. */
+export type NFlowLineCap = 'butt' | 'round' | 'square';
 
 export interface NFlowMarkerConfig {
   type: NFlowMarkerType;
@@ -40,7 +71,8 @@ export interface NFlowMarkerConfig {
   strokeWidth?: number;
 }
 
-export type NFlowMarkerInput = NFlowMarkerType | NFlowMarkerConfig;
+/** End of an edge. `'none'` also takes away the one of `defaultEdgeOptions`. */
+export type NFlowMarkerInput = NFlowMarkerType | 'none' | NFlowMarkerConfig;
 
 export type NFlowExecutionStatus =
   | 'idle'
@@ -195,14 +227,70 @@ export interface NFlowHandleBounds {
   width: number;
   height: number;
   isConnectable: boolean;
+  /** Most edges that the handle takes. Without it there is no limit. */
+  maxConnections?: number;
 }
 
-export type NFlowNodeShape = 'rectangle' | 'circle' | 'diamond' | 'hexagon';
+/** Shapes that every flow has. */
+export type NFlowBuiltInShape =
+  | 'rectangle'
+  | 'rounded'
+  | 'pill'
+  | 'circle'
+  | 'ellipse'
+  | 'diamond'
+  | 'hexagon'
+  | 'octagon'
+  | 'triangle'
+  | 'parallelogram'
+  | 'trapezoid'
+  | 'subroutine'
+  | 'cylinder'
+  | 'document'
+  | 'note'
+  | 'cloud';
+
+/** One of the shapes of the flow, or the name of one of yours. */
+export type NFlowNodeShape = NFlowBuiltInShape | (string & {});
 
 export interface NFlowNodeAppearance {
   shape?: NFlowNodeShape;
-  /** Six-digit hexadecimal accent, including #. */
+  /** Six-digit hexadecimal color of the outline, including #. */
   color?: string;
+  /** Six-digit hexadecimal color inside the outline. The text is black or white to be read on it. */
+  fill?: string;
+  /** Default: 1.5. */
+  strokeWidth?: number;
+  strokeDash?: NFlowStrokeDash;
+}
+
+/** A symbol of your own for the nodes of type `shape`. */
+export interface NFlowShapeDefinition {
+  /** Name that goes in `appearance.shape`. With the name of a shape of the flow, it replaces it. */
+  readonly name: string;
+  /** Text in the palette and in the pickers. Default: `name`. */
+  readonly label?: string;
+  /** Group of the palette. */
+  readonly category?: string;
+  /**
+   * Closed outline: the `d` of an SVG path, which stretches to the size of the
+   * node, or a function that draws it for a size.
+   */
+  readonly path: string | ((size: NFlowDimensions) => string);
+  /** Lines inside the outline, in the same way. They have no fill. */
+  readonly details?: string | ((size: NFlowDimensions) => string);
+  /** Width and height of the area where the paths are drawn. Default: `[100, 100]`. */
+  readonly viewBox?: readonly [number, number];
+  /** Does not stretch the paths. */
+  readonly keepAspectRatio?: boolean;
+  /** Size of a new node. */
+  readonly size?: NFlowDimensions;
+  /** Middle of the text, from 0 (top) to 1 (bottom). Default: 0.5. */
+  readonly textCenter?: number;
+  /** Puts the text out of the shape, above or below it, for the small ones. */
+  readonly textSide?: 'top' | 'bottom';
+  /** Handles of the nodes that do not have `shapePorts`. */
+  readonly ports?: readonly NFlowShapePort[];
 }
 
 export interface NFlowShapePort {
@@ -210,6 +298,73 @@ export interface NFlowShapePort {
   type: NFlowHandleType;
   label?: string;
   portType?: string;
+  /** Side of the shape. By default, targets are on the left and sources on the right. */
+  position?: NFlowPosition;
+}
+
+/** A phase of a node with lanes. It crosses all of them. */
+export interface NFlowPhase {
+  readonly id: string;
+  readonly label: string;
+  /** Width, or height if the lanes are columns. */
+  readonly size: number;
+}
+
+/** A lane of a node with lanes. */
+export interface NFlowLane extends NFlowPhase {
+  /** Height, or width if the lanes are columns. */
+  readonly size: number;
+  /** Color of the strip with its name. */
+  readonly color?: string;
+}
+
+/** Lanes of a node of type `lanes`. The nodes inside have its id in `parentId`. */
+export interface NFlowLanes {
+  /** `horizontal` lanes are rows, and `vertical` ones are columns. Default: `'horizontal'`. */
+  readonly direction?: 'horizontal' | 'vertical';
+  readonly lanes: readonly NFlowLane[];
+  readonly phases?: readonly NFlowPhase[];
+}
+
+/** A field of a table, or a field or a method of a class. */
+export interface NFlowRecordField {
+  /** The edges of the field have it in `sourceHandle` or `targetHandle`. */
+  readonly id: string;
+  readonly name: string;
+  readonly type?: string;
+  /** In a table, what the field is for. */
+  readonly key?: 'primary' | 'foreign' | 'both';
+  /** In a table, the field can be empty. */
+  readonly optional?: boolean;
+  /** In a class, who can use it: `+`, `-`, `#` or `~`. */
+  readonly visibility?: 'public' | 'private' | 'protected' | 'package';
+  /** What goes between the parentheses of a method. */
+  readonly parameters?: string;
+  /** It belongs to the class, and it is underlined. */
+  readonly static?: boolean;
+  /** It has no code, and it is in italics. */
+  readonly abstract?: boolean;
+}
+
+/** What a node of type `entity` or `class` has inside. Its name is in `data.title`. */
+export interface NFlowRecord {
+  readonly fields: readonly NFlowRecordField[];
+  /** Only a class has them. Without them, the node is a table. */
+  readonly methods?: readonly NFlowRecordField[];
+  /** Kind of class, such as `interface`. It goes above the name, as «interface». */
+  readonly stereotype?: string;
+  /** The name of the class is in italics. */
+  readonly abstract?: boolean;
+}
+
+/** A layer of the canvas. The last one of the list is in front. */
+export interface NFlowLayer {
+  readonly id: string;
+  readonly label: string;
+  /** With `false`, its nodes and edges are not on the canvas. */
+  readonly visible?: boolean;
+  /** Its nodes and edges cannot be selected, moved or deleted. */
+  readonly locked?: boolean;
 }
 
 export interface NFlowNode<TData = Record<string, unknown>> {
@@ -217,10 +372,22 @@ export interface NFlowNode<TData = Record<string, unknown>> {
   type?: string;
   position: NFlowPoint;
   data: TData;
-  /** Outline and accent for the shape renderer. */
+  /** Look of a node of type `shape`. */
   appearance?: NFlowNodeAppearance;
-  /** Ordered left inputs and right outputs for the shape renderer. */
+  /** Handles of a node of type `shape`, in order. */
   shapePorts?: NFlowShapePort[];
+  /**
+   * Lanes and phases of a node of type `lanes`. Their sizes give the size of the
+   * node, and its `width` (or `height`, in columns) only counts without phases.
+   */
+  lanes?: NFlowLanes;
+  /**
+   * Fields of a node of type `entity` or `class`. They give the node its height,
+   * and also its width if it has no `width`.
+   */
+  record?: NFlowRecord;
+  /** Id of its layer. Without one, it is in the layer of its group. */
+  layer?: string;
   width?: number;
   height?: number;
   /** Optional parent group node ID. When set, `position` is relative to the parent's top-left corner. */
@@ -231,6 +398,8 @@ export interface NFlowNode<TData = Record<string, unknown>> {
   expandParent?: boolean;
   /** Collapses a group node, hiding its descendants and re-anchoring external edges to the group. */
   collapsed?: boolean;
+  /** Size that a collapsed group gets back when it opens. The flow writes it. */
+  expandedSize?: NFlowDimensions;
   /** Prevents auto-layout and branch rearrangement from moving this node. */
   pinned?: boolean;
   selected?: boolean;
@@ -238,7 +407,10 @@ export interface NFlowNode<TData = Record<string, unknown>> {
   selectable?: boolean;
   connectable?: boolean;
   resizable?: boolean;
+  /** Set it to `false` so people cannot delete the node, nor a group that contains it. */
+  deletable?: boolean;
   hidden?: boolean;
+  /** Level in the stack. Nodes with a higher number are in front. */
   zIndex?: number;
   status?: NFlowExecutionStatus;
   sourcePosition?: NFlowPosition;
@@ -255,6 +427,19 @@ export interface NFlowEdge<TData = Record<string, unknown>> {
   targetHandle?: string | null;
   type?: NFlowEdgeType;
   label?: string;
+  /** Text next to the source node. */
+  startLabel?: string;
+  /** Text next to the target node. */
+  endLabel?: string;
+  /** Place of `label` along the line, from 0 (source) to 1 (target). By default it goes where it fits best. */
+  labelPosition?: number;
+  /**
+   * The line goes between the nearest sides of the two nodes, and not between
+   * their handles. `'horizontal'` only uses the left and right sides, and
+   * `'vertical'` the other two. On a node with several handles, an end with a
+   * handle id stays in it.
+   */
+  floating?: boolean | 'horizontal' | 'vertical';
   /** User-editable intermediate control points in flow space. */
   waypoints?: NFlowPoint[];
   animated?: boolean;
@@ -265,7 +450,11 @@ export interface NFlowEdge<TData = Record<string, unknown>> {
   pinned?: boolean;
   selected?: boolean;
   selectable?: boolean;
+  /** Set it to `false` so people cannot delete the edge. It still goes away with its nodes. */
+  deletable?: boolean;
   hidden?: boolean;
+  /** Id of its layer. Without one, it is in the layer that its two nodes share. */
+  layer?: string;
   markerStart?: NFlowMarkerInput;
   markerEnd?: NFlowMarkerInput;
   curvature?: number;
@@ -273,6 +462,9 @@ export interface NFlowEdge<TData = Record<string, unknown>> {
   pathOffset?: number;
   strokeColor?: string;
   strokeWidth?: number;
+  strokeDash?: NFlowStrokeDash;
+  /** Default: `'round'`. */
+  lineCap?: NFlowLineCap;
   zIndex?: number;
   data?: TData;
   className?: string;
@@ -292,6 +484,8 @@ export interface NFlowDefaultEdgeOptions {
   pathOffset?: number;
   strokeColor?: string;
   strokeWidth?: number;
+  strokeDash?: NFlowStrokeDash;
+  lineCap?: NFlowLineCap;
 }
 
 export interface NFlowConnection {
@@ -383,11 +577,83 @@ export interface NFlowLayoutOptions {
   rankSep?: number;
   /** Starting coordinate offset for the laid-out graph. Default: { x: 40, y: 40 } */
   origin?: NFlowPoint;
+  /** Columns of a grid. By default, the grid is a bit wider than it is high. */
+  columns?: number;
+  /** Field of `node.data` with the date or the number that puts the nodes of a timeline in order. */
+  timeKey?: string;
+  /** Steps of the layout with forces. More steps take longer and look better. */
+  iterations?: number;
+}
+
+/** A node for a layout. Its size is the one on the canvas. */
+export interface NFlowLayoutNode extends NFlowDimensions {
+  readonly id: string;
+  /** Where its top left corner is now. */
+  readonly position: NFlowPoint;
+  /** Whether it stays where it is, because it is pinned or its layer is locked. */
+  readonly pinned?: boolean;
+  readonly data?: Readonly<Record<string, unknown>>;
+}
+
+export interface NFlowLayoutEdge {
+  readonly id: string;
+  readonly source: string;
+  readonly target: string;
+}
+
+/**
+ * What a layout arranges: the nodes of the canvas, or the ones of a group. The
+ * edges of what is inside a node come as edges of that node.
+ */
+export interface NFlowLayoutGraph {
+  readonly nodes: readonly NFlowLayoutNode[];
+  readonly edges: readonly NFlowLayoutEdge[];
+}
+
+export interface NFlowLayoutResult {
+  /** Top left corner of each node. The flow then moves the whole drawing to its place. */
+  readonly positions: ReadonlyMap<string, NFlowPoint>;
+  /** Sides where the connections leave and get to the nodes. */
+  readonly sides?: {
+    readonly source: NFlowPosition;
+    readonly target: NFlowPosition;
+  };
+  /** New value of `floating` for the edges. Without it, they stay as they are. */
+  readonly floating?: NFlowEdge['floating'];
+}
+
+/**
+ * Finds a place for each node. It can take its time and return a promise.
+ * `signal` tells it to stop.
+ */
+export type NFlowLayout = (
+  graph: NFlowLayoutGraph,
+  options: NFlowLayoutOptions,
+  signal: AbortSignal,
+) => NFlowLayoutResult | Promise<NFlowLayoutResult>;
+
+/** A layout that people can choose in the controls and in the context menu. */
+export interface NFlowLayoutChoice {
+  readonly id: string;
+  /** The ones of `@neuralangular/angular-flow/layouts` have a name in each language. */
+  readonly label?: string;
+  readonly layout: NFlowLayout;
+  readonly options?: NFlowLayoutOptions;
 }
 
 export type NFlowValidConnectionFn = (
   connection: NFlowConnection,
 ) => boolean;
+
+/**
+ * Decides if a connection that somebody has made stays. It can ask a server or
+ * the person, and return a promise. `oldEdge` is the edge that changes, when it
+ * is not a new one.
+ */
+export type NFlowApproveConnectionFn = (
+  connection: NFlowConnection,
+  oldEdge?: NFlowEdge,
+) => boolean | Promise<boolean>;
 
 export interface NFlowPathParams {
   sourceX: number;
@@ -407,6 +673,8 @@ export interface NFlowPathResult {
   labelY: number;
   offsetX: number;
   offsetY: number;
+  /** Corners of the line, if it is made of straight parts. */
+  points?: readonly NFlowPoint[];
 }
 
 export interface NFlowFitViewOptions {
@@ -434,9 +702,13 @@ export interface NFlowSnapshot<
   TNodeData = Record<string, unknown>,
   TEdgeData = Record<string, unknown>,
 > {
+  /** Version of the format, for when `parseFlow()` or `load()` reads it. */
+  version: number;
   nodes: NFlowNode<TNodeData>[];
   edges: NFlowEdge<TEdgeData>[];
   viewport: NFlowViewport;
+  /** Only if the flow has layers. */
+  layers?: NFlowLayer[];
 }
 
 export type NFlowBackgroundVariant = 'dots' | 'lines' | 'cross';
@@ -449,6 +721,7 @@ export type NFlowPanelPosition =
   | 'bottom-center'
   | 'bottom-right';
 
+/** A kind of node that people can add, from the quick add menu or the palette. */
 export interface NFlowQuickAddItem {
   id: string;
   type?: string;
@@ -456,10 +729,21 @@ export interface NFlowQuickAddItem {
   subtitle?: string;
   category?: string;
   badge?: string;
+  /** Other words that find it. */
+  keywords?: readonly string[];
+  /** Icon of the palette, as the `d` of a path with lines in an area of 24 by 24. */
+  icon?: string;
   portTypes?: string[];
   width?: number;
   height?: number;
-  defaultData: Record<string, unknown>;
+  /** Look of a node of type `shape`. */
+  appearance?: NFlowNodeAppearance;
+  shapePorts?: NFlowShapePort[];
+  /** Lanes of a node of type `lanes`. */
+  lanes?: NFlowLanes;
+  /** Fields of a node of type `entity` or `class`. */
+  record?: NFlowRecord;
+  defaultData?: Record<string, unknown>;
 }
 
 export interface NFlowRemotePeer {
@@ -479,6 +763,8 @@ export type NFlowCollabOp =
       peerId: string;
       nodeId: string;
       position: NFlowPoint;
+      /** Node that contains it now, or `null` for none. Without it, it is the same as before. */
+      parentId?: string | null;
       timestamp: number;
     }
   | { type: 'node-add'; peerId: string; node: NFlowNode; timestamp: number }

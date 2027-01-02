@@ -9,6 +9,6 @@
     "outDir": "dist",
     "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo"
   },
-  "include": ["src/**/*.ts", "core/**/*.ts"],
+  "include": ["src/**/*.ts", "core/**/*.ts", "layouts/**/*.ts", "export/**/*.ts", "notations/**/*.ts"],
   "exclude": ["dist", "node_modules", "**/*.spec.ts", "**/*.test.ts"]
 }

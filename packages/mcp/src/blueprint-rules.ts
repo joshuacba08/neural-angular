@@ -95,7 +95,7 @@ const RULES_BY_TOPIC: Record<
   angular: {
     title: 'Angular 22 & Neural Conventions',
     rules: [
-      'Always import Neural symbols from the package root (`@neuralangular/angular-ui`, `@neuralangular/angular-charts`, `@neuralangular/angular-flow`, `@neuralangular/angular-editor`, `@neuralangular/angular-mobile`) — never deep subpaths like `@neuralangular/angular-ui/button`.',
+      'Always import Neural symbols from the package root (`@neuralangular/angular-ui`, `@neuralangular/angular-charts`, `@neuralangular/angular-flow`, `@neuralangular/angular-editor`, `@neuralangular/angular-mobile`) — never deep subpaths like `@neuralangular/angular-ui/button`. The only other entry points are `@neuralangular/angular-flow/core`, `@neuralangular/angular-flow/layouts`, `@neuralangular/angular-flow/export` and `@neuralangular/angular-flow/notations`.',
       'Write standalone components with `OnPush` change detection, which is the default from Angular 22, and `signal()`, `computed()`, `input()`, `output()` and `inject()`.',
       'Use modern Angular control flow (`@if`, `@for (item of items(); track item.id)`, `@switch`, `@defer`) instead of legacy `*ngIf` / `*ngFor` / `*ngSwitch`.',
       'Include every used Neural component/directive in the component `imports` array and verify with `validate_usage` or `audit_ui`.',

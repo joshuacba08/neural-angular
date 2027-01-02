@@ -1,13 +1,38 @@
 import { getNodesBounds, getNodeDimensions } from './viewport.js';
 import { getShapeAnchor, getShapeGeometry } from './shapes.js';
-import { getEdgePath } from './paths.js';
-import { resolveAbsolutePositions } from './hierarchy.js';
+import {
+  getDashArray,
+  getEndLabelPlace,
+  getMarkerShape,
+  resolveMarker,
+} from './edge-style.js';
+import { getTrunkLengths } from './orthogonal.js';
+import { getPathDirections, getPointOnPath } from './path-geometry.js';
+import {
+  getEdgePath,
+  getHandleAnchorPoint,
+  getTreePath,
+  getWaypointPath,
+} from './paths.js';
+import {
+  findVisibleCollapsedAncestor,
+  getEffectiveHiddenNodeIds,
+  resolveAbsolutePositions,
+} from './hierarchy.js';
+import { getLanesLayout, getNodeLane } from './lanes.js';
+import { getEdgeLayer, resolveNodeLayers } from './layers.js';
+import { getFloatingEnd, isFloatingEnd } from './floating.js';
+import { formatRecordField, getRecordAnchor, getRecordLayout } from './record.js';
 import { layoutWorkflowGraph } from './layout.js';
 import type {
+  NFlowDefaultEdgeOptions,
   NFlowEdge,
   NFlowEdgeType,
+  NFlowLayer,
   NFlowLayoutDirection,
   NFlowNode,
+  NFlowRect,
+  NFlowShapeDefinition,
 } from './types.js';
 
 export interface NFlowMermaidExportOptions {
@@ -20,6 +45,12 @@ export interface NFlowSvgExportOptions {
   background?: string;
   edgeType?: NFlowEdgeType;
   theme?: 'dark' | 'light';
+  /** Look of the edges that do not set their own. */
+  defaultEdgeOptions?: NFlowDefaultEdgeOptions;
+  /** Symbols of the application for the nodes of type `shape`. */
+  shapes?: readonly NFlowShapeDefinition[];
+  /** Layers of the flow, to leave out the hidden ones and to put the others in order. */
+  layers?: readonly NFlowLayer[];
 }
 
 function sanitizeMermaidId(id: string): string {
@@ -39,7 +70,7 @@ function getNodeLabel(node: NFlowNode): string {
 
 /**
  * Exports a Neural Flow graph to valid Mermaid flowchart syntax,
- * preserving subflow groups as Mermaid `subgraph` blocks.
+ * preserving subflow groups and lanes as Mermaid `subgraph` blocks.
  */
 export function exportFlowToMermaid(
   nodes: readonly NFlowNode[],
@@ -71,10 +102,40 @@ export function exportFlowToMermaid(
       }
       lines.push('  end');
     }
+    for (const node of nodes) {
+      if (!node.lanes || node.hidden) continue;
+      const nid = idMap.get(node.id)!;
+      const children = nodes.filter((n) => n.parentId === node.id && !n.hidden);
+      const addChildren = (laneId: string | null, indent: string): void => {
+        for (const child of children) {
+          if ((getNodeLane(child, node).lane?.id ?? null) === laneId) {
+            groupedChildIds.add(child.id);
+            lines.push(
+              `${indent}${idMap.get(child.id)}["${escapeMermaidLabel(getNodeLabel(child))}"]`,
+            );
+          }
+        }
+      };
+      lines.push(`  subgraph ${nid}["${escapeMermaidLabel(getNodeLabel(node))}"]`);
+      for (const lane of node.lanes.lanes) {
+        lines.push(
+          `    subgraph ${nid}_${sanitizeMermaidId(lane.id)}["${escapeMermaidLabel(lane.label)}"]`,
+        );
+        addChildren(lane.id, '      ');
+        lines.push('    end');
+      }
+      addChildren(null, '    ');
+      lines.push('  end');
+    }
   }
 
   for (const node of nodes) {
-    if (node.hidden || node.type === 'group' || groupedChildIds.has(node.id)) {
+    if (
+      node.hidden ||
+      node.type === 'group' ||
+      (node.lanes && includeSubgraphs) ||
+      groupedChildIds.has(node.id)
+    ) {
       continue;
     }
     const nid = idMap.get(node.id) ?? sanitizeMermaidId(node.id);
@@ -273,27 +334,82 @@ export function exportFlowToSvg(
   const textMuted = theme === 'dark' ? '#94a3b8' : '#475569';
   const defaultEdgeStroke = theme === 'dark' ? '#669df6' : '#2563eb';
 
-  const visibleNodes = nodes.filter((n) => !n.hidden);
-  const absPositions = resolveAbsolutePositions(visibleNodes);
-  const bounds = getNodesBounds(visibleNodes);
+  const layers = options.layers ?? [];
+  const hiddenIds = getEffectiveHiddenNodeIds(nodes, { layers });
+  const nodeLayers = resolveNodeLayers(nodes, layers);
+  const levelOf = (node: NFlowNode) => {
+    const layer = nodeLayers.get(node.id);
+    return layer ? layers.indexOf(layer) : -1;
+  };
+  const visibleNodes = nodes
+    .filter((n) => !hiddenIds.has(n.id))
+    .sort((a, b) => levelOf(a) - levelOf(b));
+  const visibleEdges = edges.filter(
+    (edge) =>
+      !edge.hidden &&
+      getEdgeLayer(edge, nodeLayers, layers)?.visible !== false,
+  );
+  const absPositions = resolveAbsolutePositions(nodes);
+  const bounds = getNodesBounds(nodes, undefined, {
+    absolutePositions: absPositions,
+    hiddenNodeIds: hiddenIds,
+  });
   const width = Math.max(400, Math.ceil(bounds.width + padding * 2));
   const height = Math.max(240, Math.ceil(bounds.height + padding * 2));
   const ox = bounds.x - padding;
   const oy = bounds.y - padding;
 
-  const nodeById = new Map(visibleNodes.map((n) => [n.id, n]));
+  const nodeById = new Map(nodes.map((n) => [n.id, n]));
+  /** The node, or the closed group that has it inside. */
+  const shown = (id: string): NFlowNode | null => {
+    const node = nodeById.get(id);
+    return node && hiddenIds.has(id)
+      ? findVisibleCollapsedAncestor(id, nodeById, hiddenIds)
+      : (node ?? null);
+  };
   const parts: string[] = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${ox} ${oy} ${width} ${height}">`,
-    `  <defs>`,
-    `    <marker id="nf-export-arrow" viewBox="-10 -6 12 12" refX="0" refY="0" markerWidth="10" markerHeight="10" orient="auto">`,
-    `      <polyline points="-8,-4 0,0 -8,4 -8,-4" fill="${defaultEdgeStroke}" />`,
-    `    </marker>`,
-    `  </defs>`,
     `  <rect x="${ox}" y="${oy}" width="${width}" height="${height}" fill="${bg}" />`,
   ];
 
-  // Groups first
+  // Groups and lanes first
   for (const node of visibleNodes) {
+    const layout = getLanesLayout(node);
+    if (layout) {
+      const { x, y } = absPositions.get(node.id) ?? node.position;
+      const box = (
+        rect: { x: number; y: number; width: number; height: number },
+        fill: string,
+      ) =>
+        `    <rect x="${rect.x}" y="${rect.y}" width="${rect.width}" height="${rect.height}" fill="${escapeXml(fill)}" stroke="${cardStroke}" />`;
+      const name = (
+        rect: { x: number; y: number; width: number; height: number },
+        text: string,
+      ) => {
+        const cx = rect.x + rect.width / 2;
+        const cy = rect.y + rect.height / 2;
+        const turn =
+          rect.height > rect.width ? ` transform="rotate(-90 ${cx} ${cy})"` : '';
+        return `    <text x="${cx}" y="${cy + 4}" text-anchor="middle"${turn} fill="${textPrimary}" font-family="system-ui, sans-serif" font-size="12" font-weight="600">${escapeXml(text)}</text>`;
+      };
+      parts.push(
+        `  <g data-lanes-id="${escapeXml(node.id)}" transform="translate(${x} ${y})">`,
+        box({ x: 0, y: 0, width: layout.width, height: layout.height }, cardFill),
+        `    <text x="14" y="23" fill="${textPrimary}" font-family="system-ui, sans-serif" font-size="13" font-weight="700">${escapeXml(getNodeLabel(node))}</text>`,
+        ...[...layout.lanes, ...layout.phases].flatMap(({ item, header, rect }) => [
+          box(rect, 'none'),
+          box(header, 'none'),
+          ...('color' in item && item.color
+            ? [
+                `    <rect x="${header.x}" y="${header.y}" width="${header.width}" height="${header.height}" fill="${escapeXml(String(item.color))}" fill-opacity="0.25" />`,
+              ]
+            : []),
+          name(header, item.label),
+        ]),
+        '  </g>',
+      );
+      continue;
+    }
     if (node.type !== 'group') continue;
     const pos = absPositions.get(node.id) ?? node.position;
     const dims = getNodeDimensions(node);
@@ -306,55 +422,233 @@ export function exportFlowToSvg(
   }
 
   // Edges
-  for (const edge of edges) {
-    if (edge.hidden) continue;
-    const src = nodeById.get(edge.source);
-    const tgt = nodeById.get(edge.target);
+  const markerIds = new Map<string, string>();
+  /** Adds a marker to the document, once, and returns the attribute that uses it. */
+  const markerAttribute = (
+    end: 'start' | 'end',
+    input: NFlowEdge['markerEnd'],
+    stroke: string,
+  ): string => {
+    const marker = resolveMarker(input, stroke);
+    if (!marker) return '';
+    const key = JSON.stringify(marker);
+    let id = markerIds.get(key);
+    if (!id) {
+      id = `nf-export-marker-${markerIds.size + 1}`;
+      markerIds.set(key, id);
+      const shape = getMarkerShape(marker.type);
+      const color = escapeXml(marker.color);
+      const fill =
+        shape.fill === 'line' ? color : shape.fill === 'background' ? escapeXml(bg) : 'none';
+      parts.push(
+        `  <defs><marker id="${id}" viewBox="-12 -8 14 16" refX="0" refY="0" markerWidth="${marker.width}" markerHeight="${marker.height}" markerUnits="userSpaceOnUse" orient="auto-start-reverse">`,
+        `    <path d="${shape.path}" fill="${fill}" stroke="${color}" stroke-width="${marker.strokeWidth}" stroke-linejoin="round" />`,
+        `  </marker></defs>`,
+      );
+    }
+    return ` marker-${end}="url(#${id})"`;
+  };
+  const defaults = options.defaultEdgeOptions ?? {};
+  const typeOf = (edge: NFlowEdge): NFlowEdgeType => {
+    const type = edge.type ?? options.edgeType ?? defaults.type ?? 'smoothstep';
+    return type === 'smart' ? 'smoothstep' : type;
+  };
+  const trunkKey = (edge: NFlowEdge) => `${edge.source}\n${edge.sourceHandle ?? ''}`;
+  const trunks = getTrunkLengths(
+    visibleEdges.flatMap((edge) => {
+      const src = shown(edge.source);
+      const tgt = shown(edge.target);
+      if (typeOf(edge) !== 'tree' || !src || !tgt) return [];
+      const sp = absPositions.get(src.id) ?? src.position;
+      const tp = absPositions.get(tgt.id) ?? tgt.position;
+      if (edge.floating) return [];
+      const position = src.sourcePosition ?? 'right';
+      return [
+        {
+          key: trunkKey(edge),
+          source: getHandleAnchorPoint(sp, getNodeDimensions(src), position),
+          sourcePosition: position,
+          target: getHandleAnchorPoint(
+            tp,
+            getNodeDimensions(tgt),
+            tgt.targetPosition ?? 'left',
+          ),
+        },
+      ];
+    }),
+  );
+  const halo = (x: number, y: number, anchor: string, text: string) =>
+    `  <text x="${x}" y="${y}" text-anchor="${anchor}" fill="${textMuted}" stroke="${escapeXml(bg)}" stroke-width="3" paint-order="stroke" font-family="system-ui, sans-serif" font-size="10">${escapeXml(text)}</text>`;
+  for (const edge of visibleEdges) {
+    const src = shown(edge.source);
+    const tgt = shown(edge.target);
     if (!src || !tgt) continue;
+    // Both ends are inside the same closed group.
+    if (src === tgt && (src.id !== edge.source || tgt.id !== edge.target))
+      continue;
     const sp = absPositions.get(src.id) ?? src.position;
     const tp = absPositions.get(tgt.id) ?? tgt.position;
     const sd = getNodeDimensions(src);
     const td = getNodeDimensions(tgt);
-    const edgeType =
-      edge.type && edge.type !== 'smart'
-        ? edge.type
-        : options.edgeType && options.edgeType !== 'smart'
-          ? options.edgeType
-          : 'smoothstep';
-    const start = getShapeAnchor(src, sp, sd, 'source', edge.sourceHandle);
-    const end = getShapeAnchor(tgt, tp, td, 'target', edge.targetHandle);
-    const res = getEdgePath(edgeType, {
-      sourceX: start?.x ?? sp.x + sd.width,
-      sourceY: start?.y ?? sp.y + sd.height / 2,
-      sourcePosition: 'right',
-      targetX: end?.x ?? tp.x,
-      targetY: end?.y ?? tp.y + td.height / 2,
-      targetPosition: 'left',
-    });
-    const stroke = edge.strokeColor ?? edge.pulseColor ?? defaultEdgeStroke;
+    const edgeType = typeOf(edge);
+    const ends = [
+      { ...sp, ...sd },
+      { ...tp, ...td },
+    ] as const;
+    const getEnd = (
+      type: 'source' | 'target',
+      node: NFlowNode,
+      rect: NFlowRect,
+      other: NFlowRect,
+    ) => {
+      const handleId = edge[`${type}Handle`];
+      if (isFloatingEnd(edge, type, node, [], src === tgt)) {
+        const end = getFloatingEnd(node, rect, other, edge.floating, options.shapes, handleId);
+        return { ...end.point, position: end.position };
+      }
+      const field = getRecordAnchor(node, rect, handleId, {
+        position: type === 'source' ? 'right' : 'left',
+      });
+      return field
+        ? { ...field.point, position: field.position }
+        : getShapeAnchor(node, rect, rect, type, handleId, options.shapes);
+    };
+    const from = getEnd('source', src, ends[0], ends[1]);
+    const to = getEnd('target', tgt, ends[1], ends[0]);
+    const sourcePosition = from?.position ?? src.sourcePosition ?? 'right';
+    const targetPosition = to?.position ?? tgt.targetPosition ?? 'left';
+    const start = from ?? getHandleAnchorPoint(sp, sd, sourcePosition);
+    const end = to ?? getHandleAnchorPoint(tp, td, targetPosition);
+    const borderRadius = edge.borderRadius ?? defaults.borderRadius;
+    const offset = edge.pathOffset ?? defaults.pathOffset;
+    const params = {
+      sourceX: start.x,
+      sourceY: start.y,
+      sourcePosition,
+      targetX: end.x,
+      targetY: end.y,
+      targetPosition,
+      curvature: edge.curvature ?? defaults.curvature,
+      borderRadius,
+      offset,
+    };
+    const res = edge.waypoints?.length
+      ? getWaypointPath(start, end, edge.waypoints, {
+          type: edgeType,
+          sourcePosition,
+          targetPosition,
+          borderRadius,
+          offset,
+        })
+      : edgeType === 'tree'
+        ? getTreePath({ ...params, trunk: trunks.get(trunkKey(edge)) })
+        : getEdgePath(edgeType, params);
+    const stroke =
+      edge.strokeColor ??
+      defaults.strokeColor ??
+      edge.pulseColor ??
+      defaultEdgeStroke;
+    const width = edge.strokeWidth ?? defaults.strokeWidth ?? 2;
+    const dashes = getDashArray(edge.strokeDash ?? defaults.strokeDash, width);
+    const markerStart = edge.markerStart ?? defaults.markerStart;
+    const markerEnd = edge.markerEnd ?? defaults.markerEnd ?? 'arrowclosed';
+    const markers =
+      markerAttribute('start', markerStart, stroke) +
+      markerAttribute('end', markerEnd, stroke);
     parts.push(
-      `  <path d="${res.path}" fill="none" stroke="${escapeXml(stroke)}" stroke-width="${edge.strokeWidth ?? 2}" marker-end="url(#nf-export-arrow)" />`,
+      `  <path d="${res.path}" fill="none" stroke="${escapeXml(stroke)}" stroke-width="${width}" stroke-linecap="${edge.lineCap ?? defaults.lineCap ?? 'round'}"${dashes.length > 0 ? ` stroke-dasharray="${dashes.join(' ')}"` : ''}${markers} />`,
     );
     if (edge.label) {
+      const { x, y } =
+        edge.labelPosition === undefined
+          ? { x: res.labelX, y: res.labelY }
+          : getPointOnPath(res.path, edge.labelPosition);
       parts.push(
-        `  <rect x="${res.labelX - 34}" y="${res.labelY - 10}" width="68" height="20" rx="10" fill="${cardFill}" stroke="${cardStroke}" />`,
-        `  <text x="${res.labelX}" y="${res.labelY + 4}" text-anchor="middle" fill="${textMuted}" font-family="ui-monospace, monospace" font-size="10">${escapeXml(edge.label)}</text>`,
+        `  <rect x="${x - 34}" y="${y - 10}" width="68" height="20" rx="10" fill="${cardFill}" stroke="${cardStroke}" />`,
+        `  <text x="${x}" y="${y + 4}" text-anchor="middle" fill="${textMuted}" font-family="ui-monospace, monospace" font-size="10">${escapeXml(edge.label)}</text>`,
       );
+    }
+    if (edge.startLabel || edge.endLabel) {
+      const into = getPathDirections(res.path);
+      for (const [text, point, { x, y }, hasMarker] of [
+        [edge.startLabel, start, into.start, !!markerStart],
+        [edge.endLabel, end, into.end, true],
+      ] as const) {
+        if (!text) continue;
+        const place = getEndLabelPlace(point, { x: -x, y: -y }, hasMarker);
+        parts.push(
+          halo(
+            place.x,
+            place.alignY === 'top' ? place.y + 10 : place.y,
+            place.alignX === 'left' ? 'start' : 'end',
+            text,
+          ),
+        );
+      }
     }
   }
 
   // Regular nodes
   for (const node of visibleNodes) {
-    if (node.type === 'group') continue;
+    if (node.type === 'group' || node.lanes) continue;
     const pos = absPositions.get(node.id) ?? node.position;
     const dims = getNodeDimensions(node);
     const title = getNodeLabel(node);
     if (node.type === 'shape') {
-      const { path, color } = getShapeGeometry(node, dims);
+      const look = getShapeGeometry(node, dims, options.shapes);
+      const line = `stroke="${look.color}" stroke-width="${look.strokeWidth}"${look.dashes.length ? ` stroke-dasharray="${look.dashes.join(' ')}"` : ''} stroke-linejoin="round"`;
       parts.push(
         `  <g data-node-id="${escapeXml(node.id)}" transform="translate(${pos.x} ${pos.y})">`,
-        `    <path d="${path}" fill="${cardFill}" stroke="${color}" stroke-width="2" />`,
-        `    <text x="${dims.width/2}" y="${dims.height/2+4}" text-anchor="middle" fill="${textPrimary}" font-family="system-ui, sans-serif" font-size="13">${escapeXml(title)}</text>`,
+        `    <path d="${escapeXml(look.path)}" fill="${look.fill ?? cardFill}" ${line} />`,
+      );
+      if (look.details) {
+        parts.push(`    <path d="${escapeXml(look.details)}" fill="none" ${line} />`);
+      }
+      parts.push(
+        `    <text x="${dims.width / 2}" y="${look.textY + 4}" text-anchor="middle" fill="${look.textColor ?? textPrimary}" font-family="system-ui, sans-serif" font-size="13">${escapeXml(title)}</text>`,
+        '  </g>',
+      );
+      continue;
+    }
+    const table = getRecordLayout(node);
+    if (table && node.record) {
+      const { stereotype, abstract } = node.record;
+      const write = (
+        at: { x: number; y: number; end?: boolean; middle?: boolean },
+        text: string,
+        look = '',
+      ) =>
+        `    <text x="${at.x}" y="${at.y}"${at.middle ? ' text-anchor="middle"' : at.end ? ' text-anchor="end"' : ''} fill="${textPrimary}" font-family="system-ui, sans-serif" font-size="12"${look}>${escapeXml(text)}</text>`;
+      const isClass = !!node.record.methods;
+      parts.push(
+        `  <g data-node-id="${escapeXml(node.id)}" transform="translate(${pos.x} ${pos.y})">`,
+        `    <rect width="${table.width}" height="${table.height}" rx="6" fill="${cardFill}" stroke="${cardStroke}" stroke-width="1.25" />`,
+        ...(stereotype
+          ? [write({ x: table.width / 2, y: 18, middle: true }, `«${stereotype}»`)]
+          : []),
+        write(
+          { x: table.width / 2, y: table.header - 13, middle: true },
+          title,
+          ` font-weight="700"${abstract ? ' font-style="italic"' : ''}`,
+        ),
+        ...table.lines.map(
+          (y) => `    <path d="M0 ${y}H${table.width}" stroke="${cardStroke}" />`,
+        ),
+        ...table.rows.flatMap(({ field, y }) => {
+          const look =
+            (field.static ? ' text-decoration="underline"' : '') +
+            (field.abstract ? ' font-style="italic"' : '');
+          if (isClass) {
+            return [write({ x: 10, y: y + 17 }, formatRecordField(field), look)];
+          }
+          const key = { primary: 'PK', foreign: 'FK', both: 'PK FK' }[field.key!] ?? '';
+          const type = `${field.type ?? ''}${field.optional ? '?' : ''}`;
+          return [
+            ...(key ? [write({ x: 8, y: y + 17 }, key, ' font-weight="700"')] : []),
+            write({ x: 44, y: y + 17 }, field.name, look),
+            ...(type ? [write({ x: table.width - 10, y: y + 17, end: true }, type)] : []),
+          ];
+        }),
         '  </g>',
       );
       continue;
@@ -400,6 +694,9 @@ export function exportFlowToJsonSchema(
       position: { ...n.position },
       parentId: n.parentId ?? null,
       collapsed: Boolean(n.collapsed),
+      ...(n.lanes ? { lanes: n.lanes } : {}),
+      ...(n.record ? { record: n.record } : {}),
+      ...(n.layer ? { layer: n.layer } : {}),
       data: { ...n.data },
     })),
     edges: edges.map((e) => ({
@@ -410,6 +707,8 @@ export function exportFlowToJsonSchema(
       targetHandle: e.targetHandle ?? null,
       type: e.type ?? 'bezier',
       label: e.label ?? null,
+      startLabel: e.startLabel ?? null,
+      endLabel: e.endLabel ?? null,
       waypoints: e.waypoints?.map((p) => ({ ...p })) ?? [],
     })),
   };

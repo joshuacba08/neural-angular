@@ -11,6 +11,7 @@ import {
   effect,
   inject,
   input,
+  numberAttribute,
 } from '@angular/core';
 import type {
   NFlowHandleType,
@@ -40,7 +41,9 @@ import { keepTouch } from '../../utils/touch.js';
     '[class.nf-handle--right]': 'position() === "right"',
     '[class.nf-handle--bottom]': 'position() === "bottom"',
     '[class.nf-handle--left]': 'position() === "left"',
-    '[class.nf-handle--connectable]': 'isConnectable() && store.interactive()',
+    '[class.nf-handle--connectable]':
+      'isConnectable() && !isFull() && store.interactive()',
+    '[class.nf-handle--full]': 'isFull()',
     '[class.nf-handle--connecting-origin]': 'isConnectionOrigin()',
     '[class.nf-handle--magnetic-valid]': 'magneticStatus() === "valid"',
     '[class.nf-handle--magnetic-invalid]': 'magneticStatus() === "invalid"',
@@ -86,6 +89,13 @@ export class NFlowHandleComponent {
   readonly portType = input<string | undefined>(undefined);
   /** Allows this endpoint to participate in interactive connections. */
   readonly isConnectable = input(true, { transform: booleanAttribute });
+  /** Most edges that people can put in this handle. Without it there is no limit. */
+  readonly maxConnections = input<number | undefined, unknown>(undefined, {
+    transform: (value) =>
+      value === undefined || value === null || value === ''
+        ? undefined
+        : numberAttribute(value, 0),
+  });
   /** Human-readable name for the handle tooltip and accessible label. */
   readonly label = input<string | undefined>(undefined);
 
@@ -117,6 +127,15 @@ export class NFlowHandleComponent {
     return this.type() === 'source'
       ? this.t.sourceHandle(this.id())
       : this.t.targetHandle(this.id());
+  });
+
+  protected readonly isFull = computed(() => {
+    const nodeId = this.nodeHost?.nodeId;
+    return (
+      this.maxConnections() !== undefined &&
+      !!nodeId &&
+      this.store.isHandleFull(nodeId, this.type(), this.id() ?? null)
+    );
   });
 
   protected readonly isConnectionOrigin = computed(() => {
@@ -163,6 +182,7 @@ export class NFlowHandleComponent {
       this.id();
       this.portType();
       this.isConnectable();
+      this.maxConnections();
       this.nodeHost?.layoutVersion();
 
       if (isPlatformBrowser(this.platformId)) {
@@ -301,6 +321,7 @@ export class NFlowHandleComponent {
       width: handleRect.width / zoom,
       height: handleRect.height / zoom,
       isConnectable: this.isConnectable(),
+      maxConnections: this.maxConnections(),
     });
   }
 }

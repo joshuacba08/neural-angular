@@ -1,0 +1,189 @@
+---
+import CodeBlock from '../../components/CodeBlock.astro';
+import DocPageLayout, { type TocItem } from '../../components/DocPageLayout.astro';
+import FlowExample from '../../components/FlowExample.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'lanes', label: 'Lanes & phases' },
+  { id: 'lane-keys', label: 'Lanes with the keyboard' },
+  { id: 'layers', label: 'Layers' },
+  { id: 'search', label: 'Search' },
+  { id: 'outline', label: 'Outline' },
+  { id: 'code', label: 'From your code' },
+];
+
+const laneKeys = [
+  ['Go into the lanes of the selected node', 'Enter'],
+  ['Go to another lane or phase', 'Arrows'],
+  ['Move the lane or the phase, with its nodes', 'Alt with an arrow'],
+  ['Write its name', 'F2'],
+  ['Delete it', 'Delete'],
+  ['Change its size, from its line', 'Arrows, and with Shift in small steps'],
+  ['Take a node to another lane', 'Arrows, with the node selected'],
+];
+
+const searchKeys = [
+  ['Open the search', 'Mod+F'],
+  ['Next and previous result', 'Enter, Shift+Enter'],
+  ['Close it and go back to the canvas', 'Escape'],
+];
+
+const outlineKeys = [
+  ['Go through the list', 'Arrows, Home, End, or the first letters'],
+  ['Open and close an element', 'Right and left arrows'],
+  ['Select it and bring it into view', 'Space'],
+  ['The same, and go to the canvas', 'Enter'],
+];
+
+const nodeCode = `{
+  id: 'order',
+  type: 'lanes',
+  position: { x: 0, y: 0 },
+  data: { title: 'An order' },
+  lanes: {
+    direction: 'horizontal', // or 'vertical', for columns
+    lanes: [
+      { id: 'sales', label: 'Sales', size: 120, color: '#14b8a6' },
+      { id: 'stock', label: 'Stock', size: 120 },
+    ],
+    phases: [{ id: 'review', label: 'Review', size: 240 }], // optional
+  },
+},
+{ id: 'check', parentId: 'order', position: { x: 60, y: 90 }, data: { label: 'Check' } }`;
+
+const storeCode = `// A lane changes, and its nodes go with it
+store.changeLanes('order', { type: 'resize', band: 'lane', id: 'sales', size: 200 });
+store.changeLanes('order', { type: 'move', band: 'lane', id: 'sales', by: 1 });
+
+// Layers
+store.updateLayer('notes', { visible: false });
+store.moveSelectedToLayer('notes');
+store.setActiveLayer('notes'); // for the new nodes
+
+// Search without the panel
+const matches = store.search('invoice');
+store.goToMatch(1);
+
+// Without a canvas, from @neuralangular/angular-flow/core
+getNodeLane(node, lanesNode); // { lane, phase }
+searchFlow(nodes, edges, 'invoice');
+getFlowOutline(nodes, edges);`;
+---
+
+<DocPageLayout
+  title="Lanes, Layers & Search — Neural Flow | Neural Angular"
+  description="Swimlanes with phases, layers that people show, hide and lock, a search, and an accessible outline of the diagram in Neural Flow."
+  pathname="/flow/organize"
+  sourcePath="flow/organize.astro"
+  sidebar="flow"
+  sectionLabel="Neural Flow"
+  eyebrow="Learn · Organize"
+  headline="Lanes, Layers & Search"
+  lede="Keep a big diagram in order: who does each step, what is on each layer, and how to find a node. Every live example is a whole component: open its Code tab and copy it."
+  packageName={ecosystemMeta.flow.name}
+  packageVersion={ecosystemMeta.flow.version}
+  tipLabel="VERSION"
+  tip="This page needs version 0.16.0 or later."
+  toc={toc}
+  prev={{ href: '/flow/shapes', label: 'Shapes & Palette', eyebrow: 'Learn' }}
+  next={{ href: '/flow/layouts', label: 'Automatic Layouts', eyebrow: 'Learn' }}
+>
+  <section class="doc-section" id="lanes">
+    <h2>Lanes &amp; phases</h2>
+    <p>
+      Drag a step to another lane, and it stays in it. Click the name of a lane to change its name, order or color, add
+      another one, or delete it. Drag the line between two lanes to change their size.
+    </p>
+    <FlowExample name="lanes" title="Who does each step" height={520} />
+    <p>
+      The lanes are in one node of type <code>lanes</code>, and the nodes inside have its id in <code>parentId</code>.
+      The lane of a node is the one under its center, so there is nothing else to save.
+    </p>
+    <CodeBlock title="Nodes" lang="typescript" code={nodeCode} />
+    <p>
+      If you delete a lane with nodes, the one next to it takes its place, and no node is lost. If you delete the whole
+      node, its content goes too. To keep it, use <strong>Ungroup</strong> in the menu.
+    </p>
+  </section>
+
+  <section class="doc-section" id="lane-keys">
+    <h2>Lanes with the keyboard</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead><tr><th>Action</th><th>Keys</th></tr></thead>
+        <tbody>
+          {laneKeys.map(([action, key]) => (
+            <tr><td>{action}</td><td><code>{key}</code></td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="layers">
+    <h2>Layers</h2>
+    <p>
+      In this example, the network is locked, so people can work on top of it. Hide the notes, or choose a layer for the
+      new nodes.
+    </p>
+    <FlowExample name="layers" title="A plan with three layers" height={480} />
+    <p>
+      Bind the list with <code>[(layers)]</code>, from the back to the front, and give each node its
+      <code>layer</code>. A node without one is in the layer of its group, and a connection is in the one that its two
+      nodes share. Groups and lanes always stay behind the other nodes, and the connections are between them.
+    </p>
+    <p>
+      A hidden layer is not in the search or in the SVG export either. To show, hide or lock a layer is not a step to
+      undo. A lock only stops people in the editor: check the permissions in your server too.
+    </p>
+  </section>
+
+  <section class="doc-section" id="search">
+    <h2>Search</h2>
+    <p>
+      Put <code>&lt;n-flow-search /&gt;</code> inside <code>&lt;n-flow&gt;</code>. It looks in the names and the data of
+      the nodes and in the texts of the connections, and accents and capital letters do not matter. Try
+      <code>malaga</code> or <code>night</code>.
+    </p>
+    <FlowExample name="search" title="Search and outline" height={560} />
+    <p>
+      If the result is inside a closed group, the group opens. Use <code>[getNodeText]</code> to choose the texts of each
+      node. Without this component, the browser does its own search.
+    </p>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead><tr><th>Action</th><th>Keys</th></tr></thead>
+        <tbody>
+          {searchKeys.map(([action, key]) => (
+            <tr><td>{action}</td><td><code>{key}</code></td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="outline">
+    <h2>Outline</h2>
+    <p>
+      <code>&lt;n-flow-outline /&gt;</code> gives the diagram as a list: the nodes in reading order, the ones inside groups
+      and lanes, and the connections of each one. It is another way to read the diagram with a screen reader, and to go
+      through a big one. Like the layers, it can be outside the canvas with <code>[flow]</code>.
+    </p>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead><tr><th>Action</th><th>Keys</th></tr></thead>
+        <tbody>
+          {outlineKeys.map(([action, key]) => (
+            <tr><td>{action}</td><td><code>{key}</code></td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="code">
+    <h2>From your code</h2>
+    <CodeBlock title="NFlowStore and core" lang="typescript" code={storeCode} />
+  </section>
+</DocPageLayout>

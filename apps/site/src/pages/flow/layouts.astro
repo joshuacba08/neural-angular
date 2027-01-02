@@ -1,0 +1,200 @@
+---
+import CodeBlock from '../../components/CodeBlock.astro';
+import DocPageLayout, { type TocItem } from '../../components/DocPageLayout.astro';
+import FlowExample from '../../components/FlowExample.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'choose', label: 'Choose a layout' },
+  { id: 'outline', label: 'An outline as a mind map' },
+  { id: 'timeline', label: 'Timeline' },
+  { id: 'groups', label: 'Groups & pinned nodes' },
+  { id: 'options', label: 'Options' },
+  { id: 'worker', label: 'Big graphs' },
+  { id: 'own', label: 'Your own layout' },
+];
+
+const layouts = [
+  ['layered', 'layeredLayout', 'A level for each step. It is the one of autoLayout() by default.', 'Processes'],
+  ['tree', 'treeLayout', 'Each node over the center of the ones under it.', 'Organization charts'],
+  ['mind-map', 'mindMapLayout', 'The branches go to both sides of the first node.', 'Ideas and outlines'],
+  ['radial', 'radialLayout', 'The first node in the center, and a ring for each level.', 'Short trees with many branches'],
+  ['force', 'forceLayout', 'The nodes that are connected get near each other.', 'Networks without a start'],
+  ['grid', 'gridLayout', 'Rows and columns, in the order of the list.', 'Nodes without connections'],
+  ['timeline', 'timelineLayout', 'One after the other, on both sides of a line.', 'Events with a date'],
+];
+
+const options = [
+  ['direction', "'LR' | 'RL' | 'TB' | 'BT'", 'layered, tree, timeline', 'Where the graph goes. A tree goes down by default.'],
+  ['nodeSep', 'number', 'all', 'Room between the nodes of a level.'],
+  ['rankSep', 'number', 'all but the grid', 'Room between two levels, or from the line of time.'],
+  ['columns', 'number', 'grid', 'By default, the ones that make it about as wide as a screen.'],
+  ['timeKey', 'string', 'timeline', 'Field of data with the date: a Date, a number, or a text that Date reads.'],
+  ['iterations', 'number', 'force', 'Steps of the simulation. More steps take more time.'],
+  ['origin', '{ x, y }', 'all', 'Corner of the drawing. Without pinned nodes, it starts at 40, 40.'],
+];
+
+const chooseCode = `import { N_FLOW_LAYOUTS } from '@neuralangular/angular-flow/layouts';
+
+// All of them, or only some with your own names and options
+readonly layouts = [
+  ...N_FLOW_LAYOUTS,
+  { id: 'wide', label: 'Wide tree', layout: treeLayout, options: { nodeSep: 80 } },
+];
+
+// <n-flow [layouts]="layouts">`;
+
+const groupCode = `// Only what is inside the group, which gets the size of its content
+await flow.autoLayout({ layout: gridLayout, groupId: 'team' });
+
+// Whether it has finished. It is false if people cancel it.
+const done = await flow.autoLayout({ layout: treeLayout, fitView: false });`;
+
+const workerCode = `// layout.worker.ts
+import { runLayoutWorker } from '@neuralangular/angular-flow/layouts';
+
+runLayoutWorker();
+
+// The component
+const forces = createWorkerLayout(
+  'force',
+  () => new Worker(new URL('./layout.worker', import.meta.url), { type: 'module' }),
+);`;
+
+const ownCode = `import type { NFlowLayout } from '@neuralangular/angular-flow';
+
+/** One node on each step of a stair. */
+export const stairLayout: NFlowLayout = ({ nodes }, { nodeSep = 24 }) => {
+  const positions = new Map();
+  let corner = { x: 0, y: 0 };
+  for (const { id, width, height } of nodes) {
+    positions.set(id, corner);
+    corner = { x: corner.x + width + nodeSep, y: corner.y + height + nodeSep };
+  }
+  return { positions, floating: true };
+};`;
+---
+
+<DocPageLayout
+  title="Automatic Layouts — Neural Flow | Neural Angular"
+  description="Tree, mind map, radial, force, grid and timeline layouts for Neural Flow, for the whole graph or inside a group, in the page or in a worker."
+  pathname="/flow/layouts"
+  sourcePath="flow/layouts.astro"
+  sidebar="flow"
+  sectionLabel="Neural Flow"
+  eyebrow="Learn · Arrange"
+  headline="Automatic Layouts"
+  lede="Seven ways to put the nodes in their place, without another library. People choose one in the controls, or you call it from your code. Every live example is a whole component: open its Code tab and copy it."
+  packageName={ecosystemMeta.flow.name}
+  packageVersion={ecosystemMeta.flow.version}
+  tipLabel="VERSION"
+  tip="This page needs version 0.16.0 or later."
+  toc={toc}
+  prev={{ href: '/flow/organize', label: 'Lanes, Layers & Search', eyebrow: 'Learn' }}
+  next={{ href: '/flow/export', label: 'Export, Print & Save', eyebrow: 'Learn' }}
+>
+  <section class="doc-section" id="choose">
+    <h2>Choose a layout</h2>
+    <p>
+      Press the layout button of the controls and choose one. They are also in the menu of the canvas, under
+      <strong>Layout</strong>. Each one is one step to undo.
+    </p>
+    <FlowExample name="layouts" title="The same nodes in seven ways" height={520} />
+    <p>
+      The layouts have their own entry point, so an application that does not use them does not load them. Give the ones
+      that you want to <code>[layouts]</code>. Without it, the button uses the layout by levels.
+    </p>
+    <CodeBlock title="Layouts" lang="typescript" code={chooseCode} />
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead><tr><th>Id</th><th>Function</th><th>What it does</th><th>Good for</th></tr></thead>
+        <tbody>
+          {layouts.map(([id, name, what, use]) => (
+            <tr><td><code>{id}</code></td><td><code>{name}</code></td><td>{what}</td><td>{use}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p>
+      In the mind map, the radial layout and the one by connections, the lines leave from the side that looks at the
+      other node. This is <code>floating</code> in a connection, and you can set it yourself. On a node with several
+      handles, a connection with a handle id stays in its handle.
+    </p>
+  </section>
+
+  <section class="doc-section" id="outline">
+    <h2>An outline as a mind map</h2>
+    <p>Write in the list, with two more spaces for each level, and the map follows it.</p>
+    <FlowExample name="mind-map" title="A trip" height={480} />
+  </section>
+
+  <section class="doc-section" id="timeline">
+    <h2>Timeline</h2>
+    <p>
+      With <code>timeKey</code>, the nodes go in the order of their dates, and the ones without a date go last. The
+      distance between them is always the same. Here the button has the same layout twice, with other options.
+    </p>
+    <FlowExample name="timeline" title="The works of a shop" height={440} />
+  </section>
+
+  <section class="doc-section" id="groups">
+    <h2>Groups &amp; pinned nodes</h2>
+    <p>
+      A group moves with everything inside it, and its connections count as the ones of the group. To arrange what is
+      inside, select the group and press the button, use its menu, or pass <code>groupId</code>. A node with lanes keeps
+      its content as it is, because the place of a node says who does it.
+    </p>
+    <CodeBlock title="From your code" lang="typescript" code={groupCode} />
+    <p>
+      Nodes that are <code>pinned</code> or locked stay in their place. The layout by connections arranges the others
+      around them. The other layouts put the drawing as near as they can, so a pinned node that is far from its place can
+      be over another one.
+    </p>
+    <p>
+      The points that people put by hand in a connection go away when one of its nodes moves. Undo brings them back.
+    </p>
+  </section>
+
+  <section class="doc-section" id="options">
+    <h2>Options</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead><tr><th>Option</th><th>Type</th><th>Layouts</th><th>Description</th></tr></thead>
+        <tbody>
+          {options.map(([name, type, where, text]) => (
+            <tr><td><code>{name}</code></td><td><code>{type}</code></td><td>{where}</td><td>{text}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="worker">
+    <h2>Big graphs</h2>
+    <p>
+      The layout by connections works in short parts, so the page answers while it runs. The others take a few
+      milliseconds with thousands of nodes. With a worker, the page does not stop at all. While a layout runs, its button
+      cancels it, and so do Escape, undo and a drag.
+    </p>
+    <FlowExample name="worker" title="Arrange 1000 nodes in a worker" height={480} />
+    <CodeBlock title="A worker" lang="typescript" code={workerCode} />
+    <p>
+      The worker gets the ids, the places and the sizes of the nodes, and the field of <code>timeKey</code>. It does not
+      get the rest of their data.
+    </p>
+  </section>
+
+  <section class="doc-section" id="own">
+    <h2>Your own layout</h2>
+    <p>
+      A layout is a function that gets the nodes with their sizes and their connections, and returns a corner for each
+      node. It can return a promise, for example to ask a server or another library. Its third argument is an
+      <code>AbortSignal</code> that tells it to stop.
+    </p>
+    <CodeBlock title="A layout" lang="typescript" code={ownCode} />
+    <p>
+      The result can also have <code>sides</code>, with the side where the connections leave and arrive, and
+      <code>floating</code>. To use it in a worker, pass your list to <code>runLayoutWorker(layouts)</code>.
+    </p>
+  </section>
+</DocPageLayout>

@@ -126,12 +126,17 @@ export function validateFlow(
       errors.push(`${where} needs a "data" object. It can be empty.`);
     }
     checkValue(where, 'status', node.status, allowed('NFlowExecutionStatus'));
-    checkValue(
-      where,
-      'appearance.shape',
-      (node.appearance as { shape?: unknown } | undefined | null)?.shape,
-      allowed('NFlowNodeShape'),
-    );
+    const shape = (node.appearance as { shape?: unknown } | undefined | null)
+      ?.shape;
+    const shapes = allowed('NFlowBuiltInShape');
+    if (shapes.length === 0) {
+      // Before 0.12, a flow only had its own shapes.
+      checkValue(where, 'appearance.shape', shape, allowed('NFlowNodeShape'));
+    } else if (shape && !shapes.includes(String(shape))) {
+      warnings.push(
+        `${where} has the shape "${shape}". Register it in [shapes], or use one of: ${shapes.join(', ')}.`,
+      );
+    }
     const type = node.type ?? 'default';
     if (typeof type !== 'string') {
       errors.push(`${where} has a "type" that is not text.`);
@@ -210,7 +215,7 @@ export function validateFlow(
         typeof marker === 'object' && marker !== null
           ? (marker as { type?: unknown }).type
           : marker;
-      checkValue(where, side, type, allowed('NFlowMarkerType'));
+      checkValue(where, side, type, [...allowed('NFlowMarkerType'), ...allowed('NFlowMarkerInput')]);
     }
   });
 

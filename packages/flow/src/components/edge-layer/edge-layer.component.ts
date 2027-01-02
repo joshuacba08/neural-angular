@@ -4,23 +4,38 @@ import {
   DestroyRef,
   ElementRef,
   computed,
+  effect,
   inject,
   output,
+  viewChild,
 } from '@angular/core';
-import type { NFlowEdge, NFlowPoint } from '@neuralangular/angular-flow/core';
+import {
+  getClosestPathPosition,
+  getMarkerShape,
+  getPathDirections,
+  type NFlowEdge,
+  type NFlowEndLabelPlace,
+  type NFlowPoint,
+} from '@neuralangular/angular-flow/core';
 
 import { injectNFlowMessages } from '../../i18n/flow-messages.provider.js';
 import {
   NFlowStore,
+  type NFlowEdgeLabelField,
+  type NFlowEdgePart,
   type NFlowResolvedEdge,
+  type NFlowResolvedMarker,
 } from '../../store/flow.store.js';
 import { NFlowAutoPan } from '../../utils/auto-pan.js';
+import { focusCanvas } from '../../utils/focus.js';
 import { injectNFlowFormat } from '../../utils/format.js';
-import { getPathDirections } from '../../utils/path.js';
 import { keepTouch } from '../../utils/touch.js';
 
 /** Distance from a node to the grip that reconnects an edge, past its handle. */
 const RECONNECT_OFFSET = 18;
+
+/** A press that moves less than this, in pixels, is a click. */
+const DRAG_THRESHOLD = 3;
 
 @Component({
   selector: 'n-flow-edge-layer',
@@ -29,9 +44,9 @@ const RECONNECT_OFFSET = 18;
   host: {
     class: 'nf-edge-layer',
     '(touchmove)': 'onTouchMove($event)',
-    '(pointermove)': 'onReconnectMove($event)',
-    '(pointerup)': 'onReconnectUp($event)',
-    '(pointercancel)': 'onReconnectCancel($event)',
+    '(pointermove)': 'onPointerMove($event)',
+    '(pointerup)': 'onPointerUp($event)',
+    '(pointercancel)': 'onPointerCancel($event)',
   },
   template: `
     <svg
@@ -48,29 +63,26 @@ const RECONNECT_OFFSET = 18;
             [attr.markerWidth]="marker.width"
             [attr.markerHeight]="marker.height"
             viewBox="-12 -8 14 16"
-            refX="0"
+            [attr.refX]="markerOffset(marker)"
             refY="0"
             orient="auto-start-reverse"
             markerUnits="userSpaceOnUse"
           >
-            @if (marker.type === 'arrowclosed') {
-              <polyline
-                points="-10,-5 0,0 -10,5 -10,-5"
-                [attr.fill]="marker.color"
-                [attr.stroke]="marker.color"
-                stroke-width="1"
-                stroke-linejoin="round"
-              />
-            } @else {
-              <polyline
-                points="-10,-5 0,0 -10,5"
-                fill="none"
-                [attr.stroke]="marker.color"
-                [attr.stroke-width]="marker.strokeWidth"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            }
+            @let shape = markerShape(marker.type);
+            <path
+              [attr.d]="shape.path"
+              [attr.fill]="
+                shape.fill === 'line'
+                  ? marker.color
+                  : shape.fill === 'background'
+                    ? 'var(--nf-bg)'
+                    : 'none'
+              "
+              [attr.stroke]="marker.color"
+              [attr.stroke-width]="shape.fill === 'line' ? 1 : marker.strokeWidth"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
           </marker>
         }
 
@@ -116,6 +128,7 @@ const RECONNECT_OFFSET = 18;
           role="img"
           [class.nf-edge--selected]="item.selected"
           [class.nf-edge--hovered]="item.hovered"
+          [class.nf-edge--match]="store.matchedEdgeIds().has(item.edge.id)"
           [class.nf-edge--exec-active]="!!item.execution?.active"
           [class.nf-edge--diff-added]="item.diffStatus === 'added'"
           [class.nf-edge--diff-modified]="item.diffStatus === 'modified'"
@@ -162,6 +175,11 @@ const RECONNECT_OFFSET = 18;
             fill="none"
             [attr.stroke]="item.strokeColor"
             [attr.stroke-width]="item.selected ? item.strokeWidth + 0.75 : item.strokeWidth"
+            [style.stroke-linecap]="item.lineCap"
+            [style.stroke-dasharray]="
+              item.dashes.length > 0 ? item.dashes.join(' ') : null
+            "
+            [style.--nf-edge-dash-end]="dashEnd(item.dashes)"
             [attr.marker-start]="
               item.markerStartId ? 'url(#' + item.markerStartId + ')' : null
             "
@@ -186,40 +204,57 @@ const RECONNECT_OFFSET = 18;
             </circle>
           }
 
-          <!-- Draggable Waypoint Handles & Add-Waypoint Midpoint when selected -->
-          @if (
-            store.editableWaypoints() &&
-            store.interactive() &&
-            item.selected
+          <!-- Points and parts of the line that move when selected -->
+          @for (
+            part of store.edgeParts().get(item.edge.id);
+            track part.kind + part.index
           ) {
-            @for (wp of item.waypoints; track $index) {
-              <circle
-                class="nf-edge__waypoint"
-                [attr.cx]="wp.x"
-                [attr.cy]="wp.y"
-                r="6.5"
-                data-nf-nodrag="true"
-                (pointerdown)="onWaypointDown($event, item.edge.id, $index)"
-                (pointermove)="onWaypointMove($event)"
-                (pointerup)="onWaypointUp($event)"
-                (pointercancel)="onWaypointUp($event)"
-                (dblclick)="onWaypointRemove($event, item.edge.id, $index)"
-              >
-                <title>{{ t.moveWaypoint }}</title>
-              </circle>
-            }
-
-            @if (item.waypoints.length === 0) {
-              <g
-                class="nf-edge__add-waypoint"
-                [attr.transform]="'translate(' + item.labelX + ',' + item.labelY + ')'"
-                data-nf-nodrag="true"
-                (pointerdown)="onAddMidpointWaypoint($event, item.edge.id, item.labelX, item.labelY)"
-              >
-                <circle r="8" class="nf-edge__add-waypoint-bg" />
-                <path d="M-3.5 0h7M0 -3.5v7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-                <title>{{ t.addWaypoint }}</title>
-              </g>
+            @let active = isActive(item.edge.id, part);
+            @switch (part.kind) {
+              @case ('point') {
+                <circle
+                  class="nf-edge__waypoint"
+                  [class.nf-edge__part--active]="active"
+                  [attr.cx]="part.x"
+                  [attr.cy]="part.y"
+                  r="6.5"
+                  data-nf-nodrag="true"
+                  (pointerdown)="onPartDown($event, item, part)"
+                  (dblclick)="onWaypointRemove($event, item.edge.id, part.index)"
+                >
+                  <title>{{ t.moveWaypoint }}</title>
+                </circle>
+              }
+              @case ('segment') {
+                <g
+                  class="nf-edge__segment"
+                  [class.nf-edge__segment--horizontal]="part.horizontal"
+                  [class.nf-edge__part--active]="active"
+                  [attr.transform]="
+                    'translate(' + part.x + ',' + part.y + ')' +
+                    (part.horizontal ? '' : ' rotate(90)')
+                  "
+                  data-nf-nodrag="true"
+                  (pointerdown)="onPartDown($event, item, part)"
+                >
+                  <rect class="nf-edge__segment-hit" x="-16" y="-10" width="32" height="20" />
+                  <rect class="nf-edge__segment-bar" x="-10" y="-4" width="20" height="8" rx="4" />
+                  <title>{{ t.moveSegment }}</title>
+                </g>
+              }
+              @case ('gap') {
+                <g
+                  class="nf-edge__add-waypoint"
+                  [class.nf-edge__part--active]="active"
+                  [attr.transform]="'translate(' + part.x + ',' + part.y + ')'"
+                  data-nf-nodrag="true"
+                  (pointerdown)="onPartDown($event, item, part)"
+                >
+                  <circle r="8" class="nf-edge__add-waypoint-bg" />
+                  <path d="M-3.5 0h7M0 -3.5v7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                  <title>{{ t.addWaypoint }}</title>
+                </g>
+              }
             }
           }
 
@@ -227,7 +262,8 @@ const RECONNECT_OFFSET = 18;
           @if (
             store.reconnectableEdges() &&
             store.interactive() &&
-            (item.selected || item.hovered)
+            (item.selected || item.hovered) &&
+            !store.isLocked(item.edge)
           ) {
             @let grips = reconnectGrips(item);
             <circle
@@ -275,6 +311,16 @@ const RECONNECT_OFFSET = 18;
             r="5"
           />
         </g>
+      }
+
+      <!-- Connections that wait for an answer -->
+      @for (path of store.resolvedPendingLines(); track $index) {
+        <path
+          class="nf-connection-line__path nf-connection-line__path--pending"
+          [attr.d]="path"
+          fill="none"
+          aria-hidden="true"
+        />
       }
 
       <!-- Live magnetic connection / reconnection preview line -->
@@ -357,11 +403,14 @@ const RECONNECT_OFFSET = 18;
                 <span class="nf-edge-payload-chip__meta">{{ format.duration(item.execution.latencyMs) }}</span>
               }
             </button>
-          } @else if (item.edge.label) {
+          } @else if (item.edge.label && !isEditing(item.edge.id, 'label')) {
             <button
               type="button"
               class="nf-edge-label"
+              [attr.data-edge-id]="item.edge.id"
               [class.nf-edge-label--selected]="item.selected"
+              [class.nf-edge-label--active]="isActiveLabel(item.edge.id, 'label')"
+              [title]="store.interactive() && store.editableLabels() ? t.editEdgeLabel : ''"
               [style.transform]="
                 'translate(-50%, -50%) translate3d(' +
                 item.labelX +
@@ -371,16 +420,60 @@ const RECONNECT_OFFSET = 18;
               "
               data-nf-nodrag="true"
               [attr.aria-pressed]="item.selected"
-              (pointerdown)="$event.stopPropagation()"
+              (pointerdown)="onLabelDown($event, item)"
               (click)="onLabelClick($event, item.edge)"
-              (dblclick)="onEdgeDoubleClick($event, item.edge)"
+              (dblclick)="onLabelDoubleClick($event, item.edge, 'label')"
               (pointerenter)="store.hoverEdge(item.edge.id)"
               (pointerleave)="onEdgePointerLeave(item.edge.id)"
             >
               {{ item.edge.label }}
             </button>
           }
+
+          @for (end of endLabels; track end.field) {
+            @let place = item[end.place];
+            @if (item.edge[end.field] && place && !isEditing(item.edge.id, end.field)) {
+              <button
+                type="button"
+                class="nf-edge-label nf-edge-label--end"
+                [attr.data-edge-id]="item.edge.id"
+                [class.nf-edge-label--selected]="item.selected"
+                [class.nf-edge-label--active]="isActiveLabel(item.edge.id, end.field)"
+                [style.transform]="endLabelTransform(place)"
+                data-nf-nodrag="true"
+                [attr.aria-pressed]="item.selected"
+                (pointerdown)="$event.stopPropagation()"
+                (click)="onLabelClick($event, item.edge)"
+                (dblclick)="onLabelDoubleClick($event, item.edge, end.field)"
+                (pointerenter)="store.hoverEdge(item.edge.id)"
+                (pointerleave)="onEdgePointerLeave(item.edge.id)"
+              >
+                {{ item.edge[end.field] }}
+              </button>
+            }
+          }
         }
+      </div>
+    }
+
+    @if (labelEditor(); as editor) {
+      <div class="nf-edge-labels">
+        <!-- It has no type, so the styles of the app for text fields do not reach it. -->
+        <input
+          #labelInput
+          class="nf-edge-label-input"
+          autocomplete="off"
+          [attr.aria-label]="t.edgeLabelFields[editor.field]"
+          [style.transform]="editor.transform"
+          [value]="editor.text"
+          [size]="inputSize(labelInput.value || editor.text)"
+          data-nf-nodrag="true"
+          (input)="labelInput.size = inputSize(labelInput.value)"
+          (keydown)="onEditorKeyDown($event, labelInput.value)"
+          (blur)="store.finishEdgeLabelEdit(labelInput.value)"
+          (pointerdown)="$event.stopPropagation()"
+          (dblclick)="$event.stopPropagation()"
+        />
       </div>
     }
   `,
@@ -404,16 +497,108 @@ export class NFlowEdgeLayerComponent {
     this.followPointer(),
   );
   private reconnectPointerId: number | null = null;
-  private waypointDrag: {
+  /** A part of an edge that the pointer has taken. */
+  private partDrag: {
     pointerId: number;
     edgeId: string;
+    kind: NFlowEdgePart['kind'];
     index: number;
-    el: Element;
+    path: string;
+    /** Corners of the line before the drag. */
+    route?: readonly NFlowPoint[];
+    horizontal: boolean;
+    from: NFlowPoint;
+    client: NFlowPoint;
+    /** Distance from the pointer to the middle of the part. */
+    offset: NFlowPoint;
     moved: boolean;
   } | null = null;
 
+  protected readonly markerShape = getMarkerShape;
+  protected readonly endLabels = [
+    { field: 'startLabel', place: 'startLabelPlace' },
+    { field: 'endLabel', place: 'endLabelPlace' },
+  ] as const;
+
+  private readonly labelInput =
+    viewChild<ElementRef<HTMLInputElement>>('labelInput');
+
+  /** Edge and text that the field edits. It does not change with each letter. */
+  protected readonly labelEditor = computed(() => {
+    const editing = this.store.editingEdgeLabel();
+    const item =
+      editing &&
+      this.store.resolvedEdges().find((e) => e.edge.id === editing.edgeId);
+    if (!editing || !item) {
+      return null;
+    }
+    const { field } = editing;
+    const place =
+      field === 'startLabel'
+        ? item.startLabelPlace
+        : field === 'endLabel'
+          ? item.endLabelPlace
+          : null;
+    return {
+      field,
+      text: item.edge[field] ?? '',
+      transform: place
+        ? this.endLabelTransform(place)
+        : `translate(-50%, -50%) translate3d(${item.labelX}px, ${item.labelY}px, 0)`,
+    };
+  });
+
   constructor() {
     inject(DestroyRef).onDestroy(() => this.autoPan.stop());
+    effect(() => {
+      const input = this.labelInput()?.nativeElement;
+      input?.focus({ preventScroll: true });
+      input?.select();
+    });
+  }
+
+  /** The gap in the units of the view box, which is 14 by 16. */
+  protected markerOffset(marker: NFlowResolvedMarker): number {
+    return marker.gap / Math.min(marker.width / 14, marker.height / 16);
+  }
+
+  /** Where the dashes of an animated line end, so each turn joins the next one. */
+  protected dashEnd(dashes: readonly number[]): string | null {
+    // A list with an odd length goes twice before it repeats.
+    const period =
+      dashes.reduce((sum, n) => sum + n, 0) * (dashes.length % 2 ? 2 : 1);
+    return period > 0
+      ? `${-period * Math.max(1, Math.round(22 / period))}px`
+      : null;
+  }
+
+  protected endLabelTransform(place: NFlowEndLabelPlace): string {
+    const x = place.alignX === 'left' ? '0' : '-100%';
+    const y = place.alignY === 'top' ? '0' : '-100%';
+    return `translate(${x}, ${y}) translate3d(${place.x}px, ${place.y}px, 0)`;
+  }
+
+  protected inputSize(text: string): number {
+    return Math.min(40, Math.max(6, text.length + 1));
+  }
+
+  protected isActive(edgeId: string, part: NFlowEdgePart): boolean {
+    const active = this.store.activeEdgePart();
+    return (
+      active?.edgeId === edgeId &&
+      active.kind === part.kind &&
+      active.index === part.index
+    );
+  }
+
+  protected isActiveLabel(edgeId: string, field: NFlowEdgeLabelField): boolean {
+    const active = this.store.activeEdgePart();
+    return active?.edgeId === edgeId && active.kind === field;
+  }
+
+  protected isEditing(edgeId: string, field: NFlowEdgeLabelField): boolean {
+    const editing = this.store.editingEdgeLabel();
+    return editing?.edgeId === edgeId && editing.field === field;
   }
 
   /** Points of the ends of an edge that the handles of its nodes do not cover. */
@@ -441,12 +626,8 @@ export class NFlowEdgeLayerComponent {
 
   private followPointer(): void {
     const point = this.store.screenToFlowPosition(this.client);
-    if (this.waypointDrag) {
-      this.store.moveEdgeWaypoint(
-        this.waypointDrag.edgeId,
-        this.waypointDrag.index,
-        point,
-      );
+    if (this.partDrag) {
+      this.movePart(point);
     } else if (this.reconnectPointerId !== null) {
       this.store.updateConnection(point);
     }
@@ -488,71 +669,123 @@ export class NFlowEdgeLayerComponent {
   }
 
   protected onTouchMove(event: TouchEvent): void {
-    if (this.waypointDrag || this.reconnectPointerId !== null) keepTouch(event);
+    if (this.partDrag || this.reconnectPointerId !== null) keepTouch(event);
   }
 
-  protected onAddMidpointWaypoint(
+  protected onLabelDown(event: PointerEvent, item: NFlowResolvedEdge): void {
+    event.stopPropagation();
+    const { labelX: x, labelY: y } = item;
+    if (this.store.editableLabels() && this.store.isSelectable(item.edge)) {
+      this.startPartDrag(event, item, {
+        kind: 'label',
+        index: 0,
+        x,
+        y,
+        horizontal: false,
+      });
+    }
+  }
+
+  protected onLabelDoubleClick(
+    event: MouseEvent,
+    edge: NFlowEdge,
+    field: NFlowEdgeLabelField,
+  ): void {
+    event.stopPropagation();
+    this.store.startEdgeLabelEdit(edge.id, field);
+  }
+
+  protected onEditorKeyDown(event: KeyboardEvent, text: string): void {
+    // The Enter that accepts a word in Japanese, for example, does not save.
+    if (event.isComposing || (event.key !== 'Enter' && event.key !== 'Escape')) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    this.store.finishEdgeLabelEdit(event.key === 'Enter' ? text : null);
+    focusCanvas(this.host.nativeElement);
+  }
+
+  protected onPartDown(
     event: PointerEvent,
-    edgeId: string,
-    x: number,
-    y: number,
+    item: NFlowResolvedEdge,
+    part: NFlowEdgePart,
   ): void {
     if (event.button !== 0) {
       return;
     }
     event.stopPropagation();
-    this.store.addEdgeWaypoint(edgeId, { x, y });
+    event.preventDefault();
+    this.startPartDrag(event, item, part);
   }
 
-  protected onWaypointDown(
+  private startPartDrag(
     event: PointerEvent,
-    edgeId: string,
-    index: number,
+    item: NFlowResolvedEdge,
+    part: NFlowEdgePart,
   ): void {
-    if (event.button !== 0 || !this.store.interactive()) {
+    if (event.button !== 0 || !this.store.interactive() || this.partDrag) {
       return;
     }
-    event.stopPropagation();
-    event.preventDefault();
-    const el = event.currentTarget as Element;
-    (el as HTMLElement).setPointerCapture?.(event.pointerId);
-    this.waypointDrag = {
+    const element = event.currentTarget as HTMLElement;
+    element.setPointerCapture?.(event.pointerId);
+    // The element can go away while it is dragged, and a touch still goes to it.
+    element.addEventListener('touchmove', keepTouch, { passive: false });
+    const client = { x: event.clientX, y: event.clientY };
+    const from = this.store.screenToFlowPosition(client);
+    this.client = client;
+    this.partDrag = {
       pointerId: event.pointerId,
-      edgeId,
-      index,
-      el,
+      edgeId: item.edge.id,
+      kind: part.kind,
+      index: part.index,
+      path: item.path,
+      route: item.points,
+      horizontal: part.horizontal,
+      from,
+      client,
+      offset: { x: part.x - from.x, y: part.y - from.y },
       moved: false,
     };
   }
 
-  protected onWaypointMove(event: PointerEvent): void {
-    if (!this.waypointDrag || this.waypointDrag.pointerId !== event.pointerId) {
+  private movePart(pointer: NFlowPoint): void {
+    const drag = this.partDrag;
+    if (!drag) {
       return;
     }
-    event.stopPropagation();
-    if (!this.waypointDrag.moved) {
-      this.waypointDrag.moved = true;
-      this.store.recordHistorySnapshot();
+    const point = {
+      x: pointer.x + drag.offset.x,
+      y: pointer.y + drag.offset.y,
+    };
+    if (drag.kind === 'segment') {
+      this.store.moveEdgeSegment(
+        drag.edgeId,
+        drag.index,
+        drag.horizontal ? pointer.y - drag.from.y : pointer.x - drag.from.x,
+        drag.route,
+      );
+    } else if (drag.kind === 'label') {
+      this.store.moveEdgeLabel(
+        drag.edgeId,
+        getClosestPathPosition(drag.path, point),
+      );
+    } else {
+      this.store.moveEdgeWaypoint(drag.edgeId, drag.index, point);
     }
-    this.client = { x: event.clientX, y: event.clientY };
-    this.followPointer();
-    this.autoPan.move(this.client);
   }
 
-  protected onWaypointUp(event: PointerEvent): void {
-    if (!this.waypointDrag || this.waypointDrag.pointerId !== event.pointerId) {
+  private finishPartDrag(): void {
+    const drag = this.partDrag;
+    if (!drag) {
       return;
     }
-    event.stopPropagation();
-    try {
-      (this.waypointDrag.el as HTMLElement).releasePointerCapture?.(
-        event.pointerId,
-      );
-    } catch {
-      // Ignore if pointer capture already released.
-    }
+    this.partDrag = null;
     this.autoPan.stop();
-    this.waypointDrag = null;
+    if (drag.moved) {
+      this.store.endGesture();
+      this.releasePointer(drag.pointerId);
+    }
   }
 
   protected onWaypointRemove(
@@ -596,8 +829,28 @@ export class NFlowEdgeLayerComponent {
     this.followPointer();
   }
 
-  protected onReconnectMove(event: PointerEvent): void {
-    if (this.reconnectPointerId !== event.pointerId) {
+  protected onPointerMove(event: PointerEvent): void {
+    const drag = this.partDrag;
+    if (drag?.pointerId === event.pointerId) {
+      const { clientX: x, clientY: y } = event;
+      if (!drag.moved) {
+        const distance = Math.hypot(x - drag.client.x, y - drag.client.y);
+        if (distance < DRAG_THRESHOLD) {
+          return;
+        }
+        drag.moved = true;
+        this.store.clearActiveEdgePart();
+        this.host.nativeElement.setPointerCapture?.(event.pointerId);
+        if (!this.store.edgeParts().has(drag.edgeId)) {
+          this.store.selectEdge(drag.edgeId);
+        }
+        this.store.startGesture(() => this.finishPartDrag());
+        if (drag.kind === 'gap') {
+          this.store.insertEdgeWaypoint(drag.edgeId, drag.index, drag.from);
+          drag.kind = 'point';
+        }
+      }
+    } else if (this.reconnectPointerId !== event.pointerId) {
       return;
     }
     event.stopPropagation();
@@ -606,7 +859,16 @@ export class NFlowEdgeLayerComponent {
     this.autoPan.move(this.client);
   }
 
-  protected onReconnectUp(event: PointerEvent): void {
+  protected onPointerUp(event: PointerEvent): void {
+    const drag = this.partDrag;
+    if (drag?.pointerId === event.pointerId) {
+      event.stopPropagation();
+      this.finishPartDrag();
+      if (!drag.moved) {
+        this.onPartClick(drag.edgeId, drag.kind, drag.index);
+      }
+      return;
+    }
     if (this.reconnectPointerId !== event.pointerId) {
       return;
     }
@@ -615,7 +877,38 @@ export class NFlowEdgeLayerComponent {
     this.store.completeConnection();
   }
 
-  protected onReconnectCancel(event: PointerEvent): void {
+  /** The arrow keys move the part after a click on it. */
+  private onPartClick(
+    edgeId: string,
+    kind: NFlowEdgePart['kind'],
+    index: number,
+  ): void {
+    const find = (k: NFlowEdgePart['kind']) =>
+      this.store
+        .edgeParts()
+        .get(edgeId)
+        ?.find((part) => part.kind === k && part.index === index);
+    let part = find(kind);
+    if (!part || kind === 'label') {
+      return;
+    }
+    if (kind === 'gap') {
+      this.store.addEdgeWaypoint(edgeId, part, index);
+      part = find('point');
+    }
+    focusCanvas(this.host.nativeElement);
+    if (part) {
+      this.store.activateEdgePart(edgeId, part);
+    }
+  }
+
+  protected onPointerCancel(event: PointerEvent): void {
+    if (this.partDrag?.pointerId === event.pointerId) {
+      if (!this.store.cancelGesture()) {
+        this.finishPartDrag();
+      }
+      return;
+    }
     if (this.reconnectPointerId !== event.pointerId) {
       return;
     }
@@ -626,6 +919,10 @@ export class NFlowEdgeLayerComponent {
   private releaseReconnect(pointerId: number): void {
     this.autoPan.stop();
     this.reconnectPointerId = null;
+    this.releasePointer(pointerId);
+  }
+
+  private releasePointer(pointerId: number): void {
     try {
       this.host.nativeElement.releasePointerCapture?.(pointerId);
     } catch {

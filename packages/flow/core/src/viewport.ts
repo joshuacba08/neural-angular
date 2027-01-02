@@ -6,6 +6,8 @@ import type {
   NFlowRect,
   NFlowViewport,
 } from './types.js';
+import { getLanesLayout } from './lanes.js';
+import { getRecordLayout } from './record.js';
 
 export const DEFAULT_NODE_DIMENSIONS: Readonly<NFlowDimensions> = {
   width: 220,
@@ -87,12 +89,18 @@ export function snapPositionToGrid(
 
 /** Returns the measured size of a node, or its declared or default size. */
 export function getNodeDimensions(
-  node: Pick<NFlowNode, 'id' | 'width' | 'height' | 'type'>,
+  node: Pick<NFlowNode, 'id' | 'width' | 'height' | 'type' | 'lanes' | 'record'> & {
+    readonly data?: unknown;
+  },
   measured?: ReadonlyMap<string, NFlowDimensions>,
   fallback: NFlowDimensions = node.type === 'shape'
     ? { width: 200, height: 180 }
     : DEFAULT_NODE_DIMENSIONS,
 ): NFlowDimensions {
+  const layout = getLanesLayout(node) ?? getRecordLayout(node);
+  if (layout) {
+    return { width: layout.width, height: layout.height };
+  }
   const m = measured?.get(node.id);
   return {
     width: m?.width ?? node.width ?? fallback.width,

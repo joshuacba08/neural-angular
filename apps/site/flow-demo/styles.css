@@ -1,0 +1,80 @@
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: var(--n-surface-1);
+}
+
+/* The frame of the page is already around the example. */
+.nf-flow {
+  border: 0;
+  border-radius: 0;
+}
+
+.example {
+  display: flex;
+  flex-direction: column;
+  block-size: 100vh;
+  overflow: hidden;
+  color: var(--n-text-primary);
+  font-family: var(--n-font-body);
+}
+
+.example > .nf-flow,
+.pair {
+  flex: 1;
+  min-block-size: 0;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.75rem;
+  border-block-end: 1px solid var(--n-border-subtle);
+}
+
+.bar > p {
+  flex: 1 1 14rem;
+  margin: 0;
+  color: var(--n-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.split {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 16rem 1fr;
+  min-block-size: 0;
+}
+
+.split > :first-child {
+  padding: 0.75rem;
+  border-inline-end: 1px solid var(--n-border-subtle);
+}
+
+.pair > :first-child {
+  border-inline-end: 1px solid var(--n-border-subtle);
+}
+
+@media (max-width: 40rem) {
+  .split {
+    grid-template: auto 1fr / 1fr;
+  }
+
+  .pair {
+    grid-template: 1fr 1fr / 1fr;
+  }
+
+  .pair > :first-child {
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--n-border-subtle);
+  }
+}

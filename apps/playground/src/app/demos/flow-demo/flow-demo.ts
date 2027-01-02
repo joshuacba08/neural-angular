@@ -1369,11 +1369,12 @@ export class FlowDemo {
         this.lastEvent.set('Primero guardá la aprobación.');
         return;
       }
-      const graph: NFlowSnapshot = JSON.parse(saved);
-      this.flowRef()?.store.clearHistory();
-      this.nodes.set(graph.nodes);
-      this.edges.set(graph.edges);
-      this.flowRef()?.setViewport(graph.viewport);
+      const flow = this.flowRef();
+      if (!flow?.load(saved).flow) {
+        this.lastEvent.set('La aprobación guardada no es válida.');
+        return;
+      }
+      flow.store.clearHistory();
       this.lastEvent.set('Aprobación restaurada.');
     } catch {
       this.lastEvent.set('No se pudo recuperar la aprobación.');

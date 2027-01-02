@@ -492,7 +492,13 @@
         </div>
 
         @if (activeTab === 'flow') {
-          <app-flow-demo />
+          @defer (on immediate) {
+            <app-flow-demo />
+          } @loading (after 150ms) {
+            <p role="status">Loading flow…</p>
+          } @error {
+            <p role="alert">Unable to load the flow.</p>
+          }
         }
       </section>
     </div>

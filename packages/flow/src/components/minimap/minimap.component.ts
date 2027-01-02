@@ -114,11 +114,12 @@ export class NFlowMiniMapComponent {
     const measured = this.store.nodeMeasurements();
     const absMap = this.store.absolutePositions();
     const colorFn = this.nodeColor();
+    const shapes = this.store.shapes();
     return this.store.visibleNodes().map((node) => {
       const abs = absMap.get(node.id) ?? node.position;
       const dims = getNodeDimensions(node, measured);
       const geometry =
-        node.type === 'shape' ? getShapeGeometry(node, dims) : undefined;
+        node.type === 'shape' ? getShapeGeometry(node, dims, shapes) : undefined;
       return {
         path: geometry?.path,
         id: node.id,
@@ -131,7 +132,7 @@ export class NFlowMiniMapComponent {
           ? colorFn(node)
           : geometry
             ? geometry.color
-            : node.type === 'group'
+            : node.type === 'group' || node.lanes
               ? 'var(--nf-minimap-group, rgba(138, 180, 248, 0.12))'
               : node.selected
                 ? 'var(--nf-minimap-node-selected, #669df6)'

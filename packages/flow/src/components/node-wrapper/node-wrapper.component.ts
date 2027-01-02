@@ -14,6 +14,7 @@ import {
   Type,
   afterNextRender,
   computed,
+  forwardRef,
   inject,
   input,
   output,
@@ -21,6 +22,10 @@ import {
 } from '@angular/core';
 import {
   getAccessibleNodeLabel,
+  getLanesLayout,
+  getRecordLayout,
+  getNodeZIndex,
+  isContainerNode,
   type NFlowNode,
   type NFlowPoint,
 } from '@neuralangular/angular-flow/core';
@@ -42,6 +47,7 @@ import { NFlowCodeNodeComponent } from '../code-node/code-node.component.js';
 import { NFlowDefaultNodeComponent } from '../default-node/default-node.component.js';
 import { NFlowGroupNodeComponent } from '../group-node/group-node.component.js';
 import { NFlowHttpNodeComponent } from '../http-node/http-node.component.js';
+import { NFlowLanesNodeComponent } from '../lanes-node/lanes-node.component.js';
 import { NFlowSubflowNodeComponent } from '../subflow-node/subflow-node.component.js';
 import { NFlowTriggerNodeComponent } from '../trigger-node/trigger-node.component.js';
 
@@ -57,7 +63,7 @@ export const NO_DRAG_SELECTOR =
   providers: [
     {
       provide: N_FLOW_NODE_HOST,
-      useExisting: NFlowNodeWrapperComponent,
+      useExisting: forwardRef(() => NFlowNodeWrapperComponent),
     },
   ],
   host: {
@@ -66,6 +72,9 @@ export const NO_DRAG_SELECTOR =
     '[class.nf-node--dragging]': 'isDragging()',
     '[class.nf-node--draggable]': 'isDraggable()',
     '[class.nf-node--group]': 'node().type === "group"',
+    '[class.nf-node--lanes]': '!!node().lanes',
+    '[class.nf-node--match]': 'store.matchedNodeIds().has(node().id)',
+    '[class.nf-node--match-current]': 'isCurrentMatch()',
     '[class.nf-node--subflow]': 'node().type === "subflow"',
     '[class.nf-node--pinned]': '!!node().pinned',
     '[class.nf-node--group-collapsed]': '!!node().collapsed',
@@ -81,8 +90,8 @@ export const NO_DRAG_SELECTOR =
     '[class.nf-node--lod-minimal]': 'lodLevel() === "minimal"',
     '[class]': 'node().className ?? ""',
     '[style.transform]': 'transformStyle()',
-    '[style.width.px]': 'node().width ?? null',
-    '[style.height.px]': 'node().height ?? null',
+    '[style.width.px]': 'ownSize()?.width ?? node().width ?? null',
+    '[style.height.px]': 'ownSize()?.height ?? node().height ?? null',
     '[style.z-index]': 'zIndexStyle()',
     '[attr.data-node-id]': 'node().id',
     '[attr.data-node-status]': 'effectiveStatus()',
@@ -114,13 +123,13 @@ export const NO_DRAG_SELECTOR =
       </span>
     }
 
-    @if (lodLevel() === 'minimal' && node().type !== 'group') {
+    @if (lodLevel() === 'minimal' && !isArea()) {
       <div
         class="nf-lod-minimal"
         [class.nf-lod-minimal--selected]="isSelected()"
         [attr.data-status]="effectiveStatus()"
       ></div>
-    } @else if (lodLevel() === 'simplified' && node().type !== 'group') {
+    } @else if (lodLevel() === 'simplified' && !isArea()) {
       <div
         class="nf-lod-simplified"
         [class.nf-lod-simplified--selected]="isSelected()"
@@ -211,6 +220,21 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
 
   protected readonly isSelected = computed(() => Boolean(this.node().selected));
 
+  /** Size that its lanes or its fields give it. */
+  protected readonly ownSize = computed(
+    () => getLanesLayout(this.node()) ?? getRecordLayout(this.node()),
+  );
+
+  /** Whether it stays the same from far away, because other nodes are on it. */
+  protected readonly isArea = computed(
+    () => this.node().type === 'group' || !!this.node().lanes,
+  );
+
+  protected readonly isCurrentMatch = computed(() => {
+    const match = this.store.currentMatch();
+    return match?.kind === 'node' && match.id === this.node().id;
+  });
+
   protected readonly remotePeer = computed(
     () => this.store.remoteSelectedPeerByNodeId().get(this.node().id) ?? null,
   );
@@ -267,7 +291,7 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
   );
 
   protected readonly isDraggable = computed(
-    () => this.store.interactive() && this.node().draggable !== false,
+    () => this.store.interactive() && this.store.isMovable(this.node()),
   );
 
   protected readonly transformStyle = computed(() => {
@@ -279,16 +303,20 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
 
   protected readonly zIndexStyle = computed(() => {
     const n = this.node();
-    if (n.type === 'group' && !n.collapsed) {
-      return this.isDragging() ? 10 : n.zIndex ?? 0;
+    // The nodes inside are also on top of the other areas.
+    if (isContainerNode(n)) {
+      return n.zIndex ?? (this.isDragging() ? 3 : 0);
     }
+    const layer = this.store.nodeLayers().get(n.id);
+    const base = layer ? (this.store.layers().indexOf(layer) + 1) * 10000 : 0;
     if (this.isDragging()) {
-      return 1000;
+      return base + 1000;
     }
-    if (this.isSelected()) {
-      return (n.zIndex ?? 0) + 100;
-    }
-    return n.zIndex ?? (n.parentId ? 15 : 5);
+    // An order that people have chosen has to show while the node is selected.
+    return (
+      base +
+      (this.isSelected() && n.zIndex === undefined ? 100 : getNodeZIndex(n))
+    );
   });
 
   protected readonly customTemplate = computed(() => {
@@ -319,6 +347,7 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
       return NFlowCodeNodeComponent;
     }
     if (type === 'shape') return NFlowShapeNodeComponent;
+    if (type === 'lanes') return NFlowLanesNodeComponent;
     return NFlowDefaultNodeComponent;
   });
 
@@ -350,7 +379,10 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
   });
 
   constructor() {
-    this.destroyRef.onDestroy(() => this.autoPan.stop());
+    this.destroyRef.onDestroy(() => {
+      this.autoPan.stop();
+      if (this.hasMoved) this.store.endGesture();
+    });
     const nodeContext: NFlowNodeContext = {
       get id() {
         return wrapper.node().id;
@@ -425,7 +457,7 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
     const selected = this.store.selectedNodes();
     const movingNodes =
       selected.some((n) => n.id === currentNode.id) && selected.length > 0
-        ? selected.filter((n) => n.draggable !== false)
+        ? selected.filter((n) => this.store.isMovable(n))
         : [currentNode];
 
     for (const moving of movingNodes) {
@@ -446,7 +478,7 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
 
     if (!this.hasMoved) {
       this.hasMoved = true;
-      this.store.recordHistorySnapshot();
+      this.store.startGesture(() => this.onDragCancelled(event.pointerId));
       this.store.setDraggingNodeIds(this.dragStartPositions.keys());
       this.nodeDragStart.emit({ node: this.node(), event });
     }
@@ -485,6 +517,10 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
     const moved = this.hasMoved;
     // Two fingers that zoom move, but they do not drag the node.
     const isClick = this.distanceFromStart(event) < 3;
+    if (moved) {
+      // It is the same step to undo.
+      this.store.settleNodes(this.dragStartPositions.keys());
+    }
     this.finishDrag(event.pointerId);
 
     if (moved) {
@@ -504,7 +540,16 @@ export class NFlowNodeWrapperComponent implements NFlowNodeHostRef {
     this.finishDrag(event.pointerId);
   }
 
+  private onDragCancelled(pointerId: number): void {
+    const event = this.lastMove;
+    this.finishDrag(pointerId);
+    if (event) {
+      this.nodeDragStop.emit({ node: this.node(), event });
+    }
+  }
+
   private finishDrag(pointerId: number): void {
+    this.store.endGesture();
     this.autoPan.stop();
     this.lastMove = null;
     this.activePointerId = null;

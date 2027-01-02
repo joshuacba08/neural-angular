@@ -1,6 +1,18 @@
 import { getNodeDimensions } from './viewport.js';
 import type { NFlowDirection, NFlowNode, NFlowPoint } from './types.js';
 
+/** Orders nodes as people read them: from top to bottom, and from left to right. */
+export function sortInReadingOrder<TNode extends Pick<NFlowNode, 'id' | 'position'>>(
+  nodes: readonly TNode[],
+  absolutePositions?: ReadonlyMap<string, NFlowPoint>,
+): TNode[] {
+  return [...nodes].sort((a, b) => {
+    const pa = absolutePositions?.get(a.id) ?? a.position;
+    const pb = absolutePositions?.get(b.id) ?? b.position;
+    return Math.round(pa.y / 40) - Math.round(pb.y / 40) || pa.x - pb.x;
+  });
+}
+
 /**
  * Orders visible nodes in natural reading order (top-to-bottom, left-to-right)
  * for predictable WCAG 2.2 AA Tab / Shift+Tab keyboard traversal.
@@ -11,18 +23,10 @@ export function getKeyboardSelectionCycle(
   currentNodeId: string | null,
   reverse = false,
 ): NFlowNode | null {
-  const candidates = nodes
-    .filter((n) => !n.hidden && n.selectable !== false)
-    .slice()
-    .sort((a, b) => {
-      const pa = absolutePositions.get(a.id) ?? a.position;
-      const pb = absolutePositions.get(b.id) ?? b.position;
-      const rowDiff = Math.round(pa.y / 40) - Math.round(pb.y / 40);
-      if (rowDiff !== 0) {
-        return rowDiff;
-      }
-      return pa.x - pb.x;
-    });
+  const candidates = sortInReadingOrder(
+    nodes.filter((n) => !n.hidden && n.selectable !== false),
+    absolutePositions,
+  );
 
   if (candidates.length === 0) {
     return null;

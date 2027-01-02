@@ -23,7 +23,7 @@ export const buildUiManifest = (root) =>
   buildManifest(root, 'packages/ui', '@neuralangular/angular-ui');
 
 export const buildFlowManifest = (root) =>
-  buildManifest(root, 'packages/flow', '@neuralangular/angular-flow');
+  buildManifest(root, 'packages/flow', '@neuralangular/angular-flow', ['layouts', 'export', 'notations']);
 
 export const buildChartsManifest = (root) =>
   buildManifest(root, 'packages/charts', '@neuralangular/angular-charts');
@@ -34,8 +34,11 @@ export const buildMobileManifest = (root) =>
 export const buildEditorManifest = (root) =>
   buildManifest(root, 'packages/editor', '@neuralangular/angular-editor');
 
-/** Reads the public API of a package from its TypeScript sources. */
-function buildManifest(root, folder, packageName) {
+/**
+ * Reads the public API of a package from its TypeScript sources. What only
+ * comes from one of its `otherEntries` says it in `from`.
+ */
+function buildManifest(root, folder, packageName, otherEntries = []) {
   const packageRoot = join(root, folder);
   const configPath = join(packageRoot, 'tsconfig.lib.json');
   const config = ts.parseJsonConfigFileContent(
@@ -43,8 +46,17 @@ function buildManifest(root, folder, packageName) {
     ts.sys,
     packageRoot,
   );
-  const entry = join(packageRoot, 'src/index.ts');
-  const program = ts.createProgram([entry], { ...config.options, noEmit: true });
+  const entries = [
+    { path: join(packageRoot, 'src/index.ts') },
+    ...otherEntries.map((name) => ({
+      path: join(packageRoot, name, 'index.ts'),
+      from: `${packageName}/${name}`,
+    })),
+  ];
+  const program = ts.createProgram(
+    entries.map(({ path }) => path),
+    { ...config.options, noEmit: true },
+  );
   const checker = program.getTypeChecker();
   const context = { checker, packageRoot, messages: englishMessages(program) };
 
@@ -53,8 +65,14 @@ function buildManifest(root, folder, packageName) {
   const types = [];
   const symbols = [];
 
-  const moduleSymbol = checker.getSymbolAtLocation(program.getSourceFile(entry));
-  for (const exported of checker.getExportsOfModule(moduleSymbol)) {
+  const found = new Map();
+  for (const { path, from } of entries) {
+    const module = checker.getSymbolAtLocation(program.getSourceFile(path));
+    for (const exported of checker.getExportsOfModule(module)) {
+      if (!found.has(exported.name)) found.set(exported.name, { exported, from });
+    }
+  }
+  for (const { exported, from } of found.values()) {
     const symbol =
       exported.flags & ts.SymbolFlags.Alias
         ? checker.getAliasedSymbol(exported)
@@ -65,7 +83,10 @@ function buildManifest(root, folder, packageName) {
     if (ts.isClassDeclaration(node)) {
       const decorator = angularDecorator(node);
       if (decorator?.name === 'Component' || decorator?.name === 'Directive') {
-        declarations.push(describeDeclaration(exported.name, node, decorator, context));
+        declarations.push({
+          ...describeDeclaration(exported.name, node, decorator, context),
+          ...(from && { from }),
+        });
       } else if (decorator?.name === 'Injectable') {
         services.push({
           name: exported.name,
@@ -73,6 +94,7 @@ function buildManifest(root, folder, packageName) {
           source: sourceOf(node, context),
           ...prune({ properties: describeProperties(node, context) }),
           methods: describeMethods(node, context, { onlyDocumented: false }),
+          ...(from && { from }),
         });
       } else {
         symbols.push({
@@ -80,6 +102,7 @@ function buildManifest(root, folder, packageName) {
           kind: 'class',
           ...docsOf(node),
           source: sourceOf(node, context),
+          ...(from && { from }),
         });
       }
     } else if (ts.isFunctionDeclaration(node) || ts.isVariableDeclaration(node)) {
@@ -98,6 +121,7 @@ function buildManifest(root, folder, packageName) {
           : undefined,
         ...docsOf(isFunction ? node : node.parent.parent),
         source: sourceOf(node, context),
+        ...(from && { from }),
       });
     } else if (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) {
       types.push({
@@ -108,6 +132,7 @@ function buildManifest(root, folder, packageName) {
           .getText()
           .replaceAll('\r\n', '\n')
           .replace(/^export\s+(declare\s+)?/, ''),
+        ...(from && { from }),
       });
     }
   }
@@ -143,6 +168,22 @@ export function findUndocumented(manifest) {
   return missing;
 }
 
+/** The members of a class, after the ones of the classes that it extends. */
+function membersOf(node, { checker }) {
+  const base = node.heritageClauses?.find(
+    ({ token }) => token === ts.SyntaxKind.ExtendsKeyword,
+  )?.types[0];
+  const symbol = base && checker.getSymbolAtLocation(base.expression);
+  const declaration = (
+    symbol && symbol.flags & ts.SymbolFlags.Alias
+      ? checker.getAliasedSymbol(symbol)
+      : symbol
+  )?.declarations?.find(ts.isClassDeclaration);
+  return !declaration || declaration.getSourceFile().isDeclarationFile
+    ? node.members
+    : [...membersOf(declaration, { checker }), ...node.members];
+}
+
 function describeDeclaration(name, node, decorator, context) {
   const metadata = decorator.metadata;
   const source = node.getSourceFile();
@@ -150,7 +191,7 @@ function describeDeclaration(name, node, decorator, context) {
   const inputs = [];
   const outputs = [];
 
-  for (const member of node.members) {
+  for (const member of membersOf(node, context)) {
     if (!ts.isPropertyDeclaration(member) && !ts.isSetAccessor(member)) continue;
     if (isHidden(member)) continue;
     const signal = describeSignalMember(member, context);

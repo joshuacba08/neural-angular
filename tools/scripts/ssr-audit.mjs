@@ -7,6 +7,9 @@ const auditRoots = [
   'packages/ssr/src',
   'packages/flow/src',
   'packages/flow/core',
+  'packages/flow/layouts',
+  'packages/flow/export',
+  'packages/flow/notations',
   'packages/mobile/src',
   'examples/angular-ssr/src',
 ];

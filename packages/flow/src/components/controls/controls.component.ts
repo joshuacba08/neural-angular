@@ -8,13 +8,20 @@ import {
 } from '@angular/core';
 import type { NFlowPanelPosition } from '@neuralangular/angular-flow/core';
 
+import { shortcutsOf, type NFlowCommandId } from '../../commands/commands.js';
 import { injectNFlowMessages } from '../../i18n/flow-messages.provider.js';
 import { NFlowStore } from '../../store/flow.store.js';
+import { NFlowLayoutMenuComponent } from '../layout-menu/layout-menu.component.js';
 import { moveToolbarFocus } from '../../utils/focus.js';
+import { formatShortcut } from '../../utils/shortcut.js';
 
-/** Displays viewport, layout and editing controls for the enclosing flow. */
+/**
+ * Displays viewport, layout and editing controls for the enclosing flow. What
+ * is inside, such as `<n-flow-export>` or your own buttons, goes at the end.
+ */
 @Component({
   selector: 'n-flow-controls',
+  imports: [NFlowLayoutMenuComponent],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -103,7 +110,7 @@ import { moveToolbarFocus } from '../../utils/focus.js';
       <button
         type="button"
         class="nf-controls__btn"
-        [title]="t.undo + ' (Ctrl+Z)'"
+        [title]="withKeys('undo', t.undo)"
         [attr.aria-label]="t.undo"
         [attr.aria-disabled]="!canUndo() || null"
         (click)="canUndo() && store.undo()"
@@ -122,7 +129,7 @@ import { moveToolbarFocus } from '../../utils/focus.js';
       <button
         type="button"
         class="nf-controls__btn"
-        [title]="t.redo + ' (Ctrl+Shift+Z)'"
+        [title]="withKeys('redo', t.redo)"
         [attr.aria-label]="t.redo"
         [attr.aria-disabled]="!canRedo() || null"
         (click)="canRedo() && store.redo()"
@@ -141,21 +148,7 @@ import { moveToolbarFocus } from '../../utils/focus.js';
     }
 
     @if (showLayout()) {
-      <button
-        type="button"
-        class="nf-controls__btn"
-        [title]="t.autoLayout"
-        [attr.aria-label]="t.autoLayout"
-        [attr.aria-disabled]="!store.interactive() || null"
-        (click)="store.interactive() && store.autoLayout()"
-      >
-        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-          <rect x="2" y="2.5" width="4" height="3.5" rx="0.8" fill="none" stroke="currentColor" stroke-width="1.3" />
-          <rect x="10" y="2.5" width="4" height="3.5" rx="0.8" fill="none" stroke="currentColor" stroke-width="1.3" />
-          <rect x="10" y="10" width="4" height="3.5" rx="0.8" fill="none" stroke="currentColor" stroke-width="1.3" />
-          <path d="M6 4.25h4M8 4.25v7.5h2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-      </button>
+      <n-flow-layout-menu />
     }
 
     @if (showInteractive()) {
@@ -210,6 +203,8 @@ import { moveToolbarFocus } from '../../utils/focus.js';
         }
       </button>
     }
+
+    <ng-content />
   `,
 })
 export class NFlowControlsComponent {
@@ -225,10 +220,16 @@ export class NFlowControlsComponent {
   readonly showFitView = input(true, { transform: booleanAttribute });
   /** Shows undo and redo controls. */
   readonly showHistory = input(true, { transform: booleanAttribute });
-  /** Shows the automatic layout control. */
+  /** Shows the button that arranges the graph. It has a menu if the flow has `layouts`. */
   readonly showLayout = input(true, { transform: booleanAttribute });
   /** Shows the control for toggling canvas interaction. */
   readonly showInteractive = input(true, { transform: booleanAttribute });
+
+  protected withKeys(id: NFlowCommandId, label: string): string {
+    const command = this.store.commands().find((item) => item.id === id);
+    const [first] = command ? shortcutsOf(command) : [];
+    return first ? `${label} (${formatShortcut(first)})` : label;
+  }
 
   protected readonly zoomPercent = computed(() =>
     Math.round(this.store.viewport().zoom * 100),

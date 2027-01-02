@@ -84,7 +84,7 @@ export function declarationsUsedBy(
   const { nodes } = parseTemplate(template, 'snippet.html');
   for (const element of elementsOf(nodes)) {
     for (const match of matching(element, index)) {
-      used.set(match.declaration.name, match.package);
+      used.set(match.declaration.name, match.declaration.from ?? match.package);
     }
   }
   return [...used].map(([name, owner]) => ({ name, package: owner }));

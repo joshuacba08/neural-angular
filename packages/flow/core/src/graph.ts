@@ -31,6 +31,49 @@ export function isSameConnection(
 }
 
 /**
+ * Returns the nodes that come after a node following the edges, or the ones that
+ * come before it. The node itself is only there if it is in a cycle.
+ */
+export function getReachableNodeIds(
+  nodeId: string,
+  edges: readonly Pick<NFlowEdge, 'source' | 'target'>[],
+  direction: 'after' | 'before' = 'after',
+): Set<string> {
+  const next = new Map<string, string[]>();
+  for (const { source, target } of edges) {
+    const [from, to] = direction === 'after' ? [source, target] : [target, source];
+    const list = next.get(from);
+    if (list) {
+      list.push(to);
+    } else {
+      next.set(from, [to]);
+    }
+  }
+  const found = new Set<string>();
+  const pending = [nodeId];
+  for (let id = pending.pop(); id !== undefined; id = pending.pop()) {
+    for (const other of next.get(id) ?? []) {
+      if (!found.has(other)) {
+        found.add(other);
+        pending.push(other);
+      }
+    }
+  }
+  return found;
+}
+
+/** Checks whether a connection would let somebody go back to where they started. */
+export function createsCycle(
+  connection: Pick<NFlowConnection, 'source' | 'target'>,
+  edges: readonly Pick<NFlowEdge, 'source' | 'target'>[],
+): boolean {
+  return (
+    connection.source === connection.target ||
+    getReachableNodeIds(connection.target, edges).has(connection.source)
+  );
+}
+
+/**
  * Immutably adds an edge from a connection or edge object, preventing exact duplicates.
  */
 export function addEdge<TData = Record<string, unknown>>(

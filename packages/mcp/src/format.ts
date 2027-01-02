@@ -31,8 +31,8 @@ function describeIn(
   const { manifest, domain } = knowledge;
   const wanted = name.trim().replace(/^<|\/?>$/g, '');
   const origin = `Source: ${describeOrigin(knowledge)}`;
-  const importLine = (symbol: string, type = false) =>
-    `import { ${type ? 'type ' : ''}${symbol} } from '${PACKAGE_OF[domain]}';`;
+  const importLine = (symbol: string, type = false, from = PACKAGE_OF[domain]) =>
+    `import { ${type ? 'type ' : ''}${symbol} } from '${from}';`;
 
   const declaration =
     manifest.declarations.find((candidate) => candidate.name === wanted) ??
@@ -46,7 +46,7 @@ function describeIn(
     const members = [...declaration.inputs, ...declaration.outputs];
     return [
       `# ${declaration.name} (${declaration.kind})`,
-      importLine(declaration.name),
+      importLine(declaration.name, false, declaration.from),
       ...declarationLines(declaration),
       ...relatedTypes(
         members.map(({ type }) => type),
@@ -63,7 +63,7 @@ function describeIn(
     const { methods = [], properties = [] } = service;
     return [
       `# ${service.name} (service)`,
-      importLine(service.name),
+      importLine(service.name, false, service.from),
       ...notes(service),
       ...propertyLines(properties),
       ...methodLines(methods),
@@ -82,7 +82,7 @@ function describeIn(
   if (type) {
     return [
       `# ${type.name} (type)`,
-      importLine(type.name, true),
+      importLine(type.name, true, type.from),
       ...notes(type),
       type.definition,
       ...relatedTypes([type.definition], manifest.types, type.name),
@@ -96,7 +96,7 @@ function describeIn(
   if (symbol) {
     return [
       `# ${symbol.name} (${symbol.kind})`,
-      importLine(symbol.name),
+      importLine(symbol.name, false, symbol.from),
       ...notes(symbol),
       ...(symbol.type ? [`${symbol.name}${symbol.type}`] : []),
       ...relatedTypes([symbol.type ?? ''], manifest.types),

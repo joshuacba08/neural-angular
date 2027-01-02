@@ -1,9 +1,11 @@
 import type {
   NFlowDimensions,
+  NFlowLayer,
   NFlowNode,
   NFlowPoint,
   NFlowRect,
 } from './types.js';
+import { resolveNodeLayers } from './layers.js';
 import { getNodeDimensions } from './viewport.js';
 
 export const DEFAULT_GROUP_PADDING = 24;
@@ -89,13 +91,28 @@ export function getNodeDescendants(
   return descendants;
 }
 
+export interface NFlowHiddenNodesOptions {
+  /** Layers of the flow. The nodes of the ones with `visible: false` are hidden. */
+  layers?: readonly NFlowLayer[];
+  /** Does not count the content of collapsed groups as hidden. */
+  ignoreCollapsed?: boolean;
+}
+
 /**
  * Computes the set of node IDs that should not be rendered:
- * explicitly hidden nodes plus all descendants of any collapsed group.
+ * explicitly hidden nodes, the ones of hidden layers, and everything inside
+ * them or inside a collapsed group.
  */
 export function getEffectiveHiddenNodeIds(
   nodes: readonly NFlowNode[],
+  options: NFlowHiddenNodesOptions = {},
 ): Set<string> {
+  const { layers = [], ignoreCollapsed = false } = options;
+  const nodeLayers = layers.some((layer) => layer.visible === false)
+    ? resolveNodeLayers(nodes, layers)
+    : null;
+  const isHidden = (node: NFlowNode): boolean =>
+    !!node.hidden || nodeLayers?.get(node.id)?.visible === false;
   const byId = new Map<string, NFlowNode>();
   for (const node of nodes) {
     byId.set(node.id, node);
@@ -103,7 +120,7 @@ export function getEffectiveHiddenNodeIds(
 
   const hidden = new Set<string>();
   for (const node of nodes) {
-    if (node.hidden) {
+    if (isHidden(node)) {
       hidden.add(node.id);
       continue;
     }
@@ -115,7 +132,7 @@ export function getEffectiveHiddenNodeIds(
       if (!parent) {
         break;
       }
-      if (parent.hidden || parent.collapsed) {
+      if (isHidden(parent) || (parent.collapsed && !ignoreCollapsed)) {
         hidden.add(node.id);
         break;
       }

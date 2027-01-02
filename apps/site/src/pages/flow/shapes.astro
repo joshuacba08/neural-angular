@@ -1,0 +1,139 @@
+---
+import CodeBlock from '../../components/CodeBlock.astro';
+import DocPageLayout, { type TocItem } from '../../components/DocPageLayout.astro';
+import FlowExample from '../../components/FlowExample.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'palette', label: 'Palette' },
+  { id: 'keyboard', label: 'With the keyboard' },
+  { id: 'shapes', label: 'Shapes' },
+  { id: 'symbols', label: 'Your own symbols' },
+  { id: 'properties', label: 'Your nodes & properties' },
+  { id: 'code', label: 'From your code' },
+];
+
+const keys = [
+  ['Go to another shape', 'Arrows, Home, End'],
+  ['Add the shape in the middle of the canvas', 'Enter or Space'],
+  ['Go from the search to the shapes', 'Arrow down'],
+  ['Draw a shape: add it with its own size', 'Enter on the canvas'],
+  ['Cancel a drag or a drawing', 'Escape'],
+];
+
+const nodeCode = `{
+  id: 'stock',
+  type: 'shape',
+  position: { x: 0, y: 0 },
+  width: 160,
+  height: 90,
+  data: { title: 'Stock' },
+  appearance: { shape: 'cylinder', color: '#14b8a6', fill: '#0f3d3a', strokeDash: 'dashed' },
+  // By default, one input on the left and one output on the right
+  shapePorts: [
+    { id: 'in', type: 'target', position: 'top' },
+    { id: 'out', type: 'source', position: 'bottom' },
+  ],
+}`;
+
+const storeCode = `// In the middle of the view, or where you say
+store.insertItem(item);
+store.insertItem(item, { position: { x: 200, y: 80 }, size: { width: 120, height: 60 } });
+
+// The next drag on the canvas draws this node
+store.startDrawing(item);
+
+// Several nodes in one step to undo
+store.updateNodes(['a', 'b'], (node) => ({
+  appearance: { ...node.appearance, fill: '#22a06b' },
+}));`;
+---
+
+<DocPageLayout
+  title="Shapes & Palette — Neural Flow | Neural Angular"
+  description="Sixteen shapes, your own SVG symbols, a palette to drag from, drawing on the canvas, and a panel with the properties of the selection in Neural Flow."
+  pathname="/flow/shapes"
+  sourcePath="flow/shapes.astro"
+  sidebar="flow"
+  sectionLabel="Neural Flow"
+  eyebrow="Learn · Shapes"
+  headline="Shapes & Palette"
+  lede="Let people build a diagram without code: they take shapes from a palette, or draw them, and change them in a panel. Every live example is a whole component: open its Code tab and copy it."
+  packageName={ecosystemMeta.flow.name}
+  packageVersion={ecosystemMeta.flow.version}
+  tipLabel="VERSION"
+  tip="This page needs version 0.16.0 or later."
+  toc={toc}
+  prev={{ href: '/flow/connections', label: 'Connections', eyebrow: 'Learn' }}
+  next={{ href: '/flow/organize', label: 'Lanes, Layers & Search', eyebrow: 'Learn' }}
+>
+  <section class="doc-section" id="palette">
+    <h2>Palette</h2>
+    <p>
+      Drag a shape to the canvas, or click it to add it in the middle. With the pencil, choose a shape and drag on the
+      canvas to draw it with the size that you want. Hold <code>Shift</code> for a square. Then change the selected node
+      or connection in the panel on the right.
+    </p>
+    <FlowExample name="palette" title="A palette and a panel" height={560} />
+    <p>
+      Put <code>&lt;n-flow-palette /&gt;</code> and <code>&lt;n-flow-properties /&gt;</code> inside
+      <code>&lt;n-flow&gt;</code>. On a small canvas, the palette hides while something is selected.
+    </p>
+  </section>
+
+  <section class="doc-section" id="keyboard">
+    <h2>With the keyboard</h2>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr><th>Action</th><th>Keys</th></tr>
+        </thead>
+        <tbody>
+          {keys.map(([action, key]) => (
+            <tr><td>{action}</td><td><code>{key}</code></td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="shapes">
+    <h2>Shapes</h2>
+    <p>
+      A node with <code>type: 'shape'</code> takes its look from <code>appearance</code>. Its handles are always on the
+      outline. With a <code>fill</code>, the text is black or white, the one that can be read on it.
+    </p>
+    <FlowExample name="shapes" title="The sixteen shapes" height={520} />
+    <CodeBlock title="A node" lang="typescript" code={nodeCode} />
+  </section>
+
+  <section class="doc-section" id="symbols">
+    <h2>Your own symbols</h2>
+    <p>
+      Give <code>[shapes]</code> the <code>d</code> of a closed SVG path, and it stretches with the node. It also appears
+      in the palette, the panel, the minimap and the SVG export. If a part must keep its size, such as a corner, use a
+      function that gets the width and the height and returns the path.
+    </p>
+    <FlowExample name="symbols" title="Symbols of a plant" height={560} />
+  </section>
+
+  <section class="doc-section" id="properties">
+    <h2>Your nodes &amp; properties</h2>
+    <p>
+      <code>[items]</code> adds the nodes of your application to the palette. It is the same list that
+      <code>&lt;n-flow-quick-add&gt;</code> takes. With <code>[fields]</code>, people change the data of each node, and
+      you can return other fields for each one. With <code>[flow]</code>, both of them can be outside the canvas.
+    </p>
+    <FlowExample name="properties" title="Outside the canvas, with your fields" height={560} />
+    <p>
+      If people select several nodes, a change goes to all of them. What you put inside
+      <code>&lt;n-flow-properties&gt;</code> appears at the end of the panel.
+    </p>
+  </section>
+
+  <section class="doc-section" id="code">
+    <h2>From your code</h2>
+    <CodeBlock title="NFlowStore" lang="typescript" code={storeCode} />
+    <p>These methods do nothing while the canvas is locked, except <code>updateNodes()</code>, which is for your code.</p>
+  </section>
+</DocPageLayout>

@@ -19,8 +19,10 @@ flowchart TD
     V001 --> V010 --> V020 --> V030 --> V040 --> V050
     V050 --> V060["0.6 Subflujos"] --> V065["0.6.5 Formas y contenido"]
     V065 --> V070["0.7 Integraciones"] --> V080["0.8 Código"]
-    V080 --> V090["0.9 Teclado, táctil e idiomas"] --> V0100["0.10 Ramas"] --> V0110["0.11 Prompts"]
-    V0110 --> V0120["0.12 Agentes"] --> V0130["0.13 Depuración"] --> V0140["0.14 Revisión"] --> V100
+    V080 --> V090["0.9 Teclado, táctil e idiomas"] --> V0100["0.10 Edición"] --> V0110["0.11 Conexiones"]
+    V0110 --> V0120["0.12 Formas y paleta"] --> V0130["0.13 Organización"] --> V0140["0.14 Diseños automáticos"]
+    V0140 --> V0150["0.15 Salida y guardado"] --> V0160["0.16 Modelos de datos"] --> V0170["0.17 Ramas"]
+    V0170 --> V0180["0.18 Prompts"] --> V0190["0.19 Agentes"] --> V0200["0.20 Depuración"] --> V0210["0.21 Revisión"] --> V100
 ```
 
 ---
@@ -130,31 +132,75 @@ Conectar nodos (`C`), recorrer conexiones (`E`), entrar en los controles de un n
 
 - [x] **Criterio de entrega:** Conectar y redimensionar nodos solo con el teclado, y usar el editor con textos en español (verificado en las pruebas de navegador).
 
-## v0.10.0 — Bifurcaciones, paralelismo y recuperación *(Próximo)*
+> En npm, las versiones 0.10 a 0.16 salen juntas como 0.16.0.
+
+## v0.10.0 — Edición y comandos *(Completado)*
+
+Menú contextual (`<n-flow-context-menu>`), comandos con atajos configurables (`[commands]`), alinear, distribuir y ordenar, portapapeles del sistema, conexiones en el área de selección y permiso de borrado (`deletable`). Corrige la copia, el borrado y la desagrupación de grupos anidados, las curvas con puntos intermedios y la exportación a SVG.
+
+- [x] **Criterio de entrega:** Ordenar un diagrama y copiarlo a otro lienzo solo con el teclado (verificado en las pruebas de navegador).
+
+## v0.11.0 — Conexiones *(Completado)*
+
+Mover tramos y puntos con el ratón, el dedo o el teclado. Diez extremos y cinco trazos, etiquetas en los extremos, posición de la etiqueta y edición en su sitio. Tronco común para organigramas (`type: 'tree'`), límites por puerto (`maxConnections`), ciclos (`[allowCycles]`) y aprobación asíncrona (`[approveConnection]`). Un cambio solo recalcula las rutas afectadas.
+
+- [x] **Criterio de entrega:** Limitar un puerto y mover un tramo con las flechas (verificado en las pruebas de navegador).
+
+## v0.12.0 — Formas y paleta *(Completado)*
+
+Dieciséis formas y símbolos propios en SVG (`[shapes]`), relleno y trazos, y puertos en cualquier lado. Paleta (`<n-flow-palette>`) con arrastre, clic, teclado y dibujo en el lienzo. Panel (`<n-flow-properties>`) para los datos, el aspecto, la posición y el tamaño de la selección. Un grafo de 5000 nodos con `[onlyRenderVisibleElements]` abre en unos 0,3 s, cuando antes tardaba 6.
+
+- [x] **Criterio de entrega:** Arrastrar una forma desde la paleta y cambiar su color en el panel (verificado en las pruebas de navegador).
+
+## v0.13.0 — Organización *(Completado)*
+
+Carriles y fases que conservan sus nodos (`type: 'lanes'`), capas para mostrar, ocultar, bloquear y ordenar (`<n-flow-layers>`), búsqueda con Ctrl o Cmd + F (`<n-flow-search>`) y el diagrama como lista accesible (`<n-flow-outline>`).
+
+- [x] **Criterio de entrega:** Llevar un nodo a otro carril, bloquear una capa y encontrar un nodo solo con el teclado (verificado en las pruebas de navegador).
+
+## v0.14.0 — Diseños automáticos *(Completado)*
+
+Árbol, mapa mental, radial, fuerzas, rejilla y línea de tiempo en `@neuralangular/angular-flow/layouts`, también dentro de un grupo, cancelables y ejecutables en un worker. Se eligen en los controles y en el menú (`[layouts]`), y una conexión puede salir del lado más cercano (`floating`).
+
+- [x] **Criterio de entrega:** Convertir un esquema de texto en un mapa mental (ejemplo `mind-map` del sitio).
+
+## v0.15.0 — Salida y guardado *(Completado)*
+
+Imágenes PNG, JPEG y SVG fieles a los nodos e impresión en varias hojas con vista previa, en `@neuralangular/angular-flow/export`. El JSON guardado lleva versión, y `load()` dice qué está mal en un archivo o abre lo que está bien.
+
+- [x] **Criterio de entrega:** Imprimir un proceso grande en cuatro hojas (ejemplo `print` del sitio, verificado con un PDF de Chromium).
+
+## v0.16.0 — Modelos de datos *(Completado)*
+
+Tablas y clases UML con un puerto por campo (`record`, `changeRecord()`), que se editan en el lienzo, relaciones con sus extremos (`N_FLOW_RELATIONS`) y 22 símbolos BPMN como dibujos, en `@neuralangular/angular-flow/notations`.
+
+- [x] **Criterio de entrega:** Conectar una clave foránea con el campo al que apunta, también con el teclado (verificado en las pruebas de navegador).
+
+## v0.17.0 — Bifurcaciones, paralelismo y recuperación *(Planificado)*
 
 Encaminar resultados tipados con if/else y switch. Abrir ramas paralelas y reunir todos los resultados o tomar el primer éxito. Limitar iteraciones y definir rutas de recuperación.
 
 - [ ] **Criterio de entrega:** Consultar stock y pago en paralelo, reintentar solo la consulta fallida y despachar cuando ambas aprueben.
 
-## v0.11.0 — Versiones y evaluación de prompts *(Planificado)*
+## v0.18.0 — Versiones y evaluación de prompts *(Planificado)*
 
 Vincular variables tipadas a plantillas y comparar modelos y prompts con el mismo conjunto de datos. Medir calidad, latencia, tokens y costo por rama. La aplicación elige el proveedor.
 
 - [ ] **Criterio de entrega:** Comparar dos clasificadores y detectar que el prompt más barato omite tickets urgentes.
 
-## v0.12.0 — Agentes, herramientas y aprobación humana *(Planificado)*
+## v0.19.0 — Agentes, herramientas y aprobación humana *(Planificado)*
 
 Definir roles, herramientas permitidas, memoria y delegación entre agentes. Descubrir herramientas vía MCP, limitar pasos y gasto, y pausar las acciones externas para revisión.
 
 - [ ] **Criterio de entrega:** Un agente propone un reembolso, muestra los argumentos de la herramienta y continúa tras la aprobación humana.
 
-## v0.13.0 — Depuración y ejecuciones reproducibles *(Planificado)*
+## v0.20.0 — Depuración y ejecuciones reproducibles *(Planificado)*
 
 Agregar puntos de interrupción, inspeccionar entradas con datos sensibles ocultos y repetir una rama desde un punto de control con respuestas grabadas. Comparar código, prompts y resultados entre ejecuciones.
 
 - [ ] **Criterio de entrega:** Reproducir un pedido fallido sin volver a cobrar ni invocar la API real.
 
-## v0.14.0 — Revisión en equipo e historial de versiones *(Planificado)*
+## v0.21.0 — Revisión en equipo e historial de versiones *(Planificado)*
 
 Comentar nodos y ejecuciones, comparar cambios de código y conexiones, y resolver conflictos. Guardar una versión del flujo con módulos, prompts y conectores fijados.
 

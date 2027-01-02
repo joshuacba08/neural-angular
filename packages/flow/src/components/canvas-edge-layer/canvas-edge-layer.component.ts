@@ -11,14 +11,18 @@ import {
   viewChild,
 } from '@angular/core';
 
-import type { NFlowEdge, NFlowPoint } from '@neuralangular/angular-flow/core';
+import {
+  getMarkerShape,
+  getPathDirections,
+  type NFlowEdge,
+  type NFlowPoint,
+} from '@neuralangular/angular-flow/core';
 
 import {
   NFlowStore,
   type NFlowResolvedEdge,
   type NFlowResolvedMarker,
 } from '../../store/flow.store.js';
-import { getPathDirections } from '../../utils/path.js';
 
 /** Paints edges on a shared canvas to reduce SVG element count in large graphs. */
 @Component({
@@ -40,6 +44,7 @@ export class NFlowCanvasEdgeLayerComponent {
   private readonly canvasRef =
     viewChild<ElementRef<HTMLCanvasElement>>('canvasEl');
   private paths = new Map<string, Path2D>();
+  private readonly markerPaths = new Map<string, Path2D>();
   private rafId: number | null = null;
   private isBrowserReady = false;
 
@@ -86,7 +91,7 @@ export class NFlowCanvasEdgeLayerComponent {
     for (let i = edges.length - 1; i >= 0 && !found; i--) {
       const item = edges[i];
       if (
-        item.edge.selectable !== false &&
+        this.store.isSelectable(item.edge) &&
         ctx.isPointInStroke(this.pathOf(item), point.x, point.y)
       ) {
         found = item.edge;
@@ -130,32 +135,37 @@ export class NFlowCanvasEdgeLayerComponent {
     return path;
   }
 
-  private drawArrow(
+  private drawMarker(
     ctx: CanvasRenderingContext2D,
     marker: NFlowResolvedMarker,
     tip: NFlowPoint,
     direction: NFlowPoint,
     color: string,
+    background: string,
   ): void {
+    const shape = getMarkerShape(marker.type);
+    let path = this.markerPaths.get(shape.path);
+    if (!path) {
+      path = new Path2D(shape.path);
+      this.markerPaths.set(shape.path, path);
+    }
     ctx.save();
-    ctx.translate(tip.x, tip.y);
+    ctx.translate(
+      tip.x - direction.x * marker.gap,
+      tip.y - direction.y * marker.gap,
+    );
     ctx.rotate(Math.atan2(direction.y, direction.x));
     // Same drawing as the SVG marker, which has a view box of 14 by 16.
     const scale = Math.min(marker.width / 14, marker.height / 16);
     ctx.scale(scale, scale);
     ctx.setLineDash([]);
-    ctx.lineWidth = marker.type === 'arrowclosed' ? 1 : marker.strokeWidth;
+    ctx.lineWidth = shape.fill === 'line' ? 1 : marker.strokeWidth;
     ctx.strokeStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(-10, -5);
-    ctx.lineTo(0, 0);
-    ctx.lineTo(-10, 5);
-    if (marker.type === 'arrowclosed') {
-      ctx.closePath();
-      ctx.fillStyle = color;
-      ctx.fill();
+    if (shape.fill !== 'none') {
+      ctx.fillStyle = shape.fill === 'line' ? color : background;
+      ctx.fill(path);
     }
-    ctx.stroke();
+    ctx.stroke(path);
     ctx.restore();
   }
 
@@ -216,7 +226,6 @@ export class NFlowCanvasEdgeLayerComponent {
     ctx.save();
     ctx.translate(vp.x, vp.y);
     ctx.scale(vp.zoom, vp.zoom);
-    ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
     const isMinimal = this.store.lodLevel() === 'minimal';
@@ -254,10 +263,15 @@ export class NFlowCanvasEdgeLayerComponent {
       ctx.lineWidth = isMinimal
         ? Math.max(1.2, (item.strokeWidth / Math.max(vp.zoom, 0.25)) * 0.4)
         : item.strokeWidth;
+      ctx.lineCap = item.lineCap;
       ctx.setLineDash(
-        !isMinimal && (item.animation === 'dash' || item.animation === 'both')
-          ? [6, 5]
-          : [],
+        isMinimal
+          ? []
+          : item.dashes.length > 0
+            ? [...item.dashes]
+            : item.animation === 'dash' || item.animation === 'both'
+              ? [6, 5]
+              : [],
       );
       ctx.stroke(this.pathOf(item));
 
@@ -266,21 +280,23 @@ export class NFlowCanvasEdgeLayerComponent {
       if (!isMinimal && (start || end)) {
         const directions = getPathDirections(item.path);
         if (start) {
-          this.drawArrow(
+          this.drawMarker(
             ctx,
             start,
             { x: item.sourceX, y: item.sourceY },
             directions.start,
             resolve(start.color),
+            resolve('var(--nf-bg)'),
           );
         }
         if (end) {
-          this.drawArrow(
+          this.drawMarker(
             ctx,
             end,
             { x: item.targetX, y: item.targetY },
             directions.end,
             resolve(end.color),
+            resolve('var(--nf-bg)'),
           );
         }
       }

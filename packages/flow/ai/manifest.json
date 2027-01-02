@@ -90,6 +90,13 @@
           "description": "Connections between nodes. Bind with [(edges)] to keep edits in the parent model."
         },
         {
+          "name": "layers",
+          "type": "NFlowLayer[]",
+          "default": "[]",
+          "twoWay": true,
+          "description": "Layers of the canvas, from the back to the front. Each node and edge says its own in `layer`. Bind with [(layers)] to receive the changes."
+        },
+        {
           "name": "nodeTypes",
           "type": "Readonly<Record<string, Type<unknown>>>",
           "default": "{}",
@@ -172,7 +179,8 @@
             "step",
             "straight",
             "simplebezier",
-            "smart"
+            "smart",
+            "tree"
           ],
           "default": "'bezier'",
           "description": "Path style for the temporary line drawn while connecting handles."
@@ -248,6 +256,26 @@
           "default": "true",
           "transform": "booleanAttribute",
           "description": "Allows users to adjust intermediate routing points on edges."
+        },
+        {
+          "name": "editableLabels",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Lets people write the texts of the edges, and move them along the line."
+        },
+        {
+          "name": "allowCycles",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "With `false`, people cannot make a connection that goes back to a node before it."
+        },
+        {
+          "name": "approveConnection",
+          "type": "NFlowApproveConnectionFn | undefined",
+          "default": "undefined",
+          "description": "Decides if a connection that somebody has made stays. It can return a promise, and a dashed line is there until it answers."
         },
         {
           "name": "proximityConnect",
@@ -326,6 +354,24 @@
           "description": "Additional application rule that must accept a proposed connection."
         },
         {
+          "name": "commands",
+          "type": "readonly NFlowCommandChange[]",
+          "default": "[]",
+          "description": "Actions of your own for the keyboard and the context menu, and changes of the ones that the flow has, such as other keys or texts."
+        },
+        {
+          "name": "layouts",
+          "type": "readonly NFlowLayoutChoice[]",
+          "default": "[]",
+          "description": "Layouts that people can choose in the controls and in the context menu. `N_FLOW_LAYOUTS` of `@neuralangular/angular-flow/layouts` has all of them."
+        },
+        {
+          "name": "shapes",
+          "type": "readonly NFlowShapeDefinition[]",
+          "default": "[]",
+          "description": "Symbols of your own for the nodes of type `shape`, the palette and the properties."
+        },
+        {
           "name": "ariaLabel",
           "type": "string",
           "default": "this.t.canvas",
@@ -401,6 +447,16 @@
       ],
       "methods": [
         {
+          "name": "openSearch",
+          "signature": "(): void",
+          "description": "Opens the search. It needs `<n-flow-search>`."
+        },
+        {
+          "name": "changeLanes",
+          "signature": "(nodeId: string, change: NFlowLanesChange): boolean",
+          "description": "Adds, changes, moves, resizes or removes a lane or a phase of a node."
+        },
+        {
           "name": "revealNode",
           "signature": "(nodeId: string): void",
           "description": "Moves the viewport the least needed to show a node."
@@ -408,19 +464,73 @@
         {
           "name": "cutSelected",
           "signature": "(): number",
-          "description": "Copies the selected nodes and removes them. Returns how many."
+          "description": "Copies the selected nodes and deletes them. Returns how many it copied."
+        },
+        {
+          "name": "paste",
+          "signature": "(options?: NFlowPasteOptions): Promise<NFlowNode[]>",
+          "description": "Pastes nodes from the system clipboard, which can come from another canvas or window. Resolves to the new nodes."
+        },
+        {
+          "name": "alignSelected",
+          "signature": "(alignment: NFlowAlignment): boolean",
+          "description": "Brings the selected nodes to a side, or to the center, of the area that they cover."
+        },
+        {
+          "name": "distributeSelected",
+          "signature": "(direction: NFlowDistribution): boolean",
+          "description": "Leaves the same gap between the selected nodes."
+        },
+        {
+          "name": "reorderSelected",
+          "signature": "(direction: NFlowReorder): boolean",
+          "description": "Moves the selected nodes in front of or behind the other ones."
+        },
+        {
+          "name": "runCommand",
+          "signature": "(id: NFlowCommandId | (string & {})): boolean",
+          "description": "Runs a command on the selection. Returns `false` if it cannot run now."
+        },
+        {
+          "name": "autoLayout",
+          "signature": "(options?: NFlowAutoLayoutOptions): Promise<boolean>",
+          "description": "Arranges the nodes, or the ones of a group. Returns whether it has done it, because people can cancel a layout that takes its time."
+        },
+        {
+          "name": "cancelLayout",
+          "signature": "(): boolean",
+          "description": "Stops the layout that is running. Returns whether there was one."
+        },
+        {
+          "name": "load",
+          "signature": "<TNodeData = Record<string, unknown>, TEdgeData = Record<string, unknown>>(saved: unknown, options?: NFlowLoadOptions): NFlowParseResult<TNodeData, TEdgeData>",
+          "description": "Opens a flow that `toObject()` gave, as an object or as the text of a file. It is one step to undo. If something is wrong, nothing changes and the result says what. With `repair`, it leaves that out and opens the rest."
+        },
+        {
+          "name": "toObject",
+          "signature": "<TNodeData = Record<string, unknown>, TEdgeData = Record<string, unknown>>(): NFlowSnapshot<TNodeData, TEdgeData>",
+          "description": "The whole flow as an object that goes to JSON. `load()` opens it."
         }
       ],
       "slots": [
         "n-flow-background",
-        "n-flow-controls, n-flow-minimap, n-flow-panel, n-flow-execution-bar, n-flow-payload-inspector, n-flow-quick-add"
+        "n-flow-controls, n-flow-minimap, n-flow-panel, n-flow-execution-bar, n-flow-payload-inspector, n-flow-quick-add, n-flow-context-menu, n-flow-palette, n-flow-properties, n-flow-layers, n-flow-outline, n-flow-search"
       ]
+    },
+    {
+      "name": "NFlowContextMenuComponent",
+      "kind": "component",
+      "selector": "n-flow-context-menu",
+      "description": "Shows the commands of a node, of an edge or of the canvas with the right button, a long press, Shift+F10 or the menu key. Add or change commands with the `commands` input of the flow.",
+      "source": "src/components/context-menu/context-menu.component.ts",
+      "inputs": [],
+      "outputs": []
     },
     {
       "name": "NFlowControlsComponent",
       "kind": "component",
       "selector": "n-flow-controls",
-      "description": "Displays viewport, layout and editing controls for the enclosing flow.",
+      "description": "Displays viewport, layout and editing controls for the enclosing flow. What is inside, such as `<n-flow-export>` or your own buttons, goes at the end.",
       "source": "src/components/controls/controls.component.ts",
       "inputs": [
         {
@@ -463,7 +573,7 @@
           "type": "boolean",
           "default": "true",
           "transform": "booleanAttribute",
-          "description": "Shows the automatic layout control."
+          "description": "Shows the button that arranges the graph. It has a menu if the flow has `layouts`."
         },
         {
           "name": "showInteractive",
@@ -473,7 +583,10 @@
           "description": "Shows the control for toggling canvas interaction."
         }
       ],
-      "outputs": []
+      "outputs": [],
+      "slots": [
+        "*"
+      ]
     },
     {
       "name": "NFlowDefaultNodeComponent",
@@ -514,6 +627,61 @@
         }
       ],
       "outputs": []
+    },
+    {
+      "name": "NFlowExportComponent",
+      "kind": "component",
+      "selector": "n-flow-export",
+      "description": "Button that saves the flow as an image or a file, and prints it on one or several sheets. It goes inside `<n-flow-controls>`, or in a panel of yours.",
+      "source": "export/src/export.component.ts",
+      "inputs": [
+        {
+          "name": "actions",
+          "type": "readonly NFlowExportAction[]",
+          "default": "[ 'png', 'jpeg', 'svg', 'json', 'print', ]",
+          "description": "What is in the menu, in order."
+        },
+        {
+          "name": "fileName",
+          "type": "string",
+          "default": "'flow'",
+          "description": "Name of the files, without the extension. It is also the title of what is printed."
+        },
+        {
+          "name": "imageOptions",
+          "type": "NFlowImageOptions",
+          "default": "{}",
+          "description": "Options for the images, such as `scale` or `background`."
+        },
+        {
+          "name": "printOptions",
+          "type": "NFlowPrintOptions",
+          "default": "{}",
+          "description": "Options of the print, and the first values of its window."
+        },
+        {
+          "name": "printShortcut",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Opens the print window with Ctrl or Cmd plus P when the focus is on the canvas."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "exportError",
+          "type": "unknown",
+          "description": "Emits the error when it was not possible to draw the flow."
+        }
+      ],
+      "methods": [
+        {
+          "name": "openPrint",
+          "signature": "(): Promise<void>",
+          "description": "Opens the window to choose the paper and print."
+        }
+      ],
+      "from": "@neuralangular/angular-flow/export"
     },
     {
       "name": "NFlowGroupNodeComponent",
@@ -579,6 +747,12 @@
           "description": "Allows this endpoint to participate in interactive connections."
         },
         {
+          "name": "maxConnections",
+          "type": "number | undefined",
+          "default": "undefined",
+          "description": "Most edges that people can put in this handle. Without it there is no limit."
+        },
+        {
           "name": "label",
           "type": "string | undefined",
           "default": "undefined",
@@ -594,6 +768,52 @@
       "description": "Built-in HTTP API integration node displaying method, URL, named credential reference, field mapping summary, retry policy, and deduplication metadata.",
       "source": "src/components/http-node/http-node.component.ts",
       "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NFlowLanesNodeComponent",
+      "kind": "component",
+      "selector": "n-flow-lanes-node",
+      "description": "Renders a node of type `lanes`: rows or columns, with phases across them. The nodes that people drop on a lane stay in it.",
+      "source": "src/components/lanes-node/lanes-node.component.ts",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "name": "NFlowLayersComponent",
+      "kind": "component",
+      "selector": "n-flow-layers",
+      "description": "Layers of the canvas, the front one first. People choose the one of the new nodes, show, hide, lock, name and order them, and move the selection to one.",
+      "source": "src/components/layers/layers.component.ts",
+      "inputs": [
+        {
+          "name": "position",
+          "type": "NFlowPanelPosition",
+          "values": [
+            "top-left",
+            "top-center",
+            "top-right",
+            "bottom-left",
+            "bottom-center",
+            "bottom-right"
+          ],
+          "default": "'top-right'",
+          "description": "Place inside the canvas."
+        },
+        {
+          "name": "collapsed",
+          "type": "boolean",
+          "default": "false",
+          "twoWay": true,
+          "description": "Whether only the title is in sight."
+        },
+        {
+          "name": "flow",
+          "type": "{ readonly store: NFlowStore; } | undefined",
+          "default": "undefined",
+          "description": "Flow with the layers, when the panel is out of it: `<n-flow #flow>`."
+        }
+      ],
       "outputs": []
     },
     {
@@ -794,6 +1014,113 @@
       ]
     },
     {
+      "name": "NFlowOutlineComponent",
+      "kind": "component",
+      "selector": "n-flow-outline",
+      "description": "The diagram as a list with levels: its nodes in reading order, the ones inside groups and lanes, and the connections of each one. It is another way to read and go through the graph, also with a screen reader.",
+      "source": "src/components/outline/outline.component.ts",
+      "inputs": [
+        {
+          "name": "position",
+          "type": "NFlowPanelPosition",
+          "values": [
+            "top-left",
+            "top-center",
+            "top-right",
+            "bottom-left",
+            "bottom-center",
+            "bottom-right"
+          ],
+          "default": "'top-left'",
+          "description": "Place inside the canvas."
+        },
+        {
+          "name": "collapsed",
+          "type": "boolean",
+          "default": "false",
+          "twoWay": true,
+          "description": "Whether only the title is in sight."
+        },
+        {
+          "name": "flow",
+          "type": "{ readonly store: NFlowStore; } | undefined",
+          "default": "undefined",
+          "description": "Flow to list, when the panel is out of it: `<n-flow #flow>`."
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "name": "NFlowPaletteComponent",
+      "kind": "component",
+      "selector": "n-flow-palette",
+      "description": "Nodes that people drag to the canvas, or add with a click or a key. It has the shapes of the flow, yours, and the kinds of node that you give it.",
+      "source": "src/components/palette/palette.component.ts",
+      "inputs": [
+        {
+          "name": "items",
+          "type": "readonly NFlowQuickAddItem[]",
+          "default": "[]",
+          "description": "Kinds of node of your application. The same list works in the quick add menu."
+        },
+        {
+          "name": "shapes",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Also shows the shapes of the flow and the ones in its `shapes` input."
+        },
+        {
+          "name": "searchable",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Shows the field to search."
+        },
+        {
+          "name": "drawable",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Shows the button to draw the nodes on the canvas."
+        },
+        {
+          "name": "collapsed",
+          "type": "boolean",
+          "default": "false",
+          "twoWay": true,
+          "description": "Whether only the title is in sight."
+        },
+        {
+          "name": "position",
+          "type": "NFlowPanelPosition",
+          "values": [
+            "top-left",
+            "top-center",
+            "top-right",
+            "bottom-left",
+            "bottom-center",
+            "bottom-right"
+          ],
+          "default": "'top-left'",
+          "description": "Place inside the canvas."
+        },
+        {
+          "name": "flow",
+          "type": "{ readonly store: NFlowStore; } | undefined",
+          "default": "undefined",
+          "description": "Flow that gets the nodes, when the palette is out of it: `<n-flow #flow>`."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "itemAdded",
+          "type": "{ item: NFlowQuickAddItem; node: NFlowNode; }",
+          "description": "Emits the chosen item and its new node."
+        }
+      ]
+    },
+    {
       "name": "NFlowPanelComponent",
       "kind": "component",
       "selector": "n-flow-panel",
@@ -854,6 +1181,45 @@
       "outputs": []
     },
     {
+      "name": "NFlowPropertiesComponent",
+      "kind": "component",
+      "selector": "n-flow-properties",
+      "description": "Panel with the properties of the selection: texts, shape, colors, lines and place. With several nodes or connections it changes all of them. What you put inside it goes at the end.",
+      "source": "src/components/properties/properties.component.ts",
+      "inputs": [
+        {
+          "name": "position",
+          "type": "NFlowPanelPosition",
+          "values": [
+            "top-left",
+            "top-center",
+            "top-right",
+            "bottom-left",
+            "bottom-center",
+            "bottom-right"
+          ],
+          "default": "'top-right'",
+          "description": "Place inside the canvas."
+        },
+        {
+          "name": "flow",
+          "type": "{ readonly store: NFlowStore; } | undefined",
+          "default": "undefined",
+          "description": "Flow that it edits, when the panel is out of it: `<n-flow #flow>`."
+        },
+        {
+          "name": "fields",
+          "type": "((node: NFlowNode) => readonly NFlowPropertyField[]) | undefined",
+          "default": "undefined",
+          "description": "Fields of the data of each node. By default, only its name."
+        }
+      ],
+      "outputs": [],
+      "slots": [
+        "*"
+      ]
+    },
+    {
       "name": "NFlowQuickAddComponent",
       "kind": "component",
       "selector": "n-flow-quick-add",
@@ -880,6 +1246,46 @@
           "description": "Emits the chosen catalog item and the newly created node."
         }
       ]
+    },
+    {
+      "name": "NFlowRecordNodeComponent",
+      "kind": "component",
+      "selector": "n-flow-record-node",
+      "description": "Renders a node of type `entity` or `class`: a table with its fields, or a class with its fields and its methods. Each of them has its own handles.",
+      "source": "notations/src/record-node.component.ts",
+      "inputs": [],
+      "outputs": [],
+      "from": "@neuralangular/angular-flow/notations"
+    },
+    {
+      "name": "NFlowSearchComponent",
+      "kind": "component",
+      "selector": "n-flow-search",
+      "description": "Finds nodes and connections by their texts, and goes through them. It opens with Ctrl or Cmd plus F, from the menu of the canvas, or with `openSearch()`.",
+      "source": "src/components/search/search.component.ts",
+      "inputs": [
+        {
+          "name": "position",
+          "type": "NFlowPanelPosition",
+          "values": [
+            "top-left",
+            "top-center",
+            "top-right",
+            "bottom-left",
+            "bottom-center",
+            "bottom-right"
+          ],
+          "default": "'top-center'",
+          "description": "Place inside the canvas."
+        },
+        {
+          "name": "getNodeText",
+          "type": "((node: NFlowNode) => string) | undefined",
+          "default": "undefined",
+          "description": "Gives the texts of a node to look in, instead of its name and its data."
+        }
+      ],
+      "outputs": []
     },
     {
       "name": "NFlowShapeNodeComponent",
@@ -919,6 +1325,96 @@
       "source": "src/store/flow.store.ts",
       "properties": [
         {
+          "name": "shapes",
+          "type": "Signal<readonly NFlowShapeDefinition[]>",
+          "description": "Symbols of the application, for the nodes of type `shape`."
+        },
+        {
+          "name": "pendingConnections",
+          "type": "Signal<readonly NFlowPendingConnection[]>",
+          "description": "Connections that wait for `approveConnection`."
+        },
+        {
+          "name": "editingEdgeLabel",
+          "type": "Signal<{ edgeId: string; field: NFlowEdgeLabelField; } | null>",
+          "description": "Text of an edge that somebody is writing."
+        },
+        {
+          "name": "drawing",
+          "type": "Signal<NFlowQuickAddItem | null>",
+          "description": "Kind of node that people are going to draw on the canvas, or `null`."
+        },
+        {
+          "name": "commands",
+          "type": "Signal<readonly NFlowCommand[]>",
+          "description": "Actions that run from a key or from the context menu, with the changes of the application."
+        },
+        {
+          "name": "layouts",
+          "type": "Signal<readonly NFlowLayoutChoice[]>",
+          "description": "Layouts that people can choose in the controls and in the context menu."
+        },
+        {
+          "name": "isArranging",
+          "type": "Signal<boolean>",
+          "description": "Whether a layout is working."
+        },
+        {
+          "name": "contextMenuState",
+          "type": "Signal<NFlowContextMenuState | null>",
+          "description": "The open context menu, or `null`."
+        },
+        {
+          "name": "searchOpen",
+          "type": "Signal<boolean>",
+          "description": "Whether the search is open."
+        },
+        {
+          "name": "searchMatches",
+          "type": "Signal<readonly NFlowSearchMatch[]>",
+          "description": "What the search has found, in reading order."
+        },
+        {
+          "name": "currentMatch",
+          "type": "Signal<NFlowSearchMatch | null>",
+          "description": "The match that people are on, or `null`."
+        },
+        {
+          "name": "layers",
+          "type": "Signal<readonly NFlowLayer[]>",
+          "description": "Layers of the canvas, from the back to the front."
+        },
+        {
+          "name": "activeLayer",
+          "type": "Signal<NFlowLayer | null>",
+          "description": "Layer of the new nodes. It is `null` when they go in none."
+        },
+        {
+          "name": "nodeLayers",
+          "type": "Signal<ReadonlyMap<string, NFlowLayer>>",
+          "description": "Layer of each node that is in one, also through its group."
+        },
+        {
+          "name": "dropLane",
+          "type": "Signal<{ nodeId: string; laneId: string | undefined; phaseId: string | undefined; } | null>",
+          "description": "Lane under the node that people drag, which is the one that it goes into."
+        },
+        {
+          "name": "edgeParts",
+          "type": "Signal<ReadonlyMap<string, readonly NFlowEdgePart[]>>",
+          "description": "What people can move in each selected edge, from its start to its end."
+        },
+        {
+          "name": "activeEdgePart",
+          "type": "Signal<(NFlowEdgePart & { readonly edgeId: string; }) | null>",
+          "description": "The part of the selected edge that the arrow keys move."
+        },
+        {
+          "name": "resolvedPendingLines",
+          "type": "Signal<string[]>",
+          "description": "Lines of the connections that wait for `approveConnection`."
+        },
+        {
           "name": "isConnectingWithKeyboard",
           "type": "boolean",
           "description": "Whether a connection started with the keyboard waits for its target."
@@ -945,6 +1441,11 @@
           "signature": "(): void"
         },
         {
+          "name": "cancelGesture",
+          "signature": "(): boolean",
+          "description": "Cancels the drag in course and puts everything back where it was. Returns whether there was one."
+        },
+        {
           "name": "undo",
           "signature": "(): boolean"
         },
@@ -958,7 +1459,7 @@
         },
         {
           "name": "toggleGroupCollapse",
-          "signature": "(groupId: string): void"
+          "signature": "(groupId: string, options?: { history?: boolean; }): void"
         },
         {
           "name": "groupSelectedNodes",
@@ -970,7 +1471,8 @@
         },
         {
           "name": "addEdgeWaypoint",
-          "signature": "(edgeId: string, point: NFlowPoint, insertIndex?: number): void"
+          "signature": "(edgeId: string, point: NFlowPoint, insertIndex?: number): void",
+          "description": "Adds a point to an edge. Without an index, it goes between the ones that it has next to it."
         },
         {
           "name": "moveEdgeWaypoint",
@@ -985,21 +1487,74 @@
           "signature": "(edgeId: string): void"
         },
         {
+          "name": "moveEdgeSegment",
+          "signature": "(edgeId: string, index: number, delta: number, route?: readonly NFlowPoint[]): void",
+          "description": "Moves a horizontal part of an orthogonal edge up or down, or a vertical one to the sides. The parts next to it follow, and the new route stays in the waypoints. As with `moveEdgeWaypoint()`, call `recordHistorySnapshot()` before it to make it a step to undo."
+        },
+        {
+          "name": "moveEdgeLabel",
+          "signature": "(edgeId: string, position: number): void",
+          "description": "Puts the label of an edge at a place of its line, from 0 (source) to 1 (target)."
+        },
+        {
+          "name": "focusNextEdgePart",
+          "signature": "(reverse?: boolean): NFlowEdgePart | null",
+          "description": "Goes to the next part of the selected edge. Returns `null` after the last one."
+        },
+        {
+          "name": "activateEdgePart",
+          "signature": "(edgeId: string, part: NFlowEdgePart): void",
+          "description": "Makes a part of an edge the one that the arrow keys move, and says it."
+        },
+        {
+          "name": "clearActiveEdgePart",
+          "signature": "(): boolean",
+          "description": "Leaves the part of the edge that the arrow keys move. Returns whether there was one."
+        },
+        {
+          "name": "moveActiveEdgePart",
+          "signature": "(dx: number, dy: number): boolean",
+          "description": "Moves the active part of the edge. Returns whether there is one."
+        },
+        {
+          "name": "removeActiveEdgePart",
+          "signature": "(): boolean",
+          "description": "Deletes the active part of the edge. Returns whether there is one."
+        },
+        {
+          "name": "startEdgeLabelEdit",
+          "signature": "(edgeId: string, field?: NFlowEdgeLabelField): boolean",
+          "description": "Opens the field to write a text of an edge."
+        },
+        {
+          "name": "finishEdgeLabelEdit",
+          "signature": "(text: string | null): void",
+          "description": "Closes the field of a text of an edge, and saves it unless `text` is `null`."
+        },
+        {
+          "name": "setEdgeLabel",
+          "signature": "(edgeId: string, text: string, field?: NFlowEdgeLabelField): void",
+          "description": "Changes a text of an edge, as a step to undo. An empty text takes it away."
+        },
+        {
           "name": "copySelected",
-          "signature": "(): number"
+          "signature": "(data?: DataTransfer | null): number",
+          "description": "Copies the selected nodes, with the content of the groups and the edges between them. They also go to the system clipboard, so other canvases can paste them. Returns how many nodes there are. With the `clipboardData` of a `copy` or `cut` event, the browser does not need any permission."
         },
         {
           "name": "cutSelected",
-          "signature": "(): number",
-          "description": "Copies the selected nodes and removes them. Returns how many."
+          "signature": "(data?: DataTransfer | null): number",
+          "description": "Copies the selected nodes and deletes them. Returns how many it copied."
         },
         {
           "name": "paste",
-          "signature": "(offsetStep?: number): NFlowNode[]"
+          "signature": "(options?: NFlowPasteOptions): Promise<NFlowNode[]>",
+          "description": "Pastes nodes from the system clipboard, which can come from another canvas or another window. If the browser does not let it read the clipboard, it pastes the last nodes copied in this canvas. Resolves to the new nodes."
         },
         {
           "name": "duplicateSelected",
-          "signature": "(offset?: NFlowPoint): NFlowNode[]"
+          "signature": "(offset?: NFlowPoint): NFlowNode[]",
+          "description": "Copies the selected nodes next to them, with the content of the groups."
         },
         {
           "name": "duplicateNode",
@@ -1010,8 +1565,19 @@
           "signature": "(nodeId: string): void"
         },
         {
+          "name": "setLayouts",
+          "signature": "(layouts: readonly NFlowLayoutChoice[]): void",
+          "description": "Chooses the layouts of the controls and the context menu. `<n-flow>` calls it with its `layouts` input."
+        },
+        {
           "name": "autoLayout",
-          "signature": "(options?: NFlowLayoutOptions, fitAfter?: boolean): void"
+          "signature": "(options?: NFlowAutoLayoutOptions): Promise<boolean>",
+          "description": "Arranges the nodes of the canvas, or the ones of `groupId`, as one step to undo. Each group moves with what it has inside, and the pinned nodes stay in their place. Returns whether it has done it: another layout, a drag, Escape or `cancelLayout()` stop the one that is running."
+        },
+        {
+          "name": "cancelLayout",
+          "signature": "(): boolean",
+          "description": "Stops the layout that is running. Returns whether there was one."
         },
         {
           "name": "setNodes",
@@ -1031,7 +1597,8 @@
         },
         {
           "name": "updateNodeData",
-          "signature": "<TData = Record<string, unknown>>(nodeId: string, patch: Partial<TData> | ((prev: TData) => TData)): void"
+          "signature": "<TData = Record<string, unknown>>(nodeId: string, patch: Partial<TData> | ((prev: TData) => TData), options?: { history?: boolean; }): void",
+          "description": "Changes the data of a node. It is a step to undo, and the changes that follow right after, such as the letters of a text, go in the same step. Use `{ history: false }` for data that people do not edit."
         },
         {
           "name": "setNodeStatus",
@@ -1103,6 +1670,21 @@
           "description": "Moves the viewport the least needed to show a node."
         },
         {
+          "name": "isLocked",
+          "signature": "(item: NFlowNode | NFlowEdge): boolean",
+          "description": "Whether the layer of a node or an edge is locked."
+        },
+        {
+          "name": "isSelectable",
+          "signature": "(item: NFlowNode | NFlowEdge): boolean",
+          "description": "Whether people can select a node or an edge."
+        },
+        {
+          "name": "isMovable",
+          "signature": "(node: NFlowNode): boolean",
+          "description": "Whether people can move a node."
+        },
+        {
           "name": "selectNode",
           "signature": "(nodeId: string, additive?: boolean): void"
         },
@@ -1111,8 +1693,9 @@
           "signature": "(edgeId: string, additive?: boolean): void"
         },
         {
-          "name": "selectNodesInFlowRect",
-          "signature": "(flowRect: NFlowRect): void"
+          "name": "selectInFlowRect",
+          "signature": "(flowRect: NFlowRect): void",
+          "description": "Selects the nodes that a rectangle touches, and the edges that are all inside it."
         },
         {
           "name": "selectAll",
@@ -1123,16 +1706,117 @@
           "signature": "(): void"
         },
         {
+          "name": "canDeleteSelected",
+          "signature": "(): boolean",
+          "description": "Whether the selection has something that people can delete."
+        },
+        {
           "name": "deleteSelected",
-          "signature": "(): void"
+          "signature": "(): void",
+          "description": "Deletes the selection, except the nodes and edges with `deletable: false`."
+        },
+        {
+          "name": "alignSelected",
+          "signature": "(alignment: NFlowAlignment): boolean",
+          "description": "Brings the selected nodes to a side, or to the center, of the area that they cover. Returns whether any moved."
+        },
+        {
+          "name": "distributeSelected",
+          "signature": "(direction: NFlowDistribution): boolean",
+          "description": "Leaves the same gap between the selected nodes, which have to be three or more. Returns whether any moved."
+        },
+        {
+          "name": "reorderSelected",
+          "signature": "(direction: NFlowReorder): boolean",
+          "description": "Moves the selected nodes in front of or behind the other ones of their group, or of the canvas. `forward` and `backward` go past the next node that they cover. Returns whether the order changed."
         },
         {
           "name": "moveNodesByStartPositions",
           "signature": "(startPositions: ReadonlyMap<string, NFlowPoint>, deltaFlowX: number, deltaFlowY: number, primaryNodeId?: string): void"
         },
         {
+          "name": "settleNodes",
+          "signature": "(ids: Iterable<string>): void",
+          "description": "Puts nodes in the lanes that they are over, and takes them out of the ones that they have left. The flow calls it when people have moved them."
+        },
+        {
+          "name": "changeLanes",
+          "signature": "(nodeId: string, change: NFlowLanesChange, options?: { history?: boolean; }): boolean",
+          "description": "Adds, changes, moves, resizes or removes a lane or a phase of a node. Its nodes go with it. It is a step to undo, except with `{ history: false }`. Returns whether something has changed."
+        },
+        {
+          "name": "changeRecord",
+          "signature": "(nodeId: string, change: NFlowRecordChange): boolean",
+          "description": "Changes the fields of a table, or the fields or the methods of a class. Returns whether there was something to change. The edges of a field that goes away go with it, in the same step to undo."
+        },
+        {
+          "name": "setActiveLayer",
+          "signature": "(layerId: string | null): void",
+          "description": "Chooses the layer of the new nodes, or none with `null`."
+        },
+        {
+          "name": "addLayer",
+          "signature": "(layer?: Partial<NFlowLayer>): NFlowLayer",
+          "description": "Adds a layer in front of the others and makes it the active one."
+        },
+        {
+          "name": "updateLayer",
+          "signature": "(layerId: string, changes: Partial<Omit<NFlowLayer, \"id\">>): void",
+          "description": "Changes the name of a layer, shows or hides it, or locks it."
+        },
+        {
+          "name": "moveLayer",
+          "signature": "(layerId: string, by: -1 | 1): boolean",
+          "description": "Moves a layer one place to the front (`1`) or to the back (`-1`). Returns whether it moved."
+        },
+        {
+          "name": "removeLayer",
+          "signature": "(layerId: string): void",
+          "description": "Removes a layer. Its nodes and edges stay on the canvas, in no layer."
+        },
+        {
+          "name": "moveSelectedToLayer",
+          "signature": "(layerId: string | null): boolean",
+          "description": "Puts the selection, with what is inside its groups, in a layer, or in none with `null`."
+        },
+        {
+          "name": "openSearch",
+          "signature": "(): void",
+          "description": "Opens the search. It needs `<n-flow-search>`."
+        },
+        {
+          "name": "closeSearch",
+          "signature": "(): void",
+          "description": "Closes the search. What it found last stays selected."
+        },
+        {
+          "name": "search",
+          "signature": "(query: string, getNodeText?: (node: NFlowNode) => string): readonly NFlowSearchMatch[]",
+          "description": "Marks the nodes and the edges that have a text, and returns them. `goToMatch()` goes through them."
+        },
+        {
+          "name": "goToMatch",
+          "signature": "(step?: -1 | 1): NFlowSearchMatch | null",
+          "description": "Goes to the next thing that the search has found (`1`), or to the one before (`-1`): it opens its groups, selects it and brings it into view."
+        },
+        {
+          "name": "showItem",
+          "signature": "({ kind, id }: NFlowSearchMatch): void",
+          "description": "Selects a node or an edge and brings it into view. It opens the groups that it is in."
+        },
+        {
           "name": "commitProximityConnection",
           "signature": "(): NFlowConnection | null"
+        },
+        {
+          "name": "getConnectionIssue",
+          "signature": "(connection: NFlowConnection, ignoredEdgeId?: string): NFlowConnectionIssue | null",
+          "description": "Returns why two handles cannot be connected, or `null` if they can: a handle is full, it would make a cycle, or `isValidConnection` says no."
+        },
+        {
+          "name": "isHandleFull",
+          "signature": "(nodeId: string, type: NFlowHandleType, id: string | null): boolean",
+          "description": "Whether a handle already has as many edges as its `maxConnections`."
         },
         {
           "name": "clearHelperLines",
@@ -1164,8 +1848,8 @@
         },
         {
           "name": "startKeyboardConnection",
-          "signature": "(): boolean",
-          "description": "Starts a connection from the selected node, for people who do not use a pointer. Called again, it starts from the next handle of the node. Returns whether there is something to connect to."
+          "signature": "(handleId?: string): boolean",
+          "description": "Starts a connection from the selected node, for people who do not use a pointer. Called again, it starts from the next handle of the node. With `handleId`, it starts from that one. Returns whether there is something to connect to."
         },
         {
           "name": "moveKeyboardConnection",
@@ -1264,6 +1948,30 @@
           "signature": "(message: string): void"
         },
         {
+          "name": "setCommands",
+          "signature": "(changes: readonly NFlowCommandChange[]): void",
+          "description": "Adds commands, or changes the ones of the flow. `<n-flow>` calls it with its `commands` input."
+        },
+        {
+          "name": "canRunCommand",
+          "signature": "(id: string, context?: NFlowCommandContext): boolean",
+          "description": "Whether a command exists and can run now."
+        },
+        {
+          "name": "runCommand",
+          "signature": "(id: string, context?: NFlowCommandContext): boolean",
+          "description": "Runs a command on the selection. Returns `false` if it cannot run now."
+        },
+        {
+          "name": "openContextMenu",
+          "signature": "(options: { nodeId?: string; edgeId?: string; clientPosition: NFlowPoint; }): void",
+          "description": "Opens the context menu of a node, of an edge or of the canvas. It selects the node or the edge if it was not. It needs `<n-flow-context-menu>`."
+        },
+        {
+          "name": "closeContextMenu",
+          "signature": "(): void"
+        },
+        {
           "name": "openQuickAdd",
           "signature": "(flowPosition?: NFlowPoint, screenPosition?: NFlowPoint, dropEvent?: NFlowConnectionDropEvent | null): void"
         },
@@ -1274,6 +1982,36 @@
         {
           "name": "spawnQuickAddItem",
           "signature": "(item: NFlowQuickAddItem): NFlowNode"
+        },
+        {
+          "name": "getItemSize",
+          "signature": "(item: NFlowQuickAddItem): NFlowDimensions",
+          "description": "Size that a new node of this kind has."
+        },
+        {
+          "name": "insertItem",
+          "signature": "(item: NFlowQuickAddItem, options?: NFlowInsertOptions): NFlowNode | null",
+          "description": "Adds a node of a kind, such as one of the palette, and selects it. Returns `null` if the canvas is locked."
+        },
+        {
+          "name": "startDrawing",
+          "signature": "(item: NFlowQuickAddItem): void",
+          "description": "Lets people draw a node of this kind on the canvas. It ends when they draw it, with Escape, or with `stopDrawing()`."
+        },
+        {
+          "name": "stopDrawing",
+          "signature": "(): boolean",
+          "description": "Returns whether people were going to draw."
+        },
+        {
+          "name": "updateNodes",
+          "signature": "(ids: Iterable<string>, change: (node: NFlowNode) => Partial<NFlowNode>, key?: string): void",
+          "description": "Changes several nodes in one step to undo. Changes with the same `key` that follow right after, such as the ones of a number that people write, go in the same step."
+        },
+        {
+          "name": "updateEdges",
+          "signature": "(ids: Iterable<string>, change: (edge: NFlowEdge) => Partial<NFlowEdge>, key?: string): void",
+          "description": "Changes several edges in one step to undo, in the same way as `updateNodes()`."
         },
         {
           "name": "focusNextNode",
@@ -1319,6 +2057,16 @@
         {
           "name": "exportSvg",
           "signature": "(options?: NFlowSvgExportOptions): string"
+        },
+        {
+          "name": "drawForExport",
+          "signature": "<T>(work: (canvas: HTMLElement, nodeIds: ReadonlySet<string> | null) => T, options?: { nodeIds?: Iterable<string>; }): Promise<T>",
+          "description": "Draws the nodes as they look from near, without the selection and also the ones out of view, while `work` copies what it needs from the element of the canvas. Then everything goes back. `exportFlowImage()` uses it, and you can use it with another library. With `nodeIds`, other nodes can still be on the canvas, and `work` receives the ids of the ones that it should copy."
+        },
+        {
+          "name": "load",
+          "signature": "<TNodeData = Record<string, unknown>, TEdgeData = Record<string, unknown>>(saved: unknown, options?: NFlowLoadOptions): NFlowParseResult<TNodeData, TEdgeData>",
+          "description": "Opens a flow that `toObject()` gave, as an object or as the text of a file. It is one step to undo. If something is wrong, nothing changes and the result says what. With `repair`, it leaves that out and opens the rest."
         },
         {
           "name": "exportJsonSchema",
@@ -1402,16 +2150,48 @@
         },
         {
           "name": "toObject",
-          "signature": "<TNodeData = Record<string, unknown>, TEdgeData = Record<string, unknown>>(): NFlowSnapshot<TNodeData, TEdgeData>"
+          "signature": "<TNodeData = Record<string, unknown>, TEdgeData = Record<string, unknown>>(): NFlowSnapshot<TNodeData, TEdgeData>",
+          "description": "The whole flow as an object that goes to JSON. `load()` opens it."
         }
       ]
     }
   ],
   "types": [
     {
+      "name": "NFlowAlignment",
+      "description": "Side or center line that `alignRects` brings the rectangles to.",
+      "source": "core/src/arrange.ts",
+      "definition": "type NFlowAlignment =\n  | 'left'\n  | 'center'\n  | 'right'\n  | 'top'\n  | 'middle'\n  | 'bottom';"
+    },
+    {
+      "name": "NFlowApproveConnectionFn",
+      "description": "Decides if a connection that somebody has made stays. It can ask a server or the person, and return a promise. `oldEdge` is the edge that changes, when it is not a new one.",
+      "source": "core/src/types.ts",
+      "definition": "type NFlowApproveConnectionFn = (\n  connection: NFlowConnection,\n  oldEdge?: NFlowEdge,\n) => boolean | Promise<boolean>;"
+    },
+    {
+      "name": "NFlowAutoLayoutOptions",
+      "description": "What `autoLayout()` arranges, and how.",
+      "source": "src/store/flow.store.ts",
+      "definition": "interface NFlowAutoLayoutOptions extends NFlowLayoutOptions {\n  /** By default, a level for each step of the flow. There are more in `@neuralangular/angular-flow/layouts`. */\n  layout?: NFlowLayout;\n  /** Arranges what is inside this group, and not the whole canvas. */\n  groupId?: string;\n  /** Brings the whole graph into view at the end. By default it does, except inside a group. */\n  fitView?: boolean;\n}"
+    },
+    {
       "name": "NFlowBackgroundVariant",
       "source": "core/src/types.ts",
       "definition": "type NFlowBackgroundVariant = 'dots' | 'lines' | 'cross';"
+    },
+    {
+      "name": "NFlowBpmnShape",
+      "description": "Names of the BPMN symbols, for `appearance.shape`.",
+      "source": "notations/src/bpmn.ts",
+      "definition": "type NFlowBpmnShape =\n  | 'bpmn-start'\n  | 'bpmn-start-message'\n  | 'bpmn-start-timer'\n  | 'bpmn-event'\n  | 'bpmn-event-message'\n  | 'bpmn-event-timer'\n  | 'bpmn-end'\n  | 'bpmn-end-message'\n  | 'bpmn-end-terminate'\n  | 'bpmn-task'\n  | 'bpmn-user-task'\n  | 'bpmn-service-task'\n  | 'bpmn-script-task'\n  | 'bpmn-send-task'\n  | 'bpmn-subprocess'\n  | 'bpmn-exclusive'\n  | 'bpmn-parallel'\n  | 'bpmn-inclusive'\n  | 'bpmn-event-gateway'\n  | 'bpmn-data'\n  | 'bpmn-store'\n  | 'bpmn-annotation';",
+      "from": "@neuralangular/angular-flow/notations"
+    },
+    {
+      "name": "NFlowBuiltInShape",
+      "description": "Shapes that every flow has.",
+      "source": "core/src/types.ts",
+      "definition": "type NFlowBuiltInShape =\n  | 'rectangle'\n  | 'rounded'\n  | 'pill'\n  | 'circle'\n  | 'ellipse'\n  | 'diamond'\n  | 'hexagon'\n  | 'octagon'\n  | 'triangle'\n  | 'parallelogram'\n  | 'trapezoid'\n  | 'subroutine'\n  | 'cylinder'\n  | 'document'\n  | 'note'\n  | 'cloud';"
     },
     {
       "name": "NFlowCloneOptions",
@@ -1501,7 +2281,37 @@
     {
       "name": "NFlowCollabOp",
       "source": "core/src/types.ts",
-      "definition": "type NFlowCollabOp =\n  | { type: 'peer-presence'; peer: NFlowRemotePeer; timestamp: number }\n  | { type: 'peer-leave'; peerId: string; timestamp: number }\n  | {\n      type: 'node-move';\n      peerId: string;\n      nodeId: string;\n      position: NFlowPoint;\n      timestamp: number;\n    }\n  | { type: 'node-add'; peerId: string; node: NFlowNode; timestamp: number }\n  | { type: 'node-remove'; peerId: string; nodeId: string; timestamp: number }\n  | {\n      type: 'node-data';\n      peerId: string;\n      nodeId: string;\n      patch: Record<string, unknown>;\n      timestamp: number;\n    }\n  | { type: 'edge-add'; peerId: string; edge: NFlowEdge; timestamp: number }\n  | { type: 'edge-remove'; peerId: string; edgeId: string; timestamp: number }\n  | {\n      type: 'snapshot-sync';\n      peerId: string;\n      nodes: NFlowNode[];\n      edges: NFlowEdge[];\n      timestamp: number;\n    };"
+      "definition": "type NFlowCollabOp =\n  | { type: 'peer-presence'; peer: NFlowRemotePeer; timestamp: number }\n  | { type: 'peer-leave'; peerId: string; timestamp: number }\n  | {\n      type: 'node-move';\n      peerId: string;\n      nodeId: string;\n      position: NFlowPoint;\n      /** Node that contains it now, or `null` for none. Without it, it is the same as before. */\n      parentId?: string | null;\n      timestamp: number;\n    }\n  | { type: 'node-add'; peerId: string; node: NFlowNode; timestamp: number }\n  | { type: 'node-remove'; peerId: string; nodeId: string; timestamp: number }\n  | {\n      type: 'node-data';\n      peerId: string;\n      nodeId: string;\n      patch: Record<string, unknown>;\n      timestamp: number;\n    }\n  | { type: 'edge-add'; peerId: string; edge: NFlowEdge; timestamp: number }\n  | { type: 'edge-remove'; peerId: string; edgeId: string; timestamp: number }\n  | {\n      type: 'snapshot-sync';\n      peerId: string;\n      nodes: NFlowNode[];\n      edges: NFlowEdge[];\n      timestamp: number;\n    };"
+    },
+    {
+      "name": "NFlowCommand",
+      "description": "An action of the flow that runs from a key, from the context menu or from your code.",
+      "source": "src/commands/commands.ts",
+      "definition": "interface NFlowCommand {\n  readonly id: string;\n  /** Text in the context menu. */\n  readonly label: string;\n  /**\n   * Keys that run it, such as `'Mod+Shift+D'` or `'F'`. `Mod` is Ctrl, or Cmd\n   * on a Mac. An empty list leaves it without keys.\n   */\n  readonly shortcut?: string | readonly string[];\n  /** Kinds of context menu that show it. It is in none by default. */\n  readonly menu?: readonly NFlowCommandTarget[];\n  /** Commands of the same section are together in the menu. */\n  readonly section?: string;\n  /** Text of the submenu that has it. */\n  readonly submenu?: string;\n  /** Marks a command that removes something. */\n  readonly danger?: boolean;\n  /** Whether it can run now. The menu hides it when it cannot. */\n  readonly enabled?: (\n    store: NFlowStore,\n    context: NFlowCommandContext,\n  ) => boolean;\n  readonly run: (store: NFlowStore, context: NFlowCommandContext) => unknown;\n}"
+    },
+    {
+      "name": "NFlowCommandChange",
+      "description": "A new command, or a change of one that the flow has. With the id of a command, only the fields that you write change. `remove` takes it away.",
+      "source": "src/commands/commands.ts",
+      "definition": "type NFlowCommandChange = Partial<Omit<NFlowCommand, 'id'>> & {\n  readonly id: NFlowCommandId | (string & {});\n  readonly remove?: boolean;\n};"
+    },
+    {
+      "name": "NFlowCommandContext",
+      "description": "What a command acts on.",
+      "source": "src/commands/commands.ts",
+      "definition": "interface NFlowCommandContext {\n  /** Node with the menu, or the first selected one. */\n  readonly node: NFlowNode | null;\n  /** Edge with the menu, or the first selected one. */\n  readonly edge: NFlowEdge | null;\n  /** Point of the graph with the menu. It is `null` when a key runs the command. */\n  readonly position: NFlowPoint | null;\n}"
+    },
+    {
+      "name": "NFlowCommandId",
+      "description": "Ids of the commands that every flow has.",
+      "source": "src/commands/commands.ts",
+      "definition": "type NFlowCommandId =\n  | 'quick-add'\n  | 'search'\n  | 'connect'\n  | 'next-edge'\n  | 'previous-edge'\n  | 'undo'\n  | 'redo'\n  | 'cut'\n  | 'copy'\n  | 'paste'\n  | 'duplicate'\n  | 'select-all'\n  | 'group'\n  | 'ungroup'\n  | `align-${NFlowAlignment}`\n  | `distribute-${NFlowDistribution}`\n  | 'bring-to-front'\n  | 'bring-forward'\n  | 'send-backward'\n  | 'send-to-back'\n  | 'edit-label'\n  | 'remove-waypoints'\n  | 'auto-layout'\n  | 'fit-view'\n  | 'zoom-in'\n  | 'zoom-out'\n  | 'delete'\n  | 'delete-and-reconnect';"
+    },
+    {
+      "name": "NFlowCommandTarget",
+      "description": "Where the context menu was opened.",
+      "source": "src/commands/commands.ts",
+      "definition": "type NFlowCommandTarget = 'node' | 'edge' | 'pane';"
     },
     {
       "name": "NFlowConnection",
@@ -1514,9 +2324,21 @@
       "definition": "interface NFlowConnectionDropEvent {\n  fromNodeId: string;\n  fromHandleId: string | null;\n  fromHandleType: NFlowHandleType;\n  fromPortType?: string;\n  flowPosition: NFlowPoint;\n  screenPosition: NFlowPoint;\n}"
     },
     {
+      "name": "NFlowConnectionIssue",
+      "description": "Why two handles cannot be connected.",
+      "source": "src/store/flow.store.ts",
+      "definition": "type NFlowConnectionIssue = 'limit' | 'cycle' | 'invalid';"
+    },
+    {
       "name": "NFlowConnectionState",
       "source": "core/src/types.ts",
       "definition": "interface NFlowConnectionState {\n  fromNodeId: string;\n  fromHandleId: string | null;\n  fromHandleType: NFlowHandleType;\n  fromPortType?: string;\n  fromPosition: NFlowPosition;\n  fromPoint: NFlowPoint;\n  toPoint: NFlowPoint;\n  snapTarget: NFlowSnapTarget | null;\n  /** Present when reconnecting an existing edge endpoint instead of creating a new edge. */\n  reconnectingEdgeId?: string;\n  reconnectingEnd?: 'source' | 'target';\n}"
+    },
+    {
+      "name": "NFlowContextMenuState",
+      "description": "State of the context menu while it is open.",
+      "source": "src/store/flow.store.ts",
+      "definition": "interface NFlowContextMenuState {\n  readonly target: NFlowCommandTarget;\n  readonly context: NFlowCommandContext;\n  /** Where it opens, in coordinates of the window. */\n  readonly clientPosition: NFlowPoint;\n}"
     },
     {
       "name": "NFlowCredentialRef",
@@ -1541,7 +2363,7 @@
     {
       "name": "NFlowDefaultEdgeOptions",
       "source": "core/src/types.ts",
-      "definition": "interface NFlowDefaultEdgeOptions {\n  type?: NFlowEdgeType;\n  animated?: boolean;\n  animation?: NFlowEdgeAnimation;\n  pulseColor?: string;\n  pulseDuration?: number;\n  markerStart?: NFlowMarkerInput;\n  markerEnd?: NFlowMarkerInput;\n  curvature?: number;\n  borderRadius?: number;\n  pathOffset?: number;\n  strokeColor?: string;\n  strokeWidth?: number;\n}"
+      "definition": "interface NFlowDefaultEdgeOptions {\n  type?: NFlowEdgeType;\n  animated?: boolean;\n  animation?: NFlowEdgeAnimation;\n  pulseColor?: string;\n  pulseDuration?: number;\n  markerStart?: NFlowMarkerInput;\n  markerEnd?: NFlowMarkerInput;\n  curvature?: number;\n  borderRadius?: number;\n  pathOffset?: number;\n  strokeColor?: string;\n  strokeWidth?: number;\n  strokeDash?: NFlowStrokeDash;\n  lineCap?: NFlowLineCap;\n}"
     },
     {
       "name": "NFlowDefaultNodeData",
@@ -1569,9 +2391,22 @@
       "definition": "type NFlowDirection = 'up' | 'down' | 'left' | 'right';"
     },
     {
+      "name": "NFlowDistribution",
+      "description": "Axis along which `distributeRects` leaves equal gaps.",
+      "source": "core/src/arrange.ts",
+      "definition": "type NFlowDistribution = 'horizontal' | 'vertical';"
+    },
+    {
+      "name": "NFlowDrawingOptions",
+      "description": "What goes in an image or on paper, and how it looks.",
+      "source": "export/src/drawing.ts",
+      "definition": "interface NFlowDrawingOptions {\n  /** Only these nodes, with what is inside the ones that are groups. By default, all of them. */\n  nodeIds?: Iterable<string>;\n  /** Room around the nodes, in pixels. Default: 24. */\n  padding?: number;\n  /** A color of CSS, or `'transparent'`. By default, the one of the canvas. */\n  background?: string;\n  /** `'light'` draws with the light colors, also on a dark page. By default, it has the ones of the page. */\n  theme?: 'page' | 'light';\n  /** Name of the drawing, for a screen reader. */\n  title?: string;\n  /** Puts the fonts of the page inside. Without them, the file is smaller. Default: `true`. */\n  fonts?: boolean;\n  /** Stops it. The promise is rejected with its reason. */\n  signal?: AbortSignal;\n}",
+      "from": "@neuralangular/angular-flow/export"
+    },
+    {
       "name": "NFlowEdge",
       "source": "core/src/types.ts",
-      "definition": "interface NFlowEdge<TData = Record<string, unknown>> {\n  id: string;\n  source: string;\n  target: string;\n  sourceHandle?: string | null;\n  targetHandle?: string | null;\n  type?: NFlowEdgeType;\n  label?: string;\n  /** User-editable intermediate control points in flow space. */\n  waypoints?: NFlowPoint[];\n  animated?: boolean;\n  animation?: NFlowEdgeAnimation;\n  pulseColor?: string;\n  pulseDuration?: number;\n  /** Prevents auto-layout and branch rearrangement from moving this node. */\n  pinned?: boolean;\n  selected?: boolean;\n  selectable?: boolean;\n  hidden?: boolean;\n  markerStart?: NFlowMarkerInput;\n  markerEnd?: NFlowMarkerInput;\n  curvature?: number;\n  borderRadius?: number;\n  pathOffset?: number;\n  strokeColor?: string;\n  strokeWidth?: number;\n  zIndex?: number;\n  data?: TData;\n  className?: string;\n  ariaLabel?: string;\n}"
+      "definition": "interface NFlowEdge<TData = Record<string, unknown>> {\n  id: string;\n  source: string;\n  target: string;\n  sourceHandle?: string | null;\n  targetHandle?: string | null;\n  type?: NFlowEdgeType;\n  label?: string;\n  /** Text next to the source node. */\n  startLabel?: string;\n  /** Text next to the target node. */\n  endLabel?: string;\n  /** Place of `label` along the line, from 0 (source) to 1 (target). By default it goes where it fits best. */\n  labelPosition?: number;\n  /**\n   * The line goes between the nearest sides of the two nodes, and not between\n   * their handles. `'horizontal'` only uses the left and right sides, and\n   * `'vertical'` the other two. On a node with several handles, an end with a\n   * handle id stays in it.\n   */\n  floating?: boolean | 'horizontal' | 'vertical';\n  /** User-editable intermediate control points in flow space. */\n  waypoints?: NFlowPoint[];\n  animated?: boolean;\n  animation?: NFlowEdgeAnimation;\n  pulseColor?: string;\n  pulseDuration?: number;\n  /** Prevents auto-layout and branch rearrangement from moving this node. */\n  pinned?: boolean;\n  selected?: boolean;\n  selectable?: boolean;\n  /** Set it to `false` so people cannot delete the edge. It still goes away with its nodes. */\n  deletable?: boolean;\n  hidden?: boolean;\n  /** Id of its layer. Without one, it is in the layer that its two nodes share. */\n  layer?: string;\n  markerStart?: NFlowMarkerInput;\n  markerEnd?: NFlowMarkerInput;\n  curvature?: number;\n  borderRadius?: number;\n  pathOffset?: number;\n  strokeColor?: string;\n  strokeWidth?: number;\n  strokeDash?: NFlowStrokeDash;\n  /** Default: `'round'`. */\n  lineCap?: NFlowLineCap;\n  zIndex?: number;\n  data?: TData;\n  className?: string;\n  ariaLabel?: string;\n}"
     },
     {
       "name": "NFlowEdgeAnimation",
@@ -1594,9 +2429,27 @@
       "definition": "interface NFlowEdgeExecutionTelemetry {\n  edgeId: string;\n  status: NFlowExecutionStatus;\n  /** True while a payload pulse is actively traversing this edge. */\n  active?: boolean;\n  payload?: unknown;\n  payloadLabel?: string;\n  tokens?: number;\n  bytes?: number;\n  latencyMs?: number;\n  transferredAt?: number;\n  transferCount?: number;\n}"
     },
     {
+      "name": "NFlowEdgeLabelField",
+      "description": "One of the texts of an edge.",
+      "source": "src/store/flow.store.ts",
+      "definition": "type NFlowEdgeLabelField = 'label' | 'startLabel' | 'endLabel';"
+    },
+    {
+      "name": "NFlowEdgePart",
+      "description": "Something that people can move in the selected edge.",
+      "source": "src/store/flow.store.ts",
+      "definition": "interface NFlowEdgePart {\n  /**\n   * `segment` is a horizontal or vertical part of the line, and `gap` a place\n   * of a curve where a new point can go.\n   */\n  readonly kind:\n    | 'point'\n    | 'segment'\n    | 'gap'\n    | 'label'\n    | 'startLabel'\n    | 'endLabel';\n  /** Position in the waypoints, in the parts of the line or in its curves. */\n  readonly index: number;\n  readonly x: number;\n  readonly y: number;\n  /** Whether the part of the line goes from side to side. */\n  readonly horizontal: boolean;\n}"
+    },
+    {
       "name": "NFlowEdgeType",
       "source": "core/src/types.ts",
-      "definition": "type NFlowEdgeType =\n  | 'bezier'\n  | 'smoothstep'\n  | 'step'\n  | 'straight'\n  | 'simplebezier'\n  | 'smart';"
+      "definition": "type NFlowEdgeType =\n  | 'bezier'\n  | 'smoothstep'\n  | 'step'\n  | 'straight'\n  | 'simplebezier'\n  | 'smart'\n  | 'tree';"
+    },
+    {
+      "name": "NFlowEndLabelPlace",
+      "description": "Where the text next to an end of an edge goes.",
+      "source": "core/src/edge-style.ts",
+      "definition": "interface NFlowEndLabelPlace {\n  /** Corner of the text that touches the point `x`, `y`. */\n  readonly alignX: 'left' | 'right';\n  readonly alignY: 'top' | 'bottom';\n  readonly x: number;\n  readonly y: number;\n}"
     },
     {
       "name": "NFlowExecutionEvent",
@@ -1629,6 +2482,20 @@
       "definition": "interface NFlowExecutionTrace {\n  runId: string;\n  name?: string;\n  startedAt: number;\n  finishedAt?: number;\n  status: NFlowExecutionStatus;\n  events: NFlowExecutionEvent[];\n}"
     },
     {
+      "name": "NFlowExportAction",
+      "description": "What people can do in `<n-flow-export>`.",
+      "source": "export/src/export.component.ts",
+      "definition": "type NFlowExportAction = 'png' | 'jpeg' | 'svg' | 'json' | 'print';",
+      "from": "@neuralangular/angular-flow/export"
+    },
+    {
+      "name": "NFlowExportSource",
+      "description": "A flow of the page: its component, or its store.",
+      "source": "export/src/drawing.ts",
+      "definition": "type NFlowExportSource = NFlowComponent | NFlowStore;",
+      "from": "@neuralangular/angular-flow/export"
+    },
+    {
       "name": "NFlowFieldMapping",
       "source": "core/src/types.ts",
       "definition": "interface NFlowFieldMapping {\n  targetPath: string;\n  sourcePath?: string;\n  template?: string;\n  fallback?: unknown;\n  transform?: NFlowFieldTransform;\n}"
@@ -1647,6 +2514,17 @@
       "name": "NFlowFitViewOptions",
       "source": "core/src/types.ts",
       "definition": "interface NFlowFitViewOptions {\n  padding?: number;\n  minZoom?: number;\n  maxZoom?: number;\n  includeHiddenNodes?: boolean;\n}"
+    },
+    {
+      "name": "NFlowFloatingEnd",
+      "source": "core/src/floating.ts",
+      "definition": "interface NFlowFloatingEnd {\n  readonly point: NFlowPoint;\n  readonly position: NFlowPosition;\n}"
+    },
+    {
+      "name": "NFlowFragment",
+      "description": "Nodes and edges in the form in which they go to the system clipboard.",
+      "source": "core/src/clipboard.ts",
+      "definition": "interface NFlowFragment {\n  nodes: NFlowNode[];\n  edges: NFlowEdge[];\n}"
     },
     {
       "name": "NFlowGraphDiff",
@@ -1676,7 +2554,7 @@
     {
       "name": "NFlowHandleBounds",
       "source": "core/src/types.ts",
-      "definition": "interface NFlowHandleBounds {\n  id: string | null;\n  nodeId: string;\n  type: NFlowHandleType;\n  position: NFlowPosition;\n  /** Optional semantic data contract for typed port compatibility (e.g. 'prompt', 'json', 'media', 'any'). */\n  portType?: string;\n  /** Offset from the node's top-left corner in unscaled flow coordinates. */\n  x: number;\n  /** Offset from the node's top-left corner in unscaled flow coordinates. */\n  y: number;\n  width: number;\n  height: number;\n  isConnectable: boolean;\n}"
+      "definition": "interface NFlowHandleBounds {\n  id: string | null;\n  nodeId: string;\n  type: NFlowHandleType;\n  position: NFlowPosition;\n  /** Optional semantic data contract for typed port compatibility (e.g. 'prompt', 'json', 'media', 'any'). */\n  portType?: string;\n  /** Offset from the node's top-left corner in unscaled flow coordinates. */\n  x: number;\n  /** Offset from the node's top-left corner in unscaled flow coordinates. */\n  y: number;\n  width: number;\n  height: number;\n  isConnectable: boolean;\n  /** Most edges that the handle takes. Without it there is no limit. */\n  maxConnections?: number;\n}"
     },
     {
       "name": "NFlowHandleType",
@@ -1694,6 +2572,11 @@
       "definition": "interface NFlowHelperLineResult {\n  snappedPosition: NFlowPoint;\n  lines: NFlowHelperLine[];\n}"
     },
     {
+      "name": "NFlowHiddenNodesOptions",
+      "source": "core/src/hierarchy.ts",
+      "definition": "interface NFlowHiddenNodesOptions {\n  /** Layers of the flow. The nodes of the ones with `visible: false` are hidden. */\n  layers?: readonly NFlowLayer[];\n  /** Does not count the content of collapsed groups as hidden. */\n  ignoreCollapsed?: boolean;\n}"
+    },
+    {
       "name": "NFlowHttpIntegrationConfig",
       "source": "core/src/types.ts",
       "definition": "interface NFlowHttpIntegrationConfig extends Record<string, unknown> {\n  name: string;\n  description?: string;\n  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';\n  url: string;\n  credentialRef?: NFlowCredentialRef;\n  headers?: Record<string, string>;\n  fieldMappings: NFlowFieldMapping[];\n  retryPolicy?: NFlowRetryPolicy;\n  deduplicationKeyPath?: string;\n  deduplicationWindowMs?: number;\n  sampleResponse?: Record<string, unknown>;\n}"
@@ -1704,9 +2587,33 @@
       "definition": "interface NFlowHttpRequestPreview {\n  method: NFlowHttpIntegrationConfig['method'];\n  url: string;\n  headers: Record<string, string>;\n  body: Record<string, unknown>;\n  fieldPreviews: NFlowFieldMappingPreview[];\n  deduplicationKey: string | null;\n}"
     },
     {
+      "name": "NFlowImage",
+      "source": "export/src/image.ts",
+      "definition": "interface NFlowImage {\n  readonly blob: Blob;\n  readonly width: number;\n  readonly height: number;\n  /** It is less than the one asked for if the image was too large for the browser. */\n  readonly scale: number;\n  /** Images and fonts that the page could not read, and are not in it. */\n  readonly missing: readonly string[];\n}",
+      "from": "@neuralangular/angular-flow/export"
+    },
+    {
+      "name": "NFlowImageFormat",
+      "source": "export/src/image.ts",
+      "definition": "type NFlowImageFormat = 'png' | 'jpeg' | 'svg';",
+      "from": "@neuralangular/angular-flow/export"
+    },
+    {
+      "name": "NFlowImageOptions",
+      "source": "export/src/image.ts",
+      "definition": "interface NFlowImageOptions extends NFlowDrawingOptions {\n  /** Default: `'png'`. */\n  format?: NFlowImageFormat;\n  /** Pixels of the image for each pixel of the graph. An SVG does not need it. Default: 2. */\n  scale?: number;\n  /** Quality of a JPEG, from 0 to 1. Default: 0.92. */\n  quality?: number;\n}",
+      "from": "@neuralangular/angular-flow/export"
+    },
+    {
       "name": "NFlowInMemoryCollabBus",
       "source": "core/src/collab.ts",
       "definition": "interface NFlowInMemoryCollabBus {\n  createAdapter(peerId: string): NFlowCollabAdapter;\n  broadcast(op: NFlowCollabOp): void;\n  readonly listenerCount: number;\n}"
+    },
+    {
+      "name": "NFlowInsertOptions",
+      "description": "Where `NFlowStore.insertItem()` puts a node.",
+      "source": "src/store/flow.store.ts",
+      "definition": "interface NFlowInsertOptions {\n  /** Center of the node, in coordinates of the graph. By default, a free place in the middle of the view. */\n  position?: NFlowPoint;\n  /** Size of the node, instead of the one of the item. */\n  size?: NFlowDimensions;\n}"
     },
     {
       "name": "NFlowIntegrationExecutionResult",
@@ -1719,14 +2626,101 @@
       "definition": "interface NFlowIntegrationHost {\n  resolveSecret?: (refName: string) => Promise<string | null> | string | null;\n  httpClient: (request: {\n    method: NFlowHttpIntegrationConfig['method'];\n    url: string;\n    headers: Record<string, string>;\n    body: Record<string, unknown>;\n  }) => Promise<{ status: number; body: unknown }>;\n  dedupStore?: NFlowDeduplicationStore;\n  sleep?: (ms: number) => Promise<void>;\n  now?: () => number;\n}"
     },
     {
+      "name": "NFlowLane",
+      "description": "A lane of a node with lanes.",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowLane extends NFlowPhase {\n  /** Height, or width if the lanes are columns. */\n  readonly size: number;\n  /** Color of the strip with its name. */\n  readonly color?: string;\n}"
+    },
+    {
+      "name": "NFlowLanePlace",
+      "description": "A lane, or a phase, with its place in the node.",
+      "source": "core/src/lanes.ts",
+      "definition": "interface NFlowLanePlace<T extends NFlowPhase = NFlowPhase> {\n  readonly item: T;\n  /** Strip with the name. */\n  readonly header: NFlowRect;\n  /** Area for the nodes. */\n  readonly rect: NFlowRect;\n}"
+    },
+    {
+      "name": "NFlowLanes",
+      "description": "Lanes of a node of type `lanes`. The nodes inside have its id in `parentId`.",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowLanes {\n  /** `horizontal` lanes are rows, and `vertical` ones are columns. Default: `'horizontal'`. */\n  readonly direction?: 'horizontal' | 'vertical';\n  readonly lanes: readonly NFlowLane[];\n  readonly phases?: readonly NFlowPhase[];\n}"
+    },
+    {
+      "name": "NFlowLanesChange",
+      "description": "A change of the lanes (`band: 'lane'`) or the phases (`band: 'phase'`) of a node. `move` takes one before (`-1`) or after (`1`) the one next to it.",
+      "source": "core/src/lanes.ts",
+      "definition": "type NFlowLanesChange =\n  | {\n      type: 'add';\n      band: 'lane' | 'phase';\n      item: NFlowLane;\n      /** Id of the one that goes before. By default, it goes at the end. */\n      after?: string;\n    }\n  | {\n      type: 'update';\n      band: 'lane' | 'phase';\n      id: string;\n      changes: Partial<Omit<NFlowLane, 'id' | 'size'>>;\n    }\n  | { type: 'resize'; band: 'lane' | 'phase'; id: string; size: number }\n  | { type: 'move'; band: 'lane' | 'phase'; id: string; by: -1 | 1 }\n  | { type: 'remove'; band: 'lane' | 'phase'; id: string };"
+    },
+    {
+      "name": "NFlowLanesLayout",
+      "description": "Places of the parts of a node with lanes, from its top left corner.",
+      "source": "core/src/lanes.ts",
+      "definition": "interface NFlowLanesLayout extends NFlowDimensions {\n  /** Whether the lanes are rows. */\n  readonly horizontal: boolean;\n  /** Area of all the lanes, without the titles. */\n  readonly content: NFlowRect;\n  readonly lanes: readonly NFlowLanePlace<NFlowLane>[];\n  readonly phases: readonly NFlowLanePlace[];\n}"
+    },
+    {
+      "name": "NFlowLanesNodeData",
+      "source": "src/components/lanes-node/lanes-node.component.ts",
+      "definition": "interface NFlowLanesNodeData extends Record<string, unknown> {\n  title?: string;\n}"
+    },
+    {
+      "name": "NFlowLayer",
+      "description": "A layer of the canvas. The last one of the list is in front.",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowLayer {\n  readonly id: string;\n  readonly label: string;\n  /** With `false`, its nodes and edges are not on the canvas. */\n  readonly visible?: boolean;\n  /** Its nodes and edges cannot be selected, moved or deleted. */\n  readonly locked?: boolean;\n}"
+    },
+    {
+      "name": "NFlowLayout",
+      "description": "Finds a place for each node. It can take its time and return a promise. `signal` tells it to stop.",
+      "source": "core/src/types.ts",
+      "definition": "type NFlowLayout = (\n  graph: NFlowLayoutGraph,\n  options: NFlowLayoutOptions,\n  signal: AbortSignal,\n) => NFlowLayoutResult | Promise<NFlowLayoutResult>;"
+    },
+    {
+      "name": "NFlowLayoutChoice",
+      "description": "A layout that people can choose in the controls and in the context menu.",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowLayoutChoice {\n  readonly id: string;\n  /** The ones of `@neuralangular/angular-flow/layouts` have a name in each language. */\n  readonly label?: string;\n  readonly layout: NFlowLayout;\n  readonly options?: NFlowLayoutOptions;\n}"
+    },
+    {
       "name": "NFlowLayoutDirection",
       "source": "core/src/types.ts",
       "definition": "type NFlowLayoutDirection = 'LR' | 'RL' | 'TB' | 'BT';"
     },
     {
+      "name": "NFlowLayoutEdge",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowLayoutEdge {\n  readonly id: string;\n  readonly source: string;\n  readonly target: string;\n}"
+    },
+    {
+      "name": "NFlowLayoutGraph",
+      "description": "What a layout arranges: the nodes of the canvas, or the ones of a group. The edges of what is inside a node come as edges of that node.",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowLayoutGraph {\n  readonly nodes: readonly NFlowLayoutNode[];\n  readonly edges: readonly NFlowLayoutEdge[];\n}"
+    },
+    {
+      "name": "NFlowLayoutNode",
+      "description": "A node for a layout. Its size is the one on the canvas.",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowLayoutNode extends NFlowDimensions {\n  readonly id: string;\n  /** Where its top left corner is now. */\n  readonly position: NFlowPoint;\n  /** Whether it stays where it is, because it is pinned or its layer is locked. */\n  readonly pinned?: boolean;\n  readonly data?: Readonly<Record<string, unknown>>;\n}"
+    },
+    {
       "name": "NFlowLayoutOptions",
       "source": "core/src/types.ts",
-      "definition": "interface NFlowLayoutOptions {\n  direction?: NFlowLayoutDirection;\n  /** Gap between sibling nodes in the same layer. Default: 64 */\n  nodeSep?: number;\n  /** Gap between consecutive layers. Default: 120 */\n  rankSep?: number;\n  /** Starting coordinate offset for the laid-out graph. Default: { x: 40, y: 40 } */\n  origin?: NFlowPoint;\n}"
+      "definition": "interface NFlowLayoutOptions {\n  direction?: NFlowLayoutDirection;\n  /** Gap between sibling nodes in the same layer. Default: 64 */\n  nodeSep?: number;\n  /** Gap between consecutive layers. Default: 120 */\n  rankSep?: number;\n  /** Starting coordinate offset for the laid-out graph. Default: { x: 40, y: 40 } */\n  origin?: NFlowPoint;\n  /** Columns of a grid. By default, the grid is a bit wider than it is high. */\n  columns?: number;\n  /** Field of `node.data` with the date or the number that puts the nodes of a timeline in order. */\n  timeKey?: string;\n  /** Steps of the layout with forces. More steps take longer and look better. */\n  iterations?: number;\n}"
+    },
+    {
+      "name": "NFlowLayoutResult",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowLayoutResult {\n  /** Top left corner of each node. The flow then moves the whole drawing to its place. */\n  readonly positions: ReadonlyMap<string, NFlowPoint>;\n  /** Sides where the connections leave and get to the nodes. */\n  readonly sides?: {\n    readonly source: NFlowPosition;\n    readonly target: NFlowPosition;\n  };\n  /** New value of `floating` for the edges. Without it, they stay as they are. */\n  readonly floating?: NFlowEdge['floating'];\n}"
+    },
+    {
+      "name": "NFlowLineCap",
+      "description": "Shape of the ends of a line, and of each of its dashes.",
+      "source": "core/src/types.ts",
+      "definition": "type NFlowLineCap = 'butt' | 'round' | 'square';"
+    },
+    {
+      "name": "NFlowLoadOptions",
+      "description": "Options of `load()`.",
+      "source": "src/store/flow.store.ts",
+      "definition": "interface NFlowLoadOptions extends NFlowParseOptions {\n  /** Goes to the place of the graph where it was saved. Default: `true`. */\n  viewport?: boolean;\n}"
     },
     {
       "name": "NFlowLodLevel",
@@ -1755,13 +2749,21 @@
     },
     {
       "name": "NFlowMarkerInput",
+      "description": "End of an edge. `'none'` also takes away the one of `defaultEdgeOptions`.",
       "source": "core/src/types.ts",
-      "definition": "type NFlowMarkerInput = NFlowMarkerType | NFlowMarkerConfig;"
+      "definition": "type NFlowMarkerInput = NFlowMarkerType | 'none' | NFlowMarkerConfig;"
+    },
+    {
+      "name": "NFlowMarkerShape",
+      "description": "Drawing of a marker. The line goes to the right and ends at the point 0, 0.",
+      "source": "core/src/edge-style.ts",
+      "definition": "interface NFlowMarkerShape {\n  /** SVG path, between -12 and 0 in X and between -7 and 7 in Y. */\n  readonly path: string;\n  /** `line` fills it with the color of the edge, and `background` with the one of the canvas. */\n  readonly fill: 'line' | 'background' | 'none';\n}"
     },
     {
       "name": "NFlowMarkerType",
+      "description": "Shape at the end of an edge. `triangle`, `diamondopen` and `circleopen` are hollow. `bar` and `crowfoot` stand for one and many. `one`, `zeroorone`, `oneormany` and `zeroormany` also say the least that there can be.",
       "source": "core/src/types.ts",
-      "definition": "type NFlowMarkerType = 'arrow' | 'arrowclosed';"
+      "definition": "type NFlowMarkerType =\n  | 'arrow'\n  | 'arrowclosed'\n  | 'triangle'\n  | 'diamond'\n  | 'diamondopen'\n  | 'circle'\n  | 'circleopen'\n  | 'square'\n  | 'bar'\n  | 'crowfoot'\n  | 'one'\n  | 'zeroorone'\n  | 'oneormany'\n  | 'zeroormany';"
     },
     {
       "name": "NFlowMermaidExportOptions",
@@ -1772,17 +2774,17 @@
       "name": "NFlowMessages",
       "description": "Texts of the flow components and of what they tell screen readers.",
       "source": "src/i18n/flow-messages.ts",
-      "definition": "interface NFlowMessages {\n  // Canvas\n  canvas: string;\n  /** Keyboard help that screen readers read on the canvas. */\n  canvasHelp: string;\n  node: string;\n  connections: string;\n  /** Status of a node or an edge. */\n  status: Record<NFlowExecutionStatus, string>;\n  pinned: string;\n  pinnedHint: string;\n  added: string;\n  modified: string;\n  removed: string;\n  changedFields: (fields: string) => string;\n  deletedSinceBaseline: string;\n  inspectNode: (node: string) => string;\n  inspectEdge: (edge: string) => string;\n\n  // Edges and handles\n  edge: (from: string, to: string) => string;\n  addWaypoint: string;\n  moveWaypoint: string;\n  reconnectSource: string;\n  reconnectTarget: string;\n  sourceHandle: (id: string | null) => string;\n  targetHandle: (id: string | null) => string;\n  inputPort: (name: string) => string;\n  outputPort: (name: string) => string;\n  port: (type: string) => string;\n\n  // Controls and minimap\n  controls: string;\n  zoomIn: string;\n  zoomOut: string;\n  resetZoom: string;\n  fitView: string;\n  undo: string;\n  redo: string;\n  autoLayout: string;\n  lockCanvas: string;\n  unlockCanvas: string;\n  minimap: string;\n\n  // Quick add\n  quickAdd: string;\n  searchNodes: string;\n  searchNodesPlaceholder: string;\n  closeQuickAdd: string;\n  noMatchingNodes: string;\n  quickAddHint: string;\n\n  // Payload inspector\n  inspector: string;\n  closeInspector: string;\n  nodeTelemetry: string;\n  edgePayload: string;\n  latency: string;\n  tokens: string;\n  payload: string;\n  cost: string;\n  error: string;\n  inputPayload: string;\n  outputPayload: string;\n  transferredPayload: string;\n  copy: string;\n  copied: string;\n  copyFailed: string;\n  noNodePayload: string;\n  noEdgePayload: string;\n\n  // Execution bar\n  replay: string;\n  replaying: string;\n  previousStep: string;\n  nextStep: string;\n  playReplay: string;\n  pauseReplay: string;\n  executionStep: string;\n  playbackSpeed: (speed: number) => string;\n  clearExecution: string;\n  totalLatency: string;\n  totalTokens: string;\n  estimatedCost: string;\n  executionTrace: string;\n  nodeStep: (node: string, status: string) => string;\n  edgeStep: (edge: string) => string;\n\n  // Built-in nodes\n  resizeNode: (corner: 'nw' | 'ne' | 'se' | 'sw') => string;\n  nodeActions: string;\n  nodeAppearance: string;\n  nodeColor: string;\n  shapes: Record<'rectangle' | 'circle' | 'diamond' | 'hexagon', string>;\n  group: string;\n  expandGroup: string;\n  collapseGroup: string;\n  nodeCount: (count: number) => string;\n  reusableSubflow: string;\n  reuseCopy: string;\n  reuseCopyHint: string;\n  unpack: string;\n  unpackHint: string;\n  notConfigured: string;\n  triggerOutput: string;\n  deduplicationHint: string;\n  requestInput: string;\n  responseOutput: string;\n  credentialHint: string;\n  mappedFields: (count: number) => string;\n  retries: (count: number) => string;\n  idempotent: string;\n  pinnedModuleHint: string;\n  testsPassed: (passed: number, total: number) => string;\n  networkAllowed: string;\n  networkBlocked: string;\n\n  // What the canvas tells screen readers\n  selectedNode: (node: string) => string;\n  movedFocus: (direction: NFlowDirection, node: string) => string;\n  selectedEdge: (edge: string, index: number, total: number) => string;\n  noEdges: string;\n  movedBy: (what: string, x: number, y: number) => string;\n  addedNode: (node: string) => string;\n  insertedNode: (node: string) => string;\n  deleted: (nodes: number, edges: number) => string;\n  deletedAndReconnected: (nodes: number, edges: number) => string;\n  copiedNodes: (count: number) => string;\n  pastedNodes: (count: number) => string;\n  undone: string;\n  redone: string;\n  connectFrom: (\n    from: string,\n    target: string,\n    index: number,\n    total: number,\n  ) => string;\n  noConnectionTargets: (node: string) => string;\n  connected: (from: string, to: string) => string;\n  connectionCancelled: string;\n  canvasLocked: string;\n  canvasUnlocked: string;\n  pinnedNode: (node: string, pinned: boolean) => string;\n  rearranged: string;\n  extractedSubflow: (name: string, inputs: number, outputs: number) => string;\n  addedSubflow: (name: string, copy: number) => string;\n  unpackedSubflow: (name: string, nodes: number) => string;\n  importedDiagram: (nodes: number, edges: number) => string;\n  pinnedModule: (module: string) => string;\n  testedModule: (module: string, passed: number, total: number) => string;\n  reusedModule: (module: string) => string;\n}"
+      "definition": "interface NFlowMessages {\n  // Canvas\n  canvas: string;\n  /** Keyboard help that screen readers read on the canvas. */\n  canvasHelp: string;\n  node: string;\n  connections: string;\n  /** Status of a node or an edge. */\n  status: Record<NFlowExecutionStatus, string>;\n  pinned: string;\n  pinnedHint: string;\n  added: string;\n  modified: string;\n  removed: string;\n  changedFields: (fields: string) => string;\n  deletedSinceBaseline: string;\n  inspectNode: (node: string) => string;\n  inspectEdge: (edge: string) => string;\n\n  // Edges and handles\n  edge: (from: string, to: string) => string;\n  addWaypoint: string;\n  moveWaypoint: string;\n  moveSegment: string;\n  editEdgeLabel: string;\n  edgeLabelFields: Record<'label' | 'startLabel' | 'endLabel', string>;\n  reconnectSource: string;\n  reconnectTarget: string;\n  sourceHandle: (id: string | null) => string;\n  targetHandle: (id: string | null) => string;\n  inputPort: (name: string) => string;\n  outputPort: (name: string) => string;\n  port: (type: string) => string;\n\n  // Controls and minimap\n  controls: string;\n  zoomIn: string;\n  zoomOut: string;\n  resetZoom: string;\n  fitView: string;\n  undo: string;\n  redo: string;\n  autoLayout: string;\n  /** Names of the layouts, by their id. */\n  layoutNames: Readonly<Record<string, string>>;\n  layoutMenu: string;\n  arrangeGroup: (group: string) => string;\n  cancelLayout: string;\n  arranged: (count: number) => string;\n  layoutCancelled: string;\n  layoutFailed: string;\n  /** Button and menu of `<n-flow-export>`. */\n  exportMenu: string;\n  exportActions: Record<'png' | 'jpeg' | 'svg' | 'json' | 'print', string>;\n  exporting: string;\n  exported: (file: string) => string;\n  exportFailed: string;\n  printFlow: string;\n  paper: string;\n  papers: Record<'a4' | 'a3' | 'letter' | 'legal', string>;\n  orientation: string;\n  orientations: Record<'auto' | 'portrait' | 'landscape', string>;\n  mostSheets: string;\n  fewerSheets: string;\n  moreSheets: string;\n  printSummary: (columns: number, rows: number, percent: number) => string;\n  /** Text at the foot of each sheet. */\n  sheetLabel: (\n    title: string,\n    page: number,\n    pages: number,\n    row: number,\n    column: number,\n  ) => string;\n  print: string;\n  cancel: string;\n  lockCanvas: string;\n  unlockCanvas: string;\n  minimap: string;\n\n  // Quick add\n  quickAdd: string;\n  searchNodes: string;\n  searchNodesPlaceholder: string;\n  closeQuickAdd: string;\n  noMatchingNodes: string;\n  quickAddHint: string;\n\n  // Commands and context menu\n  /** Names of the commands, which the context menu shows. */\n  commands: Record<NFlowCommandId, string>;\n  contextMenu: string;\n  /** Added to `canvasHelp` when there is a context menu. */\n  contextMenuHelp: string;\n  alignMenu: string;\n  orderMenu: string;\n  layerMenu: string;\n\n  // Lanes\n  lanes: string;\n  lane: string;\n  phase: string;\n  laneName: string;\n  phaseName: string;\n  laneColor: string;\n  closeColors: string;\n  addLane: string;\n  addPhase: string;\n  deleteLane: string;\n  deletePhase: string;\n  newLane: (count: number) => string;\n  newPhase: (count: number) => string;\n  rename: string;\n  moveBefore: string;\n  moveAfter: string;\n  sizeOf: (name: string) => string;\n  laneAdded: (name: string) => string;\n  laneRemoved: (name: string) => string;\n  laneMoved: (name: string, index: number, total: number) => string;\n\n  // Tables and classes\n  fields: string;\n  methods: string;\n  fieldText: string;\n  recordName: string;\n  editField: string;\n  addField: string;\n  addMethod: string;\n  deleteField: string;\n  primaryKey: string;\n  foreignKey: string;\n  optionalField: string;\n  staticMember: string;\n  abstractMember: string;\n  newField: (count: number) => string;\n  newMethod: (count: number) => string;\n\n  // Layers\n  layers: string;\n  /** Name of the place of the nodes that are in no layer. */\n  baseLayer: string;\n  addLayer: string;\n  newLayer: (count: number) => string;\n  layerName: string;\n  showLayer: (layer: string) => string;\n  lockLayer: (layer: string) => string;\n  bringLayerForward: string;\n  sendLayerBackward: string;\n  deleteLayer: string;\n  moveSelectionHere: string;\n  newNodesIn: (layer: string) => string;\n  /** Goes after the number of nodes of a layer. */\n  elements: string;\n  layerAdded: (layer: string) => string;\n  layerRemoved: (layer: string) => string;\n  layerMoved: (layer: string, index: number, total: number) => string;\n  movedToLayer: (layer: string) => string;\n\n  // Search and outline\n  searchDiagram: string;\n  previousMatch: string;\n  nextMatch: string;\n  closeSearch: string;\n  noMatches: string;\n  match: (name: string, index: number, total: number) => string;\n  outline: string;\n  emptyDiagram: string;\n  connectionTo: (node: string) => string;\n  connectionFrom: (node: string) => string;\n\n  // Payload inspector\n  inspector: string;\n  closeInspector: string;\n  nodeTelemetry: string;\n  edgePayload: string;\n  latency: string;\n  tokens: string;\n  payload: string;\n  cost: string;\n  error: string;\n  inputPayload: string;\n  outputPayload: string;\n  transferredPayload: string;\n  copy: string;\n  copied: string;\n  copyFailed: string;\n  noNodePayload: string;\n  noEdgePayload: string;\n\n  // Execution bar\n  replay: string;\n  replaying: string;\n  previousStep: string;\n  nextStep: string;\n  playReplay: string;\n  pauseReplay: string;\n  executionStep: string;\n  playbackSpeed: (speed: number) => string;\n  clearExecution: string;\n  totalLatency: string;\n  totalTokens: string;\n  estimatedCost: string;\n  executionTrace: string;\n  nodeStep: (node: string, status: string) => string;\n  edgeStep: (edge: string) => string;\n\n  // Built-in nodes\n  resizeNode: (corner: 'nw' | 'ne' | 'se' | 'sw') => string;\n  nodeActions: string;\n  nodeAppearance: string;\n  nodeColor: string;\n  shapes: Record<NFlowBuiltInShape, string>;\n\n  // Palette\n  palette: string;\n  searchPalette: string;\n  shapesCategory: string;\n  nodesCategory: string;\n  paletteHint: string;\n  drawOnCanvas: string;\n  drawHint: string;\n  drawNode: (node: string) => string;\n\n  // Properties\n  properties: string;\n  nothingSelected: string;\n  /** Hint in a text that is not the same in all the selected elements. */\n  mixedValues: string;\n  nodeName: string;\n  shape: string;\n  fill: string;\n  line: string;\n  lineColor: string;\n  lineWidth: string;\n  lineStyle: string;\n  hexColor: string;\n  themeColor: string;\n  colors: Record<\n    'blue' | 'teal' | 'green' | 'yellow' | 'orange' | 'red' | 'purple' | 'gray',\n    string\n  >;\n  pixels: (count: number) => string;\n  dashes: Record<'solid' | 'dashed' | 'dotted' | 'dashdot', string>;\n  placeAndSize: string;\n  horizontalPosition: string;\n  verticalPosition: string;\n  width: string;\n  widthLetter: string;\n  height: string;\n  heightLetter: string;\n  route: string;\n  edgeTypes: Record<NFlowEdgeType, string>;\n  startOfLine: string;\n  endOfLine: string;\n  markers: Record<NFlowMarkerType | 'none', string>;\n  edgeCount: (count: number) => string;\n  group: string;\n  expandGroup: string;\n  collapseGroup: string;\n  nodeCount: (count: number) => string;\n  reusableSubflow: string;\n  reuseCopy: string;\n  reuseCopyHint: string;\n  unpack: string;\n  unpackHint: string;\n  notConfigured: string;\n  triggerOutput: string;\n  deduplicationHint: string;\n  requestInput: string;\n  responseOutput: string;\n  credentialHint: string;\n  mappedFields: (count: number) => string;\n  retries: (count: number) => string;\n  idempotent: string;\n  pinnedModuleHint: string;\n  testsPassed: (passed: number, total: number) => string;\n  networkAllowed: string;\n  networkBlocked: string;\n\n  // What the canvas tells screen readers\n  selectedNode: (node: string) => string;\n  movedFocus: (direction: NFlowDirection, node: string) => string;\n  selectedEdge: (edge: string, index: number, total: number) => string;\n  noEdges: string;\n  /** Names of what the arrow keys move in a connection. */\n  edgeParts: Record<'point' | 'horizontal' | 'vertical' | 'gap', string> & {\n    text: (text: string) => string;\n  };\n  edgePart: (part: string, index: number, total: number) => string;\n  edgePartRemoved: string;\n  edgePartFixed: string;\n  edgeText: (text: string) => string;\n  edgeTextRemoved: string;\n  movedBy: (what: string, x: number, y: number) => string;\n  addedNode: (node: string) => string;\n  insertedNode: (node: string) => string;\n  deleted: (nodes: number, edges: number) => string;\n  deletedAndReconnected: (nodes: number, edges: number) => string;\n  cannotDelete: string;\n  dragCancelled: string;\n  aligned: (count: number, alignment: NFlowAlignment) => string;\n  distributed: (count: number, direction: NFlowDistribution) => string;\n  reordered: (count: number, direction: NFlowReorder) => string;\n  copiedNodes: (count: number) => string;\n  pastedNodes: (count: number) => string;\n  undone: string;\n  redone: string;\n  connectFrom: (\n    from: string,\n    target: string,\n    index: number,\n    total: number,\n  ) => string;\n  noConnectionTargets: (node: string) => string;\n  connected: (from: string, to: string) => string;\n  connectionCancelled: string;\n  connectionIssues: Record<'limit' | 'cycle' | 'invalid', string>;\n  connectionWaiting: (from: string, to: string) => string;\n  connectionRejected: (from: string, to: string) => string;\n  canvasLocked: string;\n  canvasUnlocked: string;\n  pinnedNode: (node: string, pinned: boolean) => string;\n  rearranged: string;\n  extractedSubflow: (name: string, inputs: number, outputs: number) => string;\n  addedSubflow: (name: string, copy: number) => string;\n  unpackedSubflow: (name: string, nodes: number) => string;\n  importedDiagram: (nodes: number, edges: number) => string;\n  openedFlow: (nodes: number, edges: number) => string;\n  pinnedModule: (module: string) => string;\n  testedModule: (module: string, passed: number, total: number) => string;\n  reusedModule: (module: string) => string;\n}"
     },
     {
       "name": "NFlowNode",
       "source": "core/src/types.ts",
-      "definition": "interface NFlowNode<TData = Record<string, unknown>> {\n  id: string;\n  type?: string;\n  position: NFlowPoint;\n  data: TData;\n  /** Outline and accent for the shape renderer. */\n  appearance?: NFlowNodeAppearance;\n  /** Ordered left inputs and right outputs for the shape renderer. */\n  shapePorts?: NFlowShapePort[];\n  width?: number;\n  height?: number;\n  /** Optional parent group node ID. When set, `position` is relative to the parent's top-left corner. */\n  parentId?: string;\n  /** Clamps child movement inside its parent container bounds when set to `'parent'`. */\n  extent?: 'parent' | null;\n  /** Automatically expands the parent group when a child moves beyond its inner padding. */\n  expandParent?: boolean;\n  /** Collapses a group node, hiding its descendants and re-anchoring external edges to the group. */\n  collapsed?: boolean;\n  /** Prevents auto-layout and branch rearrangement from moving this node. */\n  pinned?: boolean;\n  selected?: boolean;\n  draggable?: boolean;\n  selectable?: boolean;\n  connectable?: boolean;\n  resizable?: boolean;\n  hidden?: boolean;\n  zIndex?: number;\n  status?: NFlowExecutionStatus;\n  sourcePosition?: NFlowPosition;\n  targetPosition?: NFlowPosition;\n  className?: string;\n  ariaLabel?: string;\n}"
+      "definition": "interface NFlowNode<TData = Record<string, unknown>> {\n  id: string;\n  type?: string;\n  position: NFlowPoint;\n  data: TData;\n  /** Look of a node of type `shape`. */\n  appearance?: NFlowNodeAppearance;\n  /** Handles of a node of type `shape`, in order. */\n  shapePorts?: NFlowShapePort[];\n  /**\n   * Lanes and phases of a node of type `lanes`. Their sizes give the size of the\n   * node, and its `width` (or `height`, in columns) only counts without phases.\n   */\n  lanes?: NFlowLanes;\n  /**\n   * Fields of a node of type `entity` or `class`. They give the node its height,\n   * and also its width if it has no `width`.\n   */\n  record?: NFlowRecord;\n  /** Id of its layer. Without one, it is in the layer of its group. */\n  layer?: string;\n  width?: number;\n  height?: number;\n  /** Optional parent group node ID. When set, `position` is relative to the parent's top-left corner. */\n  parentId?: string;\n  /** Clamps child movement inside its parent container bounds when set to `'parent'`. */\n  extent?: 'parent' | null;\n  /** Automatically expands the parent group when a child moves beyond its inner padding. */\n  expandParent?: boolean;\n  /** Collapses a group node, hiding its descendants and re-anchoring external edges to the group. */\n  collapsed?: boolean;\n  /** Size that a collapsed group gets back when it opens. The flow writes it. */\n  expandedSize?: NFlowDimensions;\n  /** Prevents auto-layout and branch rearrangement from moving this node. */\n  pinned?: boolean;\n  selected?: boolean;\n  draggable?: boolean;\n  selectable?: boolean;\n  connectable?: boolean;\n  resizable?: boolean;\n  /** Set it to `false` so people cannot delete the node, nor a group that contains it. */\n  deletable?: boolean;\n  hidden?: boolean;\n  /** Level in the stack. Nodes with a higher number are in front. */\n  zIndex?: number;\n  status?: NFlowExecutionStatus;\n  sourcePosition?: NFlowPosition;\n  targetPosition?: NFlowPosition;\n  className?: string;\n  ariaLabel?: string;\n}"
     },
     {
       "name": "NFlowNodeAppearance",
       "source": "core/src/types.ts",
-      "definition": "interface NFlowNodeAppearance {\n  shape?: NFlowNodeShape;\n  /** Six-digit hexadecimal accent, including #. */\n  color?: string;\n}"
+      "definition": "interface NFlowNodeAppearance {\n  shape?: NFlowNodeShape;\n  /** Six-digit hexadecimal color of the outline, including #. */\n  color?: string;\n  /** Six-digit hexadecimal color inside the outline. The text is black or white to be read on it. */\n  fill?: string;\n  /** Default: 1.5. */\n  strokeWidth?: number;\n  strokeDash?: NFlowStrokeDash;\n}"
     },
     {
       "name": "NFlowNodeChange",
@@ -1806,8 +2808,9 @@
     },
     {
       "name": "NFlowNodeShape",
+      "description": "One of the shapes of the flow, or the name of one of yours.",
       "source": "core/src/types.ts",
-      "definition": "type NFlowNodeShape = 'rectangle' | 'circle' | 'diamond' | 'hexagon';"
+      "definition": "type NFlowNodeShape = NFlowBuiltInShape | (string & {});"
     },
     {
       "name": "NFlowNodeTemplateContext",
@@ -1820,14 +2823,53 @@
       "definition": "type NFlowNodeTypes = Readonly<Record<string, Type<unknown>>>;"
     },
     {
+      "name": "NFlowOrthogonalRouteOptions",
+      "description": "Options of `getOrthogonalRoute`.",
+      "source": "core/src/orthogonal.ts",
+      "definition": "interface NFlowOrthogonalRouteOptions {\n  /** Side of the source node where the line leaves. Default: `'right'`. */\n  sourcePosition?: NFlowPosition;\n  /** Side of the target node where the line arrives. Default: `'left'`. */\n  targetPosition?: NFlowPosition;\n  /** Distance from the nodes to the first corner, when the line has to turn around. Default: 24. */\n  offset?: number;\n}"
+    },
+    {
+      "name": "NFlowOutlineItem",
+      "description": "An element of the list that `getFlowOutline` returns.",
+      "source": "core/src/outline.ts",
+      "definition": "type NFlowOutlineItem = {\n  /** Name that no other element of the list has. */\n  readonly key: string;\n  /** Nodes inside, and then connections. */\n  readonly children: readonly NFlowOutlineItem[];\n} & (\n  | { readonly kind: 'node'; readonly node: NFlowNode }\n  | { readonly kind: 'lane'; readonly node: NFlowNode; readonly lane: NFlowLane }\n  | {\n      readonly kind: 'edge';\n      readonly edge: NFlowEdge;\n      /** Whether the edge goes out of the node that has it in the list, or comes in. */\n      readonly direction: 'out' | 'in';\n    }\n);"
+    },
+    {
+      "name": "NFlowOutlineOptions",
+      "source": "core/src/outline.ts",
+      "definition": "interface NFlowOutlineOptions {\n  absolutePositions?: ReadonlyMap<string, NFlowPoint>;\n  /** Nodes that are left out, with their edges. */\n  hiddenNodeIds?: ReadonlySet<string>;\n  measured?: ReadonlyMap<string, NFlowDimensions>;\n}"
+    },
+    {
       "name": "NFlowPanelPosition",
       "source": "core/src/types.ts",
       "definition": "type NFlowPanelPosition =\n  | 'top-left'\n  | 'top-center'\n  | 'top-right'\n  | 'bottom-left'\n  | 'bottom-center'\n  | 'bottom-right';"
     },
     {
+      "name": "NFlowPaper",
+      "description": "Name of a paper, or its size in millimeters.",
+      "source": "core/src/print-sheets.ts",
+      "definition": "type NFlowPaper = keyof typeof PAPERS | NFlowDimensions;"
+    },
+    {
       "name": "NFlowParentExpansionResult",
       "source": "core/src/hierarchy.ts",
       "definition": "interface NFlowParentExpansionResult {\n  parentRect: NFlowRect;\n  childShift: NFlowPoint;\n}"
+    },
+    {
+      "name": "NFlowParseOptions",
+      "source": "core/src/saved-flow.ts",
+      "definition": "interface NFlowParseOptions {\n  /** Leaves out what is wrong, and opens the rest. */\n  repair?: boolean;\n}"
+    },
+    {
+      "name": "NFlowParseResult",
+      "source": "core/src/saved-flow.ts",
+      "definition": "interface NFlowParseResult<\n  TNodeData = Record<string, unknown>,\n  TEdgeData = Record<string, unknown>,\n> {\n  /** It is `null` if something is wrong and `repair` could not help. */\n  readonly flow: NFlowSavedFlow<TNodeData, TEdgeData> | null;\n  /** What is wrong. With `repair`, what was left out. */\n  readonly issues: readonly NFlowSavedIssue[];\n}"
+    },
+    {
+      "name": "NFlowPasteOptions",
+      "description": "Options of `paste()`.",
+      "source": "src/store/flow.store.ts",
+      "definition": "interface NFlowPasteOptions {\n  /** Point of the graph for the top left corner of what is pasted. */\n  position?: NFlowPoint;\n  /** Distance from the original when there is no `position`. It grows with each paste. Default: 40. */\n  offset?: number;\n  /** Data of a `paste` event. Without it, the browser can ask for permission to read the clipboard. */\n  data?: DataTransfer | null;\n}"
     },
     {
       "name": "NFlowPathParams",
@@ -1837,12 +2879,24 @@
     {
       "name": "NFlowPathResult",
       "source": "core/src/types.ts",
-      "definition": "interface NFlowPathResult {\n  path: string;\n  labelX: number;\n  labelY: number;\n  offsetX: number;\n  offsetY: number;\n}"
+      "definition": "interface NFlowPathResult {\n  path: string;\n  labelX: number;\n  labelY: number;\n  offsetX: number;\n  offsetY: number;\n  /** Corners of the line, if it is made of straight parts. */\n  points?: readonly NFlowPoint[];\n}"
+    },
+    {
+      "name": "NFlowPendingConnection",
+      "description": "A connection that waits for `approveConnection`.",
+      "source": "src/store/flow.store.ts",
+      "definition": "interface NFlowPendingConnection {\n  readonly connection: NFlowConnection;\n  /** Edge that changes, if it is not a new one. */\n  readonly edgeId?: string;\n}"
     },
     {
       "name": "NFlowPerformanceStats",
       "source": "core/src/types.ts",
       "definition": "interface NFlowPerformanceStats {\n  totalNodes: number;\n  renderedNodes: number;\n  culledNodes: number;\n  totalEdges: number;\n  renderedEdges: number;\n  lodLevel: NFlowLodLevel;\n  edgeRenderer: 'svg' | 'canvas';\n}"
+    },
+    {
+      "name": "NFlowPhase",
+      "description": "A phase of a node with lanes. It crosses all of them.",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowPhase {\n  readonly id: string;\n  readonly label: string;\n  /** Width, or height if the lanes are columns. */\n  readonly size: number;\n}"
     },
     {
       "name": "NFlowPoint",
@@ -1853,6 +2907,34 @@
       "name": "NFlowPosition",
       "source": "core/src/types.ts",
       "definition": "type NFlowPosition = 'top' | 'right' | 'bottom' | 'left';"
+    },
+    {
+      "name": "NFlowPrintLayout",
+      "description": "How a graph goes on paper. The sizes are in pixels of CSS, 96 for each inch.",
+      "source": "core/src/print-sheets.ts",
+      "definition": "interface NFlowPrintLayout {\n  readonly paper: NFlowDimensions;\n  readonly margin: number;\n  /** Size of the drawing, where 1 is the size on the screen. */\n  readonly scale: number;\n  readonly columns: number;\n  readonly rows: number;\n  readonly sheets: readonly NFlowPrintSheet[];\n}"
+    },
+    {
+      "name": "NFlowPrintLayoutOptions",
+      "source": "core/src/print-sheets.ts",
+      "definition": "interface NFlowPrintLayoutOptions {\n  /** Default: `'a4'`. */\n  paper?: NFlowPaper;\n  /** By default, the one that makes the drawing larger. */\n  orientation?: 'auto' | 'portrait' | 'landscape';\n  /** White border of each sheet, in millimeters. Default: 10. */\n  margin?: number;\n  /**\n   * Most sheets to use, or how many go across and down. The drawing takes as\n   * much of them as it can. Default: 1.\n   */\n  sheets?: number | { readonly columns: number; readonly rows: number };\n  /** Size of the drawing, where 1 is the size on the screen. It uses the sheets that it needs, and not `sheets`. */\n  scale?: number;\n  /** What two sheets have in common, in millimeters, to put them together. Default: 5. */\n  overlap?: number;\n}"
+    },
+    {
+      "name": "NFlowPrintOptions",
+      "source": "export/src/print.ts",
+      "definition": "interface NFlowPrintOptions\n  extends NFlowPrintLayoutOptions, NFlowDrawingOptions {\n  /** Text at the foot of each sheet. By default, the title and the number if there are several. */\n  label?: (\n    sheet: NFlowPrintSheet,\n    index: number,\n    layout: NFlowPrintLayout,\n  ) => string;\n}",
+      "from": "@neuralangular/angular-flow/export"
+    },
+    {
+      "name": "NFlowPrintSheet",
+      "source": "core/src/print-sheets.ts",
+      "definition": "interface NFlowPrintSheet {\n  /** From 0, from left to right and from top to bottom. */\n  readonly column: number;\n  readonly row: number;\n  /** Part of the graph that is on it. */\n  readonly area: NFlowRect;\n}"
+    },
+    {
+      "name": "NFlowPropertyField",
+      "description": "A field of the data of a node in `<n-flow-properties>`.",
+      "source": "src/components/properties/properties.component.ts",
+      "definition": "interface NFlowPropertyField {\n  /** Name of the field in `node.data`. */\n  readonly key: string;\n  readonly label: string;\n  /** Default: `'text'`. */\n  readonly type?: 'text' | 'multiline' | 'number' | 'switch' | 'choice';\n  /** Values of a `choice`. */\n  readonly options?: readonly { readonly value: string; readonly label: string }[];\n}"
     },
     {
       "name": "NFlowProximityCandidate",
@@ -1866,8 +2948,51 @@
     },
     {
       "name": "NFlowQuickAddItem",
+      "description": "A kind of node that people can add, from the quick add menu or the palette.",
       "source": "core/src/types.ts",
-      "definition": "interface NFlowQuickAddItem {\n  id: string;\n  type?: string;\n  label: string;\n  subtitle?: string;\n  category?: string;\n  badge?: string;\n  portTypes?: string[];\n  width?: number;\n  height?: number;\n  defaultData: Record<string, unknown>;\n}"
+      "definition": "interface NFlowQuickAddItem {\n  id: string;\n  type?: string;\n  label: string;\n  subtitle?: string;\n  category?: string;\n  badge?: string;\n  /** Other words that find it. */\n  keywords?: readonly string[];\n  /** Icon of the palette, as the `d` of a path with lines in an area of 24 by 24. */\n  icon?: string;\n  portTypes?: string[];\n  width?: number;\n  height?: number;\n  /** Look of a node of type `shape`. */\n  appearance?: NFlowNodeAppearance;\n  shapePorts?: NFlowShapePort[];\n  /** Lanes of a node of type `lanes`. */\n  lanes?: NFlowLanes;\n  /** Fields of a node of type `entity` or `class`. */\n  record?: NFlowRecord;\n  defaultData?: Record<string, unknown>;\n}"
+    },
+    {
+      "name": "NFlowRecord",
+      "description": "What a node of type `entity` or `class` has inside. Its name is in `data.title`.",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowRecord {\n  readonly fields: readonly NFlowRecordField[];\n  /** Only a class has them. Without them, the node is a table. */\n  readonly methods?: readonly NFlowRecordField[];\n  /** Kind of class, such as `interface`. It goes above the name, as «interface». */\n  readonly stereotype?: string;\n  /** The name of the class is in italics. */\n  readonly abstract?: boolean;\n}"
+    },
+    {
+      "name": "NFlowRecordChange",
+      "description": "A change of the fields or the methods of a node. `move` takes one before (`-1`) or after (`1`) the one next to it. `remove` also takes away its edges.",
+      "source": "core/src/record.ts",
+      "definition": "type NFlowRecordChange =\n  | {\n      type: 'add';\n      section: NFlowRecordSection;\n      field: NFlowRecordField;\n      /** Id of the one that goes before. By default, it goes at the end. */\n      after?: string;\n    }\n  | {\n      type: 'update';\n      id: string;\n      changes: Partial<Omit<NFlowRecordField, 'id'>>;\n    }\n  | { type: 'move'; id: string; by: -1 | 1 }\n  | { type: 'remove'; id: string };"
+    },
+    {
+      "name": "NFlowRecordField",
+      "description": "A field of a table, or a field or a method of a class.",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowRecordField {\n  /** The edges of the field have it in `sourceHandle` or `targetHandle`. */\n  readonly id: string;\n  readonly name: string;\n  readonly type?: string;\n  /** In a table, what the field is for. */\n  readonly key?: 'primary' | 'foreign' | 'both';\n  /** In a table, the field can be empty. */\n  readonly optional?: boolean;\n  /** In a class, who can use it: `+`, `-`, `#` or `~`. */\n  readonly visibility?: 'public' | 'private' | 'protected' | 'package';\n  /** What goes between the parentheses of a method. */\n  readonly parameters?: string;\n  /** It belongs to the class, and it is underlined. */\n  readonly static?: boolean;\n  /** It has no code, and it is in italics. */\n  readonly abstract?: boolean;\n}"
+    },
+    {
+      "name": "NFlowRecordLayout",
+      "description": "Places of the parts of a node with a record, from its top left corner.",
+      "source": "core/src/record.ts",
+      "definition": "interface NFlowRecordLayout extends NFlowDimensions {\n  /** Height of the part with the name. */\n  readonly header: number;\n  readonly rows: readonly NFlowRecordRow[];\n  /** Lines between the parts. */\n  readonly lines: readonly number[];\n}"
+    },
+    {
+      "name": "NFlowRecordNodeData",
+      "source": "notations/src/record-node.component.ts",
+      "definition": "interface NFlowRecordNodeData extends Record<string, unknown> {\n  title?: string;\n}",
+      "from": "@neuralangular/angular-flow/notations"
+    },
+    {
+      "name": "NFlowRecordRow",
+      "description": "Place of a field or a method in its node.",
+      "source": "core/src/record.ts",
+      "definition": "interface NFlowRecordRow {\n  readonly section: NFlowRecordSection;\n  readonly field: NFlowRecordField;\n  /** From the top of the node. */\n  readonly y: number;\n  readonly height: number;\n}"
+    },
+    {
+      "name": "NFlowRecordSection",
+      "description": "List of a record: the fields, or the methods of a class.",
+      "source": "core/src/record.ts",
+      "definition": "type NFlowRecordSection = 'fields' | 'methods';"
     },
     {
       "name": "NFlowRect",
@@ -1875,9 +3000,22 @@
       "definition": "interface NFlowRect extends NFlowPoint, NFlowDimensions {}"
     },
     {
+      "name": "NFlowRelation",
+      "description": "Names of `N_FLOW_RELATIONS`.",
+      "source": "notations/src/relations.ts",
+      "definition": "type NFlowRelation =\n  | 'one-to-one'\n  | 'one-to-many'\n  | 'optional-to-many'\n  | 'many-to-many'\n  | 'association'\n  | 'inheritance'\n  | 'realization'\n  | 'aggregation'\n  | 'composition'\n  | 'dependency'\n  | 'message';",
+      "from": "@neuralangular/angular-flow/notations"
+    },
+    {
       "name": "NFlowRemotePeer",
       "source": "core/src/types.ts",
       "definition": "interface NFlowRemotePeer {\n  peerId: string;\n  name: string;\n  color: string;\n  cursor?: NFlowPoint;\n  selectedNodeIds?: string[];\n  lastSeen: number;\n}"
+    },
+    {
+      "name": "NFlowReorder",
+      "description": "Where `reorderNodes` moves the nodes in the stack.",
+      "source": "core/src/arrange.ts",
+      "definition": "type NFlowReorder = 'front' | 'forward' | 'backward' | 'back';"
     },
     {
       "name": "NFlowResolvedConnectionLine",
@@ -1886,18 +3024,63 @@
     },
     {
       "name": "NFlowResolvedEdge",
-      "source": "src/store/flow.store.ts",
-      "definition": "interface NFlowResolvedEdge {\n  readonly edge: NFlowEdge;\n  readonly path: string;\n  readonly labelX: number;\n  readonly labelY: number;\n  readonly sourceX: number;\n  readonly sourceY: number;\n  readonly targetX: number;\n  readonly targetY: number;\n  readonly waypoints: readonly NFlowPoint[];\n  readonly animation: NFlowEdgeAnimation;\n  readonly pulseColor: string;\n  readonly pulseDuration: number;\n  readonly strokeColor: string;\n  readonly strokeWidth: number;\n  readonly selected: boolean;\n  readonly hovered: boolean;\n  readonly markerStartId: string | null;\n  readonly markerEndId: string | null;\n  readonly execution?: NFlowEdgeExecutionTelemetry;\n  readonly diffStatus?: NFlowDiffStatus;\n}"
+      "source": "src/store/edge-router.ts",
+      "definition": "interface NFlowResolvedEdge {\n  readonly edge: NFlowEdge;\n  readonly type: NFlowEdgeType;\n  readonly path: string;\n  /** Corners of the line, if it is made of straight parts. */\n  readonly points?: readonly NFlowPoint[];\n  readonly labelX: number;\n  readonly labelY: number;\n  readonly sourceX: number;\n  readonly sourceY: number;\n  readonly targetX: number;\n  readonly targetY: number;\n  /** Places of the texts at the ends. They are only there if the edge has those texts or is selected. */\n  readonly startLabelPlace: NFlowEndLabelPlace | null;\n  readonly endLabelPlace: NFlowEndLabelPlace | null;\n  readonly waypoints: readonly NFlowPoint[];\n  readonly animation: NFlowEdgeAnimation;\n  readonly pulseColor: string;\n  readonly pulseDuration: number;\n  readonly strokeColor: string;\n  readonly strokeWidth: number;\n  /** Lengths of the dashes and the gaps. It is empty in a solid line. */\n  readonly dashes: readonly number[];\n  readonly lineCap: NFlowLineCap;\n  readonly selected: boolean;\n  readonly hovered: boolean;\n  readonly markerStartId: string | null;\n  readonly markerEndId: string | null;\n  readonly execution?: NFlowEdgeExecutionTelemetry;\n  readonly diffStatus?: NFlowDiffStatus;\n}"
     },
     {
       "name": "NFlowResolvedMarker",
-      "source": "src/store/flow.store.ts",
-      "definition": "interface NFlowResolvedMarker {\n  readonly id: string;\n  readonly type: 'arrow' | 'arrowclosed';\n  readonly color: string;\n  readonly width: number;\n  readonly height: number;\n  readonly strokeWidth: number;\n}"
+      "source": "src/store/edge-router.ts",
+      "definition": "interface NFlowResolvedMarker {\n  readonly id: string;\n  readonly type: NFlowMarkerType;\n  readonly color: string;\n  readonly width: number;\n  readonly height: number;\n  readonly strokeWidth: number;\n  /** Distance from the end of the line, so the handle does not cover it. */\n  readonly gap: number;\n}"
     },
     {
       "name": "NFlowRetryPolicy",
       "source": "core/src/types.ts",
       "definition": "interface NFlowRetryPolicy {\n  maxAttempts: number;\n  initialDelayMs: number;\n  backoffFactor?: number;\n  retryOnStatuses?: number[];\n}"
+    },
+    {
+      "name": "NFlowSavedFlow",
+      "description": "A flow that was saved. The ones of other programs can come without a viewport.",
+      "source": "core/src/saved-flow.ts",
+      "definition": "type NFlowSavedFlow<\n  TNodeData = Record<string, unknown>,\n  TEdgeData = Record<string, unknown>,\n> = Omit<NFlowSnapshot<TNodeData, TEdgeData>, 'viewport'> & {\n  viewport?: NFlowViewport;\n};"
+    },
+    {
+      "name": "NFlowSavedIssue",
+      "source": "core/src/saved-flow.ts",
+      "definition": "interface NFlowSavedIssue {\n  readonly code: NFlowSavedIssueCode;\n  /** Where it is, such as `nodes[2].position`. */\n  readonly path: string;\n  /** In English, for the console or a log. */\n  readonly message: string;\n}"
+    },
+    {
+      "name": "NFlowSavedIssueCode",
+      "description": "What is wrong in a saved flow.",
+      "source": "core/src/saved-flow.ts",
+      "definition": "type NFlowSavedIssueCode =\n  /** The text is not JSON. */\n  | 'json'\n  /** A newer Flow saved it. */\n  | 'version'\n  /** A field is missing or has something else. */\n  | 'value'\n  /** Two nodes, edges or layers have the same id. */\n  | 'duplicate'\n  /** It names a node that is not there. */\n  | 'missing-node'\n  /** A node is inside itself. */\n  | 'cycle';"
+    },
+    {
+      "name": "NFlowSearchMatch",
+      "description": "A node or an edge that `searchFlow` has found.",
+      "source": "core/src/search.ts",
+      "definition": "interface NFlowSearchMatch {\n  readonly kind: 'node' | 'edge';\n  readonly id: string;\n}"
+    },
+    {
+      "name": "NFlowSearchOptions",
+      "source": "core/src/search.ts",
+      "definition": "interface NFlowSearchOptions {\n  /** Places of the nodes on the canvas, to give them in reading order. */\n  absolutePositions?: ReadonlyMap<string, NFlowPoint>;\n  /** Nodes that are left out, with their edges. */\n  hiddenNodeIds?: ReadonlySet<string>;\n  /** Texts of a node to look in. By default, its name, its lanes, its fields, and the texts and numbers of its data. */\n  getNodeText?: (node: NFlowNode) => string;\n  /** Texts of an edge to look in. By default, its labels. */\n  getEdgeText?: (edge: NFlowEdge) => string;\n}"
+    },
+    {
+      "name": "NFlowShapeAnchor",
+      "source": "core/src/shapes.ts",
+      "definition": "interface NFlowShapeAnchor extends NFlowShapePort, NFlowPoint {\n  readonly position: NFlowPosition;\n}"
+    },
+    {
+      "name": "NFlowShapeDefinition",
+      "description": "A symbol of your own for the nodes of type `shape`.",
+      "source": "core/src/types.ts",
+      "definition": "interface NFlowShapeDefinition {\n  /** Name that goes in `appearance.shape`. With the name of a shape of the flow, it replaces it. */\n  readonly name: string;\n  /** Text in the palette and in the pickers. Default: `name`. */\n  readonly label?: string;\n  /** Group of the palette. */\n  readonly category?: string;\n  /**\n   * Closed outline: the `d` of an SVG path, which stretches to the size of the\n   * node, or a function that draws it for a size.\n   */\n  readonly path: string | ((size: NFlowDimensions) => string);\n  /** Lines inside the outline, in the same way. They have no fill. */\n  readonly details?: string | ((size: NFlowDimensions) => string);\n  /** Width and height of the area where the paths are drawn. Default: `[100, 100]`. */\n  readonly viewBox?: readonly [number, number];\n  /** Does not stretch the paths. */\n  readonly keepAspectRatio?: boolean;\n  /** Size of a new node. */\n  readonly size?: NFlowDimensions;\n  /** Middle of the text, from 0 (top) to 1 (bottom). Default: 0.5. */\n  readonly textCenter?: number;\n  /** Puts the text out of the shape, above or below it, for the small ones. */\n  readonly textSide?: 'top' | 'bottom';\n  /** Handles of the nodes that do not have `shapePorts`. */\n  readonly ports?: readonly NFlowShapePort[];\n}"
+    },
+    {
+      "name": "NFlowShapeGeometry",
+      "description": "What `getShapeGeometry` returns.",
+      "source": "core/src/shapes.ts",
+      "definition": "interface NFlowShapeGeometry {\n  /** Name of the shape. It is `rectangle` if the one of the node does not exist. */\n  readonly shape: string;\n  /** Outline of the shape, from the top left corner of the node. */\n  readonly path: string;\n  /** Lines inside the outline, without a fill. */\n  readonly details: string;\n  readonly color: string;\n  /** Color inside the outline, or `null` for the one of the theme. */\n  readonly fill: string | null;\n  /** Color of the text that can be read on `fill`, or `null` for the one of the theme. */\n  readonly textColor: string | null;\n  readonly strokeWidth: number;\n  /** Lengths of the dashes and the gaps. It is empty in a solid line. */\n  readonly dashes: readonly number[];\n  /** Middle of the text, from the top of the node. */\n  readonly textY: number;\n  /** Side where the text is out of the shape, or `null` if it is inside. */\n  readonly textSide: 'top' | 'bottom' | null;\n  /** Centers of the handles, on the outline. */\n  readonly anchors: readonly NFlowShapeAnchor[];\n}"
     },
     {
       "name": "NFlowShapeNodeData",
@@ -1907,12 +3090,18 @@
     {
       "name": "NFlowShapePort",
       "source": "core/src/types.ts",
-      "definition": "interface NFlowShapePort {\n  id: string;\n  type: NFlowHandleType;\n  label?: string;\n  portType?: string;\n}"
+      "definition": "interface NFlowShapePort {\n  id: string;\n  type: NFlowHandleType;\n  label?: string;\n  portType?: string;\n  /** Side of the shape. By default, targets are on the left and sources on the right. */\n  position?: NFlowPosition;\n}"
     },
     {
       "name": "NFlowSmartPathParams",
       "source": "core/src/smart-routing.ts",
       "definition": "interface NFlowSmartPathParams extends NFlowPathParams {\n  /** Axis-aligned bounding boxes of nodes to avoid crossing. */\n  obstacles?: readonly NFlowRect[];\n  /** Padding margin around obstacle rectangles. Default: 18 */\n  obstaclePadding?: number;\n}"
+    },
+    {
+      "name": "NFlowSmartPathResult",
+      "description": "Route of `getSmartPath`.",
+      "source": "core/src/smart-routing.ts",
+      "definition": "interface NFlowSmartPathResult extends NFlowPathResult {\n  /**\n   * Part of the canvas that the route depends on. The route stays the same while\n   * no obstacle appears, moves or goes away there.\n   */\n  area: NFlowRect;\n}"
     },
     {
       "name": "NFlowSnapTarget",
@@ -1922,7 +3111,7 @@
     {
       "name": "NFlowSnapshot",
       "source": "core/src/types.ts",
-      "definition": "interface NFlowSnapshot<\n  TNodeData = Record<string, unknown>,\n  TEdgeData = Record<string, unknown>,\n> {\n  nodes: NFlowNode<TNodeData>[];\n  edges: NFlowEdge<TEdgeData>[];\n  viewport: NFlowViewport;\n}"
+      "definition": "interface NFlowSnapshot<\n  TNodeData = Record<string, unknown>,\n  TEdgeData = Record<string, unknown>,\n> {\n  /** Version of the format, for when `parseFlow()` or `load()` reads it. */\n  version: number;\n  nodes: NFlowNode<TNodeData>[];\n  edges: NFlowEdge<TEdgeData>[];\n  viewport: NFlowViewport;\n  /** Only if the flow has layers. */\n  layers?: NFlowLayer[];\n}"
     },
     {
       "name": "NFlowSpatialItem",
@@ -1933,12 +3122,18 @@
       "name": "NFlowStoreConfig",
       "description": "Options of an `n-flow` that `NFlowStore.configure()` accepts. `<n-flow>` sets them from its inputs.",
       "source": "src/store/flow.store.ts",
-      "definition": "interface NFlowStoreConfig {\n  minZoom: number;\n  maxZoom: number;\n  snapToGrid: boolean;\n  snapGrid: readonly [number, number];\n  enableHelperLines: boolean;\n  helperLineThreshold: number;\n  connectionRadius: number;\n  connectionLineType: NFlowEdgeType;\n  connectionMode: 'strict' | 'loose';\n  allowSelfConnections: boolean;\n  reconnectableEdges: boolean;\n  deleteEdgeOnReconnectDrop: boolean;\n  editableWaypoints: boolean;\n  proximityConnect: boolean;\n  proximityRadius: number;\n  onlyRenderVisibleElements: boolean;\n  viewportOverscan: number;\n  lodEnabled: boolean;\n  lodThresholds: NFlowLodThresholds;\n  canvasEdgeLayer: boolean;\n  showExecutionTelemetry: boolean;\n  defaultEdgeOptions: NFlowDefaultEdgeOptions;\n  isValidConnection: NFlowValidConnectionFn | undefined;\n  interactive: boolean;\n  autoConnect: boolean;\n  autoPan: boolean;\n}"
+      "definition": "interface NFlowStoreConfig {\n  minZoom: number;\n  maxZoom: number;\n  snapToGrid: boolean;\n  snapGrid: readonly [number, number];\n  enableHelperLines: boolean;\n  helperLineThreshold: number;\n  connectionRadius: number;\n  connectionLineType: NFlowEdgeType;\n  connectionMode: 'strict' | 'loose';\n  allowSelfConnections: boolean;\n  reconnectableEdges: boolean;\n  deleteEdgeOnReconnectDrop: boolean;\n  editableWaypoints: boolean;\n  editableLabels: boolean;\n  allowCycles: boolean;\n  approveConnection: NFlowApproveConnectionFn | undefined;\n  proximityConnect: boolean;\n  proximityRadius: number;\n  onlyRenderVisibleElements: boolean;\n  viewportOverscan: number;\n  lodEnabled: boolean;\n  lodThresholds: NFlowLodThresholds;\n  canvasEdgeLayer: boolean;\n  showExecutionTelemetry: boolean;\n  defaultEdgeOptions: NFlowDefaultEdgeOptions;\n  isValidConnection: NFlowValidConnectionFn | undefined;\n  interactive: boolean;\n  autoConnect: boolean;\n  autoPan: boolean;\n  shapes: readonly NFlowShapeDefinition[];\n}"
     },
     {
       "name": "NFlowStressGraphOptions",
       "source": "core/src/virtualization.ts",
       "definition": "interface NFlowStressGraphOptions {\n  columns?: number;\n  horizontalSpacing?: number;\n  verticalSpacing?: number;\n  nodeType?: string;\n}"
+    },
+    {
+      "name": "NFlowStrokeDash",
+      "description": "Stroke of an edge. A list has the lengths of the lines and the gaps, as in SVG.",
+      "source": "core/src/types.ts",
+      "definition": "type NFlowStrokeDash =\n  | 'solid'\n  | 'dashed'\n  | 'dotted'\n  | 'dashdot'\n  | readonly number[];"
     },
     {
       "name": "NFlowSubflowDefinition",
@@ -1958,12 +3153,18 @@
     {
       "name": "NFlowSvgExportOptions",
       "source": "core/src/export.ts",
-      "definition": "interface NFlowSvgExportOptions {\n  padding?: number;\n  background?: string;\n  edgeType?: NFlowEdgeType;\n  theme?: 'dark' | 'light';\n}"
+      "definition": "interface NFlowSvgExportOptions {\n  padding?: number;\n  background?: string;\n  edgeType?: NFlowEdgeType;\n  theme?: 'dark' | 'light';\n  /** Look of the edges that do not set their own. */\n  defaultEdgeOptions?: NFlowDefaultEdgeOptions;\n  /** Symbols of the application for the nodes of type `shape`. */\n  shapes?: readonly NFlowShapeDefinition[];\n  /** Layers of the flow, to leave out the hidden ones and to put the others in order. */\n  layers?: readonly NFlowLayer[];\n}"
     },
     {
       "name": "NFlowToolbarAlign",
       "source": "src/components/node-toolbar/node-toolbar.component.ts",
       "definition": "type NFlowToolbarAlign = 'start' | 'center' | 'end';"
+    },
+    {
+      "name": "NFlowTreeBranch",
+      "description": "An edge of type `tree`, for `getTrunkLengths`.",
+      "source": "core/src/orthogonal.ts",
+      "definition": "interface NFlowTreeBranch {\n  /** Edges with the same key share their trunk. Use the source node and its handle. */\n  readonly key: string;\n  readonly source: NFlowPoint;\n  readonly sourcePosition: NFlowPosition;\n  readonly target: NFlowPoint;\n}"
     },
     {
       "name": "NFlowTriggerConfig",
@@ -1984,6 +3185,12 @@
       "name": "NFlowViewport",
       "source": "core/src/types.ts",
       "definition": "interface NFlowViewport {\n  x: number;\n  y: number;\n  zoom: number;\n}"
+    },
+    {
+      "name": "NFlowWaypointPathOptions",
+      "description": "Options of `getWaypointPath`.",
+      "source": "core/src/paths.ts",
+      "definition": "interface NFlowWaypointPathOptions {\n  /**\n   * With a Bezier type the line is a curve, and with `'straight'` it goes straight\n   * from each point to the next one. The other types only have horizontal and\n   * vertical lines. Default: `'bezier'`.\n   */\n  type?: NFlowEdgeType;\n  /** Side of the source node where the curve leaves. Default: `'right'`. */\n  sourcePosition?: NFlowPosition;\n  /** Side of the target node where the curve arrives. Default: `'left'`. */\n  targetPosition?: NFlowPosition;\n  /** Radius of the corners. Default: 12. The `'step'` type has none. */\n  borderRadius?: number;\n  /** Distance from the nodes to the first corner, when the line has to turn around. Default: 24. */\n  offset?: number;\n}"
     }
   ],
   "symbols": [
@@ -2008,10 +3215,55 @@
       "source": "core/src/viewport.ts"
     },
     {
+      "name": "LANES_TITLE_SIZE",
+      "kind": "constant",
+      "description": "Height of the title of a node with lanes.",
+      "source": "core/src/lanes.ts"
+    },
+    {
+      "name": "LANE_HEADER_SIZE",
+      "kind": "constant",
+      "description": "Size of the strip with the name of a lane.",
+      "source": "core/src/lanes.ts"
+    },
+    {
+      "name": "MIN_LANE_SIZE",
+      "kind": "constant",
+      "description": "Smallest size of a lane or a phase.",
+      "source": "core/src/lanes.ts"
+    },
+    {
       "name": "NFlowQuadtree",
       "kind": "class",
       "description": "Zero-dependency Quadtree spatial index for O(log n + k) viewport culling, marquee box queries, and magnetic handle radius lookups at 5,000+ nodes.",
       "source": "core/src/spatial-index.ts"
+    },
+    {
+      "name": "N_FLOW_BPMN_SHAPES",
+      "kind": "constant",
+      "description": "Symbols of BPMN for the `shapes` input of the flow. They are only drawings: the flow does not check the rules of BPMN. Its pools are the nodes with lanes.",
+      "source": "notations/src/bpmn.ts",
+      "from": "@neuralangular/angular-flow/notations"
+    },
+    {
+      "name": "N_FLOW_BPMN_SHAPES_ES",
+      "kind": "constant",
+      "description": "`N_FLOW_BPMN_SHAPES` with their names in Spanish.",
+      "source": "notations/src/bpmn.ts",
+      "from": "@neuralangular/angular-flow/notations"
+    },
+    {
+      "name": "N_FLOW_FORMAT_VERSION",
+      "kind": "constant",
+      "description": "Version of what `toObject()` gives. It changes when an older Flow could not read it.",
+      "source": "core/src/saved-flow.ts"
+    },
+    {
+      "name": "N_FLOW_LAYOUTS",
+      "kind": "constant",
+      "description": "All the layouts, for the `layouts` input of `<n-flow>`.",
+      "source": "layouts/src/choices.ts",
+      "from": "@neuralangular/angular-flow/layouts"
     },
     {
       "name": "N_FLOW_MESSAGES",
@@ -2037,11 +3289,56 @@
       "source": "src/tokens.ts"
     },
     {
+      "name": "N_FLOW_RECORD_TYPES",
+      "kind": "constant",
+      "description": "Tables and classes for the `nodeTypes` input of the flow.",
+      "source": "notations/src/record-node.component.ts",
+      "from": "@neuralangular/angular-flow/notations"
+    },
+    {
+      "name": "N_FLOW_RELATIONS",
+      "kind": "constant",
+      "description": "Look of the edges between tables, between classes, and of the messages of BPMN: `{ id, source, target, ...N_FLOW_RELATIONS['one-to-many'] }`. The parent of an `inheritance` is its target, and the whole of a `composition` or an `aggregation` is its source.",
+      "source": "notations/src/relations.ts",
+      "from": "@neuralangular/angular-flow/notations"
+    },
+    {
+      "name": "N_FLOW_SHAPES",
+      "kind": "constant",
+      "description": "Shapes that every flow has, in the order of the palette.",
+      "source": "core/src/shapes.ts"
+    },
+    {
+      "name": "PHASE_HEADER_SIZE",
+      "kind": "constant",
+      "description": "Size of the strip with the name of a phase.",
+      "source": "core/src/lanes.ts"
+    },
+    {
+      "name": "RECORD_HEADER_SIZE",
+      "kind": "constant",
+      "description": "Height of the name of a table or a class.",
+      "source": "core/src/record.ts"
+    },
+    {
+      "name": "RECORD_ROW_SIZE",
+      "kind": "constant",
+      "description": "Height of a field or a method.",
+      "source": "core/src/record.ts"
+    },
+    {
       "name": "addEdge",
       "kind": "function",
       "type": "<TData = Record<string, unknown>>(edgeParams: NFlowConnection | NFlowEdge<TData>, edges: readonly NFlowEdge<TData>[], defaults?: NFlowDefaultEdgeOptions): NFlowEdge<TData>[]",
       "description": "Immutably adds an edge from a connection or edge object, preventing exact duplicates.",
       "source": "core/src/graph.ts"
+    },
+    {
+      "name": "alignRects",
+      "kind": "function",
+      "type": "(rects: ReadonlyMap<string, NFlowRect>, alignment: NFlowAlignment): Map<string, NFlowPoint>",
+      "description": "Returns how much each rectangle has to move so all of them share a side or a center line of the area they cover.",
+      "source": "core/src/arrange.ts"
     },
     {
       "name": "appendExecutionEvent",
@@ -2095,7 +3392,7 @@
     {
       "name": "buildRoundedPolylinePath",
       "kind": "function",
-      "type": "(points: NFlowPoint[], borderRadius: number): string",
+      "type": "(points: readonly NFlowPoint[], borderRadius: number): string",
       "description": "Returns the SVG path of a line through the points, with rounded corners.",
       "source": "core/src/paths.ts"
     },
@@ -2105,6 +3402,20 @@
       "type": "(bounds: NFlowRect, containerSize: NFlowDimensions, options?: NFlowFitViewOptions): NFlowViewport",
       "description": "Returns the viewport that shows the whole area inside the container.",
       "source": "core/src/viewport.ts"
+    },
+    {
+      "name": "changeLanes",
+      "kind": "function",
+      "type": "(nodes: readonly NFlowNode[], nodeId: string, change: NFlowLanesChange, measured?: ReadonlyMap<string, NFlowDimensions>): NFlowNode[]",
+      "description": "Changes the lanes or the phases of a node and moves the nodes inside with their lane. When a lane that has nodes goes away, the one next to it takes its place, so no node moves or is lost. Returns the same array when nothing changes.",
+      "source": "core/src/lanes.ts"
+    },
+    {
+      "name": "changeRecord",
+      "kind": "function",
+      "type": "(nodes: NFlowNode[], edges: NFlowEdge[], nodeId: string, change: NFlowRecordChange): { readonly nodes: NFlowNode[]; readonly edges: NFlowEdge[]; }",
+      "description": "Changes the fields or the methods of a node. It returns the same lists if there is nothing to change.",
+      "source": "core/src/record.ts"
     },
     {
       "name": "clamp",
@@ -2124,7 +3435,7 @@
       "name": "cloneSubgraph",
       "kind": "function",
       "type": "<TNodeData = Record<string, unknown>, TEdgeData = Record<string, unknown>>(sourceNodes: readonly NFlowNode<TNodeData>[], allEdges: readonly NFlowEdge<TEdgeData>[], options?: NFlowCloneOptions): NFlowClonedSubgraph<TNodeData, TEdgeData>",
-      "description": "Clones a selected subgraph of nodes and all internal edges connecting them, remapping IDs safely and shifting positions by `offset`.",
+      "description": "Clones a selected subgraph of nodes and all internal edges connecting them, remapping IDs safely and shifting positions by `offset`. A node whose group is cloned too goes into the new group. To clone a group with its content, get its nodes with `withDescendants`.",
       "source": "core/src/clipboard.ts"
     },
     {
@@ -2212,10 +3523,25 @@
       "source": "core/src/integrations.ts"
     },
     {
+      "name": "createWorkerLayout",
+      "kind": "function",
+      "type": "(id: string, createWorker: () => Worker): NFlowLayout",
+      "description": "Returns a layout that runs in a worker, so a big graph does not stop the page. `createWorker` starts the file that calls `runLayoutWorker()`.",
+      "source": "layouts/src/worker.ts",
+      "from": "@neuralangular/angular-flow/layouts"
+    },
+    {
+      "name": "createsCycle",
+      "kind": "function",
+      "type": "(connection: Pick<NFlowConnection, \"source\" | \"target\">, edges: readonly Pick<NFlowEdge, \"source\" | \"target\">[]): boolean",
+      "description": "Checks whether a connection would let somebody go back to where they started.",
+      "source": "core/src/graph.ts"
+    },
+    {
       "name": "deleteNodesAndReconnect",
       "kind": "function",
-      "type": "(nodes: readonly NFlowNode[], edges: readonly NFlowEdge[], nodeIdsToDelete: Iterable<string>): { nodes: NFlowNode[]; edges: NFlowEdge[]; reconnectedEdges: NFlowEdge[]; }",
-      "description": "Deletes the specified nodes and automatically reconnects each deleted node's incoming neighbors directly to its outgoing neighbors (healing the flow).",
+      "type": "(nodes: readonly NFlowNode[], edges: readonly NFlowEdge[], nodeIdsToDelete: Iterable<string>, canConnect?: (edge: NFlowEdge, edges: readonly NFlowEdge[]) => boolean): { nodes: NFlowNode[]; edges: NFlowEdge[]; reconnectedEdges: NFlowEdge[]; }",
+      "description": "Deletes the specified nodes and automatically reconnects each deleted node's incoming neighbors directly to its outgoing neighbors (healing the flow). `canConnect` can leave out some of the new edges.",
       "source": "core/src/subflow-library.ts"
     },
     {
@@ -2224,6 +3550,13 @@
       "type": "(base: Pick<NFlowSnapshot, \"nodes\" | \"edges\">, target: Pick<NFlowSnapshot, \"nodes\" | \"edges\">, options?: NFlowDiffOptions): NFlowGraphDiff",
       "description": "Computes a deterministic structural and data diff between two workflow snapshots. Used for Visual Graph Diff overlays, PR reviews, and version comparison.",
       "source": "core/src/diff.ts"
+    },
+    {
+      "name": "distributeRects",
+      "kind": "function",
+      "type": "(rects: ReadonlyMap<string, NFlowRect>, direction: NFlowDistribution): Map<string, NFlowPoint>",
+      "description": "Returns how much each rectangle has to move so the gaps between them are the same. The first and the last one stay where they are.",
+      "source": "core/src/arrange.ts"
     },
     {
       "name": "estimatePayloadBytes",
@@ -2247,6 +3580,14 @@
       "source": "core/src/integrations.ts"
     },
     {
+      "name": "exportFlowImage",
+      "kind": "function",
+      "type": "(flow: NFlowExportSource, options?: NFlowImageOptions): Promise<NFlowImage>",
+      "description": "Makes an image of a flow with the nodes as they look on the page, also the ones out of view. The selection and the handles to edit are not in it.",
+      "source": "export/src/image.ts",
+      "from": "@neuralangular/angular-flow/export"
+    },
+    {
       "name": "exportFlowToJsonSchema",
       "kind": "function",
       "type": "(nodes: readonly NFlowNode[], edges: readonly NFlowEdge[]): Record<string, unknown>",
@@ -2257,7 +3598,7 @@
       "name": "exportFlowToMermaid",
       "kind": "function",
       "type": "(nodes: readonly NFlowNode[], edges: readonly NFlowEdge[], options?: NFlowMermaidExportOptions): string",
-      "description": "Exports a Neural Flow graph to valid Mermaid flowchart syntax, preserving subflow groups as Mermaid `subgraph` blocks.",
+      "description": "Exports a Neural Flow graph to valid Mermaid flowchart syntax, preserving subflow groups and lanes as Mermaid `subgraph` blocks.",
       "source": "core/src/export.ts"
     },
     {
@@ -2282,6 +3623,13 @@
       "source": "core/src/a11y.ts"
     },
     {
+      "name": "findLanesAt",
+      "kind": "function",
+      "type": "(point: NFlowPoint, nodes: readonly NFlowNode[], positions: ReadonlyMap<string, NFlowPoint>, ignoredIds?: ReadonlySet<string>): NFlowNode | null",
+      "description": "Returns the node with lanes that is under a point of the canvas, or `null`.",
+      "source": "core/src/lanes.ts"
+    },
+    {
       "name": "findNearestMagneticHandle",
       "kind": "function",
       "type": "(cursorFlowPoint: NFlowPoint, origin: NFlowMagneticOrigin, nodesById: ReadonlyMap<string, NFlowNode>, handles: Iterable<NFlowHandleBounds>, options?: NFlowMagneticSearchOptions): NFlowSnapTarget | null",
@@ -2291,7 +3639,7 @@
     {
       "name": "findPolylineLabelPoint",
       "kind": "function",
-      "type": "(points: NFlowPoint[]): NFlowPoint",
+      "type": "(points: readonly NFlowPoint[]): NFlowPoint",
       "description": "Returns the point of a line where its label fits best.",
       "source": "core/src/paths.ts"
     },
@@ -2301,6 +3649,13 @@
       "type": "(draggingNodeId: string, nodesById: ReadonlyMap<string, NFlowNode>, handles: Iterable<NFlowHandleBounds>, options?: NFlowProximitySearchOptions): NFlowProximityCandidate | null",
       "description": "Finds the closest compatible handle pair between a dragged node and any nearby stationary node, enabling ghost proximity auto-connect previews on drag.",
       "source": "core/src/magnetic.ts"
+    },
+    {
+      "name": "findRecordField",
+      "kind": "function",
+      "type": "(node: Pick<NFlowNode, \"record\"> | undefined, id: string | null | undefined): NFlowRecordField | undefined",
+      "description": "Returns the field or the method with an id.",
+      "source": "core/src/record.ts"
     },
     {
       "name": "findVisibleCollapsedAncestor",
@@ -2317,11 +3672,32 @@
       "source": "core/src/viewport.ts"
     },
     {
+      "name": "foldText",
+      "kind": "function",
+      "type": "(text: string): string",
+      "description": "Writes a text in lower case and without accents, to compare it with others.",
+      "source": "core/src/search.ts"
+    },
+    {
+      "name": "forceLayout",
+      "kind": "constant",
+      "description": "The connections pull and the nodes push each other, so what is related ends up together. It works in short steps, so the page does not stop, and the same graph always gives the same drawing. The pinned nodes stay in their place.",
+      "source": "layouts/src/force.ts",
+      "from": "@neuralangular/angular-flow/layouts"
+    },
+    {
       "name": "formatPayloadPreview",
       "kind": "function",
       "type": "(payload: unknown, maxLength?: number): string",
       "description": "Returns a short text for a payload.",
       "source": "core/src/execution.ts"
+    },
+    {
+      "name": "formatRecordField",
+      "kind": "function",
+      "type": "(field: NFlowRecordField): string",
+      "description": "Writes a field as people do: `email: text` in a table, and `+ save(file: File): boolean` in a class.",
+      "source": "core/src/record.ts"
     },
     {
       "name": "generateStressGraph",
@@ -2345,11 +3721,32 @@
       "source": "core/src/paths.ts"
     },
     {
+      "name": "getClosestPathPosition",
+      "kind": "function",
+      "type": "(path: string, point: NFlowPoint): number",
+      "description": "Returns the place, between 0 and 1, where the path of an edge is closest to a point.",
+      "source": "core/src/path-geometry.ts"
+    },
+    {
       "name": "getConnectedEdges",
       "kind": "function",
       "type": "<TData = Record<string, unknown>>(nodeIds: readonly string[], edges: readonly NFlowEdge<TData>[]): NFlowEdge<TData>[]",
       "description": "Returns the edges that start or end at any of the nodes.",
       "source": "core/src/graph.ts"
+    },
+    {
+      "name": "getDashArray",
+      "kind": "function",
+      "type": "(dash: NFlowStrokeDash | undefined, strokeWidth?: number): readonly number[]",
+      "description": "Returns the lengths of the dashes of a stroke. A solid one has none.",
+      "source": "core/src/edge-style.ts"
+    },
+    {
+      "name": "getEdgeLayer",
+      "kind": "function",
+      "type": "(edge: NFlowEdge, nodeLayers: ReadonlyMap<string, NFlowLayer>, layers: readonly NFlowLayer[]): NFlowLayer | null",
+      "description": "Returns the layer of an edge: its own, or the one that its two nodes share.",
+      "source": "core/src/layers.ts"
     },
     {
       "name": "getEdgePath",
@@ -2361,9 +3758,37 @@
     {
       "name": "getEffectiveHiddenNodeIds",
       "kind": "function",
-      "type": "(nodes: readonly NFlowNode[]): Set<string>",
-      "description": "Computes the set of node IDs that should not be rendered: explicitly hidden nodes plus all descendants of any collapsed group.",
+      "type": "(nodes: readonly NFlowNode[], options?: NFlowHiddenNodesOptions): Set<string>",
+      "description": "Computes the set of node IDs that should not be rendered: explicitly hidden nodes, the ones of hidden layers, and everything inside them or inside a collapsed group.",
       "source": "core/src/hierarchy.ts"
+    },
+    {
+      "name": "getEndLabelPlace",
+      "kind": "function",
+      "type": "(end: NFlowPoint, away: NFlowPoint, hasMarker?: boolean): NFlowEndLabelPlace",
+      "description": "Returns the place of a text next to an end of an edge: above the line if it leaves to a side, and on its right if it goes up or down.",
+      "source": "core/src/edge-style.ts"
+    },
+    {
+      "name": "getFacingSide",
+      "kind": "function",
+      "type": "(rect: NFlowRect, other: NFlowRect, floating?: NFlowEdge[\"floating\"]): NFlowPosition",
+      "description": "Side of `rect` that looks at `other`.",
+      "source": "core/src/floating.ts"
+    },
+    {
+      "name": "getFloatingEnd",
+      "kind": "function",
+      "type": "(node: NFlowNode, rect: NFlowRect, other: NFlowRect, floating?: NFlowEdge[\"floating\"], shapes?: readonly NFlowShapeDefinition[], fieldId?: string | null): NFlowFloatingEnd",
+      "description": "End of a floating edge: the middle of the side of `rect` that looks at `other`. In a table or a class, `fieldId` takes it to the row of a field.",
+      "source": "core/src/floating.ts"
+    },
+    {
+      "name": "getFlowOutline",
+      "kind": "function",
+      "type": "(nodes: readonly NFlowNode[], edges: readonly NFlowEdge[], options?: NFlowOutlineOptions): NFlowOutlineItem[]",
+      "description": "Returns the graph as a list with levels, in reading order: the nodes, the ones inside them, and their connections. A node with lanes has one element for each lane.",
+      "source": "core/src/outline.ts"
     },
     {
       "name": "getHandleAnchorPoint",
@@ -2394,6 +3819,41 @@
       "source": "core/src/a11y.ts"
     },
     {
+      "name": "getLaneAt",
+      "kind": "function",
+      "type": "(node: Pick<NFlowNode, \"lanes\" | \"width\" | \"height\">, point: NFlowPoint): { lane: NFlowLane | null; phase: NFlowPhase | null; }",
+      "description": "Returns the lane and the phase at a point, which counts from the corner of the node.",
+      "source": "core/src/lanes.ts"
+    },
+    {
+      "name": "getLanesLayout",
+      "kind": "function",
+      "type": "(node: Pick<NFlowNode, \"lanes\" | \"width\" | \"height\">): NFlowLanesLayout | null",
+      "description": "Returns the places of the lanes and the phases of a node, or `null` if it has none.",
+      "source": "core/src/lanes.ts"
+    },
+    {
+      "name": "getLayoutSides",
+      "kind": "function",
+      "type": "(direction: NFlowLayoutDirection): NonNullable<NFlowLayoutResult[\"sides\"]>",
+      "description": "Returns the sides where the connections go in a layout with this direction.",
+      "source": "core/src/layout.ts"
+    },
+    {
+      "name": "getMarkerShape",
+      "kind": "function",
+      "type": "(type: NFlowMarkerType): NFlowMarkerShape",
+      "description": "Returns the drawing of a marker, for SVG or for a canvas.",
+      "source": "core/src/edge-style.ts"
+    },
+    {
+      "name": "getMinLaneSize",
+      "kind": "function",
+      "type": "(nodes: readonly NFlowNode[], nodeId: string, band: \"lane\" | \"phase\", id: string, measured?: ReadonlyMap<string, NFlowDimensions>): number",
+      "description": "Returns the smallest size of a lane or a phase in which its nodes fit.",
+      "source": "core/src/lanes.ts"
+    },
+    {
       "name": "getNodeDepth",
       "kind": "function",
       "type": "(nodeId: string, nodesById: ReadonlyMap<string, Pick<NFlowNode, \"id\" | \"parentId\">>): number",
@@ -2410,9 +3870,23 @@
     {
       "name": "getNodeDimensions",
       "kind": "function",
-      "type": "(node: Pick<NFlowNode, \"id\" | \"width\" | \"height\" | \"type\">, measured?: ReadonlyMap<string, NFlowDimensions>, fallback?: NFlowDimensions): NFlowDimensions",
+      "type": "(node: Pick<NFlowNode, \"id\" | \"width\" | \"height\" | \"type\" | \"lanes\" | \"record\"> & { readonly data?: unknown; }, measured?: ReadonlyMap<string, NFlowDimensions>, fallback?: NFlowDimensions): NFlowDimensions",
       "description": "Returns the measured size of a node, or its declared or default size.",
       "source": "core/src/viewport.ts"
+    },
+    {
+      "name": "getNodeLane",
+      "kind": "function",
+      "type": "(node: NFlowNode, parent: NFlowNode, measured?: ReadonlyMap<string, NFlowDimensions>): { lane: NFlowLane | null; phase: NFlowPhase | null; }",
+      "description": "Returns the lane and the phase of a node, which are the ones under its center.",
+      "source": "core/src/lanes.ts"
+    },
+    {
+      "name": "getNodeZIndex",
+      "kind": "function",
+      "type": "(node: NFlowNode): number",
+      "description": "Stack level of a node when it is not selected or dragged.",
+      "source": "core/src/arrange.ts"
     },
     {
       "name": "getNodesBounds",
@@ -2422,6 +3896,13 @@
       "source": "core/src/viewport.ts"
     },
     {
+      "name": "getOrthogonalRoute",
+      "kind": "function",
+      "type": "(source: NFlowPoint, target: NFlowPoint, waypoints: readonly NFlowPoint[], options?: NFlowOrthogonalRouteOptions): NFlowPoint[]",
+      "description": "Returns the corners of a line that only goes horizontal and vertical, leaves straight from both nodes and passes through the waypoints.",
+      "source": "core/src/orthogonal.ts"
+    },
+    {
       "name": "getOutgoers",
       "kind": "function",
       "type": "<TNodeData = Record<string, unknown>, TEdgeData = Record<string, unknown>>(nodeId: string, nodes: readonly NFlowNode<TNodeData>[], edges: readonly NFlowEdge<TEdgeData>[]): NFlowNode<TNodeData>[]",
@@ -2429,17 +3910,101 @@
       "source": "core/src/graph.ts"
     },
     {
+      "name": "getOutlinePoints",
+      "kind": "function",
+      "type": "(path: string): NFlowPoint[][]",
+      "description": "Returns the outline of a closed path as lists of points, one for each of its parts.",
+      "source": "core/src/shape-path.ts"
+    },
+    {
+      "name": "getPathCoordinates",
+      "kind": "function",
+      "type": "(path: string): NFlowPoint[]",
+      "description": "Returns the points that a path has written, also the ones that only pull a curve. The line is always inside the area that they take.",
+      "source": "core/src/path-geometry.ts"
+    },
+    {
+      "name": "getPathDirections",
+      "kind": "function",
+      "type": "(path: string): { start: NFlowPoint; end: NFlowPoint; }",
+      "description": "Returns unit vectors from the line of an edge into each of its ends.",
+      "source": "core/src/path-geometry.ts"
+    },
+    {
+      "name": "getPointOnEachCurve",
+      "kind": "function",
+      "type": "(path: string, position?: number): NFlowPoint[]",
+      "description": "Returns a point of each curve of a path, at a place between 0 and 1. With waypoints there is a curve between each two of them.",
+      "source": "core/src/path-geometry.ts"
+    },
+    {
+      "name": "getPointOnPath",
+      "kind": "function",
+      "type": "(path: string, position: number): NFlowPoint",
+      "description": "Returns the point of the path of an edge at a place between 0 (start) and 1 (end).",
+      "source": "core/src/path-geometry.ts"
+    },
+    {
+      "name": "getPolylinePath",
+      "kind": "function",
+      "type": "(points: readonly NFlowPoint[], borderRadius: number): NFlowPathResult",
+      "description": "Returns an edge that goes straight between its corners.",
+      "source": "core/src/paths.ts"
+    },
+    {
+      "name": "getPrintLayout",
+      "kind": "function",
+      "type": "(area: NFlowRect, options?: NFlowPrintLayoutOptions): NFlowPrintLayout",
+      "description": "Divides an area of the graph into the sheets that print it.",
+      "source": "core/src/print-sheets.ts"
+    },
+    {
+      "name": "getReachableNodeIds",
+      "kind": "function",
+      "type": "(nodeId: string, edges: readonly Pick<NFlowEdge, \"source\" | \"target\">[], direction?: \"after\" | \"before\"): Set<string>",
+      "description": "Returns the nodes that come after a node following the edges, or the ones that come before it. The node itself is only there if it is in a cycle.",
+      "source": "core/src/graph.ts"
+    },
+    {
+      "name": "getRecordAnchor",
+      "kind": "function",
+      "type": "(node: NFlowNode, rect: NFlowRect, fieldId: string | null | undefined, to: { readonly other: NFlowRect; } | { readonly position: NFlowPosition; }): { readonly point: NFlowPoint; readonly position: NFlowPosition; } | null",
+      "description": "Returns the end of an edge in a field: the middle of its row, at the side that looks at `other`, or at `position`.",
+      "source": "core/src/record.ts"
+    },
+    {
+      "name": "getRecordLayout",
+      "kind": "function",
+      "type": "(node: Pick<NFlowNode, \"record\" | \"width\"> & { readonly data?: unknown; }): NFlowRecordLayout | null",
+      "description": "Returns the places of the parts of a table or a class, or `null` if the node is not one.",
+      "source": "core/src/record.ts"
+    },
+    {
       "name": "getShapeAnchor",
       "kind": "function",
-      "type": "(node: NFlowNode, origin: NFlowPoint, size: NFlowDimensions, type: NFlowShapePort[\"type\"], id?: string | null): NFlowPoint | undefined",
+      "type": "(node: NFlowNode, origin: NFlowPoint, size: NFlowDimensions, type: NFlowShapePort[\"type\"], id?: string | null, shapes?: readonly NFlowShapeDefinition[]): (NFlowPoint & { position: NFlowPosition; }) | undefined",
       "description": "Resolve an edge by stable port ID even when the DOM is absent.",
+      "source": "core/src/shapes.ts"
+    },
+    {
+      "name": "getShapeDefinition",
+      "kind": "function",
+      "type": "(name: string | undefined, shapes?: readonly NFlowShapeDefinition[]): NFlowShapeDefinition",
+      "description": "Returns the definition of a shape, or the one of the rectangle if there is none.",
       "source": "core/src/shapes.ts"
     },
     {
       "name": "getShapeGeometry",
       "kind": "function",
-      "type": "(node: NFlowNode, size?: NFlowDimensions): { path: string; color: string; anchors: { x: number; y: number; id: string; type: import(\"./types.js\").NFlowHandleType; label?: string; portType?: string; }[]; shape: import(\"./types.js\").NFlowNodeShape; }",
-      "description": "Local SVG outline and handle centers shared by the editor and static renderers.",
+      "type": "(node: NFlowNode, size?: NFlowDimensions, shapes?: readonly NFlowShapeDefinition[]): NFlowShapeGeometry",
+      "description": "Returns how to draw a node with a shape: its outline, its colors and where its handles are. `shapes` has the ones of the application.",
+      "source": "core/src/shapes.ts"
+    },
+    {
+      "name": "getShapePath",
+      "kind": "function",
+      "type": "(definition: NFlowShapeDefinition, size: NFlowDimensions): { readonly path: string; readonly details: string; }",
+      "description": "Returns the drawing of a shape for a size.",
       "source": "core/src/shapes.ts"
     },
     {
@@ -2452,8 +4017,8 @@
     {
       "name": "getSmartPath",
       "kind": "function",
-      "type": "(params: NFlowSmartPathParams): NFlowPathResult",
-      "description": "Zero-dependency obstacle-avoiding orthogonal A* router over a compact Hanan visibility grid. Prefers minimum-bend Manhattan paths that cleanly skirt around intervening nodes.",
+      "type": "(params: NFlowSmartPathParams): NFlowSmartPathResult",
+      "description": "Returns an orthogonal path that goes around the nodes with as few corners as it can. It only looks at the obstacles around the line, and at the ones that it finds on its way.",
       "source": "core/src/smart-routing.ts"
     },
     {
@@ -2478,6 +4043,20 @@
       "source": "core/src/paths.ts"
     },
     {
+      "name": "getTreePath",
+      "kind": "function",
+      "type": "(params: NFlowPathParams & { trunk?: number; }): NFlowPathResult",
+      "description": "Orthogonal path of an organization chart. The edges that leave the same handle with the same `trunk` are one line until they turn to their targets. Get its length with `getTrunkLengths`.",
+      "source": "core/src/paths.ts"
+    },
+    {
+      "name": "getTrunkLengths",
+      "kind": "function",
+      "type": "(branches: Iterable<NFlowTreeBranch>): Map<string, number>",
+      "description": "Returns the length of the trunk that several edges share, by their key. It goes to the middle of the way to the closest target that is in front.",
+      "source": "core/src/orthogonal.ts"
+    },
+    {
       "name": "getValueByPath",
       "kind": "function",
       "type": "(source: unknown, path: string): unknown",
@@ -2494,9 +4073,23 @@
     {
       "name": "getWaypointPath",
       "kind": "function",
-      "type": "(source: NFlowPoint, target: NFlowPoint, waypoints: readonly NFlowPoint[], borderRadius?: number): NFlowPathResult",
-      "description": "Routes an edge cleanly through user-defined intermediate waypoints with rounded corners.",
+      "type": "(source: NFlowPoint, target: NFlowPoint, waypoints: readonly NFlowPoint[], options?: NFlowWaypointPathOptions): NFlowPathResult",
+      "description": "Draws an edge through the points that the user has put on it.",
       "source": "core/src/paths.ts"
+    },
+    {
+      "name": "gridLayout",
+      "kind": "constant",
+      "description": "Rows and columns, in the order of the nodes. `columns` says how many.",
+      "source": "layouts/src/grid.ts",
+      "from": "@neuralangular/angular-flow/layouts"
+    },
+    {
+      "name": "hasSeveralHandles",
+      "kind": "function",
+      "type": "(type: NFlowHandleType, handles: readonly { readonly type: NFlowHandleType; }[]): boolean",
+      "description": "Whether a node has several handles of a type, so the id of an edge says which one it uses. A floating edge only leaves the handle of a node with one.",
+      "source": "core/src/floating.ts"
     },
     {
       "name": "importMermaidToFlow",
@@ -2541,6 +4134,34 @@
       "source": "core/src/subflow-library.ts"
     },
     {
+      "name": "isContainerNode",
+      "kind": "function",
+      "type": "(node: Pick<NFlowNode, \"type\" | \"collapsed\" | \"lanes\">): boolean",
+      "description": "Whether a node is an area with other nodes on top: an open group, or one with lanes.",
+      "source": "core/src/lanes.ts"
+    },
+    {
+      "name": "isFloatingEnd",
+      "kind": "function",
+      "type": "(edge: Pick<NFlowEdge, \"floating\" | \"sourceHandle\" | \"targetHandle\">, type: NFlowHandleType, node: NFlowNode, handles: readonly { readonly type: NFlowHandleType; }[], joinsItself?: boolean): boolean",
+      "description": "Whether an end of an edge goes to the side that looks at the other node. The ones of a table or a class do it unless the edge has `floating: false`.",
+      "source": "core/src/floating.ts"
+    },
+    {
+      "name": "isHorizontalSegment",
+      "kind": "function",
+      "type": "(route: readonly NFlowPoint[], index: number): boolean",
+      "description": "Whether a part of an orthogonal route goes from left to right, or the other way.",
+      "source": "core/src/orthogonal.ts"
+    },
+    {
+      "name": "isOrthogonalEdgeType",
+      "kind": "function",
+      "type": "(type: NFlowEdgeType): boolean",
+      "description": "Whether an edge of this type only has horizontal and vertical lines.",
+      "source": "core/src/paths.ts"
+    },
+    {
       "name": "isSameConnection",
       "kind": "function",
       "type": "(edge: Pick<NFlowEdge, \"source\" | \"target\" | \"sourceHandle\" | \"targetHandle\">, connection: NFlowConnection): boolean",
@@ -2548,11 +4169,31 @@
       "source": "core/src/graph.ts"
     },
     {
+      "name": "layeredLayout",
+      "kind": "constant",
+      "description": "The layout of `autoLayout()` by default: a level for each step of the flow.",
+      "source": "core/src/layout.ts"
+    },
+    {
       "name": "layoutWorkflowGraph",
       "kind": "function",
       "type": "<TNodeData = Record<string, unknown>, TEdgeData = Record<string, unknown>>(nodes: readonly NFlowNode<TNodeData>[], edges: readonly NFlowEdge<TEdgeData>[], measured?: ReadonlyMap<string, NFlowDimensions>, options?: NFlowLayoutOptions): NFlowNode<TNodeData>[]",
       "description": "Zero-dependency, cycle-safe layered DAG auto-layout engine (Sugiyama-inspired). Computes topological ranks, reduces edge crossings via barycenter ordering, and centers each layer symmetrically along the orthogonal axis.",
       "source": "core/src/layout.ts"
+    },
+    {
+      "name": "mindMapLayout",
+      "kind": "constant",
+      "description": "A mind map: the root is in the middle, and its branches go to both sides.",
+      "source": "layouts/src/mind-map.ts",
+      "from": "@neuralangular/angular-flow/layouts"
+    },
+    {
+      "name": "moveRouteSegment",
+      "kind": "function",
+      "type": "(route: readonly NFlowPoint[], index: number, delta: number): NFlowPoint[]",
+      "description": "Moves a part of an orthogonal route up or down if it is horizontal, and to the sides if it is vertical. Returns the waypoints that keep the new route: one in the middle of each part that is not next to a node.",
+      "source": "core/src/orthogonal.ts"
     },
     {
       "name": "normalizeConnection",
@@ -2569,11 +4210,40 @@
       "source": "core/src/viewport.ts"
     },
     {
+      "name": "parseFlow",
+      "kind": "function",
+      "type": "<TNodeData = Record<string, unknown>, TEdgeData = Record<string, unknown>>(saved: unknown, options?: NFlowParseOptions): NFlowParseResult<TNodeData, TEdgeData>",
+      "description": "Reads a flow that `toObject()` gave, as an object or as the text of a file. It says everything that is wrong, and where. What is in the `data` of the nodes belongs to your application, and it does not look at it.",
+      "source": "core/src/saved-flow.ts"
+    },
+    {
+      "name": "parseFlowFragment",
+      "kind": "function",
+      "type": "(text: string): NFlowFragment | null",
+      "description": "Reads nodes and edges from a text, such as one of the clipboard. Returns `null` when the text is something else or is not valid.",
+      "source": "core/src/clipboard.ts"
+    },
+    {
+      "name": "parseRecordField",
+      "kind": "function",
+      "type": "(text: string): Pick<NFlowRecordField, \"name\" | \"type\" | \"visibility\" | \"parameters\"> | null",
+      "description": "Reads what `formatRecordField` writes. What is not in the text is `undefined`, so `{ ...field, ...parseRecordField(text) }` takes it away. Returns `null` if there is no name.",
+      "source": "core/src/record.ts"
+    },
+    {
       "name": "previewHttpIntegrationRequest",
       "kind": "function",
       "type": "(config: NFlowHttpIntegrationConfig, samplePayload: unknown): NFlowHttpRequestPreview",
       "description": "Produces a 100% safe preview of the outgoing HTTP API request using a sample payload and symbolic `<secret:refName>` credential placeholders.",
       "source": "core/src/integrations.ts"
+    },
+    {
+      "name": "printFlow",
+      "kind": "function",
+      "type": "(flow: NFlowExportSource, options?: NFlowPrintOptions): Promise<NFlowPrintLayout>",
+      "description": "Opens the print window of the browser with a flow on one or several sheets. It returns how the flow is divided. `getPrintLayout()` of the core says it before, for a preview.",
+      "source": "export/src/print.ts",
+      "from": "@neuralangular/angular-flow/export"
     },
     {
       "name": "provideNFlowMessages",
@@ -2588,6 +4258,13 @@
       "type": "(spatialIndex: NFlowQuadtree<NFlowNode>, visibleRect: NFlowRect, pinnedNodeIds?: Iterable<string>): Set<string>",
       "description": "Queries visible node IDs from a Quadtree spatial index, preserving any pinned IDs (such as selected, dragging, or ancestor group nodes).",
       "source": "core/src/virtualization.ts"
+    },
+    {
+      "name": "radialLayout",
+      "kind": "constant",
+      "description": "The root is in the center, and each level is a ring around it.",
+      "source": "layouts/src/radial.ts",
+      "from": "@neuralangular/angular-flow/layouts"
     },
     {
       "name": "rearrangeBranchPreservingPinned",
@@ -2618,6 +4295,13 @@
       "source": "core/src/integrations.ts"
     },
     {
+      "name": "reorderNodes",
+      "kind": "function",
+      "type": "(nodes: readonly NFlowNode[], ids: ReadonlySet<string>, direction: NFlowReorder, overlaps?: (a: string, b: string) => boolean): NFlowNode[]",
+      "description": "Moves nodes in front of or behind the other ones of their group, or of the canvas. The content of a group always moves with it and stays above it. `overlaps` tells whether two nodes cover each other. With it, `forward` and `backward` go past the next node that they cover, instead of one that is somewhere else. Returns the same array when nothing changes.",
+      "source": "core/src/arrange.ts"
+    },
+    {
       "name": "resolveAbsolutePositions",
       "kind": "function",
       "type": "(nodes: readonly NFlowNode[]): Map<string, NFlowPoint>",
@@ -2639,6 +4323,20 @@
       "source": "core/src/virtualization.ts"
     },
     {
+      "name": "resolveMarker",
+      "kind": "function",
+      "type": "(input: NFlowMarkerInput | undefined, color: string): Required<NFlowMarkerConfig> | null",
+      "description": "Returns a marker with all its fields, or `null` if there is none.",
+      "source": "core/src/edge-style.ts"
+    },
+    {
+      "name": "resolveNodeLayers",
+      "kind": "function",
+      "type": "(nodes: readonly NFlowNode[], layers: readonly NFlowLayer[]): ReadonlyMap<string, NFlowLayer>",
+      "description": "Returns the layer of each node that is in one. A node without a layer is in the one of its group, if that has one.",
+      "source": "core/src/layers.ts"
+    },
+    {
       "name": "runCodeModuleTests",
       "kind": "function",
       "type": "(module: NFlowCodeModuleVersion, runner: NFlowCodeRunner): Promise<NFlowCodeTestSuiteResult>",
@@ -2653,11 +4351,48 @@
       "source": "core/src/code-nodes.ts"
     },
     {
+      "name": "runLayoutWorker",
+      "kind": "function",
+      "type": "(choices?: readonly NFlowLayoutChoice[]): void",
+      "description": "Runs the layouts that the page asks for. Call it in the file of the worker. Give it your own list to add other layouts.",
+      "source": "layouts/src/worker.ts",
+      "from": "@neuralangular/angular-flow/layouts"
+    },
+    {
+      "name": "saveFlowFile",
+      "kind": "function",
+      "type": "(content: Blob | string, name: string): void",
+      "description": "Gives a file to the person, as a download.",
+      "source": "export/src/image.ts",
+      "from": "@neuralangular/angular-flow/export"
+    },
+    {
+      "name": "scaleLanes",
+      "kind": "function",
+      "type": "(node: Pick<NFlowNode, \"lanes\" | \"width\" | \"height\">, size: NFlowDimensions): NFlowLanes | undefined",
+      "description": "Returns the lanes and the phases of a new node with the proportions of `node` and another size.",
+      "source": "core/src/lanes.ts"
+    },
+    {
       "name": "screenToFlowPosition",
       "kind": "function",
       "type": "(screenPoint: NFlowPoint, viewport: NFlowViewport, containerOrigin?: NFlowPoint): NFlowPoint",
       "description": "Converts a point in client/viewport screen coordinates into flow canvas coordinates.",
       "source": "core/src/viewport.ts"
+    },
+    {
+      "name": "searchFlow",
+      "kind": "function",
+      "type": "(nodes: readonly NFlowNode[], edges: readonly NFlowEdge[], query: string, options?: NFlowSearchOptions): NFlowSearchMatch[]",
+      "description": "Finds the nodes, and then the edges, that have all the words of a text. It does not matter if they have accents or capital letters.",
+      "source": "core/src/search.ts"
+    },
+    {
+      "name": "serializeFlowFragment",
+      "kind": "function",
+      "type": "(fragment: NFlowFragment): string",
+      "description": "Writes nodes and edges as the text that `parseFlowFragment` reads.",
+      "source": "core/src/clipboard.ts"
     },
     {
       "name": "setValueByPath",
@@ -2667,11 +4402,32 @@
       "source": "core/src/integrations.ts"
     },
     {
+      "name": "settleInLanes",
+      "kind": "function",
+      "type": "(nodes: readonly NFlowNode[], ids: Iterable<string>, measured?: ReadonlyMap<string, NFlowDimensions>, hiddenIds?: ReadonlySet<string>): NFlowNode[]",
+      "description": "Puts nodes inside the lanes that they are over, and takes them out of the ones that they have left. They do not move on the canvas. Nodes of a group, and the ones with `extent: 'parent'`, stay in it. Returns the same array when nothing changes.",
+      "source": "core/src/lanes.ts"
+    },
+    {
+      "name": "simplifyOrthogonalPoints",
+      "kind": "function",
+      "type": "(points: readonly NFlowPoint[], tolerance?: number): NFlowPoint[]",
+      "description": "Takes away the points that are not a corner.",
+      "source": "core/src/orthogonal.ts"
+    },
+    {
       "name": "snapPositionToGrid",
       "kind": "function",
       "type": "(point: NFlowPoint, grid: readonly [number, number]): NFlowPoint",
       "description": "Moves a point to the closest grid position.",
       "source": "core/src/viewport.ts"
+    },
+    {
+      "name": "sortInReadingOrder",
+      "kind": "function",
+      "type": "<TNode extends Pick<NFlowNode, \"id\" | \"position\">>(nodes: readonly TNode[], absolutePositions?: ReadonlyMap<string, NFlowPoint>): TNode[]",
+      "description": "Orders nodes as people read them: from top to bottom, and from left to right.",
+      "source": "core/src/a11y.ts"
     },
     {
       "name": "sortNodesForRendering",
@@ -2688,11 +4444,39 @@
       "source": "core/src/execution.ts"
     },
     {
+      "name": "timelineLayout",
+      "kind": "constant",
+      "description": "The nodes go one after the other, on both sides of a line. `timeKey` is the field of their data with the date. Without it, the connections give the order.",
+      "source": "layouts/src/timeline.ts",
+      "from": "@neuralangular/angular-flow/layouts"
+    },
+    {
+      "name": "transformPath",
+      "kind": "function",
+      "type": "(path: string, scaleX: number, scaleY: number, x?: number, y?: number): string",
+      "description": "Stretches and moves a path of SVG. The result only has absolute M, L, C and Z.",
+      "source": "core/src/shape-path.ts"
+    },
+    {
+      "name": "treeLayout",
+      "kind": "constant",
+      "description": "A tree with each parent over the middle of its children. It goes from top to bottom by default.",
+      "source": "layouts/src/tree.ts",
+      "from": "@neuralangular/angular-flow/layouts"
+    },
+    {
       "name": "validateCodePayloadAgainstSchema",
       "kind": "function",
       "type": "(payload: unknown, fields: readonly NFlowCodeSchemaField[]): { valid: boolean; errors: string[]; }",
       "description": "Validates an input or output record against a code module's typed field schema.",
       "source": "core/src/code-nodes.ts"
+    },
+    {
+      "name": "withDescendants",
+      "kind": "function",
+      "type": "(ids: Iterable<string>, nodes: readonly NFlowNode[]): NFlowNode[]",
+      "description": "Returns the nodes with these ids and everything inside the ones that are groups.",
+      "source": "core/src/clipboard.ts"
     },
     {
       "name": "zoomAtPoint",

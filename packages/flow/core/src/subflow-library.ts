@@ -63,6 +63,7 @@ export function insertNodeOnEdge(
     id: `${targetEdge.id}__in_${insertedNode.id}`,
     target: insertedNode.id,
     targetHandle: options.targetHandle ?? null,
+    endLabel: undefined,
     waypoints: undefined,
   };
 
@@ -72,6 +73,7 @@ export function insertNodeOnEdge(
     source: insertedNode.id,
     sourceHandle: options.sourceHandle ?? null,
     label: undefined,
+    startLabel: undefined,
     waypoints: undefined,
   };
 
@@ -91,11 +93,14 @@ export function insertNodeOnEdge(
 /**
  * Deletes the specified nodes and automatically reconnects each deleted node's
  * incoming neighbors directly to its outgoing neighbors (healing the flow).
+ * `canConnect` can leave out some of the new edges.
  */
 export function deleteNodesAndReconnect(
   nodes: readonly NFlowNode[],
   edges: readonly NFlowEdge[],
   nodeIdsToDelete: Iterable<string>,
+  canConnect: (edge: NFlowEdge, edges: readonly NFlowEdge[]) => boolean = () =>
+    true,
 ): { nodes: NFlowNode[]; edges: NFlowEdge[]; reconnectedEdges: NFlowEdge[] } {
   const deleteSet = new Set(nodeIdsToDelete);
   if (deleteSet.size === 0) {
@@ -185,6 +190,7 @@ export function deleteNodesAndReconnect(
           targetHandle: t.targetHandle ?? null,
           waypoints: undefined,
         };
+        if (!canConnect(candidate, nextEdges)) continue;
         const beforeLen = nextEdges.length;
         nextEdges = addEdge(candidate, nextEdges);
         if (nextEdges.length > beforeLen) {
@@ -301,7 +307,7 @@ export function extractSubflowFromSelection(
 } | null {
   const selectedSet = new Set(selectedNodeIds);
   const selectedNodes = nodes.filter(
-    (n) => selectedSet.has(n.id) && n.type !== 'group',
+    (n) => selectedSet.has(n.id) && n.type !== 'group' && !n.lanes,
   );
   if (selectedNodes.length === 0) {
     return null;

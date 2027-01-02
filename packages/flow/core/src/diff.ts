@@ -56,6 +56,18 @@ function compareNodeFields(
     changed.push('parentId');
   }
 
+  if (stableStringify(before.lanes) !== stableStringify(after.lanes)) {
+    changed.push('lanes');
+  }
+
+  if (stableStringify(before.record) !== stableStringify(after.record)) {
+    changed.push('record');
+  }
+
+  if ((before.layer ?? null) !== (after.layer ?? null)) {
+    changed.push('layer');
+  }
+
   if (Boolean(before.collapsed) !== Boolean(after.collapsed)) {
     changed.push('collapsed');
   }
@@ -86,11 +98,19 @@ function compareEdgeFields(before: NFlowEdge, after: NFlowEdge): string[] {
     changed.push('connection');
   }
 
+  if ((before.layer ?? null) !== (after.layer ?? null)) {
+    changed.push('layer');
+  }
+
   if ((before.type ?? 'bezier') !== (after.type ?? 'bezier')) {
     changed.push('type');
   }
 
-  if ((before.label ?? '') !== (after.label ?? '')) {
+  if (
+    (before.label ?? '') !== (after.label ?? '') ||
+    (before.startLabel ?? '') !== (after.startLabel ?? '') ||
+    (before.endLabel ?? '') !== (after.endLabel ?? '')
+  ) {
     changed.push('label');
   }
 

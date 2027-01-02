@@ -85,3 +85,4 @@ playwright-report
 /.opencode/commands/monitor-ci.md
 /apps/site/public/_block-preview/
 /apps/site/public/_bookings-app/
+/apps/site/public/_flow-demo/

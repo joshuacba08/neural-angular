@@ -1,6 +1,6 @@
 {
   "name": "@neuralangular/angular-flow",
-  "version": "0.9.1",
+  "version": "0.16.0",
   "description": "Angular-first node-based workflow and graph editor powered by Signals and a zero-dependency geometry engine.",
   "type": "module",
   "license": "MIT",
@@ -45,6 +45,18 @@
     "./core": {
       "types": "./dist/types/neuralangular-angular-flow-core.d.ts",
       "default": "./dist/fesm2022/neuralangular-angular-flow-core.mjs"
+    },
+    "./layouts": {
+      "types": "./dist/types/neuralangular-angular-flow-layouts.d.ts",
+      "default": "./dist/fesm2022/neuralangular-angular-flow-layouts.mjs"
+    },
+    "./export": {
+      "types": "./dist/types/neuralangular-angular-flow-export.d.ts",
+      "default": "./dist/fesm2022/neuralangular-angular-flow-export.mjs"
+    },
+    "./notations": {
+      "types": "./dist/types/neuralangular-angular-flow-notations.d.ts",
+      "default": "./dist/fesm2022/neuralangular-angular-flow-notations.mjs"
     },
     "./styles": "./src/styles/neural-flow.css",
     "./ai/manifest.json": "./ai/manifest.json"

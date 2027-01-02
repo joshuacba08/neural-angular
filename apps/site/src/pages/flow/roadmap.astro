@@ -6,37 +6,37 @@ const toc: TocItem[] = [
   { id: 'vision', label: 'What stays free' },
   { id: 'upcoming', label: 'Next releases' },
   { id: 'stable', label: 'v1.0.0 release criteria' },
-  { id: 'milestones', label: 'Implemented through v0.9.0' },
+  { id: 'milestones', label: 'Implemented through v0.16.0' },
   { id: 'ai-differentiators', label: 'Available today' },
 ];
 
 const upcoming = [
   {
-    version: 'v0.10.0',
+    version: 'v0.17.0',
     title: 'Branches, parallel work and recovery',
     details: 'Route typed results through if/else and switch nodes. Run branches in parallel, join all results or take the first success. Bound loops and route failures to explicit recovery paths.',
     demo: 'Check inventory and payment in parallel, retry only the failed check and ship once both pass.',
   },
   {
-    version: 'v0.11.0',
+    version: 'v0.18.0',
     title: 'Prompt versions and evaluations',
     details: 'Bind typed variables to prompt templates, compare model and prompt versions on the same dataset and track quality, latency, tokens and cost per branch. Keep provider choice in the host application.',
     demo: 'Compare two classifiers and flag a cheaper prompt that misses urgent tickets.',
   },
   {
-    version: 'v0.12.0',
+    version: 'v0.19.0',
     title: 'Agents, tools and human approval',
     details: 'Define agent roles, allowed tools, memory scope and handoff rules. Discover tools through MCP, set step and spending limits, and pause for approval before a tool changes external data.',
     demo: 'Let an agent draft a refund, show the proposed tool arguments and resume only after a reviewer approves.',
   },
   {
-    version: 'v0.13.0',
+    version: 'v0.20.0',
     title: 'Debugging and reproducible runs',
     details: 'Set breakpoints, inspect redacted inputs and replay a branch from a checkpoint with recorded tool responses. Compare the executed code, prompt versions and outputs across runs.',
     demo: 'Reproduce a failed order without charging the customer or calling a live API again.',
   },
   {
-    version: 'v0.14.0',
+    version: 'v0.21.0',
     title: 'Team review and release history',
     details: 'Attach comments to nodes and runs, review changes to code and connections side by side, and resolve conflicting edits. Save a release snapshot with pinned modules, prompts and connector versions.',
     demo: 'Restore a previous workflow and verify it against recorded events before promotion.',
@@ -120,6 +120,55 @@ const milestones = [
     details:
       'Connect, resize and enter nodes from the keyboard, pinch to zoom, panOnScroll, auto-pan at the edges, reconnectable edges, and translatable texts and announcements (provideNFlowMessages, N_FLOW_MESSAGES_ES).',
   },
+  {
+    version: 'v0.10.0',
+    status: 'Implemented',
+    milestone: 'Editing and commands',
+    details:
+      'Context menu (<n-flow-context-menu>), commands with shortcuts that you can change ([commands]), align, distribute and stack order, copy and paste between canvases and windows, connections in the selection area, and nodes and connections that cannot be deleted (deletable).',
+  },
+  {
+    version: 'v0.11.0',
+    status: 'Implemented',
+    milestone: 'Connections',
+    details:
+      'Move the parts and points of a line with the mouse, touch or the keyboard. Ten ends, five strokes, texts on the line and at its ends that people write on the canvas, a shared trunk for organization charts (type: tree), limits for each port (maxConnections), cycles (allowCycles) and approval that can wait for a server (approveConnection). A change only calculates the routes that it affects.',
+  },
+  {
+    version: 'v0.12.0',
+    status: 'Implemented',
+    milestone: 'Shapes and palette',
+    details:
+      'Sixteen shapes and your own SVG symbols ([shapes]), fill and strokes, handles on any side, a palette (<n-flow-palette>) to drag, click or draw nodes, and a panel (<n-flow-properties>) for the data, the look, the place and the size of the selection.',
+  },
+  {
+    version: 'v0.13.0',
+    status: 'Implemented',
+    milestone: 'Organization',
+    details:
+      'Lanes and phases that keep their nodes (type: lanes), layers that people show, hide, lock and order (<n-flow-layers>), a search with Ctrl or Cmd plus F (<n-flow-search>), and the diagram as an accessible list (<n-flow-outline>).',
+  },
+  {
+    version: 'v0.14.0',
+    status: 'Implemented',
+    milestone: 'Automatic layouts',
+    details:
+      'Tree, mind map, radial, force, grid and timeline layouts in their own entry point (/layouts), for the whole graph or inside a group. People choose one in the controls or the menu ([layouts]), can cancel it, and it can run in a worker. Connections can leave from the nearest side (floating).',
+  },
+  {
+    version: 'v0.15.0',
+    status: 'Implemented',
+    milestone: 'Export and saved files',
+    details:
+      'PNG, JPEG and SVG images with the nodes as they look, and printing on several sheets with a preview, in their own entry point (/export). The saved JSON has a version, and load() says what is wrong in a file or opens what is right.',
+  },
+  {
+    version: 'v0.16.0',
+    status: 'Implemented',
+    milestone: 'Data models',
+    details:
+      'Tables and UML classes with connections from field to field, which people edit on the canvas with the mouse, touch or the keyboard, and 22 BPMN symbols, in their own entry point (/notations).',
+  },
 ];
 ---
 
@@ -132,7 +181,7 @@ const milestones = [
   sectionLabel="Neural Flow"
   eyebrow="Roadmap · v1.0"
   headline="From a visual editor to executable workflows"
-  lede="Follow the path from v0.9 to v1.0. Build automations that connect APIs, run code, branch on results and hand work to agents or people."
+  lede="Follow the path to v1.0. Draw and arrange any diagram, and then build automations that connect APIs, run code, branch on results and hand work to agents or people."
   packageName={ecosystemMeta.flow.name}
   packageVersion={ecosystemMeta.flow.version}
   toc={toc}
@@ -172,7 +221,7 @@ const milestones = [
   </section>
 
   <section class="doc-section" id="milestones">
-    <h2>Implemented through v0.9.0</h2>
+    <h2>Implemented through v0.16.0</h2>
     <p><a href="/playground?track=neural-flow&step=6">Try the approval shape palette</a></p>
     <div class="doc-table-wrap">
       <table class="doc-table">

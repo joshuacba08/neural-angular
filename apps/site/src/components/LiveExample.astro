@@ -1,0 +1,162 @@
+---
+import CodeBlock from './CodeBlock.astro';
+
+interface Props {
+  /** Page with the example running. */
+  src: string;
+  /** Code of the example. */
+  code: string;
+  /** Name of its file, without `.ts`. */
+  name: string;
+  title: string;
+  height?: number;
+}
+
+const { src, code, name, title, height = 520 } = Astro.props;
+const id = `example-${name}`;
+---
+
+<figure class="sx" data-sx>
+  <div class="sx-bar">
+    <div class="sx-tabs" role="tablist" aria-label={title}>
+      <button type="button" role="tab" id={`${id}-tab-live`} aria-controls={`${id}-live`} aria-selected="true">Live</button>
+      <button type="button" role="tab" id={`${id}-tab-code`} aria-controls={`${id}-code`} aria-selected="false" tabindex="-1">Code</button>
+    </div>
+    <figcaption>{title}</figcaption>
+    <button type="button" class="sx-tool" data-sx-reset aria-label={`Start again: ${title}`} title="Start again">
+      <i data-lucide="rotate-cw"></i>
+    </button>
+    <a class="sx-tool" href={src} target="_blank" rel="noreferrer" aria-label={`Open in a new tab: ${title}`} title="Open in a new tab">
+      <i data-lucide="external-link"></i>
+    </a>
+  </div>
+  <div role="tabpanel" id={`${id}-live`} aria-labelledby={`${id}-tab-live`}>
+    <iframe src={src} title={title} loading="lazy" style={`height:${height}px`}></iframe>
+  </div>
+  <div role="tabpanel" id={`${id}-code`} aria-labelledby={`${id}-tab-code`} class="sx-code" style={`height:${height}px`} hidden>
+    <CodeBlock title={`${name}.ts`} lang="typescript" code={code} />
+  </div>
+</figure>
+
+<script>
+  for (const example of document.querySelectorAll<HTMLElement>('[data-sx]')) {
+    const tabs = [...example.querySelectorAll<HTMLElement>('[role="tab"]')];
+    const select = (tab: HTMLElement) => {
+      for (const other of tabs) {
+        const selected = other === tab;
+        other.setAttribute('aria-selected', String(selected));
+        other.tabIndex = selected ? 0 : -1;
+        document.getElementById(other.getAttribute('aria-controls')!)!.hidden = !selected;
+      }
+    };
+    for (const [index, tab] of tabs.entries()) {
+      tab.addEventListener('click', () => select(tab));
+      tab.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        event.preventDefault();
+        const next = tabs[1 - index]!;
+        select(next);
+        next.focus();
+      });
+    }
+    example.querySelector('[data-sx-reset]')!.addEventListener('click', () => {
+      select(tabs[0]!);
+      example.querySelector('iframe')!.contentWindow?.location.reload();
+    });
+  }
+</script>
+
+<style>
+  .sx {
+    margin: 1.25rem 0;
+    overflow: hidden;
+    border: 1px solid var(--ed-line, rgb(128 128 128 / 0.3));
+    border-radius: 12px;
+  }
+
+  .sx-bar {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--ed-line, rgb(128 128 128 / 0.3));
+  }
+
+  .sx-tabs {
+    display: flex;
+    flex: none;
+    padding: 2px;
+    background: rgb(128 128 128 / 0.14);
+    border-radius: 999px;
+  }
+
+  .sx-tabs button {
+    padding: 0.25rem 0.875rem;
+    color: inherit;
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    background: none;
+    border: 0;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .sx-tabs [aria-selected='true'] {
+    background: rgb(128 128 128 / 0.3);
+  }
+
+  .sx figcaption {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-size: 0.8125rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sx-tool {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .sx-tool:hover {
+    background: rgb(128 128 128 / 0.18);
+  }
+
+  .sx-tool :global(svg) {
+    width: 15px;
+    height: 15px;
+  }
+
+  .sx :is(button, a):focus-visible {
+    outline: 2px solid currentcolor;
+    outline-offset: 1px;
+  }
+
+  .sx iframe {
+    display: block;
+    width: 100%;
+    border: 0;
+  }
+
+  .sx-code {
+    overflow: auto;
+  }
+
+  .sx-code :global(.doc-code-card) {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+</style>

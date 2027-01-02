@@ -38,6 +38,8 @@
   --nf-success: var(--n-color-success, #34a853);
   --nf-danger: var(--n-color-danger, #ea4335);
   --nf-edge-stroke: color-mix(in srgb, var(--nf-primary-light) 45%, transparent);
+  /* The same color on the canvas, for edges that go one over another. */
+  --nf-edge-stroke-opaque: color-mix(in srgb, var(--nf-primary-light) 45%, var(--nf-bg));
   --nf-edge-stroke-hover: var(--nf-primary-light);
   --nf-edge-stroke-selected: var(--nf-primary-bright);
   --nf-edge-pulse-color: var(--nf-primary-bright);
@@ -61,6 +63,7 @@
   --nf-ink: var(--n-ink, 15 23 42);
   --nf-grid-color: rgb(var(--nf-ink) / 0.14);
   --nf-edge-stroke: color-mix(in srgb, var(--nf-primary) 55%, transparent);
+  --nf-edge-stroke-opaque: color-mix(in srgb, var(--nf-primary) 55%, var(--nf-bg));
   --nf-handle-bg: var(--nf-surface);
   --nf-minimap-bg: color-mix(in srgb, var(--nf-surface) 90%, transparent);
   --nf-minimap-node: color-mix(in srgb, var(--nf-primary) 35%, transparent);
@@ -140,7 +143,7 @@
   position: absolute;
   top: 0;
   left: 0;
-  z-index: 1;
+  z-index: 4;
   pointer-events: none;
 }
 
@@ -194,6 +197,11 @@
   stroke-dasharray: 6 4;
   stroke-linecap: round;
   animation: nf-edge-dash 0.45s linear infinite;
+}
+
+.nf-connection-line__path--pending {
+  stroke-dasharray: 2 6;
+  opacity: 0.8;
 }
 
 .nf-connection-line__path--snapped-valid {
@@ -253,6 +261,34 @@
   transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
 }
 
+.nf-edge-label--end {
+  padding: 0 4px;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--nf-bg) 82%, transparent);
+  box-shadow: none;
+}
+
+.nf-edge-label--active {
+  outline: 2px solid var(--nf-primary-bright);
+  outline-offset: 2px;
+}
+
+.nf-edge-label-input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  box-sizing: content-box;
+  padding: 2px 8px;
+  border: 1px solid var(--nf-primary-bright);
+  border-radius: 999px;
+  background: var(--nf-surface-raised);
+  color: var(--nf-text);
+  font: 500 11px/1.4 var(--nf-font);
+  text-align: center;
+  outline: 2px solid color-mix(in srgb, var(--nf-primary-bright) 45%, transparent);
+}
+
 .nf-edge-label:hover,
 .nf-edge-label--selected {
   border-color: var(--nf-primary-bright);
@@ -260,12 +296,11 @@
   background: var(--nf-surface-raised);
 }
 
-/* Nodes layer */
+/* Nodes layer. Without a z-index, the edges go over the groups and under the other nodes. */
 .nf-nodes-layer {
   position: absolute;
   top: 0;
   left: 0;
-  z-index: 2;
 }
 
 .nf-node {
@@ -408,6 +443,14 @@
   background: var(--nf-primary-bright);
 }
 
+.nf-handle--full {
+  cursor: not-allowed;
+}
+
+.nf-handle--full .nf-handle__dot {
+  background: var(--nf-handle-border);
+}
+
 .nf-handle--magnetic-valid .nf-handle__dot {
   transform: scale(1.45);
   background: var(--nf-success);
@@ -535,6 +578,245 @@
 .nf-controls__btn--active {
   background: color-mix(in srgb, var(--nf-primary) 22%, transparent);
   color: var(--nf-primary-bright);
+}
+
+.nf-layout-menu {
+  display: inline-flex;
+}
+
+.nf-menu__title {
+  padding: 5px 9px;
+  color: var(--nf-text-muted);
+  font-size: 11px;
+}
+
+.nf-layout-menu__turn {
+  transform-origin: center;
+  animation: nf-layout-turn 1.2s linear infinite;
+}
+
+@keyframes nf-layout-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nf-layout-menu__turn {
+    animation: none;
+  }
+}
+
+/* A copy of the canvas, out of sight, while it becomes an image. */
+.nf-export {
+  position: absolute;
+  top: 0;
+  left: -100000px;
+  width: 100px;
+  height: 100px;
+  background: var(--nf-bg);
+  color: var(--nf-text);
+  color-scheme: inherit;
+  pointer-events: none;
+}
+
+.nf-export.n-theme-light {
+  color-scheme: light;
+}
+
+.nf-export,
+.nf-export *,
+.nf-export *::before,
+.nf-export *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* Window to choose the paper */
+.nf-print {
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 18px;
+  overflow: auto;
+  border: 1px solid var(--nf-border-strong);
+  border-radius: var(--nf-radius);
+  background: var(--nf-surface);
+  box-shadow: var(--nf-shadow);
+  color: var(--nf-text);
+  font: 13px/1.45 var(--nf-font);
+  cursor: default;
+  user-select: text;
+  touch-action: auto;
+}
+
+.nf-print::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+.nf-print__title {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.nf-print__preview {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: min(280px, 36dvh);
+  padding: 8px;
+  border-radius: calc(var(--nf-radius) - 4px);
+  background: rgb(var(--nf-ink) / 0.07);
+}
+
+.nf-print__paper {
+  fill: #fff;
+  forced-color-adjust: none;
+}
+
+.nf-print__edge {
+  fill: none;
+  stroke: var(--nf-primary);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.nf-print__summary {
+  margin: 8px 0 14px;
+  color: var(--nf-text-muted);
+}
+
+.nf-print__fields {
+  display: grid;
+  gap: 12px;
+}
+
+.nf-print__choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.nf-print__choice legend {
+  margin-bottom: 5px;
+  padding: 0;
+  font-weight: 500;
+}
+
+.nf-print__choice label {
+  position: relative;
+  cursor: pointer;
+}
+
+.nf-print__choice input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.nf-print :is(.nf-print__choice span, .nf-print__sheets button, .nf-print__button) {
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--nf-border-strong);
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.nf-print__choice input:checked + span {
+  border-color: var(--nf-primary-bright);
+  background: color-mix(in srgb, var(--nf-primary) 22%, transparent);
+}
+
+.nf-print__choice input:focus-visible + span {
+  outline: 2px solid var(--nf-primary-bright);
+  outline-offset: 1px;
+}
+
+.nf-print :is(.nf-print__choice span, .nf-print__sheets button, .nf-print__button):hover {
+  background-color: rgb(var(--nf-ink) / 0.08);
+}
+
+.nf-print__sheets {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nf-print__sheets > span:first-child {
+  margin-inline-end: 4px;
+  font-weight: 500;
+}
+
+.nf-print .nf-print__sheets button {
+  padding: 0;
+}
+
+.nf-print .nf-print__sheets button[aria-disabled='true'] {
+  background: none;
+  opacity: 0.4;
+  cursor: default;
+}
+
+.nf-print__sheets svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.nf-print__sheets .nf-print__count {
+  min-width: 2ch;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.nf-print__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.nf-print .nf-print__actions .nf-print__button--main {
+  border-color: var(--nf-primary-bright);
+  background: color-mix(in srgb, var(--nf-primary) 30%, transparent);
+  font-weight: 600;
+}
+
+@media (pointer: coarse) {
+  .nf-print :is(.nf-print__choice span, .nf-print__sheets button, .nf-print__button) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (forced-colors: active) {
+  .nf-print__choice input:checked + span {
+    border-color: Highlight;
+    outline: 2px solid Highlight;
+  }
+
+  .nf-print__edge {
+    stroke: Highlight;
+  }
 }
 
 .nf-controls__zoom-readout {
@@ -782,6 +1064,235 @@
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--nf-primary) 22%, transparent);
 }
 
+/* Nodes with lanes. The lanes let the pointer through to the canvas. */
+.nf-node--lanes {
+  pointer-events: none;
+}
+
+.nf-lanes {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  /* A border would move what is inside. */
+  outline: 1px solid var(--nf-border-strong);
+  background: color-mix(in srgb, var(--nf-surface) 62%, transparent);
+  color: var(--nf-text);
+  font: 12.5px/1.3 var(--nf-font);
+}
+
+.nf-lanes--selected {
+  outline-color: var(--nf-primary-bright);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--nf-primary) 22%, transparent);
+}
+
+.nf-lanes__bar {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 3px 6px 3px 12px;
+  border-radius: 9px 9px 0 0;
+  background: var(--nf-surface);
+  pointer-events: auto;
+}
+
+.nf-lanes__bar > .nf-field__input {
+  min-height: 28px;
+}
+
+.nf-lanes__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nf-lanes__tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+.nf-lanes__tools .nf-color {
+  display: flex;
+}
+
+.nf-lanes__tools .nf-color__text {
+  display: none;
+}
+
+.nf-lanes__tools > button,
+.nf-search button,
+.nf-layers__button {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.nf-lanes__tools > .nf-lanes__add {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: auto;
+  padding: 0 8px;
+}
+
+:is(.nf-lanes__tools, .nf-layers) .nf-icon {
+  width: 16px;
+  height: 16px;
+}
+
+:is(.nf-lanes__tools > button, .nf-search button, .nf-layers__button):hover {
+  background: rgb(var(--nf-ink) / 0.07);
+}
+
+:is(.nf-lanes__tools > button, .nf-search button, .nf-layers__button):is(
+    [aria-disabled='true'],
+    :disabled
+  ) {
+  background: none;
+  opacity: 0.4;
+  cursor: default;
+}
+
+:is(.nf-lanes, .nf-search, .nf-outline)
+  :is(button, input, [role='separator'], [role='tree']):focus-visible {
+  outline: 2px solid var(--nf-primary-bright);
+  outline-offset: -2px;
+}
+
+.nf-lanes__sample {
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--nf-text-muted);
+  border-radius: 50%;
+  background: var(--nf-lane-color, transparent);
+  forced-color-adjust: none;
+}
+
+.nf-lanes__area {
+  position: absolute;
+  box-sizing: border-box;
+  border-top: 1px solid var(--nf-border-strong);
+  border-left: 1px solid var(--nf-border-strong);
+  background: color-mix(in srgb, var(--nf-lane-color, transparent) 5%, transparent);
+}
+
+.nf-lanes__area--phase {
+  border: 0;
+  border-left: 1px dashed var(--nf-border-strong);
+  background: none;
+}
+
+.nf-lanes__area--drop:not(.nf-lanes__area--phase) {
+  background: color-mix(in srgb, var(--nf-primary-bright) 14%, transparent);
+  box-shadow: inset 0 0 0 2px var(--nf-primary-bright);
+}
+
+.nf-lanes__header {
+  position: absolute;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border: 0 solid var(--nf-border-strong);
+  border-top-width: 1px;
+  background: var(--nf-surface);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.nf-lanes__header:not(.nf-lanes__header--upright) {
+  border-left-width: 1px;
+}
+
+.nf-lanes__header--phase {
+  color: var(--nf-text-muted);
+  font-weight: 500;
+}
+
+.nf-lanes__header--colored {
+  background: color-mix(in srgb, var(--nf-lane-color) 24%, var(--nf-surface));
+}
+
+.nf-lanes__header:hover {
+  box-shadow: inset 0 0 0 1px var(--nf-primary-bright);
+}
+
+.nf-lanes__header[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--nf-primary-bright);
+}
+
+.nf-lanes__header span {
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nf-lanes__header--upright span {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+.nf-lanes__divider {
+  position: absolute;
+  pointer-events: auto;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.nf-lanes__divider--flat {
+  cursor: row-resize;
+}
+
+.nf-lanes__divider::after {
+  content: '';
+  position: absolute;
+  inset: 0 3px;
+}
+
+.nf-lanes__divider--flat::after {
+  inset: 3px 0;
+}
+
+.nf-lanes__divider:is(:hover, :focus-visible)::after {
+  background: var(--nf-primary-bright);
+}
+
+/* What a search finds. */
+.nf-node--match {
+  outline: 2px dashed var(--nf-primary-bright);
+  outline-offset: 5px;
+  border-radius: var(--nf-radius);
+}
+
+.nf-edge--match .nf-edge__hit {
+  stroke: color-mix(in srgb, var(--nf-primary-bright) 26%, transparent);
+}
+
+.nf-node--match-current {
+  outline-style: solid;
+  outline-width: 3px;
+}
+
 .nf-group-node--collapsed {
   border-style: solid;
   background: color-mix(in srgb, var(--nf-surface) 92%, transparent);
@@ -858,7 +1369,7 @@
 
 /* Editable Edge Waypoints */
 .nf-edge__waypoint {
-  fill: #ffffff;
+  fill: var(--nf-surface, #141426);
   stroke: var(--nf-primary-bright, #669df6);
   stroke-width: 2.2;
   cursor: move;
@@ -868,7 +1379,6 @@
 
 .nf-edge__waypoint:hover {
   fill: var(--nf-primary-bright, #669df6);
-  stroke: #ffffff;
 }
 
 .nf-edge__add-waypoint {
@@ -885,6 +1395,39 @@
 
 .nf-edge__add-waypoint:hover .nf-edge__add-waypoint-bg {
   fill: var(--nf-primary, #4285f4);
+}
+
+/* Parts of an orthogonal line that move as one */
+.nf-edge__segment {
+  cursor: ew-resize;
+  pointer-events: all;
+}
+
+.nf-edge__segment--horizontal {
+  cursor: ns-resize;
+}
+
+.nf-edge__segment-hit {
+  fill: transparent;
+}
+
+.nf-edge__segment-bar {
+  fill: var(--nf-surface);
+  stroke: var(--nf-primary-bright);
+  stroke-width: 2;
+}
+
+.nf-edge__segment:hover .nf-edge__segment-bar,
+.nf-edge__segment.nf-edge__part--active .nf-edge__segment-bar,
+.nf-edge__waypoint.nf-edge__part--active,
+.nf-edge__part--active .nf-edge__add-waypoint-bg {
+  fill: var(--nf-primary-bright);
+}
+
+.nf-edge__part--active {
+  outline: 2px solid var(--nf-primary-bright);
+  outline-offset: 3px;
+  border-radius: 999px;
 }
 
 /* Proximity Auto-Connect Ghost Line */
@@ -1739,6 +2282,633 @@
   color: var(--nf-text-muted);
 }
 
+/* Context menu. It is in the top layer, so the canvas does not cut it. */
+.nf-menu {
+  box-sizing: border-box;
+  position: fixed;
+  inset: auto;
+  min-width: 190px;
+  max-width: min(300px, calc(100vw - 16px));
+  margin: 0;
+  padding: 5px;
+  overflow: visible;
+  border: 1px solid var(--nf-border-strong);
+  border-radius: var(--nf-radius);
+  background: var(--nf-surface);
+  box-shadow: var(--nf-shadow);
+  color: var(--nf-text);
+  font-family: var(--nf-font);
+  font-size: 12.5px;
+  cursor: default;
+  pointer-events: auto;
+  outline: none;
+}
+
+.nf-menu:not(.nf-menu--sub) {
+  max-height: calc(100dvh - 16px);
+}
+
+.nf-menu__parent {
+  position: relative;
+}
+
+.nf-menu--sub {
+  position: absolute;
+  top: -6px;
+  left: calc(100% + 1px);
+  z-index: 1;
+  width: max-content;
+}
+
+.nf-menu--start {
+  right: calc(100% + 1px);
+  left: auto;
+}
+
+/* Without room at the sides, a submenu opens inside the menu. */
+@media (max-width: 640px), (max-height: 520px) {
+  .nf-menu:not(.nf-menu--sub) {
+    overflow-y: auto;
+  }
+
+  .nf-menu--sub {
+    position: static;
+    width: auto;
+    max-width: none;
+    padding: 0 0 0 12px;
+    border: 0;
+    box-shadow: none;
+  }
+}
+
+.nf-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  min-height: 30px;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: calc(var(--nf-radius) - 5px);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.nf-menu__item:focus,
+.nf-menu__item[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--nf-primary-bright) 16%, transparent);
+}
+
+.nf-flow .nf-menu__item:focus-visible {
+  outline-offset: -2px;
+}
+
+.nf-menu__label {
+  flex: 1;
+}
+
+.nf-menu__keys {
+  color: var(--nf-text-muted);
+  font-size: 11px;
+}
+
+.nf-menu__item--danger {
+  color: color-mix(in srgb, var(--nf-danger) 62%, var(--nf-text));
+}
+
+.nf-menu__item--danger:focus {
+  background: color-mix(in srgb, var(--nf-danger) 16%, transparent);
+}
+
+.nf-menu__line {
+  height: 1px;
+  margin: 5px 4px;
+  background: var(--nf-border);
+}
+
+@media (pointer: coarse) {
+  .nf-menu__item {
+    min-height: 40px;
+  }
+}
+
+@media (forced-colors: active) {
+  .nf-menu__item:focus {
+    outline: 2px solid Highlight;
+  }
+
+  .nf-menu__line {
+    background: CanvasText;
+  }
+
+  .nf-flow marker path[fill='var(--nf-bg)'] {
+    fill: Canvas;
+  }
+
+  .nf-edge__part--active,
+  .nf-edge-label--active,
+  .nf-edge-label-input {
+    outline-color: Highlight;
+  }
+
+  .nf-edge__segment-bar,
+  .nf-edge__waypoint,
+  .nf-edge__add-waypoint-bg {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+
+  .nf-edge__add-waypoint {
+    color: CanvasText;
+  }
+}
+
+/* Palette (<n-flow-palette>) and properties (<n-flow-properties>) */
+.nf-palette,
+.nf-properties {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  color: var(--nf-text);
+  font-family: var(--nf-font);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.nf-palette.nf-panel,
+.nf-properties.nf-panel {
+  width: min(240px, calc(100cqw - 28px));
+  max-height: calc(100% - 28px);
+  border: 1px solid var(--nf-border-strong);
+  border-radius: var(--nf-radius);
+  background: color-mix(in srgb, var(--nf-surface) 96%, transparent);
+  box-shadow: var(--nf-shadow);
+  backdrop-filter: blur(12px);
+}
+
+.nf-properties.nf-panel {
+  width: min(248px, calc(100cqw - 28px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.nf-palette.nf-palette--closed {
+  width: auto;
+}
+
+.nf-properties[hidden] {
+  display: none;
+}
+
+.nf-palette__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nf-palette__toggle,
+.nf-palette__draw {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nf-palette__toggle svg {
+  transition: transform 120ms ease;
+}
+
+.nf-palette__toggle[aria-expanded='false'] svg {
+  transform: rotate(-90deg);
+}
+
+.nf-palette__draw {
+  justify-content: center;
+  width: 28px;
+  padding: 0;
+}
+
+.nf-palette__toggle:hover,
+.nf-palette__draw:hover,
+.nf-palette__item:hover:not([disabled]) {
+  background: rgb(var(--nf-ink) / 0.07);
+}
+
+.nf-palette__draw[aria-pressed='true'],
+.nf-palette .nf-palette__item--drawing {
+  background: color-mix(in srgb, var(--nf-primary-bright) 20%, transparent);
+  box-shadow: inset 0 0 0 1px var(--nf-primary-bright);
+}
+
+.nf-palette__list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  margin: 0 -4px;
+  padding: 0 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.nf-palette__title,
+.nf-field__label {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--nf-text-muted);
+  font-size: 11.5px;
+}
+
+.nf-palette__items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+  gap: 4px;
+}
+
+.nf-palette__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 7px 0 5px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 10.5px;
+  line-height: 1.2;
+  text-align: center;
+  cursor: grab;
+  /* A finger scrolls up and down, and drags the shape to the sides. */
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.nf-palette__item[disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.nf-palette__item .nf-icon,
+.nf-palette__letter {
+  width: 36px;
+  height: 28px;
+}
+
+.nf-palette__letter {
+  display: grid;
+  place-items: center;
+  border: 1.5px solid currentColor;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.nf-palette__label {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.nf-palette__hint,
+.nf-palette__empty,
+.nf-properties__empty {
+  margin: 0;
+  color: var(--nf-text-muted);
+  font-size: 11.5px;
+}
+
+.nf-palette-ghost {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: none;
+  color: var(--nf-text);
+  font: 500 13px/1.3 var(--nf-font);
+  pointer-events: none;
+}
+
+.nf-palette-ghost svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.nf-palette-ghost path,
+.nf-draw-layer path {
+  fill: color-mix(in srgb, var(--nf-primary-bright) 18%, transparent);
+  stroke: var(--nf-primary-bright);
+  stroke-width: 1.5;
+}
+
+.nf-palette-ghost path[fill='none'],
+.nf-draw-layer path[fill='none'] {
+  fill: none;
+}
+
+.nf-palette-ghost span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+
+.nf-palette-ghost--out {
+  opacity: 0.55;
+}
+
+.nf-draw-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.nf-draw-layer svg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.nf-icon {
+  display: inline-flex;
+}
+
+.nf-properties__head {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.nf-properties__numbers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.nf-field > * + * {
+  margin-top: 6px;
+}
+
+.nf-field > .nf-field__label + * {
+  margin-top: 0;
+}
+
+.nf-field__input {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-height: 30px;
+  padding: 5px 8px;
+  border: 1px solid var(--nf-border-strong);
+  border-radius: 7px;
+  background: var(--nf-bg);
+  color: var(--nf-text);
+  font: inherit;
+}
+
+textarea.nf-field__input {
+  resize: vertical;
+}
+
+.nf-field__input::placeholder {
+  color: var(--nf-text-muted);
+  opacity: 1;
+}
+
+.nf-number label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nf-number label > span {
+  min-width: 14px;
+  color: var(--nf-text-muted);
+  font-size: 11.5px;
+}
+
+.nf-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.nf-choice__item {
+  display: inline-grid;
+  place-items: center;
+  min-width: 30px;
+  min-height: 28px;
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: none;
+  color: var(--nf-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.nf-choice__item:hover {
+  background: rgb(var(--nf-ink) / 0.07);
+}
+
+.nf-choice__item[aria-checked='true'] {
+  border-color: var(--nf-primary-bright);
+  background: color-mix(in srgb, var(--nf-primary-bright) 18%, transparent);
+}
+
+.nf-choice__item--icon {
+  padding: 3px 5px;
+}
+
+.nf-choice__item--icon .nf-icon {
+  width: 24px;
+  height: 18px;
+}
+
+.nf-choice__item--color {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.nf-choice__item--color::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--nf-sample);
+  forced-color-adjust: none;
+}
+
+.nf-color {
+  display: block;
+}
+
+.nf-color__text {
+  width: 92px;
+  margin-top: 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.nf-color .nf-choice__item--icon {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.nf-color .nf-choice__item--icon .nf-icon {
+  width: 18px;
+}
+
+.nf-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.nf-switch__track {
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 18px;
+  border: 1px solid var(--nf-text-muted);
+  border-radius: 9px;
+}
+
+.nf-switch__track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--nf-text-muted);
+  transition: transform 120ms ease;
+}
+
+.nf-switch[aria-checked='true'] .nf-switch__track {
+  border-color: var(--nf-primary-bright);
+  background: color-mix(in srgb, var(--nf-primary-bright) 30%, transparent);
+}
+
+.nf-switch[aria-checked='true'] .nf-switch__track::after {
+  background: var(--nf-primary-bright);
+  transform: translateX(14px);
+}
+
+:is(.nf-palette, .nf-properties, .nf-node-toolbar__more)
+  :is(button, input, textarea):focus-visible {
+  outline: 2px solid var(--nf-primary-bright);
+  outline-offset: 1px;
+}
+
+/* What a button of the toolbar of a node opens. */
+.nf-node-toolbar__more {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  box-sizing: border-box;
+  width: 236px;
+  padding: 8px;
+  border: 1px solid var(--nf-border-strong);
+  border-radius: 9px;
+  background: var(--nf-surface);
+  box-shadow: var(--nf-shadow);
+  color: var(--nf-text);
+  font: 12.5px/1.35 var(--nf-font);
+  pointer-events: auto;
+  transform: translateX(-50%);
+}
+
+.nf-node-toolbar__more--below {
+  top: calc(100% + 6px);
+  bottom: auto;
+}
+
+@media (pointer: coarse) {
+  .nf-palette__toggle,
+  .nf-palette__draw,
+  .nf-field__input,
+  .nf-choice__item,
+  .nf-switch {
+    min-height: 36px;
+  }
+
+  .nf-palette__draw,
+  .nf-choice__item,
+  .nf-color .nf-choice__item {
+    min-width: 36px;
+  }
+
+  /* Safari zooms the page in when a smaller text gets the focus. */
+  .nf-field__input {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nf-palette__toggle svg,
+  .nf-switch__track::after {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .nf-choice__item[aria-checked='true'],
+  .nf-palette__draw[aria-pressed='true'],
+  .nf-palette .nf-palette__item--drawing {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .nf-palette-ghost path,
+  .nf-draw-layer path {
+    stroke: Highlight;
+  }
+
+  .nf-switch__track::after {
+    background: ButtonText;
+  }
+
+  .nf-switch[aria-checked='true'] .nf-switch__track::after {
+    background: Highlight;
+  }
+}
+
 /* Multiplayer Presence Cursors */
 .nf-presence-layer {
   position: absolute;
@@ -2286,7 +3456,7 @@
 /* Keyframes */
 @keyframes nf-edge-dash {
   to {
-    stroke-dashoffset: -22;
+    stroke-dashoffset: var(--nf-edge-dash-end, -22px);
   }
 }
 
@@ -2322,6 +3492,11 @@
   .nf-edge__waypoint,
   .nf-edge__reconnect-handle {
     r: 11px;
+  }
+
+  .nf-edge__segment > *,
+  .nf-edge__add-waypoint > * {
+    transform: scale(1.4);
   }
 
   .nf-resizer__handle::after,
@@ -2415,6 +3590,208 @@
  * ============================================================================ */
 
 /* The replay bar takes the bottom row, and the corner panels go above it. */
+/* Search, layers and outline */
+.nf-search {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: min(340px, calc(100% - 28px));
+  padding: 5px;
+  border: 1px solid var(--nf-border-strong);
+  border-radius: 10px;
+  background: var(--nf-surface);
+  box-shadow: var(--nf-shadow);
+  color: var(--nf-text);
+  font: 12.5px/1.35 var(--nf-font);
+}
+
+.nf-search[hidden] {
+  display: none;
+}
+
+.nf-search .nf-field__input {
+  flex: 1;
+  width: 0;
+}
+
+.nf-search__count {
+  min-width: 36px;
+  padding: 0 4px;
+  color: var(--nf-text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.nf-search svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nf-layers__list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0 6px;
+  overflow: auto;
+  list-style: none;
+}
+
+.nf-layers__row {
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+
+.nf-layers__row--current {
+  border-color: var(--nf-primary-bright);
+  background: color-mix(in srgb, var(--nf-primary-bright) 10%, transparent);
+}
+
+.nf-layers__row--hidden .nf-layers__name {
+  color: var(--nf-text-muted);
+}
+
+.nf-layers__line,
+.nf-layers__tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+}
+
+.nf-layers__name {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  min-height: 28px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.nf-layers__name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nf-layers__name small {
+  color: var(--nf-text-muted);
+  font-size: 11px;
+}
+
+.nf-outline__tree {
+  flex: 1;
+  min-height: 60px;
+  margin: 0 6px 6px;
+  overflow: auto;
+  border-radius: 7px;
+}
+
+.nf-outline__space {
+  position: relative;
+}
+
+.nf-outline__row {
+  position: absolute;
+  inset-inline: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  height: 30px;
+  padding-inline-end: 6px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.nf-outline__row:hover {
+  background: rgb(var(--nf-ink) / 0.07);
+}
+
+.nf-outline__row--edge {
+  color: var(--nf-text-muted);
+}
+
+.nf-outline__row--selected {
+  background: color-mix(in srgb, var(--nf-primary-bright) 18%, transparent);
+  color: var(--nf-text);
+}
+
+.nf-outline__tree:focus-visible .nf-outline__row--active {
+  box-shadow: inset 0 0 0 2px var(--nf-primary-bright);
+}
+
+.nf-outline__arrow {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 28px;
+}
+
+.nf-outline__arrow--open svg {
+  transform: rotate(90deg);
+}
+
+.nf-outline__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (pointer: coarse) {
+  :is(.nf-lanes__tools > button, .nf-search button, .nf-layers__button) {
+    min-width: 36px;
+    min-height: 36px;
+  }
+
+  .nf-layers__name {
+    min-height: 40px;
+  }
+
+  .nf-lanes__divider:not(.nf-lanes__divider--flat) {
+    margin-left: -6px;
+    padding-right: 12px;
+  }
+
+  .nf-lanes__divider--flat {
+    margin-top: -6px;
+    padding-bottom: 12px;
+  }
+}
+
+@media (forced-colors: active) {
+  .nf-lanes__header[aria-pressed='true'],
+  .nf-lanes__area--drop,
+  .nf-layers__row--current,
+  .nf-outline__row--selected {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .nf-outline__tree:focus-visible .nf-outline__row--active {
+    outline: 2px dashed CanvasText;
+    outline-offset: -2px;
+  }
+
+  .nf-lanes__divider:is(:hover, :focus-visible)::after {
+    background: Highlight;
+  }
+}
+
 @container (max-width: 1400px) {
   .nf-overlays:has(
       .nf-execution-bar-host.nf-panel--bottom-center .nf-execution-bar
@@ -2447,6 +3824,19 @@
 }
 
 @container (max-width: 560px) {
+  /* Both of them do not fit, and the properties have what people are changing. */
+  .nf-overlays:has(> .nf-properties:not([hidden])) > .nf-palette {
+    display: none;
+  }
+
+  /* Under the nodes that people change, and as wide as the canvas. */
+  .nf-properties.nf-panel {
+    inset: auto 14px 14px;
+    width: auto;
+    max-height: 45%;
+    transform: none;
+  }
+
   .nf-overlays:has(.nf-controls.nf-panel--bottom-left)
     .nf-minimap.nf-panel--bottom-right {
     bottom: calc(72px + var(--nf-bar-space, 0px));

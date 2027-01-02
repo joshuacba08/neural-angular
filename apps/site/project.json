@@ -43,6 +43,24 @@
         "extractLicenses": false
       }
     },
+    "build-flow": {
+      "dependsOn": [],
+      "executor": "@angular/build:application",
+      "outputs": ["{projectRoot}/public/_flow-demo"],
+      "options": {
+        "outputPath": { "base": "apps/site/public/_flow-demo", "browser": "" },
+        "browser": "apps/site/flow-demo/main.ts",
+        "index": "apps/site/flow-demo/index.html",
+        "tsConfig": "apps/site/flow-demo/tsconfig.json",
+        "styles": [
+          "packages/ui/src/styles/index.css",
+          "packages/flow/src/styles/neural-flow.css",
+          "apps/site/flow-demo/styles.css"
+        ],
+        "optimization": { "scripts": true, "styles": true, "fonts": false },
+        "extractLicenses": false
+      }
+    },
     "dev": {
       "executor": "nx:run-commands",
       "options": {

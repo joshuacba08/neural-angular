@@ -28,6 +28,15 @@
       "@neuralangular/angular-flow/core": [
         "packages/flow/dist/types/neuralangular-angular-flow-core.d.ts"
       ],
+      "@neuralangular/angular-flow/layouts": [
+        "packages/flow/dist/types/neuralangular-angular-flow-layouts.d.ts"
+      ],
+      "@neuralangular/angular-flow/export": [
+        "packages/flow/dist/types/neuralangular-angular-flow-export.d.ts"
+      ],
+      "@neuralangular/angular-flow/notations": [
+        "packages/flow/dist/types/neuralangular-angular-flow-notations.d.ts"
+      ],
       "@neuralangular/angular-mobile": [
         "packages/mobile/dist/types/neuralangular-angular-mobile.d.ts"
       ]

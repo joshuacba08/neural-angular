@@ -1,0 +1,23 @@
+---
+import LiveExample from './LiveExample.astro';
+
+interface Props {
+  /** Name of the file in `flow-demo/examples`, without `.ts`. */
+  name: string;
+  title: string;
+  height?: number;
+}
+
+const { name, title, height } = Astro.props;
+
+// The page shows the file that runs, so the code is never out of date.
+const files = import.meta.glob<string>('../../flow-demo/examples/*.ts', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+const code = files[`../../flow-demo/examples/${name}.ts`];
+if (!code) throw new Error(`There is no example "${name}".`);
+---
+
+<LiveExample src={`/_flow-demo/index.html?example=${name}`} {code} {name} {title} {height} />

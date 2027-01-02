@@ -45,7 +45,7 @@ export class ApprovalShape {
     this.flow.recordHistorySnapshot();
     this.flow.updateNodeData(this.ctx.id, {
       badge: branch === 'approve' ? 'Aprobado' : 'En revisión',
-    });
+    }, { history: false });
     this.flow.setEdges(
       this.flow
         .edges()

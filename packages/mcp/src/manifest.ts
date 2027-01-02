@@ -17,6 +17,13 @@ interface Documented {
   deprecated?: string | boolean;
 }
 
+/** Something that an application imports. */
+export interface Exported extends Documented {
+  source: string;
+  /** Entry point to import it from, if it is not the one of the package. */
+  from?: string;
+}
+
 export interface ApiInput extends Documented {
   type: string;
   values?: string[];
@@ -34,11 +41,10 @@ export interface ApiMethod extends Documented {
   signature: string;
 }
 
-export interface ApiDeclaration extends Documented {
+export interface ApiDeclaration extends Exported {
   kind: 'component' | 'directive';
   selector: string;
   exportAs?: string;
-  source: string;
   forms?: boolean;
   inputs: ApiInput[];
   outputs: ApiOutput[];
@@ -51,20 +57,17 @@ export interface ApiProperty extends Documented {
   type: string;
 }
 
-export interface ApiService extends Documented {
-  source: string;
+export interface ApiService extends Exported {
   properties?: ApiProperty[];
   methods?: ApiMethod[];
 }
 
-export interface ApiType extends Documented {
-  source: string;
+export interface ApiType extends Exported {
   definition: string;
 }
 
-export interface ApiSymbol extends Documented {
+export interface ApiSymbol extends Exported {
   kind: 'class' | 'function' | 'constant';
-  source: string;
   type?: string;
 }
 

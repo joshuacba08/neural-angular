@@ -12,10 +12,27 @@ export {
   NFlowStore,
   injectNFlow,
   type NFlowStoreConfig,
+  type NFlowAutoLayoutOptions,
+  type NFlowConnectionIssue,
+  type NFlowContextMenuState,
+  type NFlowEdgeLabelField,
+  type NFlowEdgePart,
+  type NFlowInsertOptions,
+  type NFlowLoadOptions,
+  type NFlowPasteOptions,
+  type NFlowPendingConnection,
   type NFlowResolvedConnectionLine,
   type NFlowResolvedEdge,
   type NFlowResolvedMarker,
 } from './store/flow.store.js';
+
+export type {
+  NFlowCommand,
+  NFlowCommandChange,
+  NFlowCommandContext,
+  NFlowCommandId,
+  NFlowCommandTarget,
+} from './commands/commands.js';
 
 export {
   N_FLOW_MESSAGES,
@@ -38,6 +55,13 @@ export {
   NFlowGroupNodeComponent,
   type NFlowGroupNodeData,
 } from './components/group-node/group-node.component.js';
+export {
+  NFlowLanesNodeComponent,
+  type NFlowLanesNodeData,
+} from './components/lanes-node/lanes-node.component.js';
+export { NFlowLayersComponent } from './components/layers/layers.component.js';
+export { NFlowSearchComponent } from './components/search/search.component.js';
+export { NFlowOutlineComponent } from './components/outline/outline.component.js';
 export { NFlowBackgroundComponent } from './components/background/background.component.js';
 export { NFlowControlsComponent } from './components/controls/controls.component.js';
 export { NFlowMiniMapComponent } from './components/minimap/minimap.component.js';
@@ -48,6 +72,12 @@ export { NFlowCanvasEdgeLayerComponent } from './components/canvas-edge-layer/ca
 export { NFlowExecutionBarComponent } from './components/execution-bar/execution-bar.component.js';
 export { NFlowPayloadInspectorComponent } from './components/payload-inspector/payload-inspector.component.js';
 export { NFlowQuickAddComponent } from './components/quick-add/quick-add.component.js';
+export { NFlowPaletteComponent } from './components/palette/palette.component.js';
+export {
+  NFlowPropertiesComponent,
+  type NFlowPropertyField,
+} from './components/properties/properties.component.js';
+export { NFlowContextMenuComponent } from './components/context-menu/context-menu.component.js';
 export { NFlowPresenceLayerComponent } from './components/presence-layer/presence-layer.component.js';
 export { NFlowSubflowNodeComponent } from './components/subflow-node/subflow-node.component.js';
 export { NFlowTriggerNodeComponent } from './components/trigger-node/trigger-node.component.js';

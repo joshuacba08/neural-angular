@@ -1,0 +1,237 @@
+---
+import CodeBlock from '../../components/CodeBlock.astro';
+import DocPageLayout, { type TocItem } from '../../components/DocPageLayout.astro';
+import FlowExample from '../../components/FlowExample.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'tables', label: 'Tables' },
+  { id: 'fields', label: 'Fields' },
+  { id: 'edit', label: 'Edit them on the canvas' },
+  { id: 'classes', label: 'Classes' },
+  { id: 'relations', label: 'Relations' },
+  { id: 'bpmn', label: 'BPMN symbols' },
+  { id: 'limits', label: 'What to know' },
+];
+
+const tablesCode = `import { N_FLOW_RECORD_TYPES, N_FLOW_RELATIONS } from '@neuralangular/angular-flow/notations';
+
+// <n-flow [(nodes)]="nodes" [(edges)]="edges" [nodeTypes]="types" />
+types = N_FLOW_RECORD_TYPES;
+
+nodes = signal<NFlowNode[]>([
+  {
+    id: 'order',
+    type: 'entity',
+    position: { x: 300, y: 0 },
+    data: { title: 'order' },
+    record: {
+      fields: [
+        { id: 'id', name: 'id', type: 'uuid', key: 'primary' },
+        { id: 'customer', name: 'customer_id', type: 'uuid', key: 'foreign' },
+      ],
+    },
+  },
+  // ...
+]);
+
+// The handles are the ids of the fields
+edges = signal<NFlowEdge[]>([
+  {
+    id: 'customer-order',
+    source: 'customer',
+    sourceHandle: 'id',
+    target: 'order',
+    targetHandle: 'customer',
+    ...N_FLOW_RELATIONS['one-to-many'],
+  },
+]);`;
+
+const changeCode = `// One step to undo. Without the field, its connections go too.
+flow.store.changeRecord('order', { type: 'remove', id: 'customer' });
+
+flow.store.changeRecord('order', {
+  type: 'add',
+  section: 'fields',
+  after: 'id',
+  field: { id: 'total', name: 'total', type: 'decimal' },
+});`;
+
+const bpmnCode = `import { N_FLOW_BPMN_SHAPES } from '@neuralangular/angular-flow/notations';
+
+// <n-flow [(nodes)]="nodes" [(edges)]="edges" [shapes]="shapes">
+//   <n-flow-palette />
+// </n-flow>
+shapes = N_FLOW_BPMN_SHAPES; // or N_FLOW_BPMN_SHAPES_ES, with the names in Spanish
+
+nodes = signal<NFlowNode[]>([
+  {
+    id: 'ok',
+    type: 'shape',
+    position: { x: 350, y: 200 },
+    width: 56,
+    height: 56,
+    data: { title: 'Is it right?' },
+    appearance: { shape: 'bpmn-exclusive' },
+  },
+]);`;
+
+const fieldRows = [
+  ['id', 'string', 'The handle of its connections. It is different from the other ones of the node.'],
+  ['name', 'string', 'Its text.'],
+  ['type', 'string', 'Such as uuid or string. In a method, what it returns.'],
+  ['key', "'primary' | 'foreign' | 'both'", 'For a table.'],
+  ['optional', 'boolean', 'The type has a question mark.'],
+  ['visibility', "'public' | 'private' | 'protected' | 'package'", 'For a class. It is the sign before the name.'],
+  ['parameters', 'string', 'For a method, what is between the parentheses.'],
+  ['static, abstract', 'boolean', 'For a class. The name has a line below it, or is in italics.'],
+];
+
+const keyRows = [
+  ['Arrows', 'The field above or below'],
+  ['Alt + arrows', 'Move the field'],
+  ['F2 or Enter', 'Write its name and its type'],
+  ['C', 'Connect it. The arrows choose the other field, and Enter connects'],
+  ['Delete', 'Delete the field and its connections'],
+];
+
+const relationRows = [
+  ['one-to-one, one-to-many, optional-to-many, many-to-many', 'Between tables, with the signs of a crow’s foot'],
+  ['association', 'A line'],
+  ['inheritance, realization', 'The target is the parent, or the interface'],
+  ['aggregation, composition', 'The source is the whole'],
+  ['dependency', 'The source uses the target'],
+  ['message', 'Between two pools of BPMN'],
+];
+---
+
+<DocPageLayout
+  title="Tables, Classes & BPMN — Neural Flow | Neural Angular"
+  description="Entity-relationship and UML class diagrams in Angular, with connections from field to field and editing on the canvas, and 22 BPMN symbols."
+  pathname="/flow/data-models"
+  sourcePath="flow/data-models.astro"
+  sidebar="flow"
+  sectionLabel="Neural Flow"
+  eyebrow="Learn · Draw"
+  headline="Tables, Classes & BPMN"
+  lede="Draw the tables of a database or the classes of an application, with connections from field to field, and processes with the symbols of BPMN. Every live example is a whole component: open its Code tab and copy it."
+  packageName={ecosystemMeta.flow.name}
+  packageVersion={ecosystemMeta.flow.version}
+  tipLabel="VERSION"
+  tip="This page needs version 0.16.0 or later."
+  toc={toc}
+  prev={{ href: '/flow/export', label: 'Export, Print & Save', eyebrow: 'Learn' }}
+  next={{ href: '/flow/reference', label: 'Components & Core API', eyebrow: 'Reference' }}
+>
+  <section class="doc-section" id="tables">
+    <h2>Tables</h2>
+    <p>
+      Each field has a handle at each side, and the connection uses the side that looks at the other table. Move a table
+      to see it. In this example, two fields only connect if they have the same type.
+    </p>
+    <FlowExample name="tables" title="The orders of a store" height={460} />
+    <p>
+      They are in an entry point of their own, <code>@neuralangular/angular-flow/notations</code>, so an application that
+      does not use them does not load them. Give <code>N_FLOW_RECORD_TYPES</code> to <code>[nodeTypes]</code>, and use the
+      types <code>entity</code> and <code>class</code>.
+    </p>
+    <CodeBlock title="Two tables" lang="typescript" code={tablesCode} />
+  </section>
+
+  <section class="doc-section" id="fields">
+    <h2>Fields</h2>
+    <p>
+      They go in <code>record.fields</code> of the node. A class also has <code>record.methods</code>.
+    </p>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          {fieldRows.map(([name, type, text]) => (
+            <tr><td><code>{name}</code></td><td><code>{type}</code></td><td>{text}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p>
+      The size of the node comes from its fields and its texts. Give it a <code>width</code> if you want another one.
+    </p>
+  </section>
+
+  <section class="doc-section" id="edit">
+    <h2>Edit them on the canvas</h2>
+    <p>
+      Select a table and press a field. The bar above it changes its keys, its place and its name, and adds or deletes
+      fields. Press a field twice to write its name and its type, such as <code>total: decimal</code>. With the keyboard,
+      <code>Enter</code> goes into the selected table.
+    </p>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead><tr><th>Key</th><th>On a field</th></tr></thead>
+        <tbody>
+          {keyRows.map(([key, text]) => (
+            <tr><td>{key}</td><td>{text}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p>From your code, use <code>changeRecord()</code>.</p>
+    <CodeBlock title="From your code" lang="typescript" code={changeCode} />
+  </section>
+
+  <section class="doc-section" id="classes">
+    <h2>Classes</h2>
+    <p>
+      A class has its fields, its methods and, if you want, a <code>stereotype</code>, such as <code>interface</code>.
+      People write a member as in UML: <code>+ save(path: string): boolean</code>. To change the stereotype, they write it
+      before the name of the class: <code>&lt;&lt;interface&gt;&gt; Printable</code>.
+    </p>
+    <FlowExample name="classes" title="The documents of an office" height={460} />
+    <p>
+      A connection without <code>sourceHandle</code> or <code>targetHandle</code> joins the whole class, from its nearest
+      side. With <code>floating: 'vertical'</code>, it only uses the top and the bottom.
+    </p>
+  </section>
+
+  <section class="doc-section" id="relations">
+    <h2>Relations</h2>
+    <p>
+      <code>N_FLOW_RELATIONS</code> has the ends and the line of each one. Add it to a connection, or give it to{' '}
+      <code>[defaultEdgeOptions]</code> for the new ones. People change the ends in the{' '}
+      <a href="/flow/shapes">panel of properties</a>.
+    </p>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead><tr><th>Name</th><th>Use</th></tr></thead>
+        <tbody>
+          {relationRows.map(([name, text]) => (
+            <tr><td><code>{name}</code></td><td>{text}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-section" id="bpmn">
+    <h2>BPMN symbols</h2>
+    <p>
+      Twenty-two shapes: events, tasks, gateways and data. They work like the other shapes, so people find them in the
+      palette and change their color and their size. For the pools, use <a href="/flow/organize">lanes</a>.
+    </p>
+    <FlowExample name="bpmn" title="A refund" height={460} />
+    <CodeBlock title="With the palette" lang="typescript" code={bpmnCode} />
+    <p>
+      The text of an event goes below it, and the text of a gateway goes above. Your own shapes can do the same with{' '}
+      <code>textSide</code>.
+    </p>
+  </section>
+
+  <section class="doc-section" id="limits">
+    <h2>What to know</h2>
+    <ul class="doc-list">
+      <li>The symbols of BPMN are drawings. Flow does not check the rules of BPMN, and does not read or write its XML.</li>
+      <li>Flow does not read a database or your code. Make the nodes from your own data, and place them with an <a href="/flow/layouts">automatic layout</a>.</li>
+      <li>The types of the fields are texts. Use <code>[isValidConnection]</code> to compare them, as in the first example.</li>
+    </ul>
+  </section>
+</DocPageLayout>

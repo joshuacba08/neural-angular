@@ -74,7 +74,7 @@ const animationCode = `readonly edges = signal<NFlowEdge[]>([
   packageVersion={ecosystemMeta.flow.version}
   toc={toc}
   prev={{ href: '/flow/custom-nodes', label: 'Custom Angular Nodes', eyebrow: 'Previous guide' }}
-  next={{ href: '/flow/reference', label: 'Components & Core API', eyebrow: 'Reference' }}
+  next={{ href: '/flow/connections', label: 'Connections', eyebrow: 'Learn' }}
 >
   <div slot="hero-visual" style="width: 100%; display: flex;">
     <FlowTopologyVisual label="MAGNETIC SNAPPING & PATH ENGINE" />
@@ -101,7 +101,8 @@ const animationCode = `readonly edges = signal<NFlowEdge[]>([
     </p>
     <p>
       Select a connection to drag the round grips near its ends to another handle. The canvas moves when a drag reaches
-      its edge. Set <code>[autoPan]="false"</code> to keep it still.
+      its edge. Set <code>[autoPan]="false"</code> to keep it still. See <a href="/flow/connections">Connections</a> for
+      the parts of a line, its texts and the keyboard.
     </p>
   </section>
 
@@ -121,7 +122,8 @@ const animationCode = `readonly edges = signal<NFlowEdge[]>([
     <p>
       Strict mode connects <code>source &harr; target</code> (even when dragging backwards from a target port to a
       source port—the connection direction is normalized automatically). Supply <code>[isValidConnection]</code> to
-      enforce domain rules such as cycle prevention, port type matching, or maximum fan-in.
+      enforce your own rules. For cycles, limits for each port, and answers from a server, see{' '}
+      <a href="/flow/connections#rules">Limits, cycles &amp; approval</a>.
     </p>
     <CodeBlock title="Validation predicate" lang="typescript" code={validationCode} />
   </section>

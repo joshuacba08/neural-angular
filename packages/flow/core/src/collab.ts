@@ -44,7 +44,15 @@ export function applyCollabOperation(
     }
     case 'node-move': {
       const nextNodes = state.nodes.map((n) =>
-        n.id === op.nodeId ? { ...n, position: { ...op.position } } : n,
+        n.id === op.nodeId
+          ? {
+              ...n,
+              position: { ...op.position },
+              ...(op.parentId === undefined
+                ? {}
+                : { parentId: op.parentId ?? undefined }),
+            }
+          : n,
       );
       return { ...state, nodes: nextNodes };
     }

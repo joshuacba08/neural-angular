@@ -289,7 +289,10 @@ export class NFlowNodeResizerComponent {
         return;
       }
       this.hasResized = true;
-      this.store.recordHistorySnapshot();
+      this.store.startGesture(() => {
+        this.lastRect = { ...this.startRect };
+        this.finishResize(event.pointerId);
+      });
     }
     this.resizeTo(this.activeDirection, this.startRect, dx, dy);
   }
@@ -303,9 +306,14 @@ export class NFlowNodeResizerComponent {
       return;
     }
     event.stopPropagation();
+    this.finishResize(event.pointerId);
+  }
+
+  private finishResize(pointerId: number): void {
+    this.store.endGesture();
     const el = this.activeTargetEl ?? this.elementRef.nativeElement;
     try {
-      el.releasePointerCapture?.(event.pointerId);
+      el.releasePointerCapture?.(pointerId);
     } catch {
       // Ignore if capture already released.
     }

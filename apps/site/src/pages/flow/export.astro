@@ -1,0 +1,227 @@
+---
+import CodeBlock from '../../components/CodeBlock.astro';
+import DocPageLayout, { type TocItem } from '../../components/DocPageLayout.astro';
+import FlowExample from '../../components/FlowExample.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'image', label: 'Images' },
+  { id: 'image-options', label: 'Options of an image' },
+  { id: 'print', label: 'Print on several sheets' },
+  { id: 'save', label: 'Save and open' },
+  { id: 'which', label: 'Which SVG to use' },
+  { id: 'limits', label: 'What to know' },
+];
+
+const buttonCode = `import { NFlowExportComponent } from '@neuralangular/angular-flow/export';
+
+<n-flow [(nodes)]="nodes" [(edges)]="edges">
+  <n-flow-controls>
+    <n-flow-export fileName="stock" [actions]="['png', 'svg', 'print']" />
+  </n-flow-controls>
+</n-flow>`;
+
+const imageCode = `import { exportFlowImage, saveFlowFile } from '@neuralangular/angular-flow/export';
+
+const { blob, width, height, missing } = await exportFlowImage(this.flow(), {
+  format: 'jpeg',
+  theme: 'light',
+  scale: 3,
+});
+
+saveFlowFile(blob, 'stock.jpg'); // or send the blob to your server`;
+
+const printCode = `import { printFlow } from '@neuralangular/angular-flow/export';
+
+// Without the window to choose: as large as two sheets across and two down let it be
+await printFlow(this.flow(), {
+  paper: 'a3',
+  orientation: 'landscape',
+  sheets: { columns: 2, rows: 2 },
+  title: 'Bicycle workshop',
+});`;
+
+const saveCode = `// Save
+localStorage.setItem('flow', JSON.stringify(flow.toObject()));
+
+// Open. It is one step to undo.
+const { flow: opened, issues } = flow.load(localStorage.getItem('flow'));
+if (!opened) {
+  for (const { path, message } of issues) console.warn(path, message);
+}`;
+
+const serverCode = `import { parseFlow } from '@neuralangular/angular-flow/core';
+
+app.put('/flows/:id', (request, response) => {
+  const { flow, issues } = parseFlow(request.body);
+  if (!flow) return response.status(422).json({ issues });
+  // ...
+});`;
+
+const imageOptions = [
+  ['format', "'png' | 'jpeg' | 'svg'", "By default, 'png'."],
+  ['nodeIds', 'Iterable<string>', 'Only these nodes, with what is inside the groups and the connections between them.'],
+  ['scale', 'number', 'Pixels of the image for each pixel of the graph. Default: 2.'],
+  ['padding', 'number', 'Room around the nodes. Default: 24.'],
+  ['background', 'string', "A color, or 'transparent'. By default, the one of the canvas. A JPEG cannot be transparent."],
+  ['theme', "'page' | 'light'", "'light' uses the light colors, also on a dark page."],
+  ['quality', 'number', 'For a JPEG, from 0 to 1. Default: 0.92.'],
+  ['title', 'string', 'Name of the SVG for a screen reader.'],
+  ['fonts', 'boolean', 'Puts the fonts of the page in the file. Default: true.'],
+  ['signal', 'AbortSignal', 'Stops it.'],
+];
+
+const printOptions = [
+  ['paper', "'a4' | 'a3' | 'letter' | 'legal' | { width, height }", 'Your own size is in millimeters. Default: a4.'],
+  ['orientation', "'auto' | 'portrait' | 'landscape'", 'By default, the one that makes the drawing larger.'],
+  ['sheets', 'number | { columns, rows }', 'Most sheets to use, or how many go across and down. Default: 1.'],
+  ['scale', 'number', 'Size of the drawing, where 1 is the one on the screen. It uses the sheets that it needs.'],
+  ['margin', 'number', 'White border, in millimeters. Default: 10.'],
+  ['overlap', 'number', 'What two sheets have in common, in millimeters. Default: 5.'],
+  ['label', '(sheet, index, layout) => string', 'Text at the foot of each sheet.'],
+];
+
+const issueCodes = [
+  ['json', 'The text is not JSON.'],
+  ['version', 'A newer version of Flow saved it.'],
+  ['value', 'A field is missing or has something else.'],
+  ['duplicate', 'Two nodes, connections or layers have the same id.'],
+  ['missing-node', 'A connection or a parent names a node that is not there.'],
+  ['cycle', 'A node is inside itself.'],
+];
+---
+
+<DocPageLayout
+  title="Export, Print & Save — Neural Flow | Neural Angular"
+  description="Save an Angular flow as PNG, JPEG or SVG with your own nodes, print it on several sheets, and save and open it as JSON with a version and validation."
+  pathname="/flow/export"
+  sourcePath="flow/export.astro"
+  sidebar="flow"
+  sectionLabel="Neural Flow"
+  eyebrow="Learn · Share"
+  headline="Export, Print & Save"
+  lede="An image with the nodes as they look on the canvas, a large process on several sheets of paper, and a file that says what is wrong in it. Every live example is a whole component: open its Code tab and copy it."
+  packageName={ecosystemMeta.flow.name}
+  packageVersion={ecosystemMeta.flow.version}
+  tipLabel="VERSION"
+  tip="This page needs version 0.16.0 or later."
+  toc={toc}
+  prev={{ href: '/flow/layouts', label: 'Automatic Layouts', eyebrow: 'Learn' }}
+  next={{ href: '/flow/data-models', label: 'Tables, Classes & BPMN', eyebrow: 'Learn' }}
+>
+  <section class="doc-section" id="image">
+    <h2>Images</h2>
+    <p>
+      Press the last button of the controls and choose a format. The image has your own nodes, with their HTML and their
+      styles, and also the ones out of view. It does not have the selection or the handles to edit.
+    </p>
+    <FlowExample name="image" title="The stock of some stores" height={440} />
+    <p>
+      The button is <code>&lt;n-flow-export&gt;</code>, from an entry point of its own, so an application that does not
+      use it does not load it. It goes inside <code>&lt;n-flow-controls&gt;</code>, or in a panel of yours.
+    </p>
+    <CodeBlock title="The button" lang="typescript" code={buttonCode} />
+    <p>From your code, <code>exportFlowImage()</code> returns a <code>Blob</code>.</p>
+    <CodeBlock title="From your code" lang="typescript" code={imageCode} />
+  </section>
+
+  <section class="doc-section" id="image-options">
+    <h2>Options of an image</h2>
+    <p>
+      They go in <code>exportFlowImage()</code>, or in <code>[imageOptions]</code> of the button.
+    </p>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead><tr><th>Option</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          {imageOptions.map(([name, type, text]) => (
+            <tr><td><code>{name}</code></td><td><code>{type}</code></td><td>{text}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p>
+      To leave a part of a node out, such as a button, give it <code>data-nf-noexport</code>.
+    </p>
+  </section>
+
+  <section class="doc-section" id="print">
+    <h2>Print on several sheets</h2>
+    <p>
+      The window shows how the sheets divide the drawing before it goes to the printer. It also opens with{' '}
+      <code>Ctrl</code> or <code>Cmd</code> + <code>P</code> when the focus is on the canvas, unless you set{' '}
+      <code>[printShortcut]="false"</code>.
+    </p>
+    <FlowExample name="print" title="A process on four sheets" height={480} />
+    <p>
+      Two sheets have a part in common, to put them together, and each one says its place at its foot. By default, paper
+      has the light colors and no background. The options go in <code>[printOptions]</code> of the button, or in{' '}
+      <code>printFlow()</code>, which prints without the window.
+    </p>
+    <CodeBlock title="From your code" lang="typescript" code={printCode} />
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead><tr><th>Option</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          {printOptions.map(([name, type, text]) => (
+            <tr><td><code>{name}</code></td><td><code>{type}</code></td><td>{text}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p>
+      It also takes the options of an image, such as <code>nodeIds</code>. For a PDF, people choose it in the window of
+      the browser. <code>getPrintLayout()</code> of the core gives the part of the graph of each sheet, for your own
+      preview or to make the file on a server.
+    </p>
+  </section>
+
+  <section class="doc-section" id="save">
+    <h2>Save and open</h2>
+    <p>
+      <code>toObject()</code> gives the whole flow with a <code>version</code>, and <code>load()</code> opens it. If
+      something is wrong, nothing changes and it says what, and where. With <code>repair</code>, it leaves that out and
+      opens the rest. Try it with the two mistakes of this file.
+    </p>
+    <FlowExample name="saved" title="A file with two mistakes" height={460} />
+    <CodeBlock title="Save and open" lang="typescript" code={saveCode} />
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead><tr><th>Code</th><th>What is wrong</th></tr></thead>
+        <tbody>
+          {issueCodes.map(([code, text]) => (
+            <tr><td><code>{code}</code></td><td>{text}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p>
+      The messages are in English, for a log. Use <code>code</code> and <code>path</code> to write your own. The
+      <code>data</code> of a node belongs to your application, so check it yourself if it comes from other people.
+      Files without a version, from before 0.15, also open.
+    </p>
+    <p><code>parseFlow()</code> does the same without a canvas, for example on your server.</p>
+    <CodeBlock title="On a server" lang="typescript" code={serverCode} />
+  </section>
+
+  <section class="doc-section" id="which">
+    <h2>Which SVG to use</h2>
+    <ul class="doc-list">
+      <li><strong><code>exportFlowImage(flow, &#123; format: 'svg' &#125;)</code></strong> copies the nodes as they look. It needs a page. The file has HTML inside, which browsers draw. Other programs, such as Inkscape, draw the simple version, which is also in the file.</li>
+      <li><strong><code>flow.exportSvg()</code></strong> draws the shapes, the texts and the connections from the data. It works on a server and in all the programs, and does not have your templates.</li>
+    </ul>
+  </section>
+
+  <section class="doc-section" id="limits">
+    <h2>What to know</h2>
+    <ul class="doc-list">
+      <li>An image or a font from another site needs to allow it with CORS. What the page cannot read is in <code>missing</code>, and the image goes without it.</li>
+      <li>With a Content Security Policy, <code>img-src</code> needs <code>data:</code> and <code>blob:</code>.</li>
+      <li>A large graph can be more than the browser can draw. Then the image has a smaller <code>scale</code>, which is in the result.</li>
+      <li>The content of a shadow DOM or of an <code>iframe</code> is not in the image. A box with scroll shows its start.</li>
+      <li>Firefox draws the buttons and the fields without the style of the system. The ones with your own styles are the same.</li>
+      <li>The text of a password field goes as dots.</li>
+      <li>Some browsers let people change the paper in their own window. It should be the same as the one that they chose here.</li>
+    </ul>
+  </section>
+</DocPageLayout>

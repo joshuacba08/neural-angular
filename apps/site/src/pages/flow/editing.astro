@@ -1,0 +1,162 @@
+---
+import CodeBlock from '../../components/CodeBlock.astro';
+import DocPageLayout, { type TocItem } from '../../components/DocPageLayout.astro';
+import FlowExample from '../../components/FlowExample.astro';
+import { ecosystemMeta } from '../../lib/library-meta';
+
+const toc: TocItem[] = [
+  { id: 'menu', label: 'Context menu' },
+  { id: 'commands', label: 'Commands & shortcuts' },
+  { id: 'arrange', label: 'Align, distribute & order' },
+  { id: 'clipboard', label: 'Copy & paste' },
+  { id: 'permissions', label: 'What cannot change' },
+  { id: 'undo', label: 'Undo & cancel' },
+  { id: 'languages', label: 'Languages' },
+];
+
+const shortcuts = [
+  ['Cut, copy, paste, duplicate', 'Mod+X, Mod+C, Mod+V, Mod+D'],
+  ['Undo, redo', 'Mod+Z, Mod+Shift+Z or Mod+Y'],
+  ['Select all', 'Mod+A'],
+  ['Group, ungroup', 'Mod+G, Mod+Shift+G'],
+  ['Bring forward, send backward', 'Mod+], Mod+['],
+  ['Bring to front, send to back', 'Mod+Shift+], Mod+Shift+['],
+  ['Delete, delete and reconnect', 'Delete, Shift+Delete'],
+  ['Add a node', 'Mod+K or /'],
+  ['Connect, next and previous connection', 'C, E, Shift+E'],
+  ['Write the text of a connection', 'F2'],
+  ['Fit view, zoom in, zoom out', '0, +, -'],
+];
+
+const ids = [
+  'quick-add', 'connect', 'next-edge', 'previous-edge', 'undo', 'redo', 'cut', 'copy', 'paste', 'duplicate',
+  'select-all', 'group', 'ungroup', 'align-left', 'align-center', 'align-right', 'align-top', 'align-middle',
+  'align-bottom', 'distribute-horizontal', 'distribute-vertical', 'bring-to-front', 'bring-forward',
+  'send-backward', 'send-to-back', 'edit-label', 'remove-waypoints', 'auto-layout', 'fit-view', 'zoom-in', 'zoom-out', 'delete',
+  'delete-and-reconnect',
+];
+
+const undoCode = `// One step for all the changes of a name while the user types it
+store.updateNodeData(id, { label });
+
+// Without an undo step, for what does not come from the user
+store.updateNodeData(id, { progress }, { history: false });`;
+
+const pasteCode = `// Where the user clicked, in coordinates of the graph
+await flow.paste({ position: { x: 120, y: 80 } });`;
+---
+
+<DocPageLayout
+  title="Editing & Commands — Neural Flow | Neural Angular"
+  description="Add a context menu, change the shortcuts, align and distribute nodes, copy between canvases, and choose what cannot be deleted in Neural Flow."
+  pathname="/flow/editing"
+  sourcePath="flow/editing.astro"
+  sidebar="flow"
+  sectionLabel="Neural Flow"
+  eyebrow="Learn · Editing"
+  headline="Editing & Commands"
+  lede="Give people the actions that they expect from a diagram editor, with the mouse, touch or the keyboard. Every live example is a whole component: open its Code tab and copy it."
+  packageName={ecosystemMeta.flow.name}
+  packageVersion={ecosystemMeta.flow.version}
+  tipLabel="VERSION"
+  tip="This page needs version 0.16.0 or later."
+  toc={toc}
+  prev={{ href: '/flow/custom-nodes', label: 'Custom Angular Nodes', eyebrow: 'Learn' }}
+  next={{ href: '/flow/paths-handles', label: 'Paths & Magnetic Handles', eyebrow: 'Learn' }}
+>
+  <section class="doc-section" id="menu">
+    <h2>Context menu</h2>
+    <p>
+      Put <code>&lt;n-flow-context-menu /&gt;</code> inside <code>&lt;n-flow&gt;</code>. It opens with the right
+      button, a long press, <kbd>Shift</kbd> + <kbd>F10</kbd> or the menu key, and shows only what can be done there.
+      Try it on a node, on a connection and on the empty canvas.
+    </p>
+    <FlowExample name="menu" title="Context menu" height={420} />
+    <p>
+      Without this component, the flow keeps the menu of the browser. In the menu, the arrows and the first letter of an
+      action move the focus, and <kbd>Escape</kbd> closes it.
+    </p>
+  </section>
+
+  <section class="doc-section" id="commands">
+    <h2>Commands &amp; shortcuts</h2>
+    <p>
+      The keyboard and the menu run the same commands. Use <code>[commands]</code> to add yours, or to change or remove
+      the ones that the flow has. A change only needs the <code>id</code> and what is different.
+    </p>
+    <FlowExample name="commands" title="Your own command and other keys" height={420} />
+    <p>
+      <code>Mod</code> is Ctrl, or Cmd on a Mac. An empty list in <code>shortcut</code> leaves a command without keys.
+      These are the keys by default:
+    </p>
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead><tr><th>Command</th><th>Keys</th></tr></thead>
+        <tbody>
+          {shortcuts.map(([command, keys]) => (<tr><td>{command}</td><td><code>{keys}</code></td></tr>))}
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Run a command from your own toolbar with <code>flow.runCommand('group')</code>. It returns <code>false</code> when
+      the command cannot run. These are the ids of the flow:
+      {ids.map((id, index) => <><code>{id}</code>{index < ids.length - 1 ? ', ' : '.'}</>)}
+    </p>
+  </section>
+
+  <section class="doc-section" id="arrange">
+    <h2>Align, distribute &amp; order</h2>
+    <p>
+      Aligning needs two selected nodes, and distributing needs three. Nodes with <code>draggable: false</code> stay in
+      their place. The order decides which node is in front, and the flow keeps it in the <code>zIndex</code> of each
+      node.
+    </p>
+    <FlowExample name="arrange" title="Arrange the selected nodes" height={420} />
+  </section>
+
+  <section class="doc-section" id="clipboard">
+    <h2>Copy &amp; paste</h2>
+    <p>
+      Copied nodes go to the clipboard of the system, with the connections between them and the content of their groups.
+      You can paste them in another canvas, tab or window. Their <code>data</code> travels as JSON, so functions and
+      class instances in it only work inside the same canvas.
+    </p>
+    <FlowExample name="clipboard" title="From one canvas to another" height={460} />
+    <p>
+      The keys do not need permission. The menu and <code>flow.paste()</code> read the clipboard from code, so the
+      browser can ask the user first. If it does not allow it, they paste the last nodes copied in the same canvas.
+    </p>
+    <CodeBlock title="Paste at a point" lang="typescript" code={pasteCode} />
+  </section>
+
+  <section class="doc-section" id="permissions">
+    <h2>What cannot change</h2>
+    <p>
+      Set <code>deletable: false</code> in a node or a connection to keep it. A group that has one of these nodes inside
+      stays too. Use <code>draggable</code>, <code>selectable</code> and <code>connectable</code> for the other actions.
+    </p>
+    <FlowExample name="permissions" title="Steps that stay" height={400} />
+    <p>
+      This is for the people that use the editor. Your code can still remove these nodes, and a server has to check what
+      it receives.
+    </p>
+  </section>
+
+  <section class="doc-section" id="undo">
+    <h2>Undo &amp; cancel</h2>
+    <p>
+      <kbd>Escape</kbd> while you drag or resize puts everything back. Changes of <code>data</code> can also be undone,
+      and the ones in a row are a single step.
+    </p>
+    <CodeBlock title="Changes of data" lang="typescript" code={undoCode} />
+  </section>
+
+  <section class="doc-section" id="languages">
+    <h2>Languages</h2>
+    <p>
+      The names of the commands are part of the texts of the flow. Use <code>N_FLOW_MESSAGES_ES</code> for Spanish, or
+      pass yours to <code>provideNFlowMessages()</code>.
+    </p>
+    <FlowExample name="spanish" title="Menu in Spanish" height={360} />
+  </section>
+</DocPageLayout>

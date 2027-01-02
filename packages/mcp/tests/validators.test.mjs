@@ -222,16 +222,18 @@ test('knows the ports that the nodes define', () => {
       edges: [
         edge('1', 'code', 'review', { sourceHandle: 'sum' }),
         edge('2', 'review', 'refund', { targetHandle: 'price' }),
-        edge('3', 'refund', 'code'),
+        edge('3', 'refund', 'code', { markerEnd: 'none' }),
       ],
     },
     flow,
   );
+  assert.deepEqual(errors, []);
+  assert.equal(warnings.length, 5);
+  // It can be a symbol of the application.
   assert.match(
-    errors.join(),
-    /appearance\.shape "star"\. Use one of: rectangle/,
+    warnings.shift(),
+    /the shape "star"\. Register it in \[shapes\], or use one of: rectangle, rounded/,
   );
-  assert.equal(warnings.length, 4);
   assert.match(warnings[0], /no source handle "sum"\. Use one of: total/);
   assert.match(warnings[1], /Set "sourceHandle" to one of: approve, reject/);
   assert.match(warnings[2], /no target handle "price"\. Use one of: amount/);
@@ -550,4 +552,30 @@ export class SsrSafeComponent {
   }
 }`;
   assert.equal(auditUi(guarded, [ui], { strictSsr: true }).errors.length, 0);
+});
+
+test('a symbol of another entry point must come from it', () => {
+  const importOf = (name, entry) =>
+    `import { ${name} } from '@neuralangular/angular-flow${entry}';`;
+  assert.deepEqual(problemsOf(importOf('treeLayout', '/layouts')), []);
+  assert.deepEqual(problemsOf(importOf('layeredLayout', '/core')), []);
+  assert.deepEqual(problemsOf(importOf('treeLayout', '')), [
+    'treeLayout is exported by "@neuralangular/angular-flow/layouts", not by "@neuralangular/angular-flow".',
+  ]);
+  assert.deepEqual(problemsOf(importOf('N_FLOW_RECORD_TYPES', '/notations')), []);
+  assert.deepEqual(problemsOf(importOf('N_FLOW_RECORD_TYPES', '')), [
+    'N_FLOW_RECORD_TYPES is exported by "@neuralangular/angular-flow/notations", not by "@neuralangular/angular-flow".',
+  ]);
+  // The same for a component, when it is imported and when it is missing.
+  assert.deepEqual(problemsOf(importOf('NFlowExportComponent', '/export')), []);
+  assert.deepEqual(problemsOf(importOf('NFlowExportComponent', '')), [
+    'NFlowExportComponent is exported by "@neuralangular/angular-flow/export", not by "@neuralangular/angular-flow".',
+  ]);
+  assert.ok(
+    problemsOf(
+      `${importOf('NFlowComponent', '')}\n<n-flow><n-flow-export /></n-flow>`,
+    ).includes(
+      'NFlowExportComponent is used but not imported. Add it to the import from "@neuralangular/angular-flow/export".',
+    ),
+  );
 });

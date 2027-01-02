@@ -5,7 +5,7 @@ import type {
   NFlowPosition,
   NFlowRect,
 } from './types.js';
-import { buildRoundedPolylinePath, findPolylineLabelPoint, getSmoothStepPath } from './paths.js';
+import { getPolylinePath, getSmoothStepPath } from './paths.js';
 
 const POSITION_DIR: Record<NFlowPosition, NFlowPoint> = {
   left: { x: -1, y: 0 },
@@ -102,11 +102,76 @@ function simplifyPolyline(points: NFlowPoint[]): NFlowPoint[] {
   return out;
 }
 
+/** Route of `getSmartPath`. */
+export interface NFlowSmartPathResult extends NFlowPathResult {
+  /**
+   * Part of the canvas that the route depends on. The route stays the same while
+   * no obstacle appears, moves or goes away there.
+   */
+  area: NFlowRect;
+}
+
+function overlaps(a: NFlowRect, b: NFlowRect): boolean {
+  return (
+    a.x < b.x + b.width &&
+    b.x < a.x + a.width &&
+    a.y < b.y + b.height &&
+    b.y < a.y + a.height
+  );
+}
+
+/** Rectangle around the points and around another rectangle. */
+function surround(
+  points: readonly NFlowPoint[],
+  margin: number,
+  other?: NFlowRect,
+): NFlowRect {
+  let left = other?.x ?? Number.POSITIVE_INFINITY;
+  let top = other?.y ?? Number.POSITIVE_INFINITY;
+  let right = other ? other.x + other.width : Number.NEGATIVE_INFINITY;
+  let bottom = other ? other.y + other.height : Number.NEGATIVE_INFINITY;
+  for (const point of points) {
+    left = Math.min(left, point.x - margin);
+    top = Math.min(top, point.y - margin);
+    right = Math.max(right, point.x + margin);
+    bottom = Math.max(bottom, point.y + margin);
+  }
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
 /**
- * Zero-dependency obstacle-avoiding orthogonal A* router over a compact Hanan visibility grid.
- * Prefers minimum-bend Manhattan paths that cleanly skirt around intervening nodes.
+ * Returns an orthogonal path that goes around the nodes with as few corners as
+ * it can. It only looks at the obstacles around the line, and at the ones that
+ * it finds on its way.
  */
-export function getSmartPath(params: NFlowSmartPathParams): NFlowPathResult {
+export function getSmartPath(
+  params: NFlowSmartPathParams,
+): NFlowSmartPathResult {
+  const { obstacles = [], obstaclePadding = 18, offset = 24 } = params;
+  const margin = offset + obstaclePadding;
+  let area = surround(
+    [
+      { x: params.sourceX, y: params.sourceY },
+      { x: params.targetX, y: params.targetY },
+    ],
+    margin + offset,
+  );
+  let near = obstacles.filter((rect) => overlaps(rect, area));
+  for (;;) {
+    const result = routeAround({ ...params, obstacles: near });
+    const wider = surround(result.points ?? [], margin, area);
+    const found = obstacles.filter((rect) => overlaps(rect, wider));
+    area = wider;
+    // Each turn adds obstacles, so this ends.
+    if (found.length === near.length) {
+      return { ...result, area };
+    }
+    near = found;
+  }
+}
+
+/** A* router over the lines that the sides of the obstacles make. */
+function routeAround(params: NFlowSmartPathParams): NFlowPathResult {
   const {
     sourceX,
     sourceY,
@@ -334,14 +399,5 @@ export function getSmartPath(params: NFlowSmartPathParams): NFlowPathResult {
   route.reverse();
 
   const fullPoints = simplifyPolyline([source, start, ...route, goal, target]);
-  const path = buildRoundedPolylinePath(fullPoints, borderRadius);
-  const label = findPolylineLabelPoint(fullPoints);
-
-  return {
-    path,
-    labelX: label.x,
-    labelY: label.y,
-    offsetX: Math.abs(label.x - sourceX),
-    offsetY: Math.abs(label.y - sourceY),
-  };
+  return getPolylinePath(fullPoints, borderRadius);
 }

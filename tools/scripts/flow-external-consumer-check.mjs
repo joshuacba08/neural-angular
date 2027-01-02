@@ -121,14 +121,16 @@ try {
   await page.addScriptTag({ content: result.outputFiles[0].text });
   const node = page.locator('.nf-node[data-node-id="a"]');
   await expect(node.getByRole('img', { name: 'Reviewer' })).toHaveText('AL');
+  await node.getByRole('button', { name: 'Shape', exact: true }).click();
   for (const shape of ['circle', 'hexagon', 'rectangle', 'diamond']) {
-    await node.getByRole('button', { name: shape, exact: true }).click();
+    await node.getByRole('radio', { name: shape, exact: true }).click();
     await expect(node.locator('n-flow-shape-node')).toHaveAttribute(
       'data-shape',
       shape,
     );
     const path = await node
       .locator('n-flow-shape-node > svg path')
+      .last()
       .getAttribute('d');
     await expect(page.locator('.nf-minimap path').first()).toHaveAttribute(
       'd',
@@ -140,10 +142,8 @@ try {
       ),
     );
   }
-  await node.locator('input[type=color]').evaluate((el) => {
-    el.value = '#cc5533';
-    el.dispatchEvent(new Event('change'));
-  });
+  await node.getByRole('button', { name: /color/i }).click();
+  await node.getByRole('textbox').fill('#cc5533');
   await expect(page.locator('.nf-minimap path').first()).toHaveAttribute(
     'fill',
     '#cc5533',

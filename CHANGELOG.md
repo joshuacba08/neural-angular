@@ -6,6 +6,8 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 
 ### Added
 
+- **MCP:** The answers import each symbol from its entry point, such as `@neuralangular/angular-flow/layouts`, and the validators say when the entry point is wrong.
+- **Site:** Seven new pages explain how to edit a flow, its connections, its shapes, its lanes, its layouts, its images and files, and its tables and classes, with live examples and their code.
 - **Site:** A new page explains the CLI and all its options, and the first step of Get Started is now `npm create neural-angular`.
 - **Mobile starter:** `templates/mobile-starter` is an Angular app with tabs, a list, a detail screen, a form, theme settings, and Capacitor for Android. The site has new guides to use it and to release an app on Android.
 
@@ -24,6 +26,57 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - **Blocks:** Prices, promo codes, sample answers and people are no longer inside the blocks. Each block that needs a server gets a function that returns a promise, and shows an error with another try if it rejects. If you copied one of these blocks before, the new version needs these inputs: `models` and `respond` in `ai-chat`; `models` and `run` in `prompt-playground`; `sync` in `rag-sources`; `dictate` in `voice-composer`; `gateway` in `api-keys`; `remove` in `confirm-modal`; `plans` and `changePlan` in `billing-page`; `findPromo` in `cart`, and `rates` for its tax and shipping; `deliveries` and `place` in `checkout`; `pricing` in `subscription-builder`; `columns` in `comparison-table`, with `values` in each row; `headline` in `hero`; `headline` and `join` in `launch-landing`; and `NBreadcrumbItem` objects in the `breadcrumb` of `page-header`.
 - **Blocks:** `kanban-board` moves tasks with drag and drop, `data-table` sorts in both directions, `eval-scorecard` separates failures from regressions, `billing-page` asks before it changes the plan, and `product-detail` only offers the variants that exist.
 - **Blocks:** The block templates keep their state private and change it through methods. The views call `selection.search()`, `report.selectPeriod()` and `store.showArchived()` instead of writing a signal, and `SignInFacade` and `RegistrationStore` expose `state`, `pending` and `error` as read-only signals. `docs/architecture/state.md` describes the state pattern and when to use each block's variant.
+
+## Angular Flow 0.16.0
+
+It includes versions 0.10 to 0.15, which were not published on npm.
+
+### Added
+
+- `<n-flow-context-menu>` shows the actions of a node, a connection or the canvas with the right button, a long press, Shift+F10 or the menu key. `[commands]` adds your own actions to the menu and the keyboard, and changes the keys and texts of the ones that the flow has. `runCommand()` runs them from your code.
+- Align, distribute and change the stack order of the selected nodes, from the menu, the keyboard, or with `alignSelected()`, `distributeSelected()` and `reorderSelected()`.
+- Copied nodes go to the clipboard of the system, so you can paste them in another canvas, tab or window. `paste()` also takes a position.
+- Nodes and connections with `deletable: false` cannot be deleted in the editor. The selection area also selects the connections that are inside it, and Escape cancels a drag or a resize.
+- People can move the parts and the points of a connection with the mouse, touch or the keyboard. `Tab` goes through the parts of the selected connection, and the arrows move them.
+- Connections have texts at their ends (`startLabel`, `endLabel`) and a position for the one on the line (`labelPosition`). A double click or `F2` opens a field to write them on the canvas, unless you set `[editableLabels]="false"`.
+- Ten ends for the connections, such as a triangle, a diamond or a crow's foot, and `strokeDash` and `lineCap` for the line. The canvas layer and the SVG export draw them too.
+- `type: 'tree'` joins the connections that leave the same port in one trunk, for organization charts.
+- `maxConnections` limits a handle, `[allowCycles]="false"` refuses cycles, and `[approveConnection]` accepts or refuses a connection, also after asking a server.
+- Nodes of type `shape` have sixteen shapes, a `fill`, and the width and the dashes of their line. `[shapes]` adds your own SVG symbols, and a port can be on any side with `position`.
+- `<n-flow-palette>` has the shapes and the nodes of your application. People drag them to the canvas, add them with a click or a key, or draw them with the size that they want. From your code, use `insertItem()` and `startDrawing()`.
+- `<n-flow-properties>` changes the data, the look, the place and the size of the selected nodes, and the texts, the route, the ends and the line of the selected connections. `updateNodes()` and `updateEdges()` change several of them in one step to undo.
+- A node of type `lanes` has rows or columns, and phases across them. The nodes that people drop on a lane stay in it. People name, order, resize, color, add and delete the lanes with the mouse, touch or the keyboard, or you do it with `changeLanes()`.
+- `[(layers)]` and `<n-flow-layers>` show, hide, lock and order layers of nodes and connections.
+- `<n-flow-search>` finds nodes and connections by their texts with `Ctrl` or `Cmd` + `F`, and `<n-flow-outline>` is the diagram as a list for the keyboard and screen readers.
+- Tree, mind map, radial, force, grid and timeline layouts in `@neuralangular/angular-flow/layouts`. With `[layouts]`, people choose one in the controls or in the context menu. They arrange the whole graph or what is inside a group, and can run in a worker with `createWorkerLayout()`.
+- Connections with `floating` leave from the side that looks at the other node.
+- `<n-flow-export>` saves the flow as PNG, JPEG, SVG or JSON from the controls. The image has your own nodes as they look, also the ones out of view. `exportFlowImage()` makes it from your code. They are in `@neuralangular/angular-flow/export`.
+- People print a flow on several sheets, with a preview, the paper, the orientation and the number of sheets. `printFlow()` prints it from your code, and `getPrintLayout()` says how the sheets divide it.
+- `load()` opens a saved flow in one step to undo, and says what is wrong in it. With `repair`, it opens what is right. `parseFlow()` does it without a canvas, and `toObject()` now has a `version`.
+- Your own buttons can go inside `<n-flow-controls>`.
+- Tables and UML classes, with connections from field to field. People write, move, add and delete their fields on the canvas with the mouse, touch or the keyboard, or you do it with `changeRecord()`. They are in `@neuralangular/angular-flow/notations`, with `N_FLOW_RELATIONS` for the ends of each relation.
+- Twenty-two symbols of BPMN for the shapes and the palette. They are drawings, without the rules or the XML of BPMN. A shape can have its text above or below it with `textSide`.
+- Four more ends for the connections: one, zero or one, one or many, and zero or many.
+
+### Changed
+
+- A `smoothstep`, `step` or `smart` connection with waypoints keeps its right angles. `addEdgeWaypoint()` without an index puts the point in its place on the line. `getSmartPath()` also returns the `area` that it depends on.
+- `autoLayout()` returns a promise, and its second argument is now the option `fitView`. It moves each group with what is inside it, and removes the points of the connections that move. `cancelLayout()` stops it.
+- Moving a node only calculates the routes that it affects. In our test with 500 nodes and `smart` routes, a step went from 170 to about 1 ms.
+- With `[onlyRenderVisibleElements]`, a graph with 5000 nodes opens in about 0.3 seconds in our test. Before, it took 6.
+- The toolbar of a shape has two buttons, for the shape and for the color, which open their options. `markerStart` and `markerEnd` accept `'none'`.
+- `paste()` returns a promise. `selectNodesInFlowRect()` is now `selectInFlowRect()`. `getWaypointPath()` takes an object with its options. `updateNodeData()` adds an undo step, unless you pass `{ history: false }`. A selected node with a `zIndex` keeps its place in the stack.
+
+### Fixed
+
+- Copying, duplicating or deleting a group includes all its content, also with groups inside groups. Ungrouping a group that is inside another one keeps its nodes in place.
+- `fitViewOnInit` fits the graph again if the canvas changes its size before the view moves, such as when the styles load late.
+- The connections inside a group are in front of it, so people can see and select them.
+- A curved connection with waypoints is still a curve, and its copies move their waypoints with them.
+- The SVG export shows the waypoints of the connections, and hides the content of the closed groups.
+- A group that was saved closed opens with its own size.
+- Changes of the data of a node can be undone.
+- A node from the quick add menu no longer takes the `id` of a node that was already in the graph.
 
 ## CLI 0.4.0
 

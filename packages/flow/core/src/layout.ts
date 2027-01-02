@@ -1,10 +1,45 @@
 import type {
   NFlowDimensions,
   NFlowEdge,
+  NFlowLayout,
+  NFlowLayoutDirection,
   NFlowLayoutOptions,
+  NFlowLayoutResult,
   NFlowNode,
 } from './types.js';
 import { getNodeDimensions } from './viewport.js';
+
+/** Returns the sides where the connections go in a layout with this direction. */
+export function getLayoutSides(
+  direction: NFlowLayoutDirection,
+): NonNullable<NFlowLayoutResult['sides']> {
+  return {
+    LR: { source: 'right', target: 'left' },
+    RL: { source: 'left', target: 'right' },
+    TB: { source: 'bottom', target: 'top' },
+    BT: { source: 'top', target: 'bottom' },
+  }[direction] as NonNullable<NFlowLayoutResult['sides']>;
+}
+
+/** The layout of `autoLayout()` by default: a level for each step of the flow. */
+export const layeredLayout: NFlowLayout = (graph, options) => {
+  const nodes: NFlowNode[] = graph.nodes.map(({ id, position, width, height }) => ({
+    id,
+    position,
+    width,
+    height,
+    data: {},
+  }));
+  return {
+    positions: new Map(
+      layoutWorkflowGraph(nodes, graph.edges, undefined, options).map(
+        ({ id, position }) => [id, position],
+      ),
+    ),
+    sides: getLayoutSides(options.direction ?? 'LR'),
+    floating: false,
+  };
+};
 
 /**
  * Zero-dependency, cycle-safe layered DAG auto-layout engine (Sugiyama-inspired).
@@ -218,22 +253,7 @@ export function layoutWorkflowGraph<
     primaryCursor += meta.maxPrimary + rankSep;
   }
 
-  const nextSourcePos =
-    direction === 'LR'
-      ? 'right'
-      : direction === 'RL'
-        ? 'left'
-        : direction === 'TB'
-          ? 'bottom'
-          : 'top';
-  const nextTargetPos =
-    direction === 'LR'
-      ? 'left'
-      : direction === 'RL'
-        ? 'right'
-        : direction === 'TB'
-          ? 'top'
-          : 'bottom';
+  const sides = getLayoutSides(direction);
 
   return nodes.map((node) => {
     const pos = positions.get(node.id);
@@ -243,8 +263,8 @@ export function layoutWorkflowGraph<
     return {
       ...node,
       position: pos,
-      sourcePosition: node.sourcePosition ?? nextSourcePos,
-      targetPosition: node.targetPosition ?? nextTargetPos,
+      sourcePosition: node.sourcePosition ?? sides.source,
+      targetPosition: node.targetPosition ?? sides.target,
     };
   });
 }

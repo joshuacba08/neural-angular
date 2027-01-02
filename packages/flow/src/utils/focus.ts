@@ -3,6 +3,17 @@ export function focusCanvas(element: Element): void {
   element.closest<HTMLElement>('.nf-flow')?.focus({ preventScroll: true });
 }
 
+/**
+ * Gives the focus to the button of a click. Safari does not do it, and the next
+ * key would go to the canvas.
+ */
+export function focusClicked(event: Event): void {
+  const button = (event.target as Element).closest<HTMLElement>('button');
+  if (button && button !== button.ownerDocument.activeElement) {
+    button.focus({ preventScroll: true });
+  }
+}
+
 /** Moves the focus through the controls of a toolbar with the arrow keys. */
 export function moveToolbarFocus(event: KeyboardEvent): void {
   const target = event.target as HTMLElement;

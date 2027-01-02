@@ -25,6 +25,8 @@ Commit the result with the change that caused it.
 
 Inputs also have `default`, `values` (allowed strings), `required` and `twoWay`.
 Declarations have `forms: true` when they work with Angular forms.
+All of them have `from` when they are in another entry point, such as
+`@neuralangular/angular-flow/layouts`.
 
 `schemaVersion` changes only when a reader of the previous format would break.
 The manifest has no package version: read it from the `package.json` next to it.
