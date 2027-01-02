@@ -140,6 +140,9 @@ test('finds components by what they do', async () => {
   );
   assert.ok((await firstNames('kpi sparkline')).includes('NKpiChartCard'));
   assert.ok((await firstNames('vibration')).includes('NeuralMobileService'));
+  for (const query of ['site navigation', 'topbar', 'hamburger menu']) {
+    assert.ok((await firstNames(query)).includes('NNavbar'), query);
+  }
   assert.match(await call('search', { query: 'zzzz' }), /Nothing matches/);
 });
 

@@ -57,6 +57,7 @@ const RULES_BY_TOPIC: Record<
     title: 'Layout & Composition',
     rules: [
       'Use `n-shell` + `n-sidebar` + `n-app-bar` / `n-toolbar` for authenticated workspaces and `n-page-header` for view titles, breadcrumbs and primary page actions.',
+      'Use `n-navbar` (Angular UI 0.7.0 or later) as the top navigation of a site, with `n-navbar-item` on each link with `routerLink`. It finds the current link and has its own mobile menu: do not add `routerLinkActive`, an active class or a drawer.',
       'Respect consistent spacing rhythm using `--n-space-2` (8px), `--n-space-3` (12px), `--n-space-4` (16px), `--n-space-6` (24px) and `--n-space-8` (32px).',
       'Use `n-split-view` or `n-splitter` for master-detail, editor+preview, or canvas+inspector layouts rather than ad-hoc fixed pixel columns.',
       'Design mobile-first or responsive grids (`grid-template-columns: repeat(auto-fit, minmax(..., 1fr))` or media queries) so multi-column panels collapse cleanly below 768px.',
@@ -196,6 +197,7 @@ const TOKEN_REFERENCE: Record<
       '--n-sidebar-width-md (264px)',
       '--n-sidebar-width-lg (312px)',
       '--n-app-bar-height (56px)',
+      '--n-navbar-height (60px)',
       '--n-toolbar-height (60px)',
       '--n-safe-top',
       '--n-safe-bottom',

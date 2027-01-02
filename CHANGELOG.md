@@ -26,6 +26,28 @@ Record user-facing changes and important delivery updates under **Unreleased**.
 - **Blocks:** `kanban-board` moves tasks with drag and drop, `data-table` sorts in both directions, `eval-scorecard` separates failures from regressions, `billing-page` asks before it changes the plan, and `product-detail` only offers the variants that exist.
 - **Blocks:** The block templates keep their state private and change it through methods. The views call `selection.search()`, `report.selectPeriod()` and `store.showArchived()` instead of writing a signal, and `SignInFacade` and `RegistrationStore` expose `state`, `pending` and `error` as read-only signals. `docs/architecture/state.md` describes the state pattern and when to use each block's variant.
 
+## MCP 0.3.1
+
+### Added
+
+- The API of Angular UI 0.7.0, with `NNavbar`. The design rules, the blueprint of the landing page and the search recommend it for the navigation of a site.
+
+## CLI 0.5.1
+
+### Changed
+
+- `neural new`, `neural init` and `npm create neural-angular` install Angular UI 0.7.0.
+
+## Angular UI 0.7.0
+
+### Added
+
+- **Navbar:** `NNavbar` and `NNavbarItem` are the main navigation of a site or app. Put `n-navbar-item` on links with `routerLink` or `href`. The navbar finds the link of the current URL without `routerLinkActive`, also on the server and with `withHashLocation()`. If several links match, only the closest one is the current one.
+- **Navbar:** The indicator slides from one link to the next, as a line or as a pill. It does not slide with `prefers-reduced-motion`.
+- **Navbar:** A bar of 640px or less moves its links to a menu, which closes with Escape, with a press outside of it or when the page changes. `[collapsible]="false"` keeps the links in the bar.
+- **Navbar:** With buttons and `active` it also changes views that have no URL.
+- The token `--n-navbar-height`.
+
 ## Angular Scheduler 0.1.0
 
 The first version of `@neuralangular/angular-scheduler`, a calendar of events for Angular. The site has a guide with 23 live examples, each one with the code that runs.

@@ -1166,8 +1166,8 @@ export const PAGE_BLUEPRINTS: readonly PageBlueprint[] = [
     layoutAnatomy: [
       {
         region: 'Sticky Navigation',
-        role: 'Clean top `n-app-bar` with brand, 3-5 nav links, theme toggle, and single CTA.',
-        components: ['NAppBar', 'NButton', 'NBadge'],
+        role: 'Sticky `n-navbar` with the brand in `nNavbarBrand`, 3-5 `n-navbar-item` links with `routerLink`, and the theme toggle and a single CTA in `nNavbarEnd`.',
+        components: ['NNavbar', 'NNavbarItem', 'NButton', 'NBadge'],
       },
       {
         region: 'Hero + Live Product Frame',
@@ -1193,7 +1193,8 @@ export const PAGE_BLUEPRINTS: readonly PageBlueprint[] = [
       },
     ],
     components: [
-      'NAppBar',
+      'NNavbar',
+      'NNavbarItem',
       'NButton',
       'NBadge',
       'NGlowCard',
@@ -1217,7 +1218,7 @@ export const PAGE_BLUEPRINTS: readonly PageBlueprint[] = [
         'Interactive demo tabs and copyable install command work with keyboard and show `n-toast` feedback.',
     },
     responsive:
-      'Hero stacks cleanly below 900px; collapse top nav links into a mobile menu drawer below 768px.',
+      'Hero stacks cleanly below 900px; `n-navbar` moves its links to a menu by itself when it is 640px wide or less.',
     checklist: [
       'Hero is fully SSR/prerender-safe with zero hydration mismatch.',
       'At most ONE focal gradient/glow treatment on the page.',
