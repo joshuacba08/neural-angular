@@ -29,7 +29,7 @@
     "@fontsource/jetbrains-mono": "^5.2.0",
     "@fontsource/plus-jakarta-sans": "^5.2.0",
     "@neuralangular/angular-mobile": "^0.1.0",
-    "@neuralangular/angular-ui": "^0.6.0",
+    "@neuralangular/angular-ui": "^0.7.0",
     "@ng-icons/core": "^36.2.1",
     "@ng-icons/lucide": "^36.2.1",
     "rxjs": "^7.8.0",

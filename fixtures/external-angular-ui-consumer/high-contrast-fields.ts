@@ -12,6 +12,8 @@ import {
   NInputNumber,
   NKnob,
   NListbox,
+  NNavbar,
+  NNavbarItem,
   NOrderList,
   NPaginator,
   NPassword,
@@ -51,6 +53,8 @@ import {
     NInputNumber,
     NKnob,
     NListbox,
+    NNavbar,
+    NNavbarItem,
     NOrderList,
     NPaginator,
     NPassword,
@@ -217,6 +221,11 @@ import {
         <n-bottom-nav ariaLabel="HC bottom"
           ><n-bottom-nav-item label="Home" icon="zap" [active]="on()"
         /></n-bottom-nav>
+      </div>
+      <div data-hc="navbar">
+        <n-navbar ariaLabel="HC navbar" [collapsible]="false"
+          ><button type="button" n-navbar-item [active]="on()">Home</button>
+        </n-navbar>
       </div>
       <div data-hc="order">
         <n-order-list

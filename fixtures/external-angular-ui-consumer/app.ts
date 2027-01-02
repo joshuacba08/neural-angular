@@ -16,6 +16,7 @@ import {
   provideClientHydration,
   withEventReplay,
 } from '@angular/platform-browser';
+import { provideRouter } from '@angular/router';
 import {
   NAutoComplete,
   NButton,
@@ -61,6 +62,7 @@ import { FormStatesFields } from './form-states-fields';
 import { ImageCompareAndTableFields } from './image-compare-and-table-fields';
 import { InteractionFields } from './interaction-fields';
 import { KeyboardFields } from './keyboard-fields';
+import { NavbarFields } from './navbar-fields';
 import { MaskAndPromptFields } from './mask-and-prompt-fields';
 import { MultiSelectAndSwitchFields } from './multi-select-and-switch-fields';
 import { NumberAndDateFields } from './number-and-date-fields';
@@ -101,6 +103,7 @@ import { ToggleAndSelectButtons } from './toggle-and-select-buttons';
     InteractionFields,
     KeyboardFields,
     MaskAndPromptFields,
+    NavbarFields,
     MultiSelectAndSwitchFields,
     NumberAndDateFields,
     PasswordAndOtpFields,
@@ -242,6 +245,7 @@ import { ToggleAndSelectButtons } from './toggle-and-select-buttons';
     <app-color-and-knob-fields />
     <app-toggle-and-select-buttons />
     <app-mask-and-prompt-fields />
+    <app-navbar-fields />
     <app-dropzone-and-pick-list-fields />
     <app-data-regression-fields />
     <app-interaction-fields />
@@ -351,6 +355,7 @@ export class Consumer {
 export const config: ApplicationConfig = {
   providers: [
     provideClientHydration(withEventReplay()),
+    provideRouter([{ path: '**', children: [] }]),
     provideNeuralTheme({ defaultTheme: 'system' }),
     provideNeuralIcons({
       extra: {

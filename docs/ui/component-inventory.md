@@ -1,6 +1,6 @@
 # Component Inventory
 
-This inventory tracks the public UI surface of `@neuralangular/angular-ui` in version 0.6.0.
+This inventory tracks the public UI surface of `@neuralangular/angular-ui` in version 0.7.0.
 
 The package currently exposes a single TypeScript entry point:
 
@@ -97,6 +97,7 @@ Per-component package subpath imports are not part of the export map.
 | Split view        | `NSplitView`                                                                | MVP         | Horizontal and multi-pane layout primitive.                                   |
 | Accordion         | `NAccordion`, `NAccordionTab`                                               | MVP         | Collapsible content sections.                                                 |
 | Stepper           | `NStepper`, `NStep`                                                         | MVP         | Sequential workflow display.                                                  |
+| Navbar            | `NNavbar`, `NNavbarItem`                                                    | MVP         | Site navigation that follows the URL, with or without the Angular router.     |
 | App bar           | `NAppBar`                                                                   | MVP         | Top bar of a mobile screen.                                                   |
 | Bottom navigation | `NBottomNav`, `NBottomNavItem`                                              | MVP         | Main navigation of a mobile app.                                              |
 | Inspector panel   | none                                                                        | Not shipped | Candidate for creative-tool layouts.                                          |

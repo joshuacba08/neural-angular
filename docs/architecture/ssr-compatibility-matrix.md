@@ -88,6 +88,7 @@ The static audit target scans `packages/ui/src`, `packages/ssr/src` and `example
 | `message` | universal | Inline message markup renders deterministically; optional life/close timers are browser-guarded. |
 | `metric-card` | universal | Static metric display. |
 | `multi-select` | progressive | Uses document click handling after activation. |
+| `navbar` | universal | The server marks the link of the requested URL. The browser measures the indicator after the first render. |
 | `order-list` | progressive | Items render on the server; selection, reordering and drag-and-drop hydrate on client. |
 | `org-chart` | universal | Structural tree markup. |
 | `overlay` | progressive | CDK overlay provider is SSR-safe; overlays instantiate on client. |

@@ -7990,6 +7990,198 @@
       ]
     },
     {
+      "name": "NNavbar",
+      "kind": "component",
+      "selector": "n-navbar",
+      "description": "Main navigation at the top of a site or app. It finds the link of the current URL, and its indicator slides from one link to the next. In a narrow space the links go to a menu.",
+      "source": "src/navbar/navbar.component.ts",
+      "inputs": [
+        {
+          "name": "variant",
+          "type": "NNavbarVariant",
+          "values": [
+            "line",
+            "pill"
+          ],
+          "default": "'line'",
+          "description": "Line below the current link, or a rounded shape behind it."
+        },
+        {
+          "name": "align",
+          "type": "NNavbarAlign",
+          "values": [
+            "start",
+            "center",
+            "end"
+          ],
+          "default": "'start'",
+          "description": "Where the links go between the brand and the end area."
+        },
+        {
+          "name": "sticky",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Keeps the bar at the top of its scroll container."
+        },
+        {
+          "name": "bordered",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Draws a line below the bar."
+        },
+        {
+          "name": "collapsible",
+          "type": "boolean",
+          "default": "true",
+          "transform": "booleanAttribute",
+          "description": "Moves the links to a menu when the bar is 640px wide or less. Without it they stay in the bar, which can scroll to the sides."
+        },
+        {
+          "name": "open",
+          "type": "boolean",
+          "default": "false",
+          "twoWay": true,
+          "description": "Whether the menu of a narrow bar is open."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string",
+          "default": "'Main navigation'",
+          "description": "Accessible name of the navigation."
+        },
+        {
+          "name": "menuLabel",
+          "type": "string",
+          "default": "'Menu'",
+          "description": "Accessible name of the button that opens the menu of a narrow bar."
+        }
+      ],
+      "outputs": [],
+      "slots": [
+        "[nNavbarBrand]",
+        "*",
+        "[nNavbarEnd]"
+      ],
+      "tokens": [
+        "--n-color-primary",
+        "--n-color-primary-bright",
+        "--n-duration-base",
+        "--n-duration-slow",
+        "--n-ease-standard",
+        "--n-elevation-3",
+        "--n-font-display",
+        "--n-font-size-14",
+        "--n-font-size-15",
+        "--n-font-size-16",
+        "--n-font-weight-bold",
+        "--n-font-weight-medium",
+        "--n-gradient-primary-secondary",
+        "--n-ink",
+        "--n-navbar-height",
+        "--n-radius-full",
+        "--n-radius-md",
+        "--n-radius-sm",
+        "--n-radius-xs",
+        "--n-safe-left",
+        "--n-safe-right",
+        "--n-safe-top",
+        "--n-space-1",
+        "--n-space-2",
+        "--n-space-3",
+        "--n-space-4",
+        "--n-space-5",
+        "--n-surface-1",
+        "--n-text-1",
+        "--n-text-2",
+        "--n-toolbar-bg",
+        "--n-toolbar-border",
+        "--n-touch-target",
+        "--n-transition-base",
+        "--n-transition-fast",
+        "--n-transition-spatial-default",
+        "--n-z-sticky"
+      ]
+    },
+    {
+      "name": "NNavbarItem",
+      "kind": "component",
+      "selector": "a[n-navbar-item], button[n-navbar-item]",
+      "description": "Link or button of an `n-navbar`. Use it on an `a` with `routerLink` or `href`: the navbar marks it as current when the URL is its address or is below it.",
+      "source": "src/navbar/navbar.component.ts",
+      "inputs": [
+        {
+          "name": "icon",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Icon name shown before the text."
+        },
+        {
+          "name": "badge",
+          "type": "string | undefined",
+          "default": "undefined",
+          "description": "Text of a badge after the text."
+        },
+        {
+          "name": "exact",
+          "type": "boolean",
+          "default": "false",
+          "transform": "booleanAttribute",
+          "description": "Matches only its own page, and not the pages below it."
+        },
+        {
+          "name": "active",
+          "type": "boolean | undefined",
+          "default": "undefined",
+          "description": "Chooses by hand if this is the current item, for buttons and other cases without a URL. Leave it out to follow the URL."
+        }
+      ],
+      "outputs": [],
+      "slots": [
+        "*"
+      ],
+      "tokens": [
+        "--n-color-primary",
+        "--n-color-primary-bright",
+        "--n-duration-base",
+        "--n-duration-slow",
+        "--n-ease-standard",
+        "--n-elevation-3",
+        "--n-font-display",
+        "--n-font-size-14",
+        "--n-font-size-15",
+        "--n-font-size-16",
+        "--n-font-weight-bold",
+        "--n-font-weight-medium",
+        "--n-gradient-primary-secondary",
+        "--n-ink",
+        "--n-navbar-height",
+        "--n-radius-full",
+        "--n-radius-md",
+        "--n-radius-sm",
+        "--n-radius-xs",
+        "--n-safe-left",
+        "--n-safe-right",
+        "--n-safe-top",
+        "--n-space-1",
+        "--n-space-2",
+        "--n-space-3",
+        "--n-space-4",
+        "--n-space-5",
+        "--n-surface-1",
+        "--n-text-1",
+        "--n-text-2",
+        "--n-toolbar-bg",
+        "--n-toolbar-border",
+        "--n-touch-target",
+        "--n-transition-base",
+        "--n-transition-fast",
+        "--n-transition-spatial-default",
+        "--n-z-sticky"
+      ]
+    },
+    {
       "name": "NOrderList",
       "kind": "component",
       "selector": "n-order-list",
@@ -14621,6 +14813,16 @@
       "name": "NMorphLoaderSize",
       "source": "src/expressive/morph-loader.component.ts",
       "definition": "type NMorphLoaderSize = 'sm' | 'md' | 'lg';"
+    },
+    {
+      "name": "NNavbarAlign",
+      "source": "src/navbar/navbar.types.ts",
+      "definition": "type NNavbarAlign = 'start' | 'center' | 'end';"
+    },
+    {
+      "name": "NNavbarVariant",
+      "source": "src/navbar/navbar.types.ts",
+      "definition": "type NNavbarVariant = 'line' | 'pill';"
     },
     {
       "name": "NOrgChartNode",

@@ -8,7 +8,7 @@ The package is intentionally Angular-native: import standalone components, regis
 
 ## Package Status
 
-Current package version: `0.6.0`.
+Current package version: `0.7.0`.
 
 This release exposes one TypeScript package entry point plus CSS style entry points:
 
@@ -289,7 +289,7 @@ The root entry currently exports the following major areas.
 | Cards and surfaces    | `NCard`, `NCardHeader`, `NCardTitle`, `NCardDescription`, `NCardContent`, `NCardFooter`, `NCardIcon`, `NCardMeta`, `NCardRow`, `NAlert`, `NGlowCard`, `NGradientRing`, `NCardRowAvatar`, `NCardRowBody`, `NCardRowTitle`, `NCardRowSubtitle`, `NCardRowTrailing`, `NTag`                                                                                                                                                                              |
 | Badges and identity   | `NBadge`, `NBadgeDirective`, `NChip`, `NAvatar`, `NAvatarGroup`, `NStatusDot`                                                                                                                                                                                                                                                                                                                                                                         |
 | Forms                 | `NInput`, `NTextarea`, `NPassword`, `NInputNumber`, `NInputOtp`, `NSelect`, `NCheckbox`, `NRadioGroup`, `NAutoComplete`, `NMultiSelect`, `NListbox`, `NDatePicker`, `NColorPicker`, `NKnob`, `NSlider`, `NSwitch`, `NRating`, `NInputGroup`, `NInputGroupAddon`, `NIconField`, `NInputIcon`, `NFloatLabel`, `NInputMaskDirective`, `NCascadeSelect`, `NTreeSelect`, `NInputTags`, `NInplace`, `NLabel`, `NIftaLabel`, `NFluid`, `NKeyFilterDirective` |
-| Layout and navigation | `NShell`, `NSidebar`, `NSidebarSection`, `NSidebarItem`, `NToolbar`, `NTabs`, `NTabItem`, `NPageHeader`, `NCommandBar`, `NBreadcrumb`, `NSplitView`, `NAccordion`, `NAccordionTab`, `NStepper`, `NStep`, `NTabPanel`, `NDivider`, `NFieldset`, `NPanel`, `NScrollArea`, `NSplitter`, `NScrollTop`, `NAppBar`, `NBottomNav`, `NBottomNavItem`                                                                                                                                                     |
+| Layout and navigation | `NShell`, `NSidebar`, `NSidebarSection`, `NSidebarItem`, `NToolbar`, `NTabs`, `NTabItem`, `NPageHeader`, `NCommandBar`, `NBreadcrumb`, `NSplitView`, `NAccordion`, `NAccordionTab`, `NStepper`, `NStep`, `NTabPanel`, `NDivider`, `NFieldset`, `NPanel`, `NScrollArea`, `NSplitter`, `NScrollTop`, `NNavbar`, `NNavbarItem`, `NAppBar`, `NBottomNav`, `NBottomNavItem`                                                                                                                                                     |
 | Menus                 | `NMenu`, `NContextMenu`, `NTieredMenu`, `NMenubar`, `NMegaMenu`, `NDock`                                                                                                                                                                                                                                                                                                                                                                              |
 | Feedback              | `NProgress`, `NProgressRing`, `NSpinner`, `NSkeleton`, `NEmptyState`, `NToastService`, `NToastComponent`, `NMessage`, `NMessageService`, `NBlockUI`, `NMeterGroup`                                                                                                                                                                                                                                                                                    |
 | Overlays              | `provideNeuralOverlay`, `NDialogService`, `NDialogComponent`, `NDrawerService`, `NDrawerComponent`, `NBottomSheetService`, `NBottomSheet`, `NTooltipDirective`, `NTooltipComponent`, `NPopoverDirective`, `NPopoverComponent`, `NCommandPalette`, `NCommandPaletteGroup`, `NCommandPaletteItem`, `NConfirmDialog`, `NConfirmPopup`, `NConfirmationService`, `NDynamicDialogService`                                                                                                          |
@@ -357,11 +357,11 @@ Useful implementation files:
 - Component texts are read when a component is created. Changing the language at run time needs a reload.
 - `NMenu`, `NContextMenu`, `NMenubar`, and `NMegaMenu` show one level of submenus. `NTieredMenu` shows any number.
 - Per-component published subpath exports are not exposed.
-- Router-aware navigation remains intentionally light.
+- Only `NNavbar` follows the URL and works with `routerLink`. In the other navigation components the app sets the active item.
 - `NTable` has no column resizing, reordering, pinning, grouping, or inline editing.
 - Upload and media components do not include backend transport, thumbnail extraction, FFmpeg, WebCodecs, or cloud storage integration.
 - AI components are UI primitives. They do not include model clients, speech APIs, WebSocket clients, EventSource clients, markdown rendering, or persistence.
-- `NAppBar`, `NBottomNav`, and `NBottomSheet` are experimental, so their API can change.
+- `NNavbar`, `NAppBar`, `NBottomNav`, and `NBottomSheet` are experimental, so their API can change.
 - Component styles have no cascade layer, so a Tailwind CSS utility needs the important modifier (`hidden!`) to change a property that a component sets on its own tag. `NTree`, `NOrgChart`, and `NPickList` do not encapsulate their styles.
 
 ## Design Direction

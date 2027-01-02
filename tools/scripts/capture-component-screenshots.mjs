@@ -76,6 +76,7 @@ const targets = [
   { slug: 'mega-menu', id: 'menu-mega-menu--basic', width: 820, height: 420 },
   { slug: 'menu', id: 'menu-menu--basic', width: 700, height: 440 },
   { slug: 'menubar', id: 'menu-menubar--basic', width: 820, height: 420 },
+  { slug: 'navbar', id: 'menu-navbar--basic', width: 980, height: 300 },
   { slug: 'sidebar', id: 'menu-sidebar--basic', width: 820, height: 460 },
   { slug: 'app-bar', id: 'menu-app-bar--basic', width: 640, height: 240 },
   { slug: 'bottom-nav', id: 'menu-bottom-nav--basic', width: 640, height: 400 },

@@ -24,6 +24,8 @@ for (const exportName of [
   'NAppBar',
   'NBottomNav',
   'NBottomNavItem',
+  'NNavbar',
+  'NNavbarItem',
   'NBreadcrumb',
   'NAnimateOnScrollDirective',
   'NAutoFocusDirective',

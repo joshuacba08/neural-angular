@@ -94,6 +94,7 @@ const states: Record<string, string> = {
   pages: '',
   sidebar: '',
   bottomnav: '',
+  navbar: '',
   order: '',
 };
 

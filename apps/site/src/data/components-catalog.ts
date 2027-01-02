@@ -1876,6 +1876,46 @@ items: NDockItem[] = [
     ariaNotes: '100% SSR-safe navigation bar with zero direct browser global dependencies.',
   },
   {
+    slug: 'navbar',
+    name: 'Navbar',
+    symbol: 'NNavbar',
+    selector: 'n-navbar',
+    category: 'Menu',
+    summary: 'Main navigation at the top of a site or app. It finds the link of the current URL, slides its indicator to it, and becomes a menu in a narrow space.',
+    heroTone: 'violet',
+    badge: 'New',
+    storybookPath: sb('/docs/menu-navbar--docs'),
+    liveHeight: 340,
+    liveStories: [
+      { label: 'Line', id: 'menu-navbar--basic' },
+      { label: 'Pill', id: 'menu-navbar--pill' },
+      { label: 'Narrow', id: 'menu-navbar--narrow' },
+      { label: 'Buttons', id: 'menu-navbar--buttons' },
+    ],
+    sourceDir: 'packages/ui/src/navbar',
+    usageCode: `import { RouterLink } from '@angular/router';
+import { NButton, NNavbar, NNavbarItem } from '@neuralangular/angular-ui';
+
+<n-navbar sticky>
+  <a nNavbarBrand routerLink="/">Neural</a>
+  <a n-navbar-item routerLink="/">Home</a>
+  <a n-navbar-item routerLink="/docs">Docs</a>
+  <a n-navbar-item routerLink="/blog" badge="New">Blog</a>
+  <div nNavbarEnd><n-button size="sm">Sign in</n-button></div>
+</n-navbar>`,
+    tokens: ['--n-navbar-height', '--n-toolbar-bg', '--n-gradient-primary-secondary', '--n-transition-spatial-default'],
+    classes: ['.n-navbar', '.n-navbar__indicator', '.n-navbar__panel', '.n-navbar-item', '.n-navbar-item--active'],
+    dos: ['Put n-navbar-item on links with routerLink. The navbar finds the current one, so routerLinkActive is not needed.'],
+    donts: ['Do not use it for commands with submenus. Use NMenubar, and NSidebar for many sections.'],
+    a11yUseCases: ['Expose a navigation landmark with aria-current on the current link', 'Keep the links of a closed menu out of the tab order'],
+    keyboard: [
+      { key: 'Tab', action: 'Moves through the links and the actions.' },
+      { key: 'Enter', action: 'Opens the focused link.' },
+      { key: 'Escape', action: 'Closes the menu of a narrow bar and returns the focus to its button.' },
+    ],
+    ariaNotes: 'The current link has aria-current="page", or "true" when the page is below it. The server marks it too.',
+  },
+  {
     slug: 'app-bar',
     name: 'AppBar',
     symbol: 'NAppBar',

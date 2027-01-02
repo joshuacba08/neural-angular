@@ -33,6 +33,7 @@ export * from './status-dot/index.js';
 export * from './shell/index.js';
 export * from './sidebar/index.js';
 export * from './toolbar/index.js';
+export * from './navbar/index.js';
 export * from './app-bar/index.js';
 export * from './bottom-nav/index.js';
 export * from './tabs/index.js';

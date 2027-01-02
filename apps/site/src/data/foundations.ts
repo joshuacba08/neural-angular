@@ -272,6 +272,7 @@ export const layoutDimensionTokens = [
   { token: '--n-sidebar-width-md', value: '264px', role: 'Default workspace sidebar' },
   { token: '--n-sidebar-width-lg', value: '312px', role: 'Inspector-heavy wide sidebar' },
   { token: '--n-toolbar-height', value: '60px', role: 'Top application toolbar height' },
+  { token: '--n-navbar-height', value: '60px', role: 'Site navigation bar height, without the safe area' },
   { token: '--n-app-bar-height', value: '56px', role: 'Mobile app bar height, without the safe area' },
   { token: '--n-bottom-nav-height', value: '56px', role: 'Mobile bottom navigation height, without the safe area' },
   { token: '--n-safe-top', value: 'env(safe-area-inset-top)', role: 'Space covered by a notch or status bar. Also right, bottom and left' },

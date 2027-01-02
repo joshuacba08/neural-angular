@@ -1,0 +1,732 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as NavbarStories from './navbar.stories';
+
+<Meta of={NavbarStories} />
+
+# Navbar
+
+`NNavbar` is the main navigation at the top of a site or app. It finds the link of the current URL, and its indicator slides from one link to the next. For many sections use `NSidebar`, and for commands with submenus use `NMenubar`.
+
+<div className="n-doc-tabs">
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="navbar-doc-tabs"
+    id="navbar-doc-tab-features"
+    value="features"
+    aria-label="Features"
+    defaultChecked
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="navbar-doc-tabs"
+    id="navbar-doc-tab-api"
+    value="api"
+    aria-label="API"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="navbar-doc-tabs"
+    id="navbar-doc-tab-theming"
+    value="theming"
+    aria-label="Theming"
+  />
+  <input
+    className="n-doc-tabs__input"
+    type="radio"
+    name="navbar-doc-tabs"
+    id="navbar-doc-tab-playground"
+    value="playground"
+    aria-label="Playground"
+  />
+
+<div className="n-doc-tabs__list" aria-label="Navbar documentation sections">
+  <label
+    className="n-doc-tabs__tab"
+    data-tab="features"
+    htmlFor="navbar-doc-tab-features"
+  >
+    Features
+  </label>
+  <label
+    className="n-doc-tabs__tab"
+    data-tab="api"
+    htmlFor="navbar-doc-tab-api"
+  >
+    API
+  </label>
+  <label
+    className="n-doc-tabs__tab"
+    data-tab="theming"
+    htmlFor="navbar-doc-tab-theming"
+  >
+    Theming
+  </label>
+  <label
+    className="n-doc-tabs__tab"
+    data-tab="playground"
+    htmlFor="navbar-doc-tab-playground"
+  >
+    Playground
+  </label>
+</div>
+
+  <section className="n-doc-tabs__panel" data-tab="features" id="features">
+
+## Features
+
+### Import
+
+```ts
+import { NNavbar, NNavbarItem } from '@neuralangular/angular-ui';
+```
+
+### Basic
+
+Put `n-navbar-item` on your own links. With `routerLink` they navigate with the Angular router, and a
+press with Ctrl or Cmd still opens a new tab. `nNavbarBrand` and `nNavbarEnd` are the areas at both
+ends.
+
+<Canvas of={NavbarStories.Basic} layout="centered" sourceState="shown" />
+
+### Current link
+
+You do not need `routerLinkActive`. The navbar compares the address of each link with the URL:
+
+- A link also matches the pages below it: `/docs` is the current link in `/docs/api`, but not in `/docs-old`.
+- Only one link is the current one. If there are links to `/docs` and `/docs/api`, the closest one wins.
+- The link to the home page only matches the home page.
+- If a link has query parameters or a fragment, the URL needs them too.
+- `exact` leaves out the pages below the link.
+
+It follows the router, `Location` and the back button of the browser, also with
+`withHashLocation()`. The server marks the link too, so the first HTML already has it.
+
+### Pill
+
+`variant="pill"` puts a shape behind the current link, and `align` moves the links.
+
+<Canvas of={NavbarStories.Pill} layout="centered" sourceState="shown" />
+
+### Narrow bar
+
+When the bar is 640px wide or less, the links go to a menu. It looks at the width of the bar, not of
+the screen. The menu closes when the page changes, with Escape, or with a press outside of it. Use
+`open` to control it, and `[collapsible]="false"` to keep the links in the bar.
+
+<Canvas of={NavbarStories.Narrow} layout="centered" sourceState="shown" />
+
+### Buttons
+
+To change a view without changing the URL, use buttons and set `active`.
+
+<Canvas of={NavbarStories.Buttons} layout="centered" sourceState="shown" />
+
+### Behavior and accessibility
+
+- The bar is a navigation landmark. Give it an `ariaLabel` when the page has several.
+- The current link has `aria-current="page"`, or `"true"` when the page is below it.
+- The links of a closed menu are not in the tab order.
+- The indicator does not slide with `prefers-reduced-motion`, or when only the size of the bar changes.
+- With a contrast theme the current link gets the selection color.
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="api" id="api">
+
+## API
+
+Inputs of `NNavbar`.
+
+<ArgTypes of={NavbarStories} sort="requiredFirst" />
+
+### NNavbarItem
+
+Use it as an attribute of `a` or `button`.
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Kind</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>
+          <code>icon</code>
+        </td>
+        <td>Input</td>
+        <td>Icon name shown before the text.</td>
+      </tr>
+      <tr>
+        <td>
+          <code>badge</code>
+        </td>
+        <td>Input</td>
+        <td>Text of a badge after the text.</td>
+      </tr>
+      <tr>
+        <td>
+          <code>exact</code>
+        </td>
+        <td>Input</td>
+        <td>Matches only its own page, and not the pages below it.</td>
+      </tr>
+      <tr>
+        <td>
+          <code>active</code>
+        </td>
+        <td>Input</td>
+        <td>
+          Chooses by hand if this is the current item. Leave it out to follow
+          the URL.
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+### Areas
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Attribute</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>
+          <code>nNavbarBrand</code>
+        </td>
+        <td>Logo or name at the start of the bar.</td>
+      </tr>
+      <tr>
+        <td>
+          <code>nNavbarEnd</code>
+        </td>
+        <td>Actions at the end. They stay in the bar when it is narrow.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="theming" id="theming">
+
+## Theming
+
+### CSS Classes
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Class</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>
+          <code>.n-navbar</code>
+        </td>
+        <td>The bar, including the safe area.</td>
+      </tr>
+      <tr>
+        <td>
+          <code>.n-navbar--line</code>, <code>.n-navbar--pill</code>
+        </td>
+        <td>
+          Set with <code>variant</code>.
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>.n-navbar--open</code>
+        </td>
+        <td>The menu of a narrow bar is open.</td>
+      </tr>
+      <tr>
+        <td>
+          <code>.n-navbar__panel</code>
+        </td>
+        <td>Area of the links, which is the menu in a narrow bar.</td>
+      </tr>
+      <tr>
+        <td>
+          <code>.n-navbar__indicator</code>
+        </td>
+        <td>Shape that slides to the current item.</td>
+      </tr>
+      <tr>
+        <td>
+          <code>.n-navbar__toggle</code>
+        </td>
+        <td>Button that opens the menu.</td>
+      </tr>
+      <tr>
+        <td>
+          <code>.n-navbar-item</code>
+        </td>
+        <td>One link or button.</td>
+      </tr>
+      <tr>
+        <td>
+          <code>.n-navbar-item--active</code>
+        </td>
+        <td>The current item.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+### Design Tokens
+
+Public tokens that the styles read, with the first place where each one is used.
+
+<div className="n-doc-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Token</th>
+        <th>Property</th>
+        <th>Selector</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>
+          <code>--n-color-primary</code>
+        </td>
+        <td>
+          <code>background</code>
+        </td>
+        <td>
+          <code>.n-navbar--pill .n-navbar__indicator</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-color-primary-bright</code>
+        </td>
+        <td>
+          <code>outline</code>
+        </td>
+        <td>
+          <code>[nNavbarBrand]:focus-visible</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-duration-base</code>
+        </td>
+        <td>
+          <code>transition</code>
+        </td>
+        <td>
+          <code>.n-navbar__indicator--moving</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-duration-slow</code>
+        </td>
+        <td>
+          <code>transition</code>
+        </td>
+        <td>
+          <code>.n-navbar__indicator--moving</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-ease-standard</code>
+        </td>
+        <td>
+          <code>transition</code>
+        </td>
+        <td>
+          <code>.n-navbar__indicator--moving</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-elevation-3</code>
+        </td>
+        <td>
+          <code>box-shadow</code>
+        </td>
+        <td>
+          <code>.n-navbar--collapsible.n-navbar--open .n-navbar__panel</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-font-display</code>
+        </td>
+        <td>
+          <code>font-family</code>
+        </td>
+        <td>
+          <code>[nNavbarBrand]</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-font-size-14</code>
+        </td>
+        <td>
+          <code>font-size</code>
+        </td>
+        <td>
+          <code>:host</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-font-size-15</code>
+        </td>
+        <td>
+          <code>font-size</code>
+        </td>
+        <td>
+          <code>:host(.n-navbar-item--collapsible)</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-font-size-16</code>
+        </td>
+        <td>
+          <code>font-size</code>
+        </td>
+        <td>
+          <code>[nNavbarBrand]</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-font-weight-bold</code>
+        </td>
+        <td>
+          <code>font-weight</code>
+        </td>
+        <td>
+          <code>[nNavbarBrand]</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-font-weight-medium</code>
+        </td>
+        <td>
+          <code>font-weight</code>
+        </td>
+        <td>
+          <code>:host</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-gradient-primary-secondary</code>
+        </td>
+        <td>
+          <code>background</code>
+        </td>
+        <td>
+          <code>.n-navbar--line .n-navbar__indicator::after</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-ink</code>
+        </td>
+        <td>
+          <code>background</code>
+        </td>
+        <td>
+          <code>.n-navbar__toggle:hover</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-navbar-height</code>
+        </td>
+        <td>
+          <code>min-height</code>
+        </td>
+        <td>
+          <code>.n-navbar</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-radius-full</code>
+        </td>
+        <td>
+          <code>border-radius</code>
+        </td>
+        <td>
+          <code>.n-navbar--pill .n-navbar__indicator</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-radius-md</code>
+        </td>
+        <td>
+          <code>border-radius</code>
+        </td>
+        <td>
+          <code>
+            .n-navbar--collapsible.n-navbar--pill .n-navbar__indicator
+          </code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-radius-sm</code>
+        </td>
+        <td>
+          <code>border-radius</code>
+        </td>
+        <td>
+          <code>:host(:focus-visible)</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-radius-xs</code>
+        </td>
+        <td>
+          <code>border-radius</code>
+        </td>
+        <td>
+          <code>[nNavbarBrand]:focus-visible</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-safe-left</code>
+        </td>
+        <td>
+          <code>padding</code>
+        </td>
+        <td>
+          <code>.n-navbar</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-safe-right</code>
+        </td>
+        <td>
+          <code>padding</code>
+        </td>
+        <td>
+          <code>.n-navbar</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-safe-top</code>
+        </td>
+        <td>
+          <code>min-height</code>
+        </td>
+        <td>
+          <code>.n-navbar</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-space-1</code>
+        </td>
+        <td>
+          <code>gap</code>
+        </td>
+        <td>
+          <code>.n-navbar__items</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-space-2</code>
+        </td>
+        <td>
+          <code>gap</code>
+        </td>
+        <td>
+          <code>[nNavbarBrand], [nNavbarEnd]</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-space-3</code>
+        </td>
+        <td>
+          <code>inset</code>
+        </td>
+        <td>
+          <code>.n-navbar--line .n-navbar__indicator::after</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-space-4</code>
+        </td>
+        <td>
+          <code>gap</code>
+        </td>
+        <td>
+          <code>.n-navbar</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-space-5</code>
+        </td>
+        <td>
+          <code>padding</code>
+        </td>
+        <td>
+          <code>.n-navbar</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-surface-1</code>
+        </td>
+        <td>
+          <code>background</code>
+        </td>
+        <td>
+          <code>.n-navbar--collapsible .n-navbar__panel</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-text-1</code>
+        </td>
+        <td>
+          <code>color</code>
+        </td>
+        <td>
+          <code>.n-navbar</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-text-2</code>
+        </td>
+        <td>
+          <code>color</code>
+        </td>
+        <td>
+          <code>:host</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-toolbar-bg</code>
+        </td>
+        <td>
+          <code>background</code>
+        </td>
+        <td>
+          <code>.n-navbar</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-toolbar-border</code>
+        </td>
+        <td>
+          <code>box-shadow</code>
+        </td>
+        <td>
+          <code>.n-navbar--bordered</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-touch-target</code>
+        </td>
+        <td>
+          <code>min-width</code>
+        </td>
+        <td>
+          <code>.n-navbar__toggle</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-transition-base</code>
+        </td>
+        <td>
+          <code>transition</code>
+        </td>
+        <td>
+          <code>.n-navbar__indicator</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-transition-fast</code>
+        </td>
+        <td>
+          <code>transition</code>
+        </td>
+        <td>
+          <code>.n-navbar__toggle</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-transition-spatial-default</code>
+        </td>
+        <td>
+          <code>transition</code>
+        </td>
+        <td>
+          <code>.n-navbar__indicator--moving</code>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>--n-z-sticky</code>
+        </td>
+        <td>
+          <code>z-index</code>
+        </td>
+        <td>
+          <code>:host</code>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+</section>
+
+  <section className="n-doc-tabs__panel" data-tab="playground" id="playground">
+
+## Playground
+
+Change the controls to see the component update.
+
+<Canvas of={NavbarStories.Playground} layout="centered" sourceState="hidden" />
+<Controls of={NavbarStories.Playground} />
+
+</section>
+</div>
